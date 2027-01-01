@@ -285,11 +285,14 @@ type RowButton = (typeof ROW_BUTTONS)[number];
 function RowTitle({
   id,
   row,
+  onOpen = row.open,
   locale,
   className,
 }: {
   id?: string;
   row: ResourceRowView;
+  /** What a click does when the row has no page of its own. */
+  onOpen?: () => void;
   locale: CountryLanguage;
   className?: string;
 }): JSX.Element {
@@ -298,7 +301,7 @@ function RowTitle({
   const overflow = row.wrapTitle
     ? "whitespace-normal wrap-anywhere"
     : "truncate whitespace-nowrap";
-  if (!row.open) {
+  if (!onOpen) {
     return (
       <Span
         title={row.title}
@@ -324,7 +327,7 @@ function RowTitle({
       title={row.title}
       onClick={(event) => {
         event.stopPropagation();
-        row.open?.();
+        onOpen();
       }}
     >
       {row.title}
@@ -973,24 +976,29 @@ export function ResourceWorkspace({
     </>
   );
 
-  const previewButton = (row: ResourceRowView, sheet: boolean): ReactNode =>
-    (row.open || (sheet && Boolean(row.actions?.length))) && (
-      <Button
-        type="button"
-        variant="ghost"
-        size="unset"
-        className="relative z-10 size-9 shrink-0 text-muted-foreground hover:text-primary print:hidden"
-        id={rowButtonId(row.key, sheet ? "preview-phone" : "preview-table")}
-        aria-label={collectionT("previewRecord", { name: row.title })}
-        aria-expanded={previewRow === row}
-        onClick={(event) => {
-          event.stopPropagation();
-          openPreview(row, sheet);
-        }}
-      >
-        <Eye className="size-4" aria-hidden="true" />
-      </Button>
-    );
+  /** No row is dead: one without a page of its own shows its details. */
+  const openRow =
+    (row: ResourceRowView, sheet: boolean): (() => void) =>
+    () =>
+      row.open ? row.open() : openPreview(row, sheet);
+
+  const previewButton = (row: ResourceRowView, sheet: boolean): ReactNode => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="unset"
+      className="relative z-10 size-9 shrink-0 text-muted-foreground hover:text-primary print:hidden"
+      id={rowButtonId(row.key, sheet ? "preview-phone" : "preview-table")}
+      aria-label={collectionT("previewRecord", { name: row.title })}
+      aria-expanded={previewRow === row}
+      onClick={(event) => {
+        event.stopPropagation();
+        openPreview(row, sheet);
+      }}
+    >
+      <Eye className="size-4" aria-hidden="true" />
+    </Button>
+  );
 
   const openPreview = (row: ResourceRowView, sheet: boolean): void => {
     previewTrigger.current = rowButtonId(
@@ -1067,10 +1075,10 @@ export function ResourceWorkspace({
       ({ placement, destructive }) => placement === "button" && !destructive,
     );
     const others = (row.actions ?? []).filter((action) => action !== next);
+    const plain = secondaryColumns.filter(({ custom }) => !custom);
+    // Without a page of its own this is all there is to read.
     const facts = (
-      priorityColumns
-        ? compactColumns
-        : secondaryColumns.filter(({ custom }) => !custom).slice(0, 8)
+      !row.open ? plain : priorityColumns ? compactColumns : plain.slice(0, 8)
     ).filter(({ id }) => !row.empty?.includes(id));
     const customFacts = previewState?.sheet
       ? secondaryColumns.filter(({ custom }) => custom)
@@ -1155,9 +1163,9 @@ export function ResourceWorkspace({
       <TableRow
         key={row.key}
         tabIndex={-1}
-        onClick={row.open}
+        onClick={openRow(row, false)}
         className={cn(
-          "border-b border-border/70 hover:bg-muted/60",
+          "cursor-pointer border-b border-border/70 hover:bg-muted/60",
           compact ? "h-10" : "h-14",
           (isSelected || previewRow === row) &&
             "bg-primary/5 hover:bg-primary/10",
@@ -1184,6 +1192,7 @@ export function ResourceWorkspace({
                 <RowTitle
                   id={rowButtonId(row.key, "open-table")}
                   row={row}
+                  onOpen={openRow(row, false)}
                   locale={locale}
                   className="font-semibold"
                 />
@@ -1303,31 +1312,25 @@ export function ResourceWorkspace({
         className="relative z-10 col-start-1 row-start-1"
       />
       <Div className="col-start-2 row-start-1 flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5">
-        {row.open ? (
-          <Button
-            id={rowButtonId(row.key, "open-phone")}
-            type="button"
-            variant="ghost"
-            size="unset"
-            aria-label={t("open", { name: row.title })}
-            className="flex h-auto w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
-            onClick={row.open}
+        <Button
+          id={rowButtonId(row.key, "open-phone")}
+          type="button"
+          variant="ghost"
+          size="unset"
+          aria-label={t("open", { name: row.title })}
+          className="flex h-auto w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
+          onClick={openRow(row, true)}
+        >
+          <Span
+            className={cn(
+              "max-w-full font-semibold wrap-anywhere",
+              row.untitled && "font-normal text-muted-foreground italic",
+            )}
           >
-            <Span className="max-w-full font-semibold wrap-anywhere">
-              {row.title}
-            </Span>
-            {phoneReference(row)}
-          </Button>
-        ) : (
-          <>
-            <RowTitle
-              row={row}
-              locale={locale}
-              className="text-sm font-semibold whitespace-normal wrap-anywhere"
-            />
-            {phoneReference(row)}
-          </>
-        )}
+            {row.title}
+          </Span>
+          {phoneReference(row)}
+        </Button>
         {row.actions
           ?.filter(({ showOnPhone, phoneIcon }) => showOnPhone && !phoneIcon)
           .map((action) => (

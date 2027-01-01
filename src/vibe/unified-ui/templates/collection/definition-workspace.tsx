@@ -733,10 +733,8 @@ export function DefinitionWorkspace({
       ? ownerT(field.placeholder)
       : undefined;
   })();
-  const [searchReset, setSearchReset] = useState(0);
   const search = (
     <ControlPanelSearch
-      key={searchReset}
       locale={locale}
       value={typeof requestSearch === "string" ? requestSearch : ""}
       onSearch={(value) => {
@@ -1063,7 +1061,6 @@ export function DefinitionWorkspace({
         : typeof first === "number"
           ? number.format(first)
           : fallback);
-    const open = view.open && resolveLink(view.open, row, boundRequest);
     const actionApplies = (ref: ResourceActionRef): boolean =>
       resourceActionApplies(
         ref.when,
@@ -1085,6 +1082,25 @@ export function DefinitionWorkspace({
           ]
         : [];
     });
+    // A click opens the record's own page. A row without one opens the page
+    // that belongs to it, then the form that edits it.
+    const open =
+      (view.open && resolveLink(view.open, row, boundRequest)?.open) ??
+      links[0]?.run ??
+      (view.actions ?? [])
+        .filter(
+          (ref) =>
+            actionApplies(ref) &&
+            (ref.method === "PATCH" || ref.method === "PUT") &&
+            resourceActionMode(
+              ref.method,
+              ref.ask,
+              ref.openForm,
+              ref.confirm,
+            ) === "open",
+        )
+        .map((ref) => resolveLink(ref, row, boundRequest)?.open)
+        .find(Boolean);
     const groupValue = group
       ? scalarCell(readResourceField(row, group.field))
       : undefined;
@@ -1149,7 +1165,7 @@ export function DefinitionWorkspace({
           return value === undefined || value === null || value === "";
         })
         .map(({ key }) => key),
-      open: open?.open,
+      open,
       links,
       sums: sumSpecs.length > 0 ? rowSums(row) : undefined,
       actions: [
@@ -1292,10 +1308,6 @@ export function DefinitionWorkspace({
   const tabValue = tabsFilter
     ? JSON.stringify(readResourceField(read.request, tabsFilter))
     : undefined;
-  const groupTabReset = slots.groupTabs?.reset ?? [];
-  const groupTabCountsApply = !groupTabReset.some((key) =>
-    hasValue(readResourceField(read.request, key)),
-  );
   const groupTabs = tabsFilter ? (
     <Div
       role="tablist"
@@ -1308,8 +1320,7 @@ export function DefinitionWorkspace({
     >
       {readOptions(fieldAt(tabsFilter)).map((option) => {
         const active = JSON.stringify(option.value) === tabValue;
-        const count =
-          active || groupTabCountsApply ? groupCount(option.value) : undefined;
+        const count = groupCount(option.value);
         return (
           <Button
             key={String(option.value)}
@@ -1328,15 +1339,7 @@ export function DefinitionWorkspace({
                 : "border-transparent text-muted-foreground hover:text-foreground",
             )}
             onClick={() => {
-              const reset = active ? [] : groupTabReset;
-              if (searchKey && reset.includes(searchKey)) {
-                // Discard the debounced draft as well as the applied search.
-                setSearchReset((current) => current + 1);
-              }
-              apply({
-                ...Object.fromEntries(reset.map((key) => [key, undefined])),
-                [tabsFilter]: option.value,
-              });
+              apply({ [tabsFilter]: option.value });
             }}
           >
             {slots.groupLabel?.(option.value) ?? ownerT(option.label)}
@@ -1350,6 +1353,14 @@ export function DefinitionWorkspace({
       })}
     </Div>
   ) : undefined;
+  // The section the reader stands in, and the way to search all of them.
+  const searchedTab = tabsFilter
+    ? readOptions(fieldAt(tabsFilter)).find(
+        (option) =>
+          JSON.stringify(option.value) === tabValue &&
+          !isDefaultRequestValue(endpoint, tabsFilter, option.value),
+      )
+    : undefined;
   const clearPresetTabs = (): void => {
     apply(
       Object.fromEntries(
@@ -1917,7 +1928,15 @@ export function DefinitionWorkspace({
                 view: ownerT(activePresets[0].title),
                 searchAll: clearPresetTabs,
               }
-            : undefined,
+            : hasSearch && tabsFilter && searchedTab
+              ? {
+                  search: requestSearch.trim(),
+                  view:
+                    slots.groupLabel?.(searchedTab.value) ??
+                    ownerT(searchedTab.label),
+                  searchAll: () => apply({ [tabsFilter]: undefined }),
+                }
+              : undefined,
         title: view.empty ? ownerT(view.empty.title) : undefined,
         hint:
           (canCreateRecord || slots.emptyAction) && view.empty?.hint

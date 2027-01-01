@@ -61,7 +61,7 @@ export function PartnerCollectionControls({
         const role = roleOf(request);
         return role === PartnerRoleFilter.ALL ? undefined : t(role);
       }}
-      groupTabs={{ wrap: true, reset: ["search"] }}
+      groupTabs={{ wrap: true }}
       compactLabels={["phone", "openBalance", "payable", "toBill"]}
       hiddenColumns={(request) => SILENT_COLUMNS[roleOf(request)] ?? []}
       renderCell={(key, value, row) => {
@@ -314,7 +314,6 @@ export function PartnerListWidget(
                 variant={role === value ? "default" : "outline"}
                 onClick={() => {
                   if (form && role !== value) {
-                    form.setValue("search", undefined, { shouldDirty: true });
                     form.setValue("page", 1, { shouldDirty: true });
                     form.setValue("role", value, { shouldDirty: true });
                   }

@@ -129,7 +129,6 @@ export function ProcessorInteractiveWidget({
 
   const setView = (nextView: typeof ProcessorViewValue): void => {
     form.setValue("view", nextView, { shouldDirty: true });
-    form.setValue("query", "", { shouldDirty: true });
     submitPage(1);
   };
   const setStatus = (next: typeof PaymentStatusValue | undefined): void => {

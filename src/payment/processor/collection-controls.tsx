@@ -191,7 +191,6 @@ export function PaymentProcessorControls({
   };
   const showWebhooks = (): void => {
     form.setValue("view", ProcessorView.WEBHOOKS);
-    form.setValue("query", undefined);
     apply();
   };
   if (
