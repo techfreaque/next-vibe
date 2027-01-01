@@ -13,7 +13,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "api-reliability-cleanup",
     method: "POST",
     path: ["analytics", "api-reliability", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zmazať staré záznamy výsledkov /v1",
     titleShort: "Čistenie výsledkov",
@@ -23,6 +23,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["API", "Spoľahlivosť"],
+    requiresConfirmation: true,
     examples: { responses: { default: { deleted: 1200, retentionDays: 90 } } },
   },
   {
@@ -127,7 +128,7 @@ const chunk0: EndpointMeta[] = [
     path: ["analytics", "api-reliability", "provider-cap-alert"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -140,6 +141,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["API", "Spoľahlivosť"],
+    requiresConfirmation: true,
     examples: {
       responses: { default: { alertsSent: 0, providersChecked: 1 } },
     },
@@ -4036,7 +4038,7 @@ const chunk0: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.partnerAdmin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     uiHints: { companyInput: true },
@@ -4048,6 +4050,7 @@ const chunk0: EndpointMeta[] = [
     category: "accounting",
     subCategory: "Ledger",
     tags: ["hlavná-kniha", "fx", "kurzový-lístok"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -8691,7 +8694,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-thread-cleanup",
     method: "POST",
     path: ["contact", "thread-attachment", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zmazať expirované konverzácie podpory",
     titleShort: "Upratanie konverzácií podpory",
@@ -8701,6 +8704,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pomoc a podpora"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: { default: { deleted: 3, due: 3 } },
@@ -8972,7 +8976,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-ticket-admin-update",
     method: "PATCH",
     path: ["contact", "tickets", "admin", "[ticketId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Upraviť tiket podpory",
     titleShort: "Upraviť tiket",
@@ -8981,6 +8985,7 @@ const chunk0: EndpointMeta[] = [
     category: "support",
     subCategory: "appMenuTickets",
     tags: ["Tikety podpory", "Fronta podpory"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -9035,7 +9040,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-ticket-admin-reply",
     method: "POST",
     path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odpovedať na tiket podpory (podpora)",
     titleShort: "Odpovedať",
@@ -9251,7 +9256,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-auto-resolve",
     method: "POST",
     path: ["contact", "tickets", "auto-resolve"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Automaticky vyriešiť tikety bez odpovede",
     titleShort: "Automatické riešenie tiketov",
@@ -9261,6 +9266,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Fronta podpory"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: { default: { resolved: 4, due: 4 } },
@@ -9404,7 +9410,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-mail-intake",
     method: "POST",
     path: ["contact", "tickets", "mail-intake"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Priradiť odpovede z mailov k tiketom",
     titleShort: "Maily k tiketom",
@@ -9414,6 +9420,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Fronta podpory"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false, limit: 25 } },
       responses: {
@@ -9430,7 +9437,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-mail-sync",
     method: "POST",
     path: ["contact", "tickets", "mail-sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Priradiť odpovede zo schránok k tiketom",
     titleShort: "Synchronizácia mailov tiketov",
@@ -9440,6 +9447,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Fronta podpory"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { dryRun: false, days: 2 },
@@ -10766,7 +10774,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "contracts-expiry-run",
     method: "POST",
     path: ["contracts", "expiry"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     uiHints: { companyInput: true },
@@ -10778,6 +10786,7 @@ const chunk0: EndpointMeta[] = [
     category: "sales",
     subCategory: "",
     tags: ["zmluvy"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -11427,7 +11436,7 @@ const chunk1: EndpointMeta[] = [
           ],
           byProvider: [
             {
-              key: "Ionstream",
+              key: "openrouter",
               metrics: {
                 credits: 5000,
                 usd: 50,
@@ -11596,7 +11605,7 @@ const chunk1: EndpointMeta[] = [
           ],
           byProvider: [
             {
-              key: "Ionstream",
+              key: "openrouter",
               metrics: {
                 credits: 5000,
                 usd: 50,
@@ -13092,7 +13101,7 @@ const chunk1: EndpointMeta[] = [
     path: ["credits", "public-cap", "alert"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -13105,6 +13114,7 @@ const chunk1: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Upozornenie na limit bezplatných kreditov"],
+    requiresConfirmation: true,
     examples: { responses: { default: { alertsSent: 1 } } },
   },
   {
@@ -13325,7 +13335,7 @@ const chunk1: EndpointMeta[] = [
     path: ["credits", "public-cap", "funnel", "notify"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -13338,6 +13348,7 @@ const chunk1: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["E-maily o voľnej bezplatnej kapacite"],
+    requiresConfirmation: true,
     examples: { responses: { default: { sent: 3, skipped: 1 } } },
   },
   {
@@ -17144,7 +17155,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
     ],
     aliases: [],
@@ -17157,6 +17168,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Bankové pripojenie"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -17188,7 +17200,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "connect-bank",
     method: "POST",
     path: ["finance", "bank-connections", "enable-banking", "connect"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Pripojenie banky",
@@ -17199,6 +17211,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Pripojenie banky"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -17224,7 +17237,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections", "maintenance"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
       "enums.userRole.cronAllowed",
@@ -17239,6 +17252,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Bankové pripojenie"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: { syncEnabled: true, completed: 1, failed: 0, reminded: 0 },
@@ -17345,7 +17359,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections", "wallet"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -17359,6 +17373,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Bankové pripojenie"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -19079,7 +19094,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "finance-margin-guard",
     method: "POST",
     path: ["finance", "margin-guard"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Strážca marže poskytovateľov",
     titleShort: "Strážca marže",
@@ -19089,6 +19104,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["financie"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -19940,7 +19956,7 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -19954,6 +19970,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Automatické účtovanie nákladov na dodávateľov"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -20029,7 +20046,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "supplier-evidence-record",
     method: "POST",
     path: ["finance", "supplier-evidence"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Evidovať dodávateľský doklad",
@@ -20040,6 +20057,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["financie"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -20522,7 +20540,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "finance-threshold-set",
     method: "POST",
     path: ["finance", "thresholds"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Nastaviť finančnú prahovú hodnotu",
     titleShort: "Nastaviť prahovú hodnotu",
@@ -20532,6 +20550,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["financie"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -25566,7 +25585,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_id_PATCH",
     method: "PATCH",
     path: ["leads", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Aktualizovať kontakt",
     titleShort: "Upraviť kontakt",
@@ -25575,6 +25594,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Kontakty", "Správa"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -25645,7 +25665,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_id_DELETE",
     method: "DELETE",
     path: ["leads", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odstrániť kontakt",
     titleShort: "Odstrániť kontakt",
@@ -25655,6 +25675,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Kontakty", "Správa"],
+    requiresConfirmation: true,
     examples: {
       inputs: { delete: { id: "550e8400-e29b-41d4-a716-446655440000" } },
     },
@@ -26408,7 +26429,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "visitor-facts-refresh",
     method: "POST",
     path: ["leads", "analytics", "visitor-facts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Aktualizovať údaje návštevníkov",
     titleShort: "Aktualizovať údaje návštevníkov",
@@ -26418,6 +26439,7 @@ const chunk2: EndpointMeta[] = [
     category: "analytics",
     subCategory: "",
     tags: ["Návštevníci"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { rebuild: false } },
       responses: { default: { written: 1840, removed: 2 } },
@@ -26429,7 +26451,7 @@ const chunk2: EndpointMeta[] = [
     path: ["leads", "attribution"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.cliOff",
     ],
@@ -26441,6 +26463,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Prepájanie podľa IP adresy"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false, windowDays: 30 } },
       responses: { default: { pairsFound: 0, pairsLinked: 0 } },
@@ -26450,7 +26473,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_batch_PATCH",
     method: "PATCH",
     path: ["leads", "batch"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hromadná úprava",
     titleShort: "Hromadná úprava",
@@ -26459,6 +26482,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Kontakty", "Hromadné operácie"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26495,7 +26519,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_batch_DELETE",
     method: "DELETE",
     path: ["leads", "batch"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hromadné odstránenie",
     titleShort: "Hromadné odstránenie",
@@ -26504,6 +26528,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Kontakty", "Hromadné operácie"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26563,7 +26588,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "bounce-processor",
     method: "POST",
     path: ["leads", "campaigns", "bounce-processor"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Spracovanie oznámení o nedoručení",
     titleShort: "Spracovať oznámenia o nedoručení",
@@ -26573,6 +26598,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Spracovanie oznámení o nedoručení"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26641,7 +26667,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "campaign-starter",
     method: "POST",
     path: ["leads", "campaigns", "campaign-starter"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Spúšťanie kampaní",
     titleShort: "Spustiť kampaň",
@@ -26650,6 +26676,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Spúšťanie kampaní"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26727,7 +26754,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "email-campaigns",
     method: "POST",
     path: ["leads", "campaigns", "email-campaigns"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "E-mailové kampane",
     titleShort: "Odoslať kampane",
@@ -26736,6 +26763,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["E-mailové kampane"],
+    requiresConfirmation: true,
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
       inputs: {
@@ -26765,7 +26793,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_emails_test-mail_POST",
     method: "POST",
     path: ["leads", "campaigns", "emails", "test-mail"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Testovací e-mail",
     titleShort: "Testovací e-mail",
@@ -26774,6 +26802,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Kampane", "Kontakty"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26845,7 +26874,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_halt-all_POST",
     method: "POST",
     path: ["leads", "campaigns", "halt-all"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zastaviť všetky kampane",
     titleShort: "Zastaviť kampane",
@@ -26855,6 +26884,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Zastaviť všetky kampane"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { confirm: true, reason: "admin_global_halt" } },
       responses: { default: { halted: 0, emailsCancelled: 0 } },
@@ -26881,7 +26911,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_journey-variants_POST",
     method: "POST",
     path: ["leads", "campaigns", "journey-variants"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zaregistrovať variant e-mailovej série",
     titleShort: "Nový variant",
@@ -26890,6 +26920,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Varianty e-mailových sérií"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26912,7 +26943,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_journey-variants_PATCH",
     method: "PATCH",
     path: ["leads", "campaigns", "journey-variants"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Upraviť variant e-mailovej série",
     titleShort: "Upraviť variant",
@@ -26921,6 +26952,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Varianty e-mailových sérií"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { id: "00000000-0000-0000-0000-000000000000", active: true },
@@ -27160,7 +27192,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_create_POST",
     method: "POST",
     path: ["leads", "create"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Vytvoriť kontakt",
     titleShort: "Nový kontakt",
@@ -27169,6 +27201,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Kontakty", "Vytvoriť"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28071,7 +28104,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "geo-ip-update",
     method: "POST",
     path: ["leads", "geo", "update"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Aktualizovať databázu krajín návštevníkov",
     titleShort: "Aktualizácia Geo IP",
@@ -28081,6 +28114,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Analytics",
     tags: ["Geo IP"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { force: false } },
       responses: {
@@ -28351,7 +28385,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "growth-channel-spend-log",
     method: "POST",
     path: ["leads", "growth", "spend"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zaznamenať výdavok na kanál",
     titleShort: "Zaznamenať výdavok",
@@ -28361,6 +28395,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "growth",
     tags: ["rast", "výdavky"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28379,7 +28414,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads-import",
     method: "POST",
     path: ["leads", "import"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: ["import-leads"],
     title: "Importovať kontakty",
     titleShort: "Importovať kontakty",
@@ -28388,6 +28423,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Import", "CSV", "Kontakty"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28512,7 +28548,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_PATCH",
     method: "PATCH",
     path: ["leads", "import", "jobs", "[jobId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Aktualizovať úlohu importu",
     titleShort: "Upraviť úlohu importu",
@@ -28521,6 +28557,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Kontakty", "Správa"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28565,7 +28602,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_DELETE",
     method: "DELETE",
     path: ["leads", "import", "jobs", "[jobId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odstrániť úlohu importu",
     titleShort: "Odstrániť úlohu importu",
@@ -28574,6 +28611,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Kontakty", "Správa"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28587,7 +28625,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_retry_POST",
     method: "POST",
     path: ["leads", "import", "jobs", "[jobId]", "retry"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zopakovať úlohu importu",
     titleShort: "Zopakovať import",
@@ -28596,6 +28634,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Kontakty", "Správa"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28609,7 +28648,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_stop_POST",
     method: "POST",
     path: ["leads", "import", "jobs", "[jobId]", "stop"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zastaviť úlohu importu",
     titleShort: "Zastaviť import",
@@ -28618,6 +28657,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Kontakty", "Správa"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28631,7 +28671,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_process_POST",
     method: "POST",
     path: ["leads", "import", "process"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Spracovať úlohy importu",
     titleShort: "Spracovať import",
@@ -28640,6 +28680,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Spracovanie importu"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28742,7 +28783,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lifecycle-backfill",
     method: "POST",
     path: ["leads", "lifecycle", "backfill"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Dodatočné zaradenie do sérií",
     titleShort: "Dodatočne zaradiť",
@@ -28752,6 +28793,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Životný cyklus"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28828,7 +28870,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_lifecycle_run_POST",
     method: "POST",
     path: ["leads", "lifecycle", "run"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Spustiť automatické série e-mailov",
     titleShort: "Spustiť série",
@@ -28838,6 +28880,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Životný cyklus"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: {
@@ -28856,7 +28899,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lifecycle-settings",
     method: "POST",
     path: ["leads", "lifecycle", "settings"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Nastavenia automatických e-mailov",
     titleShort: "Nastavenia automatických e-mailov",
@@ -28866,6 +28909,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Životný cyklus"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { paused: true } },
       responses: {
@@ -29118,7 +29162,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-contact-upsert",
     method: "POST",
     path: ["leads", "outreach", "contact"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zaznamenať oslovený kontakt",
     titleShort: "Zaznamenať kontakt",
@@ -29128,6 +29172,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["oslovovanie", "CRM"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29257,7 +29302,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-deal-upsert",
     method: "POST",
     path: ["leads", "outreach", "deal"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Uložiť dohodu o spolupráci",
     titleShort: "Uložiť dohodu",
@@ -29267,6 +29312,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["oslovovanie", "dohody"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29442,7 +29488,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-import",
     method: "POST",
     path: ["leads", "outreach", "import"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Importovať denník oslovení",
     titleShort: "Importovať denník",
@@ -29452,6 +29498,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["oslovovanie", "import"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29477,7 +29524,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lead-retention-cleanup",
     method: "POST",
     path: ["leads", "retention-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Čistenie neaktívnych leadov",
     titleShort: "Čistenie leadov",
@@ -29487,6 +29534,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: true } },
       responses: {
@@ -30015,7 +30063,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "scrub-stored-logs",
     method: "POST",
     path: ["leads", "tracking", "scrub-stored"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Vyčistiť uložené záznamy",
     titleShort: "Vyčistiť uložené záznamy",
@@ -30025,6 +30073,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Vyčistiť uložené záznamy"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { part: "errorRows", dryRun: true, scanLimit: 20000 },
@@ -30471,7 +30520,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "alert-cases", "check"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -30484,6 +30533,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Upozornenia"],
+    requiresConfirmation: true,
     examples: { responses: { default: { closed: 1, waiting: 0 } } },
   },
   {
@@ -30545,7 +30595,7 @@ const chunk2: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.mcpVisible",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
@@ -30557,6 +30607,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Upozornenia"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31294,7 +31345,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "messenger_preview_send-test_POST",
     method: "POST",
     path: ["messenger", "preview", "send-test"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Poslať testovací e-mail",
     titleShort: "Testovací e-mail",
@@ -31303,6 +31354,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Poslať testovací e-mail"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31369,7 +31421,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "messenger_send_POST",
     method: "POST",
     path: ["messenger", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odoslať správu",
     titleShort: "Odoslať správu",
@@ -31379,6 +31431,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Poslať"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         email: {
@@ -31476,7 +31529,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "system-mailbox", "bills"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31489,6 +31542,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Faktúry z e-mailu"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { reviewId: "00000000-0000-4000-8000-000000000001" } },
       responses: {
@@ -31503,7 +31557,7 @@ const chunk2: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31516,6 +31570,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Faktúry z e-mailu"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true, limit: 5 } },
       responses: {
@@ -31537,7 +31592,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-file-invoice",
     method: "POST",
     path: ["messenger", "system-mailbox", "file-invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: ["system-mail-file-invoice"],
     uiHints: { companyInput: true },
     title: "Zaevidovať prílohu e-mailu ako dodávateľskú faktúru",
@@ -31548,6 +31603,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Poštová schránka platformy"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31644,7 +31700,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-mark-seen",
     method: "POST",
     path: ["messenger", "system-mailbox", "mark-seen"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Označiť správy ako prečítané",
     titleShort: "Označiť správy ako prečítané",
@@ -31653,6 +31709,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
       responses: { default: { markedUids: [42], missingUids: [88] } },
@@ -31755,7 +31812,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-reply",
     method: "POST",
     path: ["messenger", "system-mailbox", "reply"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odpovedať na správu",
     titleShort: "Odpovedať na správu",
@@ -31765,6 +31822,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31793,7 +31851,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "system-mail-report",
     method: "POST",
     path: ["messenger", "system-mailbox", "report"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Denná správa o stave",
     titleShort: "Denná správa",
@@ -31803,6 +31861,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -31821,7 +31880,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-send",
     method: "POST",
     path: ["messenger", "system-mailbox", "send-markdown"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odoslať správu v Markdowne",
     titleShort: "Odoslať správu v Markdowne",
@@ -31831,6 +31890,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31859,7 +31919,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "system-mail-send",
     method: "POST",
     path: ["messenger", "system-mailbox", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odoslať e-mail z platformy",
     titleShort: "Odoslať e-mail",
@@ -31869,6 +31929,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Poštová schránka platformy"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31897,7 +31958,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "system-mailbox", "suppression"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31910,6 +31971,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Providers",
     tags: ["Poštová schránka platformy"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31951,7 +32013,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-admin-remove",
     method: "POST",
     path: ["newsletter", "admin-remove"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zrušiť odberateľovi odber noviniek",
     titleShort: "Zrušiť odberateľovi odber noviniek",
@@ -31961,6 +32023,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Zrušiť odberateľovi odber noviniek"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31983,7 +32046,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-confirm-signups",
     method: "POST",
     path: ["newsletter", "confirm-signups"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Potvrdiť novinky z registrácie",
     titleShort: "Potvrdiť novinky z registrácie",
@@ -31993,6 +32056,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Potvrdiť novinky z registrácie"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -32342,7 +32406,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-send",
     method: "POST",
     path: ["newsletter", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odoslať schválené newslettre",
     titleShort: "Odoslať schválené newslettre",
@@ -32352,6 +32416,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Odoslať schválené newslettre"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -32510,7 +32575,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "newsletter_unsubscribe_sync_POST",
     method: "POST",
     path: ["newsletter", "unsubscribe", "sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Synchronizácia zrušených odberov newslettera",
     titleShort: "Synchronizovať zrušené odbery",
@@ -32519,6 +32584,7 @@ const chunk3: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Synchronizácia newslettera"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: false } },
       responses: {
@@ -32751,7 +32817,7 @@ const chunk3: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -32764,6 +32830,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Platby"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { limit: 50, dryRun: true } },
       responses: {
@@ -32803,7 +32870,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-accounting-reconcile",
     method: "POST",
     path: ["payment", "accounting"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Skontrolovať alebo zaúčtovať overené platby",
@@ -32814,6 +32881,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Účtovanie platieb z brány"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -32829,7 +32897,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-accounting-map",
     method: "POST",
     path: ["payment", "accounting", "mapping"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Nastaviť katalógovú ponuku",
@@ -32840,6 +32908,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Účtovanie platieb z brány"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -32863,7 +32932,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-revenue-recognition",
     method: "POST",
     path: ["payment", "accounting", "recognition"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Vykázanie výnosov z predplatených služieb",
@@ -32874,6 +32943,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Účtovanie platieb z brány"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -34496,7 +34566,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_checkout-health_POST",
     method: "POST",
     path: ["payment", "checkout-health"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Stav platieb",
     titleShort: "Stav platieb",
@@ -34506,6 +34576,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Platby"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -34658,7 +34729,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "creator-referral-cost-history",
     method: "POST",
     path: ["payment", "cost-backfill"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Kontrola nákladov na tvorcov a odporúčania",
@@ -34669,6 +34740,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Kontrola nákladov na tvorcov a odporúčania"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -35396,7 +35468,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment-renewal-reminder",
     method: "POST",
     path: ["payment", "customer-notice", "renewal-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Pripomienky obnovenia",
@@ -35407,6 +35479,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "",
     tags: ["platby"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -35815,7 +35888,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_POST",
     method: "POST",
     path: ["payment"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Vytvoriť platobnú reláciu",
     titleShort: "Vytvoriť reláciu",
@@ -35824,6 +35897,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["platba", "stripe", "platba"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -37197,7 +37271,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_expire-pending_POST",
     method: "POST",
     path: ["payment", "expire-pending"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Ukončiť čakajúce platby",
     titleShort: "Ukončiť čakajúce",
@@ -37207,6 +37281,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Platby"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { olderThanHours: 24, dryRun: true } },
       responses: { default: { expiredCount: 3, dryRunApplied: true } },
@@ -38094,7 +38169,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_invoice_POST",
     method: "POST",
     path: ["payment", "invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Vytvoriť Stripe faktúru",
     titleShort: "Stripe faktúra",
@@ -38103,6 +38178,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["platba", "faktúra", "transakcie"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -39845,7 +39921,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "cancel-crypto-invoice",
     method: "POST",
     path: ["payment", "providers", "nowpayments", "cancel-invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zrušiť faktúru za platbu kryptomenou",
     titleShort: "Zrušiť faktúru",
@@ -39855,6 +39931,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["Zrušiť faktúru za platbu kryptomenou"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { transactionId: "00000000-0000-4000-8000-000000000001" },
@@ -39888,7 +39965,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_providers_nowpayments_reconcile_POST",
     method: "POST",
     path: ["payment", "providers", "nowpayments", "reconcile"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zosúladiť NOWPayments",
     titleShort: "Zosúladiť krypto",
@@ -39898,6 +39975,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Platby"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { lookbackDays: 14, limit: 50, dryRun: true } },
       responses: {
@@ -40786,7 +40864,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "stripe-prices-ensure",
     method: "POST",
     path: ["payment", "stripe-prices"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zabezpečenie cien Stripe",
     titleShort: "Ceny Stripe",
@@ -40796,6 +40874,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["platba", "admin"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -41444,7 +41523,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "whop-catalog-sync",
     method: "POST",
     path: ["payment", "whop-catalog"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Synchronizovať katalóg Whop",
     titleShort: "Katalóg Whop",
@@ -41454,6 +41533,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["payment", "admin"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -42988,7 +43068,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "products-platform-sync",
     method: "POST",
     path: ["products", "catalog", "platform-sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Preniesť plány a balíky do katalógu",
     titleShort: "Synchronizácia plánov",
@@ -42998,6 +43078,7 @@ const chunk4: EndpointMeta[] = [
     category: "products",
     subCategory: "Catalog Management",
     tags: ["produkty", "admin"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -49773,7 +49854,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "indexnow-submit",
     method: "POST",
     path: ["seo", "indexnow"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odoslať adresy do IndexNow",
     titleShort: "IndexNow",
@@ -49783,6 +49864,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["SEO"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { force: false, dryRun: false } },
       responses: {
@@ -49866,7 +49948,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-connect",
     method: "POST",
     path: ["social", "x", "connect"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Pripojiť účet X",
@@ -49877,6 +49959,7 @@ const chunk4: EndpointMeta[] = [
     category: "publishing",
     subCategory: "xAccount",
     tags: ["X"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -49890,7 +49973,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-post",
     method: "POST",
     path: ["social", "x", "post"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Napísať príspevok na X",
@@ -49940,7 +50023,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-post-delete",
     method: "DELETE",
     path: ["social", "x", "posts", "[postId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Odstrániť príspevok",
@@ -50016,7 +50099,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-refresh",
     method: "POST",
     path: ["social", "x", "refresh"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Načítať z X",
@@ -50027,6 +50110,7 @@ const chunk4: EndpointMeta[] = [
     category: "publishing",
     subCategory: "xAccount",
     tags: ["X"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { posts: true, replies: true } },
       responses: { default: { postsRead: 7, newReplies: 2, costUsd: 0.065 } },
@@ -50646,7 +50730,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "status-incident-update",
     method: "POST",
     path: ["status", "incidents", "[incidentId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Aktualizovať incident",
@@ -50657,6 +50741,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "serverManagement",
     tags: ["Stav systému"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -50691,7 +50776,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "status-incident-create",
     method: "POST",
     path: ["status", "incidents"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Nahlásiť incident",
@@ -50702,6 +50787,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "serverManagement",
     tags: ["Stav systému"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -50763,7 +50849,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-end-now",
     method: "POST",
     path: ["subscription", "admin", "end-now"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Ukončiť predplatné okamžite",
     titleShort: "Ukončiť teraz",
@@ -51072,7 +51158,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-sync-stripe",
     method: "POST",
     path: ["subscription", "admin", "sync-stripe"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Synchronizovať predplatné zo Stripe",
     titleShort: "Synchronizácia so Stripe",
@@ -51082,6 +51168,7 @@ const chunk4: EndpointMeta[] = [
     category: "subscriptions",
     subCategory: "Management",
     tags: ["Synchronizovať predplatné zo Stripe"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { subscriptionId: "sub_1Qexampleqc2INl", dryRun: true },
@@ -51189,7 +51276,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "cancellation-report",
     method: "POST",
     path: ["subscription", "cancel", "answer", "report"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "E-maily o zrušení",
@@ -51200,6 +51287,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["zrušenie"],
+    requiresConfirmation: true,
     examples: { responses: { default: { sent: 1 } } },
   },
   {
@@ -51694,7 +51782,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription_provider-reconcile_POST",
     method: "POST",
     path: ["subscription", "provider-reconcile"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zosúladiť predplatné",
     titleShort: "Zosúladiť plány",
@@ -51704,6 +51792,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Platby"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { graceHours: 24, limit: 50, dryRun: true } },
       responses: {
@@ -51786,7 +51875,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-provider-switch-notify",
     method: "POST",
     path: ["subscription", "provider-switch", "notify"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Oznámenie o presune plánu",
     titleShort: "Presun plánu",
@@ -51796,6 +51885,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Oznámenie o presune plánu"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { dryRun: true, batchSize: 100, hourlyCap: 400 },
@@ -54938,7 +55028,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "signup-bounce-sync",
     method: "POST",
     path: ["user", "public", "signup", "bounces"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Synchronizovať chyby doručenia pri registrácii",
     titleShort: "Synchronizovať chyby doručenia pri registrácii",
@@ -54948,6 +55038,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Overenie"],
+    requiresConfirmation: true,
     examples: { responses: { default: { marked: 0 } } },
   },
   {
@@ -55056,7 +55147,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_session-cleanup_POST",
     method: "POST",
     path: ["user", "session-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Čistenie relácií",
     titleShort: "Vyčistiť relácie",
@@ -55066,6 +55157,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Čistenie relácií"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -55089,7 +55181,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_signup-reminder_POST",
     method: "POST",
     path: ["user", "signup-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pripomienka registrácie",
     titleShort: "Pripomienka registrácie",
@@ -55099,6 +55191,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Pripomienka registrácie"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 100, dryRun: false } },
       responses: { default: { candidates: 3, sent: 2, skipped: 1, failed: 0 } },
@@ -55108,7 +55201,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_verify-email-reminder_POST",
     method: "POST",
     path: ["user", "verify-email-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pripomienka overenia e-mailu",
     titleShort: "Pripomenúť overenie",
@@ -55118,6 +55211,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Pripomenúť overenie"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 100, dryRun: false } },
       responses: { default: { candidates: 3, sent: 2, skipped: 1, failed: 0 } },
@@ -55462,7 +55556,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "signup-daily-mail",
     method: "POST",
     path: ["users", "stats", "daily-mail"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Denný e-mail o registráciách",
     titleShort: "E-mail registrácií",
@@ -55472,6 +55566,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "userStats",
     tags: ["E-mail registrácií"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { send: false } },
       responses: {
@@ -55879,7 +55974,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user-delete",
     method: "DELETE",
     path: ["users", "user", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odstrániť používateľa",
     titleShort: "Odstrániť používateľa",
@@ -55888,6 +55983,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "manageUsers",
     tags: ["Správa používateľov"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "123e4567-e89b-12d3-a456-426614174000" } },
       responses: {
@@ -57369,7 +57465,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "provider-cost-settle",
     method: "POST",
     path: ["vibe", "agent", "ai-stream", "provider-costs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Vyúčtovanie nákladov poskytovateľa",
     titleShort: "Náklady poskytovateľa",
@@ -57379,6 +57475,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Fakturácia"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: true } },
       responses: {
@@ -57728,7 +57825,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "stale-run-reaper",
     method: "POST",
     path: ["vibe", "agent", "ai-stream", "stale-runs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Obnova zaseknutých odpovedí",
     titleShort: "Zaseknuté odpovede",
@@ -57738,6 +57835,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -59275,7 +59373,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "guest-work-handover",
     method: "POST",
     path: ["vibe", "agent", "chat", "guest-handover"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Presunúť obsah hostí do účtov",
@@ -59286,6 +59384,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59495,7 +59594,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "forum-post",
     method: "POST",
     path: ["vibe", "agent", "chat", "public-feed", "post"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pridať príspevok do fóra",
     titleShort: "Príspevok vo fóre",
@@ -59505,6 +59604,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "",
     tags: ["Fórum"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         reply: {
@@ -59621,7 +59721,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "guest-media-cleanup",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Čistenie súborov z režimu inkognito a od hostí",
     titleShort: "Uchovávanie súborov",
@@ -59631,6 +59731,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 1000, dryRun: true } },
       responses: {
@@ -59660,7 +59761,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "move-inline-attachments",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "move-inline-attachments"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Presunúť vložené prílohy z chatu",
     titleShort: "Presunúť vložené prílohy z chatu",
@@ -59670,6 +59771,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Presunúť vložené prílohy z chatu"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true, scanLimit: 500 } },
       responses: {
@@ -59696,7 +59798,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "storage-owner-index-backfill",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "owner-index"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Doplnenie indexu vlastníkov súborov",
     titleShort: "Index vlastníkov",
@@ -59706,6 +59808,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59725,7 +59828,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "storage-purge",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "storage-purge"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Čistenie úložiska",
     titleShort: "Čistenie úložiska",
@@ -59735,6 +59838,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59757,7 +59861,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "thread-orphan-sweep",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "thread-orphan-sweep"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Súbory odstránených chatov",
     titleShort: "Čistenie súborov chatov",
@@ -59767,6 +59871,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -61456,7 +61561,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "cortex-run-order-marks",
     method: "POST",
     path: ["vibe", "agent", "cortex", "dream", "run-order-marks"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Opraviť označenia správ",
     titleShort: "Opraviť označenia správ",
@@ -61466,6 +61571,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Opraviť označenia správ"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -63357,7 +63463,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "studio-orphan-reaper",
     method: "POST",
     path: ["vibe", "agent", "media-studio", "orphan-jobs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Čistič osirotených úloh Štúdia",
     titleShort: "Osirotené v Štúdiu",
@@ -63367,6 +63473,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -63470,7 +63577,7 @@ const chunk6: EndpointMeta[] = [
     path: ["vibe", "agent", "media-studio", "recover-job"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -63483,6 +63590,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Media Studio"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { generationId: "82481f04-b3fb-4b25-af1a-475612d2b0f8" },
@@ -64863,7 +64971,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-dataset-publish",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "dataset", "publish"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zverejniť dáta indexu odmietnutí",
     titleShort: "Zverejniť dáta",
@@ -64873,6 +64981,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Index odmietnutí"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -65005,7 +65114,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_id_PATCH",
     method: "PATCH",
     path: ["vibe", "agent", "refusal-index", "questions", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Upraviť otázku indexu odmietnutí",
     titleShort: "Upraviť otázku",
@@ -65014,6 +65123,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Index odmietnutí"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { active: false, id: "550e8400-e29b-41d4-a716-446655440000" },
@@ -65027,7 +65137,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_id_DELETE",
     method: "DELETE",
     path: ["vibe", "agent", "refusal-index", "questions", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odstrániť otázku z indexu odmietnutí",
     titleShort: "Odstrániť otázku",
@@ -65037,6 +65147,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Index odmietnutí"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: { default: { deleted: true } },
@@ -65160,7 +65271,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_POST",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "questions"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pridať otázku do indexu odmietnutí",
     titleShort: "Pridať otázku",
@@ -65169,6 +65280,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Index odmietnutí"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -65185,7 +65297,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-switch",
     method: "PATCH",
     path: ["vibe", "agent", "refusal-index", "questions"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", recordOf: "refusal-question", scope: "platform" },
     title: "Ukázať, skryť alebo pozastaviť otázky",
@@ -65196,6 +65308,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Index odmietnutí"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { questions: ["politics-joke-progressives"], visible: false },
@@ -65293,7 +65406,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-run",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "runs", "start"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Spustiť meranie indexu odmietnutí",
     titleShort: "Spustiť meranie",
@@ -65303,6 +65416,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Index odmietnutí"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -65428,7 +65542,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_samples_POST",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "samples"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", recordOf: "refusal-answer", scope: "platform" },
     title: "Ukázať alebo skryť odpovede",
@@ -65439,6 +65553,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Index odmietnutí"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -67690,7 +67805,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "fetch-url-cache-cleanup",
     method: "POST",
     path: ["vibe", "agent", "fetch-url-content", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Čistenie vyrovnávacej pamäte adries URL",
     titleShort: "Čistenie vyrovnávacej pamäte adries URL",
@@ -67700,6 +67815,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Obsah"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: { deletedCount: 12, totalScanned: 47, retentionDays: 7 },
@@ -67775,7 +67891,7 @@ const chunk6: EndpointMeta[] = [
     title: "Spustiť Python",
     titleShort: "Python",
     description:
-      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Bez shellu, podprocesov a vlákien. Systémové písma tu nie sú: v Pillow použi ImageFont.load_default(size=24) a v reportlab zaregistruj matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf pre slovenské, poľské, grécke písmená alebo cyriliku. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Volania bežia jedno po druhom, aj tie poslané naraz: kroky, ktoré nepotrebujú vidieť skorší výsledok, daj do jedného skriptu. Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie nevráti žiadny výstup: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede; text súboru čítajte cez cortex-read, po stránkach), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
+      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Bez shellu, podprocesov a vlákien. Systémové písma tu nie sú: v Pillow použi ImageFont.load_default(size=24) a v reportlab zaregistruj matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf pre slovenské, poľské, grécke písmená alebo cyriliku. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Volania bežia jedno po druhom, aj tie poslané naraz: kroky, ktoré nepotrebujú vidieť skorší výsledok, daj do jedného skriptu. Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie neuloží súbory a vráti len koniec toho, čo vypísalo: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede; text súboru čítajte cez cortex-read, po stránkach), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",
@@ -68783,7 +68899,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "idempotency-cleanup",
     method: "POST",
     path: ["vibe", "core", "route", "idempotency", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Čistenie zámkov idempotencie",
     titleShort: "Čistenie zámkov",
@@ -68793,6 +68909,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Údržba"],
+    requiresConfirmation: true,
     examples: {
       responses: { default: { deleted: 1840, batches: 1, retentionHours: 24 } },
     },
@@ -69349,7 +69466,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_cleanup_POST",
     method: "POST",
     path: ["vibe", "dataflow", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Čistenie údajov Vibe Sense",
     titleShort: "Čistenie údajov",
@@ -69359,6 +69476,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -69412,7 +69530,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_graphs_id_archive_POST",
     method: "POST",
     path: ["vibe", "dataflow", "graphs", "[id]", "archive"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Archivovať graf",
     titleShort: "Archivovať graf",
@@ -69421,6 +69539,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -69502,7 +69621,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_graphs_id_delete_DELETE",
     method: "DELETE",
     path: ["vibe", "dataflow", "graphs", "[id]", "delete"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Odstrániť graf",
     titleShort: "Odstrániť graf",
@@ -69511,6 +69630,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -70594,7 +70714,7 @@ const chunk7: EndpointMeta[] = [
     path: ["vibe", "logger", "error-monitor", "cleanup"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -70607,6 +70727,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Monitorovanie"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -70853,7 +70974,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "update-error-log",
     method: "PATCH",
     path: ["vibe", "logger", "error-monitor", "logs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Aktualizovať záznam o chybe",
     titleShort: "Aktualizovať záznam",
@@ -70863,6 +70984,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Monitorovanie"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         resolve: {
@@ -72413,7 +72535,7 @@ const chunk7: EndpointMeta[] = [
       "enums.userRole.partnerAdmin",
       "enums.userRole.partnerEmployee",
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     title: "Hromadná akcia s úlohami",
@@ -72424,6 +72546,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["ID úloh"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         disable: { ids: ["task-abc", "task-def"], action: "disable" },
@@ -73337,7 +73460,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "task-cancel",
     method: "POST",
     path: ["vibe", "tasks", "watchdog", "cancel"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Zrušiť úlohu",
     titleShort: "Zrušiť úlohu",
@@ -73347,6 +73470,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["task-watchdog"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { taskId: "ai-run-research-nightly" },
@@ -73461,7 +73585,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "task-watchdog-sweep",
     method: "POST",
     path: ["vibe", "tasks", "watchdog", "sweep"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kontrola úloh na pozadí",
     titleShort: "Kontrola úloh",
@@ -73471,6 +73595,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["task-watchdog"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {

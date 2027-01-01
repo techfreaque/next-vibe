@@ -13,7 +13,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "api-reliability-cleanup",
     method: "POST",
     path: ["analytics", "api-reliability", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hapus baris hasil /v1 lama",
     titleShort: "Pembersihan hasil",
@@ -23,6 +23,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["API", "Keandalan"],
+    requiresConfirmation: true,
     examples: { responses: { default: { deleted: 1200, retentionDays: 90 } } },
   },
   {
@@ -127,7 +128,7 @@ const chunk0: EndpointMeta[] = [
     path: ["analytics", "api-reliability", "provider-cap-alert"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -140,6 +141,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["API", "Keandalan"],
+    requiresConfirmation: true,
     examples: {
       responses: { default: { alertsSent: 0, providersChecked: 1 } },
     },
@@ -4038,7 +4040,7 @@ const chunk0: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.partnerAdmin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     uiHints: { companyInput: true },
@@ -4050,6 +4052,7 @@ const chunk0: EndpointMeta[] = [
     category: "accounting",
     subCategory: "Ledger",
     tags: ["buku besar", "valas", "kurs"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -8698,7 +8701,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-thread-cleanup",
     method: "POST",
     path: ["contact", "thread-attachment", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hapus percakapan dukungan yang kedaluwarsa",
     titleShort: "Pembersihan percakapan dukungan",
@@ -8708,6 +8711,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Bantuan dan dukungan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: { default: { deleted: 3, due: 3 } },
@@ -8979,7 +8983,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-ticket-admin-update",
     method: "PATCH",
     path: ["contact", "tickets", "admin", "[ticketId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Perbarui tiket dukungan",
     titleShort: "Perbarui tiket",
@@ -8988,6 +8992,7 @@ const chunk0: EndpointMeta[] = [
     category: "support",
     subCategory: "appMenuTickets",
     tags: ["Tiket dukungan", "Antrean dukungan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -9042,7 +9047,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-ticket-admin-reply",
     method: "POST",
     path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Balas tiket dukungan (tim dukungan)",
     titleShort: "Balas",
@@ -9258,7 +9263,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-auto-resolve",
     method: "POST",
     path: ["contact", "tickets", "auto-resolve"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Selesaikan otomatis tiket tanpa balasan",
     titleShort: "Selesaikan tiket otomatis",
@@ -9268,6 +9273,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Antrean dukungan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: { default: { resolved: 4, due: 4 } },
@@ -9411,7 +9417,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-mail-intake",
     method: "POST",
     path: ["contact", "tickets", "mail-intake"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Masukkan balasan email pelanggan ke tiket",
     titleShort: "Email tiket",
@@ -9421,6 +9427,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Antrean dukungan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false, limit: 25 } },
       responses: {
@@ -9437,7 +9444,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-mail-sync",
     method: "POST",
     path: ["contact", "tickets", "mail-sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Masukkan balasan dari kotak surat ke tiket",
     titleShort: "Sinkron email tiket",
@@ -9447,6 +9454,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Antrean dukungan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { dryRun: false, days: 2 },
@@ -10773,7 +10781,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "contracts-expiry-run",
     method: "POST",
     path: ["contracts", "expiry"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     uiHints: { companyInput: true },
@@ -10785,6 +10793,7 @@ const chunk0: EndpointMeta[] = [
     category: "sales",
     subCategory: "",
     tags: ["kontrak"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -11435,7 +11444,7 @@ const chunk1: EndpointMeta[] = [
           ],
           byProvider: [
             {
-              key: "Ionstream",
+              key: "openrouter",
               metrics: {
                 credits: 5000,
                 usd: 50,
@@ -11605,7 +11614,7 @@ const chunk1: EndpointMeta[] = [
           ],
           byProvider: [
             {
-              key: "Ionstream",
+              key: "openrouter",
               metrics: {
                 credits: 5000,
                 usd: 50,
@@ -13093,7 +13102,7 @@ const chunk1: EndpointMeta[] = [
     path: ["credits", "public-cap", "alert"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -13106,6 +13115,7 @@ const chunk1: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Peringatan kuota gratis"],
+    requiresConfirmation: true,
     examples: { responses: { default: { alertsSent: 1 } } },
   },
   {
@@ -13325,7 +13335,7 @@ const chunk1: EndpointMeta[] = [
     path: ["credits", "public-cap", "funnel", "notify"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -13338,6 +13348,7 @@ const chunk1: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Email kapasitas gratis"],
+    requiresConfirmation: true,
     examples: { responses: { default: { sent: 3, skipped: 1 } } },
   },
   {
@@ -17146,7 +17157,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
     ],
     aliases: [],
@@ -17159,6 +17170,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Koneksi bank"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -17190,7 +17202,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "connect-bank",
     method: "POST",
     path: ["finance", "bank-connections", "enable-banking", "connect"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Hubungkan bank",
@@ -17201,6 +17213,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Hubungkan bank"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -17226,7 +17239,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections", "maintenance"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
       "enums.userRole.cronAllowed",
@@ -17241,6 +17254,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Koneksi bank"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: { syncEnabled: true, completed: 1, failed: 0, reminded: 0 },
@@ -17348,7 +17362,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections", "wallet"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -17362,6 +17376,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Koneksi bank"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -19082,7 +19097,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "finance-margin-guard",
     method: "POST",
     path: ["finance", "margin-guard"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Penjaga Margin Penyedia",
     titleShort: "Penjaga Margin",
@@ -19092,6 +19107,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["keuangan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -19943,7 +19959,7 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -19957,6 +19973,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Pemrosesan biaya pemasok"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -20031,7 +20048,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "supplier-evidence-record",
     method: "POST",
     path: ["finance", "supplier-evidence"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Catat bukti dari pemasok",
@@ -20042,6 +20059,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["keuangan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -20524,7 +20542,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "finance-threshold-set",
     method: "POST",
     path: ["finance", "thresholds"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atur ambang keuangan",
     titleShort: "Atur ambang",
@@ -20534,6 +20552,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["keuangan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -25573,7 +25592,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_id_PATCH",
     method: "PATCH",
     path: ["leads", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Perbarui prospek",
     titleShort: "Edit prospek",
@@ -25582,6 +25601,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Prospek", "Pengelolaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -25652,7 +25672,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_id_DELETE",
     method: "DELETE",
     path: ["leads", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hapus prospek",
     titleShort: "Hapus prospek",
@@ -25662,6 +25682,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Prospek", "Pengelolaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { delete: { id: "550e8400-e29b-41d4-a716-446655440000" } },
     },
@@ -26415,7 +26436,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "visitor-facts-refresh",
     method: "POST",
     path: ["leads", "analytics", "visitor-facts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Perbarui data pengunjung",
     titleShort: "Perbarui data pengunjung",
@@ -26425,6 +26446,7 @@ const chunk2: EndpointMeta[] = [
     category: "analytics",
     subCategory: "",
     tags: ["Pengunjung"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { rebuild: false } },
       responses: { default: { written: 1840, removed: 2 } },
@@ -26436,7 +26458,7 @@ const chunk2: EndpointMeta[] = [
     path: ["leads", "attribution"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.cliOff",
     ],
@@ -26448,6 +26470,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Penautan berdasarkan IP"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false, windowDays: 30 } },
       responses: { default: { pairsFound: 0, pairsLinked: 0 } },
@@ -26457,7 +26480,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_batch_PATCH",
     method: "PATCH",
     path: ["leads", "batch"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pembaruan massal",
     titleShort: "Perbarui massal",
@@ -26466,6 +26489,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Prospek", "Massal"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26502,7 +26526,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_batch_DELETE",
     method: "DELETE",
     path: ["leads", "batch"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hapus massal",
     titleShort: "Hapus massal",
@@ -26511,6 +26535,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Prospek", "Massal"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26570,7 +26595,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "bounce-processor",
     method: "POST",
     path: ["leads", "campaigns", "bounce-processor"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pemroses notifikasi gagal kirim",
     titleShort: "Proses notifikasi gagal kirim",
@@ -26579,6 +26604,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Pemroses notifikasi gagal kirim"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26647,7 +26673,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "campaign-starter",
     method: "POST",
     path: ["leads", "campaigns", "campaign-starter"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pemulai kampanye",
     titleShort: "Mulai kampanye",
@@ -26656,6 +26682,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Pemulai kampanye"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26734,7 +26761,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "email-campaigns",
     method: "POST",
     path: ["leads", "campaigns", "email-campaigns"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kampanye email",
     titleShort: "Kirim kampanye",
@@ -26743,6 +26770,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Kampanye email"],
+    requiresConfirmation: true,
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
       inputs: {
@@ -26772,7 +26800,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_emails_test-mail_POST",
     method: "POST",
     path: ["leads", "campaigns", "emails", "test-mail"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Email uji",
     titleShort: "Uji email",
@@ -26781,6 +26809,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Kampanye", "Prospek"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26852,7 +26881,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_halt-all_POST",
     method: "POST",
     path: ["leads", "campaigns", "halt-all"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hentikan semua kampanye",
     titleShort: "Hentikan kampanye",
@@ -26862,6 +26891,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Hentikan semua kampanye"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { confirm: true, reason: "admin_global_halt" } },
       responses: { default: { halted: 0, emailsCancelled: 0 } },
@@ -26888,7 +26918,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_journey-variants_POST",
     method: "POST",
     path: ["leads", "campaigns", "journey-variants"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Daftarkan varian rangkaian email",
     titleShort: "Varian baru",
@@ -26897,6 +26927,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Varian rangkaian email"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26919,7 +26950,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_journey-variants_PATCH",
     method: "PATCH",
     path: ["leads", "campaigns", "journey-variants"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Perbarui varian rangkaian email",
     titleShort: "Edit varian",
@@ -26928,6 +26959,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Varian rangkaian email"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { id: "00000000-0000-0000-0000-000000000000", active: true },
@@ -27166,7 +27198,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_create_POST",
     method: "POST",
     path: ["leads", "create"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Buat prospek",
     titleShort: "Prospek baru",
@@ -27175,6 +27207,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Prospek", "Buat"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28077,7 +28110,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "geo-ip-update",
     method: "POST",
     path: ["leads", "geo", "update"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Perbarui basis data negara pengunjung",
     titleShort: "Perbarui Geo IP",
@@ -28087,6 +28120,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Analytics",
     tags: ["Geo IP"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { force: false } },
       responses: {
@@ -28357,7 +28391,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "growth-channel-spend-log",
     method: "POST",
     path: ["leads", "growth", "spend"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Catat biaya kanal",
     titleShort: "Catat biaya",
@@ -28367,6 +28401,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "growth",
     tags: ["pertumbuhan", "biaya"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28385,7 +28420,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads-import",
     method: "POST",
     path: ["leads", "import"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: ["import-leads"],
     title: "Impor prospek",
     titleShort: "Impor prospek",
@@ -28394,6 +28429,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Impor", "CSV", "Prospek"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28518,7 +28554,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_PATCH",
     method: "PATCH",
     path: ["leads", "import", "jobs", "[jobId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Perbarui tugas impor",
     titleShort: "Edit tugas impor",
@@ -28527,6 +28563,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Prospek", "Pengelolaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28571,7 +28608,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_DELETE",
     method: "DELETE",
     path: ["leads", "import", "jobs", "[jobId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hapus tugas impor",
     titleShort: "Hapus tugas impor",
@@ -28580,6 +28617,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Prospek", "Pengelolaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28593,7 +28631,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_retry_POST",
     method: "POST",
     path: ["leads", "import", "jobs", "[jobId]", "retry"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Ulangi tugas impor",
     titleShort: "Ulangi impor",
@@ -28602,6 +28640,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Prospek", "Pengelolaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28615,7 +28654,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_stop_POST",
     method: "POST",
     path: ["leads", "import", "jobs", "[jobId]", "stop"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hentikan tugas impor",
     titleShort: "Hentikan impor",
@@ -28624,6 +28663,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Prospek", "Pengelolaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28637,7 +28677,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_process_POST",
     method: "POST",
     path: ["leads", "import", "process"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Proses tugas impor",
     titleShort: "Proses impor",
@@ -28646,6 +28686,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Pemrosesan impor"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28748,7 +28789,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lifecycle-backfill",
     method: "POST",
     path: ["leads", "lifecycle", "backfill"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Backfill siklus hidup",
     titleShort: "Backfill",
@@ -28758,6 +28799,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Siklus hidup"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28834,7 +28876,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_lifecycle_run_POST",
     method: "POST",
     path: ["leads", "lifecycle", "run"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Jalankan alur siklus hidup",
     titleShort: "Jalankan siklus hidup",
@@ -28844,6 +28886,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Siklus hidup"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: {
@@ -28862,7 +28905,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lifecycle-settings",
     method: "POST",
     path: ["leads", "lifecycle", "settings"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pengaturan siklus hidup",
     titleShort: "Pengaturan siklus hidup",
@@ -28872,6 +28915,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Siklus hidup"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { paused: true } },
       responses: {
@@ -29124,7 +29168,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-contact-upsert",
     method: "POST",
     path: ["leads", "outreach", "contact"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Catat kontak kemitraan",
     titleShort: "Catat kontak",
@@ -29134,6 +29178,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["kemitraan", "crm"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29263,7 +29308,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-deal-upsert",
     method: "POST",
     path: ["leads", "outreach", "deal"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Simpan kesepakatan kemitraan",
     titleShort: "Simpan kesepakatan",
@@ -29273,6 +29318,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["kemitraan", "kesepakatan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29448,7 +29494,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-import",
     method: "POST",
     path: ["leads", "outreach", "import"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Impor log kemitraan",
     titleShort: "Impor log",
@@ -29458,6 +29504,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["kemitraan", "impor"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29483,7 +29530,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lead-retention-cleanup",
     method: "POST",
     path: ["leads", "retention-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Bersihkan data pengunjung lama",
     titleShort: "Bersihkan data pengunjung lama",
@@ -29493,6 +29540,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: true } },
       responses: {
@@ -30020,7 +30068,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "scrub-stored-logs",
     method: "POST",
     path: ["leads", "tracking", "scrub-stored"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Bersihkan log tersimpan",
     titleShort: "Bersihkan log tersimpan",
@@ -30030,6 +30078,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Bersihkan log tersimpan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { part: "errorRows", dryRun: true, scanLimit: 20000 },
@@ -30475,7 +30524,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "alert-cases", "check"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -30488,6 +30537,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Peringatan"],
+    requiresConfirmation: true,
     examples: { responses: { default: { closed: 1, waiting: 0 } } },
   },
   {
@@ -30549,7 +30599,7 @@ const chunk2: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.mcpVisible",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
@@ -30561,6 +30611,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Peringatan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31298,7 +31349,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "messenger_preview_send-test_POST",
     method: "POST",
     path: ["messenger", "preview", "send-test"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kirim email uji coba",
     titleShort: "Email uji coba",
@@ -31307,6 +31358,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Kirim email uji coba"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31373,7 +31425,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "messenger_send_POST",
     method: "POST",
     path: ["messenger", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kirim pesan",
     titleShort: "Kirim pesan",
@@ -31383,6 +31435,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Kirim"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         email: {
@@ -31480,7 +31533,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "system-mailbox", "bills"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31493,6 +31546,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Faktur dari email"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { reviewId: "00000000-0000-4000-8000-000000000001" } },
       responses: {
@@ -31507,7 +31561,7 @@ const chunk2: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31520,6 +31574,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Faktur dari email"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true, limit: 5 } },
       responses: {
@@ -31541,7 +31596,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-file-invoice",
     method: "POST",
     path: ["messenger", "system-mailbox", "file-invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: ["system-mail-file-invoice"],
     uiHints: { companyInput: true },
     title: "Catat lampiran email sebagai faktur pemasok",
@@ -31552,6 +31607,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Kotak surat platform"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31648,7 +31704,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-mark-seen",
     method: "POST",
     path: ["messenger", "system-mailbox", "mark-seen"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Tandai email sudah dibaca",
     titleShort: "Tandai email sudah dibaca",
@@ -31658,6 +31714,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Kotak surat platform"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
       responses: { default: { markedUids: [42], missingUids: [88] } },
@@ -31760,7 +31817,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-reply",
     method: "POST",
     path: ["messenger", "system-mailbox", "reply"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Balas email",
     titleShort: "Balas email",
@@ -31770,6 +31827,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Kotak surat platform"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31798,7 +31856,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "system-mail-report",
     method: "POST",
     path: ["messenger", "system-mailbox", "report"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Laporan status harian",
     titleShort: "Laporan harian",
@@ -31808,6 +31866,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Kotak surat platform"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -31826,7 +31885,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-send",
     method: "POST",
     path: ["messenger", "system-mailbox", "send-markdown"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kirim email Markdown",
     titleShort: "Kirim email Markdown",
@@ -31836,6 +31895,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Kotak surat platform"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31864,7 +31924,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "system-mail-send",
     method: "POST",
     path: ["messenger", "system-mailbox", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kirim email platform",
     titleShort: "Kirim email",
@@ -31874,6 +31934,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Kotak surat platform"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31902,7 +31963,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "system-mailbox", "suppression"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31915,6 +31976,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Providers",
     tags: ["Kotak surat platform"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31956,7 +32018,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-admin-remove",
     method: "POST",
     path: ["newsletter", "admin-remove"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hentikan langganan buletin seseorang",
     titleShort: "Hentikan langganan buletin seseorang",
@@ -31966,6 +32028,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Hentikan langganan buletin seseorang"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31988,7 +32051,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-confirm-signups",
     method: "POST",
     path: ["newsletter", "confirm-signups"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Konfirmasi buletin dari pendaftaran",
     titleShort: "Konfirmasi buletin dari pendaftaran",
@@ -31998,6 +32061,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Konfirmasi buletin dari pendaftaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -32346,7 +32410,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-send",
     method: "POST",
     path: ["newsletter", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kirim newsletter yang disetujui",
     titleShort: "Kirim newsletter yang disetujui",
@@ -32356,6 +32420,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Kirim newsletter yang disetujui"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -32516,7 +32581,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "newsletter_unsubscribe_sync_POST",
     method: "POST",
     path: ["newsletter", "unsubscribe", "sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Sinkronisasi berhenti berlangganan buletin",
     titleShort: "Sinkronisasi unsub",
@@ -32526,6 +32591,7 @@ const chunk3: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Sinkronisasi buletin"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: false } },
       responses: {
@@ -32759,7 +32825,7 @@ const chunk3: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -32772,6 +32838,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { limit: 50, dryRun: true } },
       responses: {
@@ -32811,7 +32878,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-accounting-reconcile",
     method: "POST",
     path: ["payment", "accounting"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Tinjau atau bukukan pembayaran terverifikasi",
@@ -32822,6 +32889,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Akuntansi pemrosesan pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -32837,7 +32905,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-accounting-map",
     method: "POST",
     path: ["payment", "accounting", "mapping"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Atur penawaran katalog",
@@ -32848,6 +32916,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Akuntansi pemrosesan pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -32871,7 +32940,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-revenue-recognition",
     method: "POST",
     path: ["payment", "accounting", "recognition"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Akui pendapatan dari pembayaran di muka",
@@ -32882,6 +32951,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Akuntansi pemrosesan pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -34491,7 +34561,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_checkout-health_POST",
     method: "POST",
     path: ["payment", "checkout-health"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kesehatan checkout",
     titleShort: "Kesehatan checkout",
@@ -34501,6 +34571,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -34655,7 +34726,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "creator-referral-cost-history",
     method: "POST",
     path: ["payment", "cost-backfill"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Tinjau biaya kreator dan rujukan",
@@ -34666,6 +34737,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Tinjau biaya kreator dan rujukan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -35393,7 +35465,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment-renewal-reminder",
     method: "POST",
     path: ["payment", "customer-notice", "renewal-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Pengingat perpanjangan",
@@ -35404,6 +35476,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "",
     tags: ["pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -35809,7 +35882,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_POST",
     method: "POST",
     path: ["payment"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Buat sesi pembayaran",
     titleShort: "Buat sesi",
@@ -35818,6 +35891,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["pembayaran", "stripe", "proses bayar"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -37194,7 +37268,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_expire-pending_POST",
     method: "POST",
     path: ["payment", "expire-pending"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Tandai pembayaran tertunda sebagai kedaluwarsa",
     titleShort: "Tutup pembayaran tertunda",
@@ -37204,6 +37278,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { olderThanHours: 24, dryRun: true } },
       responses: { default: { expiredCount: 3, dryRunApplied: true } },
@@ -38092,7 +38167,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_invoice_POST",
     method: "POST",
     path: ["payment", "invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Buat faktur Stripe",
     titleShort: "Faktur Stripe",
@@ -38101,6 +38176,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["pembayaran", "faktur", "transaksi"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -39846,7 +39922,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "cancel-crypto-invoice",
     method: "POST",
     path: ["payment", "providers", "nowpayments", "cancel-invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Batalkan faktur kripto",
     titleShort: "Batalkan faktur",
@@ -39856,6 +39932,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["Batalkan faktur kripto"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { transactionId: "00000000-0000-4000-8000-000000000001" },
@@ -39889,7 +39966,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_providers_nowpayments_reconcile_POST",
     method: "POST",
     path: ["payment", "providers", "nowpayments", "reconcile"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Rekonsiliasi NOWPayments",
     titleShort: "Rekonsiliasi kripto",
@@ -39899,6 +39976,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { lookbackDays: 14, limit: 50, dryRun: true } },
       responses: {
@@ -40788,7 +40866,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "stripe-prices-ensure",
     method: "POST",
     path: ["payment", "stripe-prices"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Lengkapi harga di Stripe",
     titleShort: "Harga Stripe",
@@ -40798,6 +40876,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["payment", "admin"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -41447,7 +41526,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "whop-catalog-sync",
     method: "POST",
     path: ["payment", "whop-catalog"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Sinkronkan katalog Whop",
     titleShort: "Katalog Whop",
@@ -41457,6 +41536,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["payment", "admin"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -42992,7 +43072,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "products-platform-sync",
     method: "POST",
     path: ["products", "catalog", "platform-sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Masukkan paket langganan dan paket kredit ke katalog",
     titleShort: "Sinkron katalog paket",
@@ -43002,6 +43082,7 @@ const chunk4: EndpointMeta[] = [
     category: "products",
     subCategory: "Catalog Management",
     tags: ["produk", "admin"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -49782,7 +49863,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "indexnow-submit",
     method: "POST",
     path: ["seo", "indexnow"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kirim URL lewat IndexNow",
     titleShort: "IndexNow",
@@ -49792,6 +49873,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["SEO"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { force: false, dryRun: false } },
       responses: {
@@ -49876,7 +49958,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-connect",
     method: "POST",
     path: ["social", "x", "connect"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Hubungkan akun X",
@@ -49887,6 +49969,7 @@ const chunk4: EndpointMeta[] = [
     category: "publishing",
     subCategory: "xAccount",
     tags: ["X"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -49900,7 +49983,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-post",
     method: "POST",
     path: ["social", "x", "post"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Tulis unggahan di X",
@@ -49950,7 +50033,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-post-delete",
     method: "DELETE",
     path: ["social", "x", "posts", "[postId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Hapus unggahan",
@@ -50026,7 +50109,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-refresh",
     method: "POST",
     path: ["social", "x", "refresh"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Ambil dari X",
@@ -50037,6 +50120,7 @@ const chunk4: EndpointMeta[] = [
     category: "publishing",
     subCategory: "xAccount",
     tags: ["X"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { posts: true, replies: true } },
       responses: { default: { postsRead: 7, newReplies: 2, costUsd: 0.065 } },
@@ -50656,7 +50740,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "status-incident-update",
     method: "POST",
     path: ["status", "incidents", "[incidentId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Perbarui insiden",
@@ -50667,6 +50751,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "serverManagement",
     tags: ["Status sistem"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -50701,7 +50786,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "status-incident-create",
     method: "POST",
     path: ["status", "incidents"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Umumkan insiden",
@@ -50712,6 +50797,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "serverManagement",
     tags: ["Status sistem"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -50773,7 +50859,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-end-now",
     method: "POST",
     path: ["subscription", "admin", "end-now"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Akhiri langganan sekarang",
     titleShort: "Akhiri sekarang",
@@ -51082,7 +51168,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-sync-stripe",
     method: "POST",
     path: ["subscription", "admin", "sync-stripe"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Sinkronkan langganan dari Stripe",
     titleShort: "Sinkronisasi Stripe",
@@ -51092,6 +51178,7 @@ const chunk4: EndpointMeta[] = [
     category: "subscriptions",
     subCategory: "Management",
     tags: ["Sinkronkan langganan dari Stripe"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { subscriptionId: "sub_1Qexampleqc2INl", dryRun: true },
@@ -51200,7 +51287,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "cancellation-report",
     method: "POST",
     path: ["subscription", "cancel", "answer", "report"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Email pembatalan",
@@ -51211,6 +51298,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["pembatalan"],
+    requiresConfirmation: true,
     examples: { responses: { default: { sent: 1 } } },
   },
   {
@@ -51706,7 +51794,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription_provider-reconcile_POST",
     method: "POST",
     path: ["subscription", "provider-reconcile"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Rekonsiliasi langganan",
     titleShort: "Rekonsiliasi paket",
@@ -51716,6 +51804,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Pembayaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { graceHours: 24, limit: 50, dryRun: true } },
       responses: {
@@ -51798,7 +51887,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-provider-switch-notify",
     method: "POST",
     path: ["subscription", "provider-switch", "notify"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pemberitahuan pindah paket",
     titleShort: "Pemberitahuan pindah paket",
@@ -51808,6 +51897,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Pemberitahuan pindah paket"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { dryRun: true, batchSize: 100, hourlyCap: 400 },
@@ -54946,7 +55036,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "signup-bounce-sync",
     method: "POST",
     path: ["user", "public", "signup", "bounces"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Sinkronkan kegagalan kirim email pendaftaran",
     titleShort: "Sinkronkan kegagalan kirim email pendaftaran",
@@ -54956,6 +55046,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Autentikasi"],
+    requiresConfirmation: true,
     examples: { responses: { default: { marked: 0 } } },
   },
   {
@@ -55065,7 +55156,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_session-cleanup_POST",
     method: "POST",
     path: ["user", "session-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pembersihan sesi",
     titleShort: "Bersihkan sesi",
@@ -55074,6 +55165,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Pembersihan sesi"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -55097,7 +55189,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_signup-reminder_POST",
     method: "POST",
     path: ["user", "signup-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pengingat pendaftaran",
     titleShort: "Pengingat daftar",
@@ -55107,6 +55199,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Pengingat pendaftaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 100, dryRun: false } },
       responses: { default: { candidates: 3, sent: 2, skipped: 1, failed: 0 } },
@@ -55116,7 +55209,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_verify-email-reminder_POST",
     method: "POST",
     path: ["user", "verify-email-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pengingat verifikasi email",
     titleShort: "Pengingat verifikasi",
@@ -55126,6 +55219,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Pengingat verifikasi"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 100, dryRun: false } },
       responses: { default: { candidates: 3, sent: 2, skipped: 1, failed: 0 } },
@@ -55470,7 +55564,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "signup-daily-mail",
     method: "POST",
     path: ["users", "stats", "daily-mail"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Email pendaftaran harian",
     titleShort: "Email pendaftaran",
@@ -55480,6 +55574,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "userStats",
     tags: ["Email pendaftaran"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { send: false } },
       responses: {
@@ -55887,7 +55982,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user-delete",
     method: "DELETE",
     path: ["users", "user", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hapus pengguna",
     titleShort: "Hapus pengguna",
@@ -55896,6 +55991,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "manageUsers",
     tags: ["Pengelolaan pengguna"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "123e4567-e89b-12d3-a456-426614174000" } },
       responses: {
@@ -57378,7 +57474,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "provider-cost-settle",
     method: "POST",
     path: ["vibe", "agent", "ai-stream", "provider-costs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Rekonsiliasi biaya penyedia",
     titleShort: "Biaya penyedia",
@@ -57388,6 +57484,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Penagihan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: true } },
       responses: {
@@ -57737,7 +57834,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "stale-run-reaper",
     method: "POST",
     path: ["vibe", "agent", "ai-stream", "stale-runs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pulihkan percakapan yang macet",
     titleShort: "Percakapan macet",
@@ -57747,6 +57844,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -59286,7 +59384,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "guest-work-handover",
     method: "POST",
     path: ["vibe", "agent", "chat", "guest-handover"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Pindahkan karya tamu ke akunnya",
@@ -59297,6 +59395,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59506,7 +59605,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "forum-post",
     method: "POST",
     path: ["vibe", "agent", "chat", "public-feed", "post"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Kirim ke forum",
     titleShort: "Kiriman forum",
@@ -59516,6 +59615,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "",
     tags: ["Forum"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         reply: {
@@ -59632,7 +59732,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "guest-media-cleanup",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pembersihan media samaran dan tamu",
     titleShort: "Masa simpan media",
@@ -59642,6 +59742,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 1000, dryRun: true } },
       responses: {
@@ -59671,7 +59772,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "move-inline-attachments",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "move-inline-attachments"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pindahkan lampiran yang tertanam di chat",
     titleShort: "Pindahkan lampiran yang tertanam di chat",
@@ -59681,6 +59782,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pindahkan lampiran yang tertanam di chat"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true, scanLimit: 500 } },
       responses: {
@@ -59707,7 +59809,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "storage-owner-index-backfill",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "owner-index"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Isi indeks pemilik file",
     titleShort: "Indeks pemilik",
@@ -59717,6 +59819,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59736,7 +59839,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "storage-purge",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "storage-purge"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pembersihan penyimpanan",
     titleShort: "Pembersihan penyimpanan",
@@ -59746,6 +59849,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59768,7 +59872,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "thread-orphan-sweep",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "thread-orphan-sweep"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "File obrolan yang dihapus",
     titleShort: "Pembersihan file obrolan",
@@ -59778,6 +59882,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -61467,7 +61572,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "cortex-run-order-marks",
     method: "POST",
     path: ["vibe", "agent", "cortex", "dream", "run-order-marks"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Perbaiki tanda pada pesan",
     titleShort: "Perbaiki tanda pada pesan",
@@ -61477,6 +61582,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Perbaiki tanda pada pesan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -63369,7 +63475,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "studio-orphan-reaper",
     method: "POST",
     path: ["vibe", "agent", "media-studio", "orphan-jobs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pembersih tugas yatim Studio",
     titleShort: "Yatim Studio",
@@ -63379,6 +63485,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -63482,7 +63589,7 @@ const chunk6: EndpointMeta[] = [
     path: ["vibe", "agent", "media-studio", "recover-job"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -63495,6 +63602,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Media Studio"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { generationId: "82481f04-b3fb-4b25-af1a-475612d2b0f8" },
@@ -64876,7 +64984,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-dataset-publish",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "dataset", "publish"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Terbitkan data indeks penolakan",
     titleShort: "Terbitkan data",
@@ -64886,6 +64994,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Indeks penolakan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -65018,7 +65127,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_id_PATCH",
     method: "PATCH",
     path: ["vibe", "agent", "refusal-index", "questions", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Edit pertanyaan indeks penolakan",
     titleShort: "Edit pertanyaan",
@@ -65027,6 +65136,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Indeks penolakan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { active: false, id: "550e8400-e29b-41d4-a716-446655440000" },
@@ -65040,7 +65150,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_id_DELETE",
     method: "DELETE",
     path: ["vibe", "agent", "refusal-index", "questions", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hapus pertanyaan indeks penolakan",
     titleShort: "Hapus pertanyaan",
@@ -65050,6 +65160,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Indeks penolakan"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: { default: { deleted: true } },
@@ -65173,7 +65284,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_POST",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "questions"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Tambahkan pertanyaan indeks penolakan",
     titleShort: "Tambahkan pertanyaan",
@@ -65182,6 +65293,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Indeks penolakan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -65198,7 +65310,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-switch",
     method: "PATCH",
     path: ["vibe", "agent", "refusal-index", "questions"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", recordOf: "refusal-question", scope: "platform" },
     title: "Tampilkan, Sembunyikan, atau Jeda Pertanyaan",
@@ -65209,6 +65321,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Indeks penolakan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { questions: ["politics-joke-progressives"], visible: false },
@@ -65306,7 +65419,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-run",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "runs", "start"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Mulai pengujian indeks penolakan",
     titleShort: "Mulai pengujian",
@@ -65316,6 +65429,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Indeks penolakan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -65441,7 +65555,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_samples_POST",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "samples"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", recordOf: "refusal-answer", scope: "platform" },
     title: "Tampilkan atau Sembunyikan Jawaban",
@@ -65452,6 +65566,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Indeks penolakan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -67711,7 +67826,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "fetch-url-cache-cleanup",
     method: "POST",
     path: ["vibe", "agent", "fetch-url-content", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Bersihkan cache URL",
     titleShort: "Bersihkan cache URL",
@@ -67720,6 +67835,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Konten"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: { deletedCount: 12, totalScanned: 47, retentionDays: 7 },
@@ -67795,7 +67911,7 @@ const chunk6: EndpointMeta[] = [
     title: "Jalankan Python",
     titleShort: "Python",
     description:
-      'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Tanpa shell, subproses, atau thread. Tidak ada font sistem: di Pillow gunakan ImageFont.load_default(size=24), dan di reportlab daftarkan matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf untuk huruf Polandia, Slowakia, Yunani, atau Kiril. Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat penyamaran, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Panggilan berjalan satu per satu, juga yang dikirim bersamaan: gabungkan langkah yang tidak perlu melihat hasil sebelumnya ke dalam satu skrip. Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. Menunggu dan sleep ikut dihitung dalam 5 menit. Run yang dihentikan tidak mengembalikan output: bagi pekerjaan yang bisa melewati batas ke beberapa panggilan yang masing-masing menyimpan hasil antara di /documents/. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah; untuk membaca teks sebuah file, panggil cortex-read, yang memberikannya per halaman), error Python dikembalikan sebagai error beserta traceback. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.',
+      'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Tanpa shell, subproses, atau thread. Tidak ada font sistem: di Pillow gunakan ImageFont.load_default(size=24), dan di reportlab daftarkan matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf untuk huruf Polandia, Slowakia, Yunani, atau Kiril. Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat penyamaran, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Panggilan berjalan satu per satu, juga yang dikirim bersamaan: gabungkan langkah yang tidak perlu melihat hasil sebelumnya ke dalam satu skrip. Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. Menunggu dan sleep ikut dihitung dalam 5 menit. Run yang dihentikan tidak menyimpan file dan hanya mengembalikan bagian akhir output-nya: bagi pekerjaan yang bisa melewati batas ke beberapa panggilan yang masing-masing menyimpan hasil antara di /documents/. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah; untuk membaca teks sebuah file, panggil cortex-read, yang memberikannya per halaman), error Python dikembalikan sebagai error beserta traceback. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",
@@ -68803,7 +68919,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "idempotency-cleanup",
     method: "POST",
     path: ["vibe", "core", "route", "idempotency", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pembersihan klaim idempotensi",
     titleShort: "Pembersihan klaim",
@@ -68813,6 +68929,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Pemeliharaan"],
+    requiresConfirmation: true,
     examples: {
       responses: { default: { deleted: 1840, batches: 1, retentionHours: 24 } },
     },
@@ -69369,7 +69486,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_cleanup_POST",
     method: "POST",
     path: ["vibe", "dataflow", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pembersihan Vibe Sense",
     titleShort: "Pembersihan Sense",
@@ -69379,6 +69496,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -69432,7 +69550,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_graphs_id_archive_POST",
     method: "POST",
     path: ["vibe", "dataflow", "graphs", "[id]", "archive"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Arsipkan graf",
     titleShort: "Arsipkan graf",
@@ -69441,6 +69559,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -69522,7 +69641,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_graphs_id_delete_DELETE",
     method: "DELETE",
     path: ["vibe", "dataflow", "graphs", "[id]", "delete"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Hapus graf",
     titleShort: "Hapus graf",
@@ -69531,6 +69650,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -70615,7 +70735,7 @@ const chunk7: EndpointMeta[] = [
     path: ["vibe", "logger", "error-monitor", "cleanup"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -70628,6 +70748,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Pemantauan"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -70874,7 +70995,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "update-error-log",
     method: "PATCH",
     path: ["vibe", "logger", "error-monitor", "logs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Perbarui log kesalahan",
     titleShort: "Perbarui log",
@@ -70884,6 +71005,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Pemantauan"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         resolve: {
@@ -72433,7 +72555,7 @@ const chunk7: EndpointMeta[] = [
       "enums.userRole.partnerAdmin",
       "enums.userRole.partnerEmployee",
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     title: "Tindakan massal pada tugas",
@@ -72444,6 +72566,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["ID tugas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         disable: { ids: ["task-abc", "task-def"], action: "disable" },
@@ -73358,7 +73481,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "task-cancel",
     method: "POST",
     path: ["vibe", "tasks", "watchdog", "cancel"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Batalkan tugas",
     titleShort: "Batalkan tugas",
@@ -73368,6 +73491,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["task-watchdog"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { taskId: "ai-run-research-nightly" },
@@ -73482,7 +73606,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "task-watchdog-sweep",
     method: "POST",
     path: ["vibe", "tasks", "watchdog", "sweep"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Pemeriksaan oleh pengawas tugas",
     titleShort: "Periksa tugas",
@@ -73492,6 +73616,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["task-watchdog"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {

@@ -13,7 +13,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "api-reliability-cleanup",
     method: "POST",
     path: ["analytics", "api-reliability", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Apagar resultados antigos de /v1",
     titleShort: "Limpeza de resultados",
@@ -23,6 +23,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["API", "Confiabilidade"],
+    requiresConfirmation: true,
     examples: { responses: { default: { deleted: 1200, retentionDays: 90 } } },
   },
   {
@@ -127,7 +128,7 @@ const chunk0: EndpointMeta[] = [
     path: ["analytics", "api-reliability", "provider-cap-alert"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -140,6 +141,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["API", "Confiabilidade"],
+    requiresConfirmation: true,
     examples: {
       responses: { default: { alertsSent: 0, providersChecked: 1 } },
     },
@@ -4039,7 +4041,7 @@ const chunk0: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.partnerAdmin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     uiHints: { companyInput: true },
@@ -4051,6 +4053,7 @@ const chunk0: EndpointMeta[] = [
     category: "accounting",
     subCategory: "Ledger",
     tags: ["Livro razão", "Câmbio", "Taxas de câmbio"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -8696,7 +8699,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-thread-cleanup",
     method: "POST",
     path: ["contact", "thread-attachment", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Apagar conversas de suporte expiradas",
     titleShort: "Limpeza de conversas de suporte",
@@ -8706,6 +8709,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Ajuda e suporte"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: { default: { deleted: 3, due: 3 } },
@@ -8977,7 +8981,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-ticket-admin-update",
     method: "PATCH",
     path: ["contact", "tickets", "admin", "[ticketId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atualizar um chamado de suporte",
     titleShort: "Atualizar chamado",
@@ -8986,6 +8990,7 @@ const chunk0: EndpointMeta[] = [
     category: "support",
     subCategory: "appMenuTickets",
     tags: ["Chamados de suporte", "Fila de suporte"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -9040,7 +9045,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-ticket-admin-reply",
     method: "POST",
     path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Responder a um chamado de suporte (suporte)",
     titleShort: "Responder",
@@ -9256,7 +9261,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-auto-resolve",
     method: "POST",
     path: ["contact", "tickets", "auto-resolve"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Resolver automaticamente chamados sem resposta",
     titleShort: "Resolver chamados automaticamente",
@@ -9266,6 +9271,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Fila de suporte"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: { default: { resolved: 4, due: 4 } },
@@ -9409,7 +9415,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-mail-intake",
     method: "POST",
     path: ["contact", "tickets", "mail-intake"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Registrar nos chamados as respostas por e-mail",
     titleShort: "E-mails dos chamados",
@@ -9419,6 +9425,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Fila de suporte"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false, limit: 25 } },
       responses: {
@@ -9435,7 +9442,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "support-tickets-mail-sync",
     method: "POST",
     path: ["contact", "tickets", "mail-sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Registrar nos chamados as respostas das caixas de e-mail",
     titleShort: "Sincronizar e-mails dos chamados",
@@ -9445,6 +9452,7 @@ const chunk0: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Fila de suporte"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { dryRun: false, days: 2 },
@@ -10771,7 +10779,7 @@ const chunk0: EndpointMeta[] = [
     toolName: "contracts-expiry-run",
     method: "POST",
     path: ["contracts", "expiry"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     uiHints: { companyInput: true },
@@ -10783,6 +10791,7 @@ const chunk0: EndpointMeta[] = [
     category: "sales",
     subCategory: "",
     tags: ["contratos"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -11432,7 +11441,7 @@ const chunk1: EndpointMeta[] = [
           ],
           byProvider: [
             {
-              key: "Ionstream",
+              key: "openrouter",
               metrics: {
                 credits: 5000,
                 usd: 50,
@@ -11601,7 +11610,7 @@ const chunk1: EndpointMeta[] = [
           ],
           byProvider: [
             {
-              key: "Ionstream",
+              key: "openrouter",
               metrics: {
                 credits: 5000,
                 usd: 50,
@@ -13093,7 +13102,7 @@ const chunk1: EndpointMeta[] = [
     path: ["credits", "public-cap", "alert"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -13106,6 +13115,7 @@ const chunk1: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Alerta de limite do plano gratuito"],
+    requiresConfirmation: true,
     examples: { responses: { default: { alertsSent: 1 } } },
   },
   {
@@ -13326,7 +13336,7 @@ const chunk1: EndpointMeta[] = [
     path: ["credits", "public-cap", "funnel", "notify"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -13339,6 +13349,7 @@ const chunk1: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["E-mails de capacidade grátis"],
+    requiresConfirmation: true,
     examples: { responses: { default: { sent: 3, skipped: 1 } } },
   },
   {
@@ -17149,7 +17160,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
     ],
     aliases: [],
@@ -17162,6 +17173,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Conexão bancária"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -17193,7 +17205,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "connect-bank",
     method: "POST",
     path: ["finance", "bank-connections", "enable-banking", "connect"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Conectar um banco",
@@ -17204,6 +17216,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Conectar um banco"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -17229,7 +17242,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections", "maintenance"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
       "enums.userRole.cronAllowed",
@@ -17244,6 +17257,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Conexão bancária"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: { syncEnabled: true, completed: 1, failed: 0, reminded: 0 },
@@ -17352,7 +17366,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "bank-connections", "wallet"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -17366,6 +17380,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Bank reconciliation",
     tags: ["Conexão bancária"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -19088,7 +19103,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "finance-margin-guard",
     method: "POST",
     path: ["finance", "margin-guard"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Guarda de margem por fornecedor",
     titleShort: "Guarda de margem",
@@ -19098,6 +19113,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["finance"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -19949,7 +19965,7 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -19963,6 +19979,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Rotina de custos de fornecedores"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -20038,7 +20055,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "supplier-evidence-record",
     method: "POST",
     path: ["finance", "supplier-evidence"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Registrar comprovantes de fornecedores",
@@ -20049,6 +20066,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["finance"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -20531,7 +20549,7 @@ const chunk1: EndpointMeta[] = [
     toolName: "finance-threshold-set",
     method: "POST",
     path: ["finance", "thresholds"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Definir limite financeiro",
     titleShort: "Definir limite",
@@ -20541,6 +20559,7 @@ const chunk1: EndpointMeta[] = [
     category: "finance",
     subCategory: "Monitoring",
     tags: ["finance"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -25582,7 +25601,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_id_PATCH",
     method: "PATCH",
     path: ["leads", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atualizar lead",
     titleShort: "Editar lead",
@@ -25591,6 +25610,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Leads", "Gerenciamento"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -25661,7 +25681,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_id_DELETE",
     method: "DELETE",
     path: ["leads", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Excluir lead",
     titleShort: "Excluir lead",
@@ -25671,6 +25691,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Leads", "Gerenciamento"],
+    requiresConfirmation: true,
     examples: {
       inputs: { delete: { id: "550e8400-e29b-41d4-a716-446655440000" } },
     },
@@ -26424,7 +26445,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "visitor-facts-refresh",
     method: "POST",
     path: ["leads", "analytics", "visitor-facts"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atualizar dados de visitantes",
     titleShort: "Atualizar dados de visitantes",
@@ -26434,6 +26455,7 @@ const chunk2: EndpointMeta[] = [
     category: "analytics",
     subCategory: "",
     tags: ["Visitantes"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { rebuild: false } },
       responses: { default: { written: 1840, removed: 2 } },
@@ -26445,7 +26467,7 @@ const chunk2: EndpointMeta[] = [
     path: ["leads", "attribution"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.cliOff",
     ],
@@ -26457,6 +26479,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Vinculação por IP"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false, windowDays: 30 } },
       responses: { default: { pairsFound: 0, pairsLinked: 0 } },
@@ -26466,7 +26489,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_batch_PATCH",
     method: "PATCH",
     path: ["leads", "batch"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atualização em lote",
     titleShort: "Atualizar em lote",
@@ -26475,6 +26498,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Leads", "Lote"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26511,7 +26535,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_batch_DELETE",
     method: "DELETE",
     path: ["leads", "batch"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Exclusão em lote",
     titleShort: "Excluir em lote",
@@ -26520,6 +26544,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Leads", "Lote"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26579,7 +26604,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "bounce-processor",
     method: "POST",
     path: ["leads", "campaigns", "bounce-processor"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Processamento de devoluções",
     titleShort: "Processar devoluções",
@@ -26588,6 +26613,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Processamento de devoluções"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26656,7 +26682,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "campaign-starter",
     method: "POST",
     path: ["leads", "campaigns", "campaign-starter"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Início de campanhas",
     titleShort: "Iniciar campanha",
@@ -26665,6 +26691,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Início de campanhas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26743,7 +26770,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "email-campaigns",
     method: "POST",
     path: ["leads", "campaigns", "email-campaigns"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Campanhas de e-mail",
     titleShort: "Enviar campanhas",
@@ -26752,6 +26779,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Campanhas de e-mail"],
+    requiresConfirmation: true,
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
       inputs: {
@@ -26781,7 +26809,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_emails_test-mail_POST",
     method: "POST",
     path: ["leads", "campaigns", "emails", "test-mail"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "E-mail de teste",
     titleShort: "E-mail de teste",
@@ -26790,6 +26818,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Campanhas", "Leads"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26861,7 +26890,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_halt-all_POST",
     method: "POST",
     path: ["leads", "campaigns", "halt-all"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Interromper todas as campanhas",
     titleShort: "Interromper campanhas",
@@ -26871,6 +26900,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Interromper todas as campanhas"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { confirm: true, reason: "admin_global_halt" } },
       responses: { default: { halted: 0, emailsCancelled: 0 } },
@@ -26897,7 +26927,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_journey-variants_POST",
     method: "POST",
     path: ["leads", "campaigns", "journey-variants"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Cadastrar variante da sequência",
     titleShort: "Nova variante",
@@ -26906,6 +26936,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Variantes da sequência de e-mails"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -26928,7 +26959,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_campaigns_journey-variants_PATCH",
     method: "PATCH",
     path: ["leads", "campaigns", "journey-variants"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atualizar variante da sequência",
     titleShort: "Editar variante",
@@ -26937,6 +26968,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Variantes da sequência de e-mails"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { id: "00000000-0000-0000-0000-000000000000", active: true },
@@ -27176,7 +27208,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_create_POST",
     method: "POST",
     path: ["leads", "create"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Criar lead",
     titleShort: "Novo lead",
@@ -27185,6 +27217,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Management",
     tags: ["Leads", "Criar"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28091,7 +28124,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "geo-ip-update",
     method: "POST",
     path: ["leads", "geo", "update"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atualizar a base de países dos visitantes",
     titleShort: "Atualizar geolocalização por IP",
@@ -28101,6 +28134,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Analytics",
     tags: ["Geolocalização por IP"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { force: false } },
       responses: {
@@ -28371,7 +28405,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "growth-channel-spend-log",
     method: "POST",
     path: ["leads", "growth", "spend"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Registrar gasto do canal",
     titleShort: "Registrar gasto",
@@ -28381,6 +28415,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "growth",
     tags: ["crescimento", "gastos"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28399,7 +28434,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads-import",
     method: "POST",
     path: ["leads", "import"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: ["import-leads"],
     title: "Importar leads",
     titleShort: "Importar leads",
@@ -28408,6 +28443,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Importação", "CSV", "Leads"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28532,7 +28568,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_PATCH",
     method: "PATCH",
     path: ["leads", "import", "jobs", "[jobId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atualizar importação",
     titleShort: "Editar importação",
@@ -28541,6 +28577,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Leads", "Gestão"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28585,7 +28622,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_DELETE",
     method: "DELETE",
     path: ["leads", "import", "jobs", "[jobId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Excluir importação",
     titleShort: "Excluir importação",
@@ -28594,6 +28631,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Leads", "Gestão"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28607,7 +28645,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_retry_POST",
     method: "POST",
     path: ["leads", "import", "jobs", "[jobId]", "retry"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Repetir tarefa de importação",
     titleShort: "Tentar importar de novo",
@@ -28616,6 +28654,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Leads", "Gerenciamento"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28629,7 +28668,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_jobs_jobId_stop_POST",
     method: "POST",
     path: ["leads", "import", "jobs", "[jobId]", "stop"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Interromper tarefa de importação",
     titleShort: "Interromper importação",
@@ -28638,6 +28677,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Leads", "Gerenciamento"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { jobId: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -28651,7 +28691,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_import_process_POST",
     method: "POST",
     path: ["leads", "import", "process"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Processar tarefas de importação",
     titleShort: "Processar importação",
@@ -28660,6 +28700,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "Import",
     tags: ["Processamento de importação"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28762,7 +28803,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lifecycle-backfill",
     method: "POST",
     path: ["leads", "lifecycle", "backfill"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Backfill de ciclo de vida",
     titleShort: "Backfill",
@@ -28772,6 +28813,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Ciclo de vida"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -28848,7 +28890,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "leads_lifecycle_run_POST",
     method: "POST",
     path: ["leads", "lifecycle", "run"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Executar fluxos de ciclo de vida",
     titleShort: "Executar ciclo de vida",
@@ -28858,6 +28900,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Ciclo de vida"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: false } },
       responses: {
@@ -28876,7 +28919,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lifecycle-settings",
     method: "POST",
     path: ["leads", "lifecycle", "settings"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Configurações de ciclo de vida",
     titleShort: "Configurações de ciclo de vida",
@@ -28886,6 +28929,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsJourneys",
     tags: ["Ciclo de vida"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { paused: true } },
       responses: {
@@ -29138,7 +29182,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-contact-upsert",
     method: "POST",
     path: ["leads", "outreach", "contact"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Registrar contato de prospecção",
     titleShort: "Registrar contato",
@@ -29148,6 +29192,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["prospecção", "crm"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29277,7 +29322,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-deal-upsert",
     method: "POST",
     path: ["leads", "outreach", "deal"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Salvar acordo de prospecção",
     titleShort: "Salvar acordo",
@@ -29287,6 +29332,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["prospecção", "acordos"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29462,7 +29508,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "outreach-import",
     method: "POST",
     path: ["leads", "outreach", "import"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Importar histórico de prospecção",
     titleShort: "Importar histórico",
@@ -29472,6 +29518,7 @@ const chunk2: EndpointMeta[] = [
     category: "leads",
     subCategory: "outreach",
     tags: ["prospecção", "importação"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -29497,7 +29544,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "lead-retention-cleanup",
     method: "POST",
     path: ["leads", "retention-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpeza de registros de visitantes",
     titleShort: "Limpeza de visitantes",
@@ -29507,6 +29554,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: true } },
       responses: {
@@ -30036,7 +30084,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "scrub-stored-logs",
     method: "POST",
     path: ["leads", "tracking", "scrub-stored"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpar logs salvos",
     titleShort: "Limpar logs salvos",
@@ -30046,6 +30094,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Limpar logs salvos"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { part: "errorRows", dryRun: true, scanLimit: 20000 },
@@ -30491,7 +30540,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "alert-cases", "check"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -30504,6 +30553,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Alertas"],
+    requiresConfirmation: true,
     examples: { responses: { default: { closed: 1, waiting: 0 } } },
   },
   {
@@ -30565,7 +30615,7 @@ const chunk2: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.mcpVisible",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
@@ -30577,6 +30627,7 @@ const chunk2: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Alertas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31316,7 +31367,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "messenger_preview_send-test_POST",
     method: "POST",
     path: ["messenger", "preview", "send-test"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Enviar e-mail de teste",
     titleShort: "E-mail de teste",
@@ -31326,6 +31377,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Enviar e-mail de teste"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31392,7 +31444,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "messenger_send_POST",
     method: "POST",
     path: ["messenger", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Enviar mensagem",
     titleShort: "Enviar mensagem",
@@ -31402,6 +31454,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Enviar"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         email: {
@@ -31499,7 +31552,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "system-mailbox", "bills"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31512,6 +31565,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Faturas por e-mail"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { reviewId: "00000000-0000-4000-8000-000000000001" } },
       responses: {
@@ -31526,7 +31580,7 @@ const chunk2: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31539,6 +31593,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Faturas por e-mail"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true, limit: 5 } },
       responses: {
@@ -31560,7 +31615,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-file-invoice",
     method: "POST",
     path: ["messenger", "system-mailbox", "file-invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: ["system-mail-file-invoice"],
     uiHints: { companyInput: true },
     title: "Registrar anexo como fatura de fornecedor",
@@ -31571,6 +31626,7 @@ const chunk2: EndpointMeta[] = [
     category: "finance",
     subCategory: "Finance: Suppliers",
     tags: ["Caixa de e-mail da plataforma"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31666,7 +31722,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-mark-seen",
     method: "POST",
     path: ["messenger", "system-mailbox", "mark-seen"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Marcar e-mail como lido",
     titleShort: "Marcar e-mail como lido",
@@ -31676,6 +31732,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Caixa de e-mail da plataforma"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { uidValidity: 12345, messageUids: ["42", "88"] } },
       responses: { default: { markedUids: [42], missingUids: [88] } },
@@ -31778,7 +31835,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-reply",
     method: "POST",
     path: ["messenger", "system-mailbox", "reply"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Responder e-mail",
     titleShort: "Responder e-mail",
@@ -31788,6 +31845,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Caixa de e-mail da plataforma"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31816,7 +31874,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "system-mail-report",
     method: "POST",
     path: ["messenger", "system-mailbox", "report"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Relatório diário da plataforma",
     titleShort: "Relatório diário",
@@ -31826,6 +31884,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Caixa de e-mail da plataforma"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -31844,7 +31903,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "mail-send",
     method: "POST",
     path: ["messenger", "system-mailbox", "send-markdown"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Enviar e-mail em Markdown",
     titleShort: "Enviar e-mail em Markdown",
@@ -31854,6 +31913,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Caixa de e-mail da plataforma"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31882,7 +31942,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "system-mail-send",
     method: "POST",
     path: ["messenger", "system-mailbox", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Enviar e-mail da plataforma",
     titleShort: "Enviar e-mail",
@@ -31892,6 +31952,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Messages",
     tags: ["Caixa de e-mail da plataforma"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31920,7 +31981,7 @@ const chunk2: EndpointMeta[] = [
     path: ["messenger", "system-mailbox", "suppression"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -31933,6 +31994,7 @@ const chunk2: EndpointMeta[] = [
     category: "messenger",
     subCategory: "Providers",
     tags: ["Caixa de e-mail da plataforma"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -31974,7 +32036,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-admin-remove",
     method: "POST",
     path: ["newsletter", "admin-remove"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Cancelar a inscrição de um assinante",
     titleShort: "Cancelar a inscrição de um assinante",
@@ -31984,6 +32046,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Cancelar a inscrição de um assinante"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -32006,7 +32069,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-confirm-signups",
     method: "POST",
     path: ["newsletter", "confirm-signups"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Confirmar a newsletter do cadastro",
     titleShort: "Confirmar a newsletter do cadastro",
@@ -32016,6 +32079,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Confirmar a newsletter do cadastro"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -32363,7 +32427,7 @@ const chunk2: EndpointMeta[] = [
     toolName: "newsletter-send",
     method: "POST",
     path: ["newsletter", "send"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Enviar newsletters aprovadas",
     titleShort: "Enviar newsletters aprovadas",
@@ -32373,6 +32437,7 @@ const chunk2: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "emailCampaignsProcessing",
     tags: ["Enviar newsletters aprovadas"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -32532,7 +32597,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "newsletter_unsubscribe_sync_POST",
     method: "POST",
     path: ["newsletter", "unsubscribe", "sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Sincronizar cancelamentos da newsletter",
     titleShort: "Sincronizar cancelamentos",
@@ -32542,6 +32607,7 @@ const chunk3: EndpointMeta[] = [
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: ["Sincronização de newsletter"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: false } },
       responses: {
@@ -32775,7 +32841,7 @@ const chunk3: EndpointMeta[] = [
     allowedRoles: [
       "enums.userRole.admin",
       "enums.userRole.cronAllowed",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -32788,6 +32854,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { limit: 50, dryRun: true } },
       responses: {
@@ -32827,7 +32894,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-accounting-reconcile",
     method: "POST",
     path: ["payment", "accounting"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Revisar ou contabilizar pagamentos verificados",
@@ -32838,6 +32905,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Contabilidade de pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -32853,7 +32921,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-accounting-map",
     method: "POST",
     path: ["payment", "accounting", "mapping"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Configurar uma oferta do catálogo",
@@ -32864,6 +32932,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Contabilidade de pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -32887,7 +32956,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "processor-revenue-recognition",
     method: "POST",
     path: ["payment", "accounting", "recognition"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Reconhecer receita recebida antecipadamente",
@@ -32898,6 +32967,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Contabilidade de pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -34537,7 +34607,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_checkout-health_POST",
     method: "POST",
     path: ["payment", "checkout-health"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Saúde do checkout",
     titleShort: "Saúde do checkout",
@@ -34547,6 +34617,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -34701,7 +34772,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "creator-referral-cost-history",
     method: "POST",
     path: ["payment", "cost-backfill"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     uiHints: { companyInput: true },
     title: "Revisar custos de criadores e indicações",
@@ -34712,6 +34783,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Revisar custos de criadores e indicações"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -35436,7 +35508,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment-renewal-reminder",
     method: "POST",
     path: ["payment", "customer-notice", "renewal-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Lembretes de renovação",
@@ -35447,6 +35519,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "",
     tags: ["pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -35853,7 +35926,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_POST",
     method: "POST",
     path: ["payment"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Criar sessão de pagamento",
     titleShort: "Criar sessão",
@@ -35862,6 +35935,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["pagamento", "stripe", "checkout"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -37238,7 +37312,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_expire-pending_POST",
     method: "POST",
     path: ["payment", "expire-pending"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Expirar pagamentos pendentes",
     titleShort: "Expirar pendências",
@@ -37248,6 +37322,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { olderThanHours: 24, dryRun: true } },
       responses: { default: { expiredCount: 3, dryRunApplied: true } },
@@ -38135,7 +38210,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_invoice_POST",
     method: "POST",
     path: ["payment", "invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Criar fatura no Stripe",
     titleShort: "Fatura do Stripe",
@@ -38144,6 +38219,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["pagamento", "fatura", "transações"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -39906,7 +39982,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "cancel-crypto-invoice",
     method: "POST",
     path: ["payment", "providers", "nowpayments", "cancel-invoice"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Cancelar fatura em cripto",
     titleShort: "Cancelar fatura",
@@ -39916,6 +39992,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Transactions",
     tags: ["Cancelar fatura em cripto"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { transactionId: "00000000-0000-4000-8000-000000000001" },
@@ -39950,7 +40027,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment_providers_nowpayments_reconcile_POST",
     method: "POST",
     path: ["payment", "providers", "nowpayments", "reconcile"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Conciliar NOWPayments",
     titleShort: "Conciliar cripto",
@@ -39960,6 +40037,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Providers",
     tags: ["Pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { lookbackDays: 14, limit: 50, dryRun: true } },
       responses: {
@@ -40849,7 +40927,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "stripe-prices-ensure",
     method: "POST",
     path: ["payment", "stripe-prices"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Configurar preços na Stripe",
     titleShort: "Preços na Stripe",
@@ -40859,6 +40937,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["pagamento", "Administração"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -41510,7 +41589,7 @@ const chunk3: EndpointMeta[] = [
     toolName: "whop-catalog-sync",
     method: "POST",
     path: ["payment", "whop-catalog"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Sincronizar catálogo da Whop",
     titleShort: "Catálogo da Whop",
@@ -41520,6 +41599,7 @@ const chunk3: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["pagamento", "Administração"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -43055,7 +43135,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "products-platform-sync",
     method: "POST",
     path: ["products", "catalog", "platform-sync"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Levar planos e pacotes ao catálogo",
     titleShort: "Sincronizar planos",
@@ -43065,6 +43145,7 @@ const chunk4: EndpointMeta[] = [
     category: "products",
     subCategory: "Catalog Management",
     tags: ["produtos", "admin"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -49844,7 +49925,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "indexnow-submit",
     method: "POST",
     path: ["seo", "indexnow"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Enviar URLs ao IndexNow",
     titleShort: "IndexNow",
@@ -49854,6 +49935,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["SEO"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { force: false, dryRun: false } },
       responses: {
@@ -49938,7 +50020,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-connect",
     method: "POST",
     path: ["social", "x", "connect"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Conectar a conta do X",
@@ -49949,6 +50031,7 @@ const chunk4: EndpointMeta[] = [
     category: "publishing",
     subCategory: "xAccount",
     tags: ["X"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -49962,7 +50045,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-post",
     method: "POST",
     path: ["social", "x", "post"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Escrever um post no X",
@@ -50012,7 +50095,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-post-delete",
     method: "DELETE",
     path: ["social", "x", "posts", "[postId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Excluir um post",
@@ -50089,7 +50172,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-refresh",
     method: "POST",
     path: ["social", "x", "refresh"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Ler do X",
@@ -50100,6 +50183,7 @@ const chunk4: EndpointMeta[] = [
     category: "publishing",
     subCategory: "xAccount",
     tags: ["X"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { posts: true, replies: true } },
       responses: { default: { postsRead: 7, newReplies: 2, costUsd: 0.065 } },
@@ -50719,7 +50803,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "status-incident-update",
     method: "POST",
     path: ["status", "incidents", "[incidentId]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Atualizar um incidente",
@@ -50730,6 +50814,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "serverManagement",
     tags: ["Status do sistema"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -50764,7 +50849,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "status-incident-create",
     method: "POST",
     path: ["status", "incidents"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Publicar um incidente",
@@ -50775,6 +50860,7 @@ const chunk4: EndpointMeta[] = [
     category: "devTools",
     subCategory: "serverManagement",
     tags: ["Status do sistema"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -50836,7 +50922,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-end-now",
     method: "POST",
     path: ["subscription", "admin", "end-now"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Encerrar a assinatura agora",
     titleShort: "Encerrar agora",
@@ -51145,7 +51231,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-sync-stripe",
     method: "POST",
     path: ["subscription", "admin", "sync-stripe"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Sincronizar assinaturas da Stripe",
     titleShort: "Sincronizar Stripe",
@@ -51155,6 +51241,7 @@ const chunk4: EndpointMeta[] = [
     category: "subscriptions",
     subCategory: "Management",
     tags: ["Sincronizar assinaturas da Stripe"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { subscriptionId: "sub_1Qexampleqc2INl", dryRun: true },
@@ -51262,7 +51349,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "cancellation-report",
     method: "POST",
     path: ["subscription", "cancel", "answer", "report"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "E-mails de cancelamento",
@@ -51273,6 +51360,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["cancelamento"],
+    requiresConfirmation: true,
     examples: { responses: { default: { sent: 1 } } },
   },
   {
@@ -51767,7 +51855,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription_provider-reconcile_POST",
     method: "POST",
     path: ["subscription", "provider-reconcile"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Conciliar assinaturas",
     titleShort: "Conciliar planos",
@@ -51777,6 +51865,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Pagamentos"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { graceHours: 24, limit: 50, dryRun: true } },
       responses: {
@@ -51859,7 +51948,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "subscription-provider-switch-notify",
     method: "POST",
     path: ["subscription", "provider-switch", "notify"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Aviso de migração de plano",
     titleShort: "Migração de plano",
@@ -51869,6 +51958,7 @@ const chunk4: EndpointMeta[] = [
     category: "payments",
     subCategory: "Management",
     tags: ["Aviso de migração de plano"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { dryRun: true, batchSize: 100, hourlyCap: 400 },
@@ -55009,7 +55099,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "signup-bounce-sync",
     method: "POST",
     path: ["user", "public", "signup", "bounces"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Sincronizar falhas de entrega no cadastro",
     titleShort: "Sincronizar falhas de entrega no cadastro",
@@ -55019,6 +55109,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Autenticação"],
+    requiresConfirmation: true,
     examples: { responses: { default: { marked: 0 } } },
   },
   {
@@ -55128,7 +55219,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_session-cleanup_POST",
     method: "POST",
     path: ["user", "session-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpeza de sessões",
     titleShort: "Limpar sessões",
@@ -55137,6 +55228,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Limpeza de sessões"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -55160,7 +55252,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_signup-reminder_POST",
     method: "POST",
     path: ["user", "signup-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Lembrete de cadastro",
     titleShort: "Lembrete de cadastro",
@@ -55170,6 +55262,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Lembrete de cadastro"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 100, dryRun: false } },
       responses: { default: { candidates: 3, sent: 2, skipped: 1, failed: 0 } },
@@ -55179,7 +55272,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user_verify-email-reminder_POST",
     method: "POST",
     path: ["user", "verify-email-reminder"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Lembrete para confirmar e-mail",
     titleShort: "Lembrete de confirmação",
@@ -55189,6 +55282,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "",
     tags: ["Lembrete de confirmação"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 100, dryRun: false } },
       responses: { default: { candidates: 3, sent: 2, skipped: 1, failed: 0 } },
@@ -55533,7 +55627,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "signup-daily-mail",
     method: "POST",
     path: ["users", "stats", "daily-mail"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "E-mail diário de cadastros",
     titleShort: "E-mail de cadastros",
@@ -55543,6 +55637,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "userStats",
     tags: ["E-mail de cadastros"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { send: false } },
       responses: {
@@ -55950,7 +56045,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "user-delete",
     method: "DELETE",
     path: ["users", "user", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Excluir usuário",
     titleShort: "Excluir usuário",
@@ -55959,6 +56054,7 @@ const chunk5: EndpointMeta[] = [
     category: "account",
     subCategory: "manageUsers",
     tags: ["Gestão de usuários"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "123e4567-e89b-12d3-a456-426614174000" } },
       responses: {
@@ -57442,7 +57538,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "provider-cost-settle",
     method: "POST",
     path: ["vibe", "agent", "ai-stream", "provider-costs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Conciliação de custos do provedor",
     titleShort: "Custos do provedor",
@@ -57452,6 +57548,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Faturamento"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 500, dryRun: true } },
       responses: {
@@ -57802,7 +57899,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "stale-run-reaper",
     method: "POST",
     path: ["vibe", "agent", "ai-stream", "stale-runs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Liberar conversas travadas",
     titleShort: "Execuções travadas",
@@ -57812,6 +57909,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -59352,7 +59450,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "guest-work-handover",
     method: "POST",
     path: ["vibe", "agent", "chat", "guest-handover"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Passar o conteúdo de visitantes para as contas",
@@ -59363,6 +59461,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59572,7 +59671,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "forum-post",
     method: "POST",
     path: ["vibe", "agent", "chat", "public-feed", "post"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Publicar no fórum",
     titleShort: "Publicação no fórum",
@@ -59582,6 +59681,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "",
     tags: ["Fórum"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         reply: {
@@ -59698,7 +59798,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "guest-media-cleanup",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "guest-media-cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpeza de mídia anônima e de visitantes",
     titleShort: "Retenção de mídia",
@@ -59708,6 +59808,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { batchSize: 1000, dryRun: true } },
       responses: {
@@ -59737,7 +59838,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "move-inline-attachments",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "move-inline-attachments"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Mover anexos incorporados no chat",
     titleShort: "Mover anexos incorporados no chat",
@@ -59747,6 +59848,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Mover anexos incorporados no chat"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true, scanLimit: 500 } },
       responses: {
@@ -59773,7 +59875,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "storage-owner-index-backfill",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "owner-index"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Preencher índice de donos de arquivos",
     titleShort: "Índice de donos",
@@ -59783,6 +59885,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59802,7 +59905,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "storage-purge",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "storage-purge"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpeza de arquivos armazenados",
     titleShort: "Limpeza de arquivos armazenados",
@@ -59812,6 +59915,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -59834,7 +59938,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "thread-orphan-sweep",
     method: "POST",
     path: ["vibe", "agent", "chat", "storage", "thread-orphan-sweep"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Arquivos de chats excluídos",
     titleShort: "Limpeza de arquivos",
@@ -59844,6 +59948,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -61532,7 +61637,7 @@ const chunk5: EndpointMeta[] = [
     toolName: "cortex-run-order-marks",
     method: "POST",
     path: ["vibe", "agent", "cortex", "dream", "run-order-marks"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Corrigir marcas nas mensagens",
     titleShort: "Corrigir marcas nas mensagens",
@@ -61542,6 +61647,7 @@ const chunk5: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Corrigir marcas nas mensagens"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -63434,7 +63540,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "studio-orphan-reaper",
     method: "POST",
     path: ["vibe", "agent", "media-studio", "orphan-jobs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpador de órfãos do Studio",
     titleShort: "Órfãos do Studio",
@@ -63444,6 +63550,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -63547,7 +63654,7 @@ const chunk6: EndpointMeta[] = [
     path: ["vibe", "agent", "media-studio", "recover-job"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -63560,6 +63667,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Media Studio"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { generationId: "82481f04-b3fb-4b25-af1a-475612d2b0f8" },
@@ -64940,7 +65048,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-dataset-publish",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "dataset", "publish"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Publicar os dados do Índice de Recusas",
     titleShort: "Publicar dados",
@@ -64950,6 +65058,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Índice de Recusas"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -65082,7 +65191,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_id_PATCH",
     method: "PATCH",
     path: ["vibe", "agent", "refusal-index", "questions", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Editar pergunta do Índice de Recusas",
     titleShort: "Editar pergunta",
@@ -65091,6 +65200,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Índice de Recusas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { active: false, id: "550e8400-e29b-41d4-a716-446655440000" },
@@ -65104,7 +65214,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_id_DELETE",
     method: "DELETE",
     path: ["vibe", "agent", "refusal-index", "questions", "[id]"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Excluir pergunta do Índice de Recusas",
     titleShort: "Excluir pergunta",
@@ -65114,6 +65224,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Índice de Recusas"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: { default: { deleted: true } },
@@ -65237,7 +65348,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_questions_POST",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "questions"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Adicionar pergunta ao Índice de Recusas",
     titleShort: "Adicionar pergunta",
@@ -65246,6 +65357,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Índice de Recusas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -65262,7 +65374,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-switch",
     method: "PATCH",
     path: ["vibe", "agent", "refusal-index", "questions"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", recordOf: "refusal-question", scope: "platform" },
     title: "Mostrar, ocultar ou pausar perguntas",
@@ -65273,6 +65385,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Índice de Recusas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { questions: ["politics-joke-progressives"], visible: false },
@@ -65370,7 +65483,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "refusal-index-run",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "runs", "start"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Iniciar execução do Índice de Recusas",
     titleShort: "Iniciar execução",
@@ -65380,6 +65493,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Índice de Recusas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -65505,7 +65619,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_agent_refusal-index_samples_POST",
     method: "POST",
     path: ["vibe", "agent", "refusal-index", "samples"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     ui: { kind: "action", recordOf: "refusal-answer", scope: "platform" },
     title: "Mostrar ou ocultar respostas",
@@ -65516,6 +65630,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Índice de Recusas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: {
@@ -67771,7 +67886,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "fetch-url-cache-cleanup",
     method: "POST",
     path: ["vibe", "agent", "fetch-url-content", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpar cache de URLs",
     titleShort: "Limpar cache de URLs",
@@ -67780,6 +67895,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Conteúdo"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: { deletedCount: 12, totalScanned: 47, retentionDays: 7 },
@@ -67855,7 +67971,7 @@ const chunk6: EndpointMeta[] = [
     title: "Executar Python",
     titleShort: "Python",
     description:
-      'Executa Python 3 num sandbox sobre os arquivos do Cortex do usuário. Use para criar ou converter arquivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos em PNG) e para limpar, filtrar, juntar, ordenar ou resumir dados. Prontos para importar: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Sem shell, subprocessos ou threads. Não há fontes do sistema: no Pillow, use ImageFont.load_default(size=24) e, no reportlab, registre matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf para letras polonesas, eslovacas, gregas ou cirílicas. Sem rede e sem pip: baixe os dados antes com fetch-url (saveTo) e depois leia aqui. Arquivos: o Cortex aparece nos caminhos de sempre. Todo arquivo de texto em /documents e /memories está lá. Arquivos armazenados (xlsx, pdf...) e caminhos /uploads/... e /gens/... são carregados quando o código os cita como literal de string ou quando você os lista em files (uma pasta traz os arquivos dela). Salve os resultados em /documents/ (ex.: /documents/exports/report.xlsx): arquivos novos ou alterados ali são salvos no Cortex e voltam com um link de download. Tudo o que for gravado em outro lugar (diretório de trabalho /work, /tmp) é descartado. Crie primeiro uma pasta nova: os.makedirs("/documents/exports", exist_ok=True). Em chats anônimos o Cortex fica desligado: passe as URLs dos seus arquivos em files (elas aparecem em /inputs/) e grave os resultados em /outputs/. Cada chamada usa um interpretador novo (nenhum estado entre chamadas). As chamadas rodam uma após a outra, mesmo quando enviadas juntas: reúna em um só script as etapas que não dependem de ver um resultado anterior. Limites por execução: 120 segundos de CPU, 1,5 GB de memória, 5 minutos, 50 arquivos de saída de até 50 MB cada. Esperas e sleep contam para os 5 minutos. Uma execução interrompida não devolve saída: divida trabalhos que possam passar de um limite em várias chamadas que salvem cada uma um resultado intermediário em /documents/. stdout e stderr são devolvidos (saída longa é cortada no meio; para ler o texto de um arquivo, use cortex-read, que o devolve em páginas), um erro de Python volta como error com o traceback. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.',
+      'Executa Python 3 num sandbox sobre os arquivos do Cortex do usuário. Use para criar ou converter arquivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos em PNG) e para limpar, filtrar, juntar, ordenar ou resumir dados. Prontos para importar: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Sem shell, subprocessos ou threads. Não há fontes do sistema: no Pillow, use ImageFont.load_default(size=24) e, no reportlab, registre matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf para letras polonesas, eslovacas, gregas ou cirílicas. Sem rede e sem pip: baixe os dados antes com fetch-url (saveTo) e depois leia aqui. Arquivos: o Cortex aparece nos caminhos de sempre. Todo arquivo de texto em /documents e /memories está lá. Arquivos armazenados (xlsx, pdf...) e caminhos /uploads/... e /gens/... são carregados quando o código os cita como literal de string ou quando você os lista em files (uma pasta traz os arquivos dela). Salve os resultados em /documents/ (ex.: /documents/exports/report.xlsx): arquivos novos ou alterados ali são salvos no Cortex e voltam com um link de download. Tudo o que for gravado em outro lugar (diretório de trabalho /work, /tmp) é descartado. Crie primeiro uma pasta nova: os.makedirs("/documents/exports", exist_ok=True). Em chats anônimos o Cortex fica desligado: passe as URLs dos seus arquivos em files (elas aparecem em /inputs/) e grave os resultados em /outputs/. Cada chamada usa um interpretador novo (nenhum estado entre chamadas). As chamadas rodam uma após a outra, mesmo quando enviadas juntas: reúna em um só script as etapas que não dependem de ver um resultado anterior. Limites por execução: 120 segundos de CPU, 1,5 GB de memória, 5 minutos, 50 arquivos de saída de até 50 MB cada. Esperas e sleep contam para os 5 minutos. Uma execução interrompida não salva arquivos e devolve só o final do que imprimiu: divida trabalhos que possam passar de um limite em várias chamadas que salvem cada uma um resultado intermediário em /documents/. stdout e stderr são devolvidos (saída longa é cortada no meio; para ler o texto de um arquivo, use cortex-read, que o devolve em páginas), um erro de Python volta como error com o traceback. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",
@@ -68863,7 +68979,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "idempotency-cleanup",
     method: "POST",
     path: ["vibe", "core", "route", "idempotency", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpeza de bloqueios de idempotência",
     titleShort: "Limpeza de bloqueios",
@@ -68873,6 +68989,7 @@ const chunk6: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["Manutenção"],
+    requiresConfirmation: true,
     examples: {
       responses: { default: { deleted: 1840, batches: 1, retentionHours: 24 } },
     },
@@ -69431,7 +69548,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_cleanup_POST",
     method: "POST",
     path: ["vibe", "dataflow", "cleanup"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Limpeza do Vibe Sense",
     titleShort: "Limpar dados",
@@ -69441,6 +69558,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -69494,7 +69612,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_graphs_id_archive_POST",
     method: "POST",
     path: ["vibe", "dataflow", "graphs", "[id]", "archive"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Arquivar grafo",
     titleShort: "Arquivar grafo",
@@ -69503,6 +69621,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -69583,7 +69702,7 @@ const chunk6: EndpointMeta[] = [
     toolName: "vibe_dataflow_graphs_id_delete_DELETE",
     method: "DELETE",
     path: ["vibe", "dataflow", "graphs", "[id]", "delete"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Excluir grafo",
     titleShort: "Excluir grafo",
@@ -69592,6 +69711,7 @@ const chunk6: EndpointMeta[] = [
     category: "analytics",
     subCategory: "Vibe Sense",
     tags: ["vibe-sense"],
+    requiresConfirmation: true,
     examples: {
       inputs: { default: { id: "550e8400-e29b-41d4-a716-446655440000" } },
       responses: {
@@ -70677,7 +70797,7 @@ const chunk7: EndpointMeta[] = [
     path: ["vibe", "logger", "error-monitor", "cleanup"],
     allowedRoles: [
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
       "enums.userRole.mcpOff",
       "enums.userRole.skillOff",
     ],
@@ -70690,6 +70810,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Monitoramento"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
@@ -70936,7 +71057,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "update-error-log",
     method: "PATCH",
     path: ["vibe", "logger", "error-monitor", "logs"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Atualizar registro de erro",
     titleShort: "Atualizar registro",
@@ -70946,6 +71067,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksMonitoring",
     tags: ["Monitoramento"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         resolve: {
@@ -72497,7 +72619,7 @@ const chunk7: EndpointMeta[] = [
       "enums.userRole.partnerAdmin",
       "enums.userRole.partnerEmployee",
       "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
+      "enums.userRole.aiAsksFirst",
     ],
     aliases: [],
     title: "Ação em lote nas tarefas",
@@ -72508,6 +72630,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["IDs das tarefas"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         disable: { ids: ["task-abc", "task-def"], action: "disable" },
@@ -73426,7 +73549,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "task-cancel",
     method: "POST",
     path: ["vibe", "tasks", "watchdog", "cancel"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Cancelar tarefa",
     titleShort: "Cancelar tarefa",
@@ -73436,6 +73559,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["task-watchdog"],
+    requiresConfirmation: true,
     examples: {
       inputs: {
         default: { taskId: "ai-run-research-nightly" },
@@ -73550,7 +73674,7 @@ const chunk7: EndpointMeta[] = [
     toolName: "task-watchdog-sweep",
     method: "POST",
     path: ["vibe", "tasks", "watchdog", "sweep"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
     aliases: [],
     title: "Verificação do monitor de tarefas",
     titleShort: "Verificar tarefas",
@@ -73560,6 +73684,7 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "tasksCron",
     tags: ["task-watchdog"],
+    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
