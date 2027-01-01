@@ -15,6 +15,9 @@ import { listWorkspaceCompanies } from "@/companies/_shared/workspace-company.re
 import { CompaniesCreateRepository } from "@/companies/create/repository";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 
+import { hrEmployees } from "@/hr/db";
+import { users } from "next-vibe/identity/user/db";
+
 import { proposeOpeningMonth } from "./first-period";
 import { CompanyOnboardRepository } from "./repository";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -60,6 +63,8 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now(), UNIQUE (company_id, code)
     );
     ${looseTable(taxRates)}
+    ${looseTable(users)}
+    ${looseTable(hrEmployees)}
     ALTER TABLE tax_rates ADD UNIQUE (company_id, code);
   `);
 
