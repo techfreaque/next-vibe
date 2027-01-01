@@ -516,6 +516,11 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         userId: requestUser.isPublic ? null : requestUser.id,
         leadId: requestUser.leadId ?? null,
       });
+      if (requestUser.leadId) {
+        const { appCalledEndpoint } =
+          await import("../../identity/lead/app-seen");
+        appCalledEndpoint(requestUser.leadId, endpoint.path, logger);
+      }
     }
 
     // 2. Validate endpoint access before defaults, billing and repository calls.

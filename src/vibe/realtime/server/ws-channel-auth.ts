@@ -32,6 +32,7 @@ import type { ChannelDecision } from "../../core/route/handler-realtime";
 import { trackBackgroundWork } from "../../core/utils/background-work";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { appOpenedSocket } from "../../identity/lead/app-seen";
 import { visitorClient } from "../../identity/lead/visitor-pass-store";
 import { countVisitor } from "../../identity/lead/visitor-watch";
 import { UserPermissionRole } from "../../identity/roles/enum";
@@ -535,6 +536,7 @@ export async function authenticateWsRequest(
   }
 
   // Public (unauthenticated) connection
+  appOpenedSocket(leadId, logger);
   trackBackgroundWork(
     countVisitor({
       entrance: "socket",
