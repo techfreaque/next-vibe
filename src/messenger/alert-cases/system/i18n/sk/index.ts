@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     },
     connectionsOutside: {
       subject:
-        "{{share}} živých spojení sa za hodinu prerušilo, žiadne na našej strane",
+        "{{share}} živých spojení sa za hodinu prerušilo, chybu na našej strane sme nenašli",
       ifNothing:
         "Kým ich linka nevydrží, títo ľudia čakajú na odpovede dlhšie.",
     },
@@ -73,7 +73,8 @@ export const translations: typeof enTranslations = {
     noRestart:
       "Aplikácia beží od {{restart}}, nová verzia to teda nebola. Príčinu ešte nepoznáme.",
     connectionsOurs: "U nás najčastejšie: {{name}} ({{count}}).",
-    connectionsOutside: "Naše servery žiadne nezavreli ani neodmietli.",
+    connectionsOutside:
+      "Nič nenaznačuje, že by niektoré zavreli alebo odmietli naše servery.",
     schedulerRestart:
       "Aplikácia sa reštartovala o {{restart}} a plánovač sa odvtedy nerozbehol.",
     schedulerHangs:

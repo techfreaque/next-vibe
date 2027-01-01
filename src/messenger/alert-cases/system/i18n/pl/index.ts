@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     },
     connectionsOutside: {
       subject:
-        "{{share}} połączeń na żywo zerwanych w godzinę, żadne po naszej stronie",
+        "{{share}} połączeń na żywo zerwanych w godzinę, u nas nie znaleziono błędu",
       ifNothing:
         "Dopóki ich łącze się nie ustabilizuje, ci ludzie dłużej czekają na odpowiedzi.",
     },
@@ -75,7 +75,8 @@ export const translations: typeof enTranslations = {
     noRestart:
       "Aplikacja działa od {{restart}}, więc to nie nowa wersja. Przyczyny jeszcze nie znamy.",
     connectionsOurs: "U nas najczęściej: {{name}} ({{count}}).",
-    connectionsOutside: "Nasze serwery żadnego nie zamknęły ani nie odrzuciły.",
+    connectionsOutside:
+      "Nic nie wskazuje na to, że nasze serwery któreś zamknęły lub odrzuciły.",
     schedulerRestart:
       "Aplikacja została zrestartowana o {{restart}} i od tej pory harmonogram nie ruszył.",
     schedulerHangs:

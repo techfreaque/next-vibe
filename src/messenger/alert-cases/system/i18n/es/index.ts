@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     },
     connectionsOutside: {
       subject:
-        "El {{share}} de las conexiones en vivo se cortó en una hora, ninguna por nuestra parte",
+        "El {{share}} de las conexiones en vivo se cortó en una hora, sin fallo encontrado por nuestra parte",
       ifNothing:
         "Hasta que su línea aguante, estas personas esperan más por las respuestas.",
     },
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     connectionsOurs:
       "Lo más frecuente por nuestra parte: {{name}} ({{count}}).",
     connectionsOutside:
-      "Nuestros servidores no cerraron ni rechazaron ninguna.",
+      "Nada indica que nuestros servidores cerraran o rechazaran alguna.",
     schedulerRestart:
       "La aplicación se reinició a las {{restart}} y el programador no ha arrancado desde entonces.",
     schedulerHangs:

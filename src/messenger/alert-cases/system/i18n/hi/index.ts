@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       ifNothing: "जब तक पेज फिर नहीं जुड़ता, इन लोगों को जवाब देर से मिलते हैं।",
     },
     connectionsOutside: {
-      subject: "एक घंटे में {{share}} लाइव कनेक्शन टूटे, हमारी तरफ़ से एक भी नहीं",
+      subject: "एक घंटे में {{share}} लाइव कनेक्शन टूटे, हमारी तरफ़ कोई गड़बड़ी नहीं मिली",
       ifNothing: "जब तक उनकी लाइन टिकती नहीं, इन लोगों को जवाब देर से मिलते हैं।",
     },
     scheduler: {
@@ -65,7 +65,8 @@ export const translations: typeof enTranslations = {
     noRestart:
       "ऐप {{restart}} से चल रहा है, यानी वजह नया संस्करण नहीं है। असली वजह अभी पता नहीं है।",
     connectionsOurs: "हमारी तरफ़ सबसे ज़्यादा: {{name}} ({{count}})।",
-    connectionsOutside: "हमारे सर्वरों ने इनमें से कोई भी न बंद किया, न ठुकराया।",
+    connectionsOutside:
+      "ऐसा कोई संकेत नहीं कि हमारे सर्वरों ने इनमें से किसी को बंद किया या ठुकराया।",
     schedulerRestart: "ऐप {{restart}} पर फिर शुरू हुआ और तब से शेड्यूलर नहीं चला।",
     schedulerHangs:
       "ऐप {{restart}} से चल रहा है, यानी वजह रीस्टार्ट नहीं है। शेड्यूलर अटक गया है।",

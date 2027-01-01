@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     },
     connectionsOutside: {
       subject:
-        "{{share}} delle connessioni dal vivo interrotte in un'ora, nessuna da noi",
+        "{{share}} delle connessioni dal vivo interrotte in un'ora, nessun guasto trovato da noi",
       ifNothing:
         "Finché la loro linea non regge, queste persone aspettano di più le risposte.",
     },
@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       "L'app è attiva dal {{restart}}, quindi non è stata una nuova versione. La causa non è ancora nota.",
     connectionsOurs: "Da noi la più frequente: {{name}} ({{count}}).",
     connectionsOutside:
-      "I nostri server non ne hanno chiusa né rifiutata nessuna.",
+      "Niente indica che i nostri server ne abbiano chiusa o rifiutata una.",
     schedulerRestart:
       "L'app è stata riavviata alle {{restart}} e da allora il pianificatore non è partito.",
     schedulerHangs:

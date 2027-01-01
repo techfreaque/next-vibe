@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     note: "Catatan",
     normal: "biasanya: {{value}}",
     cause: "Penyebab paling mungkin",
+    causeCounted: "Penyebab",
     steps: "Yang harus dilakukan",
     done: "Sudah dilakukan: {{step}}",
     undo: "Untuk membatalkan: {{how}}",

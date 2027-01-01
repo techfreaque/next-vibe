@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     note: "Notatka",
     normal: "zwykle: {{value}}",
     cause: "Najbardziej prawdopodobna przyczyna",
+    causeCounted: "Przyczyna",
     steps: "Co zrobić",
     done: "Już zrobione: {{step}}",
     undo: "Jak cofnąć: {{how}}",

@@ -90,6 +90,7 @@ interface CaseParts {
   values: Record<string, string>;
   effects: AlertFigure[];
   cause: string;
+  causeCounted?: boolean;
   steps: AlertStep[];
   tables?: AlertReport["tables"];
 }
@@ -226,6 +227,7 @@ async function caseParts(
         cause: t(released ? "cause.restart" : "cause.noRestart", {
           restart: released ? atClock(facts.startedAt) : at(facts.startedAt),
         }),
+        causeCounted: !released,
         steps: [newest],
       };
     }
@@ -271,6 +273,7 @@ async function caseParts(
               count: number.format(worst.count),
             })
           : t("cause.connectionsOutside"),
+        causeCounted: true,
         steps: [newest],
       };
     }
@@ -396,11 +399,16 @@ async function compose(
   context: AlertContext,
 ): Promise<AlertReport> {
   const { t } = scopedTranslation.scopedT(context.locale);
-  const { values, effects, cause, steps, tables } = await caseParts(
+  const { values, effects, steps, tables, ...parts } = await caseParts(
     facts,
     context,
     t,
   );
+  const cause = {
+    text: parts.cause,
+    proof: [],
+    counted: parts.causeCounted,
+  };
   // The second server does the work: nothing stands still.
   const about =
     facts.about === "scheduler" && facts.standbyStart
@@ -419,7 +427,7 @@ async function compose(
           : t("over.subject", { subject }),
       summary: t("over.summary"),
       effects: [],
-      cause: { text: cause, proof: [] },
+      cause,
       steps: [],
       ifNothing: "",
       details: [],
@@ -429,7 +437,7 @@ async function compose(
     subject,
     summary: t(`cases.${facts.about}.summary`, values),
     effects,
-    cause: { text: cause, proof: [] },
+    cause,
     steps,
     ifNothing: t(`cases.${about}.ifNothing`, values),
     details: [],

@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     },
     connectionsOutside: {
       subject:
-        "{{share}} koneksi langsung putus dalam satu jam, tidak satu pun di pihak kita",
+        "{{share}} koneksi langsung putus dalam satu jam, tidak ditemukan kesalahan di pihak kita",
       ifNothing:
         "Sampai jaringan mereka stabil, orang-orang ini menunggu jawaban lebih lama.",
     },
@@ -75,7 +75,8 @@ export const translations: typeof enTranslations = {
     noRestart:
       "Aplikasi berjalan sejak {{restart}}, jadi bukan karena rilis. Penyebabnya belum diketahui.",
     connectionsOurs: "Paling sering di pihak kita: {{name}} ({{count}}).",
-    connectionsOutside: "Server kita tidak menutup atau menolak satu pun.",
+    connectionsOutside:
+      "Tidak ada tanda bahwa server kita menutup atau menolak salah satunya.",
     schedulerRestart:
       "Aplikasi dimulai ulang pada {{restart}}, dan penjadwal belum berjalan sejak itu.",
     schedulerHangs:

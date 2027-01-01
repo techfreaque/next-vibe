@@ -291,6 +291,7 @@ describe("the reports of one case", () => {
     ]);
     const outside = await compose(CASES.connectionsOutside, defaultLocale);
     expect(outside.subject).toContain("7.4% of live connections broke");
+    expect(outside.cause.counted).toBe(true);
     for (const mail of [
       report,
       outside,

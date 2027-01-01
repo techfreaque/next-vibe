@@ -82,7 +82,9 @@ export function CaseCard({ alert }: { alert: AlertCase }): JSX.Element {
         ))}
       </DetailGrid>
       <Div className="flex flex-col gap-1 text-sm">
-        <Span className="font-semibold">{t("mail.cause")}</Span>
+        <Span className="font-semibold">
+          {t(alert.cause.counted ? "mail.causeCounted" : "mail.cause")}
+        </Span>
         <Span>{alert.cause.text}</Span>
         {(alert.cause.proof ?? []).map((line) => (
           <Span key={line} className="text-muted-foreground">

@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     },
     connectionsOutside: {
       subject:
-        "{{share}} der Live-Verbindungen sind in einer Stunde abgebrochen, keine davon bei uns",
+        "{{share}} der Live-Verbindungen sind in einer Stunde abgebrochen, kein Fehler bei uns gefunden",
       ifNothing:
         "Bis ihre Leitung hält, warten diese Nutzer länger auf Antworten.",
     },
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       "Die App läuft seit {{restart}}, ein Release war es also nicht. Die Ursache ist noch nicht bekannt.",
     connectionsOurs: "Bei uns am häufigsten: {{name}} ({{count}}).",
     connectionsOutside:
-      "Unsere Server haben keine davon geschlossen oder abgelehnt.",
+      "Nichts deutet darauf hin, dass unsere Server eine davon geschlossen oder abgelehnt haben.",
     schedulerRestart:
       "Die App wurde um {{restart}} neu gestartet, und der Zeitplan ist seitdem nicht angelaufen.",
     schedulerHangs:

@@ -55,7 +55,11 @@ const caseSchema = z.object({
   subject: z.string(),
   summary: z.string(),
   effects: z.array(figureSchema),
-  cause: z.object({ text: z.string(), proof: z.array(z.string()) }),
+  cause: z.object({
+    text: z.string(),
+    proof: z.array(z.string()),
+    counted: z.boolean().optional(),
+  }),
   steps: z
     .array(
       z.object({

@@ -35,6 +35,7 @@ export const translations = {
     note: "Note",
     normal: "normal: {{value}}",
     cause: "Most likely cause",
+    causeCounted: "Cause",
     steps: "What to do",
     done: "Already done: {{step}}",
     undo: "To undo: {{how}}",

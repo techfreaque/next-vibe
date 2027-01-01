@@ -40,7 +40,8 @@ export interface AlertReport {
   /** What happens, how bad, since when, better or worse. */
   summary: string;
   effects: AlertFigure[];
-  cause: { text: string; proof: string[] };
+  /** `counted`: a count or an open question, not a conclusion. */
+  cause: { text: string; proof: string[]; counted?: boolean };
   /** Best first, three at most. */
   steps: AlertStep[];
   /** What happens if nobody does anything. */

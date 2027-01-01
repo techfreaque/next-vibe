@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     },
     connectionsOutside: {
       subject:
-        "{{share}} des connexions en direct coupées en une heure, aucune de notre côté",
+        "{{share}} des connexions en direct coupées en une heure, aucune faute trouvée de notre côté",
       ifNothing:
         "Tant que leur ligne ne tient pas, ces personnes attendent leurs réponses plus longtemps.",
     },
@@ -76,7 +76,8 @@ export const translations: typeof enTranslations = {
     noRestart:
       "L'application tourne depuis {{restart}}, ce n'est donc pas une nouvelle version. La cause n'est pas encore connue.",
     connectionsOurs: "Le plus fréquent de notre côté : {{name}} ({{count}}).",
-    connectionsOutside: "Nos serveurs n'en ont fermé ni refusé aucune.",
+    connectionsOutside:
+      "Rien n'indique que nos serveurs en aient fermé ou refusé une.",
     schedulerRestart:
       "L'application a redémarré à {{restart}} et le planificateur n'est pas reparti depuis.",
     schedulerHangs:

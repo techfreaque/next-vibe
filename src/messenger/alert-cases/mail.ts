@@ -24,7 +24,7 @@ export function renderAlertMail(
         comparison: normal && t("mail.normal", { value: normal }),
       })),
       cause: {
-        title: t("mail.cause"),
+        title: t(report.cause.counted ? "mail.causeCounted" : "mail.cause"),
         text: report.cause.text,
         proof: report.cause.proof,
       },

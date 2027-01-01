@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     note: "Poznámka",
     normal: "bežne: {{value}}",
     cause: "Najpravdepodobnejšia príčina",
+    causeCounted: "Príčina",
     steps: "Čo robiť",
     done: "Už hotové: {{step}}",
     undo: "Ako to vrátiť: {{how}}",

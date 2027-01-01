@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     },
     connectionsOutside: {
       subject:
-        "{{share}} das conexões ao vivo caíram em uma hora, nenhuma do nosso lado",
+        "{{share}} das conexões ao vivo caíram em uma hora, nenhuma falha encontrada do nosso lado",
       ifNothing:
         "Até a linha delas firmar, essas pessoas esperam mais pelas respostas.",
     },
@@ -74,7 +74,8 @@ export const translations: typeof enTranslations = {
     noRestart:
       "O app roda desde {{restart}}, então não foi uma versão nova. A causa ainda não é conhecida.",
     connectionsOurs: "A mais comum do nosso lado: {{name}} ({{count}}).",
-    connectionsOutside: "Nossos servidores não fecharam nem recusaram nenhuma.",
+    connectionsOutside:
+      "Nada indica que nossos servidores tenham fechado ou recusado alguma.",
     schedulerRestart:
       "O app reiniciou às {{restart}} e o agendador não voltou desde então.",
     schedulerHangs:

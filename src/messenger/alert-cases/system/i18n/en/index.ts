@@ -30,7 +30,7 @@ export const translations = {
     },
     connectionsOutside: {
       subject:
-        "{{share}} of live connections broke in one hour, none on our side",
+        "{{share}} of live connections broke in one hour, no fault found on our side",
       ifNothing:
         "Until their line holds, these people wait longer for answers.",
     },
@@ -73,7 +73,8 @@ export const translations = {
     noRestart:
       "The app has run since {{restart}}, so no release caused it. The cause is not known yet.",
     connectionsOurs: "Most frequent on our side: {{name}} ({{count}}).",
-    connectionsOutside: "Our servers closed or refused none of them.",
+    connectionsOutside:
+      "No sign that our servers closed or refused any of them.",
     schedulerRestart:
       "The app was restarted at {{restart}}, and the scheduler has not started since.",
     schedulerHangs:
