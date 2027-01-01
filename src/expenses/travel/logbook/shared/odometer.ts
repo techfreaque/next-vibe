@@ -86,6 +86,9 @@ export interface DateFit {
   before: OdometerReading | undefined;
   /** The drive that starts the days after, with the lowest reading. */
   after: OdometerReading | undefined;
+  /** The drives a new one on this day is put between. */
+  previous: OdometerReading | undefined;
+  next: OdometerReading | undefined;
   /** Where a drive on this day starts when nothing is missing. */
   expectedStart: number | undefined;
   /** Where it ends, when the book knows that better than its start. */
@@ -103,33 +106,48 @@ const highestEnd = (
     undefined,
   );
 
-/** The readings the book suggests for one more drive on a day. */
-function expectedReadings(
+/** Where the book puts one more drive on a day. */
+function placeOnDay(
   before: OdometerReading | undefined,
   sameDay: readonly OdometerReading[],
   after: OdometerReading | undefined,
-): Pick<DateFit, "expectedStart" | "expectedEnd"> {
+): Pick<DateFit, "previous" | "next" | "expectedStart" | "expectedEnd"> {
   const last = highestEnd([...sameDay, ...(before ? [before] : [])]);
   if (!last) {
     // Nobody knows where the first drive of a car started, only its end.
-    return { expectedStart: undefined, expectedEnd: after?.odometerStart };
+    return {
+      previous: undefined,
+      next: after,
+      expectedStart: undefined,
+      expectedEnd: after?.odometerStart,
+    };
   }
   if (sameDay.length > 0 && after && last.odometerEnd >= after.odometerStart) {
-    let reached = before?.odometerEnd;
+    let reached = before;
     for (const drive of sameDay.toSorted(
       (a, b) => a.odometerStart - b.odometerStart,
     )) {
       if (
-        reached !== undefined &&
-        reached < drive.odometerStart &&
+        reached &&
+        reached.odometerEnd < drive.odometerStart &&
         drive.odometerStart <= after.odometerStart
       ) {
-        return { expectedStart: reached, expectedEnd: drive.odometerStart };
+        return {
+          previous: reached,
+          next: drive,
+          expectedStart: reached.odometerEnd,
+          expectedEnd: drive.odometerStart,
+        };
       }
-      reached = Math.max(reached ?? 0, drive.odometerEnd);
+      reached = highestEnd(reached ? [reached, drive] : [drive]);
     }
   }
-  return { expectedStart: last.odometerEnd, expectedEnd: undefined };
+  return {
+    previous: last,
+    next: after,
+    expectedStart: last.odometerEnd,
+    expectedEnd: undefined,
+  };
 }
 
 /**
@@ -184,7 +202,7 @@ export function fitToDate(
   return {
     before,
     after,
-    ...expectedReadings(before, sameDay, after),
+    ...placeOnDay(before, sameDay, after),
     conflict: conflict(),
   };
 }

@@ -92,25 +92,28 @@ export function DriveDateFit({
   const km = (value: number): string =>
     new Intl.NumberFormat(toIntlLocale(locale)).format(value);
   const date = (iso: string): string => formatDocDate(iso, locale);
-  const firstOfAll = !fit.before && fit.expectedStart === undefined;
+  // A drive being corrected has its place: only other days bound it.
+  const before = tripId ? fit.before : fit.previous;
+  const after = tripId ? fit.after : fit.next;
+  const firstOfAll = !fit.previous;
   const around = [
-    firstOfAll && !fit.after && !tripId && t("trip.readNone"),
+    firstOfAll && !after && !tripId && t("trip.readNone"),
     firstOfAll &&
-      fit.after &&
+      after &&
       t("trip.readFirst", {
-        date: date(fit.after.tripDate),
-        km: km(fit.after.odometerStart),
+        date: date(after.tripDate),
+        km: km(after.odometerStart),
       }),
-    fit.before &&
+    before &&
       t("trip.readBefore", {
-        date: date(fit.before.tripDate),
-        km: km(fit.before.odometerEnd),
+        date: date(before.tripDate),
+        km: km(before.odometerEnd),
       }),
     !firstOfAll &&
-      fit.after &&
+      after &&
       t("trip.readAfter", {
-        date: date(fit.after.tripDate),
-        km: km(fit.after.odometerStart),
+        date: date(after.tripDate),
+        km: km(after.odometerStart),
       }),
     start !== undefined &&
       end !== undefined &&

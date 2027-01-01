@@ -110,7 +110,25 @@ describe("where a drive belongs by its day", () => {
       ],
       { tripDate: "2026-03-04" },
     );
-    expect(fit).toMatchObject({ expectedStart: 1100, expectedEnd: 1150 });
+    expect(fit).toMatchObject({
+      expectedStart: 1100,
+      expectedEnd: 1150,
+      previous: { id: "before" },
+      next: { id: "noon" },
+    });
+  });
+
+  it("names the drive its suggested start comes from, also on the same day", () => {
+    const fit = fitToDate(
+      [
+        drive("earlier", "2026-12-22", 970, 1000),
+        drive("there", "2026-12-28", 1000, 1040),
+        drive("back", "2026-12-28", 1040, 1085),
+      ],
+      { tripDate: "2026-12-28" },
+    );
+    expect(fit.expectedStart).toBe(1085);
+    expect(fit.previous?.id).toBe("back");
   });
 
   it("ends a drive before all others where the first one starts", () => {
