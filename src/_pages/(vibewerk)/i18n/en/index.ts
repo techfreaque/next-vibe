@@ -17,7 +17,7 @@ export const translations = {
     account: "Account",
   },
   hero: {
-    title: "You fix things all day.\nYour software isn't one of them.",
+    title: "You fix things all day.\nJust not your software.",
     text: "{{count}} apps for the work that comes after work. Missing one? Say so in a sentence, and the AI adds it.",
     price: "{{price}} a month for the whole business",
   },

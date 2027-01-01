@@ -256,7 +256,7 @@ export function AppSample({
           data={samples.newsletter}
           locale={locale}
         >
-          <WidgetShell>
+          <WidgetShell layout="page">
             <WidgetHeader
               size="page"
               title={newsletterRecipients.GET.scopedTranslation

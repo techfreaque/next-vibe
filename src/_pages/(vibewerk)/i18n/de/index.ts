@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     account: "Ihr Konto",
   },
   hero: {
-    title: "Baustellen haben Sie genug.\nIhre Software ist keine.",
+    title: "Baustellen haben Sie genug.\nIhre Software ist\u00a0keine.",
     text: "{{count}} Apps für alles, was nach der Arbeit noch Arbeit ist. Fehlt Ihnen eine, sagen Sie es in einem Satz. Die KI baut sie dazu.",
     price: "{{price}} im Monat für den ganzen Betrieb",
   },

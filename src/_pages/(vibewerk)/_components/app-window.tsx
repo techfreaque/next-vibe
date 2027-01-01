@@ -54,10 +54,10 @@ export function Window({
         className,
       )}
     >
-      <Div className="flex h-12 items-center gap-5 border-b border-border bg-muted px-4 text-sm">
-        <Span className="inline-flex min-w-0 items-center gap-2.5 text-base font-semibold lg:shrink-0">
+      <Div className="flex min-h-12 flex-wrap items-center gap-x-5 border-b border-border bg-muted px-4 py-2 text-sm lg:flex-nowrap">
+        <Span className="inline-flex shrink-0 items-center gap-2.5 text-base font-semibold">
           {icon}
-          <Span className="truncate">{name}</Span>
+          {name}
         </Span>
         <Div className="hidden min-w-0 gap-5 overflow-hidden whitespace-nowrap text-muted-foreground lg:flex">
           {menus.length > 1 &&
