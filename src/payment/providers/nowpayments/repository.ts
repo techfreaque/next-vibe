@@ -1029,6 +1029,18 @@ export class NOWPaymentsProvider implements PaymentProvider {
    */
   private static readonly STATUS_RETRY_DELAYS_MS = [500, 1500] as const;
 
+  /** Payment reads in a row that got no usable answer after every retry. */
+  private unansweredReads = 0;
+
+  /**
+   * Two different payments in a row went unanswered: the API is down, not one
+   * payment broken. A caller reading a list stops here and leaves the rest to
+   * its next run (2026-12-29: one outage, seven payments, 21 errors).
+   */
+  get paymentReadsDown(): boolean {
+    return this.unansweredReads >= 2;
+  }
+
   async getPaymentStatus(
     paymentId: string,
     logger: EndpointLogger,
@@ -1083,6 +1095,8 @@ export class NOWPaymentsProvider implements PaymentProvider {
 
       if (!response || !response.ok) {
         const status = response?.status ?? 502;
+        this.unansweredReads =
+          status === 429 || status >= 500 ? this.unansweredReads + 1 : 0;
         const upstream = response
           ? summarizeUpstreamError(
               "NOWPayments",
@@ -1098,6 +1112,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         });
       }
 
+      this.unansweredReads = 0;
       const parsedStatus = nowPaymentsPaymentStatusSchema.safeParse(
         await response.json(),
       );
@@ -1141,6 +1156,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
           attempt: attempts,
           errorType: error instanceof Error ? error.name : "UnknownError",
         });
+        this.unansweredReads += 1;
       }
       return fail({
         message: t("errors.paymentStatusFailed.detail", {

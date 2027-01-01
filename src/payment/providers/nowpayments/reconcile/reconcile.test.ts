@@ -12,7 +12,7 @@ import {
   mock,
   spyOn,
 } from "bun:test";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { creditPaymentGrants } from "@/credits/db";
@@ -113,6 +113,49 @@ describe("NOWPayments reconcile", () => {
       expect(await db.select().from(paymentWebhooks)).toHaveLength(0);
     } finally {
       fetchMock.mockRestore();
+    }
+  });
+
+  it("stops after two unanswered payments and leaves the rest to the next run", async () => {
+    const { NowPaymentsReconcileRepository } = await import("./repository");
+    const sessions = ["8101", "8102", "8103", "8104"];
+    await db.insert(paymentTransactions).values(
+      sessions.map<typeof paymentTransactions.$inferInsert>((session) => ({
+        userId,
+        providerSessionId: session,
+        providerPaymentIntentId: `7${session}`,
+        amount: "8.00",
+        currency: "USD",
+        provider: PaymentProvider.NOWPAYMENTS,
+        mode: CheckoutMode.PAYMENT,
+        status: PaymentStatus.EXPIRED,
+      })),
+    );
+    const fetchMock = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        () => Promise.resolve(new Response("Bad gateway", { status: 502 })),
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    );
+    try {
+      const result = await NowPaymentsReconcileRepository.reconcile(
+        { lookbackDays: 1, limit: 10, dryRun: false },
+        logger,
+        "en-US",
+        t,
+      );
+      expect(result).toMatchObject({
+        success: true,
+        data: { checkedCount: 5, updatedCount: 0, failedCount: 2 },
+      });
+      const read = fetchMock.mock.calls.map(([url]) => String(url));
+      expect(read).toHaveLength(6);
+      expect(new Set(read).size).toBe(2);
+    } finally {
+      fetchMock.mockRestore();
+      await db
+        .delete(paymentTransactions)
+        .where(inArray(paymentTransactions.providerSessionId, sessions));
     }
   });
 

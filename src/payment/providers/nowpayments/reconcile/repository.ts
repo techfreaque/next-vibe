@@ -122,7 +122,12 @@ export class NowPaymentsReconcileRepository {
       .orderBy(desc(paymentTransactions.createdAt))
       .limit(limit);
     for (const row of rows) {
-      if (signal?.aborted || !row.invoiceId || !row.paymentId) {
+      if (
+        signal?.aborted ||
+        provider.paymentReadsDown ||
+        !row.invoiceId ||
+        !row.paymentId
+      ) {
         break;
       }
       counts.checked += 1;
@@ -215,7 +220,14 @@ export class NowPaymentsReconcileRepository {
         );
         failedCount += 1;
       }
-      for (const row of rows) {
+      for (const [index, row] of rows.entries()) {
+        if (provider.paymentReadsDown) {
+          // The next hourly run reads them again.
+          logger.info("NOWPayments is down, the other payments wait", {
+            waiting: rows.length - index,
+          });
+          break;
+        }
         if (!row.invoiceId || !row.paymentId) {
           continue;
         }
