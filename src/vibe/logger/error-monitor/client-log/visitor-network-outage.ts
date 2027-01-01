@@ -14,7 +14,10 @@
  *   over HTTP waited and never reached us (prod 1F-joI9ZgSwCMDDC), and no
  *   request got an answer from our edge since the close;
  * - when the browser reports its link, the link is weak (rtt, downlink or
- *   effective type).
+ *   effective type). A good one counts only while something got through: the
+ *   browser measures with answers, so in a silence it repeats its last value
+ *   (prod 8YJqDpD3i5wDO2Mv 01-01). Our firewall dropping the visitor is as
+ *   silent, but then the report would not arrive within seconds either.
  * A line can also crawl instead of being down: some requests get through, the
  * attempts do not. That counts only with a link the browser itself reports as
  * weak, and with a request that failed or an attempt we answered at once whose
@@ -94,6 +97,8 @@ const HTTP_TRANSPORTS: ReadonlySet<string> = new Set([
   "event-stream",
   "long-poll",
 ]);
+/** A report this fresh came over a line we do not block: bans last minutes. */
+const FRESH_REPORT_MS = 60_000;
 /** A browser that refuses a request at once says nothing about the line. */
 const WAITED_MS = 1_000;
 const ANSWERED_OUTCOMES: ReadonlySet<RequestReceiptOutcome> = new Set([
@@ -459,7 +464,12 @@ export async function checkVisitorNetworkOutage(
   if (!httpFailed && answeredAtOnce === 0) {
     return kept("no-http-failure-across-close");
   }
-  if (linkReported && !crawls) {
+  const silentThenBack =
+    !edgeAnswered &&
+    answeredAtOnce === 0 &&
+    unexplained === null &&
+    Math.abs(Date.now() - reportedAt) <= FRESH_REPORT_MS;
+  if (linkReported && !crawls && !silentThenBack) {
     return kept("link-not-weak", { network });
   }
   if (!crawls && !downUntilTheEnd && (edgeAnswered || answeredAtOnce > 0)) {

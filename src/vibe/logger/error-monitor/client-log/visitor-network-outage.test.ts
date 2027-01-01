@@ -87,6 +87,40 @@ describe("visitor network outage check", () => {
     });
   });
 
+  it("does not take a good link for a working line when nothing got through (prod 8YJqDpD3i5wDO2Mv 01-01)", async () => {
+    const judge = async (
+      reportAgeMs: number,
+      edgeAnsweredSinceClose = false,
+    ): Promise<string> => {
+      const reportedAtMs = Date.now() - reportAgeMs;
+      const check = await checkVisitorNetworkOutage(
+        report({
+          closedAtMs: reportedAtMs - 20_016,
+          reportedAtMs,
+          httpAcrossClose: null,
+          httpAfterClose: {
+            lastFailureRequestId: "2ad60f0f-6d94-4d98-90fe-b8b451e0a750",
+            lastFailureAfterCloseMs: 14_779,
+            edgeAnsweredSinceClose,
+          },
+          handshakeContext: {
+            connectionRttMs: 200,
+            connectionDownlinkMbps: 1.65,
+            connectionEffectiveType: "4g",
+            documentEdgeTimingNode: "s2",
+          },
+        }),
+        store(null),
+      );
+      return String(check.evidence["reason"] ?? check.verdict);
+    };
+    expect(await judge(12_000)).toBe("visitor-network");
+    // Silent for minutes after it: a block on our side looks like that.
+    expect(await judge(600_000)).toBe("link-not-weak");
+    // Something got through, so the browser measured this line.
+    expect(await judge(12_000, true)).toBe("link-not-weak");
+  });
+
   it("takes Chromium's placeholder for an unmeasured link as unknown, not as a good one", async () => {
     const link = (rtt: number): { [key: string]: WidgetData } => ({
       handshakeContext: {
