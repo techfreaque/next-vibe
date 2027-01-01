@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
         "Alguém alterou este documento nesse meio-tempo. Abra de novo.",
     },
     invalidXml:
-      "Este ficheiro não é uma fatura eletrónica legível. Peça ao fornecedor que a envie de novo. ({{detail}})",
+      "Este ficheiro não é uma fatura eletrónica legível. Peça ao fornecedor que a envie de novo.",
     unreadableFile:
       "Não é possível ler este ficheiro. Escolha um XML ou PDF até 2 MB.",
     noInvoiceData:

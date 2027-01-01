@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
       description: "Seseorang mengubah dokumen ini. Silakan buka lagi.",
     },
     invalidXml:
-      "Berkas ini bukan faktur elektronik yang bisa dibaca. Minta pemasok mengirimnya lagi. ({{detail}})",
+      "Berkas ini bukan faktur elektronik yang bisa dibaca. Minta pemasok mengirimnya lagi.",
     unreadableFile:
       "Berkas ini tidak bisa dibaca. Pilih berkas XML atau PDF maksimal 2 MB.",
     noInvoiceData:

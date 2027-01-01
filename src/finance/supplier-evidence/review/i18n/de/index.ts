@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
     title: "E-Rechnung hinzufügen",
     titleShort: "E-Rechnung hinzufügen",
     description:
-      "Wählen Sie die E-Rechnung Ihres Lieferanten. Sie prüfen sie, bevor sie als Eingangsrechnung angelegt wird.",
+      "Wähle die E-Rechnung deines Lieferanten. Du prüfst sie, bevor sie als Eingangsrechnung angelegt wird.",
     chooseFile: "E-Rechnung wählen",
     replaceFile: "Andere Datei auswählen",
     fileHint: "XML (XRechnung, Peppol) oder ZUGFeRD-PDF. Oder hierher ziehen.",
@@ -212,11 +212,11 @@ export const translations: typeof enTranslations = {
         "Jemand hat diesen Beleg inzwischen geändert. Öffne ihn erneut.",
     },
     invalidXml:
-      "Diese Datei ist keine lesbare E-Rechnung. Bitten Sie den Lieferanten, sie erneut zu senden. ({{detail}})",
+      "Diese Datei ist keine lesbare E-Rechnung. Bitte den Lieferanten, sie erneut zu senden.",
     unreadableFile:
-      "Diese Datei lässt sich nicht lesen. Wählen Sie eine XML- oder PDF-Datei bis 2 MB.",
+      "Diese Datei lässt sich nicht lesen. Wähle eine XML- oder PDF-Datei bis 2 MB.",
     noInvoiceData:
-      "Diese Datei enthält keine E-Rechnungsdaten, nur Bild oder Text. Bitten Sie den Lieferanten um eine XRechnung oder ZUGFeRD-Rechnung, oder erfassen Sie sie bei den Lieferantenrechnungen.",
+      "Diese Datei enthält keine E-Rechnungsdaten, nur Bild oder Text. Bitte den Lieferanten um eine XRechnung oder ZUGFeRD-Rechnung, oder erfasse sie bei den Lieferantenrechnungen.",
     missingPayload: "Wähle eine Datei oder trag die Angaben von Hand ein.",
     missingResolutionNote: "Gib kurz an, warum du den Beleg ablehnst.",
     missingApprovalFields:

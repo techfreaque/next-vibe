@@ -211,7 +211,7 @@ export const translations: typeof enTranslations = {
         "Ktoś w międzyczasie zmienił ten dokument. Otwórz go ponownie.",
     },
     invalidXml:
-      "To nie jest czytelna e-faktura. Poproś dostawcę o ponowne przesłanie. ({{detail}})",
+      "To nie jest czytelna e-faktura. Poproś dostawcę o ponowne przesłanie.",
     unreadableFile:
       "Nie da się odczytać tego pliku. Wybierz plik XML lub PDF do 2 MB.",
     noInvoiceData:

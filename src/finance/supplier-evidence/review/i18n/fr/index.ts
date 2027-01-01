@@ -212,7 +212,7 @@ export const translations: typeof enTranslations = {
         "Quelqu'un a modifié ce document entre-temps. Ouvrez-le à nouveau.",
     },
     invalidXml:
-      "Ce fichier n'est pas une facture électronique lisible. Demandez à votre fournisseur de la renvoyer. ({{detail}})",
+      "Ce fichier n'est pas une facture électronique lisible. Demandez à votre fournisseur de la renvoyer.",
     unreadableFile:
       "Ce fichier est illisible. Choisissez un XML ou un PDF de 2 Mo au plus.",
     noInvoiceData:

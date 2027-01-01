@@ -372,7 +372,7 @@ export const translations: typeof enTranslations = {
     invalidVat:
       "Die EU-Umsatzsteuernummer {{value}} passt nicht zum Format des Landes.",
     invalidLeitweg:
-      "Die Leitweg-ID {{value}} enthält einen Tippfehler: Die Prüfziffern passen nicht. Übernehmen Sie sie noch einmal aus dem Auftrag des Kunden.",
+      "Die Leitweg-ID {{value}} enthält einen Tippfehler: Die Prüfziffern passen nicht. Übernimm sie noch einmal aus dem Auftrag des Kunden.",
     invalidIban:
       "Die Prüfziffer der IBAN {{value}} stimmt nicht. Bitte auf Tippfehler prüfen.",
     invalidEmail: "{{value}} ist keine gültige E-Mail-Adresse.",

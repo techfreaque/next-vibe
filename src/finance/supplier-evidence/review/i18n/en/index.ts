@@ -207,7 +207,7 @@ export const translations = {
         "Someone changed this document in the meantime. Open it again.",
     },
     invalidXml:
-      "This file is not a readable e-invoice. Ask your supplier to send it again. ({{detail}})",
+      "This file is not a readable e-invoice. Ask your supplier to send it again.",
     unreadableFile:
       "This file cannot be read. Choose an XML or PDF file up to 2 MB.",
     noInvoiceData:

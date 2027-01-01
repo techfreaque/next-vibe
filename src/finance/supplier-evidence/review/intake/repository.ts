@@ -207,8 +207,11 @@ export class SupplierDocumentReviewIntakeRepository {
       if (rawXml.trim().length > 0) {
         const parsed = parseInboundEInvoiceXml(rawXml);
         if (!parsed.ok) {
+          logger.debug("Supplier file is no readable e-invoice", {
+            detail: parsed.message,
+          });
           return fail({
-            message: t("errors.invalidXml", { detail: parsed.message }),
+            message: t("errors.invalidXml"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }

@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
       description: "Doklad medzitým niekto zmenil. Otvorte ho znova.",
     },
     invalidXml:
-      "Toto nie je čitateľná e-faktúra. Požiadajte dodávateľa, aby ju poslal znova. ({{detail}})",
+      "Toto nie je čitateľná e-faktúra. Požiadajte dodávateľa, aby ju poslal znova.",
     unreadableFile:
       "Tento súbor sa nedá prečítať. Vyberte XML alebo PDF do 2 MB.",
     noInvoiceData:
