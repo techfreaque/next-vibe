@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY "chat_messages_search_idx" ON "chat_messages" USING gin (to_tsvector('english', left(COALESCE("content", ''), 120000)));

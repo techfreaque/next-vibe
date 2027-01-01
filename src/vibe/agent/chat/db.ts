@@ -79,6 +79,7 @@ import type {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { stripNulEscapes } from "next-vibe/database/json-text";
 import { createRelationalDb } from "next-vibe/database/relational";
+import { searchedText } from "next-vibe/database/search-text";
 import type { CallbackModeValue } from "next-vibe/execute-tool/constants";
 import { leads } from "next-vibe/identity/lead/db";
 import { type UserPermissionRoleValue } from "next-vibe/identity/roles/enum";
@@ -108,11 +109,11 @@ export function threadSearchVector(table: {
   description: AnyPgColumn;
   systemPrompt: AnyPgColumn;
 }): SQL {
-  return sql`to_tsvector('english', ${table.title} || ' ' || COALESCE(${table.description}, '') || ' ' || COALESCE(${table.systemPrompt}, ''))`;
+  return sql`to_tsvector('english', ${table.title} || ' ' || COALESCE(${table.description}, '') || ' ' || ${searchedText(table.systemPrompt)})`;
 }
 
 export function messageSearchVector(table: { content: AnyPgColumn }): SQL {
-  return sql`to_tsvector('english', COALESCE(${table.content}, ''))`;
+  return sql`to_tsvector('english', ${searchedText(table.content)})`;
 }
 
 /**
@@ -720,7 +721,7 @@ export const chatThreads = pgTable(
   },
   (table) => ({
     // GIN index for full-text search performance
-    searchVectorIdx: index("chat_threads_search_vector_idx").using(
+    searchVectorIdx: index("chat_threads_search_idx").using(
       "gin",
       threadSearchVector(table),
     ),
@@ -867,7 +868,7 @@ export const chatMessages = pgTable(
   },
   (table) => ({
     // GIN index for full-text search performance
-    searchVectorIdx: index("chat_messages_search_vector_idx").using(
+    searchVectorIdx: index("chat_messages_search_idx").using(
       "gin",
       messageSearchVector(table),
     ),

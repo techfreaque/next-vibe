@@ -3,9 +3,9 @@
  * Stores user files, memories, and documents in a path-based personal filesystem
  */
 
-import { relations } from "drizzle-orm";
-import { sql } from "drizzle-orm";
+import { relations, type SQL, sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   customType,
   index,
@@ -18,6 +18,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { searchedText } from "next-vibe/database/search-text";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
@@ -53,6 +54,14 @@ const vector1024 = customType<{
     return value.replace(/^\[/, "").replace(/]$/, "").split(",").map(Number);
   },
 });
+
+// Use this expression in both the GIN index and its search query.
+export function cortexSearchVector(table: {
+  content: AnyPgColumn;
+  path: AnyPgColumn;
+}): SQL {
+  return sql`to_tsvector('english', ${searchedText(table.content)} || ' ' || ${table.path})`;
+}
 
 /**
  * Cortex Nodes Table
@@ -129,9 +138,9 @@ export const cortexNodes = pgTable(
       table.frontmatter,
     ),
     // Full-text search on content + path
-    contentSearchIdx: index("cortex_nodes_content_search_idx").using(
+    contentSearchIdx: index("cortex_nodes_search_idx").using(
       "gin",
-      sql`to_tsvector('english', COALESCE(${table.content}, '') || ' ' || ${table.path})`,
+      cortexSearchVector(table),
     ),
   }),
 );

@@ -1,0 +1,2 @@
+DROP INDEX IF EXISTS "chat_messages_search_vector_idx";--> statement-breakpoint
+CREATE INDEX CONCURRENTLY "cortex_nodes_search_idx" ON "cortex_nodes" USING gin (to_tsvector('english', left(COALESCE("content", ''), 120000) || ' ' || "path"));

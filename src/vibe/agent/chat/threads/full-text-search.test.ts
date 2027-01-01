@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -154,4 +155,37 @@ test("in-thread message search ranks source content and counts matching messages
     totalCount: 1,
     results: [{ id: messageId, headline: expect.stringContaining("<b>Orchids</b>") }],
   });
+});
+
+test("a message too varied for one search vector is saved, and search still answers (prod 8Y7Lx2R524Boro2b)", async () => {
+  const { messageSearchVector, threadSearchVector, chatMessages, chatThreads } = await import("../db");
+  const { cortexNodes, cortexSearchVector } = await import("../../cortex/db");
+  await fixtureDb.execute(sql`CREATE INDEX ON chat_messages USING gin ((${messageSearchVector(chatMessages)}))`);
+  await fixtureDb.execute(sql`CREATE INDEX ON chat_threads USING gin ((${threadSearchVector(chatThreads)}))`);
+  await pg.exec("CREATE TABLE cortex_nodes (id uuid PRIMARY KEY, path text NOT NULL, content text)");
+  await fixtureDb.execute(sql`CREATE INDEX ON cortex_nodes USING gin ((${cortexSearchVector(cortexNodes)}))`);
+  const words = (count: number): string =>
+    Array.from({ length: count }, (_, index) => `w${index.toString(36)}-x${(index * 7).toString(36)}`).join(" ");
+  const long = `Magnolias ${words(60_000)}`;
+  await expect(pg.query("SELECT to_tsvector('english', $1)", [long])).rejects.toThrow("too long for tsvector");
+
+  const longId = randomUUID();
+  await pg.query("INSERT INTO chat_messages (id, thread_id, content, role) VALUES ($1, $2, $3, 'user')", [longId, threadId, long]);
+  await pg.query("INSERT INTO chat_messages (id, thread_id, role, metadata) VALUES ($1, $2, 'tool', $3)", [
+    randomUUID(),
+    threadId,
+    { toolCall: { toolName: "fetch-url", result: long.replace("Magnolias", "Page") } },
+  ]);
+  await pg.query("UPDATE chat_threads SET system_prompt = $2 WHERE id = $1", [threadId, long]);
+  await pg.query("INSERT INTO cortex_nodes VALUES ($1, '/documents/long.md', $2)", [randomUUID(), long]);
+
+  const { GlobalMessageSearchRepository } = await import("./search-messages/repository");
+  const result = await GlobalMessageSearchRepository.searchMessages(
+    { query: "magnolia", filters: {}, pagination: { page: 1, limit: 10 } },
+    user,
+    globalMessagesT,
+    logger,
+    defaultLocale,
+  );
+  expect(result.success && result.data).toMatchObject({ total: 1, results: [{ messageId: longId }] });
 });

@@ -29,7 +29,7 @@ import { cortexCoverage } from "../_shared/read-ledger";
 import { readableFileName } from "../_shared/readable-file-name";
 import { stripFrontmatter, truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
-import { cortexNodes } from "../db";
+import { cortexNodes, cortexSearchVector } from "../db";
 import { embedsPath } from "../embeddings/chat-embedding";
 import { embedTogether } from "../embeddings/service";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
@@ -256,7 +256,7 @@ async function runFtsSearch(
   }[]
 > {
   const tsQuery = sql`plainto_tsquery('english', ${query})`;
-  const tsVector = sql`to_tsvector('english', COALESCE(${cortexNodes.content}, '') || ' ' || ${cortexNodes.path})`;
+  const tsVector = cortexSearchVector(cortexNodes);
 
   const conditions = [
     eq(cortexNodes.userId, userId),

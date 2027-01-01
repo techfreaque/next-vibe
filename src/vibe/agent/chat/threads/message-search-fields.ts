@@ -1,6 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { searchedText } from "next-vibe/database/search-text";
 
 import { chatMessages, type chatThreads, messageSearchVector } from "../db";
 import { ChatMessageRole } from "../enum";
@@ -23,7 +24,7 @@ export function messageSearchFields(
   const isToolResult = sql`${chatMessages.role} = ${ChatMessageRole.TOOL} AND ${result} IS NOT NULL`;
   const toolText = sql`concat_ws(' ', ${name}, ${result})`;
   const toolVector = sql`CASE WHEN ${isToolResult}
-    THEN to_tsvector('english', ${toolText}) ELSE ''::tsvector END`;
+    THEN to_tsvector('english', ${searchedText(toolText)}) ELSE ''::tsvector END`;
   const mediaUrl = sql`COALESCE(
     ${tool}->'result'->>'imageUrl',
     ${tool}->'result'->>'videoUrl',
