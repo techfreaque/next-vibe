@@ -39,6 +39,7 @@ import {
   openMediaCalls,
   stillBeingMade,
 } from "../../agent/media/shared/media-call-scope";
+import { MEDIA_TOOL_NAMES } from "../../agent/media/shared/media-tool-names";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ErrorResponseType } from "../../core/route/response.schema";
 import {
@@ -1330,8 +1331,6 @@ export class TaskCompletion {
     withoutReceipt: boolean,
   ): Promise<boolean> {
     const call = await TaskCompletion.storedToolCall(toolMessageId);
-    const { MEDIA_TOOL_NAMES } =
-      await import("../../agent/media/media-studio/call-jobs/park");
     const target = call && toolCallTarget(call.toolName, call.args);
     if (
       !call ||

@@ -12,11 +12,9 @@ import { CronTasksRepository } from "next-vibe/tasks/cron/repository";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
 
 import { IMAGE_GEN_ALIAS } from "../../image-generation/constants";
-import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
 import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
-import { VIDEO_UPSCALE_ALIAS } from "../../video-upscale/pricing";
 import type { MediaJobKind } from "../recover-job/retrieve";
 import { mediaCallJobs } from "./db";
 
@@ -29,13 +27,6 @@ export const MEDIA_KIND_ALIAS: Record<MediaJobKind, string> = {
   music: MUSIC_GEN_ALIAS,
   sound: SOUND_EFFECT_ALIAS,
 };
-
-/** Tools whose result is the file a provider makes for money. */
-export const MEDIA_TOOL_NAMES: ReadonlySet<string> = new Set([
-  ...Object.values(MEDIA_KIND_ALIAS),
-  UPSCALE_IMAGE_ALIAS,
-  VIDEO_UPSCALE_ALIAS,
-]);
 
 export function mediaCallTaskId(jobId: string): string {
   return `${MEDIA_CALL_PREFIX}${jobId}`;

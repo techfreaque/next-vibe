@@ -59,6 +59,7 @@ import {
   type MediaCallScope,
   openMediaCalls,
 } from "../../shared/media-call-scope";
+import { MEDIA_TOOL_NAMES } from "../../shared/media-tool-names";
 import type { CreateKind } from "../create-kinds";
 import { scopedTranslation } from "../i18n";
 import { mediaJobKind, mediaJobRoutes } from "../recover-job/repository";
@@ -69,7 +70,6 @@ import {
   closeMediaCall,
   keepMediaCallAfterStop,
   MEDIA_KIND_ALIAS,
-  MEDIA_TOOL_NAMES,
   mediaCallTaskId,
 } from "./park";
 
