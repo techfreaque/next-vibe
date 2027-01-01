@@ -1,17 +1,14 @@
 "use client";
 
 import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
-import { recordExternalImageFallback } from "next-vibe/logger/client-context";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Maximize } from "next-vibe/ui/components/icons/Maximize";
-import { Image } from "next-vibe/ui/components/image";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
-import { getElementById } from "next-vibe/ui/lib/dom";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -25,13 +22,14 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useId, useRef, useState } from "react";
+import { type JSX, useId } from "react";
 import { useWatch } from "react-hook-form";
 
 import { formatCreditPrice } from "@/products/credit-money";
 
 import { ImageResultPreview } from "../../chat/storage/image-result-preview";
 import { resolveMediaSrc } from "../../chat/storage/media-src";
+import { SourceImagePreview } from "../../chat/storage/source-image-preview";
 import {
   isDamagedStorageUrl,
   mediaUrlSchema,
@@ -142,83 +140,14 @@ export function UpscaleResult({
 }
 
 /**
- * Preview of the image to upscale. Check the same input shape as the form
- * before rendering an image so text such as "attachment" does not request
- * a route relative to the chat. Actual load failures keep their receipt.
+ * Check the same input shape as the form before rendering an image so text
+ * such as "attachment" does not request a route relative to the chat.
  */
-function SourcePreview({
-  src,
-  alt,
-  failedText,
-}: {
-  src: string;
-  alt: string;
-  failedText: string;
-}): JSX.Element {
-  const fallbackId = useId();
-  const [failed, setFailed] = useState<string | null>(null);
-  const pendingFailures = useRef<{ src: string; failures: Event[] } | null>(
-    null,
-  );
-
-  useEffect(() => {
-    if (failed !== src || pendingFailures.current?.src !== src) {
-      return;
-    }
-    const fallback = getElementById(fallbackId);
-    if (!fallback) {
-      return;
-    }
-    for (const failure of pendingFailures.current.failures) {
-      recordExternalImageFallback(failure, fallback);
-    }
-    pendingFailures.current = null;
-  }, [failed, fallbackId, src]);
-
-  const valid =
-    mediaUrlSchema.safeParse(src).success && !isDamagedStorageUrl(src);
-  const unavailable = failed === src;
-  return (
-    <>
-      {(!valid || unavailable) && (
-        <Div
-          id={fallbackId}
-          role="alert"
-          className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300"
-        >
-          {failedText}
-        </Div>
-      )}
-      {/* Stays mounted so the page's image recovery can load it again. */}
-      {valid && (
-        <Div
-          className={
-            unavailable
-              ? "hidden"
-              : "overflow-hidden rounded-lg border bg-muted/40"
-          }
-        >
-          <Image
-            src={src}
-            alt={alt}
-            width={384}
-            height={384}
-            unoptimized
-            loading={unavailable ? "eager" : undefined}
-            onError={() => setFailed(src)}
-            onErrorEvent={(nativeEvent) => {
-              if (pendingFailures.current?.src !== src) {
-                pendingFailures.current = { src, failures: [] };
-              }
-              pendingFailures.current.failures.push(nativeEvent);
-            }}
-            onLoad={() => setFailed(null)}
-            className="max-h-48 w-full object-contain"
-          />
-        </Div>
-      )}
-    </>
-  );
+function shownSource(source: string): string | undefined {
+  const src = resolveMediaSrc(source);
+  return mediaUrlSchema.safeParse(src).success && !isDamagedStorageUrl(src)
+    ? src
+    : undefined;
 }
 
 export function ImageUpscaleContainer({
@@ -231,6 +160,7 @@ export function ImageUpscaleContainer({
   const isSubmitting = useWidgetIsSubmitting();
   const children = field.children;
   const source = useWatch({ control: form?.control, name: "inputMediaUrl" });
+  const previewFallbackId = useId();
 
   return (
     <Div className="flex flex-col gap-0">
@@ -251,10 +181,12 @@ export function ImageUpscaleContainer({
               field={children.inputMediaUrl}
             />
             {source && !result?.imageUrl && (
-              <SourcePreview
-                src={resolveMediaSrc(source)}
+              <SourceImagePreview
+                src={shownSource(source)}
                 alt={t("post.inputMediaUrl.label")}
                 failedText={t("post.inputMediaUrl.previewFailed")}
+                fallbackId={previewFallbackId}
+                className="max-h-48"
               />
             )}
             <UpscaleFactorPicker />

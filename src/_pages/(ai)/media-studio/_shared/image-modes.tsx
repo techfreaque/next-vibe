@@ -2,6 +2,7 @@
 
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
 import { signableChatFilePath } from "next-vibe/agent/chat/storage/signed-file-url-params";
+import { SourceImagePreview } from "next-vibe/agent/chat/storage/source-image-preview";
 import {
   isDamagedStorageUrl,
   isStorageUrl,
@@ -17,25 +18,22 @@ import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { base64MediaHeader } from "next-vibe/core/utils/base64-media-header";
 import { parseUrl } from "next-vibe/core/utils/parse-url";
-import { recordExternalImageFallback } from "next-vibe/logger/client-context";
 import { Div } from "next-vibe/ui/components/div";
 import { Image as ImageIcon } from "next-vibe/ui/components/icons/Image";
 import { Maximize } from "next-vibe/ui/components/icons/Maximize";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
-import { Image } from "next-vibe/ui/components/image";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
 import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetIsSubmitting,
   useWidgetLocale,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useEffect, useId, useRef, useState } from "react";
+import { type JSX, useEffect, useId, useState } from "react";
 
 const MODE_ICONS = {
   generate: ImageIcon,
@@ -228,28 +226,10 @@ export function SourceImageInput({
   const id = useId();
   const hintId = useId();
   const fallbackId = useId();
-  const [failed, setFailed] = useState<string | null>(null);
-  const pendingFallback = useRef<{ src: string; failures: Event[] } | null>(
-    null,
-  );
   const src = source.previewSrc;
   const invalidReference =
     source.unavailable ||
     (Boolean(value?.trim()) && !isValidStudioMediaReference(value));
-
-  useEffect(() => {
-    if (!src || failed !== src || pendingFallback.current?.src !== src) {
-      return;
-    }
-    const fallbackElement = getElementById(fallbackId);
-    if (!fallbackElement) {
-      return;
-    }
-    for (const failure of pendingFallback.current.failures) {
-      recordExternalImageFallback(failure, fallbackElement);
-    }
-    pendingFallback.current = null;
-  }, [failed, fallbackId, src]);
 
   return (
     <Div className="flex flex-col gap-2">
@@ -277,35 +257,18 @@ export function SourceImageInput({
       >
         {t("sourceHint")}
       </P>
-      {src && failed !== src && (
-        <Div className="overflow-hidden rounded-lg border bg-muted/40">
-          <Image
-            src={src}
-            alt={label}
-            width={512}
-            height={512}
-            unoptimized
-            onError={() => setFailed(src)}
-            onErrorEvent={(nativeEvent) => {
-              if (pendingFallback.current?.src !== src) {
-                pendingFallback.current = { src, failures: [] };
-              }
-              pendingFallback.current.failures.push(nativeEvent);
-            }}
-            className="max-h-56 w-full object-contain"
-          />
-        </Div>
-      )}
-      {(source.unavailable || (src && failed === src)) && (
-        <Div
-          id={fallbackId}
-          role="alert"
-          className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300"
-        >
-          {source.unavailable
-            ? imageT("post.errors.referenceUnavailable")
-            : t("sourcePreviewFailed")}
-        </Div>
+      {(source.unavailable || src) && (
+        <SourceImagePreview
+          src={source.unavailable ? undefined : src}
+          alt={label}
+          failedText={
+            source.unavailable
+              ? imageT("post.errors.referenceUnavailable")
+              : t("sourcePreviewFailed")
+          }
+          fallbackId={fallbackId}
+          className="max-h-56"
+        />
       )}
     </Div>
   );
