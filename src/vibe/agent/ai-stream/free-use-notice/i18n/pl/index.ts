@@ -14,12 +14,14 @@ export const translations: typeof enTranslations = {
     now: "Więcej osób korzysta teraz za darmo, niż możemy obsłużyć.",
     day: "Dziś jest więcej osób, niż możemy obsłużyć za darmo.",
     sameForAll: "Dotyczy to wszystkich.",
+    sameForReturning: "Czekają wszyscy, którzy już tu czatowali.",
+    sameForOthers: "To nie przez Ciebie: inni też czekają.",
     modelsChat:
       "Darmowy czat z większymi modelami jest wstrzymany dla wszystkich.",
     modelsAny:
       "Darmowe korzystanie z większych modeli jest wstrzymane dla wszystkich.",
     shareWhy:
-      "Ruch jest duży, więc dziś każdy dostaje mniejszy darmowy przydział.",
+      "Za darmo jest przydział na każdy dzień, żeby starczyło dla wielu.",
     deviceWhy: "Darmowy czat ma dzienny przydział na każde urządzenie i sieć.",
     runningWhy:
       "Ta odpowiedź zużywa resztę Twoich darmowych kredytów. Gdy się skończy, wyślesz tę wiadomość.",

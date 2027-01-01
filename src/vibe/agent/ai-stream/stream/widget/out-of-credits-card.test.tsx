@@ -175,6 +175,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       "five-minute release",
       { scope: "slot", paced: true, remaining: 0, resetsAt: inMinutes(4) },
       "Too much traffic right now",
+      "Others are waiting too.",
       "It opens again",
       "in 4 minutes",
     ],
@@ -182,6 +183,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       "hour or staggered reopening",
       { scope: "slot", remaining: 0, resetsAt: inMinutes(35) },
       "Too much traffic right now",
+      "Everyone who has chatted here waits too.",
       "Back",
       "in 35 minutes",
     ],
@@ -189,17 +191,18 @@ describe("OutOfCreditsCard per refusal reason", () => {
       "daily pool",
       { scope: "pool", remaining: 0, poolExhausted: true, resetsAt },
       "Too much traffic today",
+      "The same goes for everyone.",
       "It opens again",
       "at",
     ],
   ] as const)(
-    "%s: traffic, everyone, then the time, no word on the own credits, and buying stays quiet",
-    async (_name, allowance, title, when, time) => {
+    "%s: traffic, who else waits, then the time, no word on the own credits, and buying stays quiet",
+    async (_name, allowance, title, others, when, time) => {
       const markup = await render({ ...allowance });
       const order = [
         title,
         "than we can serve",
-        "The same goes for everyone.",
+        others,
         when,
       ].map((text) => markup.indexOf(text));
       expect(order.every((at) => at >= 0)).toBe(true);
@@ -269,7 +272,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(open).not.toContain("/subscription/buy");
   });
 
-  it("tells the person's own smaller share apart from the pause", async () => {
+  it("tells the person's own daily share apart from the pause", async () => {
     const markup = await render({
       scope: "highDemand",
       freeTier: "account",
@@ -279,7 +282,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       resetsAt,
     });
     expect(markup).toContain("Your free share for today is used");
-    expect(markup).toContain("everyone gets a smaller free share today");
+    expect(markup).toContain("Free use comes as a share per day");
     expect(markup).toContain("You keep your 37 free credits");
     expect(markup).toContain("at the latest");
     expect(markup).not.toContain("paused for everyone");

@@ -1226,7 +1226,7 @@ describe("PublicCapRepository", () => {
     );
     assert(!blockedHeavy.success);
     expect(blockedHeavy.message).toContain(
-      "everyone gets a smaller free share today",
+      "Free use comes as a share per day",
     );
     expect(blockedHeavy.allowance).toEqual({
       scope: "highDemand",
@@ -1410,7 +1410,7 @@ describe("PublicCapRepository", () => {
       );
     const refused = await gate();
     assert(!refused.success);
-    expect(refused.message).toContain("The same goes for everyone");
+    expect(refused.message).toContain("Others are waiting too");
     expect(refused.allowance).toEqual({
       scope: "slot",
       remaining: 0,

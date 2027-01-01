@@ -22,7 +22,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 /**
  * - `everyone`: more free visitors than the shared pool can serve.
  * - `bigModels`: traffic paused what costs more than the pool can still give.
- * - `share`: traffic made everyone's daily share smaller, this one is used.
+ * - `share`: the daily share of this person is used.
  * - `device`: the fixed daily share of a device or network is used.
  * - `running`: the person's own answer in progress holds the credits.
  */
@@ -55,6 +55,19 @@ const KIND_OF_SCOPE = {
   caller: "device",
   inFlight: "running",
 } as const;
+
+/**
+ * New people get their first answer before those who come back. An empty day
+ * stops everybody, a paced pause new people as well (gate/plan-rule.ts).
+ */
+function whoElseWaits(
+  allowance: AllowanceRefusal,
+): "reason.sameForAll" | "reason.sameForOthers" | "reason.sameForReturning" {
+  if (allowance.scope === "pool") {
+    return "reason.sameForAll";
+  }
+  return allowance.paced ? "reason.sameForOthers" : "reason.sameForReturning";
+}
 
 function freeUseNoticeKind(allowance: AllowanceRefusal): FreeUseNoticeKind {
   if (allowance.scope === "pool") {
@@ -195,7 +208,7 @@ export function describeFreeUse({
   if (kind === "everyone") {
     lines.push(
       t(allowance.scope === "pool" ? "reason.day" : "reason.now"),
-      t("reason.sameForAll"),
+      t(whoElseWaits(allowance)),
     );
   } else if (kind === "bigModels") {
     lines.push(t(inChat ? "reason.modelsChat" : "reason.modelsAny"));

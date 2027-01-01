@@ -31,7 +31,7 @@ describe("free use notice", () => {
     expect(at("2026-12-30T16:30:00.000Z", "pl-PL")).toBe("za 4 minuty");
   });
 
-  it("says that it is busy and the same for everyone, never a word on the own credits", () => {
+  it("says that it is busy and who else waits, never a word on the own credits", () => {
     const notice = (allowance: AllowanceRefusal): string =>
       Object.values(
         describeFreeUse({
@@ -46,9 +46,15 @@ describe("free use notice", () => {
         .join(" ");
     const midnight = "2026-12-31T00:00:00.000Z";
     const waiting = notice(refusal(midnight));
-    expect(waiting).toContain("The same goes for everyone.");
+    expect(waiting).toContain(
+      "Everyone who has chatted here waits too.",
+    );
     expect(waiting).toContain("Back tomorrow at 01:00 at the latest.");
     expect(waiting).not.toMatch(/credit/i);
+    // A paced pause stops new people too: they never chatted here before.
+    expect(notice(refusal(midnight, { paced: true }))).toContain(
+      "It's not you. Others are waiting too.",
+    );
     expect(notice(refusal(midnight, { paced: true }))).toContain(
       "It opens again tomorrow at 01:00.",
     );
@@ -99,7 +105,7 @@ describe("free use notice", () => {
     expect(
       freeUseMessage(refusal("2026-12-31T00:00:00.000Z"), defaultLocale, now),
     ).toContain(
-      "Too much traffic right now. More people are here for free right now than we can serve. The same goes for everyone. Back tomorrow at 00:00 UTC at the latest.",
+      "Too much traffic right now. More people are here for free right now than we can serve. Everyone who has chatted here waits too. Back tomorrow at 00:00 UTC at the latest.",
     );
     // The zone follows the whole time: "00:00 Uhr UTC", never "00:00 UTC Uhr".
     expect(
