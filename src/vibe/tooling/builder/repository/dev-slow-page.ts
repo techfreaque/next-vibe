@@ -105,7 +105,8 @@ export function devSlowPage(warn: (message: string) => void): Plugin {
     apply: "serve",
     enforce: "pre",
     configureServer(server): void {
-      let lastTick = Date.now();
+      const serverStartedAt = Date.now();
+      let lastTick = serverStartedAt;
       let lastSample = 0;
       timer = setInterval(() => {
         const now = Date.now();
@@ -128,7 +129,8 @@ export function devSlowPage(warn: (message: string) => void): Plugin {
       }, TICK_MS);
       server.environments.client.hot.on(SLOW_PAGE_EVENT, (payload) => {
         const page = slowPageSchema.safeParse(payload);
-        if (page.success) {
+        // A tab that was already waiting for the next start is no slow page.
+        if (page.success && page.data.startedAt > serverStartedAt) {
           const { startedAt, readyMs } = page.data;
           warn(
             describeSlowPage(
