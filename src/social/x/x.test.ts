@@ -269,6 +269,17 @@ describe("x", () => {
     expect(list.success && list.data.status.monthUsd).toBe(0.2);
   });
 
+  it("finds a post by its text or its id", async () => {
+    const draft = sent(await post({ text: "100% ours", send: false }));
+    sent(await post({ text: "Something else", send: false }));
+    for (const search of ["100%", draft.post.id]) {
+      const list = await XRepository.posts({ page: 1, search }, logger, t);
+      expect(list.success && list.data.posts.map((row) => row.id)).toEqual([
+        draft.post.id,
+      ]);
+    }
+  });
+
   it("sends one post for a key, whatever the second text says", async () => {
     const key = "diary:2026-12-30";
     const draft = sent(await post({ key, text: "First", send: false }));

@@ -14,10 +14,12 @@ import {
   eq,
   exists,
   gte,
+  ilike,
   inArray,
   isNotNull,
   isNull,
   lt,
+  ne,
   notExists,
   or,
   sql,
@@ -532,7 +534,16 @@ export class XRepository {
     t: XT,
   ): Promise<ResponseType<XPostsResponse>> {
     try {
-      const visible = sql`${xPosts.state} <> ${XPostState.DELETED}`;
+      const term = data.search?.replaceAll(/[\\%_]/gu, "\\$&");
+      const visible = and(
+        ne(xPosts.state, XPostState.DELETED),
+        term
+          ? or(
+              ilike(xPosts.text, `%${term}%`),
+              sql`${xPosts.id}::text = ${data.search}`,
+            )
+          : undefined,
+      );
       const [total] = await db
         .select({ posts: count() })
         .from(xPosts)

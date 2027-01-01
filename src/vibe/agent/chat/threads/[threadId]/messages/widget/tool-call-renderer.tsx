@@ -1744,6 +1744,8 @@ export function ToolCallRenderer({
                                       values={askedValues}
                                       endpoint={previewDefinition}
                                       locale={locale}
+                                      user={user}
+                                      logger={logger}
                                     />
                                   )}
                                 </NavigationStackProvider>

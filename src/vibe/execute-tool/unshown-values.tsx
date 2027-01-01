@@ -18,7 +18,10 @@ import { z } from "zod";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { WidgetData } from "../core/utils/json";
+import type { JwtPayloadType } from "../identity/auth/types";
+import type { EndpointLogger } from "../logger/types";
 import { extractAllFields } from "../unified-ui/_shared/field-helpers";
+import { RecordName } from "./record-name";
 
 /** Names of the values no field of the form stands for, also none inside them. */
 export function unshownNames(
@@ -37,11 +40,15 @@ export function UnshownValues({
   values,
   endpoint,
   locale,
+  user,
+  logger,
 }: {
   form: UseFormReturn;
   values: Readonly<Record<string, WidgetData>>;
   endpoint: CreateApiEndpointAny;
   locale: CountryLanguage;
+  user: JwtPayloadType;
+  logger: EndpointLogger;
 }): JSX.Element | null {
   // Read again after each commit: a section that opens later adds its fields.
   const listed = useSyncExternalStore(
@@ -68,9 +75,19 @@ export function UnshownValues({
           <Div key={name} className="flex flex-col gap-2">
             <Label>{typeof label === "string" ? scoped.t(label) : name}</Label>
             <Pre className="rounded-md bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap">
-              {typeof value === "string"
-                ? value
-                : JSON.stringify(value, null, 2)}
+              {typeof value !== "string" ? (
+                JSON.stringify(value, null, 2)
+              ) : field && "listEndpoint" in field && field.listEndpoint ? (
+                <RecordName
+                  id={value}
+                  listEndpoint={field.listEndpoint}
+                  labelField={field.labelField ?? "name"}
+                  user={user}
+                  logger={logger}
+                />
+              ) : (
+                value
+              )}
             </Pre>
           </Div>
         );

@@ -51,7 +51,12 @@ import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../..
 import { getTheme } from "../_shared/constants";
 import { useFormFieldDescriptionStyle } from "../_shared/description-style";
 import { FieldInfoTooltip } from "../_shared/field-info-tooltip";
-import { pickerButtonLabel, pickerFieldLabel } from "./label";
+import {
+  pickedRowLabel,
+  pickerButtonLabel,
+  pickerFieldLabel,
+  readPickedString,
+} from "./label";
 import type { EntityPickerFieldWidgetConfig } from "./types";
 
 /**
@@ -192,11 +197,7 @@ export function EntityPickerFieldWidget<
           if (pickedId !== currentValue) {
             onValueChange?.();
           }
-          const label =
-            readPickedString(value, labelField) ??
-            readPickedString(value, "name") ??
-            readPickedString(value, "title") ??
-            readPickedString(value, "label");
+          const label = pickedRowLabel(value, labelField);
           setPickedLabel({ id: pickedId, label: label ?? undefined });
           if (label) {
             pickedLabelsById.set(pickedId, label);
@@ -355,19 +356,6 @@ export function EntityPickerFieldWidget<
 
 export default EntityPickerFieldWidget;
 
-function readPickedString(value: WidgetData, key: string): string | undefined {
-  if (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    !(value instanceof Date)
-  ) {
-    const entry = value[key];
-    return typeof entry === "string" ? entry : undefined;
-  }
-  return undefined;
-}
-
 function stringifyPickedFallback(value: WidgetData): string {
   if (typeof value === "string") {
     return value;
@@ -432,11 +420,7 @@ export function EntityPickerField({
     navigation.push(listEndpoint, {
       renderInModal: true,
       pickerCallback: (value: WidgetData) => {
-        const extractedLabel =
-          readPickedString(value, resolvedLabelField) ??
-          readPickedString(value, "name") ??
-          readPickedString(value, "title") ??
-          readPickedString(value, "label");
+        const extractedLabel = pickedRowLabel(value, resolvedLabelField);
         setPickedLabel(extractedLabel ?? undefined);
         onSelect(value);
       },

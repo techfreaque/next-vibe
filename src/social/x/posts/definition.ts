@@ -57,6 +57,13 @@ const { GET } = createEndpoint({
         label: "fields.page" as const,
         schema: z.coerce.number().int().min(1).default(1),
       }),
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.text" as const,
+        hidden: true,
+        schema: z.string().trim().max(200).optional(),
+      }),
       signIn: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

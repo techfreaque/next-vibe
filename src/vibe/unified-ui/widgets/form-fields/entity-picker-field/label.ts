@@ -1,4 +1,5 @@
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
+import type { WidgetData } from "../../../../core/utils/json";
 
 /**
  * A picker selects by name, so the label never says "ID":
@@ -27,4 +28,53 @@ export function pickerButtonLabel(
     return label;
   }
   return first.toLocaleLowerCase(locale) + label.slice(1);
+}
+
+export function readPickedString(
+  value: WidgetData,
+  key: string,
+): string | undefined {
+  if (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    !(value instanceof Date)
+  ) {
+    const entry = value[key];
+    return typeof entry === "string" ? entry : undefined;
+  }
+  return undefined;
+}
+
+/** What a person calls the row of a list. */
+export function pickedRowLabel(
+  row: WidgetData,
+  labelField: string,
+): string | undefined {
+  return (
+    readPickedString(row, labelField) ??
+    readPickedString(row, "name") ??
+    readPickedString(row, "title") ??
+    readPickedString(row, "label")
+  );
+}
+
+/** The row with this id, wherever the answer of a list holds its rows. */
+export function findRowById(
+  data: WidgetData,
+  id: string,
+): WidgetData | undefined {
+  if (data === null || typeof data !== "object" || data instanceof Date) {
+    return undefined;
+  }
+  if (readPickedString(data, "id") === id) {
+    return data;
+  }
+  for (const child of Object.values(data)) {
+    const row = findRowById(child, id);
+    if (row !== undefined) {
+      return row;
+    }
+  }
+  return undefined;
 }

@@ -418,7 +418,10 @@ const { PATCH } = createEndpoint({
       }),
       assignedToUserId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: async () =>
+          (await import("@/users/list/definition")).default.GET,
+        labelField: "privateName",
         label: "fields.assignee",
         description: "admin.update.assignee.description",
         columns: 12,

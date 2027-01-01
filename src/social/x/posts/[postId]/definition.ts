@@ -54,7 +54,9 @@ const { DELETE } = createEndpoint({
     children: {
       postId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: async () => (await import("../definition")).default.GET,
+        labelField: "text",
         label: "fields.postId" as const,
         description: "fields.postIdHint" as const,
         hidden: true,
