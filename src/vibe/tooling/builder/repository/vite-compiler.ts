@@ -1757,13 +1757,8 @@ class ViteCompiler {
       }
       const scopedHmr = scopedDevHmr({
         sourcePrefix: sourceWatchPrefix,
-        onReload: (files, chain) => {
-          const more =
-            files.length > 1 ? ` (+${String(files.length - 1)})` : "";
-          const names = chain.map((path) => path.replace(/^\//, ""));
-          const message = fmtVite(
-            `reload in the tabs that run it${more}, unaccepted chain: ${names.join(" → ")}`,
-          );
+        onTabReload: ({ path, reason }) => {
+          const message = fmtVite(`[tab reload] ${path}: ${reason}`);
           process.stdout.write(`${message}\n`);
           serverFileLog(message);
         },
@@ -2257,7 +2252,7 @@ class ViteCompiler {
                     }
                     if (loaded) {
                       viteLogger.info(
-                        `${String(files.length)} files changed at once, one reload for the tabs that run them`,
+                        `${String(files.length)} files changed at once, sent to the tabs as one update`,
                       );
                       scopedHmr.reloadTabs(files);
                     }

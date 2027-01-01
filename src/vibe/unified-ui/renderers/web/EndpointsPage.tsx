@@ -64,6 +64,7 @@ import {
   extractAllFields,
   readFieldVisibility,
 } from "../../_shared/field-helpers";
+import { useLiveEndpoints } from "../../_shared/live-endpoint";
 import {
   PickerProvider,
   usePickerCallback,
@@ -386,8 +387,11 @@ function EndpointsPageInternal<
 >(props: EndpointsPagePropsInternal<T>): React.JSX.Element {
   // useEndpoint mounts different hooks for each available operation. Start a
   // fresh form and subscription when that set changes under the same page.
-  const methods = ALL_METHODS.filter((method) => props.endpoint[method]);
-  return <EndpointsPageBody key={methods.join(",")} {...props} />;
+  const endpoint = useLiveEndpoints(props.endpoint);
+  const methods = ALL_METHODS.filter((method) => endpoint[method]);
+  return (
+    <EndpointsPageBody key={methods.join(",")} {...props} endpoint={endpoint} />
+  );
 }
 
 function EndpointsPageBody<

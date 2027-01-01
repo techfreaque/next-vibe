@@ -11,7 +11,6 @@ import {
   recordRenderLoopWidgetContext,
 } from "../../logger/render-loop-monitor";
 import type { InkWidgetContext } from "./cli-types";
-import { noteEndpointInUse } from "./endpoint-in-use";
 import type { ReactWidgetContext } from "./react-types";
 
 const trackedContextKeys = [
@@ -58,7 +57,6 @@ export function createWidgetContextStore<
   TEndpoint extends CreateApiEndpointAny,
   TContext extends ReactWidgetContext<TEndpoint> | InkWidgetContext<TEndpoint>,
 >(initialContext: TContext): WidgetContextStoreType<TEndpoint, TContext> {
-  noteEndpointInUse(initialContext.endpoint);
   return create<WidgetContextStore<TEndpoint, TContext>>((set) => ({
     context: initialContext,
     setContext: (newContext): void =>

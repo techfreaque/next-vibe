@@ -5,13 +5,26 @@ import type {
   Plugin,
 } from "vite";
 
+import { Methods } from "../../../core/definition/enums";
 import {
   describeReload,
   modulePath,
   SCOPED_ERROR_EVENT,
   SCOPED_RELOAD_EVENT,
-  unacceptedChain,
 } from "./dev-reload-scope";
+import {
+  TAB_RELOAD_EVENT,
+  type TabReload,
+  tabReloadSchema,
+} from "./dev-tab-reload";
+
+/** All a definition.ts replaces in an open page: its endpoints. */
+const ENDPOINT_EXPORTS = JSON.stringify([
+  "default",
+  // An import of the whole module, which is how the registry loads it.
+  "*",
+  ...Object.values(Methods),
+]);
 
 /** Endpoint definitions, which a page keeps after it was given one. */
 function isDefinition(file: string, sourcePrefix: string): boolean {
@@ -25,8 +38,8 @@ function isDefinition(file: string, sourcePrefix: string): boolean {
 
 interface ScopedHmrOptions {
   sourcePrefix: string;
-  /** Called for each reload that only reaches the tabs running the change. */
-  onReload?: (files: string[], unacceptedChain: string[]) => void;
+  /** Called for every tab that reloaded, whatever the reason. */
+  onTabReload?: (reload: TabReload) => void;
 }
 
 export interface ScopedHmr {
@@ -52,6 +65,9 @@ export function scopedDevHmr(options: ScopedHmrOptions): ScopedHmr {
     name: "vibe-scoped-dev-hmr",
     apply: "serve",
     enforce: "pre",
+    // A definition replaces its endpoints itself. Its other exports are only
+    // swapped in the modules that import them.
+    config: () => ({ experimental: { hmrPartialAccept: true } }),
     configureServer(server) {
       const client = server.environments.client;
       const send = client.hot.send.bind(client.hot);
@@ -59,7 +75,7 @@ export function scopedDevHmr(options: ScopedHmrOptions): ScopedHmr {
         ...(client.moduleGraph.getModulesByFile(file) ?? []),
       ];
 
-      const reload = (files: string[]): void => {
+      const reload = (files: string[], answersUpdate: boolean): void => {
         const changed = files.flatMap((file) => {
           const created = createdFor.get(file) ?? [];
           createdFor.delete(file);
@@ -78,11 +94,14 @@ export function scopedDevHmr(options: ScopedHmrOptions): ScopedHmr {
             true,
           );
         }
-        const { scope, updates } = describeReload(changed, timestamp);
+        const { scope, updates } = describeReload(
+          changed,
+          timestamp,
+          answersUpdate && changed.every((mod) => mod.isSelfAccepting),
+        );
         // Tailwind registers the files it scans without an id. No tab can
         // request those, they only matter for the stylesheet's update.
         if (scope.changed.length > 0 && changed.some((mod) => mod.id)) {
-          options.onReload?.(files, unacceptedChain(scope));
           send({ type: "custom", event: SCOPED_RELOAD_EVENT, data: scope });
         }
         if (updates.length > 0) {
@@ -90,11 +109,18 @@ export function scopedDevHmr(options: ScopedHmrOptions): ScopedHmr {
         }
       };
 
-      reloadTabs = reload;
+      reloadTabs = (files): void => reload(files, false);
+
+      client.hot.on(TAB_RELOAD_EVENT, (payload): void => {
+        const reported = tabReloadSchema.safeParse(payload);
+        if (reported.success) {
+          options.onTabReload?.(reported.data);
+        }
+      });
 
       const scopedSend = (payload: HotPayload): void => {
         if (payload.type === "full-reload" && payload.triggeredBy) {
-          reload([payload.triggeredBy.replaceAll("\\", "/")]);
+          reload([payload.triggeredBy.replaceAll("\\", "/")], true);
           return;
         }
         if (payload.type === "error" && payload.err.id) {
@@ -130,11 +156,12 @@ export function scopedDevHmr(options: ScopedHmrOptions): ScopedHmr {
       ) {
         return undefined;
       }
-      // An open page keeps the endpoint object it was given, so no importer
-      // can take over an update. The tab knows whether it uses this one.
-      const self = JSON.stringify(id);
+      const path = JSON.stringify(
+        id.slice(options.sourcePrefix.length).split("?")[0],
+      );
+      // The address of the running module, so this is never a second copy.
       return {
-        code: `${code}\nimport * as __vibeDefinition from ${self};\nif (import.meta.hot) { import.meta.hot.accept(() => (globalThis.__vibeDefinitionChanged ?? (() => location.reload()))(__vibeDefinition)); }\n`,
+        code: `${code}\nif (import.meta.hot) { import.meta.hot.acceptExports(${ENDPOINT_EXPORTS}); void import(/* @vite-ignore */ import.meta.url).then((module) => globalThis.__vibeDefinitionLoaded?.(${path}, module)); }\n`,
         map: null,
       };
     },

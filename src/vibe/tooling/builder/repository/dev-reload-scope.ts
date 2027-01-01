@@ -47,14 +47,11 @@ export function modulePath(url: string): string {
   return url.split("?", 1)[0] ?? url;
 }
 
-/** Same rule as Vite's `propagateUpdate`, for one importer. */
-function acceptsUpdate(
+/** Whether the module replaces everything this importer takes from it. */
+function replacesItselfFor(
   importer: EnvironmentModuleNode,
   mod: EnvironmentModuleNode,
 ): boolean {
-  if (importer.acceptedHmrDeps.has(mod)) {
-    return true;
-  }
   const bindings = mod.id ? importer.importedBindings?.get(mod.id) : undefined;
   const accepted = mod.acceptedHmrExports;
   return Boolean(
@@ -70,11 +67,10 @@ function acceptsUpdate(
 export function describeReload(
   changedModules: Iterable<EnvironmentModuleNode>,
   timestamp: number,
+  /** A tab could not take the update of a module that accepts itself. */
+  refused: boolean,
 ): { scope: ReloadScope; updates: Update[] } {
   const changed = new Set(changedModules);
-  // A module that accepts itself only leads to a reload when a tab refused
-  // its update, or when it changed together with others.
-  const refused = [...changed].every((mod) => mod.isSelfAccepting);
   const modules: ReloadScopeModule[] = [];
   const indexes = new Map<EnvironmentModuleNode, number>();
   const queue: EnvironmentModuleNode[] = [];
@@ -117,8 +113,15 @@ export function describeReload(
   }
   for (let mod = queue.shift(); mod; mod = queue.shift()) {
     const entry = modules[indexOf(mod)];
+    if (mod.acceptedHmrExports) {
+      addUpdate(mod, mod);
+      entry?.boundaries.push(modulePath(mod.url));
+    }
     for (const importer of mod.importers) {
-      if (acceptsUpdate(importer, mod)) {
+      if (replacesItselfFor(importer, mod)) {
+        continue;
+      }
+      if (importer.acceptedHmrDeps.has(mod)) {
         addUpdate(importer, mod);
         entry?.boundaries.push(modulePath(importer.url));
       } else if (
@@ -138,38 +141,21 @@ export function describeReload(
   };
 }
 
-/** The shortest import chain that reaches a page without a boundary. */
-export function unacceptedChain(scope: ReloadScope): string[] {
-  const queue = scope.changed.map((index) => [index]);
-  const visited = new Set(scope.changed);
-  for (let chain = queue.shift(); chain; chain = queue.shift()) {
-    const importers = scope.modules[chain.at(-1) ?? -1]?.importers ?? [];
-    if (importers.length === 0) {
-      return chain.map((index) => scope.modules[index]?.path ?? "");
-    }
-    for (const importer of importers) {
-      if (!visited.has(importer)) {
-        visited.add(importer);
-        queue.push([...chain, importer]);
-      }
-    }
-  }
-  return [];
-}
-
 /**
- * Whether a tab runs code of the change that no boundary in this tab replaces.
+ * Why a tab has to reload: the import chain from the changed module to the
+ * loaded one that nothing replaces, or null when the tab can keep its page.
  * A loaded module none of whose known importers was loaded counts as such:
  * the page itself asked for it.
  */
-export function tabNeedsReload(
+export function tabReloadChain(
   scope: ReloadScope,
   hasLoaded: (path: string) => boolean,
-): boolean {
+): string[] | null {
   const visited = new Set<number>();
   let replaced = false;
-  const queue = [...scope.changed];
-  for (let index = queue.pop(); index !== undefined; index = queue.pop()) {
+  const queue = scope.changed.map((index) => [index]);
+  for (let chain = queue.shift(); chain; chain = queue.shift()) {
+    const index = chain.at(-1) ?? -1;
     const mod = scope.modules[index];
     if (!mod || visited.has(index) || !hasLoaded(mod.path)) {
       continue;
@@ -181,11 +167,15 @@ export function tabNeedsReload(
     });
     const hasBoundary = mod.boundaries.some(hasLoaded);
     if (importers.length === 0 && !hasBoundary) {
-      return true;
+      return chain.map((step) => scope.modules[step]?.path ?? "");
     }
     replaced ||= hasBoundary;
-    queue.push(...importers);
+    for (const importer of importers) {
+      queue.push([...chain, importer]);
+    }
   }
   // Left over: nothing of it is loaded, or a loaded import cycle without a way out.
-  return visited.size > 0 && !replaced;
+  return visited.size > 0 && !replaced
+    ? [...visited].map((index) => scope.modules[index]?.path ?? "")
+    : null;
 }

@@ -26,7 +26,7 @@ import {
   modulePath,
   SCOPED_ERROR_EVENT,
   SCOPED_RELOAD_EVENT,
-  tabNeedsReload,
+  tabReloadChain,
 } from "./dev-reload-scope";
 import { type ScopedHmr, scopedDevHmr } from "./dev-scoped-hmr";
 import { createTabModules, type TabModules } from "./dev-tab-updates";
@@ -37,7 +37,10 @@ const FILES: Record<string, string> = {
   "registry.ts": `export const load = { trips: () => import("./trips/widget.ts"), bills: () => import("./bills/widget.ts") }; ${ACCEPT}`,
   "trips/widget.ts": `import { odometer } from "./odometer"; import { title } from "./definition"; import { texts } from "./i18n/index.ts"; import { shared } from "../shared"; export default [odometer, title, texts, shared]; ${ACCEPT}`,
   "trips/odometer.ts": "export const odometer = 1;",
-  "trips/definition.ts": 'export const title = "trips";',
+  "trips/definition.ts":
+    'export const title = "trips"; export const GET = {}; export default { GET };',
+  // A page that only links to the trips list, through the definition.
+  "link.ts": 'import trips from "./trips/definition"; export const link = trips;',
   // A dictionary that the bills page loads through a definition it never shows.
   "trips/i18n/en/index.ts": 'export const texts = "trips";',
   "trips/i18n/index.ts": 'export { texts } from "./en/index.ts";',
@@ -95,7 +98,7 @@ function outcome(tab: TabModules): Outcome {
     if (
       message.type === "custom" &&
       message.event === SCOPED_RELOAD_EVENT &&
-      tabNeedsReload(message.data, tab.hasRequested)
+      tabReloadChain(message.data, tab.hasRequested)
     ) {
       return "reload";
     }
@@ -180,21 +183,26 @@ describe("a change reaches only the tabs that run it", () => {
     trips: await openTab("registry.ts", "trips/widget.ts"),
     bills: await openTab("registry.ts", "bills/widget.ts"),
     report: await openTab("report.ts"),
+    link: await openTab("link.ts"),
   });
 
   it.each<[string, Record<string, Outcome>]>([
-    ["trips/widget.ts", { trips: "hot", bills: "nothing", report: "nothing" }],
+    [
+      "trips/widget.ts",
+      { trips: "hot", bills: "nothing", report: "nothing", link: "nothing" },
+    ],
     // Vite alone reloads all three: `report.ts` has no boundary.
-    ["trips/odometer.ts", { trips: "hot", bills: "nothing", report: "reload" }],
-    ["bills/total.ts", { trips: "nothing", bills: "hot", report: "nothing" }],
-    ["shared.ts", { trips: "hot", bills: "hot", report: "nothing" }],
+    ["trips/odometer.ts", { trips: "hot", bills: "nothing", report: "reload", link: "nothing" }],
+    ["bills/total.ts", { trips: "nothing", bills: "hot", report: "nothing", link: "nothing" }],
+    ["shared.ts", { trips: "hot", bills: "hot", report: "nothing", link: "nothing" }],
     [
       "trips/i18n/en/index.ts",
-      { trips: "hot", bills: "nothing", report: "nothing" },
+      { trips: "hot", bills: "nothing", report: "nothing", link: "nothing" },
     ],
     [
+      // The link keeps its page although the definition exports a title too.
       "trips/definition.ts",
-      { trips: "hot", bills: "nothing", report: "nothing" },
+      { trips: "hot", bills: "nothing", report: "nothing", link: "hot" },
     ],
   ])("%s", async (name, expected) => {
     const tabs = await open();
@@ -215,6 +223,7 @@ describe("a change reaches only the tabs that run it", () => {
       "nothing",
       "nothing",
       "nothing",
+      "nothing",
     ]);
   });
 
@@ -226,7 +235,36 @@ describe("a change reaches only the tabs that run it", () => {
       "hot",
       "nothing",
       "reload",
+      "nothing",
     ]);
+  });
+
+  it("reloads nothing when every file of a burst can be swapped", async () => {
+    const tabs = await open();
+    messages.length = 0;
+    scoped.reloadTabs([
+      fileOf("trips/widget.ts"),
+      fileOf("bills/widget.ts"),
+      fileOf("trips/definition.ts"),
+      fileOf("trips/i18n/en/index.ts"),
+    ]);
+    expect(Object.values(tabs).map(outcome)).toEqual([
+      "hot",
+      "hot",
+      "nothing",
+      "hot",
+    ]);
+  });
+
+  it("names the chain that makes a tab reload", async () => {
+    const { report } = await open();
+    await change("trips/odometer.ts");
+    const chains = messages.flatMap((message) =>
+      message.type === "custom" && message.event === SCOPED_RELOAD_EVENT
+        ? [tabReloadChain(message.data, (path) => report?.hasRequested(path) ?? false)]
+        : [],
+    );
+    expect(chains).toEqual([["/src/trips/odometer.ts", "/src/report.ts"]]);
   });
 
   it("reloads the tabs of a module whose update a tab refused", async () => {
@@ -240,6 +278,7 @@ describe("a change reaches only the tabs that run it", () => {
     expect(Object.values(tabs).map(outcome)).toEqual([
       "reload",
       "reload",
+      "nothing",
       "nothing",
     ]);
   });
@@ -269,7 +308,7 @@ describe("a change reaches only the tabs that run it", () => {
     });
     expect(
       Object.values(tabs).map((tab) => tab.isBroken(["/src/bills/total.ts"])),
-    ).toEqual([false, true, false]);
+    ).toEqual([false, true, false, false]);
   });
 });
 

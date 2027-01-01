@@ -60,6 +60,7 @@ import {
   scanForInlineButtons,
   withValueNonStrict,
 } from "../../_shared/field-helpers";
+import { useLiveEndpoint } from "../../_shared/live-endpoint";
 import type {
   EndpointFormValues,
   ReactWidgetContext,
@@ -290,7 +291,7 @@ function describeReadError({
  */
 
 export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
-  endpoint,
+  endpoint: givenEndpoint,
   widget,
   locale,
   form: externalForm,
@@ -313,6 +314,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
   responseOnly = false,
   navigationOverride,
 }: EndpointRendererProps<TEndpoint>): JSX.Element {
+  const endpoint = useLiveEndpoint(givenEndpoint);
   // Initialize navigation stack for cross-definition navigation
   const admin = useContext(AdminRecordContext);
   const readOnDemand = isOnDemandRead(endpoint);

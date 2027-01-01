@@ -9,26 +9,36 @@
  * - a module that compiles again reloads the tabs whose page load failed on
  *   it: its importer never registered there, so Vite's update is dropped
  *   (dev-transform-recovery.ts),
- * - a changed definition reloads the tabs that use its endpoint, or the moment
- *   they first do (unified-ui/_shared/endpoint-in-use.ts),
- * - the error overlay opens where the broken module was requested.
+ * - a changed definition reaches the open page without a reload
+ *   (dev-live-definitions.ts),
+ * - the error overlay opens where the broken module was requested,
+ * - every reload is reported to the server log (dev-tab-reload.ts).
  */
 
-import { Methods } from "next-vibe/core/definition/enums";
 import { getDocumentBody } from "next-vibe/ui/lib/dom";
-import { reloadPage } from "next-vibe/ui/lib/location";
-import type { EndpointIdentity } from "next-vibe/unified-ui/_shared/endpoint-in-use";
+import {
+  getCurrentOrigin,
+  getCurrentPathname,
+  reloadPage,
+} from "next-vibe/ui/lib/location";
 import type { ErrorPayload } from "vite";
-import { z } from "zod";
 
+import { createLiveDefinitions } from "./dev-live-definitions";
 import { isHotUpdate } from "./dev-module-versions";
 import {
   type ReloadScope,
   SCOPED_ERROR_EVENT,
   SCOPED_RELOAD_EVENT,
   type ScopedErrorPayload,
-  tabNeedsReload,
+  tabReloadChain,
 } from "./dev-reload-scope";
+import {
+  describeCaller,
+  describeChain,
+  TAB_RELOAD_EVENT,
+  type TabReload,
+  tabReloadSchema,
+} from "./dev-tab-reload";
 import {
   FAILED_MODULE_FIXED_EVENT,
   type FailedModuleFixedPayload,
@@ -84,56 +94,12 @@ export function createTabModules(): TabModules {
   };
 }
 
-const endpointsSchema = z.record(
-  z.string(),
-  z.object({ method: z.enum(Methods), path: z.array(z.string()).readonly() }),
-);
-
-/** What a definition.ts exports. */
-const definitionModuleSchema = z.strictObject({ default: endpointsSchema });
-
-declare global {
-  var __vibeDefinitionChanged:
-    | ((definition: z.input<typeof definitionModuleSchema>) => void)
-    | undefined;
-}
-
-export interface EndpointUse {
-  /** Returns whether the tab needs a fresh page for it. */
-  use: (endpoint: EndpointIdentity) => boolean;
-  changed: (definition: z.input<typeof definitionModuleSchema>) => boolean;
-}
-
-function endpointKey({ method, path }: EndpointIdentity): string {
-  return `${method} ${path.join("/")}`;
-}
-
-/**
- * Many pages load definitions they never show, for caches and links. Such a
- * tab keeps its state until it opens the changed endpoint.
- */
-export function createEndpointUse(): EndpointUse {
-  const used = new Set<string>();
-  const outdated = new Set<string>();
-  return {
-    use(endpoint): boolean {
-      const key = endpointKey(endpoint);
-      used.add(key);
-      return outdated.has(key);
-    },
-    changed(definition): boolean {
-      // Other exports can be in use anywhere.
-      const parsed = definitionModuleSchema.safeParse({ ...definition });
-      if (!parsed.success) {
-        return true;
-      }
-      const keys = Object.values(parsed.data.default).map(endpointKey);
-      for (const key of keys) {
-        outdated.add(key);
-      }
-      return keys.some((key) => used.has(key));
-    },
-  };
+function closeErrorOverlays(): void {
+  for (const overlay of getDocumentBody().querySelectorAll(
+    "vite-error-overlay",
+  )) {
+    overlay.remove();
+  }
 }
 
 function showErrorOverlay(err: ErrorPayload["err"]): void {
@@ -142,12 +108,54 @@ function showErrorOverlay(err: ErrorPayload["err"]): void {
   if (!Overlay) {
     return;
   }
-  for (const overlay of getDocumentBody().querySelectorAll(
-    "vite-error-overlay",
-  )) {
-    overlay.remove();
-  }
+  closeErrorOverlays();
   getDocumentBody().append(new Overlay(err));
+}
+
+type HotChannel = NonNullable<ImportMeta["hot"]>;
+
+/** bun-types leaves out the sending half of Vite's channel. */
+function canSend(channel: HotChannel): channel is HotChannel & {
+  send: (event: string, reload: TabReload) => void;
+} {
+  return "send" in channel && typeof channel.send === "function";
+}
+
+/** Returns how this tab reloads from now on: with a reason. */
+function reportReloads(hot: HotChannel): (reason: string) => void {
+  // Browsers without the Navigation API reload as well, only unreported.
+  if (!("navigation" in globalThis)) {
+    return () => reloadPage();
+  }
+  const reported = tabReloadSchema.safeParse(
+    navigation.currentEntry?.getState(),
+  );
+  if (reported.success && canSend(hot)) {
+    hot.send(TAB_RELOAD_EVENT, reported.data);
+    navigation.updateCurrentEntry({ state: null });
+  }
+  let reason: string | undefined;
+  navigation.addEventListener("navigate", (event) => {
+    if (event.navigationType === "reload") {
+      const state: TabReload = {
+        path: getCurrentPathname(),
+        reason:
+          reason ??
+          describeCaller(new Error("reload").stack, getCurrentOrigin()),
+      };
+      navigation.updateCurrentEntry({ state });
+    }
+  });
+  hot.on("vite:ws:disconnect", () => {
+    reason = "the dev server went away and came back";
+  });
+  hot.on("vite:beforeFullReload", () => {
+    reason = "the dev server told all tabs to reload";
+  });
+  return (why) => {
+    reason ??= why;
+    reloadPage();
+  };
 }
 
 if (
@@ -168,17 +176,13 @@ if (
       }
     }
   };
-  const endpoints = createEndpointUse();
-  globalThis.__vibeEndpointInUse = (endpoint): void => {
-    if (endpoints.use(endpoint)) {
-      reloadPage();
-    }
-  };
-  globalThis.__vibeDefinitionChanged = (definition): void => {
-    if (endpoints.changed(definition)) {
-      reloadPage();
-    }
-  };
+  const reloadTab = reportReloads(import.meta.hot);
+  const definitions = createLiveDefinitions();
+  globalThis.__vibeLiveEndpoints = definitions;
+  globalThis.__vibeDefinitionLoaded = definitions.loaded;
+  // A dev server started before 2027-01-01 15:30 still calls this for a changed
+  // definition and reloads the tab without it. Goes with its next restart.
+  Object.assign(globalThis, { __vibeDefinitionChanged: () => undefined });
   const observer = new PerformanceObserver((list) => {
     for (const entry of list.getEntriesByType("resource")) {
       if (entry instanceof PerformanceResourceTiming) {
@@ -191,10 +195,16 @@ if (
   // bun-types declares HMR listeners without arguments; Vite passes the
   // event payload as the first one.
   import.meta.hot.on(SCOPED_RELOAD_EVENT, (...scopes: ReloadScope[]) => {
-    if (scopes.some((scope) => tabNeedsReload(scope, tab.hasRequested))) {
-      reloadPage();
+    for (const scope of scopes) {
+      const chain = tabReloadChain(scope, tab.hasRequested);
+      if (chain) {
+        reloadTab(describeChain(chain));
+      }
     }
   });
+  // Vite reloads a tab whose first update finds an overlay, because its own
+  // overlay then means a failed page load. Here the list above decides that.
+  import.meta.hot.on("vite:beforeUpdate", closeErrorOverlays);
   import.meta.hot.on(
     SCOPED_ERROR_EVENT,
     (...payloads: ScopedErrorPayload[]) => {
@@ -209,8 +219,12 @@ if (
   import.meta.hot.on(
     FAILED_MODULE_FIXED_EVENT,
     (...payloads: FailedModuleFixedPayload[]) => {
-      if (payloads.some((payload) => tab.failedOnPageLoad(payload.paths))) {
-        reloadPage();
+      for (const { paths } of payloads) {
+        if (tab.failedOnPageLoad(paths)) {
+          reloadTab(
+            `${paths.join(", ")} compiles again and this page load failed on it`,
+          );
+        }
       }
     },
   );

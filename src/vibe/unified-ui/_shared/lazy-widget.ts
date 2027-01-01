@@ -55,6 +55,30 @@ export async function loadWidgetModule<T>(load: () => Promise<T>): Promise<T> {
   }
 }
 
+interface WidgetModuleId {
+  /** Added by the `widget-hmr` Vite plugin. */
+  __vibeWidgetModuleId?: string;
+}
+
+interface LazyWidgetEntry {
+  widget: CliComponent;
+  /** Load through the factory of the definition's newest version. */
+  renew: (factory: () => Promise<{ default: AnyComponent }>) => void;
+}
+
+/**
+ * Names a widget across the versions of its definition: the import it makes,
+ * without the version in the address. Another component for the same widget
+ * would make an open page lose what was typed into it.
+ */
+function devWidgetName(
+  factory: () => Promise<{ default: AnyComponent }>,
+): string | null {
+  return import.meta.env?.DEV && typeof window !== "undefined"
+    ? factory.toString().replaceAll(/[?&]t=\d+/g, "")
+    : null;
+}
+
 export type UpdateCallback = (newDefault: AnyComponent) => void;
 
 declare global {
@@ -62,6 +86,7 @@ declare global {
     | ((moduleId: string, newModule: Record<string, AnyComponent>) => void)
     | undefined;
   var __vibeWidgetByFile: Map<string, Set<UpdateCallback>> | undefined;
+  var __vibeLazyWidgets: Map<string, LazyWidgetEntry> | undefined;
 }
 
 export function ensureGlobals(): void {
@@ -204,8 +229,17 @@ export async function preloadAllLazyWidgets(
 }
 
 export function lazyWidget(
-  factory: () => Promise<{ default: AnyComponent }>,
+  initialFactory: () => Promise<{ default: AnyComponent }>,
 ): CliComponent {
+  const devName = devWidgetName(initialFactory);
+  const known = devName
+    ? globalThis.__vibeLazyWidgets?.get(devName)
+    : undefined;
+  if (known) {
+    known.renew(initialFactory);
+    return known.widget;
+  }
+  let factory = initialFactory;
   const state: {
     resolved: AnyComponent | null;
     modulePromise: Promise<AnyComponent> | null;
@@ -214,11 +248,30 @@ export function lazyWidget(
     modulePromise: null,
   };
 
+  // An edit while the widget is not on the screen must show when it is again.
+  function keepNewest(component: AnyComponent & WidgetModuleId): void {
+    const moduleId = component.__vibeWidgetModuleId;
+    if (!moduleId) {
+      return;
+    }
+    ensureGlobals();
+    const updates = globalThis.__vibeWidgetByFile;
+    const callbacks = updates?.get(moduleId) ?? new Set();
+    updates?.set(moduleId, callbacks);
+    callbacks.add(renewComponent);
+  }
+  const renewComponent: UpdateCallback = (component) => {
+    state.resolved = component;
+  };
+
   function getOrCreateModulePromise(): Promise<AnyComponent> {
     if (state.modulePromise === null) {
       const load = async (): Promise<AnyComponent> => {
         const mod = await loadWidgetModule(factory);
         state.resolved = mod.default;
+        if (devName) {
+          keepNewest(mod.default);
+        }
         return mod.default;
       };
       const pending =
@@ -272,6 +325,20 @@ export function lazyWidget(
   _lazyWidgetPreloaders.set(widget, preloadEntry);
   _lazyWidgetRefs.add(ref);
   _lazyWidgetFinalizer?.register(widget, ref);
+
+  if (devName) {
+    globalThis.__vibeLazyWidgets ??= new Map();
+    globalThis.__vibeLazyWidgets.set(devName, {
+      widget,
+      renew: (next): void => {
+        if (next.toString() !== factory.toString()) {
+          state.resolved = null;
+          state.modulePromise = null;
+        }
+        factory = next;
+      },
+    });
+  }
 
   return widget;
 }
