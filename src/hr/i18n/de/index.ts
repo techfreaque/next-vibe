@@ -704,7 +704,7 @@ export const translations: typeof enTranslations = {
     requests: "Abwesenheiten ansehen",
     leftIn: "Übrig {{year}}",
     approvedIn: "Genehmigte Tage {{year}}",
-    notEntered: "Noch kein Anspruch eingetragen",
+    notEntered: "Nicht eingetragen",
   },
   workflow: {
     upcoming: "Nächste Abwesenheiten",

@@ -306,6 +306,7 @@ export const translations: typeof enTranslations = {
     gapFirst:
       "Między pierwszym stanem licznika ({{from}} km, {{first}}) a przejazdem z {{second}} brakuje {{km}} km.",
     askForCar: "Poproś właściciela, administratora lub księgowość o dodanie.",
+    period: "Okres",
   },
   trip: {
     routeHelp: "Skąd i dokąd, na przykład Warszawa - Kraków - Warszawa.",

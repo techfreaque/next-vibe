@@ -305,6 +305,7 @@ export const translations: typeof enTranslations = {
     gapFirst:
       "पहली रीडिंग ({{first}} को {{from}} km) और {{second}} की ड्राइव के बीच {{km}} km गायब हैं।",
     askForCar: "मालिक, एडमिन या अकाउंटेंट से कार जोड़ने को कहें।",
+    period: "अवधि",
   },
   trip: {
     routeHelp: "कहाँ से कहाँ तक, जैसे दिल्ली - जयपुर - दिल्ली।",

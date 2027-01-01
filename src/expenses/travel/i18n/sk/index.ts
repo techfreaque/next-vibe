@@ -307,6 +307,7 @@ export const translations: typeof enTranslations = {
       "Medzi prvým stavom tachometra ({{from}} km, {{first}}) a jazdou z {{second}} chýba {{km}} km.",
     askForCar:
       "Požiadaj majiteľa, administrátora alebo účtovníka, aby ho pridal.",
+    period: "Obdobie",
   },
   trip: {
     routeHelp: "Odkiaľ a kam, napríklad Bratislava - Žilina - Bratislava.",

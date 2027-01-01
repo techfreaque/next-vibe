@@ -254,10 +254,14 @@ export function fitToDate(
     );
   };
   // With a start entered, the drives of the day that begin later come after it.
+  // The first reading of a car at just that start is where it begins.
   const later =
     start === undefined
       ? []
-      : sameDay.filter(({ odometerStart }) => odometerStart >= start);
+      : sameDay.filter(
+          ({ odometerStart, odometerEnd }) =>
+            odometerStart >= start && odometerEnd > start,
+        );
   return {
     before,
     after,

@@ -705,7 +705,7 @@ export const translations: typeof enTranslations = {
     requests: "Voir les absences",
     leftIn: "Restants en {{year}}",
     approvedIn: "Jours validés en {{year}}",
-    notEntered: "Droits pas encore saisis",
+    notEntered: "Non saisi",
   },
   workflow: {
     upcoming: "Prochaines absences",

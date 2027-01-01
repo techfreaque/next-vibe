@@ -312,6 +312,7 @@ export const translations: typeof enTranslations = {
       "Il manque {{km}} km entre le premier relevé ({{from}} km le {{first}}) et le trajet du {{second}}.",
     askForCar:
       "Demande à un propriétaire, un administrateur ou à la comptabilité d’en ajouter une.",
+    period: "Période",
   },
   trip: {
     routeHelp: "D'où à où, par exemple Paris - Lyon - Paris.",

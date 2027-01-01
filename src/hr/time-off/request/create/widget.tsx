@@ -198,8 +198,11 @@ export function TimeOffRequestCreateWidget({
             employeeId,
             typeId,
             year,
+            // The missing days are no yearly allowance: the person types that.
             amount:
-              requested && balance && balance.remaining !== null
+              requested &&
+              balance?.allowanceEntered &&
+              balance.remaining !== null
                 ? Math.max(
                     0,
                     Math.round((requested - balance.remaining) * 100) / 100,

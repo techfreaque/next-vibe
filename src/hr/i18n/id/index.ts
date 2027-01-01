@@ -695,7 +695,7 @@ export const translations: typeof enTranslations = {
     requests: "Lihat cuti",
     leftIn: "Sisa {{year}}",
     approvedIn: "Hari disetujui {{year}}",
-    notEntered: "Jatah belum diisi",
+    notEntered: "Belum diisi",
   },
   workflow: {
     upcoming: "Cuti mendatang",

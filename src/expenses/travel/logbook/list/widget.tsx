@@ -8,6 +8,7 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { Span } from "next-vibe/ui/components/span";
+import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -28,6 +29,7 @@ import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-f
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { type JSX, useEffect, useState } from "react";
 
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import { carName } from "../../shared/car-name";
@@ -37,6 +39,10 @@ import { logbookCsv } from "../shared/csv";
 import { LogbookFindings } from "../shared/findings";
 import { useOpenCar, useOpenDrive } from "../shared/open-drive";
 import type definition from "./definition";
+
+/** Fewer drives than this are read at a glance. */
+const SEARCH_FROM = 8;
+const PHONE_WIDTH = 640;
 
 function RouteCell({
   route,
@@ -128,6 +134,32 @@ export function VehicleLogbookWidget({
     );
   };
   const openCar = useOpenCar();
+  const nothingToFilter =
+    Boolean(useToolCompanyId() && data && !vehicleId) && vehicles.length === 0;
+  // On a phone the drives come before a period most people never choose.
+  const onPhone = useWindowSize().width < PHONE_WIDTH;
+  const period = (
+    <Div className="grid min-w-0 grid-cols-2 gap-3 @3xl:col-span-2">
+      <DateFieldWidget
+        fieldName="from"
+        utcCalendarDay
+        field={{
+          ...c.from,
+          label: "logbook.periodFrom",
+          placeholder: "trip.chooseDate",
+        }}
+      />
+      <DateFieldWidget
+        fieldName="to"
+        utcCalendarDay
+        field={{
+          ...c.to,
+          label: "logbook.periodTo",
+          placeholder: "trip.chooseDate",
+        }}
+      />
+    </Div>
+  );
   const canManageCars = data?.canManageCars ?? false;
 
   return (
@@ -173,30 +205,25 @@ export function VehicleLogbookWidget({
         ) : undefined
       }
       filters={
-        <>
-          <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-          <FleetVehiclePicker companyId={companyId} />
-          <Div className="grid min-w-0 grid-cols-2 gap-3 @3xl:col-span-2">
-            <DateFieldWidget
-              fieldName="from"
-              utcCalendarDay
-              field={{
-                ...c.from,
-                label: "logbook.periodFrom",
-                placeholder: "trip.chooseDate",
-              }}
+        nothingToFilter ? undefined : (
+          <>
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={c.companyId}
             />
-            <DateFieldWidget
-              fieldName="to"
-              utcCalendarDay
-              field={{
-                ...c.to,
-                label: "logbook.periodTo",
-                placeholder: "trip.chooseDate",
-              }}
-            />
-          </Div>
-        </>
+            <FleetVehiclePicker companyId={companyId} />
+            {onPhone ? null : period}
+          </>
+        )
+      }
+      more={
+        vehicleId && onPhone
+          ? {
+              title: t("logbook.period"),
+              expanded: Boolean(from || to),
+              content: period,
+            }
+          : undefined
       }
     >
       {interactive && data && !vehicleId ? (
@@ -278,44 +305,46 @@ export function VehicleLogbookWidget({
             />
           )}
           {/* On a phone the drives come first, the figures below them. */}
-          <DetailGrid
-            columns={3}
-            className="order-last grid-cols-2 @lg:order-none"
-          >
-            <DetailField
-              label={t("fields.businessKm")}
-              value={`${number(book.businessKm, 0)} km`}
-            />
-            <DetailField
-              label={t("fields.privateKm")}
-              value={`${number(book.privateKm, 0)} km`}
-            />
-            <DetailField
-              label={t("fields.businessShare")}
-              value={`${number(book.businessShareBps / 100, 1)} %`}
-            />
-            <DetailField
-              label={t("logbook.lastReading")}
-              value={
-                book.lastOdometer === null
-                  ? t("logbook.noReading")
-                  : `${number(book.lastOdometer, 0)} km`
-              }
-            />
-            <DetailField
-              label={t("fields.fuelCost")}
-              value={money(book.fuelCostCents, book.currency, intlLocale)}
-            />
-            <DetailField
-              label={t("fields.consumption")}
-              value={
-                book.consumptionPer100KmCenti === null
-                  ? t("logbook.noFuel")
-                  : number(book.consumptionPer100KmCenti / 100, 2)
-              }
-            />
-          </DetailGrid>
-          {interactive && book.trips.length > 0 ? (
+          {book.trips.length > 0 ? (
+            <DetailGrid
+              columns={3}
+              className="order-last grid-cols-2 @lg:order-none"
+            >
+              <DetailField
+                label={t("fields.businessKm")}
+                value={`${number(book.businessKm, 0)} km`}
+              />
+              <DetailField
+                label={t("fields.privateKm")}
+                value={`${number(book.privateKm, 0)} km`}
+              />
+              <DetailField
+                label={t("fields.businessShare")}
+                value={`${number(book.businessShareBps / 100, 1)} %`}
+              />
+              <DetailField
+                label={t("logbook.lastReading")}
+                value={
+                  book.lastOdometer === null
+                    ? t("logbook.noReading")
+                    : `${number(book.lastOdometer, 0)} km`
+                }
+              />
+              <DetailField
+                label={t("fields.fuelCost")}
+                value={money(book.fuelCostCents, book.currency, intlLocale)}
+              />
+              <DetailField
+                label={t("fields.consumption")}
+                value={
+                  book.consumptionPer100KmCenti === null
+                    ? t("logbook.noFuel")
+                    : number(book.consumptionPer100KmCenti / 100, 2)
+                }
+              />
+            </DetailGrid>
+          ) : null}
+          {interactive && book.trips.length > SEARCH_FROM ? (
             <Input
               className="h-10 max-w-md"
               type="text"

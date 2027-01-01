@@ -678,7 +678,7 @@ export const translations: typeof enTranslations = {
     requests: "छुट्टियाँ देखें",
     leftIn: "{{year}} में बची",
     approvedIn: "{{year}} में मंज़ूर दिन",
-    notEntered: "कोटा अभी दर्ज नहीं",
+    notEntered: "दर्ज नहीं",
   },
   workflow: {
     upcoming: "आने वाली छुट्टियाँ",

@@ -305,6 +305,7 @@ export const translations = {
     gapFirst:
       "{{km}} km are missing between the first reading ({{from}} km on {{first}}) and the drive on {{second}}.",
     askForCar: "Owners, admins and accountants can add one.",
+    period: "Period",
   },
   trip: {
     routeHelp: "From where to where, for example Berlin - Munich - Berlin.",

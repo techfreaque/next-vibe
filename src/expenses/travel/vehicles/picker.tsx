@@ -108,7 +108,10 @@ export function FleetVehiclePicker({
       form.setValue("vehicleId", undefined);
     }
   }, [foreign, form]);
-  if (!interactive || (optional && vehicles.length === 0)) {
+  // Without any car the page says so itself.
+  const nothingToChoose =
+    vehicles.length === 0 && (optional || (data !== undefined && !canAdd));
+  if (!interactive || nothingToChoose) {
     return null;
   }
 

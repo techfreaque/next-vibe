@@ -689,7 +689,7 @@ export const translations: typeof enTranslations = {
     requests: "Zobraziť neprítomnosti",
     leftIn: "Zostáva v roku {{year}}",
     approvedIn: "Schválené dni v roku {{year}}",
-    notEntered: "Nárok ešte nie je zadaný",
+    notEntered: "Nezadané",
   },
   workflow: {
     upcoming: "Najbližšie neprítomnosti",

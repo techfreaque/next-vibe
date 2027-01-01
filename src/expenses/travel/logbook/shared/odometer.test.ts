@@ -170,6 +170,15 @@ describe("where a drive belongs by its day", () => {
     expect(fitToDate(start, { tripDate: "2026-12-20" }).expectedStart).toBe(
       12_000,
     );
+    // The first drive on the day the car was added comes after its reading.
+    const first = fitToDate(start, {
+      tripDate: "2026-12-20",
+      odometerStart: 12_000,
+      odometerEnd: 12_080,
+    });
+    expect(first.previous?.id).toBe("car");
+    expect(first.next).toBeUndefined();
+    expect(first.conflict).toBeUndefined();
     expect(
       checkOdometer([...start, drive("first", "2026-12-21", 12_000, 12_080)]),
     ).toEqual([]);

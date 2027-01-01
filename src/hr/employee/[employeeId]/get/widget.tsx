@@ -261,7 +261,7 @@ export function EmployeeGetWidget(): JSX.Element {
                             year: String(balanceYear),
                             remaining: balance.left,
                           })
-                        : `${balance.typeName} ${balanceYear}: ${balance.left}`}
+                        : `${balance.typeName} ${balanceYear}`}
                   </Span>
                   <Span className="text-sm text-muted-foreground">
                     {balance.why}

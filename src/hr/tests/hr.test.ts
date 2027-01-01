@@ -889,7 +889,7 @@ describe("hr", () => {
       // Nothing entered and everything used are both 0, and read differently.
       expect(await rowOf(old)).toMatchObject({
         remaining: 0,
-        left: "No allowance entered yet",
+        left: "Not entered",
         allowanceEntered: false,
       });
       expect((await grant(old, 17)).success).toBe(true);

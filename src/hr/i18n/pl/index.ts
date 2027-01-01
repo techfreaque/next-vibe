@@ -688,7 +688,7 @@ export const translations: typeof enTranslations = {
     requests: "Zobacz nieobecności",
     leftIn: "Zostało w {{year}}",
     approvedIn: "Zaakceptowane dni w {{year}}",
-    notEntered: "Wymiar jeszcze niewpisany",
+    notEntered: "Nie wpisano",
   },
   workflow: {
     upcoming: "Najbliższe nieobecności",

@@ -685,7 +685,7 @@ export const translations = {
     requests: "Show time off",
     leftIn: "Left in {{year}}",
     approvedIn: "Approved days in {{year}}",
-    notEntered: "No allowance entered yet",
+    notEntered: "Not entered",
   },
   workflow: {
     upcoming: "Coming up",

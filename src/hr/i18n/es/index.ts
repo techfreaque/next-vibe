@@ -707,7 +707,7 @@ export const translations: typeof enTranslations = {
     requests: "Ver ausencias",
     leftIn: "Quedan en {{year}}",
     approvedIn: "Días aprobados en {{year}}",
-    notEntered: "Aún sin días asignados",
+    notEntered: "Sin registrar",
   },
   workflow: {
     upcoming: "Próximas ausencias",

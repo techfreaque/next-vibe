@@ -310,6 +310,7 @@ export const translations: typeof enTranslations = {
     gapFirst:
       "Zwischen dem ersten Kilometerstand ({{from}} km am {{first}}) und der Fahrt vom {{second}} fehlen {{km}} km.",
     askForCar: "Das können Inhaber, Admins und die Buchhaltung.",
+    period: "Zeitraum",
   },
   trip: {
     routeHelp: "Von wo nach wo, zum Beispiel Berlin - München - Berlin.",

@@ -309,6 +309,7 @@ export const translations: typeof enTranslations = {
     gapFirst:
       "Ada {{km}} km yang hilang antara angka pertama ({{from}} km pada {{first}}) dan perjalanan {{second}}.",
     askForCar: "Minta pemilik, admin, atau akuntan untuk menambahkannya.",
+    period: "Periode",
   },
   trip: {
     routeHelp: "Dari mana ke mana, misalnya Jakarta - Bandung - Jakarta.",

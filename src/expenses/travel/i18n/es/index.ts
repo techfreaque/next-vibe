@@ -310,6 +310,7 @@ export const translations: typeof enTranslations = {
       "Entre la primera lectura ({{from}} km el {{first}}) y el trayecto del {{second}} faltan {{km}} km.",
     askForCar:
       "Pide al propietario, a un administrador o a contabilidad que lo añada.",
+    period: "Periodo",
   },
   trip: {
     routeHelp: "De dónde a dónde, por ejemplo Madrid - Valencia - Madrid.",
