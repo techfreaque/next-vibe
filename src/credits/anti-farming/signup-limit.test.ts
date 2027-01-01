@@ -18,7 +18,7 @@ import { scopedTranslation } from "@/user/public/signup/i18n";
 import { SignupRepository } from "@/user/public/signup/repository";
 
 import { freePoolClaims } from "./db";
-import { resolveRelatedFreePool } from "./related-pool";
+import { personOf } from "./person";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -42,8 +42,10 @@ afterAll(async () => {
   }
 });
 
-it("issues and confirms signup beyond the old subnet cap and links the free allowance", async () => {
+it("confirms a sign-up on a busy network and shares the allowance only with the same browser on the same IP", async () => {
   const net = `203.0.${String(1 + Math.floor(Math.random() * 200))}`;
+  const browser =
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
   for (let i = 0; i < 5; i++) {
     const created = await createTestUser(
       `sharing-seed-${crypto.randomUUID()}@example-test.invalid`,
@@ -59,19 +61,27 @@ it("issues and confirms signup beyond the old subnet cap and links the free allo
       .where(eq(userLeadLinks.userId, created.data.user.id));
     await db
       .update(leads)
-      .set({ ipAddress: `${net}.${String(100 + i)}` })
+      .set({ ipAddress: `${net}.${String(200 + i)}`, userAgent: browser })
       .where(
         inArray(
           leads.id,
           linked.map(({ id }) => id),
         ),
       );
+    await db
+      .update(userLeadLinks)
+      .set({ linkReason: "signup" })
+      .where(eq(userLeadLinks.userId, created.data.user.id));
   }
   visitorLeadId = await createAnonymousLead(
-    { ipAddress: `${net}.200`, userAgent: crypto.randomUUID() },
+    { ipAddress: `${net}.200`, userAgent: browser },
     defaultLocale,
     logger,
   );
+  await db
+    .update(leads)
+    .set({ metadata: { appSeenAt: new Date().toISOString() } })
+    .where(eq(leads.id, visitorLeadId));
   const visitor = {
     isPublic: true,
     leadId: visitorLeadId,
@@ -128,7 +138,7 @@ it("issues and confirms signup beyond the old subnet cap and links the free allo
   expect(registered?.verified).toBe(true);
   if (registered) {
     expect(
-      (await resolveRelatedFreePool(`user:${registered.id}`, logger))?.anchor,
+      (await personOf(`user:${registered.id}`, logger))?.anchor,
     ).toBe(`user:${accountIds[0]}`);
   }
 }, 90_000);

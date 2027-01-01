@@ -4,7 +4,10 @@ import { and, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { users } from "next-vibe/identity/user/db";
 
 import { hasPurchased } from "../../anti-farming/quota";
-import { readRelatedFreePoolKeys } from "../../anti-farming/related-pool";
+import {
+  isAutomatedPool,
+  readRelatedFreePoolKeys,
+} from "../../anti-farming/related-pool";
 import {
   PUBLIC_CAP_OTHER_REFUSAL_KINDS,
   PUBLIC_CAP_WAIT_KINDS,
@@ -128,6 +131,7 @@ async function isNewPerson(
   usedToday: number,
 ): Promise<boolean> {
   return (
+    !isAutomatedPool(s.freeHistory?.relatedFreePool?.anchor) &&
     usedToday < ANSWER_MIN_CREDITS &&
     (await freeCreditsUsed(
       s,
@@ -226,7 +230,7 @@ export async function newPeopleAnswers(
  */
 async function hasSignupAnswer(s: GateSituation): Promise<boolean> {
   const { tx, now, actor, freeHistory, leadId, ipHash } = s;
-  if (!actor?.userId) {
+  if (!actor?.userId || isAutomatedPool(freeHistory?.relatedFreePool?.anchor)) {
     return false;
   }
   const [account] = await tx

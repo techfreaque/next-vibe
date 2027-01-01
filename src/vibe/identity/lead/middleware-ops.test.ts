@@ -33,9 +33,12 @@ function freshPublicIp(): string {
   return `2001:db8:31ad:${nextFixturePool.toString(16)}::1`;
 }
 
+/** Only the same browser is linked. */
+const BROWSER = "ip-link-test-browser";
+
 async function insertGuestLead(
   ip: string,
-  extra: Record<string, boolean | null>,
+  extra: Record<string, boolean | string | null>,
 ): Promise<string> {
   const [row] = await db
     .insert(leads)
@@ -50,7 +53,7 @@ async function insertGuestLead(
         anonymous: true,
         ipAddress: ip,
         ipKey: ipPoolKey(ip),
-        userAgent: `ip-link-test-${String(Math.random())}`,
+        userAgent: BROWSER,
         ...extra,
       },
     })
@@ -73,10 +76,10 @@ async function linkedIds(leadId: string): Promise<string[]> {
 
 async function visit(
   ip: string,
-  userAgent = `ip-link-visit-${String(Math.random())}`,
+  userAgent = BROWSER,
 ): Promise<string> {
   const leadId = await createAnonymousLead(
-    { ipAddress: ip, userAgent },
+    { ipAddress: ip, userAgent, browserSession: true },
     defaultLocale,
     logger,
     performance.now() + GUEST_LEAD_DB_BUDGET_MS,
@@ -155,7 +158,7 @@ describe("linkLeadsByIp", () => {
     try {
       await Promise.race([peerLocked.promise, lock]);
       leadId = await createAnonymousLead(
-        { ipAddress: ip, userAgent: `ip-link-deferred-${String(Math.random())}` },
+        { ipAddress: ip, userAgent: BROWSER, browserSession: true },
         defaultLocale,
         logger,
         performance.now() + GUEST_LEAD_DB_BUDGET_MS,
@@ -207,7 +210,6 @@ describe("linkLeadsByIp", () => {
     // Prod 2026-12-08: 19k unflagged HeadlessChrome leads behind one IP chained
     // a 21k-lead guest pool whose walk hit the 15 s statement timeout.
     const ip = freshPublicIp();
-    const guest = await insertGuestLead(ip, {});
     const headless = await visit(
       ip,
       `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36 run-${String(Math.random())}`,
@@ -221,10 +223,10 @@ describe("linkLeadsByIp", () => {
 
     // A real browser behind the same IP still joins the guest pool, and the
     // bot lead is not a link target either.
-    const browser = await visit(
-      ip,
-      `Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 run-${String(Math.random())}`,
-    );
+    const cubot =
+      "Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+    const guest = await insertGuestLead(ip, { userAgent: cubot });
+    const browser = await visit(ip, cubot);
     const [browserRow] = await db
       .select({ isBot: leads.isBot })
       .from(leads)
@@ -233,6 +235,12 @@ describe("linkLeadsByIp", () => {
     const links = await linkedIds(browser);
     expect(links).toContain(guest);
     expect(links).not.toContain(headless);
+  });
+
+  it("leaves other browsers on the same IP alone", async () => {
+    const ip = freshPublicIp();
+    await insertGuestLead(ip, {});
+    expect(await linkedIds(await visit(ip, "another-browser"))).toEqual([]);
   });
 
   it("caps ip_match fan-out to 2 peers per new guest lead", async () => {
@@ -255,8 +263,8 @@ describe("linkLeadsByIp", () => {
     ].toSorted();
 
     const concurrentIds = await Promise.all(
-      Array.from({ length: 6 }, (_, idx) =>
-        visit(ip, `concurrent-ip-link-${String(idx)}-${String(Math.random())}`),
+      Array.from({ length: 6 }, () =>
+        visit(ip),
       ),
     );
     expect(new Set(concurrentIds).size).toBe(6);

@@ -4,7 +4,7 @@
  * `automated-signups-sql.ts` decides which accounts belong to a wave, the same
  * definition the acquisition report counts with. Membership is an ordinary
  * related-pool claim (free_pool_claims, kind related) with a `wave:` anchor, so
- * ../related-pool.ts applies it. Bought credits stay with each account.
+ * ../person.ts applies it, and puts new members in at sign-up. Bought credits stay with each account.
  *
  * - Only accounts whose pool holds nobody but accounts of the wave move. Hosting,
  *   inbox and mail server pools already share and are never replaced.
@@ -12,7 +12,8 @@
  *   so later leaves by itself: here, and on its next credit read.
  * - Every account of a wave is marked (kind wave), whatever pool it draws from:
  *   members.ts keeps mails it did not ask for away from it.
- * - The first run that finds a wave reports it in one mail (wave-mail.ts).
+ * - The first run that finds a wave of some size, or sign-ups that had to wait
+ *   for their code, reports it in one mail (wave-mail.ts).
  * - Undo removes a wave's claims and keeps the rule from finding it again.
  */
 
@@ -31,7 +32,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
   accountInRealUseSql,
+  automatedAccountSql,
   describeSignupWave,
+  isUnopenedWave,
   signupWavesSql,
 } from "@/leads/analytics/automated-signups-sql";
 
@@ -50,6 +53,8 @@ import type { SignupWavesT } from "./i18n";
 import { type FoundWave, sendWaveMail } from "./wave-mail";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** A few accounts a day are no attack and no reason for a mail. */
+const MIN_REPORTED = 10;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type WaveRow = SignupWavesResponse["waves"][number];
@@ -145,9 +150,11 @@ export class SignupWavesRepository {
       linked: boolean;
     }>(sql`
       SELECT claims.pool_key AS member, claims.subnet AS wave, claims.linked,
-        ${sql.raw(accountInRealUseSql("substring(claims.pool_key FROM 6)::uuid"))} AS "inUse"
+        CASE WHEN claims.subnet LIKE '%:unopened'
+          THEN NOT ${sql.raw(automatedAccountSql("claims.user_id"))}
+          ELSE ${sql.raw(accountInRealUseSql("claims.user_id"))} END AS "inUse"
       FROM (
-        SELECT pool_key, bool_or(kind <> 'wave') AS linked,
+        SELECT pool_key, substring(pool_key FROM 6)::uuid AS user_id, bool_or(kind <> 'wave') AS linked,
           (array_agg(subnet ORDER BY period DESC))[1] AS subnet
         FROM ${freePoolClaims}
         WHERE ${waveClaims} AND pool_key LIKE 'user:%'
@@ -173,12 +180,41 @@ export class SignupWavesRepository {
     return { accounts, recent: new Set(found.map(({ wave }) => wave)) };
   }
 
+  /** Whether sign-ups had to wait for their code on the day of this wave. */
+  private static async heldCodes(tx: Tx, wave: string): Promise<boolean> {
+    const day = /^wave:(\d{4}-\d{2}-\d{2}):/.exec(wave)?.[1];
+    if (!day || !isUnopenedWave(wave)) {
+      return false;
+    }
+    const [held] = await tx
+      .select({ id: antiFarmingEvents.id })
+      .from(antiFarmingEvents)
+      .where(
+        and(
+          eq(antiFarmingEvents.kind, "signup_code_held"),
+          sql`${antiFarmingEvents.createdAt} >= ${day}::timestamp`,
+          sql`${antiFarmingEvents.createdAt} < ${day}::timestamp + interval '1 day'`,
+        ),
+      )
+      .limit(1);
+    return held !== undefined;
+  }
+
   /** Waves of the look-back that no mail has reported yet, now marked as reported. */
   private static async claimNewWaves(
     tx: Tx,
     waves: WaveRow[],
   ): Promise<FoundWave[]> {
-    const candidates = waves.filter((wave) => wave.accounts > wave.inUse);
+    const candidates: WaveRow[] = [];
+    for (const wave of waves) {
+      const members = wave.accounts - wave.inUse;
+      if (
+        members >= MIN_REPORTED ||
+        (members > 0 && (await this.heldCodes(tx, wave.wave)))
+      ) {
+        candidates.push(wave);
+      }
+    }
     if (candidates.length === 0) {
       return [];
     }

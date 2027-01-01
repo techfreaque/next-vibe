@@ -26,7 +26,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
-import * as relatedPool from "@/credits/anti-farming/related-pool";
+import * as person from "@/credits/anti-farming/person";
 import * as waveMembers from "@/credits/anti-farming/signup-waves/members";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
@@ -306,7 +306,7 @@ describe("newsletter credit bonus endpoint (DB)", () => {
     }
     expect(await freeBalance(user)).toBe(userBase);
     const member = `user:${user.id}`;
-    const pool = vi.spyOn(relatedPool, "resolveRelatedFreePool").mockResolvedValue(
+    const pool = vi.spyOn(person, "personOf").mockResolvedValue(
       { anchor: "asn:64496", member, period: "2026-12" },
     );
     try {

@@ -46,11 +46,11 @@ export const shadowEventKinds = [
   "shadow_crawler",
   "shadow_cluster",
   "shadow_model",
-  /** random 8+ char plus-tag on a big mail provider (signup-signals.ts) */
+  /** Until 2027-01: a random plus-tag on a big mail provider. */
   "shadow_random_alias",
   /** Deliverable temporary inbox observed on signup; signup stays available. */
   "shadow_disposable_email",
-  /** same name + UA, 3+ signups in 24 h across 2+ subnets (signup-signals.ts) */
+  /** Until 2027-01: same name and browser from several networks in a day. */
   "shadow_signup_cluster",
   "related_pool_link",
   /** an account signed up on an alias of another account's inbox (gmail dots,
@@ -72,6 +72,8 @@ export const limitEventKinds = [
   "ip_link_limit",
   /** the network already got its newsletter bonus this month */
   "newsletter_network_limit",
+  /** a sign-up waits for its code: too many arrived without our app running */
+  "signup_code_held",
 ] as const;
 
 /** Bookkeeping rows that are neither a block nor a signal */

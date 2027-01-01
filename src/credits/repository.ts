@@ -154,6 +154,7 @@ import { SIGNUP_GUEST_SPEND_LOOKBACK_HOURS } from "./anti-farming/config";
 import { freePoolClaims } from "./anti-farming/db";
 import { protectionEnv } from "./anti-farming/env";
 import { recordAntiFarmingEvent } from "./anti-farming/events";
+import { personOf } from "./anti-farming/person";
 import { monthPeriod } from "./anti-farming/personal-links";
 import {
   type AccountFreeAccess as FreeCreditsAccess,
@@ -171,7 +172,6 @@ import {
   lockCurrentRelatedFreePool,
   readRelatedMonthlyFreeCap,
   type RelatedFreePool,
-  resolveRelatedFreePool,
 } from "./anti-farming/related-pool";
 import {
   deductionClusterBudget,
@@ -1866,10 +1866,8 @@ export class CreditRepository {
       await CreditRepository.resolvePoolFreeAllowance(pool, logger);
     if (access === "active" && allowance > 0) {
       pool.relatedFreePool =
-        (await resolveRelatedFreePool(
-          CreditRepository.poolGrantKey(pool),
-          logger,
-        )) ?? undefined;
+        (await personOf(CreditRepository.poolGrantKey(pool), logger)) ??
+        undefined;
     }
     if (!isHostingFreePool(pool.relatedFreePool?.anchor)) {
       await CreditRepository.applySignupGuestCarryover(pool, allowance, logger);

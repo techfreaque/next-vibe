@@ -45,7 +45,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { recordCrawlerLeadSignal } from "@/credits/anti-farming/crawler";
-import { linkHostingGuestPool } from "@/credits/anti-farming/related-pool";
+import { noteNewGuest } from "@/credits/anti-farming/person";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { lifecycleCopyIdFromUrl } from "@/leads/lifecycle/utm";
 import { emails } from "@/messenger/messages/db";
@@ -500,7 +500,7 @@ export class LeadTrackingRepository {
         });
       }
 
-      void linkHostingGuestPool(
+      void noteNewGuest(
         createdLead.id,
         createdLead.ipAddress,
         createdLead.userAgent,

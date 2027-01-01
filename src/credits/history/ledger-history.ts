@@ -26,7 +26,7 @@ import { users } from "next-vibe/identity/user/db";
 import { paymentTransactions } from "@/payment/db";
 import { V1_EMBEDDING_MODELS } from "@/v1/embeddings/models";
 
-import { isSignupWavePool } from "../anti-farming/related-pool";
+import { isAutomatedPool } from "../anti-farming/related-pool";
 import {
   creditGrantAudit,
   creditPacks,
@@ -487,8 +487,8 @@ export class CreditLedgerHistory {
           }
         }
       }
-      // A signup wave is pooled quietly, without a row about shared limits.
-      overCap = isSignupWavePool(pool.relatedFreePool?.anchor)
+      // Automated accounts are pooled quietly, without a row about shared limits.
+      overCap = isAutomatedPool(pool.relatedFreePool?.anchor)
         ? 0
         : Math.max(0, granted - cap);
     }

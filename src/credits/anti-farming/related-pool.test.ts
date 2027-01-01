@@ -329,8 +329,8 @@ async function addAccount(
 }
 
 it("merges existing rapid-signup pools when linked leads share a residential IP", async () => {
-  const { lockCurrentRelatedFreePool, resolveRelatedFreePool } =
-    await import("./related-pool");
+  const { lockCurrentRelatedFreePool } = await import("./related-pool");
+  const { resolveByNetworks } = await import("./network-rule");
   const { db: appDb } = await import("next-vibe/database");
   const first = await addAccount(0, "100.200.20.10", "Firefox/129.0");
   const second = await addAccount(21, "100.200.21.20", "Chrome/143.0");
@@ -339,12 +339,12 @@ it("merges existing rapid-signup pools when linked leads share a residential IP"
   const sharedIp = "100.200.23.40";
   await addLead(stale.id, "login", -3600, sharedIp, "Safari/18.0");
 
-  const firstBefore = await resolveRelatedFreePool(
+  const firstBefore = await resolveByNetworks(
     first.member,
     logger,
     afterSignup(30),
   );
-  const secondBefore = await resolveRelatedFreePool(
+  const secondBefore = await resolveByNetworks(
     second.member,
     logger,
     afterSignup(30),
@@ -358,22 +358,22 @@ it("merges existing rapid-signup pools when linked leads share a residential IP"
   await addLead(first.id, "login", 180, sharedIp, "Firefox/129.0");
   await addLead(second.id, "login", 360, sharedIp, "Chrome/143.0");
   await addLead(slower.id, "login", 359, sharedIp, "Edge/142.0");
-  const firstAfter = await resolveRelatedFreePool(
+  const firstAfter = await resolveByNetworks(
     first.member,
     logger,
     afterSignup(365),
   );
-  const secondAfter = await resolveRelatedFreePool(
+  const secondAfter = await resolveByNetworks(
     second.member,
     logger,
     afterSignup(365),
   );
-  const staleAfter = await resolveRelatedFreePool(
+  const staleAfter = await resolveByNetworks(
     stale.member,
     logger,
     afterSignup(365),
   );
-  const slowerAfter = await resolveRelatedFreePool(
+  const slowerAfter = await resolveByNetworks(
     slower.member,
     logger,
     afterSignup(365),
@@ -390,7 +390,7 @@ it("merges existing rapid-signup pools when linked leads share a residential IP"
 });
 
 it("shares an exact historical signup IP across months while preserving a buyer's allowance", async () => {
-  const { resolveRelatedFreePool } = await import("./related-pool");
+  const { resolveByNetworks } = await import("./network-rule");
   const { CreditPackType } = await import("../enum");
   const previousMonth = -60 * 24 * 60 * 60;
   const old = await addAccount(
@@ -446,20 +446,20 @@ it("shares an exact historical signup IP across months while preserving a buyer'
   ]);
 
   expect(
-    (await resolveRelatedFreePool(next.member, logger, afterSignup(1900)))
+    (await resolveByNetworks(next.member, logger, afterSignup(1900)))
       ?.anchor,
   ).toBe(old.member);
   expect(
-    (await resolveRelatedFreePool(old.member, logger, afterSignup(1900)))
+    (await resolveByNetworks(old.member, logger, afterSignup(1900)))
       ?.anchor,
   ).toBe(old.member);
   expect(
-    (await resolveRelatedFreePool(unrelated.member, logger, afterSignup(4000)))
+    (await resolveByNetworks(unrelated.member, logger, afterSignup(4000)))
       ?.anchor,
   ).toBe(unrelated.member);
   expect(
     (
-      await resolveRelatedFreePool(
+      await resolveByNetworks(
         independent.member,
         logger,
         afterSignup(4000),
@@ -467,13 +467,13 @@ it("shares an exact historical signup IP across months while preserving a buyer'
     )?.anchor,
   ).toBe(independent.member);
   expect(
-    (await resolveRelatedFreePool(reassigned.member, logger, afterSignup(4000)))
+    (await resolveByNetworks(reassigned.member, logger, afterSignup(4000)))
       ?.anchor,
   ).toBe(reassigned.member);
 });
 
 it("counts the same IPv6 /64 across months and ignores malformed historical addresses", async () => {
-  const { resolveRelatedFreePool } = await import("./related-pool");
+  const { resolveByNetworks } = await import("./network-rule");
   const previousMonth = -60 * 24 * 60 * 60;
   const old = await addAccount(
     previousMonth,
@@ -491,14 +491,14 @@ it("counts the same IPv6 /64 across months and ignores malformed historical addr
     "IPv6 User",
   );
   expect(
-    (await resolveRelatedFreePool(next.member, logger, afterSignup(1900)))
+    (await resolveByNetworks(next.member, logger, afterSignup(1900)))
       ?.anchor,
   ).toBe(old.member);
 });
 
 it("moves existing catch-all members into the shared mail pool across IPs and TLDs", async () => {
-  const { lockCurrentRelatedFreePool, resolveRelatedFreePool } =
-    await import("./related-pool");
+  const { lockCurrentRelatedFreePool } = await import("./related-pool");
+  const { resolveByNetworks } = await import("./network-rule");
   const { db: appDb } = await import("next-vibe/database");
   const first = await addAccount(
     0,
@@ -512,7 +512,7 @@ it("moves existing catch-all members into the shared mail pool across IPs and TL
     "Chrome/143.0",
     "other@forward-b.my.id",
   );
-  const existing = await resolveRelatedFreePool(
+  const existing = await resolveByNetworks(
     first.member,
     logger,
     afterSignup(1900),
@@ -524,12 +524,12 @@ it("moves existing catch-all members into the shared mail pool across IPs and TL
   forwarding.set("forward-a.biz.id", "mx-fwd:cloudflare");
   forwarding.set("forward-b.my.id", "mx-fwd:cloudflare");
   try {
-    const after = await resolveRelatedFreePool(
+    const after = await resolveByNetworks(
       first.member,
       logger,
       afterSignup(1900),
     );
-    const rotating = await resolveRelatedFreePool(
+    const rotating = await resolveByNetworks(
       second.member,
       logger,
       afterSignup(1900),
@@ -546,7 +546,7 @@ it("moves existing catch-all members into the shared mail pool across IPs and TL
 });
 
 it("reconciles one Gmail inbox across existing ASN pools without moving other VPN users", async () => {
-  const { resolveRelatedFreePool } = await import("./related-pool");
+  const { resolveByNetworks } = await import("./network-rule");
   const firstEmail = "fixture.test+first@gmail.com";
   const secondEmail = "fixturetest+second@googlemail.com";
   const first = await addAccount(
@@ -575,18 +575,18 @@ it("reconciles one Gmail inbox across existing ASN pools without moving other VP
     [period, first.member, second.member, other.member],
   );
   try {
-    const pool = await resolveRelatedFreePool(
+    const pool = await resolveByNetworks(
       second.member,
       logger,
       afterSignup(1900),
     );
     expect(pool?.anchor).toBe(`inbox:${first.member}`);
     expect(
-      (await resolveRelatedFreePool(first.member, logger, afterSignup(1900)))
+      (await resolveByNetworks(first.member, logger, afterSignup(1900)))
         ?.anchor,
     ).toBe(pool?.anchor);
     expect(
-      (await resolveRelatedFreePool(other.member, logger, afterSignup(1900)))
+      (await resolveByNetworks(other.member, logger, afterSignup(1900)))
         ?.anchor,
     ).toBe("asn:64496");
   } finally {
@@ -599,10 +599,10 @@ async function pools(
   group: { member: string }[],
   now: Date,
 ): Promise<(string | undefined)[]> {
-  const { resolveRelatedFreePool } = await import("./related-pool");
+  const { resolveByNetworks } = await import("./network-rule");
   const anchors: (string | undefined)[] = [];
   for (const { member } of group) {
-    anchors.push((await resolveRelatedFreePool(member, logger, now))?.anchor);
+    anchors.push((await resolveByNetworks(member, logger, now))?.anchor);
   }
   return anchors;
 }

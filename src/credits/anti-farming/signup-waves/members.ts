@@ -15,10 +15,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  automatedSignupsSql,
-  signupCrowdSql,
-} from "@/leads/analytics/automated-signups-sql";
+import { automatedAccountSql } from "@/leads/analytics/automated-signups-sql";
 import { caseFoldedEmailSql } from "@/user/public/signup/email-guard";
 
 import { freePoolClaims } from "../db";
@@ -93,28 +90,15 @@ async function findInWave(
   }
   try {
     const [account] = await db
-      .select({ id: users.id, createdAt: users.createdAt })
+      .select({ id: users.id })
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
     if (!account) {
       return false;
     }
-    const { rows: crowd } = await db.execute<{ crowd: boolean }>(
-      sql`SELECT crowd FROM (${sql.raw(signupCrowdSql(`'${account.id}'`))}) signups`,
-    );
-    if (!crowd[0]?.crowd) {
-      return false;
-    }
-    // Dates lose the microseconds of the row, so look at its millisecond.
-    const at = account.createdAt.toISOString();
     const { rows } = await db.execute<{ found: boolean }>(
-      sql`SELECT EXISTS (SELECT 1 FROM (${sql.raw(
-        automatedSignupsSql(
-          `timestamp '${at}'`,
-          `(timestamp '${at}' + interval '1 millisecond')`,
-        ),
-      )}) wave WHERE wave.user_id = ${account.id}) AS found`,
+      sql`SELECT ${sql.raw(automatedAccountSql(`'${account.id}'::uuid`))} AS found`,
     );
     return rows[0]?.found;
   } catch (error) {

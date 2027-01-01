@@ -47,6 +47,7 @@ import { CreditPackType, CreditTransactionType } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { scopedTranslation as publicCapTranslation } from "../public-cap/i18n";
 import { PublicCapRepository } from "../public-cap/repository";
+import * as poolRule from "../public-cap/rule";
 import { CreditRepository } from "../repository";
 import { shouldSendBurstAlert } from "./alerts";
 import {
@@ -56,21 +57,29 @@ import {
   NEWSLETTER_BONUS_CLAIMS_START,
 } from "./config";
 import { antiFarmingEvents, freePoolClaims } from "./db";
+import { resolveByNetworks } from "./network-rule";
 import {
   type FreePoolGuards,
   isNewsletterBonusNetworkLimited,
   resolveAccountFreeAccess,
   resolveNewsletterBonus,
 } from "./quota";
-import { resolveRelatedFreePool } from "./related-pool";
-import { hasRandomPlusTag, recordSignupSignals } from "./signup-signals";
 
 // These cases count whole credits; free credits keeping the price from before
 // the paid price ramp has its own test (free-tier-ramp.test.ts).
 const listedPrice = vi
   .spyOn(models, "getFreeTierCreditRatio")
   .mockReturnValue(1);
-afterAll(() => listedPrice.mockRestore());
+// The way back: these cases guard the rule from before 2027-01, see
+// network-rule.ts. person.test.ts covers the rule in use.
+const useOldRule = (): void => {
+  vi.spyOn(poolRule, "readPublicCapRule").mockResolvedValue("hours");
+};
+useOldRule();
+afterAll(() => {
+  listedPrice.mockRestore();
+  vi.restoreAllMocks();
+});
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -257,7 +266,7 @@ async function confirmNewsletter(
 }
 
 async function eventCount(
-  kind: "related_pool_link" | "newsletter_network_limit" | "duplicate_email",
+  kind: "related_pool_link" | "newsletter_network_limit",
   subnet: string,
 ): Promise<number> {
   const rows = await db
@@ -409,22 +418,7 @@ describe("hosting ASN table", () => {
   });
 });
 
-describe("log-only signals and alert decision", () => {
-  it("random plus-tag only on big providers, random shape, 8+ chars", () => {
-    expect(hasRandomPlusTag("y.a.va+8vn5azotz6@gmail.com")).toBe(true);
-    expect(hasRandomPlusTag("clutter8980+labm8m8pw8@hotmail.com")).toBe(true);
-    expect(hasRandomPlusTag("des+gu637k513i@outlook.fr")).toBe(true);
-    expect(hasRandomPlusTag("max+shopping@gmail.com")).toBe(false);
-    expect(hasRandomPlusTag("max+bxlnkbvmqd@hotmail.com")).toBe(true);
-    expect(hasRandomPlusTag("max+oudzqhb3ca@hotmail.com")).toBe(true);
-    expect(hasRandomPlusTag("max+newsletter2026@gmail.com")).toBe(false);
-    expect(hasRandomPlusTag("max+giveupalready@gmail.com")).toBe(false);
-    expect(hasRandomPlusTag("max+20261109@proton.me")).toBe(false);
-    expect(hasRandomPlusTag("max+ab12@gmail.com")).toBe(false);
-    expect(hasRandomPlusTag("max+8vn5azotz6@company.example")).toBe(false);
-    expect(hasRandomPlusTag("max@gmail.com")).toBe(false);
-  });
-
+describe("alert decision", () => {
   it("alerts at the threshold, then waits for the cooldown", () => {
     const now = new Date("2026-11-27T21:12:00Z");
     expect(
@@ -614,9 +608,9 @@ describe("related accounts", () => {
         `${homeNet()}.40`,
         "different-browser",
       );
-      const a = await resolveRelatedFreePool(`user:${first.id}`, logger);
-      const b = await resolveRelatedFreePool(`user:${second.id}`, logger);
-      const c = await resolveRelatedFreePool(`user:${unrelated.id}`, logger);
+      const a = await resolveByNetworks(`user:${first.id}`, logger);
+      const b = await resolveByNetworks(`user:${second.id}`, logger);
+      const c = await resolveByNetworks(`user:${unrelated.id}`, logger);
       expect(a?.anchor).toBe(ASN_KEY);
       expect(b?.anchor).toBe(a?.anchor);
       expect(c?.anchor).toBe(`user:${unrelated.id}`);
@@ -624,7 +618,7 @@ describe("related accounts", () => {
       const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 15);
       for (const user of [first, second]) {
         expect(
-          (await resolveRelatedFreePool(`user:${user.id}`, logger, nextMonth))
+          (await resolveByNetworks(`user:${user.id}`, logger, nextMonth))
             ?.anchor,
         ).toBe(ASN_KEY);
       }
@@ -674,9 +668,9 @@ describe("related accounts", () => {
           "ua-3",
           mainstream,
         );
-        const a = await resolveRelatedFreePool(`user:${first.id}`, logger);
-        const b = await resolveRelatedFreePool(`user:${second.id}`, logger);
-        const c = await resolveRelatedFreePool(`user:${other.id}`, logger);
+        const a = await resolveByNetworks(`user:${first.id}`, logger);
+        const b = await resolveByNetworks(`user:${second.id}`, logger);
+        const c = await resolveByNetworks(`user:${other.id}`, logger);
         expect(a?.anchor).toBe(`mx:${mxIp}`);
         expect(b?.anchor).toBe(`mx:${mxIp}`);
         expect(c?.anchor).toBe(`user:${other.id}`);
@@ -827,7 +821,7 @@ describe("related accounts", () => {
       expect(await freeBalance(user)).toBe(accountBase);
       const now = new Date();
       // The next month starts a pool of its own, not last month's membership.
-      const nextPool = await resolveRelatedFreePool(
+      const nextPool = await resolveByNetworks(
         `user:${user.id}`,
         logger,
         new Date(now.getFullYear(), now.getMonth() + 1, 15),
@@ -886,7 +880,7 @@ describe("related accounts", () => {
       );
       for (const user of [first, second]) {
         expect(
-          (await resolveRelatedFreePool(`user:${user.id}`, logger))?.anchor,
+          (await resolveByNetworks(`user:${user.id}`, logger))?.anchor,
         ).toBe(`user:${user.id}`);
         expect(await debit(user, 12)).toBe(true);
       }
@@ -904,10 +898,10 @@ describe("related accounts", () => {
         .set({ email: `${local}+promo@googlemail.com` })
         .where(eq(users.id, second.id));
 
-      const linked = await resolveRelatedFreePool(`user:${first.id}`, logger);
+      const linked = await resolveByNetworks(`user:${first.id}`, logger);
       expect(linked?.anchor).toMatch(/^inbox:/u);
       expect(
-        (await resolveRelatedFreePool(`user:${second.id}`, logger))?.anchor,
+        (await resolveByNetworks(`user:${second.id}`, logger))?.anchor,
       ).toBe(linked?.anchor);
       expect(await freeBalance(first)).toBe(accountBase - 28);
       expect(await freeBalance(second)).toBe(accountBase - 28);
@@ -949,9 +943,9 @@ describe("related accounts", () => {
         `${homeNet()}.23`,
         "alias-ua-3",
       );
-      const a = await resolveRelatedFreePool(`user:${first.id}`, logger);
-      const b = await resolveRelatedFreePool(`user:${second.id}`, logger);
-      const c = await resolveRelatedFreePool(`user:${other.id}`, logger);
+      const a = await resolveByNetworks(`user:${first.id}`, logger);
+      const b = await resolveByNetworks(`user:${second.id}`, logger);
+      const c = await resolveByNetworks(`user:${other.id}`, logger);
       expect(a?.anchor).toBe(`user:${first.id}`);
       expect(b?.anchor).toBe(`user:${first.id}`);
       expect(c?.anchor ?? null).not.toBe(`user:${first.id}`);
@@ -981,22 +975,15 @@ describe("related accounts", () => {
       expect(peer.success && peer.data.permanent).toBe(0);
       expect(peer.success && peer.data.free).toBe(accountBase - 8);
 
-      // The evidence row is written at account creation, not a block.
-      await recordSignupSignals(
-        { userId: second.id, email: aliasEmail },
-        logger,
-      );
-      expect(await eventCount("duplicate_email", `${secondNet}.0/24`)).toBe(1);
-
       // Re-linked every period, whoever reads first.
       const now = new Date();
       const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 15);
-      const nextB = await resolveRelatedFreePool(
+      const nextB = await resolveByNetworks(
         `user:${second.id}`,
         logger,
         nextMonth,
       );
-      const nextA = await resolveRelatedFreePool(
+      const nextA = await resolveByNetworks(
         `user:${first.id}`,
         logger,
         nextMonth,
@@ -1009,6 +996,7 @@ describe("related accounts", () => {
 });
 
 describe("newsletter bonus per network", () => {
+  beforeAll(useOldRule);
   it(
     "one new bonus per network per month; earlier confirmations keep theirs",
     async () => {

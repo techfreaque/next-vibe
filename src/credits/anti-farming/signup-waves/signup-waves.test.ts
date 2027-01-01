@@ -51,6 +51,7 @@ async function signUp(
   time: string,
   ua: string,
   ip: string,
+  unopened = false,
 ): Promise<void> {
   await pg.query("INSERT INTO users (id, created_at, email, password, private_name, public_name, locale, email_verified) VALUES ($1, $2, $3, 'x', '', 'Fixture', 'en-GLOBAL', true)", [
     id(n),
@@ -58,8 +59,14 @@ async function signUp(
     "member@seed-" + String(n) + ".invalid",
   ]);
   await pg.query(
-    "INSERT INTO leads (id, created_at, user_agent, ip_address) VALUES ($1, $2, $3, $4)",
-    [id(n + 5000), time, ua, ip],
+    "INSERT INTO leads (id, created_at, user_agent, ip_address, metadata) VALUES ($1, $2, $3, $4, $5)",
+    [
+      id(n + 5000),
+      time,
+      ua,
+      ip,
+      JSON.stringify(unopened ? { signupBeforeAppAt: time } : {}),
+    ],
   );
   await pg.query("INSERT INTO user_lead_links (user_id, lead_id, link_reason, created_at) VALUES ($1, $2, 'signup', $3)", [
     id(n),
@@ -147,7 +154,14 @@ beforeAll(async () => {
   }
   // Sixteen accounts of one wave, each from another network.
   for (let i = 0; i < 16; i++) {
-    await signUp(100 + i, at(i * 3), chrome(141), `100.200.${20 + i}.10`);
+    // Browsers and networks differ: only our app never ran.
+    await signUp(
+      100 + i,
+      at(i * 3),
+      chrome(130 + i),
+      `100.200.${20 + i}.10`,
+      true,
+    );
   }
   await pg.query("INSERT INTO payment_transactions (user_id, status, amount, currency) VALUES ($1, $2, 1, 'USD')", [
     id(100),
@@ -176,22 +190,21 @@ it("knows a wave account at signup, before the job ran", async () => {
   const { signedUpInWave } = await import("./members");
   const inWave = async (n: number): Promise<boolean> =>
     await signedUpInWave(id(n), logger);
-  // The first ones look like anybody else, the tenth makes the wave.
-  expect(await inWave(103)).toBe(false);
+  expect(await inWave(103)).toBe(true);
   expect(await inWave(110)).toBe(true);
   expect(await inWave(115)).toBe(true);
-  // Same count on a current browser over two days: people.
+  // Our app ran for them: people.
   expect(await inWave(12)).toBe(false);
   expect(await inWave(999)).toBe(false);
 });
 
 it("pools a wave, lets people leave and can be undone", async () => {
-  const { resolveRelatedFreePool } = await import("../related-pool");
+  const { personOf } = await import("../person");
   const preview = await run({ dryRun: true });
   expect(preview.waves).toHaveLength(1);
   const [wave] = preview.waves;
   expect(wave).toMatchObject({
-    label: "Chrome 141, windows, 2026-11-10",
+    label: "our app never ran, 2026-11-10",
     accounts: 16,
     inUse: 2,
     alreadyShared: 2,
@@ -220,7 +233,7 @@ it("pools a wave, lets people leave and can be undone", async () => {
   expect((await run({ dryRun: false })).pooled).toBe(0);
   expect(sendEmail).toHaveBeenCalledTimes(2);
   expect(sendEmail.mock.lastCall?.[0].subject).toBe(
-    "14 automated signups: Chrome 141, windows, 2026-11-10",
+    "14 automated signups: our app never ran, 2026-11-10",
   );
   // No mail they did not ask for, whatever pool they draw from.
   const { waveMemberEmails } = await import("./members");
@@ -261,13 +274,13 @@ it("pools a wave, lets people leave and can be undone", async () => {
 
   // Someone on the network of a pooled account keeps a pool of their own.
   await signUp(200, at(17), chrome(160), "100.200.25.10");
-  const stranger = await resolveRelatedFreePool(`user:${id(200)}`, logger, now);
+  const stranger = await personOf(`user:${id(200)}`, logger, now);
   expect(stranger?.anchor).toBe(`user:${id(200)}`);
 
   // One day of use keeps an account in, the second day takes it out.
   await use(106, "2026-11-10 13:00:00");
   const pool = async (n: number): Promise<string | undefined> =>
-    (await resolveRelatedFreePool(`user:${id(n)}`, logger, now))?.anchor;
+    (await personOf(`user:${id(n)}`, logger, now))?.anchor;
   expect(await pool(106)).toBe(key);
   await use(106, "2026-11-12 13:00:00");
   expect(await pool(106)).toBe(`user:${id(106)}`);
@@ -285,7 +298,7 @@ it("pools a wave, lets people leave and can be undone", async () => {
   // ran, and without a new report line. Accounts that left stay out.
   const newMonth = new Date(2026, 11, 1);
   const early = async (n: number): Promise<string | undefined> =>
-    (await resolveRelatedFreePool(`user:${id(n)}`, logger, newMonth))?.anchor;
+    (await personOf(`user:${id(n)}`, logger, newMonth))?.anchor;
   expect(await early(105)).toBe(key);
   expect(await early(106)).toBe(`user:${id(106)}`);
   expect(await early(107)).toBe(`user:${id(107)}`);

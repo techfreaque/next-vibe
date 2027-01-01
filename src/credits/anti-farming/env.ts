@@ -94,13 +94,6 @@ export const {
     comment:
       "Mail hi@ and thea@ when free-pool limit events burst (BURST_ALERT_THRESHOLD per hour). off or enforce.",
   },
-  FREE_SIGNUP_SIGNALS_MODE: {
-    schema: z.enum(["off", "shadow"]).default("shadow"),
-    example: "shadow",
-    commented: true,
-    comment:
-      "Log-only signup signals (random plus-tag alias, name + user agent cluster). off or shadow.",
-  },
   FREE_MODEL_ALLOWLIST: {
     schema: z.string().default("glm-5.3-flash-uncensored,glm-5.3-flash"),
     example: "glm-5.3-flash-uncensored,glm-5.3-flash",

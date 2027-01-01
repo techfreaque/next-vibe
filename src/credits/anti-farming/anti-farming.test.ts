@@ -79,10 +79,14 @@ function guestUser(leadId: string): JwtPayloadType {
   return { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] };
 }
 
-/** A browser session from `ip` (distinct user agents = distinct browsers) */
+const RUN = String(Math.random());
+/** What this browser sends as its user agent in this run. */
+const agent = (browser: string): string => `${browser}-${RUN}`;
+
+/** A new browser session from `ip`, cookies cleared. */
 async function visit(ip: string, browser: string): Promise<string> {
   const leadId = await createAnonymousLead(
-    { ipAddress: ip, userAgent: `${browser}-${String(Math.random())}` },
+    { ipAddress: ip, userAgent: agent(browser), browserSession: true },
     defaultLocale,
     logger,
   );
@@ -124,6 +128,7 @@ async function account(
   tag: string,
   ip: string | null,
   verified = true,
+  browser = tag,
 ): Promise<JwtPayloadType | null> {
   const created = await createTestUser(uniqueEmail(tag));
   expect(created.success, JSON.stringify(created)).toBe(true);
@@ -145,7 +150,7 @@ async function account(
       .where(eq(userLeadLinks.userId, user.id));
     await db
       .update(leads)
-      .set({ ipAddress: ip })
+      .set({ ipAddress: ip, userAgent: agent(browser) })
       .where(
         inArray(
           leads.id,
@@ -262,21 +267,21 @@ describe("guest pools by IP", () => {
       expect((await balance(guestUser(first))).free).toBe(guest);
       await spend(guestUser(first), 12);
 
-      const incognito = await visit(ip, "firefox-private");
+      const incognito = await visit(ip, "firefox");
       expect((await balance(guestUser(incognito))).free).toBe(guest - 12);
     },
     TIMEOUT_MS,
   );
 
   it(
-    "another browser on the same IP: same 20; IPv6 hosts in one /64 too",
+    "another browser on the same IP: its own 20; IPv6 hosts in one /64 with one browser share",
     async () => {
       const ip = `${freshNet()}.11`;
       const chrome = await visit(ip, "chrome");
       expect((await balance(guestUser(chrome))).free).toBe(guest);
       await spend(guestUser(chrome), 7);
       const safari = await visit(ip, "safari");
-      expect((await balance(guestUser(safari))).free).toBe(guest - 7);
+      expect((await balance(guestUser(safari))).free).toBe(guest);
 
       const hextet = Math.floor(Math.random() * 0xffff).toString(16);
       const v6Ip = `2001:db8:${hextet}:7::1`;
@@ -284,10 +289,10 @@ describe("guest pools by IP", () => {
       if (v6Subnet) {
         subnets.push(v6Subnet);
       }
-      const v6a = await visit(v6Ip, "v6-a");
+      const v6a = await visit(v6Ip, "v6");
       expect((await balance(guestUser(v6a))).free).toBe(guest);
       await spend(guestUser(v6a), 4);
-      const v6b = await visit(`2001:db8:${hextet}:7:ffff::2`, "v6-b");
+      const v6b = await visit(`2001:db8:${hextet}:7:ffff::2`, "v6");
       expect((await balance(guestUser(v6b))).free).toBe(guest - 4);
     },
     TIMEOUT_MS,
@@ -314,7 +319,7 @@ describe("accounts", () => {
       expect((await balance(guestUser(incognito))).free).toBe(guest);
       await spend(guestUser(incognito), guest);
 
-      const user = await account("carryover", ip);
+      const user = await account("carryover", ip, true, "incognito");
       if (!user) {
         return;
       }
@@ -345,9 +350,9 @@ describe("accounts", () => {
     "chained signups from one browser: each guest spend counts once, carryovers never compound",
     async () => {
       const ip = `${freshNet()}.21`;
-      const guestA = await visit(ip, "sweep-a");
+      const guestA = await visit(ip, "sweep");
       await spend(guestUser(guestA), 7);
-      const first = await account("chain-1", ip);
+      const first = await account("chain-1", ip, true, "sweep");
       if (!first || first.isPublic) {
         return;
       }
@@ -359,9 +364,9 @@ describe("accounts", () => {
 
       // Next guest on the same IP spends 5, then signs up: only those 5 carry
       // (the 7 were carried already; the first carry row is no guest spend)
-      const guestB = await visit(ip, "sweep-b");
+      const guestB = await visit(ip, "sweep");
       await spend(guestUser(guestB), 5);
-      const second = await account("chain-2", ip);
+      const second = await account("chain-2", ip, true, "sweep");
       if (!second || second.isPublic) {
         return;
       }
@@ -376,7 +381,7 @@ describe("accounts", () => {
 
       // No new guest spend: no carryover at all (used to double every time).
       // Third account = the subnet's monthly account budget, so stop here.
-      const third = await account("chain-3", ip);
+      const third = await account("chain-3", ip, true, "sweep");
       if (!third || third.isPublic) {
         return;
       }
@@ -650,7 +655,7 @@ describe("related signup and guest pools", () => {
   );
 
   it(
-    "shares guest free spend after rapid visits on the same public subnet",
+    "keeps visitors on neighbouring public addresses apart",
     async () => {
       const net = `203.0.${String(1 + Math.floor(Math.random() * 200))}`;
       subnets.push(`${net}.0/24`);
@@ -660,13 +665,8 @@ describe("related signup and guest pools", () => {
       expect((await balance(first)).free).toBe(guest);
       await spend(first, 3);
       expect(await balance(second)).toEqual({
-        free: guest - 3,
-        status: FreeCreditsStatus.SUBNET_LIMIT,
-      });
-      await spend(second, 2);
-      expect(await balance(first)).toEqual({
-        free: guest - 5,
-        status: FreeCreditsStatus.SUBNET_LIMIT,
+        free: guest,
+        status: FreeCreditsStatus.ACTIVE,
       });
     },
     TIMEOUT_MS,

@@ -994,15 +994,12 @@ export class SignupRepository {
       ),
     });
 
-    // Log-only farming signals (random plus-tag, name + browser cluster)
-    const { recordSignupSignals } =
-      await import("@/credits/anti-farming/signup-signals");
-    await recordSignupSignals({ userId, email }, logger);
+    const { carryUnopenedSignup } =
+      await import("next-vibe/identity/lead/app-seen");
+    await carryUnopenedSignup(visitorLeadId, leadId);
     if (data.signupIp) {
-      void import("@/credits/anti-farming/related-pool")
-        .then(({ resolveRelatedFreePool }) =>
-          resolveRelatedFreePool(`user:${userId}`, logger),
-        )
+      void import("@/credits/anti-farming/person")
+        .then(({ personOf }) => personOf(`user:${userId}`, logger))
         .catch((error: Error) => {
           logger.warn(
             "Could not resolve free-credit sharing at signup",

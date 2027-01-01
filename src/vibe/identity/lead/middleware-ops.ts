@@ -115,6 +115,10 @@ export async function validateLeadIdExists(
   }
 }
 
+/** Deferred: the credit schema stays off cold auth and socket imports. */
+// oxlint-disable-next-line typescript/explicit-function-return-type -- the module's own type
+const loadPersonRule = () => import("@/credits/anti-farming/person");
+
 interface LeadOutcome {
   id: string;
   created: boolean;
@@ -174,10 +178,9 @@ export async function createAnonymousLead(
     }
   }
   if (lead.created) {
-    // Defer the credit anti-farming schema and pool linker off cold auth/WS imports.
-    void import("@/credits/anti-farming/related-pool")
-      .then(({ linkHostingGuestPool }) =>
-        linkHostingGuestPool(
+    void loadPersonRule()
+      .then(({ noteNewGuest }) =>
+        noteNewGuest(
           lead.id,
           clientInfo.ipAddress,
           clientInfo.userAgent,
@@ -185,7 +188,7 @@ export async function createAnonymousLead(
         ),
       )
       .catch((error) => {
-        logger.warn("Failed to load hosting guest pool linker", {
+        logger.warn("Failed to load the free pool's person rule", {
           error: parseError(error).message,
         });
       });
@@ -327,8 +330,9 @@ const GUEST_IP_LINK_FANOUT_LIMIT = 2;
 /**
  * Guests behind one IP share ONE guest pool: a new lead links (ip_match) to
  * up to GUEST_IP_LINK_FANOUT_LIMIT guest leads seen from the same IP key
- * (IPv4 /32, IPv6 /64) within the last GUEST_IP_POOL_WINDOW_HOURS, whatever
- * browser, incognito or fingerprint.
+ * (IPv4 /32, IPv6 /64) with the same browser within the last
+ * GUEST_IP_POOL_WINDOW_HOURS, incognito included. Under the free pool's older
+ * rule any browser counts.
  * Leads that belong to an account are never IP-linked: accounts only join
  * devices through strong signals (login, same lead cookie).
  * Never linked: server-side IPs (see isServerSideIp) and leads flagged
@@ -349,6 +353,8 @@ async function linkLeadsByIp(
   const since = new Date(
     Date.now() - GUEST_IP_POOL_WINDOW_HOURS * 60 * 60 * 1000,
   );
+  const { addressAloneLinksGuests } = await loadPersonRule();
+  const anyBrowser = await addressAloneLinksGuests();
 
   // Select and insert in one statement. Each IP column is searched in its
   // own branch, newest first, with the LIMIT inside: that matches the
@@ -370,6 +376,12 @@ async function linkLeadsByIp(
       isNull(leads.email),
       isNull(leads.convertedUserId),
       ipMatch,
+      anyBrowser
+        ? undefined
+        : sql`coalesce(${leads.userAgent}, ${leads.metadata}->>'userAgent') = (
+            SELECT coalesce(own.user_agent, own.metadata->>'userAgent')
+            FROM ${leads} own WHERE own.id = ${newLeadId}::uuid
+          )`,
       sql`${seenAt} >= ${since}`,
       mayLinkByIp(sql`${leads.metadata}`),
       sql`NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = ${leads.id})`,

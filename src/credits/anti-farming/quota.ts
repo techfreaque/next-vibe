@@ -29,6 +29,7 @@ import { hostingAsnForIp } from "@/leads/geo/asn/lookup";
 
 import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditPackType, CreditTransactionType } from "../enum";
+import { readPublicCapRule } from "../public-cap/rule";
 import {
   FREE_POOL_CLAIMS_START,
   NEWSLETTER_BONUS_CLAIMS_START,
@@ -250,7 +251,7 @@ export async function resolveAccountFreeAccess(
  * Does the account get its newsletter bonus? Needs a confirmed subscription
  * (newsletter/confirm: own confirmed address, else the link in its mail). A subscription confirmed since
  * NEWSLETTER_BONUS_CLAIMS_START on an account created under the anti-farming
- * rules also needs a slot in its network's monthly newsletter budget
+ * rules, while the free pool's older rule counts, also needs a slot in its network's monthly newsletter budget
  * (NEWSLETTER_BONUSES_PER_NETWORK_PER_MONTH; network = hosting ASN, else the
  * signup subnet). A granted bonus stays; a purchase skips the budget.
  * Loopback/private signup IPs are exempt.
@@ -265,6 +266,16 @@ export async function resolveNewsletterBonus(
   }
   if (!guards.newsletterNetwork) {
     return true;
+  }
+  if ((await readPublicCapRule()) === "plan") {
+    // Accounts of one person share one allowance, so a second bonus adds
+    // nothing. Refused once this month stays refused until the next.
+    const claim = await existingClaim(
+      "newsletter",
+      monthPeriod(new Date()),
+      `user:${userId}`,
+    );
+    return claim?.granted !== false || (await hasPurchased(userId));
   }
   if (confirmedAt < NEWSLETTER_BONUS_CLAIMS_START) {
     return true;
@@ -467,7 +478,18 @@ export async function signupGuestCarryover({
   if (!ip || !key) {
     return null;
   }
-  const sameIp = or(sql`${leads.metadata}->>'ipKey' = ${key}`, eq(leadIp, ip));
+  const sameIp = and(
+    or(sql`${leads.metadata}->>'ipKey' = ${key}`, eq(leadIp, ip)),
+    // An address alone can be a school or a mobile network.
+    (await readPublicCapRule()) === "plan"
+      ? sql`coalesce(${leads.userAgent}, ${leads.metadata}->>'userAgent') = (
+          SELECT coalesce(own.user_agent, own.metadata->>'userAgent') FROM ${userLeadLinks} link
+          JOIN ${leads} own ON own.id = link.lead_id
+          WHERE link.user_id = ${userId}::uuid
+          ORDER BY (link.link_reason = 'signup') DESC, link.created_at LIMIT 1
+        )`
+      : undefined,
+  );
   const isCarryover = sql`(${creditTransactions.metadata}->>'signupCarryover') = 'true'`;
   const lookbackFrom = new Date(
     user.createdAt.getTime() - SIGNUP_GUEST_SPEND_LOOKBACK_HOURS * 3_600_000,

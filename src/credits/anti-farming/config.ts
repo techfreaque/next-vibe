@@ -67,14 +67,3 @@ export const NEWSLETTER_BONUS_CLAIMS_START = new Date("2026-11-28T00:00:00Z");
 export const BURST_ALERT_THRESHOLD = 5;
 export const BURST_ALERT_WINDOW_MINUTES = 60;
 export const BURST_ALERT_COOLDOWN_HOURS = 6;
-
-/**
- * Log-only signup signals (signup-signals.ts), no denial yet:
- * - a random plus-tag of RANDOM_ALIAS_MIN_LENGTH+ chars mixing letters and
- *   digits on a big mail provider
- * - SIGNUP_CLUSTER_MIN_SIGNUPS+ accounts with the same private name and user
- *   agent within SIGNUP_CLUSTER_WINDOW_HOURS across 2+ subnets
- */
-export const RANDOM_ALIAS_MIN_LENGTH = 8;
-export const SIGNUP_CLUSTER_MIN_SIGNUPS = 3;
-export const SIGNUP_CLUSTER_WINDOW_HOURS = 24;
