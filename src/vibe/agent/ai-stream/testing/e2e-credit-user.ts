@@ -14,7 +14,7 @@
  * Never use the admin account for spend-bearing tests — its balance and
  * history are shared by every other agent/suite on the instance.
  */
-import { and, eq, like, or } from "drizzle-orm";
+import { and, eq, like, or, sql } from "drizzle-orm";
 import { confirmedTestSignup } from "next-vibe/tooling/testing/testing-suite/confirmed-signup";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -273,14 +273,18 @@ export async function createE2EFundedGuest(
  * Every agent's free-path test spends from the same cap row, so late in the
  * day it reads "free quota for the whole platform is used up" (402) and
  * decides tests that are about the free money path, not the cap (prod-like
- * guest-chat e2e, 2026-12-18). Resets today's pool spend and hourly slots on
- * that DB only; the cap's own tests set and restore their exact values.
+ * guest-chat e2e, 2026-12-18). Puts today's pool ahead of its plan and resets
+ * the hourly slots on that DB only; the cap's own tests set and restore their
+ * exact values. Ahead, not at zero: a guest's second message waits until the
+ * day has money left over, and just after 00:00 UTC no day has.
  */
 async function resetPlatformFreeCapForTests(): Promise<void> {
   const now = new Date();
-  await db
-    .update(publicFreeTierDailyCap)
-    .set({ spendToday: 0, lastResetAt: now, updatedAt: now });
+  await db.update(publicFreeTierDailyCap).set({
+    spendToday: sql`${publicFreeTierDailyCap.capAmount} * -0.2`,
+    lastResetAt: now,
+    updatedAt: now,
+  });
   await db
     .update(publicCapSpenders)
     .set({ spend: 0 })
