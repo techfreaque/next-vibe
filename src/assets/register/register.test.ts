@@ -6,7 +6,15 @@ import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test
  * transfers with history, and a physical count from start to approval.
  */
 
-import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  test,
+} from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -70,6 +78,8 @@ let AssetRepository: (typeof import("../repository"))["AssetRepository"];
 let AssetLifecyclePostRepository: (typeof import("../lifecycle/post/repository"))["AssetLifecyclePostRepository"];
 
 beforeAll(async () => {
+  // An edit of the asset card is dated today, and the count is of Dec 31.
+  setSystemTime(new Date("2026-12-30T12:00:00Z"));
   pg = await createTestDatabase();
   db = drizzle(pg);
   mock.module("next-vibe/database", () => ({ db }));
@@ -157,6 +167,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  setSystemTime();
   await pg.close();
 });
 
