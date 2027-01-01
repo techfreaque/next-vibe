@@ -148,7 +148,7 @@ export const translations = {
         },
         fourth: {
           time: "16:00",
-          text: "A colleague leaves. So does their login.",
+          text: "A colleague leaves. You take them off the team, and their access ends.",
         },
       },
       sentence:

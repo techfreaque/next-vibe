@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
   },
   security: {
     title: "Security Pack",
-    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Dafür gibt es unzensierte Modelle. Sie sind ab Werk ausgeschaltet, nur Ihre Administratoren können sie einschalten.",
+    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Dafür gibt es unzensierte Modelle. Jeder muss sie für sich freischalten. Wer das darf, legen Ihre Administratoren fest.",
     cta: "Security Pack anfragen",
     enquiry:
       "Wir möchten das Security Pack nutzen, um unsere Systeme zu testen.",

@@ -243,7 +243,7 @@ export const translations = {
   },
   security: {
     title: "Security Pack",
-    text: "If you test your own systems, you need answers, not lectures. That is what the uncensored models are for. They are off by default, and only your administrators can switch them on.",
+    text: "If you test your own systems, you need answers, not lectures. That is what the uncensored models are for. Each person has to switch them on first. Your administrators decide who may.",
     cta: "Ask about the Security Pack",
     enquiry: "We want to use the Security Pack to test our own systems.",
   },

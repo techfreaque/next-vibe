@@ -154,7 +154,7 @@ export const translations: typeof enTranslations = {
         },
         fourth: {
           time: "16:00",
-          text: "Ein Kollege geht. Sein Zugang geht mit.",
+          text: "Ein Kollege geht. Sie nehmen ihn aus dem Team, und sein Zugang endet.",
         },
       },
       sentence:
