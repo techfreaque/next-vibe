@@ -17,7 +17,17 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -54,6 +64,9 @@ type Reader = Pick<typeof db, "select">;
 
 /** How far a subscription pack may be from an unmapped charge to be matched */
 const UNMAPPED_SUBSCRIPTION_MATCH_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** Ledger reason of credits a won dispute gave back */
+const DISPUTE_WON_REASON = "dispute_won";
 
 /** Ledger receipt of a paid subscription invoice (CreditRepository.addUserCredits) */
 const PAID_INVOICE_GRANT_PREFIX = "subscription-invoice:";
@@ -169,12 +182,25 @@ export class PaymentClawbackRepository {
               .where(
                 and(
                   eq(creditTransactions.walletId, wallet.id),
-                  eq(creditTransactions.type, CreditTransactionType.REFUND),
-                  sql`${creditTransactions.metadata}->>'originalTransactionId' = ${target.key}`,
+                  PaymentClawbackRepository.reversalOrRestore(target.key),
                 ),
               );
+            const restoredPacks = await tx
+              .select({ id: creditPacks.id })
+              .from(creditPacks)
+              .where(
+                and(
+                  eq(creditPacks.walletId, wallet.id),
+                  sql`${creditPacks.metadata}->>'reason' = ${DISPUTE_WON_REASON}`,
+                  sql`${creditPacks.metadata}->>'originalTransactionId' = ${target.key}`,
+                ),
+              );
+            const packIds = [
+              ...target.packIds,
+              ...restoredPacks.map(({ id }) => id),
+            ];
             const priorAdminRow =
-              target.packIds.length > 0
+              packIds.length > 0
                 ? (
                     await tx
                       .select({
@@ -188,7 +214,7 @@ export class PaymentClawbackRepository {
                             creditTransactions.type,
                             CreditTransactionType.REFUND,
                           ),
-                          inArray(creditTransactions.packId, target.packIds),
+                          inArray(creditTransactions.packId, packIds),
                           sql`${creditTransactions.metadata}->>'reason' = ${ADMIN_REVOKE_LEDGER_REASON}`,
                         ),
                       )
@@ -210,7 +236,7 @@ export class PaymentClawbackRepository {
             const revocation = await revokeFromPacksInTx(
               tx,
               wallet.id,
-              target.packIds,
+              packIds,
               revoke,
             );
             const { recovered, unrecovered: toRecover } = revocation;
@@ -426,7 +452,9 @@ export class PaymentClawbackRepository {
 
   /**
    * Restore credits revoked by a dispute the merchant won. Idempotent: the
-   * restore pack is keyed on the dispute id. Referral earnings stay canceled.
+   * restore pack is keyed on the dispute id. The ledger row takes the
+   * revocation back, so a later dispute or refund of the payment revokes again
+   * and a second win restores nothing twice. Referral earnings stay canceled.
    */
   static async restoreWonDispute(
     reversal: Omit<ChargeReversal, "kind" | "reversedFraction">,
@@ -468,14 +496,15 @@ export class PaymentClawbackRepository {
         const [revoked] = await tx
           .select({
             recovered: sql<string>`COALESCE(SUM(-${creditTransactions.amount}), 0)`,
+            total: sql<string>`COALESCE(SUM((${creditTransactions.metadata}->>'revokedCredits')::numeric), 0)`,
+            unrecovered: sql<string>`COALESCE(SUM((${creditTransactions.metadata}->>'unrecoveredCredits')::numeric), 0)`,
           })
           .from(creditTransactions)
           .where(
             and(
               eq(creditTransactions.walletId, wallet.id),
-              eq(creditTransactions.type, CreditTransactionType.REFUND),
-              sql`${creditTransactions.metadata}->>'originalTransactionId' = ${target.key}`,
-              sql`${creditTransactions.metadata}->>'reason' = 'payment_dispute'`,
+              PaymentClawbackRepository.reversalOrRestore(target.key),
+              sql`${creditTransactions.metadata}->>'reason' IN ('payment_dispute', ${DISPUTE_WON_REASON})`,
             ),
           );
         const amount = roundCredits(Number(revoked?.recovered ?? 0));
@@ -491,7 +520,11 @@ export class PaymentClawbackRepository {
             type: CreditPackType.PERMANENT,
             expiresAt: null,
             source: "dispute_won_restore",
-            metadata: { sessionId: restoreSessionId, reason: "dispute_won" },
+            metadata: {
+              sessionId: restoreSessionId,
+              reason: DISPUTE_WON_REASON,
+              originalTransactionId: target.key,
+            },
           })
           .returning({ id: creditPacks.id });
         const [updated] = await tx
@@ -509,7 +542,13 @@ export class PaymentClawbackRepository {
           type: CreditTransactionType.PURCHASE,
           packId: pack.id,
           freePeriodId: wallet.freePeriodId,
-          metadata: { sessionId: restoreSessionId },
+          metadata: {
+            sessionId: restoreSessionId,
+            reason: DISPUTE_WON_REASON,
+            originalTransactionId: target.key,
+            revokedCredits: -Number(revoked?.total ?? 0),
+            unrecoveredCredits: -Number(revoked?.unrecovered ?? 0),
+          },
         });
         return amount;
       });
@@ -532,6 +571,17 @@ export class PaymentClawbackRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** Ledger rows that took a payment's credits or gave them back. */
+  private static reversalOrRestore(key: string): SQL | undefined {
+    return and(
+      sql`${creditTransactions.metadata}->>'originalTransactionId' = ${key}`,
+      or(
+        eq(creditTransactions.type, CreditTransactionType.REFUND),
+        sql`${creditTransactions.metadata}->>'reason' = ${DISPUTE_WON_REASON}`,
+      ),
+    );
   }
 
   /**

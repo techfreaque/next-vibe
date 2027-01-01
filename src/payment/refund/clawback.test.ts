@@ -473,6 +473,39 @@ describe("PaymentClawbackRepository", () => {
     expect(await walletBalance(buyer.user.id)).toBe(before);
   });
 
+  it("a dispute or refund after a won dispute takes the restored credits back", async () => {
+    const { paymentIntentId } = await buyPack("won-twice");
+    const before = await walletBalance(buyer.user.id);
+    const base = {
+      paymentIntentId,
+      providerSessionId: null,
+      customerId: null,
+      chargeCreatedAt: new Date(),
+      sourceRef: "dp_test",
+    };
+    for (const round of ["a", "b"]) {
+      const disputed = await PaymentClawbackRepository.reverseCharge(
+        { ...refundOf(paymentIntentId, 1), kind: "dispute" },
+        logger,
+      );
+      expect(disputed.success && disputed.data.recoveredCredits).toBe(500);
+      expect(await walletBalance(buyer.user.id)).toBe(before - 500);
+      const won = await PaymentClawbackRepository.restoreWonDispute(
+        base,
+        `dp_test_won_${round}_${stamp}`,
+        logger,
+      );
+      expect(won.success && won.data.restoredCredits).toBe(500);
+      expect(await walletBalance(buyer.user.id)).toBe(before);
+    }
+    const refunded = await PaymentClawbackRepository.reverseCharge(
+      refundOf(paymentIntentId, 1),
+      logger,
+    );
+    expect(refunded.success && refunded.data.recoveredCredits).toBe(500);
+    expect(await walletBalance(buyer.user.id)).toBe(before - 500);
+  });
+
   it("refund cancels the payment's referral earnings (pending and confirmed)", async () => {
     const { paymentIntentId, transactionId } = await buyPack("referral");
     const applied = await ReferralRepository.applyReferralPayoutOnPayment(

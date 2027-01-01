@@ -43,14 +43,18 @@ import { readNowPaymentsPeriodCredits } from "@/payment/providers/nowpayments/pa
 import { checkPendingBankDebit } from "@/payment/providers/whop/delayed-checkout";
 
 import type { CreditsT } from "../../credits/i18n";
-import { firstSubscriptionPaymentId } from "../../credits/payment-grant";
+import { firstSubscriptionPayment } from "../../credits/payment-grant";
 import { CreditRepository } from "../../credits/repository";
 import {
   filterProvidersForCardBlock,
   isCardPaymentsBlockedError,
 } from "../../payment/checkout/card-access";
 import { recordCheckoutOpened } from "../../payment/checkout/opened-event";
-import { PaymentProvider, type PaymentProviderValue } from "../../payment/enum";
+import {
+  PaymentProvider,
+  type PaymentProviderValue,
+  PaymentStatus,
+} from "../../payment/enum";
 import { getPaymentProvider } from "../../payment/providers";
 import {
   getCheckoutProviders,
@@ -981,6 +985,15 @@ export class ProviderSwitchRepository {
       ) {
         continue;
       }
+      // A reversal before the start finds no credits to take back.
+      const payment = await firstSubscriptionPayment(
+        row.userId,
+        row.toProvider,
+        toSubscriptionId,
+      );
+      if (payment?.status === PaymentStatus.REFUNDED) {
+        continue;
+      }
       const proportional =
         row.toProvider === PaymentProvider.NOWPAYMENTS
           ? await readNowPaymentsPeriodCredits(row.userId, toSubscriptionId)
@@ -1006,11 +1019,7 @@ export class ProviderSwitchRepository {
         undefined,
         undefined,
         undefined,
-        await firstSubscriptionPaymentId(
-          row.userId,
-          row.toProvider,
-          toSubscriptionId,
-        ),
+        payment?.id,
       );
       if (!grant.success) {
         logger.error("Provider switch period-start grant failed", {

@@ -388,6 +388,8 @@ export interface CreditPackMetadata {
   subscriptionId?: string;
   adminId?: string;
   reason?: string;
+  /** Purchase whose credits this pack gives back after a won dispute */
+  originalTransactionId?: string;
   // For earned credits from referrals
   sourceUserId?: string;
   transactionId?: string;

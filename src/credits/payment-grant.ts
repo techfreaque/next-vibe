@@ -127,13 +127,16 @@ export async function paymentIdForSession(
 }
 
 /** The payment that opened a subscription (its checkout, not a renewal). */
-export async function firstSubscriptionPaymentId(
+export async function firstSubscriptionPayment(
   userId: string,
   provider: typeof PaymentProviderValue,
   subscriptionId: string,
-): Promise<string | undefined> {
+): Promise<Pick<PaymentRow, "id" | "status"> | undefined> {
   const [payment] = await db
-    .select({ id: paymentTransactions.id })
+    .select({
+      id: paymentTransactions.id,
+      status: paymentTransactions.status,
+    })
     .from(paymentTransactions)
     .where(
       and(
@@ -147,7 +150,7 @@ export async function firstSubscriptionPaymentId(
     )
     .orderBy(paymentTransactions.createdAt)
     .limit(1);
-  return payment?.id;
+  return payment;
 }
 
 /** A payment of `userId` by our id or any id the provider shows for it. */

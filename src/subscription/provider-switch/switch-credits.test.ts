@@ -30,7 +30,8 @@ import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipie
 import { creditPacks, creditWallets } from "../../credits/db";
 import { scopedTranslation as creditsScopedTranslation } from "../../credits/i18n";
 import { EmailSendingRepository } from "../../messenger/providers/email/smtp-client/email-sending/repository";
-import { PaymentProvider } from "../../payment/enum";
+import { paymentTransactions } from "../../payment/db";
+import { PaymentProvider, PaymentStatus } from "../../payment/enum";
 import { getWhopCredentials } from "../../payment/providers/whop/config";
 import {
   encodeWhopSignatureHeaders,
@@ -276,8 +277,27 @@ it.skipIf(!secret)(
       expect(early.granted).toBe(0);
       expect(await subscriptionPacks(userId)).toEqual([]);
 
-      // New period started: exactly one grant, keyed on the period.
+      // Refunded before the start: no credits, whatever the plan row says.
       const atStart = new Date(oldPeriodEnd.getTime() + 60_000);
+      const ownPayment = eq(paymentTransactions.userId, userId);
+      const reversed = await db
+        .update(paymentTransactions)
+        .set({ status: PaymentStatus.REFUNDED })
+        .where(ownPayment)
+        .returning({ id: paymentTransactions.id });
+      expect(reversed).toHaveLength(1);
+      const refunded = await ProviderSwitchRepository.grantDuePeriodStarts(
+        logger,
+        creditsT,
+        atStart,
+      );
+      expect(refunded.granted).toBe(0);
+      await db
+        .update(paymentTransactions)
+        .set({ status: PaymentStatus.SUCCEEDED })
+        .where(ownPayment);
+
+      // New period started: exactly one grant, keyed on the period.
       const first = await ProviderSwitchRepository.grantDuePeriodStarts(
         logger,
         creditsT,
