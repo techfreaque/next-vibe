@@ -80,7 +80,9 @@ export function scopedDevHmr(options: ScopedHmrOptions): ScopedHmr {
           );
         }
         const { scope, updates } = describeReload(changed, timestamp);
-        if (scope.changed.length > 0) {
+        // Tailwind registers the files it scans without an id. No tab can
+        // request those, they only matter for the stylesheet's update.
+        if (scope.changed.length > 0 && changed.some((mod) => mod.id)) {
           options.onReload?.(files, unacceptedChain(scope));
           send({ type: "custom", event: SCOPED_RELOAD_EVENT, data: scope });
         }

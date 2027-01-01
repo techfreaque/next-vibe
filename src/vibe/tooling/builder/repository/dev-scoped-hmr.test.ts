@@ -127,9 +127,7 @@ beforeAll(async () => {
     name: "test-browser-channel",
     enforce: "pre",
     configureServer(srv) {
-      srv.environments.client.hot.send = (
-        ...[payload]: Parameters<typeof srv.environments.client.hot.send>
-      ): void => {
+      srv.environments.client.hot.send = (payload: HotPayload | string): void => {
         if (typeof payload !== "string") {
           messages.push(payload);
         }
@@ -181,7 +179,7 @@ describe("a change reaches only the tabs that run it", () => {
     report: await openTab("report.ts"),
   });
 
-  it.each([
+  it.each<[string, Record<string, Outcome>]>([
     ["trips/widget.ts", { trips: "hot", bills: "nothing", report: "nothing" }],
     // Vite alone reloads all three: `report.ts` has no boundary.
     ["trips/odometer.ts", { trips: "hot", bills: "nothing", report: "reload" }],
