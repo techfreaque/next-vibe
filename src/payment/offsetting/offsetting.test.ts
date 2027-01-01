@@ -19,6 +19,7 @@
 
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { OFFSET_CLEARING_ACCOUNT } from "@/chart-of-accounts/account/technical-accounts";
 import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
@@ -221,6 +222,7 @@ beforeAll(async () => {
       updated_at timestamp NOT NULL DEFAULT now(),
       UNIQUE (company_id, code)
     );
+    ${CHART_TEST_DDL}
     ${looseTable(accountingPeriods)}
     CREATE TABLE IF NOT EXISTS exchange_rates (
       company_id uuid,

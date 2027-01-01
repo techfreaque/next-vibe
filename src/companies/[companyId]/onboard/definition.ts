@@ -20,7 +20,7 @@ import {
 import { z } from "zod";
 
 import { companyAllowedRoles } from "@/companies/allowed-roles";
-import { PROFILE_COUNTRIES } from "@/tax/compliance/profiles";
+import { DATEV_CHARTS, PROFILE_COUNTRIES } from "@/tax/compliance/profiles";
 
 import { scopedTranslation } from "./i18n";
 
@@ -78,6 +78,18 @@ const { POST } = createEndpoint({
           { value: "XX", label: "enums.country.XX" as const },
         ],
         schema: z.enum(PROFILE_COUNTRIES),
+      }),
+
+      chart: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "post.chart" as const,
+        columns: 12,
+        options: [
+          { value: "DE_SKR03", label: "enums.chart.DE_SKR03" as const },
+          { value: "DE_SKR04", label: "enums.chart.DE_SKR04" as const },
+        ],
+        schema: z.enum(DATEV_CHARTS).optional(),
       }),
 
       openFirstPeriod: requestField(scopedTranslation, {

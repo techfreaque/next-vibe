@@ -9,6 +9,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { fixedAssets } from "@/assets/db";
 import { AssetStatus, BOOK_POLICY } from "@/assets/enum";
 import { companies, companyMembers } from "@/companies/db";
@@ -127,6 +128,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now(),
       UNIQUE (company_id, code)
     );
+    ${CHART_TEST_DDL}
     ${looseTable(accountingPeriods)}
     CREATE TABLE IF NOT EXISTS journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

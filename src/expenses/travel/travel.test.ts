@@ -16,6 +16,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { CompanyMemberRole } from "@/companies/enum";
 import { expenseLines, expenseReports } from "@/expenses/db";
 import { ExpensePaidBy, ExpenseReportStatus } from "@/expenses/enum";
@@ -250,6 +251,7 @@ beforeAll(async () => {
       code text NOT NULL,
       name text NOT NULL
     );
+    ${CHART_TEST_DDL}
     CREATE TABLE expense_reports (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,

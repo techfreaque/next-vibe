@@ -40,6 +40,10 @@ import {
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
 import {
+  loadTaxAccounts,
+  splitTax,
+} from "@/chart-of-accounts/shared/tax-accounts";
+import {
   getInvoiceOpenBalanceParts,
   readCustomerCreditCents,
 } from "@/finance/document-balance";
@@ -47,6 +51,7 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
+import { CompanyTaxRegime } from "@/tax/regime/enum";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
@@ -456,7 +461,7 @@ export class CreditNoteCreateRepository {
         line.subtype === AccountSubtype.ACCOUNTS_RECEIVABLE,
     );
     // The issue posting holds one revenue credit per (revenue account,
-    // dimension) group and at most one VAT credit.
+    // dimension) group and one VAT credit per tax account.
     const revenueLines = originalPosting.filter(
       (line) =>
         line.type === LineType.CREDIT &&
@@ -466,7 +471,7 @@ export class CreditNoteCreateRepository {
     const revenueCents = revenueLines.map((line) =>
       Math.round(line.amount * 100),
     );
-    const vat = originalPosting.find(
+    const vatLines = originalPosting.filter(
       (line) =>
         line.type === LineType.CREDIT &&
         line.subtype === AccountSubtype.VAT_PAYABLE,
@@ -482,9 +487,11 @@ export class CreditNoteCreateRepository {
       revenueCents.reduce((total, cents) => total + cents, 0) !==
         originalNetCents ||
       originalNetCents > 0 !== revenueLines.length > 0 ||
-      (vat?.amount ?? 0) !== originalVatCents / 100 ||
-      originalPosting.length !==
-        1 + revenueLines.length + Number(originalVatCents > 0)
+      vatLines.reduce(
+        (total, line) => total + Math.round(line.amount * 100),
+        0,
+      ) !== originalVatCents ||
+      originalPosting.length !== 1 + revenueLines.length + vatLines.length
     ) {
       return fail({
         message: t("post.errors.originalPosting"),
@@ -512,10 +519,24 @@ export class CreditNoteCreateRepository {
       revenueLines.map((line) => line.id),
     );
     const dimensionTags = new Map<number, DimensionShare[]>();
+    const taxAccounts = await loadTaxAccounts(tx, data.companyId);
+    const issued = readLegalSnapshot(original.metadata);
     const revenueParts =
       netCents > 0
         ? creditRevenueParts({
-            originalLines,
+            // Grouped like the issue posting: see invoice/[invoiceId]/send.
+            originalLines: originalLines.map((line) => ({
+              ...line,
+              revenueAccountId:
+                line.revenueAccountId ??
+                taxAccounts?.sale({
+                  rate: line.taxRate,
+                  treatment: issued?.treatment,
+                  smallBusiness:
+                    issued?.regime === CompanyTaxRegime.DE_SMALL_BUSINESS,
+                }).revenue ??
+                null,
+            })),
             creditLines,
             partial,
             revenueCents,
@@ -540,12 +561,34 @@ export class CreditNoteCreateRepository {
         currency,
       });
     }
-    if (vatCents > 0 && vat) {
+    const taxParts = creditLines.map((line) => ({
+      accountNodeId: taxAccounts?.sale({
+        rate: line.taxRate,
+        treatment: issued?.treatment,
+      }).tax,
+      weight: -Math.round(line.taxAmount * 10_000),
+    }));
+    // Each rate goes back to the account it was booked to. Where that is not
+    // known, the credit follows the shares of the original.
+    const byRate = taxParts.every(
+      ({ accountNodeId, weight }) =>
+        weight === 0 ||
+        vatLines.some(({ accountId }) => accountId === accountNodeId),
+    );
+    for (const { accountNodeId, part } of splitTax(
+      byRate
+        ? taxParts
+        : vatLines.map(({ accountId, amount }) => ({
+            accountNodeId: accountId,
+            weight: Math.round(amount * 100),
+          })),
+      vatCents,
+    )) {
       postingLines.push({
         subtype: AccountSubtype.VAT_PAYABLE,
-        accountNodeId: vat.accountId,
+        accountNodeId,
         type: LineType.DEBIT,
-        amount: vatCents / 100,
+        amount: part / 100,
         currency,
       });
     }

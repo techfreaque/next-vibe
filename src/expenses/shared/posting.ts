@@ -21,6 +21,10 @@ import { accountNodes, journalEntryLines } from "@/chart-of-accounts/db";
 import { journalLineDimensions } from "@/chart-of-accounts/dimensions/db";
 import { AccountSubtype, LineType } from "@/chart-of-accounts/enum";
 import type { AutoPostLine } from "@/chart-of-accounts/shared/auto-post";
+import {
+  splitTax,
+  type TaxPart,
+} from "@/chart-of-accounts/shared/tax-accounts";
 
 import type { ExpenseLine } from "../db";
 import { ExpensePaidBy } from "../enum";
@@ -46,6 +50,8 @@ export interface ExpensePostingInput {
   employeePayableAccountId: string | null;
   companyPaidAccountId: string | null;
   inputVatDeductible: boolean;
+  /** Input tax account of a rate, for charts with one per rate. */
+  taxAccount?: (rate: number) => string | undefined;
 }
 
 export interface ExpensePosting {
@@ -60,6 +66,7 @@ export function buildExpensePosting(
   const currency = input.currency.toUpperCase();
   const lines: AutoPostLine[] = [];
   const dimensionTargets: ExpensePosting["dimensionTargets"] = [];
+  const taxParts: TaxPart[] = [];
   let taxCents = 0;
   let employeeCents = 0;
   let companyCents = 0;
@@ -72,6 +79,10 @@ export function buildExpensePosting(
       return null;
     }
     taxCents += tax;
+    taxParts.push({
+      accountNodeId: input.taxAccount?.(Number(line.taxRate ?? 0)),
+      weight: tax,
+    });
     if (line.paidBy === ExpensePaidBy.EMPLOYEE) {
       employeeCents += gross;
     } else {
@@ -97,11 +108,12 @@ export function buildExpensePosting(
       });
     }
   }
-  if (taxCents > 0) {
+  for (const { accountNodeId, part } of splitTax(taxParts, taxCents)) {
     lines.push({
       subtype: AccountSubtype.VAT_RECEIVABLE,
+      accountNodeId,
       type: LineType.DEBIT,
-      amount: fromCents(taxCents),
+      amount: fromCents(part),
       currency,
       description: "Input VAT",
     });

@@ -30,11 +30,13 @@ import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
+import { saleLines } from "@/chart-of-accounts/shared/tax-accounts";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { stockMovements } from "@/inventory/db";
 import { applyStockMovement } from "@/inventory/stock/shared-helpers";
 import { postShortfallCatchUp } from "@/inventory/stock/valuation-posting";
+import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import {
   posOrderItems,
@@ -463,24 +465,26 @@ export class PosOrderRefundRepository {
             rolledBack = conflict("messages.rounding");
             return tx.rollback();
           }
-          const journalLines: AutoPostLine[] = [];
-          if (plan.subtotal > 0) {
-            journalLines.push({
-              type: LineType.DEBIT,
-              subtype: AccountSubtype.REVENUE_SALES,
-              fallbackSubtype: AccountSubtype.REVENUE_SERVICE,
-              amount: plan.subtotal,
-              currency: order.currency,
-            });
-          }
-          if (plan.taxAmount > 0) {
-            journalLines.push({
-              type: LineType.DEBIT,
-              subtype: AccountSubtype.VAT_PAYABLE,
-              amount: plan.taxAmount,
-              currency: order.currency,
-            });
-          }
+          const saleRegime = await getCompanyTaxRegime(
+            tx,
+            companyId,
+            order.createdAt,
+          );
+          const journalLines: AutoPostLine[] = await saleLines(tx, {
+            companyId: companyId,
+            type: LineType.DEBIT,
+            currency: order.currency,
+            smallBusiness: saleRegime.exempt,
+            net: plan.subtotal,
+            tax: plan.taxAmount,
+            items: plan.lines.map((line) => ({
+              taxRate:
+                lines.find((item) => item.orderItemId === line.orderItemId)
+                  ?.taxRate ?? 0,
+              taxAmount: line.taxAmount,
+              lineTotal: line.lineTotal,
+            })),
+          });
           journalLines.push({
             type: LineType.CREDIT,
             subtype: cash ? AccountSubtype.CASH : AccountSubtype.BANK,

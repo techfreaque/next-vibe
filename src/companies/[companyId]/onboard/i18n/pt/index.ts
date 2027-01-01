@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Áustria (AT)",
       DE: "Alemanha (DE)",
@@ -20,6 +24,7 @@ export const translations: typeof enTranslations = {
     description:
       "Configure o plano de contas e prepare as contas de caixa e bancos para receber lançamentos.",
     companyId: { label: "Empresa", description: "Empresa" },
+    chart: "Plano de contas",
     country: {
       genericPreview:
         "Adiciona um plano genérico. Defina as alíquotas antes de emitir faturas.",

@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   AccountSubtype,
   AccountType,
@@ -155,6 +156,7 @@ beforeAll(async () => {
     CREATE TABLE companies (id uuid PRIMARY KEY, currency text, country text);
     ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid NOT NULL, type text NOT NULL, subtype text NOT NULL);
+    ${CHART_TEST_DDL}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, entry_number text NOT NULL,
       status text NOT NULL, reversal_of_id uuid, reversed_by_id uuid,

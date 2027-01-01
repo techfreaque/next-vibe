@@ -9,6 +9,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { moneyUnit } from "next-vibe/dataflow/dashboard/figures";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 
@@ -112,6 +113,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now(),
       UNIQUE (company_id, code)
     );
+    ${CHART_TEST_DDL}
     ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

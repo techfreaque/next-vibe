@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Rakúsko (AT)",
       DE: "Nemecko (DE)",
@@ -16,6 +20,7 @@ export const translations: typeof enTranslations = {
     description:
       "Nastavte účtový rozvrh a pripravte pokladničné a bankové účty na účtovanie.",
     companyId: { label: "Firma", description: "Firma" },
+    chart: "Účtový rozvrh",
     country: {
       genericPreview:
         "Pridá všeobecný účtový rozvrh. Pred vystavením faktúr nastavte sadzby dane.",

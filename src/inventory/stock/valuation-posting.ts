@@ -42,6 +42,7 @@ import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
+import { companyPosting } from "@/chart-of-accounts/shared/company-chart";
 import {
   ledgerPeriodState,
   type LedgerTransaction,
@@ -140,7 +141,9 @@ export async function findPostableAccountBySubtype(
         eq(accountNodes.isPostable, true),
       ),
     )
-    .orderBy(...automaticPostingAccountOrder())
+    .orderBy(
+      ...automaticPostingAccountOrder(await companyPosting(tx, companyId)),
+    )
     .limit(1);
   return account?.id ?? null;
 }

@@ -2,6 +2,7 @@
  * Pay-online links on issued invoices: created once, reused, and settled once.
  */
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -63,6 +64,7 @@ beforeAll(async () => {
       is_postable boolean DEFAULT true, is_system boolean DEFAULT false,
       sort_order int DEFAULT 0
     );
+    ${CHART_TEST_DDL}
     ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

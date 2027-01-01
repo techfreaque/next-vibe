@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Austria (ÖKR)",
-      DE: "Alemania (SKR03)",
+      DE: "Alemania",
       XX: "Plantilla NIIF genérica",
       SK: "Eslovaquia (Rámcová účtová osnova)",
     },
@@ -23,6 +28,16 @@ export const translations: typeof enTranslations = {
       label: "Plantilla contable",
       description: "Elige la estructura de cuentas que quieras añadir.",
       placeholder: "Elige una plantilla",
+    },
+    chart: {
+      label: "Plan de cuentas",
+      once: "Lo eliges una sola vez. Después de la configuración no se puede cambiar.",
+      skr03:
+        "Ya está seleccionado. Déjalo así, salvo que tu asesor fiscal diga otra cosa.",
+      skr04:
+        "Elígelo si tu asesor fiscal trabaja con SKR04. Sigue el orden del balance.",
+      kept: "Esta empresa ya tiene {{chart}}. Sus cuentas se quedan como están.",
+      wrongCountry: "Elige un plan de cuentas que corresponda al país.",
     },
     response: {
       created: "Cuentas creadas",

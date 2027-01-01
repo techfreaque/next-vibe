@@ -1,8 +1,13 @@
 export const translations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Austria (ÖKR)",
-      DE: "Germany (SKR03)",
+      DE: "Germany",
       XX: "Generic IFRS",
       SK: "Slovakia (Rámcová účtová osnova)",
     },
@@ -21,6 +26,16 @@ export const translations = {
       label: "Accounting template",
       description: "Choose the account structure to add.",
       placeholder: "Choose a template",
+    },
+    chart: {
+      label: "Chart of accounts",
+      once: "You choose once. It cannot be changed after the setup.",
+      skr03:
+        "Already selected. Keep it unless your tax adviser says otherwise.",
+      skr04:
+        "Choose this if your tax adviser works with SKR04. Its order follows the balance sheet.",
+      kept: "This company already has {{chart}}. Its accounts stay as they are.",
+      wrongCountry: "Choose a chart of accounts that belongs to the country.",
     },
     response: {
       created: "Accounts created",

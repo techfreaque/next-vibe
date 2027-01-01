@@ -41,6 +41,10 @@ import {
 } from "@/chart-of-accounts/exchange-rates/ecb";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  postedTaxParts,
+  type TaxPart,
+} from "@/chart-of-accounts/shared/tax-accounts";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
@@ -472,6 +476,7 @@ export class InvoiceRecordPaymentRepository {
                 units: number;
                 description: string;
                 taxUnits: number;
+                taxParts?: readonly TaxPart[];
               }
             | undefined;
           let advance:
@@ -529,6 +534,14 @@ export class InvoiceRecordPaymentRepository {
               units: residualCents * 100,
               description: `Write-off: ${data.writeOffReason}`,
               taxUnits,
+              taxParts: await postedTaxParts(
+                tx,
+                {
+                  companyId: invoice.companyId,
+                  journalEntryId: invoice.journalEntryId,
+                },
+                AccountSubtype.VAT_PAYABLE,
+              ),
             };
             settledCents = openCents;
           }

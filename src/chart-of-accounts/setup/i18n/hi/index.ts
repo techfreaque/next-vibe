@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "ऑस्ट्रिया (ÖKR)",
-      DE: "जर्मनी (SKR03)",
+      DE: "जर्मनी",
       XX: "जेनेरिक IFRS",
       SK: "स्लोवाकिया (Rámcová účtová osnova)",
     },
@@ -22,6 +27,15 @@ export const translations: typeof enTranslations = {
       label: "अकाउंटिंग टेम्पलेट",
       description: "जोड़ने के लिए अकाउंट ढाँचा चुनें।",
       placeholder: "टेम्पलेट चुनें",
+    },
+    chart: {
+      label: "खातों का चार्ट",
+      once: "आप इसे एक बार चुनते हैं। सेटअप के बाद इसे बदला नहीं जा सकता।",
+      skr03: "पहले से चुना हुआ। जब तक आपका कर सलाहकार कुछ और न कहे, इसे रखें।",
+      skr04:
+        "इसे तब चुनें जब आपका कर सलाहकार SKR04 से काम करता हो। इसका क्रम बैलेंस शीट जैसा है।",
+      kept: "इस कंपनी के पास पहले से {{chart}} है। इसके खाते जैसे हैं वैसे ही रहेंगे।",
+      wrongCountry: "उस देश का खातों का चार्ट चुनें।",
     },
     response: {
       created: "बनाए गए अकाउंट",

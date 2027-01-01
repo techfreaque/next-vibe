@@ -4,6 +4,7 @@
  */
 
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -90,6 +91,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text, name text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
+    ${CHART_TEST_DDL}
     ${looseTable(accountingPeriods)}
     ${FOLLOWED_RUN_TEST_DDL}
     CREATE TABLE journal_entries (

@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { JournalEntryStatus, JournalSourceType, LineType } from "../../enum";
@@ -48,6 +49,7 @@ beforeAll(async () => {
       created_at timestamp, updated_at timestamp
     );
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, code text, name text);
+    ${CHART_TEST_DDL}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid, entry_number text, date timestamp,
       posted_at timestamp, source_type text, status text, description text,

@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -19,17 +19,14 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  accountingPeriods,
-  accountNodes,
-  coaTemplateNodes,
-  coaTemplates,
-} from "@/chart-of-accounts/db";
+import { accountingPeriods, accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { CoaSetupRepository } from "@/chart-of-accounts/setup/repository";
+import { companyCharts } from "@/chart-of-accounts/shared/company-chart";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { countryCharts, getCountryProfile } from "@/tax/compliance/profiles";
 import { seedDefaultTaxRates } from "@/tax/default-tax-rates";
 
 import type {
@@ -99,24 +96,10 @@ export class CompanyOnboardRepository {
           });
         }
 
-        const [differentTemplate] = await tx
-          .select({ country: coaTemplates.country })
-          .from(accountNodes)
-          .innerJoin(
-            coaTemplateNodes,
-            eq(accountNodes.templateNodeId, coaTemplateNodes.id),
-          )
-          .innerJoin(
-            coaTemplates,
-            eq(coaTemplateNodes.templateId, coaTemplates.id),
-          )
-          .where(
-            and(
-              eq(accountNodes.companyId, companyId),
-              ne(coaTemplates.country, country),
-            ),
-          )
-          .limit(1);
+        const offered = countryCharts(getCountryProfile(country));
+        const differentTemplate = (await companyCharts(tx, companyId)).some(
+          (chart) => !offered.includes(chart),
+        );
         if (differentTemplate) {
           return fail({
             message: t("post.errors.conflict.title"),
@@ -155,8 +138,9 @@ export class CompanyOnboardRepository {
 
         const chart = await CoaSetupRepository.seedChartOfAccounts(
           tx,
-          { companyId, country },
+          { companyId, country, chart: data.chart },
           locale,
+          logger,
         );
         if (!chart.success) {
           return chart;

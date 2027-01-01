@@ -1,6 +1,12 @@
-import { getCountryProfile } from "@/tax/compliance/profiles";
+import {
+  type ChartTemplate,
+  countryCharts,
+  DATEV_CHARTS,
+  getCountryProfile,
+} from "@/tax/compliance/profiles";
 
 import { AccountType } from "../enum";
+import { CHART_POSTING } from "../templates/nodes";
 import { directProfileIds } from "./model";
 
 /**
@@ -20,7 +26,7 @@ export interface TechnicalYearEndProfile {
   retainedLoss: string;
   currentTaxExpense: string;
   currentTaxPayable: string;
-  incomeTaxExpenses: string[];
+  incomeTaxExpenses: readonly string[];
   exceptionalAccounts: string[];
 }
 
@@ -49,7 +55,7 @@ export interface DirectYearEndProfile {
   /** Equity account that holds the result in the next year's opening. */
   carryForwardAccount: string;
   /** Exact account codes whose turnover is income tax. */
-  incomeTaxExpenses: string[];
+  incomeTaxExpenses: readonly string[];
 }
 
 export type YearEndProfile = TechnicalYearEndProfile | DirectYearEndProfile;
@@ -153,8 +159,28 @@ const genericIfrs: DirectYearEndProfile = {
   incomeTaxExpenses: ["5700"],
 };
 
+/**
+ * The DATEV charts have no account for the year's result: it is carried to
+ * "Gewinnvortrag vor Verwendung" until the shareholders decide.
+ */
+const germanyDatev = DATEV_CHARTS.flatMap((chart): DirectYearEndProfile[] => {
+  const accounts = CHART_POSTING[chart]?.yearEnd;
+  return accounts
+    ? [
+        {
+          ...germanyHgb,
+          templateCountry: chart,
+          resultAccount: accounts.result,
+          carryForwardAccount: accounts.carryForward,
+          incomeTaxExpenses: accounts.incomeTaxes,
+        },
+      ]
+    : [];
+});
+
 export const directYearEndProfiles: readonly DirectYearEndProfile[] = [
   germanyHgb,
+  ...germanyDatev,
   austriaUgb,
   genericIfrs,
 ];
@@ -163,6 +189,8 @@ export function yearEndProfile(
   country: string | null,
   from: string,
   through: string,
+  /** The chart the company has; a company without one gets its country's. */
+  chart?: ChartTemplate,
 ): YearEndProfile | undefined {
   const profile = getCountryProfile(country ?? undefined);
   if (profile.country === "SK") {
@@ -173,7 +201,10 @@ export function yearEndProfile(
   }
   return directYearEndProfiles.find(
     (candidate) =>
-      candidate.templateCountry === profile.chartTemplate &&
+      candidate.templateCountry ===
+        (chart && countryCharts(profile).includes(chart)
+          ? chart
+          : profile.country) &&
       from >= candidate.verifiedFrom &&
       through <= candidate.verifiedThrough,
   );

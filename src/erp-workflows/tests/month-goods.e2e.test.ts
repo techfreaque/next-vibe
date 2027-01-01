@@ -168,7 +168,7 @@ describe("a month of a trading company (DE)", () => {
     async () => {
       const pl = await profitLoss(company);
       expectAmount("P&L revenue", pl.totalRevenue, GOODS.saleNet);
-      expectAmount("P&L COGS (5000)", pl.expense(DE.cogs), GOODS.cogs);
+      expectAmount("P&L COGS", pl.expense(DE.cogs), GOODS.cogs);
       expectAmount("P&L expenses", pl.totalExpenses, GOODS.cogs);
       expectAmount("P&L gross profit", pl.grossProfit, GOODS.grossProfit);
       expectAmount("P&L net profit", pl.netProfit, GOODS.grossProfit);

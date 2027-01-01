@@ -137,7 +137,7 @@ describe("month end close of the trading company (DE)", () => {
           date: todayUtc(),
           description: "Late bank fee",
           lines: [
-            { accountId: company.accountId("7600"), type: LineType.DEBIT, amount: 5 },
+            { accountId: company.accountId("4900"), type: LineType.DEBIT, amount: 5 },
             { accountId: company.accountId(DE.bank), type: LineType.CREDIT, amount: 5 },
           ],
         },

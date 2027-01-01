@@ -22,6 +22,7 @@ import trialBalanceDefinition from "@/chart-of-accounts/reports/trial-balance/de
 import setupDefinition from "@/chart-of-accounts/setup/definition";
 import companyCreateDefinition from "@/companies/create/definition";
 import { CompanyType } from "@/companies/enum";
+import type { DATEV_CHARTS } from "@/tax/compliance/profiles";
 
 export const DAY_MS = 86_400_000;
 
@@ -86,6 +87,10 @@ export interface WorkflowCompany {
 export async function createWorkflowCompany(opts: {
   name: string;
   country: "DE" | "XX";
+  /** German chart, SKR03 when left out. */
+  chart?: (typeof DATEV_CHARTS)[number];
+  /** Runs between the company and its chart, for books that are older. */
+  beforeChart?: (companyId: string) => Promise<void>;
   cleanups: (() => Promise<void>)[];
 }): Promise<WorkflowCompany> {
   const admin = await resolveTestAdminUser();
@@ -120,6 +125,7 @@ export async function createWorkflowCompany(opts: {
     }),
   );
   companyId = created.result.id;
+  await opts.beforeChart?.(companyId);
 
   const setup = await ok(
     "chart-of-accounts/setup",
@@ -127,7 +133,7 @@ export async function createWorkflowCompany(opts: {
       toolExecutionContext: undefined,
       endpoint: setupDefinition.POST,
       user: admin,
-      data: { companyId, country: opts.country },
+      data: { companyId, country: opts.country, chart: opts.chart },
     }),
   );
   expect(setup.created).toBeGreaterThan(20);

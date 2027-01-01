@@ -1,257 +1,18 @@
 /** Seeds the charts of accounts in `templates/` and the demo company's ledger. */
 
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { formatDatabase } from "next-vibe/logger/formatters";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { findDemoCompany } from "@/companies/demo-company.repository";
+import { CHART_TEMPLATES } from "@/tax/compliance/profiles";
 
 import { accountNodes, coaTemplateNodes, coaTemplates } from "./db";
 import { seedDemoLedger } from "./demo-ledger";
-import { AccountSubtype } from "./enum";
-import { TEMPLATE_NODES } from "./templates/nodes";
+import { storeTemplates } from "./templates/store";
 
 export const priority = 40;
-
-// ---- Template definitions ----
-
-const TEMPLATES = [
-  {
-    country: "XX",
-    name: "IFRS Generic Chart of Accounts",
-    description:
-      "A generic IFRS-aligned chart of accounts suitable for any country.",
-    isDefault: true,
-    version: "1.0",
-    nodes: TEMPLATE_NODES.XX,
-  },
-  {
-    country: "DE",
-    name: "SKR03 – Standardkontenrahmen 03",
-    description:
-      "German standard chart of accounts SKR03 for GmbH and small companies.",
-    isDefault: false,
-    version: "2024",
-    nodes: TEMPLATE_NODES.DE,
-  },
-  {
-    country: "AT",
-    name: "ÖKR – Österreichischer Kontenrahmen",
-    description:
-      "Austrian standard chart of accounts (ÖKR) for GmbH and limited liability companies.",
-    isDefault: false,
-    version: "2024",
-    nodes: TEMPLATE_NODES.AT,
-  },
-  {
-    country: "SK",
-    name: "Rámcová účtová osnova (SK)",
-    description:
-      "Slovak framework chart of accounts for businesses (Opatrenie MF SR 23054/2002-92) for s.r.o. and sole traders.",
-    isDefault: false,
-    version: "2025",
-    nodes: TEMPLATE_NODES.SK,
-  },
-] as const;
-
-// ---- Seed functions ----
-
-type Subtype = (typeof coaTemplateNodes.$inferSelect)["subtype"];
-
-/** Generic subtypes an existing account may be narrowed from. */
-const GENERIC_SUBTYPES: readonly Subtype[] = [
-  AccountSubtype.OTHER,
-  AccountSubtype.CURRENT_ASSET,
-];
-/** Specific subtypes later template versions introduced on existing codes. */
-const PROMOTED_SUBTYPES: readonly Subtype[] = [
-  AccountSubtype.SUPPLIER_ADVANCE,
-  AccountSubtype.CUSTOMER_ADVANCE,
-  AccountSubtype.EMPLOYEE_PAYABLE,
-  AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
-];
-
-/**
- * A template that later gave an existing code a specific subtype (e.g. SK
- * 314 supplier advances, 324 customer advances, 333 employee payables)
- * updates the stored template node and every company account created from
- * it that still carries the old generic subtype. Accounts a company
- * retyped itself keep their subtype.
- */
-export async function promoteTemplateSubtypes(
-  logger: EndpointLogger,
-  template: {
-    country: string;
-    nodes: readonly { code: string; subtype: Subtype }[];
-  },
-  storedNodes: readonly { id: string; code: string; subtype: Subtype }[],
-): Promise<void> {
-  for (const node of template.nodes) {
-    const stored = storedNodes.find((row) => row.code === node.code);
-    if (
-      !stored ||
-      stored.subtype === node.subtype ||
-      !GENERIC_SUBTYPES.includes(stored.subtype) ||
-      !PROMOTED_SUBTYPES.includes(node.subtype)
-    ) {
-      continue;
-    }
-    await db
-      .update(coaTemplateNodes)
-      .set({ subtype: node.subtype })
-      .where(eq(coaTemplateNodes.id, stored.id));
-    const updated = await db
-      .update(accountNodes)
-      .set({ subtype: node.subtype, updatedAt: new Date() })
-      .where(
-        and(
-          eq(accountNodes.templateNodeId, stored.id),
-          inArray(accountNodes.subtype, [...GENERIC_SUBTYPES]),
-        ),
-      )
-      .returning({ id: accountNodes.id });
-    logger.info(
-      `CoA template ${template.country} ${node.code}: subtype ${stored.subtype} -> ${node.subtype} (${updated.length} company accounts)`,
-    );
-  }
-}
-
-async function seedTemplate(
-  logger: EndpointLogger,
-  template: (typeof TEMPLATES)[number],
-): Promise<void> {
-  const existing = await db
-    .select({ id: coaTemplates.id })
-    .from(coaTemplates)
-    .where(eq(coaTemplates.country, template.country))
-    .limit(1);
-
-  if (existing.length > 0) {
-    const existingId = existing[0].id;
-    // Template row exists — check if nodes were seeded (idempotency guard).
-    const nodeExists =
-      (
-        await db
-          .select({ id: coaTemplateNodes.id })
-          .from(coaTemplateNodes)
-          .where(eq(coaTemplateNodes.templateId, existingId))
-          .limit(1)
-      ).length > 0;
-
-    if (nodeExists) {
-      // Template accounts added later (e.g. GRNI) reach existing installs:
-      // insert the codes the stored template does not have yet.
-      const storedNodes = await db
-        .select({
-          id: coaTemplateNodes.id,
-          code: coaTemplateNodes.code,
-          subtype: coaTemplateNodes.subtype,
-        })
-        .from(coaTemplateNodes)
-        .where(eq(coaTemplateNodes.templateId, existingId));
-      const storedCodes = new Set(storedNodes.map((row) => row.code));
-      await promoteTemplateSubtypes(logger, template, storedNodes);
-      const missing = template.nodes.filter(
-        (node) => !storedCodes.has(node.code),
-      );
-      if (missing.length > 0) {
-        await db.insert(coaTemplateNodes).values(
-          missing.map((node) => ({
-            templateId: existingId,
-            code: node.code,
-            name: node.name,
-            nameDe: node.nameDe,
-            namePl: node.namePl,
-            type: node.type,
-            subtype: node.subtype,
-            parentCode: node.parentCode,
-            isPostable: node.isPostable,
-            sortOrder: node.sortOrder,
-          })),
-        );
-        logger.info(
-          `Added ${missing.length} new accounts to CoA template ${template.country}`,
-        );
-      }
-      return;
-    }
-
-    // Nodes missing — seed them using the recovered templateId.
-    logger.info(
-      `CoA template ${template.country} exists but has no nodes — seeding nodes now`,
-    );
-    const nodeValues = template.nodes.map((node) => ({
-      templateId: existingId,
-      code: node.code,
-      name: node.name,
-      nameDe: node.nameDe,
-      namePl: node.namePl,
-      type: node.type,
-      subtype: node.subtype,
-      parentCode: node.parentCode,
-      isPostable: node.isPostable,
-      sortOrder: node.sortOrder,
-    }));
-    const CHUNK_R = 200;
-    for (let i = 0; i < nodeValues.length; i += CHUNK_R) {
-      await db
-        .insert(coaTemplateNodes)
-        .values(nodeValues.slice(i, i + CHUNK_R));
-    }
-    logger.info(
-      `Seeded ${nodeValues.length} nodes for CoA template ${template.country}`,
-    );
-    return;
-  }
-
-  let templateId: string | undefined;
-  try {
-    const [inserted] = await db
-      .insert(coaTemplates)
-      .values({
-        country: template.country,
-        name: template.name,
-        description: template.description ?? "",
-        isDefault: template.isDefault ?? false,
-        version: template.version ?? "1",
-      })
-      .returning({ id: coaTemplates.id });
-    templateId = inserted?.id;
-  } catch (insertError) {
-    logger.warn(`Failed to insert CoA template: ${template.country}`, {
-      error: String(insertError),
-    });
-    return;
-  }
-
-  if (!templateId) {
-    logger.warn(`CoA template insert returned no row: ${template.country}`);
-    return;
-  }
-
-  const nodeValues = template.nodes.map((node) => ({
-    templateId,
-    code: node.code,
-    name: node.name,
-    nameDe: node.nameDe,
-    namePl: node.namePl,
-    type: node.type,
-    subtype: node.subtype,
-    parentCode: node.parentCode,
-    isPostable: node.isPostable,
-    sortOrder: node.sortOrder,
-  }));
-
-  const CHUNK = 200;
-  for (let i = 0; i < nodeValues.length; i += CHUNK) {
-    await db.insert(coaTemplateNodes).values(nodeValues.slice(i, i + CHUNK));
-  }
-
-  logger.debug(
-    `Seeded CoA template: ${template.country} (${template.name}) with ${nodeValues.length} accounts`,
-  );
-}
 
 /**
  * Setup chart of accounts for a company from the XX (IFRS) template.
@@ -330,9 +91,7 @@ async function setupDemoCompanyCoA(
 }
 
 export async function dev(logger: EndpointLogger): Promise<void> {
-  for (const template of TEMPLATES) {
-    await seedTemplate(logger, template);
-  }
+  await storeTemplates(logger);
 
   const company = await findDemoCompany();
   if (company) {
@@ -340,12 +99,10 @@ export async function dev(logger: EndpointLogger): Promise<void> {
     await seedDemoLedger(company);
   }
   logger.info(
-    formatDatabase(`CoA templates: ${TEMPLATES.length} countries`, "📊"),
+    formatDatabase(`CoA templates: ${CHART_TEMPLATES.length} charts`, "📊"),
   );
 }
 
 export async function prod(logger: EndpointLogger): Promise<void> {
-  for (const template of TEMPLATES) {
-    await seedTemplate(logger, template);
-  }
+  await storeTemplates(logger);
 }

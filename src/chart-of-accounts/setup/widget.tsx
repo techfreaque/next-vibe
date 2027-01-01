@@ -30,6 +30,7 @@ import { type JSX, useMemo } from "react";
 
 import accountList from "../account/list/definition";
 import periodList from "../period/list/definition";
+import { ChartChoice } from "./chart-choice";
 import type definition from "./definition";
 
 function ExistingAccounts({ companyId }: { companyId: string }): JSX.Element {
@@ -109,6 +110,15 @@ export function CoaSetupWidget({
                 <SelectFieldWidget
                   field={children.country}
                   fieldName="country"
+                />
+                <ChartChoice
+                  key={`chart-${companyId}`}
+                  companyId={companyId}
+                  country={form?.watch("country")}
+                  value={form?.watch("chart")}
+                  onChange={(chart) =>
+                    form?.setValue("chart", chart, { shouldDirty: true })
+                  }
                 />
                 {companyId && (
                   <ExistingAccounts key={companyId} companyId={companyId} />

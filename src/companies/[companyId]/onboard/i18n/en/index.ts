@@ -1,5 +1,9 @@
 export const translations = {
   enums: {
+    chart: {
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Austria (AT)",
       DE: "Germany (DE)",
@@ -14,6 +18,7 @@ export const translations = {
     description:
       "Install your chart of accounts and prepare cash and bank accounts for posting.",
     companyId: { label: "Company", description: "Company" },
+    chart: "Chart of accounts",
     country: {
       genericPreview:
         "Adds a generic chart. Set tax rates before issuing invoices.",

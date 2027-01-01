@@ -7,8 +7,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { AccountSubtype } from "../enum";
 
 const pg = new PGlite();
-const db = drizzle(pg);
-mock.module("next-vibe/database", () => ({ db }));
+mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 const logger = createEndpointLogger(false, defaultLocale);
 const advanceNode = crypto.randomUUID();
 const bankNode = crypto.randomUUID();
@@ -36,7 +35,8 @@ afterAll(async () => {
 });
 
 test("an existing install picks up subtypes a template gave to existing codes", async () => {
-  const { promoteTemplateSubtypes } = await import("../seeds");
+  const { db } = await import("next-vibe/database");
+  const { promoteTemplateSubtypes } = await import("../templates/store");
   const template = {
     country: "SK",
     nodes: [
@@ -48,7 +48,7 @@ test("an existing install picks up subtypes a template gave to existing codes", 
     { id: advanceNode, code: "314", subtype: AccountSubtype.CURRENT_ASSET },
     { id: bankNode, code: "221", subtype: AccountSubtype.BANK },
   ];
-  await promoteTemplateSubtypes(logger, template, stored);
+  await promoteTemplateSubtypes(db, logger, template, stored);
   const nodes = await pg.query<{ code: string; subtype: string }>(
     "SELECT code, subtype FROM coa_template_nodes ORDER BY code",
   );

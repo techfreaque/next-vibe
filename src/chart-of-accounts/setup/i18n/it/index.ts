@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Austria (ÖKR)",
-      DE: "Germania (SKR03)",
+      DE: "Germania",
       XX: "Modello IFRS generico",
       SK: "Slovacchia (Rámcová účtová osnova)",
     },
@@ -22,6 +27,16 @@ export const translations: typeof enTranslations = {
       label: "Modello del piano dei conti",
       description: "Scegli la struttura dei conti da aggiungere.",
       placeholder: "Scegli un modello",
+    },
+    chart: {
+      label: "Piano dei conti",
+      once: "Lo scegli una volta sola. Dopo la configurazione non si cambia più.",
+      skr03:
+        "Già selezionato. Tienilo, a meno che il consulente fiscale non dica altro.",
+      skr04:
+        "Sceglilo se il tuo consulente fiscale lavora con SKR04. Segue l’ordine del bilancio.",
+      kept: "Questa azienda ha già {{chart}}. I suoi conti restano come sono.",
+      wrongCountry: "Scegli un piano dei conti che appartiene al paese.",
     },
     response: {
       created: "Conti creati",

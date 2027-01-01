@@ -23,6 +23,7 @@ import {
   companyBookingDay,
   findOpenPeriod,
 } from "@/chart-of-accounts/shared/ledger-write";
+import { loadTaxAccounts } from "@/chart-of-accounts/shared/tax-accounts";
 import { companies } from "@/companies/db";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
@@ -176,6 +177,7 @@ export class ExpenseReportPostRepository {
           .limit(1);
         const domesticReceipts =
           !company?.currency || company.currency === report.currency;
+        const taxAccounts = await loadTaxAccounts(tx, report.companyId);
         const posting = buildExpensePosting({
           currency: report.currency,
           lines,
@@ -185,6 +187,7 @@ export class ExpenseReportPostRepository {
             ? (data.companyPaidAccountId ?? null)
             : null,
           inputVatDeductible: !regime.exempt && domesticReceipts,
+          taxAccount: taxAccounts?.purchaseTax,
         });
         const journalEntryId = posting
           ? await postJournalEntry(

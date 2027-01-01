@@ -7,6 +7,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
@@ -46,6 +47,7 @@ beforeAll(async () => {
       partner_id uuid,
       payment_terms_id uuid);
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
+    ${CHART_TEST_DDL}
     CREATE TABLE journal_entries (id uuid PRIMARY KEY, source_id uuid, source_type text, company_id uuid, status text, reversal_of_id uuid, reversed_by_id uuid);
     CREATE TABLE journal_entry_lines (account_id uuid, journal_entry_id uuid, amount numeric, currency text, type text);
     INSERT INTO companies (id, name, currency, is_active) VALUES ('${company}', 'Demo Co', 'EUR', true), ('${other}', 'Another Co', 'EUR', true);

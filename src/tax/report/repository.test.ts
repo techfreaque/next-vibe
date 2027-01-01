@@ -6,6 +6,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   AccountSubtype,
   JournalEntryStatus,
@@ -59,6 +60,7 @@ beforeAll(async () => {
     CREATE TABLE pos_refund_lines (refund_id uuid, order_item_id uuid, line_total numeric(12,4), tax_amount numeric(12,4));
     CREATE TABLE pos_payments (order_id uuid, amount numeric(12,4));
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
+    ${CHART_TEST_DDL}
     CREATE TABLE journal_entry_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid, account_id uuid, type text, amount numeric(14,4), description text);
     CREATE TABLE expense_reports (
       id uuid PRIMARY KEY, company_id uuid, report_number text, currency text, status text,

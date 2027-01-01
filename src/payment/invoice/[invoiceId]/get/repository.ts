@@ -36,6 +36,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { automaticPostingAccountOrder } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
+import { companyPosting } from "@/chart-of-accounts/shared/company-chart";
 import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
@@ -222,7 +223,11 @@ export class InvoiceGetRepository {
                   ]),
                 ),
               )
-              .orderBy(...automaticPostingAccountOrder())
+              .orderBy(
+                ...automaticPostingAccountOrder(
+                  await companyPosting(db, invoice.companyId),
+                ),
+              )
           : undefined;
       const paymentAccountName = (subtype: string): string | undefined => {
         const account = paymentAccounts?.find(

@@ -6,6 +6,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   AccountSubtype,
   JournalEntryStatus,
@@ -42,6 +43,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, code text NOT NULL DEFAULT '1200', name text, subtype text,
       is_active boolean, is_postable boolean
     );
+    ${CHART_TEST_DDL}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid, entry_number text, description text,
       date timestamp, status text, reversal_of_id uuid, reversed_by_id uuid, source_id uuid,

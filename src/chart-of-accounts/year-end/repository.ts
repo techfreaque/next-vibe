@@ -29,6 +29,7 @@ import {
   PeriodStatus,
 } from "../enum";
 import { accountingPeriodReopenings } from "../period/[periodId]/reopen/db";
+import { companyCharts } from "../shared/company-chart";
 import {
   accountingDay,
   nextAccountingDay,
@@ -522,7 +523,12 @@ export class YearEndRepository {
     const nextFrom = isoDay(dates.next);
     let profile =
       company?.companyType !== CompanyType.INDIVIDUAL
-        ? yearEndProfile(company?.country ?? null, from, through)
+        ? yearEndProfile(
+            company?.country ?? null,
+            from,
+            through,
+            (await companyCharts(tx, companyId))[0],
+          )
         : undefined;
     const currency = company?.currency?.toUpperCase() ?? "";
     if (!profile) {

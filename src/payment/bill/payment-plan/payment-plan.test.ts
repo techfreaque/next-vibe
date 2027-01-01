@@ -9,6 +9,7 @@ import {
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { accountingImportApplications } from "@/finance/accounting-import/db";
 import { accountingOriginals } from "@/finance/document-archive/db";
 import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
@@ -145,6 +146,7 @@ beforeAll(async () => {
       is_active boolean NOT NULL DEFAULT true,
       is_postable boolean NOT NULL DEFAULT true
     );
+    ${CHART_TEST_DDL}
     CREATE TABLE IF NOT EXISTS journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,

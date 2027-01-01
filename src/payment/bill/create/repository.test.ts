@@ -6,6 +6,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   AccountType,
   JournalEntryStatus,
@@ -45,6 +46,7 @@ beforeAll(async () => {
       reversal_of_id uuid, status text
     );
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, type text, is_active boolean DEFAULT true, is_postable boolean DEFAULT true);
+    ${CHART_TEST_DDL}
     CREATE TABLE catalog_products (id uuid PRIMARY KEY, company_id uuid, owner_user_id uuid);
     ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE payment_bills (

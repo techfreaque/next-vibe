@@ -12,6 +12,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { AccountType, JournalEntryStatus, LineType } from "../../enum";
@@ -111,6 +112,7 @@ beforeAll(async () => {
       created_at timestamp, updated_at timestamp
     );
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, code text, name text, type text);
+    ${CHART_TEST_DDL}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid, period_id uuid, entry_number text,
       date timestamp, status text, reversal_of_id uuid, source_type text DEFAULT 'enums.journalSourceType.MANUAL',

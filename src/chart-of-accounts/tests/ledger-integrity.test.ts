@@ -9,6 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
@@ -87,6 +88,7 @@ beforeAll(async () => {
       description text, sort_order integer DEFAULT 0,
       created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
+    ${CHART_TEST_DDL}
     ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,

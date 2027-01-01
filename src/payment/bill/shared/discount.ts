@@ -19,7 +19,12 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import {
+  companyCharts,
+  companyPosting,
+} from "@/chart-of-accounts/shared/company-chart";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { postedTaxParts } from "@/chart-of-accounts/shared/tax-accounts";
 import { ensureTemplateAccount } from "@/chart-of-accounts/shared/template-account";
 import { contactPartners } from "@/contacts/db";
 import { bankStatementLineSplits } from "@/finance/bank/db";
@@ -37,7 +42,6 @@ import {
   findWriteOffAccount,
   RESIDUAL_TEXT,
   REVERSE_CHARGE_TEXT,
-  type ReverseChargeRelief,
   type SettlementInput,
 } from "@/payment/settlement";
 import {
@@ -317,7 +321,7 @@ export async function billVatCorrection(
   country: string | null | undefined,
   bill: PostedBill,
   residualUnits: number,
-): Promise<{ taxUnits?: number; reverseCharge?: ReverseChargeRelief }> {
+): Promise<Pick<DiscountWriteOff, "taxUnits" | "taxParts" | "reverseCharge">> {
   const profile = getCountryProfile(country);
   if (!profile.settlementVatCorrection) {
     return {};
@@ -343,7 +347,10 @@ export async function billVatCorrection(
       : {};
   }
   return profile.inputVatCorrectionPeriod.kind === "payment"
-    ? { taxUnits: await inputVatShareUnits(tx, bill, residualUnits) }
+    ? {
+        taxUnits: await inputVatShareUnits(tx, bill, residualUnits),
+        taxParts: await postedTaxParts(tx, bill, AccountSubtype.VAT_RECEIVABLE),
+      }
     : {};
 }
 
@@ -359,13 +366,12 @@ export async function billDiscountWriteOff(
   bill: PostedBill & Pick<PaymentBill, "billNumber" | "supplierName">,
   cents: number,
 ): Promise<{ writeOff: DiscountWriteOff } | { missingAccount: string }> {
-  const { chartTemplate, discountReceivedAccount } = getCountryProfile(country);
-  const found = await ensureTemplateAccount(
-    tx,
-    bill.companyId,
-    chartTemplate,
-    discountReceivedAccount,
-  );
+  const profile = getCountryProfile(country);
+  const [chart = profile.country] = await companyCharts(tx, bill.companyId);
+  const code =
+    (await companyPosting(tx, bill.companyId))?.discountReceived ??
+    profile.discountReceivedAccount;
+  const found = await ensureTemplateAccount(tx, bill.companyId, chart, code);
   const accountId =
     found && (await findWriteOffAccount(tx, bill.companyId, found));
   return accountId
@@ -377,7 +383,7 @@ export async function billDiscountWriteOff(
           ...(await billVatCorrection(tx, country, bill, cents * 100)),
         },
       }
-    : { missingAccount: discountReceivedAccount };
+    : { missingAccount: code };
 }
 
 /**

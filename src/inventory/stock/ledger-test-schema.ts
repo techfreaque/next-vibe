@@ -1,6 +1,7 @@
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { accountingPeriods } from "@/chart-of-accounts/db";
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 
 /**
  * Ledger tables for isolated PGlite repository tests that book stock value.
@@ -25,6 +26,7 @@ export const LEDGER_TEST_TABLES_SQL = `
     created_at timestamp DEFAULT now() NOT NULL,
     updated_at timestamp DEFAULT now() NOT NULL
   );
+    ${CHART_TEST_DDL}
   ${looseTable(accountingPeriods)}
   CREATE TABLE IF NOT EXISTS journal_entries (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

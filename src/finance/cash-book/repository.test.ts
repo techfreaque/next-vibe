@@ -11,6 +11,7 @@ import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   accountingPeriods,
   accountNodes,
@@ -82,6 +83,7 @@ beforeAll(async () => {
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true, is_system boolean DEFAULT false,
       description text, sort_order integer DEFAULT 0, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
+    ${CHART_TEST_DDL}
     ${looseTable(users)}
     ${looseTable(accountingPeriods)}
     CREATE TABLE accounting_year_closings (

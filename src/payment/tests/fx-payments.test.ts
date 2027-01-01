@@ -14,6 +14,7 @@
  * stored 1.05: settles USD 500.00, FX loss 21.6445.
  */
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
@@ -90,6 +91,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
+    ${CHART_TEST_DDL}
     ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,

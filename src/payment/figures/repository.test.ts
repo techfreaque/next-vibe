@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   AccountSubtype,
   JournalEntryStatus,
@@ -40,6 +41,7 @@ it("keeps amounts separated by currency and excludes bills already paid or still
         payment_terms_id uuid
       );
       CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
+    ${CHART_TEST_DDL}
       CREATE TABLE journal_entries (
         id uuid PRIMARY KEY, source_id uuid, company_id uuid, source_type text,
         status text, reversal_of_id uuid, reversed_by_id uuid

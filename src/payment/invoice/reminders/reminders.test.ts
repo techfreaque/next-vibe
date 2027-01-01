@@ -6,6 +6,7 @@ import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/tes
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { emails } from "@/messenger/messages/db";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -161,6 +162,7 @@ beforeAll(async () => {
       company_id uuid NOT NULL,
       subtype text
     );
+    ${CHART_TEST_DDL}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,

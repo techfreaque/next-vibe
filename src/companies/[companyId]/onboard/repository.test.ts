@@ -1,4 +1,4 @@
-import { accountingPeriods } from "@/chart-of-accounts/db";
+import { accountingPeriods, coaTemplates } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -45,9 +45,7 @@ beforeAll(async () => {
       UNIQUE (company_id, user_id)
     );
     ${looseTable(accountingPeriods)}
-    CREATE TABLE coa_templates (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), country text NOT NULL, is_default boolean NOT NULL
-    );
+    ${looseTable(coaTemplates)}
     CREATE TABLE coa_template_nodes (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), template_id uuid NOT NULL REFERENCES coa_templates(id),
       code text NOT NULL, name text NOT NULL, name_de text, name_pl text, type text NOT NULL,
@@ -68,7 +66,7 @@ beforeAll(async () => {
     ALTER TABLE tax_rates ADD UNIQUE (company_id, code);
   `);
 
-  for (const country of ["DE", "XX"]) {
+  for (const country of ["DE", "DE_SKR03", "DE_SKR04", "XX"]) {
     const id = crypto.randomUUID();
     await pg.query(
       "INSERT INTO coa_templates (id, country, is_default) VALUES ($1, $2, true)",
@@ -155,18 +153,28 @@ test("company creation rolls back if assigning the owner fails", async () => {
   ).toHaveLength(0);
 });
 
-test("rejects a mismatched or missing template before writing any defaults", async () => {
-  for (const country of ["DE", "AT"]) {
-    const companyId = await createCompany(country);
-    const response = await CompanyOnboardRepository.onboardCompany(
-      ownerId,
-      { companyId },
-      { country: "AT" },
-      logger,
-    );
-    expect(response.success).toBe(false);
-    expect(await snapshot(companyId)).toEqual({ accounts: [], rates: [] });
-  }
+test("rejects another country's template before writing any defaults", async () => {
+  const companyId = await createCompany("DE");
+  const response = await CompanyOnboardRepository.onboardCompany(
+    ownerId,
+    { companyId },
+    { country: "AT" },
+    logger,
+  );
+  expect(response.success).toBe(false);
+  expect(await snapshot(companyId)).toEqual({ accounts: [], rates: [] });
+});
+
+test("writes a built-in chart the seeds have not stored yet", async () => {
+  const companyId = await createCompany("AT", "First Austrian company");
+  const response = await CompanyOnboardRepository.onboardCompany(
+    ownerId,
+    { companyId },
+    { country: "AT" },
+    logger,
+  );
+  expect(response.success).toBe(true);
+  expect((await snapshot(companyId)).accounts.length).toBeGreaterThan(20);
 });
 
 test("rolls chart changes back when tax seeding fails and safely retries", async () => {
@@ -451,4 +459,52 @@ test("rolls back chart and tax defaults if opening the period fails", async () =
   );
   expect(recovered.success && recovered.data.periodCreated).toBe(true);
   expect(await calendar(companyId)).toHaveLength(1);
+});
+
+test("a German company chooses its chart once and keeps it", async () => {
+  const chartOf = async (companyId: string): Promise<string[]> =>
+    (
+      await pg.query<{ country: string }>(
+        `SELECT DISTINCT t.country FROM account_nodes a
+           JOIN coa_template_nodes n ON n.id = a.template_node_id
+           JOIN coa_templates t ON t.id = n.template_id
+         WHERE a.company_id = $1`,
+        [companyId],
+      )
+    ).rows.map(({ country }) => country);
+  const onboard = (
+    companyId: string,
+    chart?: "DE_SKR03" | "DE_SKR04",
+  ): ReturnType<typeof CompanyOnboardRepository.onboardCompany> =>
+    CompanyOnboardRepository.onboardCompany(
+      ownerId,
+      { companyId },
+      { country: "DE", chart },
+      logger,
+    );
+
+  const unasked = await createCompany("DE", "Default chart");
+  expect((await onboard(unasked)).success).toBe(true);
+  expect(await chartOf(unasked)).toEqual(["DE_SKR03"]);
+
+  const chosen = await createCompany("DE", "Chosen chart");
+  expect((await onboard(chosen, "DE_SKR04")).success).toBe(true);
+  expect(await chartOf(chosen)).toEqual(["DE_SKR04"]);
+  const changed = await onboard(chosen, "DE_SKR03");
+  expect(changed.success).toBe(false);
+  expect(!changed.success && changed.message).toContain("SKR04");
+  expect((await onboard(chosen)).success).toBe(true);
+  expect(await chartOf(chosen)).toEqual(["DE_SKR04"]);
+
+  // A company from before the DATEV charts is completed with its own one.
+  const earlier = await createCompany("DE", "Earlier chart");
+  await pg.query(
+    `INSERT INTO account_nodes (company_id, template_node_id, code, name, type, subtype)
+     SELECT $1, n.id, n.code, n.name, n.type, n.subtype
+     FROM coa_template_nodes n JOIN coa_templates t ON t.id = n.template_id
+     WHERE t.country = 'DE' AND n.code = '100'`,
+    [earlier],
+  );
+  expect((await onboard(earlier)).success).toBe(true);
+  expect(await chartOf(earlier)).toEqual(["DE"]);
 });

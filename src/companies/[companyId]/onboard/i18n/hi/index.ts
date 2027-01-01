@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "ऑस्ट्रिया (AT)",
       DE: "जर्मनी (DE)",
@@ -23,6 +27,7 @@ export const translations: typeof enTranslations = {
       label: "कंपनी",
       description: "कंपनी",
     },
+    chart: "खातों का चार्ट",
     country: {
       genericPreview: "जेनेरिक चार्ट जोड़ता है। इनवॉइस जारी करने से पहले टैक्स दरें सेट करें।",
       regionalPreview: "उस देश का चार्ट ऑफ़ अकाउंट्स और VAT प्रीसेट इस्तेमाल करता है।",

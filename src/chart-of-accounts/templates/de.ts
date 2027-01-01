@@ -1,4 +1,7 @@
-/** Germany: SKR03. */
+/**
+ * Germany: the first chart of this product, with codes of its own that differ
+ * from DATEV's. Companies set up with it keep it; new ones get datev.ts.
+ */
 
 import { AccountSubtype, AccountType } from "../enum";
 import type { TemplateNodeDef } from "./types";

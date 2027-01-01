@@ -15,6 +15,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   AccountSubtype,
   JournalEntryStatus,
@@ -155,6 +156,7 @@ beforeAll(async () => {
       company_id uuid NOT NULL,
       subtype text
     );
+    ${CHART_TEST_DDL}
     CREATE TABLE IF NOT EXISTS journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,

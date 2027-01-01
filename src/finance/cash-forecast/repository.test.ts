@@ -7,6 +7,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   accountingPeriods,
   accountNodes,
@@ -152,6 +153,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now() NOT NULL,
       UNIQUE (company_id, code)
     );
+    ${CHART_TEST_DDL}
     ${looseTable(accountingPeriods)}
     CREATE TABLE accounting_year_closings (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

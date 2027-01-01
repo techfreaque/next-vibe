@@ -40,6 +40,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useMemo, useState } from "react";
 
 import periodsDefinition from "@/chart-of-accounts/period/list/definition";
+import { ChartChoice } from "@/chart-of-accounts/setup/chart-choice";
 import { scopedTranslation as openingTranslation } from "@/finance/opening-balance/i18n";
 
 import companyDefinition from "../get/definition";
@@ -304,6 +305,14 @@ export function CompanyOnboardWidget({
                 <SelectFieldWidget
                   field={children.country}
                   fieldName="country"
+                />
+                <ChartChoice
+                  companyId={companyId}
+                  country={country}
+                  value={form?.watch("chart")}
+                  onChange={(chart) =>
+                    form?.setValue("chart", chart, { shouldDirty: true })
+                  }
                 />
                 {country && (
                   <P className="text-sm text-muted-foreground">

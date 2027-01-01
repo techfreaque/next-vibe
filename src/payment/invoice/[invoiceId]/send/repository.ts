@@ -31,6 +31,10 @@ import {
   companyBookingDay,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  loadTaxAccounts,
+  splitTax,
+} from "@/chart-of-accounts/shared/tax-accounts";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import {
@@ -356,11 +360,20 @@ export class InvoiceSendRepository {
                 dimensionId: paymentInvoiceLines.dimensionId,
                 lineTotal: paymentInvoiceLines.lineTotal,
                 taxAmount: paymentInvoiceLines.taxAmount,
+                taxRate: paymentInvoiceLines.taxRate,
               })
               .from(paymentInvoiceLines)
               .where(eq(paymentInvoiceLines.invoiceId, invoice.id))
               .orderBy(paymentInvoiceLines.sortOrder, paymentInvoiceLines.id);
             const companyId = invoice.companyId;
+            const taxAccounts = await loadTaxAccounts(tx, companyId);
+            const saleAccounts = revenueLines.map((line) =>
+              taxAccounts?.sale({
+                rate: line.taxRate,
+                treatment: legalSnapshot?.treatment,
+                smallBusiness: regime.exempt,
+              }),
+            );
             const defaultAccountId = revenueLines.some(
               (line) => line.revenueAccountId,
             )
@@ -383,11 +396,13 @@ export class InvoiceSendRepository {
               });
             }
             const revenueGroups = groupRevenue(
-              revenueLines.map((line) => ({
+              revenueLines.map((line, index) => ({
                 accountId:
-                  line.revenueAccountId === defaultAccountId
+                  !taxAccounts && line.revenueAccountId === defaultAccountId
                     ? null
-                    : line.revenueAccountId,
+                    : (line.revenueAccountId ??
+                      saleAccounts[index]?.revenue ??
+                      null),
                 dimensionId: line.dimensionId,
                 lineTotal: line.lineTotal,
                 taxAmount: line.taxAmount,
@@ -416,12 +431,19 @@ export class InvoiceSendRepository {
                 amount: group.cents / 100,
               });
             }
-            if (vatCents > 0) {
+            for (const { accountNodeId, part } of splitTax(
+              revenueLines.map((line, index) => ({
+                accountNodeId: saleAccounts[index]?.tax,
+                weight: Math.round(line.taxAmount * 10_000),
+              })),
+              vatCents,
+            )) {
               lines.push({
                 subtype: AccountSubtype.VAT_PAYABLE,
+                accountNodeId,
                 type: LineType.CREDIT,
                 currency: invoice.currency,
-                amount: vatCents / 100,
+                amount: part / 100,
               });
             }
 

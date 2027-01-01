@@ -16,6 +16,8 @@ import { cashBookDesks } from "@/finance/cash-book/db";
 import {
   accountingPeriods,
   accountNodes,
+  coaTemplateNodes,
+  coaTemplates,
   journalEntries,
   journalEntryLines,
 } from "../../db";
@@ -54,6 +56,8 @@ beforeAll(async () => {
     companyMembers,
     accountingPeriods,
     accountNodes,
+    coaTemplateNodes,
+    coaTemplates,
     journalEntries,
     journalEntryLines,
     cashBookDesks,

@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Rakúsko (ÖKR)",
-      DE: "Nemecko (SKR03)",
+      DE: "Nemecko",
       XX: "Všeobecná osnova IFRS",
       SK: "Slovensko (rámcová účtová osnova)",
     },
@@ -22,6 +27,15 @@ export const translations: typeof enTranslations = {
       label: "Účtovná šablóna",
       description: "Vyberte štruktúru účtov, ktorú chcete pridať.",
       placeholder: "Vyberte šablónu",
+    },
+    chart: {
+      label: "Účtový rozvrh",
+      once: "Vyberáte raz. Po nastavení sa už nedá zmeniť.",
+      skr03: "Už je vybraný. Nechajte ho, ak daňový poradca nepovie inak.",
+      skr04:
+        "Vyberte ho, ak váš daňový poradca pracuje so SKR04. Účty sú zoradené ako v súvahe.",
+      kept: "Táto firma už má {{chart}}. Jej účty zostávajú bez zmeny.",
+      wrongCountry: "Vyberte účtový rozvrh, ktorý patrí k danej krajine.",
     },
     response: {
       created: "Vytvorené účty",

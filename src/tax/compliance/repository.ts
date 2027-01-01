@@ -12,11 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  accountNodes,
-  coaTemplateNodes,
-  coaTemplates,
-} from "@/chart-of-accounts/db";
+import { companyCharts } from "@/chart-of-accounts/shared/company-chart";
 import { companies } from "@/companies/db";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { paymentInvoices } from "@/payment/db";
@@ -34,7 +30,7 @@ import type {
 import { ComplianceIssue, ComplianceSeverity } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { checkIssuerIdentity, type ComplianceFinding } from "./invoice-rules";
-import { getCountryProfile, isVatRateValidOn } from "./profiles";
+import { countryCharts, getCountryProfile, isVatRateValidOn } from "./profiles";
 
 function formatEuro(amount: number): string {
   return `${amount.toFixed(2)} EUR`;
@@ -94,21 +90,11 @@ export class TaxComplianceRepository {
         }
       }
 
-      const templates = await db
-        .selectDistinct({ country: coaTemplates.country })
-        .from(accountNodes)
-        .innerJoin(
-          coaTemplateNodes,
-          eq(accountNodes.templateNodeId, coaTemplateNodes.id),
-        )
-        .innerJoin(
-          coaTemplates,
-          eq(coaTemplateNodes.templateId, coaTemplates.id),
-        )
-        .where(eq(accountNodes.companyId, company.id));
+      const charts = await companyCharts(db, company.id);
+      const offered = countryCharts(profile);
       if (
-        templates.length === 0 ||
-        templates.some(({ country }) => country !== profile.chartTemplate)
+        charts.length === 0 ||
+        charts.some((chart) => !offered.includes(chart))
       ) {
         findings.push({
           code: ComplianceIssue.CHART_TEMPLATE_MISMATCH,

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -20,7 +20,9 @@ import {
   type LineTypeDB,
 } from "../enum";
 import { convertToFunctional, lookupExchangeRate } from "../exchange-rates/ecb";
+import type { ChartPosting } from "../templates/types";
 import { bookingDay } from "./booking-day";
+import { companyPosting } from "./company-chart";
 import { journalAmountUnits, validateJournalLines } from "./journal-validation";
 import {
   findOpenPeriod,
@@ -30,12 +32,22 @@ import {
 } from "./ledger-write";
 
 /**
- * Lowest account code wins when a posting specifies only an account type. The
- * account for discounts received shares its type with the cost of sales and
- * comes last, or SKR03 3730 would collect every cost of sales.
+ * The account a posting takes when it names only an account type: the one the
+ * company's chart sets for the type, else the lowest code. The account for
+ * discounts received shares its type with the cost of sales and comes last,
+ * or 3730 would collect every cost of sales.
  */
-export function automaticPostingAccountOrder(): ReturnType<typeof asc>[] {
+export function automaticPostingAccountOrder(
+  posting: ChartPosting | null,
+): ReturnType<typeof asc>[] {
   return [
+    ...(posting
+      ? [
+          desc(
+            sql`${inArray(accountNodes.code, Object.values(posting.defaults))}`,
+          ),
+        ]
+      : []),
     asc(sql`${inArray(accountNodes.code, [...DISCOUNT_RECEIVED_ACCOUNTS])}`),
     asc(accountNodes.code),
     asc(accountNodes.id),
@@ -239,7 +251,9 @@ export async function postJournalEntry(
         or(...accountConditions),
       ),
     )
-    .orderBy(...automaticPostingAccountOrder())
+    .orderBy(
+      ...automaticPostingAccountOrder(await companyPosting(tx, companyId)),
+    )
     .for("share");
 
   const resolvedLines: Omit<NewJournalEntryLine, "journalEntryId">[] = [];

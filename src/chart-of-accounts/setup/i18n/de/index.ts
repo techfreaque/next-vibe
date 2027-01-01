@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Österreich (ÖKR)",
-      DE: "Deutschland (SKR03)",
+      DE: "Deutschland",
       XX: "Allgemeine IFRS-Vorlage",
       SK: "Slowakei (Rámcová účtová osnova)",
     },
@@ -23,6 +28,16 @@ export const translations: typeof enTranslations = {
       label: "Kontenplanvorlage",
       description: "Wähle die Kontenstruktur, die du ergänzen willst.",
       placeholder: "Vorlage auswählen",
+    },
+    chart: {
+      label: "Kontenrahmen",
+      once: "Du wählst einmal. Nach dem Einrichten lässt er sich nicht mehr wechseln.",
+      skr03:
+        "Schon ausgewählt. Passt, solange deine Steuerberatung nichts anderes sagt.",
+      skr04:
+        "Nimm ihn, wenn deine Steuerberatung mit SKR04 arbeitet. Er ist wie die Bilanz aufgebaut.",
+      kept: "Diese Firma hat schon {{chart}}. Ihre Konten bleiben, wie sie sind.",
+      wrongCountry: "Wähle einen Kontenrahmen, der zum Land gehört.",
     },
     response: {
       created: "Konten angelegt",

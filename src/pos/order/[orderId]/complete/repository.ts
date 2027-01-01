@@ -28,10 +28,11 @@ import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
+import { saleLines } from "@/chart-of-accounts/shared/tax-accounts";
 import { scopedTranslation as regimeTranslation } from "@/tax/regime/i18n";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
-import { posOrders, posPayments } from "../../../db";
+import { posOrderItems, posOrders, posPayments } from "../../../db";
 import { PosOrderStatus, PosPaymentMethod } from "../../../enum";
 import { enqueueFiscalReceipt } from "../../../fiscal/enqueue";
 import { scopedTranslation as fiscalTranslation } from "../../../fiscal/i18n";
@@ -274,23 +275,25 @@ export class PosOrderCompleteRepository {
                 return tx.rollback();
               }
             }
-            if (settlement.subtotal > 0) {
-              lines.push({
+            lines.push(
+              ...(await saleLines(tx, {
+                companyId: order.companyId,
                 type: LineType.CREDIT,
-                subtype: AccountSubtype.REVENUE_SALES,
-                fallbackSubtype: AccountSubtype.REVENUE_SERVICE,
-                amount: settlement.subtotal,
                 currency: order.currency,
-              });
-            }
-            if (settlement.taxAmount > 0) {
-              lines.push({
-                type: LineType.CREDIT,
-                subtype: AccountSubtype.VAT_PAYABLE,
-                amount: settlement.taxAmount,
-                currency: order.currency,
-              });
-            }
+                smallBusiness: regime.exempt,
+                net: settlement.subtotal,
+                tax: settlement.taxAmount,
+                items: await tx
+                  .select({
+                    taxRate: posOrderItems.taxRate,
+                    taxAmount: posOrderItems.taxAmount,
+                    lineTotal: posOrderItems.lineTotal,
+                  })
+                  .from(posOrderItems)
+                  .where(eq(posOrderItems.orderId, orderId))
+                  .orderBy(asc(posOrderItems.sortOrder), asc(posOrderItems.id)),
+              })),
+            );
             if (shouldPostCogs) {
               lines.push(
                 ...buildPosCogsLines({

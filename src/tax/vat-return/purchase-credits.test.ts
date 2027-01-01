@@ -7,6 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import {
   AccountSubtype,
   JournalEntryStatus,
@@ -41,6 +42,7 @@ beforeAll(async () => {
       status text, journal_entry_id uuid, metadata jsonb
     );
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
+    ${CHART_TEST_DDL}
     CREATE TABLE journal_entry_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid, account_id uuid, type text, amount numeric(14,4), description text);
     CREATE TABLE expense_reports (id uuid PRIMARY KEY, company_id uuid, currency text, status text, journal_entry_id uuid);
     CREATE TABLE expense_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), report_id uuid, amount numeric(14,4), tax_amount numeric(14,4));

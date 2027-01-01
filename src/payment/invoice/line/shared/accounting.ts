@@ -15,6 +15,8 @@ import {
   journalLineDimensions,
 } from "@/chart-of-accounts/dimensions/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
+import { automaticPostingAccountOrder } from "@/chart-of-accounts/shared/auto-post";
+import { companyPosting } from "@/chart-of-accounts/shared/company-chart";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 
 import { type InvoiceLineAccountingT, scopedTranslation } from "../i18n";
@@ -120,7 +122,9 @@ export async function defaultRevenueAccountId(
         ),
       ),
     )
-    .orderBy(asc(accountNodes.code), asc(accountNodes.id));
+    .orderBy(
+      ...automaticPostingAccountOrder(await companyPosting(tx, companyId)),
+    );
   return (
     (
       accounts.find(

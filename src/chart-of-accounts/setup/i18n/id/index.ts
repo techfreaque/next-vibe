@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Austria (ÖKR)",
-      DE: "Jerman (SKR03)",
+      DE: "Jerman",
       XX: "IFRS umum",
       SK: "Slovakia (Rámcová účtová osnova)",
     },
@@ -23,6 +28,16 @@ export const translations: typeof enTranslations = {
       label: "Templat akuntansi",
       description: "Pilih struktur akun yang akan ditambahkan.",
       placeholder: "Pilih templat",
+    },
+    chart: {
+      label: "Bagan akun",
+      once: "Anda memilih sekali saja. Setelah penyiapan, bagan ini tidak bisa diganti.",
+      skr03:
+        "Sudah dipilih. Biarkan saja kecuali konsultan pajak Anda berkata lain.",
+      skr04:
+        "Pilih ini jika konsultan pajak Anda memakai SKR04. Urutannya mengikuti neraca.",
+      kept: "Perusahaan ini sudah memakai {{chart}}. Akunnya tetap seperti semula.",
+      wrongCountry: "Pilih bagan akun yang sesuai dengan negaranya.",
     },
     response: {
       created: "Akun ditambahkan",

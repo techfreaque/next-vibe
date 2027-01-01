@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Autriche (ÖKR)",
-      DE: "Allemagne (SKR03)",
+      DE: "Allemagne",
       XX: "Modèle IFRS générique",
       SK: "Slovaquie (Rámcová účtová osnova)",
     },
@@ -23,6 +28,16 @@ export const translations: typeof enTranslations = {
       label: "Modèle de plan comptable",
       description: "Choisissez la structure des comptes à ajouter.",
       placeholder: "Choisir un modèle",
+    },
+    chart: {
+      label: "Plan comptable",
+      once: "Vous choisissez une seule fois. Il ne peut plus être changé ensuite.",
+      skr03:
+        "Déjà sélectionné. Gardez-le, sauf avis contraire de votre conseiller fiscal.",
+      skr04:
+        "À prendre si votre conseiller fiscal travaille avec SKR04. Il suit l’ordre du bilan.",
+      kept: "Cette entreprise a déjà {{chart}}. Ses comptes restent tels quels.",
+      wrongCountry: "Choisissez un plan comptable qui correspond au pays.",
     },
     response: {
       created: "Comptes créés",

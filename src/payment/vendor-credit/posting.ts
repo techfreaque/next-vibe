@@ -28,6 +28,10 @@ import {
 } from "@/chart-of-accounts/exchange-rates/ecb";
 import type { AutoPostLine } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  loadTaxAccounts,
+  splitTax,
+} from "@/chart-of-accounts/shared/tax-accounts";
 import { roundToTwoDecimals } from "@/finance/money";
 import {
   type OnHandLevel,
@@ -462,17 +466,24 @@ export async function buildCreditNotePosting(
       }
     }
   }
-  if (taxUnits > 0) {
-    const vat = posting.find(
-      (p) =>
-        p.type === LineType.DEBIT &&
-        p.subtype === AccountSubtype.VAT_RECEIVABLE,
-    );
+  const billTax = posting.find(
+    (p) =>
+      p.type === LineType.DEBIT && p.subtype === AccountSubtype.VAT_RECEIVABLE,
+  );
+  const taxAccounts = await loadTaxAccounts(tx, note.companyId);
+  for (const { accountNodeId, part } of splitTax(
+    noteLines.map((line) => ({
+      accountNodeId:
+        taxAccounts?.purchaseTax(line.taxRate) ?? billTax?.accountId,
+      weight: decimalToUnits(line.taxAmount),
+    })),
+    Math.max(taxUnits, 0),
+  )) {
     lines.push({
       subtype: AccountSubtype.VAT_RECEIVABLE,
-      accountNodeId: vat?.accountId,
+      accountNodeId,
       type: LineType.CREDIT,
-      amount: taxUnits / 10_000,
+      amount: part / 10_000,
       currency,
       description: labels.vat,
     });

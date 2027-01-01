@@ -24,6 +24,12 @@ import { VatTreatment, type VatTreatmentValue } from "./enum";
 export const PROFILE_COUNTRIES = ["AT", "DE", "SK", "XX"] as const;
 export type ProfileCountry = (typeof PROFILE_COUNTRIES)[number];
 
+/** Charts a country offers beside the one named after it. */
+export const DATEV_CHARTS = ["DE_SKR03", "DE_SKR04"] as const;
+/** Every built-in chart of accounts: the keys in coa_templates.country. */
+export const CHART_TEMPLATES = [...PROFILE_COUNTRIES, ...DATEV_CHARTS] as const;
+export type ChartTemplate = (typeof CHART_TEMPLATES)[number];
+
 export type VatRateKind = "standard" | "reduced" | "zero";
 
 export interface ProfileVatRate {
@@ -60,8 +66,10 @@ interface ProfileVatXmlVersion {
 
 export interface CountryProfile {
   country: ProfileCountry;
-  /** coa_templates.country used for chart setup. */
-  chartTemplate: ProfileCountry;
+  /** Charts a new company can choose from, the first one is the default. */
+  charts: readonly [ChartTemplate, ...ChartTemplate[]];
+  /** Charts only companies of earlier versions have. */
+  earlierCharts?: readonly ChartTemplate[];
   vatRates: readonly ProfileVatRate[];
   /** Regimes a company of this country may elect. */
   regimes: readonly (typeof CompanyTaxRegimeValue)[];
@@ -116,7 +124,7 @@ export interface CountryProfile {
   inputVatCorrectionPeriod:
     | { kind: "payment" }
     | { kind: "document"; daysWithoutDocument: number };
-  /** Account of the chart template for early-payment discounts from suppliers. */
+  /** Account for early-payment discounts from suppliers, in a chart without posting rules. */
   discountReceivedAccount: string;
   /** Statutory VAT return layout prepared by the ERP for this country. */
   vatReturn: "SK_DPH" | "DE_USTVA" | "AT_UVA" | "GENERIC";
@@ -165,7 +173,7 @@ const EU_CASH_LIMIT: ProfileCashLimit = {
 
 const SK_PROFILE: CountryProfile = {
   country: "SK",
-  chartTemplate: "SK",
+  charts: ["SK"],
   vatRates: [
     // Zákon 222/2004 § 27, rates since 1 January 2025 (zákon 278/2024).
     {
@@ -324,7 +332,8 @@ const SK_PROFILE: CountryProfile = {
 
 const DE_PROFILE: CountryProfile = {
   country: "DE",
-  chartTemplate: "DE",
+  charts: DATEV_CHARTS,
+  earlierCharts: ["DE"],
   vatRates: [
     {
       code: "DE_VAT_19",
@@ -412,7 +421,7 @@ const DE_PROFILE: CountryProfile = {
 
 const AT_PROFILE: CountryProfile = {
   country: "AT",
-  chartTemplate: "AT",
+  charts: ["AT"],
   vatRates: [
     {
       code: "AT_VAT_20",
@@ -509,7 +518,7 @@ const AT_PROFILE: CountryProfile = {
 
 const GENERIC_PROFILE: CountryProfile = {
   country: "XX",
-  chartTemplate: "XX",
+  charts: ["XX"],
   vatRates: [
     {
       code: "VAT_20",
@@ -604,6 +613,13 @@ export function getCountryProfile(
   country: string | null | undefined,
 ): CountryProfile {
   return PROFILES[profileCountry(country)];
+}
+
+/** Every chart a company of the country may have, offered or from before. */
+export function countryCharts(
+  profile: CountryProfile,
+): readonly [ChartTemplate, ...ChartTemplate[]] {
+  return [...profile.charts, ...(profile.earlierCharts ?? [])];
 }
 
 /** The cash limit of a day (ISO date), undefined when none applies. */

@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Austria (AT)",
       DE: "Jerman (DE)",
@@ -20,6 +24,7 @@ export const translations: typeof enTranslations = {
     description:
       "Pasang bagan akun dan siapkan akun kas serta bank untuk pembukuan.",
     companyId: { label: "Perusahaan", description: "Perusahaan" },
+    chart: "Bagan akun",
     country: {
       genericPreview:
         "Menambahkan bagan akun umum. Atur tarif pajak sebelum menerbitkan faktur.",

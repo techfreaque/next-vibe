@@ -24,6 +24,10 @@ import {
 } from "@/chart-of-accounts/enum";
 import type { AutoPostLine } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  splitTax,
+  type TaxPart,
+} from "@/chart-of-accounts/shared/tax-accounts";
 
 /**
  * Largest residual a payment may write off, as a share of the document
@@ -262,6 +266,8 @@ export interface SettlementInput {
     units: number;
     description: string;
     taxUnits?: number;
+    /** The document's own tax accounts; without them the tax goes by type. */
+    taxParts?: readonly TaxPart[];
     reverseCharge?: ReverseChargeRelief;
   };
   /** Excess parked on the advance account (AR: credit, AP: debit). */
@@ -321,16 +327,22 @@ export function buildResidualLines(
       ...withRate(netUnits),
     });
   }
-  if (taxUnits > 0) {
+  // Whole cents stay whole cents when the tax is split over accounts.
+  const step = taxUnits % 100 === 0 ? 100 : 1;
+  for (const { accountNodeId, part } of splitTax(
+    writeOff.taxParts ?? [],
+    taxUnits / step,
+  )) {
     lines.push({
       subtype: isAr
         ? AccountSubtype.VAT_PAYABLE
         : AccountSubtype.VAT_RECEIVABLE,
+      accountNodeId,
       type,
-      amount: unitsToAmount(taxUnits),
+      amount: unitsToAmount(part * step),
       currency,
       description: `${RESIDUAL_TEXT.vatCorrection}${writeOff.description}`,
-      ...withRate(taxUnits),
+      ...withRate(part * step),
     });
   }
   return lines;

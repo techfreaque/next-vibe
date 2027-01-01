@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Österreich",
       DE: "Deutschland",
@@ -20,6 +24,7 @@ export const translations: typeof enTranslations = {
     description:
       "Bereite Bank, Kasse und Steuern vor, damit du Geld und Rechnungen erfassen kannst.",
     companyId: { label: "Unternehmen", description: "Unternehmen" },
+    chart: "Kontenrahmen",
     country: {
       genericPreview:
         "Deine allgemeinen Kategorien für Geld werden vorbereitet. Ergänze vor der ersten Rechnung die Steuersätze.",

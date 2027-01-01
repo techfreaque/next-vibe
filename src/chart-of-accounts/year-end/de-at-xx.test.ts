@@ -33,6 +33,7 @@ import {
 import { validateJournalLines } from "../shared/journal-validation";
 import { atNodes } from "../templates/at";
 import { deNodes } from "../templates/de";
+import { TEMPLATE_NODES } from "../templates/nodes";
 import { standardNodes } from "../templates/standard";
 import type { TemplateNodeDef } from "../templates/types";
 import { accountingYearClosings } from "./db";
@@ -353,11 +354,7 @@ const successSchema = <T extends z.ZodType>(
   z.object({ success: z.literal(true), data: schema });
 
 test("every direct profile names accounts that exist in our seeded template with the right type", () => {
-  const templates: Record<string, readonly TemplateNodeDef[]> = {
-    DE: deNodes,
-    AT: atNodes,
-    XX: standardNodes,
-  };
+  const templates: Record<string, readonly TemplateNodeDef[]> = TEMPLATE_NODES;
   for (const profile of directYearEndProfiles) {
     const typeOf = (code: string): string | undefined =>
       templates[profile.templateCountry]?.find(
@@ -380,6 +377,9 @@ test("every direct profile names accounts that exist in our seeded template with
   expect(yearEndProfile("FR", "2025-01-01", "2025-12-31")?.id).toBe(
     directProfileIds.XX,
   );
+  expect(
+    yearEndProfile("DE", "2025-01-01", "2025-12-31", "DE_SKR04"),
+  ).toMatchObject({ templateCountry: "DE_SKR04", resultAccount: "2970" });
   expect(yearEndProfile("DE", "2027-01-01", "2027-12-31")).toBeUndefined();
   expect(
     isPendingReviewProfile(

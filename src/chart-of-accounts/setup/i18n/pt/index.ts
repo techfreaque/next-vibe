@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Áustria (ÖKR)",
-      DE: "Alemanha (SKR03)",
+      DE: "Alemanha",
       XX: "IFRS genérico",
       SK: "Eslováquia (Rámcová účtová osnova)",
     },
@@ -23,6 +28,16 @@ export const translations: typeof enTranslations = {
       label: "Modelo contábil",
       description: "Escolha a estrutura de contas que você quer adicionar.",
       placeholder: "Escolha um modelo",
+    },
+    chart: {
+      label: "Plano de contas",
+      once: "Você escolhe uma vez. Depois da configuração não dá para trocar.",
+      skr03:
+        "Já selecionado. Mantenha, a menos que seu consultor fiscal diga outra coisa.",
+      skr04:
+        "Escolha este se o seu consultor fiscal trabalha com SKR04. Ele segue a ordem do balanço.",
+      kept: "Esta empresa já tem {{chart}}. As contas dela ficam como estão.",
+      wrongCountry: "Escolha um plano de contas que pertença ao país.",
     },
     response: {
       created: "Contas criadas",

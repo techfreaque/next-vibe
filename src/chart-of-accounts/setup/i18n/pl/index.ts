@@ -2,9 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
+    chart: {
+      DE: "SKR03 (2024)",
+      DE_SKR03: "SKR03",
+      DE_SKR04: "SKR04",
+    },
     country: {
       AT: "Austria (ÖKR)",
-      DE: "Niemcy (SKR03)",
+      DE: "Niemcy",
       XX: "Ogólny szablon MSSF",
       SK: "Słowacja (Rámcová účtová osnova)",
     },
@@ -22,6 +27,16 @@ export const translations: typeof enTranslations = {
       label: "Szablon planu kont",
       description: "Wybierz strukturę kont do dodania.",
       placeholder: "Wybierz szablon",
+    },
+    chart: {
+      label: "Plan kont",
+      once: "Wybierasz raz. Po konfiguracji nie da się go zmienić.",
+      skr03:
+        "Już wybrany. Zostaw go, chyba że doradca podatkowy powie inaczej.",
+      skr04:
+        "Wybierz go, jeśli doradca podatkowy pracuje z SKR04. Układ kont odpowiada bilansowi.",
+      kept: "Ta firma ma już {{chart}}. Jej konta zostają bez zmian.",
+      wrongCountry: "Wybierz plan kont, który należy do tego kraju.",
     },
     response: {
       created: "Utworzone konta",

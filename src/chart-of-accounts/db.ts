@@ -121,7 +121,7 @@ export const exchangeRates = pgTable(
  */
 export const coaTemplates = pgTable("coa_templates", {
   id: uuid("id").primaryKey().defaultRandom(),
-  country: text("country").notNull(), // "AT" | "DE" | "XX"
+  country: text("country").notNull(), // ChartTemplate in @/tax/compliance/profiles
   name: text("name").notNull(),
   description: text("description"),
   isDefault: boolean("is_default").notNull().default(false),

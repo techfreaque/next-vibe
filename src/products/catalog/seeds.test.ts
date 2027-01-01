@@ -1,3 +1,4 @@
+import { CHART_TEST_DDL } from "@/chart-of-accounts/tests/chart-ddl";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
@@ -44,6 +45,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid REFERENCES companies(id), code text, subtype text,
       is_active boolean, is_postable boolean
     );
+    ${CHART_TEST_DDL}
     CREATE TABLE product_prices (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), product_id uuid REFERENCES catalog_products(id),
       currency text, price numeric, tier_name text, is_active boolean DEFAULT true,

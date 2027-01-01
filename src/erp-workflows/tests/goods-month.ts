@@ -50,19 +50,19 @@ import {
   type WorkflowCompany,
 } from "./month-fixture";
 
-/** SKR04-style codes of the DE template the flow books on. */
+/** SKR03 accounts the flow books on. */
 export const DE = {
   bank: "1200",
   receivable: "1400",
   inputVat: "1576",
   payable: "1600",
   grni: "1792",
-  outputVat: "1740",
+  outputVat: "1776",
   inventory: "3980",
   shareCapital: "0800",
   retainedEarnings: "0860",
-  revenue: "4000",
-  cogs: "5000",
+  revenue: "8400",
+  cogs: "3200",
 } as const;
 
 /** Hand-computed amounts of the month (EUR). */

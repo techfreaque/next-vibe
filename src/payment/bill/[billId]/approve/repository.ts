@@ -38,6 +38,10 @@ import {
   ledgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  loadTaxAccounts,
+  splitTax,
+} from "@/chart-of-accounts/shared/tax-accounts";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import {
@@ -702,14 +706,24 @@ export class BillApproveRepository {
               inventoryQuantity: matched.inventoryQuantity,
             });
           }
+          const taxAccounts = await loadTaxAccounts(tx, bill.companyId);
           if (deductible && bill.taxAmount > 0) {
-            lines.push({
-              subtype: AccountSubtype.VAT_RECEIVABLE,
-              type: LineType.DEBIT,
-              amount: bill.taxAmount,
-              currency: bill.currency,
-              description: "VAT receivable",
-            });
+            for (const { accountNodeId, part } of splitTax(
+              billLines.map((line) => ({
+                accountNodeId: taxAccounts?.purchaseTax(line.taxRate),
+                weight: Math.round(line.taxAmount * 10_000),
+              })),
+              Math.round(bill.taxAmount * 10_000),
+            )) {
+              lines.push({
+                subtype: AccountSubtype.VAT_RECEIVABLE,
+                accountNodeId,
+                type: LineType.DEBIT,
+                amount: part / 10_000,
+                currency: bill.currency,
+                description: "VAT receivable",
+              });
+            }
           }
           if (reverseChargeFiling) {
             lines.push(
@@ -722,6 +736,7 @@ export class BillApproveRepository {
               },
               {
                 subtype: AccountSubtype.VAT_PAYABLE,
+                accountNodeId: taxAccounts?.reverseChargeTax,
                 type: LineType.CREDIT,
                 amount: reverseChargeFiling.eurAmount,
                 currency: "EUR",
