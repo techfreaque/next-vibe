@@ -1,7 +1,7 @@
 /**
  * Venice.ai Provider
- * OpenAI-compatible endpoint. Models in `hasNativeVeniceTools` get tool
- * definitions natively; the others read them in the prompt. Token-billed, so
+ * OpenAI-compatible endpoint. Models Venice lists function calling for get
+ * tool definitions natively; the others read them in the prompt. Token-billed, so
  * the streaming processor waits for usage; the real per-call cost it reports
  * (`cost.usd`) is billed x markup. See the shared factory.
  */
@@ -19,6 +19,7 @@ import { z } from "zod";
 import { resolveWalletProviderApiKey } from "../../env";
 import { parseRetryAfterMs } from "../../media/shared/retry-after";
 import { ApiProvider } from "../../models/models";
+import { chatModelOptionsPool } from "../models";
 import type { UnreportedChatAttemptRecorder } from "../provider-costs/estimated-attempts";
 import { parseJsonValue } from "./openrouter/routing";
 import type { RouteChatRequest } from "./routing/route-failover";
@@ -40,15 +41,31 @@ import { markResponseFailureLogged } from "./wire/provider-failure-receipt";
 import { veniceCostExtractor } from "./wire/upstream-cost";
 
 /**
- * Venice models that take tool definitions natively. Venice lists function
- * calling for GLM 5.3 Flash Uncensored (GET /api/v1/models, 2026-12-26). With
- * the tools described in the prompt it ended a turn without the call it had
- * planned more often than the same model with native tools on another host
- * (T-226).
+ * Venice lists function calling for its own Venice Uncensored builds, but they
+ * announce a native call instead of making it: 1 of 12 turns called a tool,
+ * against 9 of 12 with the tools in the prompt (2027-01-01).
+ */
+const CALLS_ONLY_FROM_PROMPT: ReadonlySet<string> = new Set([
+  "venice-uncensored-1-2",
+  "venice-uncensored-role-play",
+]);
+
+/**
+ * Whether Venice's own catalog lists function calling for the model (the
+ * price refresh writes it into the route). Tools described in the prompt fail
+ * on such a host: it takes the model's own call syntax out of the stream, so
+ * Kimi K3.2 Flash ended with reasoning only, or passes it on as text, as on
+ * DeepSeek V4.1 Flash 1214 Obliteratus (bench 2027-01-01, GLM 5.3 Flash in
+ * T-226).
  */
 function hasNativeVeniceTools(modelId: string): boolean {
-  return (
-    isVeniceReasoningClaude(modelId) || modelId === "glm-5-3-flash-uncensored"
+  return chatModelOptionsPool.some(
+    (route) =>
+      route.apiProvider === ApiProvider.VENICE_AI &&
+      route.providerModel === modelId &&
+      !CALLS_ONLY_FROM_PROMPT.has(modelId) &&
+      "nativeTools" in route &&
+      route.nativeTools === true,
   );
 }
 

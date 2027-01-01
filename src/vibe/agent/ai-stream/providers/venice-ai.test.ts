@@ -410,17 +410,20 @@ it("honors Venice's model Retry-After across provider instances", async () => {
 });
 
 it.each([
-  { model: "qwen-3-6-plus", hasTrailingSystem: false, wireEndsWithSystem: false },
-  { model: "qwen-3-6-plus", hasTrailingSystem: true, wireEndsWithSystem: false },
-  { model: "obliteratus-kimi-k3-1-pro", hasTrailingSystem: true, wireEndsWithSystem: false },
-  { model: "venice-uncensored-1-2", hasTrailingSystem: true, wireEndsWithSystem: false },
-  { model: "glm-5-3-flash-uncensored", hasTrailingSystem: true, wireEndsWithSystem: false },
-  {
-    model: "abliteration-abliterated-model-large-flash-v2",
-    hasTrailingSystem: true,
-    wireEndsWithSystem: false,
-  },
-])("streams reasoning and positions trailing system messages (%j)", async ({ model, hasTrailingSystem, wireEndsWithSystem }) => {
+  { model: "venice-uncensored-role-play", nativeTools: false, hasTrailingSystem: false },
+  { model: "venice-uncensored-role-play", nativeTools: false, hasTrailingSystem: true },
+  // Listed with function calling, but it only calls tools named in its prompt.
+  { model: "venice-uncensored-1-2", nativeTools: false, hasTrailingSystem: true },
+  { model: "qwen-3-6-plus", nativeTools: true, hasTrailingSystem: false },
+  { model: "qwen-3-6-plus", nativeTools: true, hasTrailingSystem: true },
+  { model: "obliteratus-kimi-k3-1-pro", nativeTools: true, hasTrailingSystem: true },
+  { model: "glm-5-3-flash-uncensored", nativeTools: true, hasTrailingSystem: true },
+  { model: "abliteration-abliterated-model-large-flash-v2", nativeTools: true, hasTrailingSystem: true },
+  // Bench 2027-01-01: with the tools in the prompt the first lost its calls,
+  // the second wrote them as text.
+  { model: "kimi-k3-2-flash", nativeTools: true, hasTrailingSystem: true },
+  { model: "deepseek-v4-1-flash-1214-unrestricted", nativeTools: true, hasTrailingSystem: true },
+])("streams reasoning and positions trailing system messages (%j)", async ({ model, nativeTools, hasTrailingSystem }) => {
   const chunk = {
     id: "venice-reasoning-fixture",
     object: "chat.completion.chunk",
@@ -514,31 +517,30 @@ it.each([
   const metadata = await result.providerMetadata;
   expect(readStepUpstreamCost(metadata).costUsd).toBe(0.00025);
   // Only the prompt-tool parser records the shape of the raw answer.
-  if (model !== modelName) {
+  if (!nativeTools) {
     expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toMatchObject({
       requestToolResultCount: hasToolResult ? 1 : 0,
       requestUserMessageCount: 1,
       requestLastRole: hasTrailingSystem ? "system" : "tool",
-      wireLastRole: wireEndsWithSystem ? "system" : "user",
+      wireLastRole: "user",
       wireLastConversationRole: "user",
-      wireTrailingSystemMessageCount: wireEndsWithSystem ? 2 : 0,
+      wireTrailingSystemMessageCount: 0,
       requestToolsEnabled: true,
     });
   }
-  if (!wireEndsWithSystem) {
-    const wire = openAiRequestBodySchema.parse(JSON.parse(sent));
-    expect(wire.messages.at(-1)?.role).not.toBe("system");
-    const toolIndex = wire.messages.findIndex(({ role }) => role === "tool");
-    if (toolIndex >= 0) {
-      expect(wire.messages[toolIndex - 1]?.tool_calls).toHaveLength(1);
-    }
-    const messagesWithReminder = wire.messages.filter(({ content }) =>
-      JSON.stringify(content).includes(TOOL_FORMAT_REMINDER),
-    );
-    expect(messagesWithReminder.map(({ role }) => role)).toEqual(
-      model === modelName ? [] : ["system"],
-    );
+  const wire = openAiRequestBodySchema.parse(JSON.parse(sent));
+  expect(wire.tools?.length ?? 0).toBe(nativeTools ? 1 : 0);
+  expect(wire.messages.at(-1)?.role).not.toBe("system");
+  const toolIndex = wire.messages.findIndex(({ role }) => role === "tool");
+  if (toolIndex >= 0) {
+    expect(wire.messages[toolIndex - 1]?.tool_calls).toHaveLength(1);
   }
+  const messagesWithReminder = wire.messages.filter(({ content }) =>
+    JSON.stringify(content).includes(TOOL_FORMAT_REMINDER),
+  );
+  expect(messagesWithReminder.map(({ role }) => role)).toEqual(
+    nativeTools ? [] : ["system"],
+  );
   if (hasTrailingSystem) {
     expect(sent).toContain("Fixture context.");
     expect(sent).toContain("More fixture context.");
