@@ -32,12 +32,15 @@ export function YoursByField({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const { field: chosen, choose } = useChosenField();
+  // The story plays for who scrolls by. Who picks a field wants the result.
+  const [picked, setPicked] = useState(false);
   return (
     <Tabs
       value={chosen}
       onValueChange={(id) => {
         const next = FIELDS.find((field) => field === id);
         if (next) {
+          setPicked(true);
           choose(next);
         }
       }}
@@ -58,7 +61,7 @@ export function YoursByField({
       </TabsList>
       {FIELDS.map((field) => (
         <TabsContent key={field} value={field} className="mt-0">
-          <SentenceToApp locale={locale} field={field} />
+          <SentenceToApp locale={locale} field={field} still={picked} />
         </TabsContent>
       ))}
     </Tabs>
@@ -78,14 +81,17 @@ const LAST_STEP = 3;
 export function SentenceToApp({
   locale,
   field,
+  still = false,
 }: {
   locale: CountryLanguage;
   field: Field;
+  /** Shows the end at once. */
+  still?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const sentence: string = industriesT(`items.${field}.sentence`);
-  const { ref, typed, step } = useStory(sentence.length);
+  const { ref, typed, step } = useStory(sentence.length, still);
   const tool = sampleToolOf(locale, field);
   return (
     <Div
@@ -173,7 +179,10 @@ function Turn({
  * How much of the story shows. It follows the clock and not the number of
  * ticks: a tab in the background, where timers are slow, still gets to the end.
  */
-function useStory(length: number): {
+function useStory(
+  length: number,
+  still: boolean,
+): {
   ref: RefObject<DivRefObject | null>;
   typed: number;
   step: number;
@@ -187,6 +196,7 @@ function useStory(length: number): {
   useEffect(() => {
     const node = ref.current;
     if (
+      still ||
       !(node instanceof Element) ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
@@ -201,7 +211,7 @@ function useStory(length: number): {
     });
     observer.observe(node);
     return (): void => observer.disconnect();
-  }, []);
+  }, [still]);
 
   useEffect(() => {
     if (startedAt === undefined) {

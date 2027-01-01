@@ -34,11 +34,26 @@ export function AppScreen({
   return (
     <AppWindow app={app} note={t("sample.note")} className={className}>
       <DeferredVisual placeholderClassName={PLACEHOLDER}>
-        <Suspense fallback={<DeferredPlaceholder />}>
-          <AppScreenContent locale={locale} appKey={app.key} field={field} />
-        </Suspense>
+        <BareAppScreen locale={locale} app={app} field={field} />
       </DeferredVisual>
     </AppWindow>
+  );
+}
+
+/** The same without its window, for a place that has one. */
+export function BareAppScreen({
+  locale,
+  app,
+  field,
+}: {
+  locale: CountryLanguage;
+  app: SiteApp;
+  field?: Field;
+}): JSX.Element {
+  return (
+    <Suspense fallback={<DeferredPlaceholder />}>
+      <AppScreenContent locale={locale} appKey={app.key} field={field} />
+    </Suspense>
   );
 }
 

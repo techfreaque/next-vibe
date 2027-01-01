@@ -10,19 +10,11 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import { GITHUB_REPO_URL } from "@/env/constants";
-import {
-  HIDE_WHEN_SIGNED_IN,
-  SHOW_WHEN_SIGNED_IN,
-} from "@/user/signed-in-classes";
+import { SHOW_WHEN_SIGNED_IN } from "@/user/signed-in-classes";
 import { ThemeToggle } from "@/vibe/ui/theme-toggle";
 
 import { scopedTranslation } from "../i18n";
-import {
-  APPS_PATH,
-  INDUSTRIES_PATH,
-  PRICES_PATH,
-  SIGN_IN_PATH,
-} from "../offer";
+import { APPS_PATH, INDUSTRIES_PATH, PRICES_PATH } from "../offer";
 import { LanguageLinks } from "./language-links";
 import { Wordmark } from "./mark";
 
@@ -104,12 +96,6 @@ export function SiteFrame({
             <Div className="hidden sm:block">
               <ThemeToggle locale={locale} />
             </Div>
-            <Link
-              href={`/${locale}/${SIGN_IN_PATH}`}
-              className={cn(ACCOUNT_LINK, HIDE_WHEN_SIGNED_IN)}
-            >
-              {t("nav.signIn")}
-            </Link>
             <Link
               href={`/${locale}/user/settings`}
               className={cn(ACCOUNT_LINK, SHOW_WHEN_SIGNED_IN)}

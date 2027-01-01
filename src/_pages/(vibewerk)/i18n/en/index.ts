@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "{{name}}: software for the whole business. The AI builds the rest.",
     description:
-      "{{count}} apps for invoices, stock, till, projects and staff. Missing one? Describe it in a sentence and the AI adds it. One price for everyone.",
+      "{{count}} apps for invoices, purchasing, stock, projects and staff. Missing one? Describe it in a sentence and the AI adds it. One price for everyone.",
     category: "Software for businesses and public offices",
   },
   nav: {
@@ -13,7 +13,6 @@ export const translations = {
     contact: "Get a quote",
     home: "Go to the start page",
     toContent: "Skip to content",
-    signIn: "Sign in",
     account: "Account",
   },
   hero: {
@@ -27,6 +26,7 @@ export const translations = {
     name: "Your app",
     example: "I want to know who has which trailer right now.",
     examples: "For example:",
+    empty: "Write in a few words what you are missing.",
   },
   questions: {
     title: "Seven o'clock.\nThe first questions are already here.",
@@ -51,10 +51,10 @@ export const translations = {
     asksBack: "The AI asks back",
     get: "The AI builds",
     checked:
-      "Every app is built the same way. Before you get it, a machine looks for errors. If it finds one, the AI fixes it.",
+      "Every app is checked automatically before you get it. If the check finds an error, the AI fixes it.",
   },
   talk: {
-    title: "The AI asks first.\nYou say where.",
+    title: "The AI does the work.\nYou sign it off.",
     label: "Ways to use the AI",
     tabs: {
       ask: "Approve",
@@ -67,7 +67,7 @@ export const translations = {
       chat: "You ask, the AI looks it up and answers.",
       schedule: "Every morning at 7, even when nobody thinks of it.",
       interface:
-        "Your other software calls any app directly, with its own login.",
+        "Your online shop can create orders by itself. Nobody retypes them. We build the connection within your setup hours.",
     },
     message: "{{customer}} has not paid yet. Send a friendly reminder.",
     confirmed:
@@ -192,6 +192,41 @@ export const translations = {
     contract:
       "Before we receive any of your data, we sign a data processing agreement with you.",
   },
+  duties: {
+    title: "E-invoicing? Yes.\nDATEV? Not yet.",
+    items: {
+      eInvoice: {
+        title: "E-invoicing",
+        state: "Yes",
+        text: "Your invoices go out as a PDF with ZUGFeRD data, or as an XRechnung file to download. You import XRechnung files from your suppliers in UBL format. Sending through Peppol is not there yet.",
+      },
+      datev: {
+        title: "DATEV",
+        state: "Not yet",
+        text: "There is no DATEV interface yet. Your accountant gets the journal as a CSV file, with accounts from the German SKR03 chart.",
+      },
+      elster: {
+        title: "ELSTER",
+        state: "In part",
+        text: "{{name}} works out the German VAT return with its box numbers. You file it in ELSTER yourself.",
+      },
+      gobd: {
+        title: "GoBD",
+        state: "In part",
+        text: "Invoice numbers run without gaps. Nobody can change an issued invoice, only cancel it. We have no audit certificate and no ready-made procedure documentation.",
+      },
+      till: {
+        title: "Till with TSE",
+        state: "Not yet",
+        text: "The till has no TSE security module yet, so you may not take payments with it in Germany. Quotes and invoices are not affected.",
+      },
+      move: {
+        title: "Moving your data",
+        state: "In part",
+        text: "Account balances, bank statements and payroll runs come in as files. We build the import for customers and items within your setup hours.",
+      },
+    },
+  },
   prices: {
     metaTitle: "{{name}} prices",
     title: "{{price}} a month.\nFor all of you.",
@@ -214,16 +249,16 @@ export const translations = {
     },
     self: {
       name: "On your own",
-      text: "With next-vibe, the open software behind {{name}}. You set it up, you run it, you're the boss.",
+      text: "With next-vibe, the open software behind {{name}}. You set it up and run it yourself.",
       cta: "View the source code",
     },
     setup: "Setup, once",
     firstYear: "First year, without AI",
-    detailsTitle: "The small print, in large print",
+    detailsTitle: "Questions about the price?",
     details: {
       setup: {
         title: "What does the setup include?",
-        text: "{{hours}} hours of work on what you are missing. A simple app is often built in half an hour.",
+        text: "{{hours}} hours for what you are missing: your own apps, importing your data, connecting other software.",
       },
       hour: {
         title: "What if the hours run out?",
@@ -237,11 +272,15 @@ export const translations = {
         title: "How do you pay?",
         text: "By bank transfer on invoice, by card or in cryptocurrency.",
       },
+      who: {
+        title: "Who can become a customer?",
+        text: "Businesses and public offices. We do not sell to private persons.",
+      },
     },
   },
   security: {
     title: "Security Pack",
-    text: "If you test your own systems, you need answers, not lectures. That is what the uncensored models are for. Each person has to switch them on first. Your administrators decide who may.",
+    text: "If you test your own systems, you need answers, not lectures. That is what the uncensored models are for. Your administrators decide who may use them. Each of those people then switches them on.",
     cta: "Ask about the Security Pack",
     enquiry: "We want to use the Security Pack to test our own systems.",
   },
@@ -300,7 +339,7 @@ export const translations = {
     },
     cookies: {
       title: "Cookies",
-      text: "Two cookies hold the browser ID and stay for up to ten years. One protects forms from forged requests and expires after a day. Others remember your language and country. If you sign in, a cookie keeps you signed in. There are no advertising cookies here.",
+      text: "Two cookies hold the browser ID and stay for up to ten years. One protects forms from forged requests and expires after a day. Others remember your language and country. There are no advertising cookies here.",
     },
     form: {
       title: "When you write to us",

@@ -8,6 +8,7 @@ export const translations = {
   apps: "The apps you have open every day",
   day: "A day with it",
   built: "And this was still missing",
+  duties: "And what will the accountant say?",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
   items: {
     trade: {
@@ -17,15 +18,15 @@ export const translations = {
       day: {
         first: {
           time: "06:45",
-          text: "Mehmet checks his phone to see where he is needed today.",
+          text: "Your fitter checks the phone to see where to go today.",
         },
         second: {
           time: "09:30",
-          text: "Cable is running low. The stock app suggests the order.",
+          text: "Cable is running low. The reorder is already there as a suggestion.",
         },
         third: {
           time: "13:10",
-          text: "The customer wants two chargers after all. Petra sends the quote.",
+          text: "The customer wants two chargers after all. The office sends a new quote right away.",
         },
         fourth: {
           time: "16:50",

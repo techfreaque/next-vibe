@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
 import { Div } from "next-vibe/ui/components/div";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
@@ -12,7 +11,6 @@ import { EnquirySection } from "../_components/enquiry-section";
 import { SiteFrame } from "../_components/frame";
 import { formatPrice, PriceList } from "../_components/price-list";
 import { Band, Headline, Lead } from "../_components/section";
-import { SecurityPack } from "../_components/security-pack";
 import type { SiteApp } from "../_components/site-app";
 import { readSiteApps } from "../_components/site-apps.server";
 import { scopedTranslation } from "../i18n";
@@ -22,7 +20,7 @@ import { site } from "../site";
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
-const DETAILS = ["setup", "hour", "usage", "pay"] as const;
+const DETAILS = ["setup", "hour", "usage", "pay", "who"] as const;
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -65,17 +63,9 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
               price: formatPrice(locale, prices.ourServerMonthly),
             })}
           </Headline>
-          <Div className="mt-6 mb-12 flex flex-col gap-x-16 gap-y-6 xl:mb-16 xl:flex-row xl:items-center xl:justify-between">
-            <Lead>{t("prices.text", { count: apps.length })}</Lead>
-            <Div
-              aria-hidden={true}
-              className="flex max-w-2xl flex-wrap gap-2 xl:justify-end"
-            >
-              {apps.map((app) => (
-                <AppTile key={app.key} app={app} />
-              ))}
-            </Div>
-          </Div>
+          <Lead className="mt-6 mb-12 xl:mb-16">
+            {t("prices.text", { count: apps.length })}
+          </Lead>
           <PriceList locale={locale} />
         </Band>
 
@@ -83,7 +73,7 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
           <Headline size="section" className="mb-10">
             {t("prices.detailsTitle")}
           </Headline>
-          <Div className="mb-20">
+          <Div>
             {DETAILS.map((item) => (
               <Div
                 key={item}
@@ -101,7 +91,6 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
               </Div>
             ))}
           </Div>
-          <SecurityPack locale={locale} />
         </Band>
 
         <EnquirySection locale={locale} />

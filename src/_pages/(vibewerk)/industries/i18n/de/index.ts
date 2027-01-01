@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
   apps: "Diese Apps haben Sie jeden Tag offen",
   day: "Ein Tag damit",
   built: "Und das fehlte noch",
+  duties: "Und was sagt das Steuerbüro?",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
   items: {
     trade: {
@@ -19,15 +20,15 @@ export const translations: typeof enTranslations = {
       day: {
         first: {
           time: "06:45",
-          text: "Mehmet sieht auf dem Handy, wo er heute hinmuss.",
+          text: "Ihr Monteur sieht auf dem Handy, wo er heute hinmuss.",
         },
         second: {
           time: "09:30",
-          text: "Das Kabel wird knapp. Das Lager schlägt die Bestellung vor.",
+          text: "Das Kabel wird knapp. Die Nachbestellung liegt schon als Vorschlag da.",
         },
         third: {
           time: "13:10",
-          text: "Die Kundin will doch zwei Wallboxen. Petra schickt das Angebot.",
+          text: "Die Kundin will doch zwei Wallboxen. Das Büro schickt gleich ein neues Angebot.",
         },
         fourth: {
           time: "16:50",
@@ -109,7 +110,7 @@ export const translations: typeof enTranslations = {
         },
         third: {
           time: "14:00",
-          text: "Die Softwarelizenz will sich verlängern. Sie sind schneller und kündigen.",
+          text: "Die Softwarelizenz würde sich bald verlängern. Sie kündigen rechtzeitig.",
         },
         fourth: {
           time: "17:45",

@@ -1,4 +1,5 @@
 import type { AppKey } from "./app-facts";
+import type { Duty } from "./duty-list";
 
 /** Who the site speaks to, in the order of the tabs. */
 export const FIELDS = ["trade", "townHall", "office", "security"] as const;
@@ -13,6 +14,8 @@ interface FieldFacts {
   apps: readonly AppKey[];
   /** The app behind each moment of its day. */
   day: Record<(typeof DAY)[number], AppKey>;
+  /** What its people ask about law and accountant. */
+  duties: readonly Duty[];
 }
 
 export const FIELD_FACTS: Record<Field, FieldFacts> = {
@@ -26,7 +29,7 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       "purchasing",
       "expenses",
       "hr",
-      "pos",
+      "contacts",
     ],
     day: {
       first: "projects",
@@ -34,6 +37,7 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       third: "sales",
       fourth: "businessDocuments",
     },
+    duties: ["eInvoice", "datev", "move"],
   },
   townHall: {
     slug: "town-hall",
@@ -53,6 +57,7 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       third: "documents",
       fourth: "hr",
     },
+    duties: ["eInvoice", "gobd", "move"],
   },
   office: {
     slug: "office",
@@ -72,6 +77,7 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       third: "contracts",
       fourth: "projects",
     },
+    duties: ["datev", "eInvoice", "elster"],
   },
   security: {
     slug: "security",
@@ -82,6 +88,7 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       third: "documents",
       fourth: "hr",
     },
+    duties: [],
   },
 };
 

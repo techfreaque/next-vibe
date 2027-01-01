@@ -60,7 +60,7 @@ const APP_FEATURE_KEYS = [
 ] as const;
 
 /** The profiles, the plans and the chat app belong to the site that tells its story. */
-function isChatSite(): boolean {
+export function isChatSite(): boolean {
   return hasPage("/story");
 }
 

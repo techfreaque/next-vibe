@@ -52,9 +52,13 @@ import {
   LEAD_ID_COOKIE_NAME,
   SESSION_HINT_COOKIE_NAME,
 } from "@/env/constants";
+import { configScopedTranslation } from "@/env/i18n";
 import { SITE } from "@/generated/site/pages";
 import { scopedTranslation } from "@/seo/i18n";
-import { buildSiteStructuredData } from "@/seo/page-structured-data";
+import {
+  buildSiteStructuredData,
+  isChatSite,
+} from "@/seo/page-structured-data";
 import { HintedSessionNotice } from "@/user/public/verify-email/hinted-session-notice";
 import { SessionEmailBanner } from "@/user/public/verify-email/session-banner";
 import { sessionNoticeRecipient } from "@/user/public/verify-email/session-notice";
@@ -91,16 +95,32 @@ export async function generateMetadata({
 }: RootLayoutMetaProps): Promise<Metadata> {
   const { locale } = await params;
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: configT } = configScopedTranslation.scopedT(locale);
+  const modelCount = getAvailableChatModelCount(
+    false,
+    await getEnvAvailability(),
+  );
+  const siteName = configT("appName");
+  // Pages without metadata of their own show this, "not found" for example.
+  const words = isChatSite()
+    ? {
+        title: t("meta.defaultTitle"),
+        category: t("meta.category"),
+        description: t("meta.description", { modelCount }),
+        imageAlt: t("meta.imageAlt"),
+        keywords: [t("meta.keywords")],
+      }
+    : {
+        title: siteName,
+        category: siteName,
+        description: configT("appDescription", { modelCount }),
+        imageAlt: siteName,
+        keywords: [siteName],
+      };
   return metadataGenerator(locale, {
     path: "",
-    title: t("meta.defaultTitle"),
-    category: t("meta.category"),
-    description: t("meta.description", {
-      modelCount: getAvailableChatModelCount(false, await getEnvAvailability()),
-    }),
+    ...words,
     image: `${envClient.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}${SITE.images.share}`,
-    imageAlt: t("meta.imageAlt"),
-    keywords: [t("meta.keywords")],
     // No canonical/hreflang at layout level: a page without its own metadata
     // would inherit the home URL as canonical and be read as a duplicate of
     // it. Every indexable page sets its own via metadataGenerator.

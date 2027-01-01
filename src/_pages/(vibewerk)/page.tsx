@@ -11,6 +11,7 @@ import type { JSX } from "react";
 import type { AppKey } from "./_components/app-facts";
 import { ChosenFieldProvider } from "./_components/chosen-field";
 import { Control } from "./_components/control";
+import { Duties } from "./_components/duties";
 import { EnquiryDraftProvider } from "./_components/enquiry-draft";
 import { EnquirySection } from "./_components/enquiry-section";
 import { SiteFrame } from "./_components/frame";
@@ -75,6 +76,7 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const chat = apps.find(({ key }) => key === "aiChat");
+  const sales = apps.find(({ key }) => key === "sales");
   return (
     <SiteFrame locale={locale} contact>
       <ChosenFieldProvider>
@@ -102,9 +104,9 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
             </P>
           </Band>
 
-          {chat && (
+          {chat && sales && (
             <Band>
-              <Talk locale={locale} chat={chat} />
+              <Talk locale={locale} chat={chat} sales={sales} />
             </Band>
           )}
 
@@ -113,6 +115,13 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
               {industriesT("title")}
             </Headline>
             <IndustryCards locale={locale} apps={apps} />
+          </Band>
+
+          <Band>
+            <Headline size="section" className="mb-10 xl:mb-14">
+              {t("duties.title")}
+            </Headline>
+            <Duties locale={locale} />
           </Band>
 
           <Control locale={locale} />

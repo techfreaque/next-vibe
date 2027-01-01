@@ -13,6 +13,7 @@ import type { JSX } from "react";
 
 import type { AppKey } from "../../_components/app-facts";
 import { AppScreen } from "../../_components/app-screen";
+import { Duties } from "../../_components/duties";
 import { EnquiryDraftProvider } from "../../_components/enquiry-draft";
 import { EnquirySection } from "../../_components/enquiry-section";
 import {
@@ -164,6 +165,14 @@ export function TanstackPage({
               </Link>
             ))}
           </Div>
+          {facts.duties.length > 0 && (
+            <Div className="mt-20 xl:mt-28">
+              <Headline size="section" className="mb-10">
+                {industriesT("duties")}
+              </Headline>
+              <Duties locale={locale} duties={facts.duties} />
+            </Div>
+          )}
           {field === "security" && (
             <Div className="mt-20">
               <SecurityPack locale={locale} />

@@ -1,10 +1,14 @@
 import type { AppSamples } from "@/_pages/_components/samples/app-samples";
 
+import type { Duty } from "./duty-list";
+
 interface AppFacts {
   /** The screen its page shows. The chat is drawn by the chat itself. */
   sample: keyof AppSamples | "chat";
   /** Apps that read or write the same records. */
   worksWith: readonly string[];
+  /** What its page says about law and accountant. */
+  duties?: readonly Duty[];
 }
 
 /**
@@ -16,19 +20,27 @@ export const APP_FACTS = {
   businessDocuments: {
     sample: "invoices",
     worksWith: ["sales", "bank", "accounting", "contacts"],
+    duties: ["eInvoice", "gobd"],
   },
-  bills: { sample: "bills", worksWith: ["purchasing", "bank", "accounting"] },
+  bills: {
+    sample: "bills",
+    worksWith: ["purchasing", "bank", "accounting"],
+    duties: ["eInvoice"],
+  },
   bank: {
     sample: "bank",
     worksWith: ["businessDocuments", "bills", "accounting"],
+    duties: ["move"],
   },
   accounting: {
     sample: "reports",
     worksWith: ["businessDocuments", "bills", "bank", "tax"],
+    duties: ["datev", "gobd"],
   },
   tax: {
     sample: "tax",
     worksWith: ["accounting", "businessDocuments", "bills"],
+    duties: ["elster"],
   },
   expenses: { sample: "expenses", worksWith: ["hr", "accounting", "bank"] },
   sales: {
@@ -39,8 +51,13 @@ export const APP_FACTS = {
   contacts: {
     sample: "contacts",
     worksWith: ["crm", "sales", "businessDocuments", "purchasing"],
+    duties: ["move"],
   },
-  pos: { sample: "pos", worksWith: ["products", "inventory", "accounting"] },
+  pos: {
+    sample: "pos",
+    worksWith: ["products", "inventory", "accounting"],
+    duties: ["till"],
+  },
   messenger: { sample: "notifications", worksWith: ["contracts", "support"] },
   support: { sample: "support", worksWith: ["messenger", "aiChat"] },
   newsletter: { sample: "newsletter", worksWith: ["aiChat", "messenger"] },
@@ -59,6 +76,7 @@ export const APP_FACTS = {
   products: {
     sample: "products",
     worksWith: ["sales", "pos", "inventory", "businessDocuments"],
+    duties: ["move"],
   },
   projects: {
     sample: "projects",
@@ -69,7 +87,11 @@ export const APP_FACTS = {
     worksWith: ["sales", "bills", "contracts"],
   },
   hr: { sample: "employees", worksWith: ["projects", "payroll", "expenses"] },
-  payroll: { sample: "payroll", worksWith: ["hr", "bank", "accounting"] },
+  payroll: {
+    sample: "payroll",
+    worksWith: ["hr", "bank", "accounting"],
+    duties: ["move"],
+  },
   aiChat: {
     sample: "chat",
     worksWith: ["projects", "businessDocuments", "inventory", "documents"],

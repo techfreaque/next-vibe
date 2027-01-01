@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   text: "Alle sind von Anfang an dabei und kosten nichts extra. Was Sie nicht brauchen, schalten Sie ab.",
   metaTitle: "Alle Apps von {{name}}",
   metaDescription:
-    "{{count}} Apps für Rechnungen, Buchhaltung, Lager, Kasse, Projekte und Personal. Alle im Preis enthalten, für beliebig viele Mitarbeiter.",
+    "{{count}} Apps für Rechnungen, Buchhaltung, Einkauf, Lager, Projekte und Personal. Alle im Preis enthalten, für beliebig viele Mitarbeiter.",
   pageTitle: "{{app}}: {{question}}",
   all: "Alle Apps",
   inside: "Was alles drinsteckt",
@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Fehlt hier etwas?",
     text: "Sagen Sie es in einem Satz. Die KI baut es dazu.",
   },
+  duties: "Gut zu wissen",
   enquiry: "In der App {{app}} fehlt uns: ",
   items: {
     businessDocuments: {
@@ -99,10 +100,10 @@ export const translations: typeof enTranslations = {
     },
     support: {
       question: "Wen fragen Sie, wenn es klemmt?",
-      answer: "Uns. Ihre Anfragen stehen hier, mit Stand und Antwort.",
+      answer: "Hier schreiben Sie uns und sehen Stand und Antwort.",
       first: "Frage schreiben, Bild anhängen, abschicken.",
       second: "Sie sehen, ob wir dran sind oder auf Sie warten.",
-      third: "Alte Antworten bleiben stehen. Falls es wieder klemmt.",
+      third: "Alte Antworten finden Sie jederzeit wieder.",
     },
     newsletter: {
       question: "Wissen Ihre Kunden schon davon?",
@@ -128,23 +129,24 @@ export const translations: typeof enTranslations = {
     inventory: {
       question: "Reicht das Kabel noch?",
       answer: "Was da ist, was reserviert ist und was noch kommt.",
-      first: "Wird etwas knapp, schlägt das Lager die Nachbestellung vor.",
+      first:
+        "Wird etwas knapp, liegt der Vorschlag zur Nachbestellung schon da.",
       second: "Der Transporter? Ist auch ein Lager.",
       third: "Inventur am Bildschirm statt auf dem Klemmbrett.",
     },
     products: {
       question: "Was kostet das noch mal?",
       answer: "Artikel, Leistungen und Preise, für alle dieselben.",
-      first: "Einmal anlegen, in Angebot, Kasse und Rechnung benutzen.",
+      first: "Einmal anlegen, in Angebot, Auftrag und Rechnung benutzen.",
       second: "Stundensätze stehen gleich neben den Steckdosen.",
       third: "Für Stammkunden gibt es eigene Preislisten.",
     },
     projects: {
       question: "Wer macht was, und bis wann?",
       answer: "Aufgaben mit Namen, Termin und Stunden.",
-      first: "Jede Aufgabe gehört jemandem. Ausreden auch.",
+      first: "Sie sehen, was heute fällig ist und was liegen bleibt.",
       second: "Die Stunden stehen gleich beim Auftrag.",
-      third: "Geplant und gebraucht, nebeneinander.",
+      third: "Geplante und gebrauchte Stunden stehen nebeneinander.",
     },
     documents: {
       question: "Wo ist der Lieferschein?",
@@ -158,7 +160,7 @@ export const translations: typeof enTranslations = {
       answer: "Mitarbeiter, Abteilungen, Urlaub.",
       first: "Urlaub beantragen, freigeben, Resttage sehen.",
       second: "Ein Blick vor der Einteilung zeigt, wer fehlt.",
-      third: "Einen Zugang bekommt nur, wer einen braucht.",
+      third: "Sie legen fest, wer sich anmelden darf.",
     },
     payroll: {
       question: "Was kostet Ihr Team im Monat?",
@@ -168,7 +170,7 @@ export const translations: typeof enTranslations = {
       third: "Was überwiesen ist, haken Sie ab.",
     },
     aiChat: {
-      question: "Keine Lust zu suchen?",
+      question: "Wo steht das noch mal?",
       answer: "Fragen Sie. Die KI sieht in Ihren Apps nach und antwortet.",
       first: "Sie schreiben, wie Sie reden.",
       second: "Sie legen fest, wann sie erst fragen muss.",

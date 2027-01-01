@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "{{name}}: Software für den ganzen Betrieb. Was fehlt, baut die KI.",
     description:
-      "{{count}} Apps für Rechnungen, Lager, Kasse, Projekte und Personal. Fehlt eine, beschreiben Sie sie in einem Satz und die KI baut sie dazu. Ein Preis für alle im Betrieb.",
+      "{{count}} Apps für Rechnungen, Einkauf, Lager, Projekte und Personal. Fehlt eine, beschreiben Sie sie in einem Satz und die KI baut sie dazu. Ein Preis für alle im Betrieb.",
     category: "Software für Unternehmen und Behörden",
   },
   nav: {
@@ -15,11 +15,11 @@ export const translations: typeof enTranslations = {
     contact: "Anfragen",
     home: "Zur Startseite",
     toContent: "Zum Inhalt springen",
-    signIn: "Anmelden",
     account: "Ihr Konto",
   },
   hero: {
-    title: "Baustellen haben Sie genug.\nIhre Software ist\u00a0keine.",
+    title:
+      "Baustellen haben Sie genug.\nIhre Software sollte\u00a0keine\u00a0sein.",
     text: "{{count}} Apps für alles, was nach der Arbeit noch Arbeit ist. Fehlt Ihnen eine, sagen Sie es in einem Satz. Die KI baut sie dazu.",
     price:
       "{{price}} im Monat für den ganzen Betrieb, dazu einmalig {{setup}} zum Start. Beides netto.",
@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
     name: "Ihre App",
     example: "Ich will wissen, wer gerade welchen Anhänger hat.",
     examples: "Zum Beispiel:",
+    empty: "Schreiben Sie kurz, was Ihnen fehlt.",
   },
   questions: {
     title: "Sieben Uhr.\nDie ersten Fragen sind schon da.",
@@ -53,10 +54,10 @@ export const translations: typeof enTranslations = {
     asksBack: "Die KI fragt nach",
     get: "Die KI baut",
     checked:
-      "Jede App ist gleich aufgebaut. Bevor Sie sie bekommen, sucht ein Automat nach Fehlern. Findet er einen, bessert die KI nach.",
+      "Jede App wird vor der Übergabe automatisch geprüft. Findet die Prüfung einen Fehler, bessert die KI nach.",
   },
   talk: {
-    title: "Die KI fragt vorher.\nSie sagen, wo.",
+    title: "Die KI macht die Arbeit.\nSie geben sie frei.",
     label: "Wege zur KI",
     tabs: {
       ask: "Freigeben",
@@ -69,7 +70,7 @@ export const translations: typeof enTranslations = {
       chat: "Sie fragen, die KI sieht nach und antwortet.",
       schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
       interface:
-        "Ihre übrigen Programme rufen jede App direkt auf, mit eigener Anmeldung.",
+        "Ihr Onlineshop kann Aufträge selbst anlegen. Niemand tippt sie ab. Die Verbindung bauen wir in Ihren Einrichtungsstunden.",
     },
     message:
       "{{customer}} hat noch nicht bezahlt. Schick eine freundliche Erinnerung.",
@@ -192,6 +193,41 @@ export const translations: typeof enTranslations = {
     contract:
       "Bevor wir Daten von Ihnen bekommen, schließen wir mit Ihnen einen Vertrag zur Auftragsverarbeitung.",
   },
+  duties: {
+    title: "E-Rechnung? Ja.\nDATEV? Noch nicht.",
+    items: {
+      eInvoice: {
+        title: "E-Rechnung",
+        state: "Ja",
+        text: "Ihre Rechnungen gehen als PDF mit ZUGFeRD-Daten raus oder als XRechnung zum Herunterladen. XRechnungen Ihrer Lieferanten lesen Sie im UBL-Format ein. Den Versand über Peppol gibt es noch nicht.",
+      },
+      datev: {
+        title: "DATEV",
+        state: "Noch nicht",
+        text: "Eine DATEV-Schnittstelle fehlt noch. Ihr Steuerbüro bekommt das Buchungsjournal als CSV-Datei, mit Konten nach SKR03.",
+      },
+      elster: {
+        title: "ELSTER",
+        state: "Zum Teil",
+        text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. In ELSTER geben Sie sie selbst ab.",
+      },
+      gobd: {
+        title: "GoBD",
+        state: "Zum Teil",
+        text: "Rechnungsnummern laufen ohne Lücke. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Ein Prüfzertifikat und eine fertige Verfahrensdokumentation haben wir nicht.",
+      },
+      till: {
+        title: "Kasse mit TSE",
+        state: "Noch nicht",
+        text: "Die Kasse hat noch keine TSE. In Deutschland dürfen Sie damit deshalb noch nicht kassieren. Angebote und Rechnungen betrifft das nicht.",
+      },
+      move: {
+        title: "Umzug Ihrer Daten",
+        state: "Zum Teil",
+        text: "Kontostände, Kontoauszüge und Lohnabrechnungen lesen Sie als Datei ein. Den Import für Kunden und Artikel bauen wir in Ihren Einrichtungsstunden.",
+      },
+    },
+  },
   prices: {
     metaTitle: "Preise von {{name}}",
     title: "{{price}} im Monat.\nFür alle zusammen.",
@@ -214,16 +250,16 @@ export const translations: typeof enTranslations = {
     },
     self: {
       name: "In Eigenregie",
-      text: "Mit next-vibe, der offenen Software hinter {{name}}. Sie richten ein, Sie betreiben, Sie sind der Chef.",
+      text: "Mit next-vibe, der offenen Software hinter {{name}}. Einrichten und betreiben müssen Sie sie selbst.",
       cta: "Quellcode ansehen",
     },
     setup: "Einrichtung, einmalig",
     firstYear: "Erstes Jahr, ohne KI",
-    detailsTitle: "Das Kleingedruckte, großgedruckt",
+    detailsTitle: "Noch Fragen zum Preis?",
     details: {
       setup: {
         title: "Was ist bei der Einrichtung dabei?",
-        text: "{{hours}} Stunden Arbeit an dem, was Ihnen fehlt. Eine einfache App ist oft in einer halben Stunde gebaut.",
+        text: "{{hours}} Stunden für das, was Ihnen fehlt: eigene Apps, der Import Ihrer Daten, die Verbindung zu anderen Programmen.",
       },
       hour: {
         title: "Und wenn die Stunden nicht reichen?",
@@ -237,11 +273,15 @@ export const translations: typeof enTranslations = {
         title: "Wie zahlen Sie?",
         text: "Per Überweisung auf Rechnung, mit Karte oder in Kryptowährung.",
       },
+      who: {
+        title: "Wer kann Kunde werden?",
+        text: "Unternehmen und Behörden. An Privatleute verkaufen wir nicht.",
+      },
     },
   },
   security: {
     title: "Security Pack",
-    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Dafür gibt es unzensierte Modelle. Jeder muss sie für sich freischalten. Wer das darf, legen Ihre Administratoren fest.",
+    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Dafür gibt es unzensierte Modelle. Ihre Administratoren bestimmen, wer sie nutzen darf. Danach schaltet sie jeder für sich frei.",
     cta: "Security Pack anfragen",
     enquiry:
       "Wir möchten das Security Pack nutzen, um unsere Systeme zu testen.",
@@ -303,7 +343,7 @@ export const translations: typeof enTranslations = {
     },
     cookies: {
       title: "Cookies",
-      text: "Zwei Cookies enthalten die Browser-ID und bleiben bis zu zehn Jahre. Eines schützt Formulare vor gefälschten Anfragen und läuft nach einem Tag ab. Weitere merken sich Sprache und Land. Wenn Sie sich anmelden, hält ein Cookie Sie angemeldet. Werbe-Cookies gibt es hier nicht.",
+      text: "Zwei Cookies enthalten die Browser-ID und bleiben bis zu zehn Jahre. Eines schützt Formulare vor gefälschten Anfragen und läuft nach einem Tag ab. Weitere merken sich Sprache und Land. Werbe-Cookies gibt es hier nicht.",
     },
     form: {
       title: "Wenn Sie uns schreiben",

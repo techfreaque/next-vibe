@@ -14,6 +14,8 @@ import type { JSX } from "react";
 
 import { APP_FACTS } from "../../_components/app-facts";
 import { AppScreen } from "../../_components/app-screen";
+import { Duties } from "../../_components/duties";
+import type { Duty } from "../../_components/duty-list";
 import { EnquiryDraftProvider } from "../../_components/enquiry-draft";
 import { EnquirySection } from "../../_components/enquiry-section";
 import { SiteFrame } from "../../_components/frame";
@@ -81,6 +83,8 @@ export function TanstackPage({
   next,
 }: AppPageData): JSX.Element {
   const { t: appsT } = appsTranslation.scopedT(locale);
+  const facts = APP_FACTS[app.key];
+  const duties: readonly Duty[] = "duties" in facts ? facts.duties : [];
   // One entry is the screen above.
   const hasMore = app.pages.flatMap(({ entries }) => entries).length > 1;
   return (
@@ -111,6 +115,14 @@ export function TanstackPage({
               </P>
             ))}
           </Div>
+          {duties.length > 0 && (
+            <Div className="mt-16 xl:mt-24">
+              <Headline size="small" className="mb-7">
+                {appsT("duties")}
+              </Headline>
+              <Duties locale={locale} duties={duties} />
+            </Div>
+          )}
         </Band>
 
         <Band ground="muted">

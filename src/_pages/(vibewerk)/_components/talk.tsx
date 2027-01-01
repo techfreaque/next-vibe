@@ -14,10 +14,9 @@ import type { JSX } from "react";
 import { useState } from "react";
 
 import { DeferredVisual } from "@/_pages/_components/samples/deferred-visual";
-import taskList from "@/projects/task/list/definition";
 
 import { scopedTranslation } from "../i18n";
-import { site } from "../site";
+import { BareAppScreen } from "./app-screen";
 import { AppWindow } from "./app-window";
 import {
   ApprovalSample,
@@ -34,9 +33,11 @@ type Way = (typeof WAYS)[number];
 function WaySample({
   locale,
   way,
+  sales,
 }: {
   locale: CountryLanguage;
   way: Way;
+  sales: SiteApp;
 }): JSX.Element {
   if (way === "ask") {
     return <ApprovalSample locale={locale} />;
@@ -47,21 +48,19 @@ function WaySample({
   if (way === "schedule") {
     return <ScheduleChatSample locale={locale} />;
   }
-  return (
-    <Div className="p-5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap sm:text-base">
-      {`curl https://${site.domain}/api/${locale}/${taskList.GET.path.join("/")} \\
-  -H "Authorization: Bearer $TOKEN"`}
-    </Div>
-  );
+  return <BareAppScreen locale={locale} app={sales} />;
 }
 
 /** Four ways to the same apps: approve, ask, on a schedule, from outside. */
 export function Talk({
   locale,
   chat,
+  sales,
 }: {
   locale: CountryLanguage;
   chat: SiteApp;
+  /** Where orders from other software arrive. */
+  sales: SiteApp;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [way, setWay] = useState<Way>(WAYS[0]);
@@ -94,12 +93,15 @@ export function Talk({
           {t(`talk.notes.${way}`)}
         </P>
       </Div>
-      <AppWindow app={chat} note={t("sample.note")}>
+      <AppWindow
+        app={way === "interface" ? sales : chat}
+        note={t("sample.note")}
+      >
         <Div className={cn(SAMPLE_COLOURS, "min-h-[30rem] bg-card")}>
           {WAYS.map((item) => (
             <TabsContent key={item} value={item} className="mt-0">
               <DeferredVisual placeholderClassName="min-h-[30rem] rounded-none border-0">
-                <WaySample locale={locale} way={item} />
+                <WaySample locale={locale} way={item} sales={sales} />
               </DeferredVisual>
             </TabsContent>
           ))}

@@ -4,7 +4,7 @@ export const translations = {
   text: "They are all there from day one, at no extra cost. Switch off what you don't need.",
   metaTitle: "All {{name}} apps",
   metaDescription:
-    "{{count}} apps for invoices, accounting, stock, till, projects and staff. All included, for as many people as you like.",
+    "{{count}} apps for invoices, accounting, purchasing, stock, projects and staff. All included, for as many people as you like.",
   pageTitle: "{{app}}: {{question}}",
   all: "All apps",
   inside: "What is in it",
@@ -14,6 +14,7 @@ export const translations = {
     title: "Something missing here?",
     text: "Say it in one sentence. The AI adds it.",
   },
+  duties: "Good to know",
   enquiry: "In the {{app}} app we are missing: ",
   items: {
     businessDocuments: {
@@ -95,10 +96,10 @@ export const translations = {
     },
     support: {
       question: "Who do you ask when you're stuck?",
-      answer: "Us. Your requests are here, with their status and our answer.",
+      answer: "Write to us here and see the status and the answer.",
       first: "Write the question, attach a picture, send.",
       second: "You see whether it is our turn or yours.",
-      third: "Old answers stay. In case you get stuck again.",
+      third: "Find old answers again at any time.",
     },
     newsletter: {
       question: "Do your customers know yet?",
@@ -131,16 +132,16 @@ export const translations = {
     products: {
       question: "What does that cost again?",
       answer: "Items, services and prices, the same for everyone.",
-      first: "Add it once, use it in quotes, at the till and on invoices.",
+      first: "Add it once, use it in quotes, orders and invoices.",
       second: "Hourly rates sit right next to the sockets.",
       third: "Regulars can have their own price list.",
     },
     projects: {
       question: "Who does what, and by when?",
       answer: "Tasks with a name, a date and hours.",
-      first: "Every task belongs to someone. So do the excuses.",
+      first: "See what is due today and what is being left.",
       second: "Hours are recorded right on the job.",
-      third: "Planned and used, side by side.",
+      third: "Planned and used hours stand side by side.",
     },
     documents: {
       question: "Where is the delivery note?",
@@ -154,7 +155,7 @@ export const translations = {
       answer: "People, departments, holidays.",
       first: "Request leave, approve it, see the days left.",
       second: "One look before you plan the day shows who is away.",
-      third: "Only people who need a login get one.",
+      third: "You decide who may sign in.",
     },
     payroll: {
       question: "What does your team cost a month?",
@@ -164,7 +165,7 @@ export const translations = {
       third: "Tick off what has been transferred.",
     },
     aiChat: {
-      question: "Don't feel like searching?",
+      question: "Where was that again?",
       answer: "Ask. The AI looks in your apps and answers.",
       first: "Write the way you talk.",
       second: "You decide when it has to ask first.",

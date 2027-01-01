@@ -7,6 +7,7 @@ import { FormElement } from "next-vibe/ui/components/form-element";
 import { Label } from "next-vibe/ui/components/label";
 import { Span } from "next-vibe/ui/components/span";
 import { Textarea } from "next-vibe/ui/components/textarea";
+import { P } from "next-vibe/ui/components/typography";
 import { getElementById } from "next-vibe/ui/lib/dom";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
@@ -15,11 +16,12 @@ import { useState } from "react";
 import { scopedTranslation } from "../i18n";
 import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { useEnquiryDraft } from "./enquiry-draft";
-import { ENQUIRY_FORM_ID, ENQUIRY_MESSAGE_ID } from "./enquiry-form";
+import { ENQUIRY_FORM_ID } from "./enquiry-form";
 import type { Field } from "./fields";
 import { sampleToolOf } from "./sample-tool";
 
 const WISH_ID = "wish";
+const HINT_ID = "wish-hint";
 
 /** Whose sentences stand below the field. */
 const EXAMPLES: readonly Field[] = ["trade", "townHall", "office"];
@@ -37,6 +39,7 @@ export function YoursPlace({
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const { deliver } = useEnquiryDraft();
   const [wish, setWish] = useState("");
+  const [missing, setMissing] = useState(false);
   const examples = EXAMPLES.map((field) => ({
     sentence: industriesT(`items.${field}.sentence`),
     ...sampleToolOf(locale, field),
@@ -46,11 +49,12 @@ export function YoursPlace({
   return (
     <FormElement
       onSubmit={() => {
-        if (written) {
-          deliver(wish.trim());
-        } else {
-          getElementById(ENQUIRY_MESSAGE_ID)?.focus({ preventScroll: true });
+        if (!written) {
+          setMissing(true);
+          getElementById(WISH_ID)?.focus({ preventScroll: true });
+          return;
         }
+        deliver(wish.trim());
         // The form itself: on a phone it stands below the steps of its section.
         getElementById(ENQUIRY_FORM_ID)?.scrollIntoView({
           behavior: "instant",
@@ -73,11 +77,20 @@ export function YoursPlace({
       <Textarea
         id={WISH_ID}
         value={wish}
-        onChangeText={setWish}
+        onChangeText={(text) => {
+          setWish(text);
+          setMissing(false);
+        }}
+        aria-describedby={missing ? HINT_ID : undefined}
         placeholder={t("place.example")}
         rows={2}
         className="min-h-20 flex-1 resize-none border-transparent bg-white px-4 py-3 text-lg leading-snug text-[#191b1c] placeholder:text-[#5b6062] sm:text-lg dark:bg-white"
       />
+      {missing && (
+        <P id={HINT_ID} role="alert" className="text-base font-semibold">
+          {t("place.empty")}
+        </P>
+      )}
       <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Div className="flex flex-wrap items-center gap-x-4 text-base">
           <Span className="xl:hidden 2xl:inline">{t("place.examples")}</Span>
@@ -85,7 +98,10 @@ export function YoursPlace({
             <Button
               key={name}
               variant="ghost"
-              onClick={() => setWish(sentence)}
+              onClick={() => {
+                setWish(sentence);
+                setMissing(false);
+              }}
               className="h-11 px-0 lg:h-8 text-base font-medium text-[#191b1c] underline decoration-[#191b1c]/40 underline-offset-4 hover:bg-transparent hover:text-[#191b1c] hover:decoration-[#191b1c] dark:hover:bg-transparent"
             >
               {name}
