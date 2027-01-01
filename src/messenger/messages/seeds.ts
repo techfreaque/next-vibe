@@ -9,7 +9,6 @@ import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { translations } from "@/env/i18n/en";
 import { SITE } from "@/generated/site/pages";
 
 import { contactClientRepository } from "../../contact/repository-client";
@@ -130,7 +129,7 @@ export async function dev(
       createEmailSeed({
         messageId: `support-003@${SITE.name}`,
         subject: "Re: Question about AI chat features",
-        senderEmail: translations.emails.support,
+        senderEmail: contactClientRepository.getSupportEmail(locale),
         senderName: `${SITE.name} Support`,
         recipientEmail: DEV_SEED_DEMO_USER_EMAIL,
         recipientName: "Demo User",
