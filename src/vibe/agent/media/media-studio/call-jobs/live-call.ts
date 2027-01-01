@@ -325,18 +325,20 @@ export class LiveMediaCall implements MediaCallScope {
         logger,
       });
     }
-    await showCutOffResult({ toolMessageId, result, user, logger }).catch(
-      (error: Error) => {
-        logger.error(
-          "[MediaStudio] Could not show a finished chat media call",
-          {
-            kind: this.p.kind,
-            toolMessageId,
-            error: parseError(error).message,
-          },
-        );
-      },
-    );
+    await showCutOffResult({
+      toolMessageId,
+      result,
+      // A model that answers in a chat of its own is billed there (quoted 0).
+      free: !this.delivery && (this.quote?.credits ?? 0) > 0,
+      user,
+      logger,
+    }).catch((error: Error) => {
+      logger.error("[MediaStudio] Could not show a finished chat media call", {
+        kind: this.p.kind,
+        toolMessageId,
+        error: parseError(error).message,
+      });
+    });
   }
 
   async betweenPolls(): Promise<void> {

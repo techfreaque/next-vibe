@@ -35,10 +35,12 @@ export async function hasStoredToolMessage(
 export async function showCutOffResult<T extends WidgetData>(params: {
   toolMessageId: string;
   result: ResponseType<T>;
+  /** A failed call that certainly cost nothing. */
+  free: boolean;
   user: JwtPayloadType;
   logger: EndpointLogger;
 }): Promise<void> {
-  const { toolMessageId, result, user, logger } = params;
+  const { toolMessageId, result, free, user, logger } = params;
   const stored = await db.transaction(async (tx) => {
     const [message] = await tx
       .select({
@@ -68,7 +70,12 @@ export async function showCutOffResult<T extends WidgetData>(params: {
             result: output(result.data),
             error: undefined,
           }
-        : { status: "failed", result: undefined, error: result }),
+        : {
+            status: "failed",
+            result: undefined,
+            error: result,
+            ...(free && { creditsUsed: 0 }),
+          }),
       isStopped: false,
       isPartial: false,
       isInputStreaming: false,

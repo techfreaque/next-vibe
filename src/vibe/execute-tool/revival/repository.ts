@@ -775,6 +775,8 @@ export class RevivalRepository {
         wakeUpStatus === "completed"
           ? success(bare)
           : TaskCompletion.failedOutputError(output, undefined),
+      // A job that is taken over is charged with its file only.
+      free: true,
       user,
       logger,
     });
