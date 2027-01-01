@@ -79,8 +79,8 @@ async function readSitemap(baseUrl: string, path: string): Promise<string[]> {
 
 /**
  * Renders every page of the sitemap once in the background after a start, so
- * a crawl in all languages meets finished copies (prod 2026-12-31 06:59: 415
- * requests in 5 s, four minutes after a start, 310 of them answered with 503).
+ * a crawl in all languages meets finished copies (prod 2026-12-31 06:59: 407
+ * requests refused in 5 s, four minutes after a start).
  */
 export async function fillPageCopies(options: {
   baseUrl: string;
