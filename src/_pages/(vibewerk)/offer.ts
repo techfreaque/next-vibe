@@ -1,3 +1,8 @@
+/** Addresses of the public pages, below the locale. */
+export const APPS_PATH = "apps";
+export const INDUSTRIES_PATH = "industries";
+export const PRICES_PATH = "prices";
+
 /** The page a customer orders the cloud on, below the locale. */
 export const ORDER_PATH = "order";
 

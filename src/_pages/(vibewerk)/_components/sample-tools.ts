@@ -29,7 +29,7 @@ const shared = {
   method: Methods.POST,
   // The button of a form carries the short title.
   titleShort: "tools.save",
-  description: "cases.get",
+  description: "yours.get",
   category: "companies",
   subCategory: "Company Management",
   tags: ["tools.tag"],

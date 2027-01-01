@@ -1,3 +1,5 @@
+import "@fontsource-variable/bricolage-grotesque";
+
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -15,24 +17,35 @@ import {
 import { ThemeToggle } from "@/vibe/ui/theme-toggle";
 
 import { scopedTranslation } from "../i18n";
-import { SIGN_IN_PATH } from "../offer";
+import {
+  APPS_PATH,
+  INDUSTRIES_PATH,
+  PRICES_PATH,
+  SIGN_IN_PATH,
+} from "../offer";
 import { LanguageLinks } from "./language-links";
 import { Wordmark } from "./mark";
 
 const ACCOUNT_LINK =
   "inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground hover:text-foreground";
 
-export const CONTAINER = "mx-auto w-full max-w-6xl px-5 sm:px-8";
+export const CONTAINER = "mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12";
 
-/** Sections of the start page, in reading order. */
-export const SECTIONS = ["places", "control", "prices"] as const;
+const MENU = [
+  ["apps", APPS_PATH],
+  ["industries", INDUSTRIES_PATH],
+  ["prices", PRICES_PATH],
+] as const;
+
 export const CONTACT_ID = "contact";
 
 /**
- * The look of this site: neutral greys and one petrol. The tokens are the ones
- * of the shared components, so everything inside follows them.
+ * The look of this site: petrol, and yellow for what belongs to the visitor:
+ * their sentence and the app built from it. The other tokens are the ones of
+ * the shared components, so everything inside follows them.
  */
 const THEME = cn(
+  "[--site-yours:#ffc72c] [--site-ground:#0b4350] [--site-ground-line:#2b6570] dark:[--site-ground:#0d3640] dark:[--site-ground-line:#28535d]",
   "[--color-background:#fcfcfb] [--color-foreground:#191b1c] [--color-card:#ffffff] [--color-card-foreground:#191b1c]",
   "[--color-muted:#f2f2f0] [--color-muted-foreground:#5b6062] [--color-border:#dcddda] [--color-input:#c9cbc7]",
   "[--color-primary:#0b5563] [--background-color-primary:#0b5563] [--color-primary-foreground:#ffffff] [--color-ring:#0b5563]",
@@ -46,16 +59,16 @@ const THEME = cn(
 
 export function SiteFrame({
   locale,
-  home = false,
+  contact = false,
   children,
 }: {
   locale: CountryLanguage;
-  /** On the start page the menu jumps inside the page. */
-  home?: boolean;
+  /** The page ends with the enquiry. Elsewhere its button leads home. */
+  contact?: boolean;
   children: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const start = home ? "" : `/${locale}`;
+  const start = contact ? "" : `/${locale}`;
   return (
     <Div
       className={cn(THEME, "min-h-screen bg-background text-foreground")}
@@ -81,22 +94,12 @@ export function SiteFrame({
           >
             <Wordmark />
           </Link>
-          {home && (
-            <Nav
-              aria-label={t("nav.label")}
-              className="hidden items-center gap-7 md:flex"
-            >
-              {SECTIONS.map((id) => (
-                <Link
-                  key={id}
-                  href={`#${id}`}
-                  className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-                >
-                  {t(`nav.${id}`)}
-                </Link>
-              ))}
-            </Nav>
-          )}
+          <Nav
+            aria-label={t("nav.label")}
+            className="hidden items-center gap-8 md:flex"
+          >
+            <MenuLinks locale={locale} className="text-base font-medium" />
+          </Nav>
           <Div className="flex items-center gap-2">
             <Div className="hidden sm:block">
               <ThemeToggle locale={locale} />
@@ -119,22 +122,12 @@ export function SiteFrame({
           </Div>
         </Div>
       </Div>
-      {home && (
-        <Nav
-          aria-label={t("nav.label")}
-          className="flex justify-between border-b border-border px-5 md:hidden"
-        >
-          {SECTIONS.map((id) => (
-            <Link
-              key={id}
-              href={`#${id}`}
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground"
-            >
-              {t(`nav.${id}`)}
-            </Link>
-          ))}
-        </Nav>
-      )}
+      <Nav
+        aria-label={t("nav.label")}
+        className="flex justify-between border-b border-border px-5 md:hidden"
+      >
+        <MenuLinks locale={locale} className="text-sm" />
+      </Nav>
       <Main id="content">{children}</Main>
       <Div className="border-t border-border">
         <Div
@@ -151,7 +144,13 @@ export function SiteFrame({
           </Div>
           <Div className="flex flex-col gap-x-8 md:flex-row md:items-center">
             <Div className="flex flex-wrap gap-x-5">
-              <FooterLink href={`${start}#prices`} label={t("nav.prices")} />
+              {MENU.map(([item, path]) => (
+                <FooterLink
+                  key={item}
+                  href={`/${locale}/${path}`}
+                  label={t(`nav.${item}`)}
+                />
+              ))}
               <FooterLink
                 href={`/${locale}/imprint`}
                 label={t("footer.imprint")}
@@ -172,6 +171,32 @@ export function SiteFrame({
         </Div>
       </Div>
     </Div>
+  );
+}
+
+function MenuLinks({
+  locale,
+  className,
+}: {
+  locale: CountryLanguage;
+  className: string;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <>
+      {MENU.map(([item, path]) => (
+        <Link
+          key={item}
+          href={`/${locale}/${path}`}
+          className={cn(
+            "inline-flex min-h-11 items-center underline-offset-8 hover:underline",
+            className,
+          )}
+        >
+          {t(`nav.${item}`)}
+        </Link>
+      ))}
+    </>
   );
 }
 

@@ -12,22 +12,19 @@ import type { TaskMoveResponseOutput } from "@/projects/task/[taskId]/move/defin
 import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type { TaskListResponseOutput } from "@/projects/task/list/definition";
 
-import type { scopedTranslation } from "../i18n";
+import type { SiteT } from "../i18n";
+import type { IndustriesT } from "../industries/i18n";
+import type { Field } from "./fields";
 
-type SiteT = ReturnType<(typeof scopedTranslation)["scopedT"]>["t"];
 type ScheduleResponse = (typeof cronTasks.GET)["types"]["ResponseOutput"];
 
-export const SAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000201";
+const SAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000201";
 const SAMPLE_USER_ID = "00000000-0000-4000-8000-000000000203";
 export const SAMPLE_TASK_ID = "00000000-0000-4000-8000-000000000211";
 const projectId = "00000000-0000-4000-8000-000000000202";
 
 /** Every day at seven, as the scheduler stores it. */
 const EVERY_MORNING = "0 7 * * *";
-
-/** Who the page speaks to, in the order of the tabs. */
-export const FIELDS = ["office", "trade", "firm", "security"] as const;
-export type Field = (typeof FIELDS)[number];
 
 type Job = TaskListResponseOutput["tasks"][number];
 
@@ -83,12 +80,15 @@ function jobList(tasks: Job[]): TaskListResponseOutput {
 }
 
 /** The open jobs of a field. */
-export function openJobs(t: SiteT, field: Field): TaskListResponseOutput {
+export function openJobs(
+  industriesT: IndustriesT,
+  field: Field,
+): TaskListResponseOutput {
   const text = (
     item: "first" | "second" | "third",
   ): { title: string; project: string } => ({
-    title: t(`cases.groups.${field}.tasks.${item}.title`),
-    project: t(`cases.groups.${field}.tasks.${item}.project`),
+    title: industriesT(`items.${field}.tasks.${item}.title`),
+    project: industriesT(`items.${field}.tasks.${item}.project`),
   });
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
@@ -124,12 +124,15 @@ export function openJobs(t: SiteT, field: Field): TaskListResponseOutput {
 }
 
 /** What the server answers once the person said yes. */
-export function closedJob(t: SiteT, field: Field): TaskMoveResponseOutput {
+export function closedJob(
+  industriesT: IndustriesT,
+  field: Field,
+): TaskMoveResponseOutput {
   return {
     task: {
       id: SAMPLE_TASK_ID,
       projectId,
-      title: t(`cases.groups.${field}.tasks.first.title`),
+      title: industriesT(`items.${field}.tasks.first.title`),
       status: ProjectTaskStatus.DONE,
       completedAt: "2027-01-12T09:20:00.000Z",
     },

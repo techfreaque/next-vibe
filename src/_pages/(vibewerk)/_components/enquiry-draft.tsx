@@ -22,12 +22,15 @@ const EnquiryDraftContext = createContext<EnquiryDraft>({
 
 /** The enquiry at the end of the page knows which button led to it. */
 export function EnquiryDraftProvider({
+  first = "",
   children,
 }: {
+  /** Stands in the enquiry from the start. */
+  first?: string;
   children: ReactNode;
 }): JSX.Element {
-  const [message, write] = useState("");
-  const [started, setStarted] = useState("");
+  const [message, write] = useState(first);
+  const [started, setStarted] = useState(first);
   const value = useMemo(
     () => ({
       message,

@@ -12,6 +12,10 @@ import type { AppCard } from "./definition";
 const sizes = {
   small: ["size-6 rounded", "size-3.5"],
   normal: ["size-11 rounded-lg", "size-6"],
+  large: [
+    "size-14 rounded-2xl sm:size-16 xl:size-20",
+    "size-7 sm:size-8 xl:size-10",
+  ],
 } as const;
 
 /** The coloured icon of an app, as on the start page. */

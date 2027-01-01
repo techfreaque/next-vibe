@@ -1,50 +1,85 @@
 import { Div } from "next-vibe/ui/components/div";
 import { Section } from "next-vibe/ui/components/section";
-import { H2, P } from "next-vibe/ui/components/typography";
+import { H1, H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import { CONTAINER } from "./frame";
 
-/** A section between two hairlines: heading on the left, content beside it. */
-export function SiteSection({
+const DISPLAY =
+  "[font-family:'Bricolage_Grotesque_Variable',var(--font-sans)] font-bold whitespace-pre-line text-balance [overflow-wrap:anywhere]";
+
+const SIZES = {
+  hero: "text-[2.6rem] leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-7xl xl:text-[5.75rem] 2xl:text-[6.5rem]",
+  page: "text-[2.5rem] leading-[1.04] tracking-[-0.03em] sm:text-6xl xl:text-7xl",
+  section:
+    "text-4xl leading-[1.06] tracking-[-0.025em] sm:text-5xl xl:text-6xl",
+  small: "text-2xl leading-tight tracking-[-0.015em] sm:text-3xl",
+} as const;
+
+const GROUNDS = {
+  plain: "",
+  muted: "bg-muted",
+  petrol: "bg-[var(--site-ground)] text-white",
+} as const;
+
+/** A headline in the voice of the site. Line breaks in the text count. */
+export function Headline({
+  size,
+  first = false,
+  className,
+  children,
+}: {
+  size: keyof typeof SIZES;
+  /** The one headline that names the page. */
+  first?: boolean;
+  className?: string;
+  children: ReactNode;
+}): JSX.Element {
+  const Tag = first ? H1 : H2;
+  return (
+    <Tag className={cn("border-none pb-0", DISPLAY, SIZES[size], className)}>
+      {children}
+    </Tag>
+  );
+}
+
+/** The sentence below a headline. */
+export function Lead({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <P
+      className={cn(
+        "max-w-[38rem] text-lg leading-relaxed text-pretty sm:text-xl",
+        className,
+      )}
+    >
+      {children}
+    </P>
+  );
+}
+
+/** A part of a page, as wide as the page, on its own ground. */
+export function Band({
   id,
-  title,
-  text,
-  aside,
-  wide = false,
+  ground = "plain",
+  className,
   children,
 }: {
   id?: string;
-  title: string;
-  text?: string;
-  /** Goes below the text, in the heading column. */
-  aside?: ReactNode;
-  /** The content needs the full width and goes below the heading. */
-  wide?: boolean;
-  children?: ReactNode;
+  ground?: keyof typeof GROUNDS;
+  className?: string;
+  children: ReactNode;
 }): JSX.Element {
   return (
-    <Section id={id} className="scroll-mt-16 border-t border-border">
-      <Div
-        className={cn(
-          CONTAINER,
-          "grid gap-x-16 gap-y-8 py-12 md:gap-y-10 md:py-24",
-          !wide && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
-        )}
-      >
-        <Div className={cn(wide && "max-w-3xl")}>
-          <H2 className="border-none pb-0 text-3xl font-semibold leading-tight tracking-tight text-balance whitespace-pre-line md:text-4xl">
-            {title}
-          </H2>
-          {text !== undefined && (
-            <P className="mt-4 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-              {text}
-            </P>
-          )}
-          {aside}
-        </Div>
-        {children !== undefined && <Div className="min-w-0">{children}</Div>}
+    <Section id={id} className={cn("scroll-mt-16", GROUNDS[ground])}>
+      <Div className={cn(CONTAINER, "py-16 md:py-24 xl:py-32", className)}>
+        {children}
       </Div>
     </Section>
   );

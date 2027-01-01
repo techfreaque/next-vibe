@@ -9,3 +9,5 @@ export const scopedTranslation = createScopedTranslation({
   pl: enTranslations,
   fr: enTranslations,
 });
+
+export type SiteT = ReturnType<(typeof scopedTranslation)["scopedT"]>["t"];

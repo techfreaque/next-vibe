@@ -1,53 +1,46 @@
 import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Li } from "next-vibe/ui/components/li";
-import { ExternalLink, Link } from "next-vibe/ui/components/link";
-import { Section } from "next-vibe/ui/components/section";
-import { Span } from "next-vibe/ui/components/span";
-import { H1, H3, P } from "next-vibe/ui/components/typography";
-import { Ul } from "next-vibe/ui/components/ul";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
-import type { JSX, ReactNode } from "react";
+import { Link } from "next-vibe/ui/components/link";
+import { P } from "next-vibe/ui/components/typography";
+import type { JSX } from "react";
 
-import { DeferredVisual } from "@/_pages/_components/samples/deferred-visual";
-import { GITHUB_REPO_URL } from "@/env/constants";
-
+import type { AppKey } from "./_components/app-facts";
+import { YOURS_ID } from "./_components/app-wall";
 import { ChosenFieldProvider } from "./_components/chosen-field";
-import {
-  EnquiryButton,
-  EnquiryDraftProvider,
-} from "./_components/enquiry-draft";
-import { EnquiryForm } from "./_components/enquiry-form";
-import { FieldPicker, SECURITY_ID } from "./_components/field-picker";
-import { CONTACT_ID, CONTAINER, SiteFrame } from "./_components/frame";
-import { OperatorMail } from "./_components/operator";
-import { ApprovalSample } from "./_components/sample-chat";
-import { SAMPLE_COLOURS } from "./_components/sample-colours";
-import { SiteSection } from "./_components/section";
-import { ToolPlaces } from "./_components/tool-places";
+import { Control } from "./_components/control";
+import { EnquiryDraftProvider } from "./_components/enquiry-draft";
+import { EnquirySection } from "./_components/enquiry-section";
+import { SiteFrame } from "./_components/frame";
+import { Hero } from "./_components/hero";
+import { IndustryCards } from "./_components/industry-cards";
+import { BUTTON, formatPrice } from "./_components/price-list";
+import { Questions } from "./_components/questions";
+import { Band, Headline, Lead } from "./_components/section";
+import type { SiteApp } from "./_components/site-app";
+import { readSiteApps } from "./_components/site-apps.server";
+import { Talk } from "./_components/talk";
+import { Wish } from "./_components/wish";
+import { YoursByField } from "./_components/yours";
 import { scopedTranslation } from "./i18n";
-import { ORDER_PATH, prices } from "./offer";
+import { scopedTranslation as industriesTranslation } from "./industries/i18n";
+import { prices, PRICES_PATH } from "./offer";
 import { site } from "./site";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
-const CHECK_STEPS = ["build", "test", "run"] as const;
-const CONTROL_ITEMS = [
-  "rights",
-  "budgets",
-  "ask",
-  "models",
-  "server",
-  "exit",
-] as const;
-
-const BUTTON = "h-auto min-h-12 w-full px-6 text-base sm:w-auto";
+/** What one wants to know before the first coffee. */
+const MORNING: readonly AppKey[] = [
+  "businessDocuments",
+  "inventory",
+  "projects",
+  "bills",
+  "contracts",
+];
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -55,303 +48,106 @@ interface Props {
 
 interface StartPageData {
   locale: CountryLanguage;
+  apps: SiteApp[];
 }
 
 export async function tanstackLoader({
   params,
 }: Props): Promise<StartPageData> {
   const { locale } = await params;
-  return { locale };
+  return { locale, apps: await readSiteApps(locale) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const { t } = scopedTranslation.scopedT(locale);
   const siteName = toTranslatedKey(site.name);
+  const { length: count } = await readSiteApps(locale);
   return metadataGenerator(locale, {
     path: "",
     title: t("meta.title", site),
-    description: t("meta.description"),
+    description: t("meta.description", { count }),
     category: t("meta.category"),
     imageAlt: siteName,
     keywords: [siteName],
   });
 }
 
-function PriceRow({
-  label,
-  price,
-}: {
-  label: string;
-  price: string;
-}): JSX.Element {
-  return (
-    <Li className="flex flex-col gap-1 border-t border-border py-4">
-      <Span className="text-base text-muted-foreground">{label}</Span>
-      <Span className="shrink-0 text-lg font-semibold tabular-nums">
-        {price}
-      </Span>
-    </Li>
-  );
-}
-
-function PriceBlock({
-  name,
-  text,
-  rows,
-  action,
-}: {
-  name: string;
-  text: string;
-  rows: ReadonlyArray<{ label: string; price: string }>;
-  action?: ReactNode;
-}): JSX.Element {
-  return (
-    <Div className="flex flex-col">
-      <H3 className="text-xl font-semibold tracking-tight">{name}</H3>
-      <P className="mt-1 mb-5 text-base text-muted-foreground lg:min-h-28">
-        {text}
-      </P>
-      <Ul>
-        {rows.map((row) => (
-          <PriceRow key={row.label} {...row} />
-        ))}
-      </Ul>
-      {action !== undefined && (
-        <Div className="mt-3 lg:mt-auto lg:pt-3">{action}</Div>
-      )}
-    </Div>
-  );
-}
-
-export function TanstackPage({ locale }: StartPageData): JSX.Element {
+export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const money = new Intl.NumberFormat(toIntlLocale(locale), {
-    style: "currency",
-    currency: prices.currency,
-    maximumFractionDigits: 0,
-  });
-  const monthly = (amount: number): string =>
-    t("prices.monthly", { price: money.format(amount) });
-  const setupLabel = t("prices.setup", { hours: prices.setupHours });
-  const setupPrice = t("prices.once", { price: money.format(prices.setup) });
-  const firstYear = (amount: number): { label: string; price: string } => ({
-    label: t("prices.firstYear"),
-    price: money.format(prices.setup + 12 * amount),
-  });
-
+  const { t: industriesT } = industriesTranslation.scopedT(locale);
+  const chat = apps.find(({ key }) => key === "aiChat");
   return (
-    <SiteFrame locale={locale} home>
+    <SiteFrame locale={locale} contact>
       <ChosenFieldProvider>
-        <Section>
-          <Div className={cn(CONTAINER, "py-12 md:pt-16 md:pb-24")}>
-            <H1 className="text-4xl font-semibold leading-[1.08] tracking-tight whitespace-pre-line text-balance sm:text-5xl xl:text-6xl">
-              {t("hero.title")}
-            </H1>
-            <P className="mt-5 max-w-3xl text-lg leading-relaxed text-pretty text-muted-foreground">
-              {t("hero.text", site)}
+        <EnquiryDraftProvider>
+          <Hero locale={locale} apps={apps} />
+
+          <Band>
+            <Headline size="section" className="mb-10">
+              {t("questions.title")}
+            </Headline>
+            <Questions
+              locale={locale}
+              apps={MORNING.flatMap(
+                (key) => apps.find((app) => app.key === key) ?? [],
+              )}
+            />
+          </Band>
+
+          <Band id={YOURS_ID} ground="petrol">
+            <Headline size="hero">{t("yours.title")}</Headline>
+            <Lead className="mt-6 mb-10 text-white/85">{t("yours.text")}</Lead>
+            <YoursByField locale={locale} />
+            <P className="mt-10 text-base text-white/75">
+              {t("yours.checked")}
             </P>
-            <Div className="mt-7 mb-12 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
-              <Button asChild size="lg" className={BUTTON}>
-                <Link href={`#${CONTACT_ID}`}>{t("hero.cta")}</Link>
-              </Button>
-              <P className="text-sm text-muted-foreground">{t("hero.note")}</P>
-            </Div>
-            <FieldPicker locale={locale} />
-          </Div>
-        </Section>
+            <Wish locale={locale} />
+          </Band>
 
-        <SiteSection
-          id="places"
-          title={t("places.title")}
-          text={t("places.text", site)}
-          wide
-        >
-          <ToolPlaces locale={locale} />
-        </SiteSection>
+          {chat && (
+            <Band>
+              <Talk locale={locale} chat={chat} />
+            </Band>
+          )}
 
-        <SiteSection id="control" title={t("control.title")} wide>
-          <Div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-            <Div>
-              <Div className="grid gap-x-10 gap-y-6 sm:grid-cols-2 sm:gap-y-9">
-                {CONTROL_ITEMS.map((item) => (
-                  <Div key={item}>
-                    <H3 className="text-lg font-semibold tracking-tight">
-                      {t(`control.items.${item}.title`)}
-                    </H3>
-                    <P className="mt-2 text-base leading-relaxed text-pretty text-muted-foreground">
-                      {t(`control.items.${item}.text`)}
-                    </P>
-                  </Div>
-                ))}
-              </Div>
-            </Div>
-            <Div className="min-w-0">
-              <Div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-3">
-                <P className="text-base font-medium">{t("ask.caption")}</P>
-                <P className="text-sm text-muted-foreground">
-                  {t("ask.sample")}
+          <Band ground="muted">
+            <Headline size="section" className="mb-10">
+              {industriesT("title")}
+            </Headline>
+            <IndustryCards locale={locale} apps={apps} />
+          </Band>
+
+          <Control locale={locale} />
+
+          <Band ground="petrol">
+            <Headline size="hero">
+              {t("prices.title", {
+                price: formatPrice(locale, prices.ourServerMonthly),
+              })}
+            </Headline>
+            <Div className="mt-8 flex flex-col gap-x-16 gap-y-8 lg:flex-row lg:items-end lg:justify-between">
+              <Div>
+                <Lead>{t("prices.text", { count: apps.length })}</Lead>
+                <P className="mt-3 max-w-[38rem] text-base leading-relaxed text-white/80">
+                  {t("prices.once", {
+                    price: formatPrice(locale, prices.setup),
+                    hours: prices.setupHours,
+                  })}
                 </P>
               </Div>
-              <Div
-                className={cn(
-                  SAMPLE_COLOURS,
-                  "-mx-3 sm:-mx-4 lg:min-h-[28rem]",
-                )}
+              <Button
+                asChild
+                className={`${BUTTON} bg-white text-[#191b1c] hover:bg-white/90`}
               >
-                <DeferredVisual placeholderClassName="min-h-[28rem]">
-                  <ApprovalSample locale={locale} />
-                </DeferredVisual>
-              </Div>
+                <Link href={`/${locale}/${PRICES_PATH}`}>
+                  {t("prices.all")}
+                </Link>
+              </Button>
             </Div>
-          </Div>
-        </SiteSection>
+          </Band>
 
-        <SiteSection
-          title={t("check.title", site)}
-          text={t("check.text", site)}
-        >
-          <Ul>
-            {CHECK_STEPS.map((step, index) => (
-              <Li
-                key={step}
-                className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-t border-border py-6 first:border-t-0 first:pt-1"
-              >
-                <Span className="text-lg font-semibold text-primary tabular-nums">
-                  {index + 1}
-                </Span>
-                <Div>
-                  <H3 className="text-lg font-semibold tracking-tight">
-                    {t(`check.steps.${step}.title`)}
-                  </H3>
-                  <P className="mt-1 text-base leading-relaxed text-muted-foreground">
-                    {t(`check.steps.${step}.text`)}
-                  </P>
-                </Div>
-              </Li>
-            ))}
-          </Ul>
-        </SiteSection>
-
-        <EnquiryDraftProvider>
-          <SiteSection
-            id="prices"
-            title={t("prices.title")}
-            text={t("prices.net")}
-            wide
-          >
-            <Div className="grid gap-x-12 gap-y-14 lg:grid-cols-3">
-              <PriceBlock
-                name={t("prices.cloud.name", site)}
-                text={t("prices.cloud.text", site)}
-                rows={[
-                  { label: setupLabel, price: setupPrice },
-                  {
-                    label: t("prices.cloud.monthly"),
-                    price: monthly(prices.ourServerMonthly),
-                  },
-                  firstYear(prices.ourServerMonthly),
-                ]}
-                action={
-                  <Button asChild size="lg" className={BUTTON}>
-                    <Link href={`/${locale}/${ORDER_PATH}`}>
-                      {t("prices.cloud.cta", site)}
-                    </Link>
-                  </Button>
-                }
-              />
-              <PriceBlock
-                name={t("prices.server.name", site)}
-                text={t("prices.server.text")}
-                rows={[
-                  { label: setupLabel, price: setupPrice },
-                  {
-                    label: t("prices.server.monthly"),
-                    price: monthly(prices.yourServerMonthly),
-                  },
-                  firstYear(prices.yourServerMonthly),
-                ]}
-                action={
-                  <EnquiryButton
-                    sentence={t("prices.server.enquiry", site)}
-                    className={cn(BUTTON, "bg-card")}
-                  >
-                    {t("prices.server.cta")}
-                  </EnquiryButton>
-                }
-              />
-              <PriceBlock
-                name={t("prices.self.name")}
-                text={t("prices.self.text", site)}
-                rows={[
-                  {
-                    label: t("prices.self.label"),
-                    price: t("prices.self.price"),
-                  },
-                ]}
-                action={
-                  <Button
-                    asChild
-                    size="lg"
-                    variant="outline"
-                    className={cn(BUTTON, "bg-card")}
-                  >
-                    <ExternalLink href={GITHUB_REPO_URL}>
-                      {t("prices.self.cta")}
-                    </ExternalLink>
-                  </Button>
-                }
-              />
-            </Div>
-            <Div className="mt-14 grid gap-x-12 gap-y-4 border-t border-border pt-6 text-base text-muted-foreground lg:grid-cols-3">
-              <P>{t("prices.usage")}</P>
-              <P>{t("prices.hour", { price: money.format(prices.hour) })}</P>
-              <P>{t("prices.pay")}</P>
-            </Div>
-          </SiteSection>
-
-          <SiteSection id={SECURITY_ID} title={t("security.title")}>
-            <P className="text-lg leading-relaxed text-pretty text-muted-foreground">
-              {t("security.text")}
-            </P>
-            <EnquiryButton
-              sentence={t("security.enquiry")}
-              className={cn(BUTTON, "mt-6 bg-card")}
-            >
-              {t("security.cta")}
-            </EnquiryButton>
-          </SiteSection>
-
-          <SiteSection
-            id={CONTACT_ID}
-            title={t("contact.title")}
-            text={t("contact.text")}
-            aside={
-              <>
-                <Ul className="mt-5 flex flex-col gap-3">
-                  {(["first", "second", "third"] as const).map(
-                    (step, index) => (
-                      <Li
-                        key={step}
-                        className="grid grid-cols-[1.75rem_1fr] text-base"
-                      >
-                        <Span className="font-semibold text-primary tabular-nums">
-                          {index + 1}
-                        </Span>
-                        <Span>{t(`contact.steps.${step}`)}</Span>
-                      </Li>
-                    ),
-                  )}
-                </Ul>
-                <Div className="mt-6 text-base">
-                  <P className="text-muted-foreground">{t("contact.direct")}</P>
-                  <OperatorMail locale={locale} />
-                </Div>
-              </>
-            }
-          >
-            <EnquiryForm locale={locale} />
-          </SiteSection>
+          <EnquirySection locale={locale} />
         </EnquiryDraftProvider>
       </ChosenFieldProvider>
     </SiteFrame>

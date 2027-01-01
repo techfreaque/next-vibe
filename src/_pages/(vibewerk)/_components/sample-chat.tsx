@@ -5,8 +5,11 @@ import type { ChatMessage } from "next-vibe/agent/chat/db";
 import type { CollapseStateStore } from "next-vibe/agent/chat/threads/[threadId]/messages/hooks/use-collapse-state";
 import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/grouped-assistant-message";
 import { StaticUserMessageBubble } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/user-message-bubble";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -15,8 +18,10 @@ import type cronTasks from "next-vibe/tasks/cron/tasks/definition";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
+import { queryClient } from "next-vibe/unified-ui/hooks/store";
 import type { JSX } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   mkAssistantMsg,
@@ -26,22 +31,25 @@ import {
 } from "@/_pages/_components/samples/demo-messages";
 import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
-import { ProjectsScope, ProjectTaskStatus } from "@/projects/enum";
+import type invoiceList from "@/payment/invoice/list/definition";
+import { ProjectTaskStatus } from "@/projects/enum";
 import type taskMove from "@/projects/task/[taskId]/move/definition";
-import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
-import type taskList from "@/projects/task/list/definition";
+import taskList from "@/projects/task/list/definition";
 
 import { scopedTranslation } from "../i18n";
+import { scopedTranslation as industriesTranslation } from "../industries/i18n";
+import { prices } from "../offer";
 import { useChosenField } from "./chosen-field";
+import type { Field } from "./fields";
 import {
   closedJob,
-  type Field,
   morningSchedule,
   openJobs,
-  SAMPLE_COMPANY_ID,
   SAMPLE_TASK_ID,
   scheduleRequest,
 } from "./sample-data";
+import { appSamples } from "./samples/app-samples";
+import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 
 /** Names the tool and folds its screen, so the answer stays in view. */
 const toolFolded: CollapseStateStore = {
@@ -52,6 +60,14 @@ const toolFolded: CollapseStateStore = {
   clearOverride: () => undefined,
   clearMessageOverrides: () => undefined,
 };
+
+const toolOpened: CollapseStateStore = {
+  ...toolFolded,
+  isCollapsed: () => false,
+};
+
+/** Where the approval card looks up the name of the task. */
+const TASK_LIST: CreateApiEndpointAny = taskList.GET;
 
 /** The person whose chat the sample shows. Only an admin sees the schedule. */
 const SAMPLE_USER: JwtPayloadType = {
@@ -69,6 +85,7 @@ function SampleChat({
   tool,
   answer,
   onDecision,
+  toolOpen = false,
   platform,
 }: {
   locale: CountryLanguage;
@@ -79,6 +96,7 @@ function SampleChat({
   /** Missing while the tool still waits for a person. */
   answer?: string;
   onDecision?: (confirmed: boolean) => void;
+  toolOpen?: boolean;
   platform: Platform;
 }): JSX.Element {
   const logger = useLogger();
@@ -116,7 +134,7 @@ function SampleChat({
           showAuthor={false}
           platformOverride={platform}
           onAnswerAsModel={null}
-          collapseState={toolFolded}
+          collapseState={toolOpen ? toolOpened : toolFolded}
           rootFolderId={DefaultFolderId.PRIVATE}
           user={SAMPLE_USER}
           sendMessage={
@@ -167,7 +185,21 @@ function Approval({
   again: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: industriesT } = industriesTranslation.scopedT(locale);
+  const logger = useLogger();
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
+  // The card reads the name of the task from the task list. A visitor may not
+  // ask the server for it, so the answer lies ready.
+  useEffect(() => {
+    queryClient.setQueryData(
+      [
+        buildKey("query", TASK_LIST, undefined, logger, {
+          search: SAMPLE_TASK_ID,
+        }),
+      ],
+      success(openJobs(industriesT, field)),
+    );
+  }, [field, industriesT, logger]);
   const tool = useMemo(() => {
     const call = {
       threadId: "sample-approval",
@@ -180,26 +212,26 @@ function Approval({
       ? mkDemoToolMsg<typeof taskMove.POST>({
           ...call,
           id: "approval-done",
-          result: closedJob(t, field),
+          result: closedJob(industriesT, field),
           executionTime: 80,
         })
       : mkDemoApprovalMsg({
           ...call,
           id: "approval-tool",
         });
-  }, [confirmed, field, t]);
-  const task = t(`cases.groups.${field}.tasks.first.title`);
+  }, [confirmed, field, industriesT]);
+  const task = industriesT(`items.${field}.tasks.first.title`);
   return (
     <>
       <SampleChat
         locale={locale}
         id="sample-approval"
-        request={t("ask.message", { task })}
+        request={t("talk.message", { task })}
         tool={confirmed === false ? undefined : tool}
         answer={
           confirmed === null
             ? undefined
-            : t(confirmed ? "ask.confirmed" : "ask.denied", { task })
+            : t(confirmed ? "talk.confirmed" : "talk.denied", { task })
         }
         onDecision={setConfirmed}
         platform={Platform.NEXT_PAGE}
@@ -210,50 +242,61 @@ function Approval({
           onClick={again}
           className="mx-5 min-h-11 bg-card sm:mx-6"
         >
-          {t("ask.again")}
+          {t("talk.again")}
         </Button>
       )}
     </>
   );
 }
 
-/** The AI uses the job list to answer a question. */
-export function JobsChatSample({
+/** The AI uses the invoice list to answer a question. */
+export function InvoiceChatSample({
   locale,
+  open = false,
 }: {
   locale: CountryLanguage;
+  /** Shows the list the answer comes from. */
+  open?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { field } = useChosenField();
-  const tool = useMemo(
-    () =>
-      mkDemoToolMsg<typeof taskList.GET>({
-        id: "jobs-tool",
-        threadId: "sample-jobs",
-        sequenceId: "sample-jobs",
-        toolCallId: "toolu_sample_jobs",
-        toolName: PROJECTS_TASKS_ALIAS,
+  const { tool, late } = useMemo(() => {
+    const { invoices: result } = appSamples(
+      samplesTranslation.scopedT(locale).t,
+    );
+    return {
+      late: result.invoices.find(({ isOverdue }) => isOverdue),
+      tool: mkDemoToolMsg<typeof invoiceList.GET>({
+        id: "invoices-tool",
+        threadId: "sample-invoices",
+        sequenceId: "sample-invoices",
+        toolCallId: "toolu_sample_invoices",
+        toolName: "payment-invoice-list",
         args: {
-          companyId: SAMPLE_COMPANY_ID,
-          scope: ProjectsScope.ALL,
+          companyId: result.selectedCompanyId ?? undefined,
           page: 1,
           pageSize: 20,
         },
-        result: openJobs(t, field),
+        result,
         executionTime: 120,
       }),
-    [field, t],
-  );
+    };
+  }, [locale]);
   return (
     <SampleChat
       locale={locale}
-      id="sample-jobs"
-      request={t("sample.question")}
+      id="sample-invoices"
+      request={t("sample.invoiceQuestion")}
       tool={tool}
-      answer={t("sample.answer", {
-        task: t(`cases.groups.${field}.tasks.first.title`),
+      answer={t("sample.invoiceAnswer", {
+        invoice: late?.invoiceNumber ?? "",
+        customer: late?.customerName ?? "",
+        amount: new Intl.NumberFormat(toIntlLocale(locale), {
+          style: "currency",
+          currency: late?.currency ?? prices.currency,
+        }).format(late?.amountDue ?? 0),
       })}
-      platform={Platform.CLI}
+      toolOpen={open}
+      platform={open ? Platform.NEXT_PAGE : Platform.CLI}
     />
   );
 }

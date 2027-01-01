@@ -3,7 +3,7 @@
 import type { JSX, ReactNode } from "react";
 import { createContext, useContext, useMemo, useState } from "react";
 
-import { type Field, FIELDS } from "./sample-data";
+import { type Field, FIELDS } from "./fields";
 
 interface ChosenField {
   field: Field;

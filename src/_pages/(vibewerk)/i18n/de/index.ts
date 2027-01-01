@@ -2,15 +2,15 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{name}}: Sie sagen, was Sie brauchen. Die KI baut das Werkzeug.",
+    title: "{{name}}: Software für den ganzen Betrieb. Was fehlt, baut die KI.",
     description:
-      "KI-Plattform für Rathäuser, Handwerksbetriebe, Kanzleien und Sicherheitsteams. Eigene Werkzeuge in eigenen Worten bauen, auf Ihrem Server oder auf unserem. Kein Preis pro Benutzer.",
+      "{{count}} Apps für Rechnungen, Lager, Kasse, Projekte und Personal. Fehlt eine, beschreiben Sie sie in einem Satz und die KI baut sie dazu. Ein Preis für alle im Betrieb.",
     category: "Software für Unternehmen und Behörden",
   },
   nav: {
     label: "Hauptmenü",
-    places: "So funktioniert es",
-    control: "Für die IT",
+    apps: "Apps",
+    industries: "Branchen",
     prices: "Preise",
     contact: "Anfragen",
     home: "Zur Startseite",
@@ -19,173 +19,59 @@ export const translations: typeof enTranslations = {
     account: "Ihr Konto",
   },
   hero: {
-    title: "Sagen Sie, was Sie brauchen.\nDaraus wird Ihre Software.",
-    text: "{{name}} ist die KI-Plattform für Rathäuser, Handwerksbetriebe, Kanzleien und Sicherheitsteams. Sie beschreiben einen Ablauf in eigenen Worten, die KI baut das Werkzeug dafür.",
-    cta: "Ihr erstes Werkzeug besprechen",
-    note: "Kein Preis pro Benutzer. Der Quellcode ist offen.",
+    title: "Baustellen haben Sie genug.\nIhre Software ist keine.",
+    text: "{{count}} Apps für alles, was nach der Arbeit noch Arbeit ist. Fehlt Ihnen eine, sagen Sie es in einem Satz. Die KI baut sie dazu.",
+    cta: "Angebot holen",
+    note: "Ein Preis für den ganzen Betrieb.",
   },
-  ask: {
-    caption: "Die KI bereitet vor. Sie geben frei.",
-    sample: "Beispiel mit Musterdaten",
+  questions: {
+    title: "Sieben Uhr.\nDie ersten Fragen sind schon da.",
+    label: "Fragen",
+    open: "Mehr zur App {{app}}",
+  },
+  sample: {
+    note: "Beispiel mit Musterdaten",
+    scheduleQuestion: "Was läuft bei uns automatisch?",
+    scheduleAnswer:
+      "Eines: „Offene Aufgaben am Morgen“, jeden Tag um 7 Uhr. Heute lief es ohne Fehler.",
+    schedule: "Offene Aufgaben am Morgen",
+    invoiceQuestion: "Welche Rechnungen sind noch offen?",
+    invoiceAnswer:
+      "Drei Rechnungen sind offen. Überfällig ist nur eine: {{invoice}}, {{customer}}, {{amount}}.",
+  },
+  yours: {
+    title: "Fehlt was?\nSagen Sie es einfach.",
+    text: "Kein Pflichtenheft, kein Projekt. Ein Satz genügt. Was die KI baut, sieht aus wie der Rest und hält sich an dieselben Rechte.",
+    pick: "Wählen Sie Ihren Bereich",
+    say: "Sie sagen",
+    asksBack: "Die KI fragt nach",
+    get: "Die KI baut",
+    checked:
+      "Jede App ist gleich aufgebaut und wird automatisch geprüft. Was durchfällt, bekommt niemand zu sehen.",
+    wish: "Jetzt Sie:",
+    example: "Ich will wissen, wer gerade welchen Anhänger hat.",
+    send: "Anfragen",
+  },
+  talk: {
+    title: "Sie fragt, bevor sie etwas anfasst.",
+    label: "Wege zur KI",
+    tabs: {
+      ask: "Freigeben",
+      chat: "Fragen",
+      schedule: "Nach Plan",
+      interface: "Andere Programme",
+    },
+    notes: {
+      ask: "Die KI bereitet vor, Sie geben frei. Probieren Sie es aus.",
+      chat: "Sie fragen, die KI sieht nach und antwortet.",
+      schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
+      interface:
+        "Ihre übrigen Programme rufen jede App direkt auf, mit eigener Anmeldung.",
+    },
     message: "„{{task}}“ ist fertig. Setz die Aufgabe auf erledigt.",
     confirmed: "Erledigt. Die Aufgabe „{{task}}“ ist geschlossen.",
     again: "Noch einmal",
     denied: "Gut, ich ändere nichts. Die Aufgabe bleibt offen.",
-  },
-  places: {
-    title: "Im Browser, im Chat oder ganz von allein",
-    text: "Aufgaben, Angebote, Verträge und Rechnungen bringt {{name}} schon mit. Fehlt etwas, beschreiben Sie es einfach. Jedes Werkzeug können Sie auf vier Wegen nutzen, hier am Beispiel der Aufgabenliste.",
-    tabs: {
-      browser: "Im Browser",
-      chat: "Im Chat",
-      schedule: "Nach Zeitplan",
-      interface: "Für andere Programme",
-    },
-    notes: {
-      browser: "Alle sehen denselben Stand: wer was macht und bis wann.",
-      chat: "Sie fragen, die KI bedient das Werkzeug und antwortet.",
-      schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
-      interface:
-        "Ihre anderen Programme rufen das Werkzeug direkt auf, mit eigener Anmeldung.",
-    },
-  },
-  sample: {
-    question: "Welche Aufgaben sind noch offen?",
-    answer:
-      "Drei Aufgaben sind offen. Am dringendsten ist „{{task}}“: Petra Lang kümmert sich darum, fällig am Mittwoch.",
-    scheduleQuestion: "Was läuft bei uns automatisch?",
-    scheduleAnswer:
-      "Ein Werkzeug: „Offene Aufgaben am Morgen“, jeden Tag um 7 Uhr. Heute lief es ohne Fehler.",
-    schedule: "Offene Aufgaben am Morgen",
-  },
-  cases: {
-    pick: "Wählen Sie Ihren Bereich",
-    say: "Sie sagen:",
-    asksBack: "Die KI fragt nach:",
-    get: "Die KI baut:",
-    toSecurity: "Zum Security Pack",
-    groups: {
-      office: {
-        name: "Rathaus",
-        hook: "Wer hat welchen Schlüssel?",
-        sentence:
-          "„Ich will wissen, wer welchen Schlüssel hat und wann er zurückkommt.“",
-        question: "„Soll ich auch das Pfand festhalten?“",
-        reply: "„Ja, in Euro.“",
-        tasks: {
-          first: {
-            title: "Heizung im Kindergarten entlüften",
-            project: "Gebäude",
-          },
-          second: {
-            title: "Schlagloch in der Bahnhofstraße füllen",
-            project: "Straßen",
-          },
-          third: {
-            title: "Lampe am Spielplatz tauschen",
-            project: "Grünflächen",
-          },
-        },
-        first: {
-          title: "Aus dem Protokoll wird eine Aufgabenliste.",
-          text: "Jeder Beschluss bekommt eine Frist und einen Namen. Vor der nächsten Sitzung sehen Sie, was noch offen ist.",
-        },
-        second: {
-          title: "Am Montag ist das Postfach schon sortiert.",
-          text: "Dringendes steht oben, zu jeder Anfrage liegt ein Entwurf bereit. Abgeschickt wird er von Ihnen.",
-        },
-      },
-      trade: {
-        name: "Handwerk",
-        hook: "Der Tagesbericht von der Baustelle",
-        sentence:
-          "„Meine Leute sollen abends eintragen, wo sie waren, wie lange und was sie verbaut haben.“",
-        question: "„Sollen sie auch melden, was noch fehlt?“",
-        reply: "„Ja, dann bestelle ich es gleich.“",
-        tasks: {
-          first: {
-            title: "Wallbox bei Familie Berger anschließen",
-            project: "Elektro",
-          },
-          second: {
-            title: "Heizkörper in der Pension Huber tauschen",
-            project: "Heizung",
-          },
-          third: {
-            title: "Kabel für Autohaus Lindner bestellen",
-            project: "Einkauf",
-          },
-        },
-        first: {
-          title: "Das Angebot entsteht noch auf der Baustelle.",
-          text: "Foto und Sprachnachricht genügen für den Entwurf. Sie prüfen die Preise und schicken ihn ab.",
-        },
-        second: {
-          title: "Die Stunden stehen gleich beim Auftrag.",
-          text: "„Zwei Stunden Montage bei Familie Berger.“ Mehr müssen Ihre Leute nicht schreiben.",
-        },
-      },
-      firm: {
-        name: "Kanzlei",
-        hook: "Neue Mandate, sauber erfasst",
-        sentence:
-          "„Bei jedem neuen Mandat brauche ich Mandant, Gegenseite und Rechtsgebiet.“",
-        question: "„Soll ich auch festhalten, wann der Anspruch verjährt?“",
-        reply: "„Ja, unbedingt.“",
-        tasks: {
-          first: {
-            title: "Klage für Autohaus Lindner einreichen",
-            project: "Kaufrecht",
-          },
-          second: {
-            title: "Akte im Fall Huber anfordern",
-            project: "Baurecht",
-          },
-          third: {
-            title: "Rechnung an Monika Berger schicken",
-            project: "Abrechnung",
-          },
-        },
-        first: {
-          title: "Keine Kündigungsfrist geht unter.",
-          text: "Bei jedem Vertrag steht, bis wann Sie kündigen müssen, wann er endet und was er im Monat kostet.",
-        },
-        second: {
-          title: "Fragen an die eigenen Akten.",
-          text: "Die KI sucht in Ihren Dokumenten und nennt die Stelle, an der es steht.",
-        },
-      },
-      security: {
-        name: "Sicherheitsteam",
-        hook: "Jede Schwachstelle mit Frist",
-        sentence:
-          "„Zu jeder Schwachstelle: welches System, wie schwer und was genau.“",
-        question: "„Soll ich zu jeder auch eine Frist eintragen?“",
-        reply: "„Ja, sonst bleibt sie liegen.“",
-        tasks: {
-          first: {
-            title: "Offenen Port am Mailserver schließen",
-            project: "Prüfbericht Januar",
-          },
-          second: {
-            title: "Alte Administratorkonten sperren",
-            project: "Prüfbericht Januar",
-          },
-          third: {
-            title: "Rücksicherung der Datenbank testen",
-            project: "Notfallplan",
-          },
-        },
-        first: {
-          title: "Keine Schwachstelle bleibt liegen.",
-          text: "Sie sehen, was offen ist, wer daran arbeitet und was schon behoben wurde. Sie können später alles nachlesen.",
-        },
-        second: {
-          title: "Antworten, wo andere Modelle sich weigern.",
-          text: "Für den Test Ihrer eigenen Systeme gibt es das Security Pack mit unzensierten Modellen.",
-        },
-      },
-    },
   },
   tools: {
     tag: "Beispiel",
@@ -268,100 +154,99 @@ export const translations: typeof enTranslations = {
       sample: { system: "Mailserver", what: "Port 8080 steht offen" },
     },
   },
-  check: {
-    title: "Die KI baut.\n{{name}} prüft.",
-    text: "Wenn eine KI Software schreibt, entsteht schnell Wildwuchs, den später niemand warten kann. {{name}} verhindert das.",
-    steps: {
-      build: {
-        title: "Alle Werkzeuge sind gleich aufgebaut",
-        text: "Wer eines kennt, findet sich in jedem zurecht.",
-      },
-      test: {
-        title: "Automatisch geprüft",
-        text: "Hält sich die KI nicht an die Regeln, bekommt sie den Fehler zurück und bessert nach.",
-      },
-      run: {
-        title: "Erst dann in Betrieb",
-        text: "Was durchfällt, bekommt niemand zu sehen.",
-      },
-    },
-  },
   control: {
-    title: "Die IT behält das letzte Wort",
+    title: "Ihre Daten. Ihr Server.\nIhr letztes Wort.",
     items: {
+      server: {
+        title: "Server",
+        text: "Unserer steht in Deutschland. Oder Sie nehmen Ihren eigenen, mit Docker und PostgreSQL.",
+      },
       rights: {
         title: "Rechte",
-        text: "Für jedes Werkzeug ist festgelegt, wer es benutzen darf. Die KI hat nie mehr Rechte als der Mensch, für den sie arbeitet.",
-      },
-      budgets: {
-        title: "Budgets",
-        text: "Sie legen fest, wie viel pro Tag, Woche oder Monat verbraucht werden darf, für alle gemeinsam oder je Person.",
+        text: "Sie legen fest, wer was darf. Die KI darf nie mehr als der Mensch, für den sie arbeitet.",
       },
       ask: {
         title: "Freigaben",
-        text: "Sie legen fest, bei welchen Werkzeugen die KI vorher fragen muss, etwa bevor sie Daten ändert.",
+        text: "Sie bestimmen, wo die KI erst fragen muss.",
+      },
+      budgets: {
+        title: "Budgets",
+        text: "Pro Tag, Woche oder Monat, für alle zusammen oder je Person.",
       },
       models: {
         title: "Modelle",
-        text: "Sie bestimmen, welche Modelle erlaubt sind, auf Wunsch nur solche mit Verarbeitung in der EU. Der Anbieter des Modells bekommt die Frage und das, was die KI dafür liest.",
-      },
-      server: {
-        title: "Server und Daten",
-        text: "Unser Server steht in Deutschland. Oder Sie nehmen Ihren eigenen, mit Docker und PostgreSQL. Den Vertrag zur Auftragsverarbeitung erhalten Sie von uns.",
+        text: "Sie wählen die erlaubten, auf Wunsch nur mit Verarbeitung in der EU. Der Anbieter bekommt die Frage und was die KI dafür liest.",
       },
       exit: {
         title: "Ausstieg",
-        text: "Der Quellcode ist offen. Sie können alles auch ohne uns weiterbetreiben.",
+        text: "Der Quellcode ist offen. Es läuft auch ohne uns weiter.",
       },
     },
-  },
-  security: {
-    title: "Security Pack: nur für Sicherheitsteams",
-    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Mit dem Security Pack kommen unzensierte Modelle dazu. Es ist ab Werk ausgeschaltet, und nur Ihre Administratoren können es einschalten.",
-    cta: "Security Pack anfragen",
-    enquiry:
-      "Wir möchten das Security Pack nutzen, um unsere Systeme zu testen.",
+    contract: "Den Vertrag zur Auftragsverarbeitung bekommen Sie von uns.",
   },
   prices: {
-    title: "Was es kostet",
-    net: "Es kommt keine Umsatzsteuer dazu (§ 19 UStG).",
-    monthly: "{{price}} im Monat",
-    once: "einmalig {{price}}",
-    firstYear: "Erstes Jahr, ohne KI-Nutzung",
-    setup: "Einrichtung, inklusive {{hours}} Stunden für Ihre Anpassungen",
+    metaTitle: "Preise von {{name}}",
+    title: "{{price}} im Monat.\nFür alle zusammen.",
+    text: "Drei Leute oder dreißig, eine App oder alle {{count}}: Der Preis bleibt gleich.",
+    once: "Dazu einmalig {{price}} für die Einrichtung, mit {{hours}} Stunden für Ihre Wünsche. Die KI zahlen Sie nach Verbrauch.",
+    all: "Alle Preise",
+    perMonth: "im Monat",
     cloud: {
-      name: "{{name}} Cloud",
-      text: "Ihre eigene Installation auf unserem Server, unter ihrname.{{domain}}. Wir richten sie persönlich ein und melden uns, sobald sie bereit ist.",
-      monthly: "Betrieb und Wartung",
-      cta: "{{name}} Cloud bestellen",
+      name: "Auf unserem Server",
+      text: "Ihre eigene Installation unter ihrname.{{domain}}. Wir richten sie persönlich ein und halten sie am Laufen.",
+      cta: "{{name}} bestellen",
     },
     server: {
-      name: "{{name}} auf Ihrem Server",
-      text: "Plattform und Datenbank laufen in Ihrem Haus, wir richten ein und warten. Nur was die KI für eine Antwort braucht, geht an den Anbieter des Modells.",
-      monthly: "Wartung durch uns",
+      name: "Auf Ihrem Server",
+      text: "Alles läuft bei Ihnen im Haus, wir richten ein und warten. Nur was die KI für eine Antwort braucht, geht an den Anbieter des Modells.",
       cta: "Angebot anfragen",
       enquiry: "Wir möchten {{name}} auf unserem eigenen Server nutzen.",
     },
     self: {
-      name: "Alles in Eigenregie",
-      text: "Mit next-vibe, der offenen Software hinter {{name}}.",
-      label: "Sie richten ein und betreiben alles selbst",
-      price: "kostenlos",
+      name: "In Eigenregie",
+      text: "Mit next-vibe, der offenen Software hinter {{name}}. Sie richten ein, Sie betreiben, Sie sind der Chef.",
       cta: "Quellcode ansehen",
     },
-    usage:
-      "Die KI-Nutzung kommt dazu: nach Verbrauch, innerhalb Ihrer Budgets.",
-    pay: "Sie zahlen per Überweisung auf Rechnung, mit Karte oder in Kryptowährung.",
-    hour: "Ein einfaches Werkzeug ist oft in einer halben Stunde gebaut. Weitere Stunden kosten {{price}}, nur wenn Sie sie beauftragen.",
+    setup: "Einrichtung, einmalig",
+    firstYear: "Erstes Jahr, ohne KI",
+    detailsTitle: "Das Kleingedruckte, großgedruckt",
+    details: {
+      setup: {
+        title: "Was ist bei der Einrichtung dabei?",
+        text: "{{hours}} Stunden Arbeit an dem, was Ihnen fehlt. Eine einfache App ist oft in einer halben Stunde gebaut.",
+      },
+      hour: {
+        title: "Und wenn die Stunden nicht reichen?",
+        text: "Jede weitere kostet {{price}}. Nur, wenn Sie sie beauftragen.",
+      },
+      usage: {
+        title: "Was kostet die KI?",
+        text: "Sie zahlen, was Sie verbrauchen, höchstens bis zu dem Budget, das Sie festlegen.",
+      },
+      pay: {
+        title: "Wie zahlen Sie?",
+        text: "Per Überweisung auf Rechnung, mit Karte oder in Kryptowährung.",
+      },
+      net: {
+        title: "Kommt die Umsatzsteuer noch dazu?",
+        text: "Nein. Nach § 19 UStG berechnen wir keine.",
+      },
+    },
+  },
+  security: {
+    title: "Security Pack",
+    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Dafür gibt es unzensierte Modelle. Sie sind ab Werk ausgeschaltet, nur Ihre Administratoren können sie einschalten.",
+    cta: "Security Pack anfragen",
+    enquiry:
+      "Wir möchten das Security Pack nutzen, um unsere Systeme zu testen.",
   },
   contact: {
-    title: "Welcher Ablauf kostet Ihre Leute am meisten Zeit?",
-    text: "Beschreiben Sie ihn in ein paar Sätzen. So geht es danach weiter:",
+    title: "Und was fehlt Ihnen?",
+    text: "Beschreiben Sie es in ein paar Sätzen. So geht es danach weiter:",
     steps: {
       first: "Ihre Beschreibung liest ein Mensch.",
       second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
-      third:
-        "Nach Ihrem Ja richten wir alles ein und bauen Ihr erstes Werkzeug.",
+      third: "Nach Ihrem Ja richten wir alles ein und bauen Ihre erste App.",
     },
     direct: "Lieber direkt per E-Mail:",
     hint: "Hilfreich für ein Angebot: wie viele Personen damit arbeiten und ob der Server bei Ihnen oder bei uns stehen soll.",
@@ -371,7 +256,8 @@ export const translations: typeof enTranslations = {
       email: "Ihre E-Mail-Adresse",
     },
     problems: {
-      message: "Bitte beschreiben Sie den Ablauf in mindestens einem Satz.",
+      message:
+        "Bitte beschreiben Sie in mindestens einem Satz, was Ihnen fehlt.",
       name: "Bitte geben Sie Ihren Namen an.",
       email:
         "Bitte geben Sie eine gültige E-Mail-Adresse an, damit wir antworten können.",

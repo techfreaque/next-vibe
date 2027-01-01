@@ -1,0 +1,47 @@
+"use client";
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Div } from "next-vibe/ui/components/div";
+import type { JSX } from "react";
+import { lazy, Suspense } from "react";
+
+import { DeferredVisual } from "@/_pages/_components/samples/deferred-visual";
+
+import { scopedTranslation } from "../i18n";
+import { AppWindow } from "./app-window";
+import type { Field } from "./fields";
+import type { SiteApp } from "./site-app";
+
+// All screens of the product in one chunk: pages load it once it is near.
+const AppScreenContent = lazy(() => import("./app-screen-content"));
+
+const PLACEHOLDER = "min-h-[24rem] rounded-none border-0";
+
+/** The real screen of an app with sample data, in its window. */
+export function AppScreen({
+  locale,
+  app,
+  field,
+  className,
+}: {
+  locale: CountryLanguage;
+  app: SiteApp;
+  /** Fills the task list with the work of this field. */
+  field?: Field;
+  className?: string;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <AppWindow app={app} note={t("sample.note")} className={className}>
+      <DeferredVisual placeholderClassName={PLACEHOLDER}>
+        <Suspense fallback={<DeferredPlaceholder />}>
+          <AppScreenContent locale={locale} appKey={app.key} field={field} />
+        </Suspense>
+      </DeferredVisual>
+    </AppWindow>
+  );
+}
+
+function DeferredPlaceholder(): JSX.Element {
+  return <Div aria-hidden={true} className="min-h-[24rem] bg-muted/30" />;
+}

@@ -1,14 +1,14 @@
 export const translations = {
   meta: {
-    title: "{{name}}: say what you need. The AI builds the tool.",
+    title: "{{name}}: software for the whole business. The AI builds the rest.",
     description:
-      "AI platform for town halls, trades businesses, law firms and security teams. Build your own tools in your own words, on your server or ours. No price per user.",
+      "{{count}} apps for invoices, stock, till, projects and staff. Missing one? Describe it in a sentence and the AI adds it. One price for everyone.",
     category: "Software for businesses and public offices",
   },
   nav: {
     label: "Main menu",
-    places: "How it works",
-    control: "For IT",
+    apps: "Apps",
+    industries: "Industries",
     prices: "Prices",
     contact: "Get in touch",
     home: "Go to the start page",
@@ -17,172 +17,59 @@ export const translations = {
     account: "Account",
   },
   hero: {
-    title: "Say what you need.\nIt becomes your software.",
-    text: "{{name}} is the AI platform for town halls, trades businesses, law firms and security teams. You describe a job in your own words, and the AI builds the tool for it.",
-    cta: "Plan your first tool",
-    note: "No price per user. The source code is open.",
+    title: "You fix things all day.\nYour software isn't one of them.",
+    text: "{{count}} apps for the work that comes after work. Missing one? Say so in a sentence, and the AI adds it.",
+    cta: "Get a quote",
+    note: "One price for the whole business.",
   },
-  ask: {
-    caption: "The AI prepares. You approve.",
-    sample: "Example with sample data",
+  questions: {
+    title: "Seven o'clock.\nThe first questions are already here.",
+    label: "Questions",
+    open: "More about {{app}}",
+  },
+  sample: {
+    note: "Example with sample data",
+    scheduleQuestion: "What runs automatically here?",
+    scheduleAnswer:
+      "Just one: “Open tasks in the morning”, every day at 7. Today it ran without an error.",
+    schedule: "Open tasks in the morning",
+    invoiceQuestion: "Which invoices are still open?",
+    invoiceAnswer:
+      "Three invoices are open. Only one is overdue: {{invoice}}, {{customer}}, {{amount}}.",
+  },
+  yours: {
+    title: "Something missing?\nJust say so.",
+    text: "No spec, no project. One sentence will do. What the AI builds looks like the rest and follows the same permissions.",
+    pick: "Choose your field",
+    say: "You say",
+    asksBack: "The AI asks back",
+    get: "The AI builds",
+    checked:
+      "Every app is built the same way and checked automatically. Nobody ever sees one that failed.",
+    wish: "Your turn:",
+    example: "I want to know who has which trailer right now.",
+    send: "Ask for it",
+  },
+  talk: {
+    title: "It asks before it touches anything.",
+    label: "Ways to use the AI",
+    tabs: {
+      ask: "Approve",
+      chat: "Ask",
+      schedule: "On a schedule",
+      interface: "Other software",
+    },
+    notes: {
+      ask: "The AI prepares, you approve. Try it.",
+      chat: "You ask, the AI looks it up and answers.",
+      schedule: "Every morning at 7, even when nobody thinks of it.",
+      interface:
+        "Your other software calls any app directly, with its own login.",
+    },
     message: "“{{task}}” is finished. Mark the task as done.",
     confirmed: "Done. The task “{{task}}” is closed.",
     again: "Try again",
     denied: "All right, I changed nothing. The task stays open.",
-  },
-  places: {
-    title: "In the browser, in the chat or all by itself",
-    text: "Tasks, quotes, contracts and invoices come with {{name}}. Need something else? Just describe it. You can use every tool in four ways, shown here with the task list.",
-    tabs: {
-      browser: "In the browser",
-      chat: "In the chat",
-      schedule: "On a schedule",
-      interface: "For other software",
-    },
-    notes: {
-      browser: "Everyone sees the same list: who does what, and by when.",
-      chat: "You ask, the AI uses the tool and answers.",
-      schedule: "Every morning at 7, even when nobody thinks of it.",
-      interface:
-        "Your other software calls the tool directly, with its own login.",
-    },
-  },
-  sample: {
-    question: "Which tasks are still open?",
-    answer:
-      "Three tasks are open. The most urgent is “{{task}}”: Petra Lang is on it, due on Wednesday.",
-    scheduleQuestion: "What runs automatically here?",
-    scheduleAnswer:
-      "One tool: “Open tasks in the morning”, every day at 7. Today it ran without an error.",
-    schedule: "Open tasks in the morning",
-  },
-  cases: {
-    pick: "Choose your field",
-    say: "You say:",
-    asksBack: "The AI asks back:",
-    get: "The AI builds:",
-    toSecurity: "See the Security Pack",
-    groups: {
-      office: {
-        name: "Town hall",
-        hook: "Who has which key?",
-        sentence: "“I want to know who has which key and when it comes back.”",
-        question: "“Should I record the deposit too?”",
-        reply: "“Yes, in euros.”",
-        tasks: {
-          first: {
-            title: "Bleed the heating in the kindergarten",
-            project: "Buildings",
-          },
-          second: {
-            title: "Fill the pothole in Station Road",
-            project: "Roads",
-          },
-          third: {
-            title: "Replace the lamp at the playground",
-            project: "Parks",
-          },
-        },
-        first: {
-          title: "The minutes become a task list.",
-          text: "Every decision gets a deadline and a name. Before the next meeting you see what is still open.",
-        },
-        second: {
-          title: "On Monday the inbox is already sorted.",
-          text: "Urgent mail is at the top, and every request has a draft reply. Nothing goes out until you send it.",
-        },
-      },
-      trade: {
-        name: "Trades",
-        hook: "The daily report from the site",
-        sentence:
-          "“In the evening my people should enter where they were, for how long and what they fitted.”",
-        question: "“Should they also report what is still missing?”",
-        reply: "“Yes, then I can order it right away.”",
-        tasks: {
-          first: {
-            title: "Connect the wall charger at the Bergers",
-            project: "Electrics",
-          },
-          second: {
-            title: "Replace radiators at Pension Huber",
-            project: "Heating",
-          },
-          third: {
-            title: "Order cable for Autohaus Lindner",
-            project: "Purchasing",
-          },
-        },
-        first: {
-          title: "The quote is written on site.",
-          text: "A photo and a voice message are enough for the draft. You check the prices and send it.",
-        },
-        second: {
-          title: "Hours go straight to the job.",
-          text: "“Two hours of fitting at the Bergers.” Your people do not have to write more than that.",
-        },
-      },
-      firm: {
-        name: "Law firm",
-        hook: "New matters, properly recorded",
-        sentence:
-          "“For every new matter I need the client, the other side and the area of law.”",
-        question: "“Should I also record when the claim expires?”",
-        reply: "“Yes, always.”",
-        tasks: {
-          first: {
-            title: "File the claim for Autohaus Lindner",
-            project: "Sales law",
-          },
-          second: {
-            title: "Request the file in the Huber case",
-            project: "Building law",
-          },
-          third: {
-            title: "Send the invoice to Monika Berger",
-            project: "Billing",
-          },
-        },
-        first: {
-          title: "No notice period slips by.",
-          text: "Every contract shows the last day to cancel, when it ends and what it costs a month.",
-        },
-        second: {
-          title: "Ask your own files.",
-          text: "The AI searches your documents and points to the passage that answers you.",
-        },
-      },
-      security: {
-        name: "Security team",
-        hook: "Every vulnerability with a deadline",
-        sentence:
-          "“For every vulnerability: which system, how severe and what exactly.”",
-        question: "“Should I add a deadline to each one?”",
-        reply: "“Yes, or nobody gets to it.”",
-        tasks: {
-          first: {
-            title: "Close the open port on the mail server",
-            project: "January report",
-          },
-          second: {
-            title: "Lock old administrator accounts",
-            project: "January report",
-          },
-          third: {
-            title: "Test restoring the database",
-            project: "Emergency plan",
-          },
-        },
-        first: {
-          title: "No vulnerability is forgotten.",
-          text: "You see what is open, who is working on it and what is already fixed. The history stays on record.",
-        },
-        second: {
-          title: "Answers where other models refuse.",
-          text: "For testing your own systems there is the Security Pack with uncensored models.",
-        },
-      },
-    },
   },
   tools: {
     tag: "Example",
@@ -268,99 +155,98 @@ export const translations = {
       sample: { system: "Mail server", what: "Port 8080 is open" },
     },
   },
-  check: {
-    title: "The AI builds.\n{{name}} checks.",
-    text: "When an AI writes software, it soon grows into a mess nobody can maintain. {{name}} prevents that.",
-    steps: {
-      build: {
-        title: "Every tool is built the same way",
-        text: "Know one and you find your way around them all.",
-      },
-      test: {
-        title: "Checked automatically",
-        text: "If the AI breaks a rule, it gets the error back and corrects it.",
-      },
-      run: {
-        title: "Only then does it go live",
-        text: "Nobody ever sees a tool that failed.",
-      },
-    },
-  },
   control: {
-    title: "IT has the last word",
+    title: "Your data. Your server.\nYour last word.",
     items: {
+      server: {
+        title: "Server",
+        text: "Ours is in Germany. Or you use your own, with Docker and PostgreSQL.",
+      },
       rights: {
         title: "Permissions",
-        text: "You decide who may use which tool. The AI never has more rights than the person it works for.",
-      },
-      budgets: {
-        title: "Budgets",
-        text: "You decide how much may be used per day, week or month, for everyone together or per person.",
+        text: "You decide who may do what. The AI never has more rights than the person it works for.",
       },
       ask: {
         title: "Approvals",
-        text: "You decide for which tools the AI has to ask first, for example before it changes data.",
+        text: "You decide where the AI has to ask first.",
+      },
+      budgets: {
+        title: "Budgets",
+        text: "Per day, week or month, for everyone together or per person.",
       },
       models: {
         title: "Models",
-        text: "You choose which models are allowed, and you can limit them to processing in the EU. The model provider receives the question and what the AI reads to answer it.",
-      },
-      server: {
-        title: "Server and data",
-        text: "Our server is in Germany. Or you use your own, with Docker and PostgreSQL. You get the data processing agreement from us.",
+        text: "You pick the ones allowed, only with processing in the EU if you like. The provider gets the question and what the AI reads for it.",
       },
       exit: {
-        title: "No lock-in",
-        text: "The source code is open. You can keep running everything without us.",
+        title: "Leaving",
+        text: "The source code is open. It keeps running without us.",
       },
     },
-  },
-  security: {
-    title: "Security Pack: for security teams only",
-    text: "If you test your own systems, you need answers, not lectures. The Security Pack adds uncensored models. It is off by default, and only your administrators can switch it on.",
-    cta: "Ask about the Security Pack",
-    enquiry: "We want to use the Security Pack to test our own systems.",
+    contract: "You get the data processing agreement from us.",
   },
   prices: {
-    title: "What it costs",
-    net: "No VAT is added (§ 19 of the German VAT Act).",
-    monthly: "{{price}} a month",
-    once: "{{price}} once",
-    firstYear: "First year, without AI usage",
-    setup: "Setup, including {{hours}} hours for your adjustments",
+    metaTitle: "{{name}} prices",
+    title: "{{price}} a month.\nFor all of you.",
+    text: "Three people or thirty, one app or all {{count}}: the price stays the same.",
+    once: "Plus {{price}} once for the setup, with {{hours}} hours for your wishes. You pay for the AI by what you use.",
+    all: "All prices",
+    perMonth: "a month",
     cloud: {
-      name: "{{name}} Cloud",
-      text: "Your own installation on our server, at yourname.{{domain}}. We set it up personally and write to you when it is ready.",
-      monthly: "Operation and maintenance",
-      cta: "Order {{name}} Cloud",
+      name: "On our server",
+      text: "Your own installation at yourname.{{domain}}. We set it up personally and keep it running.",
+      cta: "Order {{name}}",
     },
     server: {
-      name: "{{name}} on your server",
-      text: "Platform and database run in your building, we set up and maintain them. Only what the AI needs for an answer goes to the model provider.",
-      monthly: "Maintenance by us",
+      name: "On your server",
+      text: "Everything runs in your building, we set it up and maintain it. Only what the AI needs for an answer goes to the model provider.",
       cta: "Ask for a quote",
       enquiry: "We want to run {{name}} on our own server.",
     },
     self: {
-      name: "Run it yourself",
-      text: "With next-vibe, the open software behind {{name}}.",
-      label: "You set up and run everything yourself",
-      price: "free",
+      name: "On your own",
+      text: "With next-vibe, the open software behind {{name}}. You set it up, you run it, you're the boss.",
       cta: "View the source code",
     },
-    usage:
-      "AI usage comes on top: you pay for what you use, within your budgets.",
-    pay: "You pay by bank transfer on invoice, by card or in cryptocurrency.",
-    hour: "A simple tool is often built in half an hour. Further hours cost {{price}} each, only if you order them.",
+    setup: "Setup, once",
+    firstYear: "First year, without AI",
+    detailsTitle: "The small print, in large print",
+    details: {
+      setup: {
+        title: "What does the setup include?",
+        text: "{{hours}} hours of work on what you are missing. A simple app is often built in half an hour.",
+      },
+      hour: {
+        title: "What if the hours run out?",
+        text: "Each further one costs {{price}}. Only if you order it.",
+      },
+      usage: {
+        title: "What does the AI cost?",
+        text: "You pay for what you use, up to the budget you set.",
+      },
+      pay: {
+        title: "How do you pay?",
+        text: "By bank transfer on invoice, by card or in cryptocurrency.",
+      },
+      net: {
+        title: "Is VAT added?",
+        text: "No. Under § 19 of the German VAT Act we do not charge any.",
+      },
+    },
+  },
+  security: {
+    title: "Security Pack",
+    text: "If you test your own systems, you need answers, not lectures. That is what the uncensored models are for. They are off by default, and only your administrators can switch them on.",
+    cta: "Ask about the Security Pack",
+    enquiry: "We want to use the Security Pack to test our own systems.",
   },
   contact: {
-    title: "What takes your people the most time?",
+    title: "And what are you missing?",
     text: "Describe it in a few sentences. This is what happens next:",
     steps: {
       first: "A person reads your description.",
       second: "You get our questions by e-mail, or a quote right away.",
-      third:
-        "Once you say yes, we set everything up and build your first tool.",
+      third: "Once you say yes, we set everything up and build your first app.",
     },
     direct: "Prefer e-mail?",
     hint: "Helpful for a quote: how many people will use it, and whether the server should be with you or with us.",
@@ -370,7 +256,7 @@ export const translations = {
       email: "Your e-mail address",
     },
     problems: {
-      message: "Please describe the work in at least one sentence.",
+      message: "Please say in at least one sentence what you are missing.",
       name: "Please enter your name.",
       email: "Please enter a valid e-mail address so that we can answer.",
     },

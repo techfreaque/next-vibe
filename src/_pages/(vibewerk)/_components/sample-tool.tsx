@@ -12,6 +12,7 @@ import type { EndpointFormValues } from "next-vibe/unified-ui/_shared/react-type
 import { createFormResolver } from "next-vibe/unified-ui/hooks/form-resolver";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
 import { EndpointRenderer } from "next-vibe/unified-ui/renderers/web/EndpointRenderer";
+import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -20,7 +21,7 @@ import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 
 import { scopedTranslation } from "../i18n";
 import { prices } from "../offer";
-import type { Field } from "./sample-data";
+import type { Field } from "./fields";
 import { sampleTools, Severity } from "./sample-tools";
 
 interface Entry {
@@ -56,7 +57,7 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
     values: added.length === 0 ? draft : empty,
   });
   return (
-    <Div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <Div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <Div className="border-b border-border p-5 sm:p-6 lg:border-r lg:border-b-0">
         <H3 className="mb-4 text-lg font-semibold tracking-tight">
           {listTitle}
@@ -69,6 +70,7 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
                 key={added.length - position}
                 title={title}
                 subtitle={facts.join(" · ")}
+                wrapSubtitle
               />
             );
           })}
@@ -98,6 +100,22 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
   );
 }
 
+const TOOL_OF_FIELD = {
+  trade: sampleTools.siteReport,
+  townHall: sampleTools.keys,
+  office: sampleTools.matter,
+  security: sampleTools.weakness,
+} as const satisfies Record<Field, CreateApiEndpointAny>;
+
+/** Name and icon of the app that answers the sentence of a field. */
+export function sampleToolOf(
+  locale: CountryLanguage,
+  field: Field,
+): { name: string; icon: IconKey } {
+  const { title, icon } = TOOL_OF_FIELD[field];
+  return { name: scopedTranslation.scopedT(locale).t(title), icon };
+}
+
 /** The tool that answers the sentence of a field. */
 export function SampleTool({
   locale,
@@ -120,7 +138,7 @@ export function SampleTool({
   });
   const date = (value: string): string => day.format(new Date(value));
   switch (field) {
-    case "office":
+    case "townHall":
       return (
         <Tool
           locale={locale}
@@ -194,7 +212,7 @@ export function SampleTool({
           })}
         />
       );
-    case "firm":
+    case "office":
       return (
         <Tool
           locale={locale}
