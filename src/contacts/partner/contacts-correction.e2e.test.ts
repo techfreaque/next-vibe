@@ -15,7 +15,7 @@ import { scopedTranslation } from "../i18n";
 describe("Contacts correction and supplier lookup", () => {
   const e2e = useE2E("contacts-correction");
 
-  e2e.it("fits the role switch, clears a customer search and exposes contact editing", async (fixtures) => {
+  e2e.it("fits the role switch, keeps the search across it and exposes contact editing", async (fixtures) => {
     const { cleanup, gotoReady, page } = fixtures;
     const { companyId } = await prepareAtlasCompany(
       fixtures,
@@ -62,9 +62,9 @@ describe("Contacts correction and supplier lookup", () => {
     await suppliers.click();
     await page.waitForURL((url) =>
       url.searchParams.get("arg.role") === PartnerRoleFilter.VENDOR &&
-      !url.searchParams.has("arg.search"),
+      url.searchParams.get("arg.search") === customer,
     );
-    expect(await search.inputValue()).toBe("");
+    await search.fill("");
     await main.getByRole("button", {
       name: panelT("open", { name: supplier }),
       exact: true,

@@ -224,6 +224,14 @@ describe("E2E: AP mass payment batch preparation, maker-checker approval, and SE
       );
       expect(earlyExportRes.status).toBe(409);
 
+      // An account nobody saved with the supplier holds the approval back
+      const saveAccountRes = await postAtlas(
+        fixtures,
+        "payment/bill/payment-plan/supplier-account",
+        { billId, iban: CREDITOR_IBAN, bic: "GIBASKBX" },
+      );
+      expect(saveAccountRes.status).toBe(200);
+
       // Switch session to User 2 (company OWNER/ADMIN)
       await authAtlas(fixtures, checkerAdmin);
 

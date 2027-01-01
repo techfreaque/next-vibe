@@ -1512,6 +1512,7 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       status: BillStatus.APPROVED,
       currency: "USD",
       total: 512.4,
+      metadata: { creditorIban: CREDITOR_IBAN_NL },
     });
 
     const created = await PaymentBatchCreateRepository.createBatch(
