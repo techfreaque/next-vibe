@@ -6278,11 +6278,13 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         id: ChatModelId.GEMINI_3_6_FLASH,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.6-flash",
+        // Cheaper on AI/ML API, but only this host reads video and audio.
+        preferred: true,
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.75, // updated: 2026-12-08 from nano-gpt-api
-        outputTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
-        cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
-        cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
+        inputTokenCost: 1.5, // updated: 2027-01-01 from nano-gpt-api
+        outputTokenCost: 7.5, // updated: 2027-01-01 from nano-gpt-api
+        cacheReadTokenCost: 0.15, // updated: 2027-01-01 from nano-gpt-api
+        cacheWriteTokenCost: 0.08334, // updated: 2027-01-01 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
@@ -6400,11 +6402,13 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         id: ChatModelId.GEMINI_3_7_FLASH,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.7-flash",
+        // Cheaper on AI/ML API, but only this host reads video and audio.
+        preferred: true,
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.75, // updated: 2026-12-08 from nano-gpt-api
-        outputTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
-        cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
-        cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
+        inputTokenCost: 1.5, // updated: 2027-01-01 from nano-gpt-api
+        outputTokenCost: 7.5, // updated: 2027-01-01 from nano-gpt-api
+        cacheReadTokenCost: 0.15, // updated: 2027-01-01 from nano-gpt-api
+        cacheWriteTokenCost: 0.08334, // updated: 2027-01-01 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
@@ -7833,12 +7837,12 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.75, // updated: 2026-12-08 from nano-gpt-api
-        outputTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
-        cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
+        inputTokenCost: 1.5, // updated: 2027-01-01 from nano-gpt-api
+        outputTokenCost: 7.5, // updated: 2027-01-01 from nano-gpt-api
+        cacheReadTokenCost: 0.15, // updated: 2027-01-01 from nano-gpt-api
         // NanoGPT takes no video/audio for this model (route-level override).
         inputs: ["text", "image"],
-        cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
+        cacheWriteTokenCost: 0.08334, // updated: 2027-01-01 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
