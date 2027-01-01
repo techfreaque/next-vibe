@@ -122,6 +122,7 @@ export async function sendProtectiveRefundNotice(
     const { t } = scopedTranslation.scopedT(locale);
     const result = await sendViaPlatformMailer(
       {
+        templateId: "protective-refund",
         to: email,
         subject: t(cardOnly ? "email.subject" : "email.paymentSubject"),
         replyToEmail: PLATFORM_SENDER,
@@ -142,17 +143,6 @@ export async function sendProtectiveRefundNotice(
       logger,
       locale,
     );
-    if (result.deferred) {
-      // Nothing left the app (prod 2026-12-21 08:12: the sixth notice to one
-      // mail provider in a minute was held by the send pace and never sent).
-      // Give the claim back: the resume task sends the notice on its next run.
-      await db
-        .update(protectiveRefundCases)
-        .set({ mailClaimedAt: null })
-        .where(eq(protectiveRefundCases.id, caseId));
-      ownedNotice = null;
-      return "pending";
-    }
     if (!result.ok) {
       logger.error("Protective refund notice could not be confirmed", {
         caseId,
@@ -199,7 +189,7 @@ export async function maybeSendCompletedProtectiveRefund(
   return notice;
 }
 
-/** Send the notices of finished cases that no run has sent yet (deferred). */
+/** Send the notices of finished cases that no run has claimed yet. */
 export async function sendDeferredProtectiveRefundNotices(
   limit: number,
   logger: EndpointLogger,

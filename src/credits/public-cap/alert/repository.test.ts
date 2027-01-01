@@ -414,17 +414,15 @@ it("closes the case of the day before when the credits start again", async () =>
   expect(send.mock.calls[1]?.[0].subject).toContain("Solved:");
 });
 
-it("never sends a mail twice that may have gone out, and repeats one that was put off", async () => {
+it("never sends a mail twice that may have gone out", async () => {
   await busyDay();
   await spend(3950);
   const log = spyOn(logger, "error").mockImplementation(() => undefined);
   try {
-    send.mockResolvedValueOnce({ ok: false, detail: "put off", deferred: true });
-    await PublicCapAlertRepository.check(logger, t, at);
     send.mockResolvedValueOnce({ ok: false, detail: "connection lost" });
     await PublicCapAlertRepository.check(logger, t, at);
     await PublicCapAlertRepository.check(logger, t, at);
-    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledTimes(1);
   } finally {
     log.mockRestore();
   }

@@ -80,6 +80,7 @@ import {
 import {
   beginRecoverableSubmission,
   claimSendOnce,
+  mailIsRefusedForNow,
   mailWasNotSubmitted,
   prepareRecoverableMail,
   recordRecoverableMail,
@@ -94,6 +95,12 @@ import {
   relayQueueIdFromAcceptance,
   type SmtpSubmission,
 } from "./submission";
+import {
+  type ClaimedMail,
+  dropReplacedMails,
+  keepMail,
+  type WaitingAttempt,
+} from "./waiting/repository";
 
 type SubmissionObserver = (outcome: SmtpSubmission) => void;
 
@@ -135,6 +142,10 @@ export interface SmtpSendParams {
   /** Names a mail that may be sent only once, by any process (send-once.ts). */
   onceKey?: string;
   recoverableMail?: RecoverableMail;
+  /** When its code or link stops working: a mail that waits is not sent after. */
+  validUntil?: Date;
+  /** The `emails` row this mail waited on (waiting/repository.ts). */
+  waitingId?: string;
   leadId?: string;
   campaignId?: string;
   attachments?: SmtpAttachment[];
@@ -162,6 +173,8 @@ export interface SmtpSendResult {
   rejected: string[];
   response: string;
   sentCopy?: Buffer;
+  /** Nothing was submitted yet: the mail goes out by itself. */
+  waiting?: true;
 }
 
 export interface SmtpCapacityResponseOutput {
@@ -235,6 +248,15 @@ export class SmtpRepository {
   private static readonly smtpReplyFailures = new WeakSet<ErrorResponseType>();
   private static readonly retryableSmtpSetupFailures =
     new WeakSet<ErrorResponseType>();
+  /** Nothing was handed over, and a later try can work: how long to wait, 0 = not said. */
+  private static readonly refusedForNow = new WeakMap<
+    ErrorResponseType,
+    number
+  >();
+  /** Refused by the mail server with a permanent (5xx) reply. */
+  private static readonly refusedForGood = new WeakSet<ErrorResponseType>();
+  /** Handed over, and the mail server's answer got lost. */
+  private static readonly unconfirmed = new WeakSet<ErrorResponseType>();
 
   private static transportCache = new Map<
     string,
@@ -316,9 +338,147 @@ export class SmtpRepository {
   }
 
   /**
-   * Send email using database-configured SMTP account with retry and fallback support
+   * Send a mail. App mail that is refused for now waits and goes out by itself,
+   * which is a success for the caller: it must not send the mail again. Bulk
+   * mail, test sends and observed submissions stay with their caller.
    */
   static async sendEmail(
+    data: SmtpSendParams,
+    user: JwtPayloadType,
+    t: SmtpClientT,
+    logger: EndpointLogger,
+    observe?: SubmissionObserver,
+  ): Promise<ResponseType<SmtpSendResult>> {
+    if (data.validUntil && data.templateId) {
+      await dropReplacedMails(data.to, data.templateId, logger).catch(
+        (error: Error) => {
+          logger.error("Could not drop replaced mails", parseError(error));
+        },
+      );
+    }
+    const result = await SmtpRepository.submitEmail(
+      data,
+      user,
+      t,
+      logger,
+      observe,
+    );
+    if (
+      result.success ||
+      observe ||
+      data.accountOverride ||
+      SmtpRepository.isBulkMail(data)
+    ) {
+      return result;
+    }
+    const retryAfterMs = SmtpRepository.waitAfter(result);
+    if (retryAfterMs === undefined) {
+      return result;
+    }
+    try {
+      return (
+        (await SmtpRepository.keepForLater(data, retryAfterMs, logger)) ??
+        result
+      );
+    } catch (error) {
+      logger.error("Refused mail could not be kept", parseError(error), {
+        kind: data.templateId ?? data.selectionCriteria.campaignType,
+      });
+      return result;
+    }
+  }
+
+  /** How long a refused mail has to wait; undefined = waiting does not help. */
+  private static waitAfter(failure: ErrorResponseType): number | undefined {
+    return (
+      SmtpRepository.refusedForNow.get(failure) ??
+      (failure.cause && SmtpRepository.refusedForNow.get(failure.cause))
+    );
+  }
+
+  private static async keepForLater(
+    data: SmtpSendParams,
+    retryAfterMs: number,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<SmtpSendResult> | undefined> {
+    const lookup = await SmtpRepository.getSmtpAccountWithCriteria(
+      data.selectionCriteria,
+      logger,
+      data.singleAttempt?.fromEmail,
+      data.requiredAccountId,
+    );
+    if (lookup.status !== "found") {
+      return undefined;
+    }
+    const { account } = lookup;
+    const messageId = await keepMail(
+      data,
+      SmtpRepository.emailRow(SmtpRepository.submittedEmail(data, account)),
+      retryAfterMs,
+      logger,
+    );
+    return messageId
+      ? success({
+          messageId,
+          accountId: account.id,
+          accountName: account.name,
+          accepted: [data.to],
+          rejected: [],
+          response: "",
+          waiting: true,
+        })
+      : undefined;
+  }
+
+  /** One attempt for a mail that waited. */
+  static async submitWaitingMail(
+    { id, mail }: ClaimedMail,
+    user: JwtPayloadType,
+    t: SmtpClientT,
+    logger: EndpointLogger,
+  ): Promise<WaitingAttempt & { sent?: SmtpSendResult }> {
+    const result = await SmtpRepository.submitEmail(
+      {
+        ...mail.params,
+        attachments: mail.attachments.map((file) => ({
+          ...file,
+          content: Buffer.from(file.content, "base64"),
+        })),
+        deliveryReportMessageId: mail.messageId,
+        waitingId: id,
+      },
+      user,
+      t,
+      logger,
+    );
+    if (result.success) {
+      return { state: "done", sent: result.data };
+    }
+    if (SmtpRepository.unconfirmed.has(result)) {
+      return { state: "unconfirmed" };
+    }
+    const { errorKey } = result.errorType;
+    if (errorKey === ErrorResponseTypes.CONFLICT.errorKey) {
+      return { state: "done" };
+    }
+    if (
+      SmtpRepository.refusedForGood.has(result) ||
+      SmtpRepository.isNonexistentMailboxFailure(result) ||
+      errorKey === ErrorResponseTypes.FORBIDDEN.errorKey
+    ) {
+      return { state: "refused", error: result.message };
+    }
+    const retryAfterMs = SmtpRepository.waitAfter(result) ?? 0;
+    return {
+      state: "later",
+      error: result.message,
+      retryAfterMs,
+      byServer: retryAfterMs === 0,
+    };
+  }
+
+  /** Send through the database-configured SMTP accounts, with retry and fallback. */
+  private static async submitEmail(
     data: SmtpSendParams,
     user: JwtPayloadType,
     t: SmtpClientT,
@@ -367,7 +527,10 @@ export class SmtpRepository {
       // Every mail waits for its destination group's slot (send-pace.ts), so
       // a mass due event can never burst one provider again.
       if (!isMailSinkActive()) {
-        const pace = await awaitSendSlot(data.to);
+        const pace = await awaitSendSlot(
+          data.to,
+          SmtpRepository.isBulkMail(data),
+        );
         if (!pace.allowed) {
           observe?.({
             kind: "definite",
@@ -379,13 +542,15 @@ export class SmtpRepository {
             group: pace.group.key,
             retryAfterSeconds: Math.ceil(pace.retryAfterMs / 1_000),
           });
-          return fail({
+          const held = fail({
             message: t("sending.errors.paced.title", {
               group: pace.group.key,
               seconds: String(Math.ceil(pace.retryAfterMs / 1_000)),
             }),
             errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
           });
+          SmtpRepository.refusedForNow.set(held, pace.retryAfterMs);
+          return held;
         }
       }
 
@@ -479,7 +644,7 @@ export class SmtpRepository {
         });
       }
 
-      if (data.singleAttempt || data.recoverableMail) {
+      if (data.singleAttempt || data.recoverableMail || data.waitingId) {
         return await SmtpRepository.performEmailSend(
           data,
           primaryAccount,
@@ -605,7 +770,13 @@ export class SmtpRepository {
   private static markRetryableSmtpSetupFailure(
     failure: ErrorResponseType,
     submission: SmtpSubmission | null,
+    error: Error | null,
   ): ErrorResponseType {
+    if (error && mailIsRefusedForNow(error)) {
+      SmtpRepository.refusedForNow.set(failure, 0);
+    } else if (error && mailWasNotSubmitted(error)) {
+      SmtpRepository.refusedForGood.add(failure);
+    }
     if (
       submission?.kind === "definite" &&
       submission.phase === "pre-submit" &&
@@ -1089,6 +1260,7 @@ export class SmtpRepository {
       return SmtpRepository.markRetryableSmtpSetupFailure(
         failure,
         smtpError ? classifySmtpSubmissionError(smtpError) : null,
+        smtpError,
       );
     }
   }
@@ -1375,6 +1547,7 @@ export class SmtpRepository {
       errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
     });
     SmtpRepository.smtpReplyFailures.add(deferred);
+    SmtpRepository.refusedForNow.set(deferred, 0);
     return deferred;
   }
 
@@ -1495,9 +1668,11 @@ export class SmtpRepository {
 
       const resolvedSenderName = account.fromName ?? params.senderName;
       stage = "compose";
-      const messageId = params.recoverableMail
-        ? `<delivery-${randomUUID()}@${account.fromEmail.split("@").at(-1)}>`
-        : undefined;
+      const messageId = params.waitingId
+        ? params.deliveryReportMessageId
+        : params.recoverableMail
+          ? `<delivery-${randomUUID()}@${account.fromEmail.split("@").at(-1)}>`
+          : undefined;
       const mailOptions = SmtpRepository.buildMailOptions(
         messageId ? { ...params, deliveryReportMessageId: messageId } : params,
         account,
@@ -1521,31 +1696,35 @@ export class SmtpRepository {
             }
           : undefined;
       const record = {
-        subject: params.subject,
-        recipientEmail: params.to,
-        recipientName: params.toName,
-        senderEmail: account.fromEmail,
-        senderName: resolvedSenderName,
-        accountId: account.id,
-        inReplyTo: params.reply?.messageId,
-        bodyText: params.reply ? params.text : undefined,
+        ...SmtpRepository.submittedEmail(params, account),
         envelopeId:
           mailOptions.dsn?.envid === mailOptions.messageId?.slice(1, -1)
             ? undefined
             : mailOptions.dsn?.envid,
-        campaignType: params.selectionCriteria?.campaignType,
-        emailJourneyVariant: params.selectionCriteria?.emailJourneyVariant,
-        emailCampaignStage: params.selectionCriteria?.emailCampaignStage,
-        leadId: params.leadId,
-        campaignId: params.campaignId,
-        templateId: params.templateId,
-        templateName:
-          params.selectionCriteria?.emailJourneyVariant &&
-          params.selectionCriteria?.emailCampaignStage
-            ? `${params.selectionCriteria.emailJourneyVariant}_${params.selectionCriteria.emailCampaignStage}`
-            : undefined,
       };
-      if (params.recoverableMail && messageId) {
+      if (params.waitingId && messageId) {
+        const claimed = await beginRecoverableSubmission(
+          params.waitingId,
+          messageId,
+          false,
+          {
+            subject: params.subject,
+            senderEmail: account.fromEmail,
+            senderName: resolvedSenderName,
+            accountId: account.id,
+          },
+          record.envelopeId,
+          true,
+        );
+        if (!claimed) {
+          return fail({
+            message: t("sending.errors.inProgress"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        recoverableId = params.waitingId;
+        recoverableMessageId = messageId;
+      } else if (params.recoverableMail && messageId) {
         const claim = await prepareRecoverableMail(
           params.recoverableMail,
           params.to,
@@ -1681,6 +1860,8 @@ export class SmtpRepository {
           .set({
             sentAt: new Date(),
             status: MessageStatus.SENT,
+            waitingMail: null,
+            nextAttemptAt: null,
             error: null,
             updatedAt: new Date(),
             ...(queueId && {
@@ -1843,12 +2024,47 @@ export class SmtpRepository {
       if (smtpStatus !== undefined) {
         SmtpRepository.smtpReplyFailures.add(failure);
       }
-      return SmtpRepository.markRetryableSmtpSetupFailure(failure, submission);
+      if (smtpError && !mailWasNotSubmitted(smtpError)) {
+        SmtpRepository.unconfirmed.add(failure);
+      }
+      return SmtpRepository.markRetryableSmtpSetupFailure(
+        failure,
+        submission,
+        smtpError,
+      );
     } finally {
       if (budgetId) {
         await returnToBudget(login, budgetId);
       }
     }
+  }
+
+  private static submittedEmail(
+    params: SmtpSendParams,
+    account: SmtpAccountShape,
+  ): SubmittedEmail {
+    const { campaignType, emailJourneyVariant, emailCampaignStage } =
+      params.selectionCriteria;
+    return {
+      subject: params.subject,
+      recipientEmail: params.to,
+      recipientName: params.toName,
+      senderEmail: account.fromEmail,
+      senderName: account.fromName ?? params.senderName,
+      accountId: account.id,
+      inReplyTo: params.reply?.messageId,
+      bodyText: params.reply ? params.text : undefined,
+      campaignType,
+      emailJourneyVariant,
+      emailCampaignStage,
+      leadId: params.leadId,
+      campaignId: params.campaignId,
+      templateId: params.templateId,
+      templateName:
+        emailJourneyVariant && emailCampaignStage
+          ? `${emailJourneyVariant}_${emailCampaignStage}`
+          : undefined,
+    };
   }
 
   private static emailRow(emailData: SubmittedEmail): NewEmail {

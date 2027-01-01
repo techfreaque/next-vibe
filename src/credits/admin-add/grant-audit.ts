@@ -365,7 +365,11 @@ export async function sendCreditGrantAlert(
       return;
     }
     for (const to of CREDIT_GRANT_ALERT_RECIPIENTS) {
-      const result = await deps.send({ to, ...mail }, logger, locale);
+      const result = await deps.send(
+        { templateId: "credit-grant-alert", to, ...mail },
+        logger,
+        locale,
+      );
       if (!result.ok) {
         logger.error("Credit grant alert mail failed", {
           to,

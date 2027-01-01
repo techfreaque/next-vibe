@@ -595,6 +595,7 @@ describe("support tickets", () => {
   it("a reply over the mailbox's hourly limit waits, counts as answered and goes out by itself (T-285)", async () => {
     const sent: string[] = [];
     let sentLastHour = 4;
+    let serverRefuses = false;
     SystemMailboxRepository.deps = {
       ...defaultSystemMailboxDeps,
       env: () => ({
@@ -606,6 +607,16 @@ describe("support tickets", () => {
       loadRow: () => Promise.resolve(null),
       sendRaw: (config, message) => {
         expect(config.address).toBe(`support-${stamp}@example.com`);
+        if (serverRefuses) {
+          return Promise.reject(
+            Object.assign(new Error("451 later"), {
+              code: "EMESSAGE",
+              command: "DATA",
+              response: "451 4.7.1 later",
+              responseCode: 451,
+            }),
+          );
+        }
         sent.push(message.subject);
         return Promise.resolve();
       },
@@ -679,6 +690,13 @@ describe("support tickets", () => {
 
     // One place is free: the answer takes it, the older report waits on.
     sentLastHour = 3;
+    serverRefuses = true;
+    await SystemMailboxRepository.sendWaiting(logger, mailboxT, signal);
+    expect(await lastMessage()).toMatchObject({
+      emailDelivered: false,
+      emailWaiting: true,
+    });
+    serverRefuses = false;
     await SystemMailboxRepository.sendWaiting(logger, mailboxT, signal);
     expect(sent).toHaveLength(1);
     expect(sent[0]).toContain(`[#${ref}]`);

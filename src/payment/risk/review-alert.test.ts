@@ -98,17 +98,14 @@ it("asks once for a decision, with the finished refund and keep commands", async
       { paymentId, userId, reason: "clearScore", paymentIds: [paymentId] },
       logger,
     );
-  send.mockResolvedValueOnce({ ok: false, detail: "held", deferred: true });
   expect(await ask()).toBe(true);
   expect(await ask()).toBe(false);
   expect(send).toHaveBeenCalledTimes(1);
-  // Held by the send pace: the next check sends it.
   await AlertCasesRepository.check(logger, t);
-  await AlertCasesRepository.check(logger, t);
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(1);
 
   const open = await readCase();
-  const mail = send.mock.calls[1]?.[0];
+  const mail = send.mock.calls[0]?.[0];
   const [to, ccEmail] = conversionMailRecipients();
   expect(mail).toMatchObject({ to, ccEmail });
   expect(mail?.subject).toContain("[risk review] Decide on $20.00");
@@ -126,7 +123,7 @@ it("asks once for a decision, with the finished refund and keep commands", async
   const note = "One real person";
   await AlertCasesRepository.close({ id: open?.id ?? "", note }, logger, t);
   expect((await readCase())?.state).toBe(AlertCaseState.SOLVED);
-  expect(send.mock.calls[2]?.[0]).toMatchObject({
+  expect(send.mock.calls[1]?.[0]).toMatchObject({
     reply: { messageId: "<first@test>" },
     text: expect.stringContaining(note),
   });

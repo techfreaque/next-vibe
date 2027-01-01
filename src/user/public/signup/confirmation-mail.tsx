@@ -14,6 +14,7 @@ import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/
 import { SmtpRepository } from "@/messenger/providers/email/smtp-client/repository";
 import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 
+import { CODE_TTL_MS } from "../verify-email/account-challenge";
 import { scopedTranslation as verifyTranslation } from "../verify-email/i18n";
 import type { PendingSignup } from "./db";
 import { scopedTranslation } from "./i18n";
@@ -23,6 +24,9 @@ type ChallengeRecipient = Pick<
   PendingSignup,
   "email" | "privateName" | "leadId" | "subscribeToNewsletter"
 >;
+
+/** A new signup code ends the older one, also the one of a reminder. */
+const SIGNUP_CODE_MAIL = "signup-code";
 
 type ChallengeDelivery =
   | { messageId: string; bounced: false }
@@ -42,6 +46,7 @@ export async function sendSignupChallenge(
   const delivery = await deliverChallenge(
     pending,
     challenge,
+    { templateId: SIGNUP_CODE_MAIL, ttlMs: CONFIRMATION_TTL },
     locale,
     logger,
     t("confirmation.subject", {
@@ -73,6 +78,7 @@ export async function sendSignupReminder(
   return deliverChallenge(
     pending,
     challenge,
+    { templateId: SIGNUP_CODE_MAIL, ttlMs: REMINDER_CONFIRMATION_TTL },
     locale,
     logger,
     t("reminder.subject", { appName: globalT("appName") }),
@@ -106,6 +112,7 @@ export async function sendAccountChallenge(
   return deliverChallenge(
     { ...recipient, subscribeToNewsletter },
     challenge,
+    { templateId: "account-code", ttlMs: CODE_TTL_MS },
     locale,
     logger,
     t("title"),
@@ -122,6 +129,7 @@ export async function sendAccountChallenge(
 async function deliverChallenge(
   pending: ChallengeRecipient,
   challenge: { code: string; token: string },
+  { templateId, ttlMs }: { templateId: string; ttlMs: number },
   locale: CountryLanguage,
   logger: EndpointLogger,
   subject: string,
@@ -193,6 +201,8 @@ async function deliverChallenge(
   );
   const sent = await EmailSendingRepository.sendEmail(
     {
+      templateId,
+      validUntil: new Date(Date.now() + ttlMs),
       toEmail: pending.email,
       toName: pending.privateName,
       leadId: pending.leadId,

@@ -109,6 +109,7 @@ async function sendLimitMail(
   const sent = await EmailSendingRepository.sendEmail(
     {
       ...mail,
+      templateId: "usage-limit",
       toEmail: person.email,
       toName: person.name,
       locale: person.locale,

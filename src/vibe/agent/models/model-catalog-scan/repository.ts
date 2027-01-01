@@ -500,6 +500,7 @@ export class ModelCatalogScanRepository {
           const sent = await EmailSendingRepository.sendEmail(
             {
               ...mail,
+              templateId: "model-catalog-report",
               toEmail: to,
               toName: to,
               locale: mailLocale,

@@ -461,6 +461,7 @@ export class PlanMoveNoticeRepository {
       {
         jsx,
         subject,
+        templateId: planMoveNoticeEmailTemplate.meta.id,
         toEmail: params.toEmail,
         toName: params.toName,
         locale: params.locale,

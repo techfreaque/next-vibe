@@ -125,6 +125,7 @@ export async function sendEmailChangedNotice(
       .limit(1);
     const sent = await EmailSendingRepository.sendEmail(
       {
+        templateId: "email-changed",
         toEmail: oldEmail,
         toName: name,
         leadId: link?.leadId,

@@ -231,6 +231,7 @@ export class PublicCapAlertRepository {
     );
     const sent = await sendViaPlatformMailer(
       {
+        templateId: "free-tier-hourly",
         to: PLATFORM_SENDER,
         ccEmail: "thea@unbottled.ai",
         ...mail,

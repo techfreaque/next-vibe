@@ -256,7 +256,13 @@ export class SignupDailyMailRepository {
         mailT,
       );
       const sent = await deps.send(
-        { to, ccEmail, subject: `[unbottled] ${subject}`, ...content },
+        {
+          templateId: "daily-signups",
+          to,
+          ccEmail,
+          subject: `[unbottled] ${subject}`,
+          ...content,
+        },
         logger,
         mailLocale,
       );

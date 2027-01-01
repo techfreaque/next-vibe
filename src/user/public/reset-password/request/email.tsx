@@ -294,6 +294,7 @@ export const passwordResetRequestEmailTemplate: EmailTemplateDefinition<
 
       return success({
         toEmail: requestData.email,
+        validUntil: new Date(Date.now() + RESET_TOKEN_EXPIRY * 60 * 60_000),
         toName: user.publicName,
         subject: t("email.subject", { appName: globalT("appName") }),
         leadId: user.leadId,

@@ -203,6 +203,7 @@ export async function sendCustomerMail(
       toName: customer.name,
       senderName: site.name,
       locale: order.locale,
+      templateId: `cloud-order-${mail.kind}`,
       campaignType: CampaignType.SYSTEM,
     },
     logger,

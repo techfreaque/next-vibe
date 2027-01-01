@@ -51,6 +51,7 @@ export async function sendConversionAdminMail(
         {
           ...renderConversionLayout(props, t, locale, to),
           subject,
+          templateId: `conversion-${input.kind}`,
           toEmail: to,
           toName: to,
           locale,

@@ -794,6 +794,7 @@ async function sendVoidNotice(
   const highRiskOffer = review.reason === HoldReason.HIGH_RISK_OFFER;
   const sent = await sendViaPlatformMailer(
     {
+      templateId: "hold-voided",
       to: buyer.email,
       subject: highRiskOffer ? t("reason.highRiskOffer") : t("email.subject"),
       replyToEmail: PLATFORM_SENDER,

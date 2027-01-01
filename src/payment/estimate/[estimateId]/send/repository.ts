@@ -182,6 +182,7 @@ export class EstimateSendRepository {
         jsx: html,
         text: payload.text,
         subject: payload.subject,
+        templateId: "estimate",
         toEmail: payload.to,
         toName: payload.toName,
         senderName: payload.senderName || undefined,

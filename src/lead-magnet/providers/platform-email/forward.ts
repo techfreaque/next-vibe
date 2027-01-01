@@ -78,6 +78,7 @@ export const forwardLead: ForwardLeadFn = async (
       toEmail: notifyEmail,
       toName: notifyEmailName ?? "Creator",
       locale: mailLocale,
+      templateId: "lead-magnet-forward",
       campaignType: CampaignType.TRANSACTIONAL,
     },
     logger,

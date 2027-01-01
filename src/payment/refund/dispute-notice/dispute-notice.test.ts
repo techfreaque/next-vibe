@@ -250,7 +250,7 @@ describe("Payment dispute notice", () => {
     const { sendReversalOpsMail } = await import("../ops-mail");
     const { AlertCasesRepository } =
       await import("@/messenger/alert-cases/repository");
-    const raise = spyOn(AlertCasesRepository, "raise").mockResolvedValue();
+    const raise = spyOn(AlertCasesRepository, "raise").mockResolvedValue("mailed");
     const receipt = {
       kind: "refund" as const,
       transactionId: transaction.id,

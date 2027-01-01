@@ -40,6 +40,7 @@ import { findOriginalHeader } from "@/contact/tickets/mail-sync/original";
 import type { MailboxSupportReply } from "@/contact/tickets/repository";
 import { outreachContacts } from "@/leads/outreach/db";
 import { OutreachContactStatus } from "@/leads/outreach/enum";
+import { mailIsRefusedForNow } from "@/messenger/providers/email/smtp-client/send-once";
 
 import type { MessengerAccount } from "../accounts/db";
 import { messengerAccounts } from "../accounts/db";
@@ -116,6 +117,7 @@ import {
   type MailToSend,
   removeWaitingMail,
   reportLostClaims,
+  waitAgain,
 } from "./waiting/repository";
 
 const HOUR_MS = 3600000;
@@ -177,6 +179,7 @@ export interface SystemMailboxDeps {
   isProduction: () => boolean;
   sendPlatform: (
     input: {
+      templateId: string;
       to: string;
       subject: string;
       text: string;
@@ -364,7 +367,7 @@ export interface SystemMailboxSendResult {
   sentFolder: string | null;
   sentLastHour: number;
   rateLimitPerHour: number;
-  /** The hourly limit was reached: the mail goes out by itself later. */
+  /** Our limit or the mail server holds it: the mail goes out by itself later. */
   waiting: boolean;
 }
 
@@ -471,6 +474,7 @@ export class SystemMailboxRepository {
       if (deps.isProduction()) {
         const sent = await deps.sendPlatform(
           {
+            templateId: "platform-mail",
             to: input.to,
             subject: input.subject,
             text: input.text,
@@ -486,33 +490,14 @@ export class SystemMailboxRepository {
             errorType: ErrorResponseTypes.EMAIL_ERROR,
           });
         }
-        let sentFolder: string | null = null;
-        if (sent.sentCopy) {
-          const { accountId, raw } = sent.sentCopy;
-          try {
-            const imap = await deps.loadPlatformImap(accountId);
-            if (imap) {
-              const filed = await SystemMailboxRepository.fileSentCopy(
-                imap,
-                raw,
-                logger,
-                t,
-              );
-              sentFolder = filed.success ? filed.data : null;
-            } else {
-              logger.error(
-                "System mailbox Sent account has no IMAP configuration",
-                { accountId },
-              );
-            }
-          } catch (error) {
-            logger.error(
-              "System mailbox Sent account lookup failed",
-              parseError(error),
-              { accountId },
-            );
-          }
-        } else {
+        const sentFolder = sent.sentCopy
+          ? await SystemMailboxRepository.filePlatformCopy(
+              sent.sentCopy,
+              logger,
+              t,
+            )
+          : null;
+        if (!sent.sentCopy && !sent.waiting) {
           logger.error(
             "System mailbox Sent copy unavailable after SMTP delivery",
           );
@@ -525,7 +510,7 @@ export class SystemMailboxRepository {
           sentFolder,
           sentLastHour: 0,
           rateLimitPerHour: 0,
-          waiting: false,
+          waiting: sent.waiting === true,
         });
       }
 
@@ -546,6 +531,38 @@ export class SystemMailboxRepository {
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    }
+  }
+
+  /** File a mail of the platform mailer in the Sent folder of its account. */
+  static async filePlatformCopy(
+    { accountId, raw }: NonNullable<PlatformMailResult["sentCopy"]>,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<string | null> {
+    try {
+      const imap =
+        await SystemMailboxRepository.deps.loadPlatformImap(accountId);
+      if (!imap) {
+        logger.error("System mailbox Sent account has no IMAP configuration", {
+          accountId,
+        });
+        return null;
+      }
+      const filed = await SystemMailboxRepository.fileSentCopy(
+        imap,
+        raw,
+        logger,
+        t,
+      );
+      return filed.success ? filed.data : null;
+    } catch (error) {
+      logger.error(
+        "System mailbox Sent account lookup failed",
+        parseError(error),
+        { accountId },
+      );
+      return null;
     }
   }
 
@@ -574,7 +591,10 @@ export class SystemMailboxRepository {
     }
   }
 
-  /** One SMTP attempt and its records. Returns the Sent folder it is filed in. */
+  /**
+   * One SMTP attempt and its records. Returns the Sent folder it is filed in.
+   * TOO_MANY_REQUESTS: nothing was handed over and the mail may go out later.
+   */
   private static async submit(
     config: SystemMailboxConfig,
     { message, fromName, replyTarget, userId }: MailToSend,
@@ -584,11 +604,15 @@ export class SystemMailboxRepository {
     const deps = SystemMailboxRepository.deps;
     try {
       await deps.sendRaw(config, message, logger);
-    } catch {
-      logger.error("System mailbox SMTP send failed");
+    } catch (error) {
+      const refusedForNow =
+        error instanceof Error && mailIsRefusedForNow(error);
+      logger.error("System mailbox SMTP send failed", { refusedForNow });
       return fail({
         message: t("errors.mailDeliveryFailed"),
-        errorType: ErrorResponseTypes.EMAIL_ERROR,
+        errorType: refusedForNow
+          ? ErrorResponseTypes.TOO_MANY_REQUESTS
+          : ErrorResponseTypes.EMAIL_ERROR,
       });
     }
     // Delivered. From here on nothing may turn the send into a failure.
@@ -650,6 +674,15 @@ export class SystemMailboxRepository {
         t,
       );
       const { messageId } = mail.message;
+      if (
+        !sent.success &&
+        sent.errorType.errorKey ===
+          ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey &&
+        (await waitAgain(mail, now, logger))
+      ) {
+        // The next mail would meet the same answer.
+        return;
+      }
       await removeWaitingMail(messageId);
       if (mail.isAnswer) {
         // Loaded lazily, like fileSupportReply.
@@ -723,6 +756,13 @@ export class SystemMailboxRepository {
         toAddress: message.to,
         rateLimitPerHour: config.rateLimitPerHour,
       };
+      const waits = {
+        ...limits,
+        waiting: true,
+        storedInSent: false,
+        sentFolder: null,
+        sentLastHour,
+      };
       if (sentLastHour >= hourlyRoom(config, mail.isAnswer)) {
         await deps.keepWaiting(mail);
         logger.info(OperationalOutcome.SYSTEM_MAILBOX_HOURLY_CAP_WAITING, {
@@ -730,13 +770,7 @@ export class SystemMailboxRepository {
           limit: config.rateLimitPerHour,
           isAnswer: mail.isAnswer,
         });
-        return success({
-          ...limits,
-          waiting: true,
-          storedInSent: false,
-          sentFolder: null,
-          sentLastHour,
-        });
+        return success(waits);
       }
       const sent = await SystemMailboxRepository.submit(
         config,
@@ -744,6 +778,14 @@ export class SystemMailboxRepository {
         logger,
         t,
       );
+      if (
+        !sent.success &&
+        sent.errorType.errorKey ===
+          ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey
+      ) {
+        await deps.keepWaiting(mail);
+        return success(waits);
+      }
       return sent.success
         ? success({
             ...limits,

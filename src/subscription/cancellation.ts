@@ -530,6 +530,7 @@ export async function sendOperatorAlert(
     const result = await EmailSendingRepository.sendEmail(
       {
         ...mail,
+        templateId: "cancellation-alert",
         subject: alert.subject,
         toEmail: to,
         toName: to,

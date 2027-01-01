@@ -10,6 +10,7 @@ import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { messengerAccounts } from "@/messenger/accounts/db";
 import {
   CampaignType,
+  type CampaignTypeValue,
   MessageChannel,
   MessengerAccountStatus,
   MessengerProvider,
@@ -67,6 +68,7 @@ const sinkSpy = spyOn(mailSink, "createMailSinkTransport").mockImplementation(
 function send(
   onceKey: string | undefined,
   recoverableMail?: RecoverableMail,
+  campaignType: typeof CampaignTypeValue = CampaignType.NOTIFICATION,
 ): ReturnType<typeof SmtpSendingRepository.sendEmail> {
   return SmtpSendingRepository.sendEmail(
     {
@@ -78,7 +80,7 @@ function send(
       onceKey,
       recoverableMail,
       selectionCriteria: {
-        campaignType: CampaignType.NOTIFICATION,
+        campaignType,
         emailJourneyVariant: null,
         emailCampaignStage: null,
         country: "GLOBAL",
@@ -137,7 +139,7 @@ it("submits a mail once when two processes send it together, and never again", a
   ]);
 });
 
-it("sends again after the server refused the mail", async () => {
+it("lets a bulk job send again after the server refused its mail", async () => {
   submissions = [
     (): Promise<void> =>
       Promise.reject(
@@ -149,13 +151,39 @@ it("sends again after the server refused the mail", async () => {
         }),
       ),
   ];
-  expect((await send("b")).success).toBe(false);
+  const bulk = (): ReturnType<typeof send> =>
+    send("b", undefined, CampaignType.NEWSLETTER);
+  expect((await bulk()).success).toBe(false);
   expect(await rows()).toEqual([]);
-  expect((await send("b")).success).toBe(true);
+  // The refusal pauses bulk mail for ten minutes.
+  globalThis.__vibeSendBudgetLocal?.clear();
+  expect((await bulk()).success).toBe(true);
   expect(submitted).toBe(2);
 });
 
-it("releases a reservation after an SMTP setup timeout and keeps the timeout phase", async () => {
+it("keeps a refused app mail and never submits it a second time for its caller", async () => {
+  submissions = [
+    (): Promise<void> =>
+      Promise.reject(
+        Object.assign(new Error("451 later"), {
+          code: "EENVELOPE",
+          command: "RCPT TO",
+          response: "451 later",
+          responseCode: 451,
+        }),
+      ),
+  ];
+  expect(await send("kept")).toMatchObject({
+    success: true,
+    data: { waiting: true },
+  });
+  expect((await send("kept")).success).toBe(true);
+  expect(submitted).toBe(1);
+  expect(await rows()).toMatchObject([{ status: MessageStatus.PENDING }]);
+  globalThis.__vibeSendBudgetLocal?.clear();
+});
+
+it("releases a bulk reservation after an SMTP setup timeout and keeps the timeout phase", async () => {
   const timeout = (): Promise<void> =>
     Promise.reject(
       Object.assign(new Error("TLS handshake timed out"), {
@@ -167,7 +195,7 @@ it("releases a reservation after an SMTP setup timeout and keeps the timeout pha
   submissions = [timeout, timeout];
   const report = spyOn(logger, "error").mockImplementation(() => undefined);
   try {
-    expect((await send("setup-timeout")).success).toBe(false);
+    expect((await send("setup-timeout", undefined, CampaignType.NEWSLETTER)).success).toBe(false);
     expect(submitted).toBe(2);
     expect(await rows()).toEqual([]);
     expect(report).toHaveBeenCalledWith(
@@ -177,8 +205,8 @@ it("releases a reservation after an SMTP setup timeout and keeps the timeout pha
         occurrenceEvidence: { smtpTimeoutType: "UPGRADE_TIMEOUT" },
       }),
     );
-    expect((await send("setup-timeout")).success).toBe(true);
-    expect((await send("setup-timeout")).success).toBe(true);
+    expect((await send("setup-timeout", undefined, CampaignType.NEWSLETTER)).success).toBe(true);
+    expect((await send("setup-timeout", undefined, CampaignType.NEWSLETTER)).success).toBe(true);
     expect(submitted).toBe(3);
     expect(await rows()).toMatchObject([{ status: MessageStatus.SENT }]);
   } finally {

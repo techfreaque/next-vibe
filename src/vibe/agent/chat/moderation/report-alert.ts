@@ -44,6 +44,7 @@ export function buildSevereReportEmail(
     { label: t("message.report"), href: link },
   ];
   return {
+    templateId: "severe-chat-report",
     toEmail: "thea@unbottled.ai",
     toName: "",
     locale,

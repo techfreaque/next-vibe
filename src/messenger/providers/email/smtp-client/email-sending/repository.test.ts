@@ -24,6 +24,7 @@ it("validates the recipient before transport and records one structured permanen
   const data = {
     toName: "Fixture",
     subject: "private-fixture-subject",
+    templateId: "fixture",
     locale: "en-US",
     jsx: createElement("p", null, "Test email"),
     accountOverride: {
@@ -101,6 +102,7 @@ it("validates the CC address and submits one email with both recipients", async 
     toEmail: "ops@example.test",
     toName: "",
     subject: "Quota alert fixture",
+    templateId: "fixture",
     locale: "en-US",
     jsx: createElement("p", null, "Test email"),
     accountOverride: {
@@ -184,6 +186,7 @@ it.each([
           toEmail: `defer-${String(responseCode)}-${crypto.randomUUID()}@sample.example`,
           toName: "Fixture",
           subject: "private-fixture-subject",
+    templateId: "fixture",
           locale: "en-US",
           jsx: createElement("p", null, "Test email"),
           accountOverride: {

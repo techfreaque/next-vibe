@@ -109,6 +109,7 @@ export class EmailPreviewSendTestRepository {
         {
           jsx,
           subject,
+          templateId: data.templateId,
           toEmail: data.recipientEmail,
           toName: data.recipientEmail,
           locale,

@@ -6,12 +6,13 @@
  * messenger_messages - all sent/received messages across all channels
  */
 
-import { relations } from "drizzle-orm";
+import { isNotNull, relations } from "drizzle-orm";
 import {
   boolean,
   index,
   integer,
   json,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -21,6 +22,7 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 
 import { messengerAccounts } from "../accounts/db";
 import { MessageChannel, MessageChannelDB } from "../accounts/enum";
+import type { WaitingMail } from "../providers/email/smtp-client/waiting/mail";
 import {
   MessageStatus,
   MessageStatusDB,
@@ -138,6 +140,10 @@ export const emails = pgTable(
 
     error: text("error"),
     retryCount: text("retry_count").default("0"),
+    /** What is still to be sent, while the mail server does not take the mail. */
+    waitingMail: jsonb("waiting_mail").$type<WaitingMail>(),
+    /** When a waiting mail is tried again. Null: it does not wait. */
+    nextAttemptAt: timestamp("next_attempt_at"),
     processingTimeMs: integer("processing_time_ms"),
     deliveryTimeMs: integer("delivery_time_ms"),
 
@@ -210,6 +216,9 @@ export const emails = pgTable(
     userIdIdx: index("emails_user_id_idx").on(table.userId),
     leadIdIdx: index("emails_lead_id_idx").on(table.leadId),
     createdAtIdx: index("emails_created_at_idx").on(table.createdAt),
+    nextAttemptIdx: index("emails_next_attempt_idx")
+      .on(table.nextAttemptAt)
+      .where(isNotNull(table.nextAttemptAt)),
     uidIdx: index("emails_uid_idx").on(table.uid),
     messageIdIdx: index("emails_message_id_idx").on(table.messageId),
     folderIdIdx: index("emails_folder_id_idx").on(table.folderId),

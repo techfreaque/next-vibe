@@ -1,9 +1,13 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lte } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  GIVE_UP_AFTER_MS,
+  REPORT_AFTER_MS,
+} from "../../providers/email/smtp-client/waiting/limits";
 import type { ComposedMessage } from "../compose";
 import type { SystemMailboxConfig } from "../config";
 import { systemMailboxWaitingMails } from "../db";
@@ -88,6 +92,40 @@ export async function claimWaitingMail(
       userId: next.userId ?? undefined,
     };
   });
+}
+
+/**
+ * The mail server refused it for now: the claim is given back, so the next run
+ * tries again. False after a day: it is given up. The log names a long wait.
+ */
+export async function waitAgain(
+  { message, isAnswer }: MailToSend,
+  now: Date,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  const [waiting] = await db
+    .update(systemMailboxWaitingMails)
+    .set({ claimedAt: null })
+    .where(
+      and(
+        eq(systemMailboxWaitingMails.messageId, message.messageId),
+        gt(
+          systemMailboxWaitingMails.waitingSince,
+          new Date(now.getTime() - GIVE_UP_AFTER_MS),
+        ),
+      ),
+    )
+    .returning({ since: systemMailboxWaitingMails.waitingSince });
+  const waitedMs = waiting && now.getTime() - waiting.since.getTime();
+  if (waitedMs === undefined || waitedMs >= REPORT_AFTER_MS) {
+    logger.error(
+      waiting
+        ? "Mailbox mail still waits for the mail server"
+        : "Mailbox mail was not sent in time",
+      { kind: isAnswer ? "answer" : "mail", messageId: message.messageId },
+    );
+  }
+  return waiting !== undefined;
 }
 
 /** Sent or refused by the server: it waits no longer. */

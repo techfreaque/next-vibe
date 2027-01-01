@@ -932,6 +932,7 @@ export class DocumentDeliveryService {
           : { jsx: htmlElement }),
         text: previous?.bodyText ?? textBody,
         subject: previous?.bodyHtml ? previous.subject : subject,
+        templateId: `document-${doc.documentType}`,
         toEmail: recipientEmail,
         toName:
           previous?.recipientName ??

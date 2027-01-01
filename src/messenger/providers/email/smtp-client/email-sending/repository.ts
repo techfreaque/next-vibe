@@ -51,8 +51,10 @@ type SendEmailContent =
 type SendEmailParams = SendEmailContent & {
   text?: string;
   subject: string;
-  /** The template's `meta.id`: names the mail in `emails` and in errors. */
-  templateId?: string;
+  /** Names the kind of mail in `emails` and in errors: a template's `meta.id`. */
+  templateId: string;
+  /** When the code or link in it stops working. */
+  validUntil?: Date;
   /** A person or a log wrote subject and text: "{{" is not a missing value. */
   writtenText?: boolean;
   toEmail: string;
@@ -135,7 +137,7 @@ export class EmailSendingRepository {
       return;
     }
     logger.error("Email sent with an unfilled placeholder", {
-      template: params.templateId ?? null,
+      template: params.templateId,
       campaignType: params.campaignType ?? CampaignType.SYSTEM,
       locale: params.locale,
       inSubject,
@@ -214,6 +216,7 @@ export class EmailSendingRepository {
           ccEmail: params.ccEmail,
           subject: params.subject,
           templateId: params.templateId,
+          validUntil: params.validUntil,
           html: rawHtml,
           text: params.text,
           replyTo:
@@ -275,6 +278,7 @@ export class EmailSendingRepository {
           accepted: emailResponse.data.accepted,
           rejected: emailResponse.data.rejected,
           response: emailResponse.data.response,
+          ...(emailResponse.data.waiting && { waiting: true }),
           ...(emailResponse.data.sentCopy && {
             sentCopy: emailResponse.data.sentCopy,
           }),

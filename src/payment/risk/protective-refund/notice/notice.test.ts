@@ -15,7 +15,6 @@ import { scopedTranslation } from "./i18n";
 
 const pg = new PGlite();
 void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
-let deferred = false;
 let sends = 0;
 const sentLocales: CountryLanguage[] = [];
 void mock.module("../../../refund/ops-mail", () => ({
@@ -25,15 +24,9 @@ void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   PLATFORM_SENDER: "billing@example.test",
   isProductionMailer: (): boolean => false,
   sendViaPlatformMailer: ((_, __, locale) => {
-    if (!deferred) {
-      sends++;
-      sentLocales.push(locale);
-    }
-    return Promise.resolve(
-      deferred
-        ? { ok: false, detail: "next slot in 33 s", deferred: true }
-        : { ok: true, detail: "sent" },
-    );
+    sends++;
+    sentLocales.push(locale);
+    return Promise.resolve({ ok: true, detail: "sent" });
   }) satisfies typeof SendViaPlatformMailer,
 }));
 
@@ -43,7 +36,6 @@ const owner = crypto.randomUUID();
 let schemaReady = false;
 
 beforeEach(async () => {
-  deferred = false;
   sends = 0;
   sentLocales.length = 0;
   if (!schemaReady) {
@@ -271,13 +263,6 @@ it("resends the standard notice once, never over a delivered one or a mixed case
   });
   expect(await resend(mixed.id)).toMatchObject({ success: false });
   expect(sends).toBe(1);
-
-  const held = await addCase({ completed: ago(600) });
-  deferred = true;
-  expect(await resend(held.id)).toMatchObject({
-    success: true,
-    data: { settled: false },
-  });
 });
 
 it("shows a known notice problem to administrators and hides it from other users", async () => {

@@ -98,7 +98,7 @@ export async function sendTeamMail(
   await Promise.all(
     CONTACT_NOTIFICATION_RECIPIENTS.map(async (to) => {
       const sent = await sendViaPlatformMailer(
-        { to, subject, jsx },
+        { templateId: `cloud-team-${kind}`, to, subject, jsx },
         logger,
         locale,
       );

@@ -115,6 +115,8 @@ export interface EmailResolvedData {
   senderName?: string;
   leadId: string;
   unsubscribeUrl?: string;
+  /** When the code or link in it stops working: it is not sent after that. */
+  validUntil?: Date;
 }
 
 /**

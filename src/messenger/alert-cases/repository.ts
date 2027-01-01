@@ -431,7 +431,7 @@ export class AlertCasesRepository {
       ? { messageId: row.rootMessageId, references: [row.rootMessageId] }
       : undefined;
     const sent = await this.deps.send(
-      { to, ccEmail, ...mail, reply },
+      { templateId: `alert-${row.kind}`, to, ccEmail, ...mail, reply },
       logger,
       locale,
     );
@@ -439,19 +439,7 @@ export class AlertCasesRepository {
       logger.error("Alert mail failed", {
         kind: row.kind,
         caseId: row.id,
-        deferred: sent.deferred ?? false,
       });
-      if (sent.deferred) {
-        await db
-          .update(alertCaseEvents)
-          .set({ mailedAt: null })
-          .where(
-            inArray(
-              alertCaseEvents.id,
-              claimed.map((entry) => entry.id),
-            ),
-          );
-      }
       return false;
     }
     if (!row.rootMessageId && sent.messageId) {
@@ -462,7 +450,7 @@ export class AlertCasesRepository {
     }
     for (const further of composer.alsoTo(latest.facts)) {
       const extra = await this.deps.send(
-        { to: further, ...mail, reply },
+        { templateId: `alert-${row.kind}`, to: further, ...mail, reply },
         logger,
         locale,
       );

@@ -314,6 +314,7 @@ export class InvoiceDeliveryRepository {
         jsx: html,
         text: payload.text,
         subject: payload.subject,
+        templateId: "invoice-link",
         toEmail: payload.to,
         toName: payload.to,
         locale,

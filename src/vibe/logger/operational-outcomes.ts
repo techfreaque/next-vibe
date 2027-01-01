@@ -271,11 +271,14 @@ export const OperationalOutcome = {
   // A signup step whose time had passed (the next step's due time came)
   // was skipped, so the account gets the step that fits its age now.
   // The destination group's next send slot was too far away (send-pace.ts):
-  // nothing was sent and the caller keeps the mail for its next run.
+  // nothing was sent. App mail then waits by itself (MAIL_WAITS), bulk mail
+  // for its caller's next run.
   MAIL_SEND_PACED: "Mail held back by the destination group's send pace",
   // Newsletters, journey and campaign mails wait while app mail needs the
   // login's hourly limit or the mail server asked for a rest (send-budget.ts).
   MAIL_BULK_HELD: "Bulk mail waits for the mail login's hourly budget",
+  MAIL_WAITS: "App mail waits and is sent by itself",
+  MAIL_REPLACED: "Waiting mail dropped for a newer one",
   LIFECYCLE_STALE_STEPS_SKIPPED:
     "Lifecycle skipped signup steps that were no longer timely",
   SIGNUP_PENDING_UNAVAILABLE:

@@ -13,8 +13,8 @@ import { isMicrosoftConsumerMail } from "@/user/public/signup/microsoft-mail";
  * filter blocked the relay, and Microsoft mail sat in the queue. Any mass
  * due event (an env change, a backlog, a migration) now leaves at the
  * group's pace whoever sends it: each mail reserves the group's next slot,
- * waits for it when it is close, and is refused when it is not, so the
- * caller keeps it for its next run.
+ * waits for it when it is close, and is refused when it is not. App mail then
+ * waits by itself (waiting/repository.ts), bulk mail for its caller's next run.
  */
 
 export interface SendPaceGroup {
@@ -32,6 +32,8 @@ const DOMAIN_SPACING_MS = 1_000;
  * sequential sender waits one gap at most; a code someone is waiting for
  * during a bulk run waits about two. */
 export const SEND_PACE_MAX_WAIT_MS = 30_000;
+/** Bulk mail gives up sooner, so the later slots stay free for app mail. */
+const BULK_MAX_WAIT_MS = 15_000;
 
 export function sendPaceGroup(to: string): SendPaceGroup {
   if (isMicrosoftConsumerMail(to)) {
@@ -85,7 +87,10 @@ export function reserveLocalSlot(
   return wait;
 }
 
-async function reserve(group: SendPaceGroup): Promise<number> {
+async function reserve(
+  group: SendPaceGroup,
+  maxWaitMs: number,
+): Promise<number> {
   const connection = realtimeRedis();
   if (connection) {
     try {
@@ -100,7 +105,7 @@ async function reserve(group: SendPaceGroup): Promise<number> {
             1,
             `vibe:mail-pace:${group.key}`,
             group.spacingMs,
-            SEND_PACE_MAX_WAIT_MS,
+            maxWaitMs,
           ),
         );
       if (reply.success) {
@@ -110,7 +115,7 @@ async function reserve(group: SendPaceGroup): Promise<number> {
       // Redis unreachable: this node still paces what it sends.
     }
   }
-  return reserveLocalSlot(group, Date.now(), SEND_PACE_MAX_WAIT_MS);
+  return reserveLocalSlot(group, Date.now(), maxWaitMs);
 }
 
 export type SendPaceResult =
@@ -118,9 +123,15 @@ export type SendPaceResult =
   | { allowed: false; group: SendPaceGroup; retryAfterMs: number };
 
 /** Wait for this recipient's group slot, or say how far away it is. */
-export async function awaitSendSlot(to: string): Promise<SendPaceResult> {
+export async function awaitSendSlot(
+  to: string,
+  bulk: boolean,
+): Promise<SendPaceResult> {
   const group = sendPaceGroup(to);
-  const wait = await reserve(group);
+  const wait = await reserve(
+    group,
+    bulk ? BULK_MAX_WAIT_MS : SEND_PACE_MAX_WAIT_MS,
+  );
   if (wait < 0) {
     return { allowed: false, group, retryAfterMs: -wait };
   }

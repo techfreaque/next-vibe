@@ -240,6 +240,7 @@ export async function sendTicketReplyMail(
     }
     const delivery = await sendViaPlatformMailer(
       {
+        templateId: ticketReplyEmailTemplate.meta.id,
         to: toEmail,
         jsx,
         subject: renderedSubject,
@@ -319,7 +320,13 @@ export async function sendTicketUserMessageMail(
     const deliveries = await Promise.allSettled(
       CONTACT_NOTIFICATION_RECIPIENTS.map((to) =>
         sendViaPlatformMailer(
-          { to, jsx, subject, replyToEmail },
+          {
+            templateId: ticketUserMessageEmailTemplate.meta.id,
+            to,
+            jsx,
+            subject,
+            replyToEmail,
+          },
           logger,
           mailLocale ?? locale,
         ),

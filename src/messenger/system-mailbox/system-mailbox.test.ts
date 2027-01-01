@@ -433,6 +433,26 @@ describe("SystemMailboxRepository.send", () => {
     });
   });
 
+  it("keeps a mail the mail server refuses for now", async () => {
+    const calls: Calls = { sent: [], waiting: [], appended: 0, recorded: 0 };
+    SystemMailboxRepository.deps = {
+      ...makeDeps({ sentLastHour: 0 }, calls),
+      sendRaw: () =>
+        Promise.reject(
+          Object.assign(new Error("451 later"), {
+            code: "EMESSAGE",
+            command: "DATA",
+            response: "451 4.7.1 later",
+            responseCode: 451,
+          }),
+        ),
+    };
+    expect(
+      await SystemMailboxRepository.send(input, undefined, logger, t),
+    ).toMatchObject({ success: true, data: { waiting: true } });
+    expect(calls.waiting).toEqual([input.to]);
+  });
+
   it("leaves the last part of the limit to answers on tickets", async () => {
     const calls: Calls = { sent: [], waiting: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 2 }, calls);

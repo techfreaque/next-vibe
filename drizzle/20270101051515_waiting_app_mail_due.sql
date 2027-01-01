@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY "emails_next_attempt_idx" ON "emails" USING btree ("next_attempt_at") WHERE "emails"."next_attempt_at" is not null;

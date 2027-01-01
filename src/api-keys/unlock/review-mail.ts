@@ -390,6 +390,7 @@ export async function sendReviewMail(
   const sent = await EmailSendingRepository.sendEmail(
     {
       ...mail,
+      templateId: "api-unlock-review",
       subject: `[unbottled] ${title}`,
       toEmail: API_UNLOCK_REVIEW_RECIPIENT,
       toName: API_UNLOCK_REVIEW_RECIPIENT,
@@ -530,6 +531,7 @@ async function sendPersonNotice(
   const sent = await EmailSendingRepository.sendEmail(
     {
       ...mail,
+      templateId: "api-unlock-person-review",
       subject,
       toEmail: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
       toName: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
@@ -651,6 +653,7 @@ export async function sendDecisionMail(
         ...notes,
       ].join("\n\n"),
       subject,
+      templateId: "api-unlock-decision",
       toEmail: params.email,
       toName: params.name,
       locale: params.locale,

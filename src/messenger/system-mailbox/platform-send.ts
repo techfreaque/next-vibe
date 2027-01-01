@@ -25,6 +25,8 @@ export function isProductionMailer(): boolean {
 }
 
 export type PlatformMailInput = {
+  /** Names the kind of mail in `emails` and in errors. */
+  templateId: string;
   to: string;
   ccEmail?: string;
   subject: string;
@@ -37,9 +39,8 @@ export type PlatformMailInput = {
 export interface PlatformMailResult {
   ok: boolean;
   detail: string;
-  /** Held by the send pace or refused with a 4xx reply: nothing was accepted,
-   * so the caller may send the same mail again on a later run. */
-  deferred?: true;
+  /** Refused for now: it goes out by itself. Never send it again. */
+  waiting?: true;
   messageId?: string | undefined;
   sentCopy?: { accountId: string; raw: Buffer };
 }
@@ -65,6 +66,7 @@ export async function sendViaPlatformMailer(
     {
       jsx,
       subject: input.subject,
+      templateId: input.templateId,
       text: input.text,
       writtenText: input.jsx === undefined,
       toEmail: input.to,
@@ -84,19 +86,14 @@ export async function sendViaPlatformMailer(
     locale,
   );
   if (!result.success) {
-    const { SmtpRepository } =
-      await import("../providers/email/smtp-client/repository");
-    return {
-      ok: false,
-      detail: result.message,
-      ...(SmtpRepository.isDeferredFailure(result) && { deferred: true }),
-    };
+    return { ok: false, detail: result.message };
   }
-  const { accountId, messageId, sentCopy } = result.data.result;
+  const { accountId, messageId, sentCopy, waiting } = result.data.result;
   return {
     ok: true,
-    detail: "sent",
+    detail: waiting ? "waiting" : "sent",
     messageId,
+    ...(waiting && { waiting }),
     ...(sentCopy && { sentCopy: { accountId, raw: sentCopy } }),
   };
 }

@@ -142,32 +142,20 @@ it("records the platform mailer failure detail when the notice cannot be confirm
   }
 });
 
-it("sends a notice the mailer deferred on the next run, once (prod v24dYPo_QMGalMbf)", async () => {
-  const { sendProtectiveRefundNotice, sendDeferredProtectiveRefundNotices } =
-    await import("./send-mail");
-  const deferredCase = crypto.randomUUID();
+it("sends a notice no run has claimed, once, and never an uncertain one (prod v24dYPo_QMGalMbf)", async () => {
+  const { sendDeferredProtectiveRefundNotices } = await import("./send-mail");
+  const unclaimedCase = crypto.randomUUID();
   const uncertainCase = crypto.randomUUID();
   await pg.exec(`
-    INSERT INTO payment_protective_refund_cases (id, user_id, completed_at) VALUES ('${deferredCase}', '${owner}', now());
+    INSERT INTO payment_protective_refund_cases (id, user_id, completed_at) VALUES ('${unclaimedCase}', '${owner}', now());
     INSERT INTO payment_protective_refund_cases (id, user_id, completed_at, mail_claimed_at) VALUES ('${uncertainCase}', '${owner}', now(), now());
-    INSERT INTO payment_protective_refund_payments VALUES (gen_random_uuid(), '${deferredCase}', 900, 'EUR');
+    INSERT INTO payment_protective_refund_payments VALUES (gen_random_uuid(), '${unclaimedCase}', 900, 'EUR');
     INSERT INTO payment_protective_refund_payments VALUES (gen_random_uuid(), '${uncertainCase}', 900, 'EUR');
   `);
   messages.length = 0;
-  nextMailResult = { ok: false, detail: "next slot in 33 s", deferred: true };
-  expect(
-    await sendProtectiveRefundNotice(
-      deferredCase,
-      owner,
-      [{ amountMinor: 900, currency: "EUR" }],
-      logger,
-    ),
-  ).toBe("pending");
-  nextMailResult = { ok: true, detail: "sent" };
   expect(await sendDeferredProtectiveRefundNotices(20, logger)).toBe(1);
   expect(await sendDeferredProtectiveRefundNotices(20, logger)).toBe(0);
-  // One held attempt, one real one; the uncertain case is never sent again.
-  expect(messages).toHaveLength(2);
+  expect(messages).toHaveLength(1);
 });
 
 it("uses the buyer's newer written appeal for the refund notice and its links", async () => {

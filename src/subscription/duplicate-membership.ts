@@ -127,6 +127,7 @@ export async function sendPaymentAnomalyAlert(
       const result = await EmailSendingRepository.sendEmail(
         {
           ...mail,
+          templateId: "payment-anomaly",
           subject: alert.subject,
           toEmail: to,
           toName: to,

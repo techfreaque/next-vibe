@@ -107,6 +107,7 @@ export async function sendCapacityBackMail(
   const { subject, text, jsx } = buildCapacityBackMail(recipient);
   const sent = await EmailSendingRepository.sendEmail(
     {
+      templateId: "capacity-back",
       toEmail: recipient.email,
       toName: recipient.privateName,
       leadId: recipient.leadId,

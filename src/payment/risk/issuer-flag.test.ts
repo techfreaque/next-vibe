@@ -574,7 +574,7 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
 it("labels an ordinary refund from its own persisted source", async () => {
   await pgliteReady;
   const paymentId = crypto.randomUUID();
-  const raise = spyOn(AlertCasesRepository, "raise").mockResolvedValue();
+  const raise = spyOn(AlertCasesRepository, "raise").mockResolvedValue("mailed");
   try {
     await db.insert(paymentTransactions).values({
       id: paymentId,

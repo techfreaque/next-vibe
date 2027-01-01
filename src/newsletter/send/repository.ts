@@ -331,6 +331,7 @@ export class NewsletterSendRepository {
         text,
         writtenText: true,
         subject: t("pausedTitle"),
+        templateId: "newsletter-paused",
         toEmail: PLATFORM_SENDER,
         toName: "",
         locale,

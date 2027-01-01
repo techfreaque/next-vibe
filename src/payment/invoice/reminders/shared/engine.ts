@@ -365,6 +365,7 @@ export const defaultReminderEmailTransport: ReminderEmailTransport = async (
       jsx: params.jsx,
       text: params.text,
       subject: params.subject,
+      templateId: reminderPurpose,
       toEmail: params.toEmail,
       toName: params.toName,
       locale: params.locale,

@@ -167,6 +167,7 @@ export const userInviteEmailTemplate: EmailTemplateDefinition<
       publicLink(path, { origin: coreEnv.NEXT_PUBLIC_APP_URL, reader: locale });
     return success({
       toEmail: email,
+      validUntil: new Date(Date.now() + RESET_TOKEN_EXPIRY * 60 * 60_000),
       toName: privateName,
       subject: t("invite.subject", {
         appName: configScopedTranslation.scopedT(locale).t("appName"),

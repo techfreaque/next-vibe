@@ -86,6 +86,7 @@ export async function findInvoiceMailGaps(
       sentAt: emails.sentAt,
       messageId: emails.messageId,
       updatedAt: emails.updatedAt,
+      nextAttemptAt: emails.nextAttemptAt,
       status: emails.status,
       metadata: emails.metadata,
     })
@@ -113,6 +114,7 @@ export async function findInvoiceMailGaps(
 function unconfirmed(): SQL | undefined {
   return and(
     isNull(emails.sentAt),
+    isNull(emails.nextAttemptAt),
     inArray(emails.status, [MessageStatus.PENDING, MessageStatus.FAILED]),
     lt(emails.updatedAt, unconfirmedMailCutoff()),
   );
