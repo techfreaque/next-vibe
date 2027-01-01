@@ -4,6 +4,9 @@ import { VibeMode } from "next-vibe/env/env-util";
 
 import { getStorageAdapter } from "../../chat/storage";
 import { agentEnv } from "../../env";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { scopedTranslation } from "./i18n";
 import { FetchUrlContentRepository } from "./repository";
 
 const service = FetchUrlContentRepository.getFetchUrlService();
@@ -170,3 +173,64 @@ it("ends the scrapers when the address is a file and no page", async () => {
     list.mockRestore();
   }
 });
+
+it.each([
+  { status: 404, final: true },
+  { status: 526, final: true },
+  // A busy site or a bot wall can still let a browser in.
+  { status: 503, final: false },
+])(
+  "asks the scrapers about a page that answers us $status only when they can help",
+  async ({ status, final }) => {
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const fixture: typeof fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        if (url.pathname === "/robots.txt") {
+          return new Response("", { status: 404 });
+        }
+        if (url.hostname !== "publisher.scrappey.com") {
+          return new Response("", { status });
+        }
+        await Bun.sleep(50);
+        return init?.signal?.aborted
+          ? hanging(init.signal)
+          : Response.json(
+              { data: "error", error: "CODE-0031", solution: {} },
+              { status: 500 },
+            );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const url = `https://gone-${crypto.randomUUID()}.test/page`;
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const fetchUrl = service.fetchUrl.bind(service);
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((address) =>
+      fetchUrl(address, fixture),
+    );
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        scopedTranslation.scopedT("en-US").t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: final ? { statusCode: status, content: "" } : { content: "" },
+      });
+      // A supplier that failed on its own stays an error.
+      expect(error).toHaveBeenCalledTimes(final ? 0 : 1);
+    } finally {
+      scrape.mockRestore();
+      error.mockRestore();
+      list.mockRestore();
+    }
+  },
+);

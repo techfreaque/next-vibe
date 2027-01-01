@@ -5,12 +5,13 @@ import "server-only";
 import { type DirectLaneEvidence, isRobotsPolicyReset } from "../direct-fetch";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "../public-url";
 import { isScraperProxyAuthenticationFailure } from "./attempt-outcome";
-import type {
-  FetchResult,
-  KeptStatuslessPage,
-  ScrapeAttempt,
-  ScrapeResponseEvidence,
-  ScrappeyResponse,
+import {
+  type FetchResult,
+  type KeptStatuslessPage,
+  type ScrapeAttempt,
+  type ScrapeResponseEvidence,
+  type ScrappeyResponse,
+  TERMINAL_VERIFIED_TARGET_STATUSES,
 } from "./types";
 
 export function robotsPolicyTimedOut(
@@ -58,19 +59,54 @@ export function robotsForbidsRead(
   );
 }
 
+/** The status our own fetch got, when no browser can get past it either. */
+function terminalSiteStatus(
+  evidence: DirectLaneEvidence | undefined,
+): number | undefined {
+  return evidence?.outcome === "http-status" &&
+    evidence.challengeMarker === undefined &&
+    evidence.status !== undefined &&
+    TERMINAL_VERIFIED_TARGET_STATUSES.has(evidence.status)
+    ? evidence.status
+    : undefined;
+}
+
 /**
  * Our own fetch already has the site's final answer, so no scraper lane can
- * read the page: a robots refusal, or a 2xx with a file that is no page
- * (prod yM6fG744NllD3z5M 2026-12-30: a video address that our fetch had
- * identified still went to the scrapers).
+ * read the page: a robots refusal, a 2xx with a file that is no page (prod
+ * yM6fG744NllD3z5M 2026-12-30: a video address that our fetch had identified
+ * still went to the scrapers), or a status such as 404 or Cloudflare's 526
+ * (prod mW-EEw41 2027-01-01: the scrapers were asked for a page our fetch
+ * knew was missing, and their failure became the answer's error).
  */
 export function siteAnswerIsFinal(
   evidence: DirectLaneEvidence | undefined,
 ): boolean {
   return (
     evidence?.outcome === "unsupported-content-type" ||
+    terminalSiteStatus(evidence) !== undefined ||
     robotsForbidsRead(evidence)
   );
+}
+
+/** The failure a final answer of the site to our own fetch stands for. */
+export function siteAnswerFailure(
+  evidence: DirectLaneEvidence,
+): Extract<FetchResult<never>, { ok: false }> {
+  const status = terminalSiteStatus(evidence);
+  return status === undefined
+    ? {
+        ok: false,
+        error: "Direct fetch could not read the page",
+        failureStage: "direct-fetch",
+      }
+    : {
+        ok: false,
+        error: `Target HTTP ${status}.`,
+        failureStage: "target-status",
+        targetStatusCode: status,
+        solutionVerified: true,
+      };
 }
 
 /**

@@ -10,6 +10,7 @@ import type { FetchUrlService } from "./service";
 import {
   policyBlocked,
   shouldRetryScrapeMode,
+  siteAnswerFailure,
   siteAnswerIsFinal,
 } from "./site-answer";
 import { directStandInEligible } from "./stand-in";
@@ -146,11 +147,7 @@ export async function hedgedScrappeyAttempts(
     requestCancel.abort();
     premiumCancel.abort();
     return {
-      ...(priorFailure ?? {
-        ok: false,
-        error: "Direct fetch could not read the page",
-        failureStage: "direct-fetch",
-      }),
+      ...(priorFailure ?? siteAnswerFailure(standIn.evidence)),
       scraperAttempts: ordered(),
       directStandIn: standIn,
     };

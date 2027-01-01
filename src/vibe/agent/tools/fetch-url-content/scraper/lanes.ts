@@ -10,6 +10,7 @@ import type { FetchUrlService } from "./service";
 import {
   keepStatuslessPage,
   shouldRetryScrapeMode,
+  siteAnswerFailure,
   siteAnswerIsFinal,
 } from "./site-answer";
 import { directStandInEligible } from "./stand-in";
@@ -97,13 +98,15 @@ async function attemptBesideStandIn(
   ]);
   if (next === "direct") {
     const standIn = await direct;
-    if (
-      standIn.ok ||
-      targetRefusedByPolicy(standIn.evidence) ||
-      siteAnswerIsFinal(standIn.evidence)
-    ) {
+    if (standIn.ok || targetRefusedByPolicy(standIn.evidence)) {
       cancel.abort();
       return { result: await run, standIn };
+    }
+    if (siteAnswerIsFinal(standIn.evidence)) {
+      cancel.abort();
+      // The cancelled call still has to add its attempt to the list.
+      await run;
+      return { result: siteAnswerFailure(standIn.evidence), standIn };
     }
   }
   return { result: await run };
