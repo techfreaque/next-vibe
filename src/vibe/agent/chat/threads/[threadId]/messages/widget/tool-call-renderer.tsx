@@ -39,6 +39,7 @@ import { endpoints as detachCallEndpoints } from "next-vibe/execute-tool/call-co
 import { endpoints as resumeWhenDoneEndpoints } from "next-vibe/execute-tool/call-control/resume-when-done/definition";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { splitToolTarget } from "next-vibe/execute-tool/tool-target";
+import { UnshownValues } from "next-vibe/execute-tool/unshown-values";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { type EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -806,20 +807,14 @@ export function ToolCallRenderer({
       payload.error = toolCall.error;
     }
     const text = JSON.stringify(payload, null, 2);
-    void copyToClipboard(text, logger).then((copiedOk) => {
-      if (!copiedOk) {
-        logger.warn("Clipboard write failed", {
-          component: "ToolCallRenderer",
-          operation: "copyToolCallJson",
-          toolName: toolCall.toolName,
-          toolCallId: toolCall.toolCallId,
-          messageId,
-          textLength: text.length,
-          isSecureContext: globalThis.isSecureContext,
-        });
+    void copyToClipboard(text, logger, {
+      component: "ToolCallRenderer",
+      operation: "copyToolCallJson",
+    }).then((copiedOk) => {
+      if (copiedOk) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
       }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
       return undefined;
     });
   };
@@ -1743,6 +1738,14 @@ export function ToolCallRenderer({
                                         : undefined
                                     }
                                   />
+                                  {needsConfirmation && (
+                                    <UnshownValues
+                                      form={confirmationForm}
+                                      values={askedValues}
+                                      endpoint={previewDefinition}
+                                      locale={locale}
+                                    />
+                                  )}
                                 </NavigationStackProvider>
                               )}
                             </ApprovalTargetProvider>

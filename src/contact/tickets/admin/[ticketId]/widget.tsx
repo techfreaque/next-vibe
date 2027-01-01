@@ -10,6 +10,7 @@ import {
   formatTimestamp,
 } from "next-vibe/core/i18n/core/localization-utils";
 import { parseJsonData } from "next-vibe/core/utils/json";
+import { useApprovalTarget } from "next-vibe/execute-tool/approval-target";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
@@ -1324,6 +1325,8 @@ export function SupportTicketAdminUpdateWidget({
 }): JSX.Element {
   const value = useWidgetValue<typeof definitions.PATCH>();
   const t: SupportTicketsT = useWidgetTranslation<typeof definitions.PATCH>();
+  // A reward never goes through an AI, so its card does not offer the fields.
+  const { waiting: asked } = useApprovalTarget();
   if (value?.ticket) {
     const { ticket } = value;
     return (
@@ -1354,26 +1357,34 @@ export function SupportTicketAdminUpdateWidget({
           field={field.children.category}
         />
       </Div>
-      <SelectFieldWidget
-        fieldName="feedbackImpact"
-        field={field.children.feedbackImpact}
-      />
-      <TextArrayFieldWidget
-        fieldName="feedbackTaskIds"
-        field={field.children.feedbackTaskIds}
-      />
+      {!asked && (
+        <>
+          <SelectFieldWidget
+            fieldName="feedbackImpact"
+            field={field.children.feedbackImpact}
+          />
+          <TextArrayFieldWidget
+            fieldName="feedbackTaskIds"
+            field={field.children.feedbackTaskIds}
+          />
+        </>
+      )}
       <TextareaFieldWidget
         fieldName="feedbackSummary"
         field={field.children.feedbackSummary}
       />
-      <BooleanFieldWidget
-        fieldName="feedbackTopUpPromised"
-        field={field.children.feedbackTopUpPromised}
-      />
-      <TextFieldWidget
-        fieldName="feedbackLegacyGrantId"
-        field={field.children.feedbackLegacyGrantId}
-      />
+      {!asked && (
+        <>
+          <BooleanFieldWidget
+            fieldName="feedbackTopUpPromised"
+            field={field.children.feedbackTopUpPromised}
+          />
+          <TextFieldWidget
+            fieldName="feedbackLegacyGrantId"
+            field={field.children.feedbackLegacyGrantId}
+          />
+        </>
+      )}
       <SubmitButtonWidget<typeof definitions.PATCH>
         field={{
           text: "widget.save",
