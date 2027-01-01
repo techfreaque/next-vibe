@@ -1,4 +1,4 @@
-import { SiKimi as ReactSimpleIcon } from "@icons-pack/react-simple-icons";
+import ReactSimpleIcon from "@icons-pack/react-simple-icons/icons/SiKimi";
 
 import { type IconComponent } from "../../lib/helper";
 

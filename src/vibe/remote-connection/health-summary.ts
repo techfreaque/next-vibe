@@ -13,13 +13,10 @@ import { CAPABILITIES_VERSION } from "@/generated/remote-capabilities/version";
 import { db } from "../database";
 import { UserPermissionRole } from "../identity/roles/enum";
 import { userRoles, users } from "../identity/user/db";
-import type { ConnectionHealth, SyncScope, TransportMode } from "./db";
-import {
-  remoteConnectionAudit,
-  type RemoteConnectionAuditAction,
-  remoteConnections,
-} from "./db";
+import { remoteConnectionAudit, remoteConnections } from "./db";
 import { type ConnectionIssue, getSyncHealthIssue } from "./health-types";
+import type { ConnectionHealth, SyncScope, TransportMode } from "./schema";
+import { type RemoteConnectionAuditAction } from "./schema";
 
 /** Severity of each issue. Only critical/warning make an active row unhealthy. */
 const ISSUE_SEVERITY: Record<ConnectionIssue, "critical" | "warning" | "info"> =

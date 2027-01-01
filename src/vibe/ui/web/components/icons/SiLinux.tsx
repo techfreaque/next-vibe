@@ -1,4 +1,4 @@
-import { SiLinux as ReactSimpleIcon } from "@icons-pack/react-simple-icons";
+import ReactSimpleIcon from "@icons-pack/react-simple-icons/icons/SiLinux";
 
 import { type IconComponent } from "../../lib/helper";
 

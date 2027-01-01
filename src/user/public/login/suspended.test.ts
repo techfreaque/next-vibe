@@ -27,10 +27,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { sessions } from "next-vibe/identity/session/db";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import {
-  remoteConnections,
-  SyncScopeSchema,
-} from "next-vibe/remote-connection/db";
+import { remoteConnections } from "next-vibe/remote-connection/db";
+import { SyncScopeSchema } from "next-vibe/remote-connection/schema";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { resolveTaskOwnerUser } from "next-vibe/tasks/cron/resolve-task-user";

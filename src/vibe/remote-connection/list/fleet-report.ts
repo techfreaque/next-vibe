@@ -21,8 +21,9 @@ import {
   inPreviousWindowSql,
   inWindowSql,
 } from "../../unified-ui/analytics/window-sql";
-import { remoteConnectionAudit, RemoteConnectionAuditActionDB } from "../db";
+import { remoteConnectionAudit } from "../db";
 import { type FleetConnection, loadFleetHealth } from "../health-summary";
+import { RemoteConnectionAuditActionDB } from "../schema";
 import { FLEET_AUDIT_PAGE_SIZE } from "./constants";
 import type { RemoteConnectionsListResponseOutput } from "./definition";
 import { FleetStatusFilter, type FleetStatusFilterValue } from "./enum";

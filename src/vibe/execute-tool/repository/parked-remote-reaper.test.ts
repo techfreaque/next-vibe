@@ -21,7 +21,8 @@ import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../platforms/ai/i18n";
-import { remoteConnections, SyncScopeSchema } from "../../remote-connection/db";
+import { remoteConnections } from "../../remote-connection/db";
+import { SyncScopeSchema } from "../../remote-connection/schema";
 import {
   type PeerPresence,
   PeerPresenceRepository,

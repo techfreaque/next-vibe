@@ -6,7 +6,7 @@ import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { SyncDomain } from "next-vibe/realtime/core/sync-domain";
-import type { StandardSyncCursor } from "next-vibe/remote-connection/db";
+import type { StandardSyncCursor } from "next-vibe/remote-connection/schema";
 import {
   type SyncProvider,
   toStandardCursor,

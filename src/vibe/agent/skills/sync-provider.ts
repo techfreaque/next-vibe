@@ -9,7 +9,7 @@ import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import type { StandardSyncCursor } from "next-vibe/remote-connection/db";
+import type { StandardSyncCursor } from "next-vibe/remote-connection/schema";
 import {
   type SyncProvider,
   toStandardCursor,

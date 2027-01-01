@@ -1,4 +1,4 @@
-import { SiMistralai as ReactSimpleIcon } from "@icons-pack/react-simple-icons";
+import ReactSimpleIcon from "@icons-pack/react-simple-icons/icons/SiMistralai";
 
 import { type IconComponent } from "../../lib/helper";
 

@@ -26,8 +26,8 @@ import { db } from "../../database";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
-import type { SyncCursor } from "../db";
-import { StandardSyncCursorSchema, ThreadsSyncCursorSchema } from "../db";
+import type { SyncCursor } from "../schema";
+import { StandardSyncCursorSchema, ThreadsSyncCursorSchema } from "../schema";
 import {
   getInstalledCapabilityPolicy,
   normalizePeerCapabilities,

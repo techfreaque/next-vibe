@@ -1,19 +1,17 @@
 "use client";
 
-import {
-  de,
-  enGB,
-  enUS,
-  es,
-  fr,
-  hi,
-  id,
-  it,
-  pl,
-  pt,
-  ptBR,
-  sk,
-} from "date-fns/locale";
+import { de } from "date-fns/locale/de";
+import { enGB } from "date-fns/locale/en-GB";
+import { enUS } from "date-fns/locale/en-US";
+import { es } from "date-fns/locale/es";
+import { fr } from "date-fns/locale/fr";
+import { hi } from "date-fns/locale/hi";
+import { id } from "date-fns/locale/id";
+import { it } from "date-fns/locale/it";
+import { pl } from "date-fns/locale/pl";
+import { pt } from "date-fns/locale/pt";
+import { ptBR } from "date-fns/locale/pt-BR";
+import { sk } from "date-fns/locale/sk";
 import { Button } from "next-vibe/ui/components/button";
 import { Calendar } from "next-vibe/ui/components/calendar";
 import { Div } from "next-vibe/ui/components/div";

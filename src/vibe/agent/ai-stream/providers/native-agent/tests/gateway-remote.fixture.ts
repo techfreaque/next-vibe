@@ -13,9 +13,9 @@ import { POST as receiveRemoteEvent } from "next-vibe/realtime/remote-event-brid
 import {
   instanceIdentities,
   remoteConnections,
-  type RemoteToolCapability,
 } from "next-vibe/remote-connection/db";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
+import { type RemoteToolCapability } from "next-vibe/remote-connection/schema";
 import syncDefinition from "next-vibe/remote-connection/sync/definition";
 import { POST as syncRemote } from "next-vibe/remote-connection/sync/route";
 import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";

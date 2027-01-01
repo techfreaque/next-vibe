@@ -30,10 +30,8 @@ import { identityEnv } from "next-vibe/identity/env";
 import * as userSchema from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as remoteConnectionSchema from "next-vibe/remote-connection/db";
-import {
-  remoteConnections,
-  type SyncScope,
-} from "next-vibe/remote-connection/db";
+import { remoteConnections } from "next-vibe/remote-connection/db";
+import { type SyncScope } from "next-vibe/remote-connection/schema";
 import { RemoteTransport } from "next-vibe/remote-connection/transport";
 import {
   assertTestDatabase,

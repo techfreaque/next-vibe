@@ -34,7 +34,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { ThreadsSyncCursor } from "next-vibe/remote-connection/db";
+import type { ThreadsSyncCursor } from "next-vibe/remote-connection/schema";
 import {
   type SyncProvider,
   toThreadsCursor,

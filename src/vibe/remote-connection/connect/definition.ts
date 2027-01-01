@@ -23,9 +23,9 @@ import {
   responseField,
   widgetField,
 } from "../../unified-ui/_shared/utils-i18n";
-import { SyncScopeSchema } from "../db";
 import { getSyncHealthIssue } from "../health-types";
 import type { RemoteConnectionsListResponseOutput } from "../list/definition";
+import { SyncScopeSchema } from "../schema";
 import { scopedTranslation } from "./i18n";
 const RemoteConnectWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RemoteConnectWidget })),

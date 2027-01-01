@@ -22,7 +22,7 @@ import {
   responseField,
   widgetField,
 } from "../../unified-ui/_shared/utils-i18n";
-import { SyncScopeSchema, TransportModeSchema } from "../db";
+import { SyncScopeSchema, TransportModeSchema } from "../schema";
 import { scopedTranslation } from "./i18n";
 const RemoteRegisterWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RemoteRegisterWidget })),

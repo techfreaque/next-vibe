@@ -1,4 +1,4 @@
-import { SiXiaomi as ReactSimpleIcon } from "@icons-pack/react-simple-icons";
+import ReactSimpleIcon from "@icons-pack/react-simple-icons/icons/SiXiaomi";
 
 import { type IconComponent } from "../../lib/helper";
 

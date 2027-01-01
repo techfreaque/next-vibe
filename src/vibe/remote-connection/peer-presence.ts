@@ -31,7 +31,8 @@ import {
   WS_IDLE_TIMEOUT_SECONDS,
   WS_PING_INTERVAL_MS,
 } from "../realtime/server/ws-keepalive";
-import { remotePeerSockets, type TransportMode } from "./db";
+import { remotePeerSockets } from "./db";
+import { type TransportMode } from "./schema";
 
 /** Socket silence after which the server closes it, plus one write tick. */
 export const PEER_SOCKET_LIVE_WINDOW_MS =

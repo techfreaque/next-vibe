@@ -32,10 +32,8 @@ import { identityEnv } from "next-vibe/identity/env";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import remoteConnectionDefinitions from "next-vibe/remote-connection/[instanceId]/definition";
 import remoteConnectDefinitions from "next-vibe/remote-connection/connect/definition";
-import {
-  remoteConnections,
-  type SyncScope,
-} from "next-vibe/remote-connection/db";
+import { remoteConnections } from "next-vibe/remote-connection/db";
+import { type SyncScope } from "next-vibe/remote-connection/schema";
 import {
   buildSyncPayloads,
   collectCursors,

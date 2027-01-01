@@ -58,7 +58,7 @@ import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { identityEnv } from "../../identity/env";
 import { createEndpointLogger } from "../../logger/server";
 import type { SyncDomain } from "../../realtime/core/sync-domain";
-import type { SyncScope } from "../db";
+import type { SyncScope } from "../schema";
 import { remoteConnections } from "../db";
 import {
   applySyncPayloads,

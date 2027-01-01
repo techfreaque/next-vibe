@@ -21,10 +21,8 @@ import * as remoteCall from "next-vibe/execute-tool/repository/run-endpoint-remo
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import {
-  remoteConnections,
-  SyncScopeSchema,
-} from "next-vibe/remote-connection/db";
+import { remoteConnections } from "next-vibe/remote-connection/db";
+import { SyncScopeSchema } from "next-vibe/remote-connection/schema";
 import { ExecuteToolRouting } from "next-vibe/remote-connection/routing";
 import type { RemoteTarget } from "next-vibe/remote-connection/types";
 

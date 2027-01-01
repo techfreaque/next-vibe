@@ -1228,8 +1228,8 @@ it(
       const { seedFixtureThread } =
         await import("../ai-stream/testing/fixture-seed");
       const { fixtures } = await import("../ai-stream/testing/fixtures.db");
-      const { instanceIdentities, remoteConnections, SyncScopeSchema } =
-        await import("next-vibe/remote-connection/db");
+      const { instanceIdentities, remoteConnections } = await import("next-vibe/remote-connection/db");
+  const { SyncScopeSchema } = await import("next-vibe/remote-connection/schema");
       const { RemoteEventBridgeRepository } =
         await import("next-vibe/realtime/remote-event-bridge/repository");
       const owner = (
@@ -1456,8 +1456,8 @@ it("carries authenticated HTTP dispatch provenance through the stream adapter", 
   await db
     .insert(userRoles)
     .values({ userId: user.id, role: UserPermissionRole.ADMIN });
-  const { remoteConnections, SyncScopeSchema } =
-    await import("next-vibe/remote-connection/db");
+  const { remoteConnections } = await import("next-vibe/remote-connection/db");
+  const { SyncScopeSchema } = await import("next-vibe/remote-connection/schema");
   const { REMOTE_ORIGIN_INSTANCE_HEADER } =
     await import("next-vibe/execute-tool/constants");
   const peer = "owner-meter-fixture";
@@ -1625,6 +1625,7 @@ it("reports source actuals through the owner-only summary endpoint", async () =>
     runEndpoint({
       definition,
       handler: tools.GET,
+      input: {},
       user,
       logger,
       locale: defaultLocale,

@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { getSiteGeneratedDir } from "@/env/paths";
 
-import { RemoteToolCapabilitySchema } from "../db";
+import { RemoteToolCapabilitySchema } from "../schema";
 import {
   bindPeerCapabilities,
   normalizePeerCapabilities,

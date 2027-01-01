@@ -20,7 +20,7 @@ import {
   type SyncCursor,
   type SyncScope,
   type ThreadsSyncCursor,
-} from "../db";
+} from "../schema";
 
 // ─── Interface ───────────────────────────────────────────────────────────────
 

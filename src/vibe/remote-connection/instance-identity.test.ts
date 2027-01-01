@@ -14,7 +14,8 @@ import { createE2ECreditUser } from "../agent/ai-stream/testing/e2e-credit-user"
 import { scopedTranslation as registerTranslation } from "./connect-reverse/i18n";
 import { RemoteConnectionRegisterRepository } from "./connect-reverse/repository";
 import { ReverseConnectionUpdateRepository } from "./connect-reverse/update/repository";
-import { instanceIdentities, remoteConnections, SyncScopeSchema } from "./db";
+import { instanceIdentities, remoteConnections } from "./db";
+import { SyncScopeSchema } from "./schema";
 import {
   clearLocalInstallInstanceIdCache,
   deriveDefaultSelfInstanceId,

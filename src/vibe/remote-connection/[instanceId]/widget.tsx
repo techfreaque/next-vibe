@@ -81,7 +81,7 @@ import { FormAlertWidget } from "../../unified-ui/widgets/interactive/form-alert
 import { NavigateButtonWidget } from "../../unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "../../unified-ui/widgets/interactive/submit-button/widget";
 import connectDefinitions from "../connect/definition";
-import type { SyncScope } from "../db";
+import type { SyncScope } from "../schema";
 import type { SyncProviderInfo } from "../sync/providers/definition";
 import syncProvidersDefinitions from "../sync/providers/definition";
 import type { default as definitionsType } from "./definition";

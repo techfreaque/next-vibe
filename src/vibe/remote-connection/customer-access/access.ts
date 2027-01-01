@@ -31,12 +31,11 @@ import { db } from "../../database";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
+import { remoteConnectionAudit, remoteConnections } from "../db";
 import {
-  remoteConnectionAudit,
   type RemoteConnectionAuditAction,
-  remoteConnections,
   type TransportMode,
-} from "../db";
+} from "../schema";
 import { scopedTranslation } from "./i18n";
 
 export const REMOTE_CUSTOMER_LIMITS = {

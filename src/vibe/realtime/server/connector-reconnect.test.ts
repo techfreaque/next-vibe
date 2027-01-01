@@ -3,7 +3,7 @@ import { expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pg-proxy";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 
-import type { SyncCursor } from "../../remote-connection/db";
+import type { SyncCursor } from "../../remote-connection/schema";
 import { parseWsClientMessage, type WsWireMessage } from "../core/types";
 import {
   WS_HEARTBEAT_TIMEOUT_CODE,

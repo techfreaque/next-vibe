@@ -39,16 +39,11 @@ import { Environment } from "../../env/env-util";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import registerEndpoints from "../connect-reverse/definition";
-import {
-  REMOTE_CONNECTION_METADATA_COLUMNS,
-  remoteConnections,
-  type SyncScope,
-  SyncScopeSchema,
-  type TransportMode,
-} from "../db";
+import { REMOTE_CONNECTION_METADATA_COLUMNS, remoteConnections } from "../db";
 import { RemoteConnectionRepository } from "../repository";
 import { mintReverseSessionToken } from "../reverse-token";
 import { ExecuteToolRouting } from "../routing";
+import { type SyncScope, SyncScopeSchema, type TransportMode } from "../schema";
 import { RemoteTransport } from "../transport";
 import type {
   RemoteConnectPostRequestInput,

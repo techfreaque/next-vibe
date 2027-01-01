@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
-import type { RemoteToolCapability } from "./db";
+import type { RemoteToolCapability } from "./schema";
 import { REMOTE_CONNECTION_METADATA_COLUMNS } from "./db";
 
 const pg = new PGlite();

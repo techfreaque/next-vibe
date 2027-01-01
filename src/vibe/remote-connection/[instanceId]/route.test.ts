@@ -31,7 +31,8 @@ import {
   createTestUser,
   deleteTestUser,
 } from "../../tooling/testing/testing-suite/test-users";
-import { remoteConnections, SyncScopeSchema } from "../db";
+import { remoteConnections } from "../db";
+import { SyncScopeSchema } from "../schema";
 import { RemoteTransport } from "../transport";
 import definitions from "./definition";
 

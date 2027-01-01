@@ -6,10 +6,8 @@ import { createE2ECreditUser } from "next-vibe/agent/ai-stream/testing/e2e-credi
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import {
-  remoteConnections,
-  SyncScopeSchema,
-} from "next-vibe/remote-connection/db";
+import { remoteConnections } from "next-vibe/remote-connection/db";
+import { SyncScopeSchema } from "next-vibe/remote-connection/schema";
 import { expect, it } from "vitest";
 
 import { creditTransactions, creditWallets } from "@/credits/db";

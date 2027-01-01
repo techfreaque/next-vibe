@@ -10,10 +10,8 @@ import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import { REMOTE_ORIGIN_INSTANCE_HEADER } from "next-vibe/execute-tool/constants";
-import {
-  remoteConnections,
-  SyncScopeSchema,
-} from "next-vibe/remote-connection/db";
+import { remoteConnections } from "next-vibe/remote-connection/db";
+import { SyncScopeSchema } from "next-vibe/remote-connection/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";

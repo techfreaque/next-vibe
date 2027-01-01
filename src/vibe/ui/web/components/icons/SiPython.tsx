@@ -1,4 +1,4 @@
-import { SiPython as ReactSimpleIcon } from "@icons-pack/react-simple-icons";
+import ReactSimpleIcon from "@icons-pack/react-simple-icons/icons/SiPython";
 
 import { type IconComponent } from "../../lib/helper";
 

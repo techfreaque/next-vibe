@@ -9,7 +9,7 @@ import { getSiteGeneratedDir } from "@/env/paths";
 import { installationModuleIds } from "../../core/installation-modules/catalog";
 import { permissionsRegistry } from "../../core/permissions/registry";
 import { redirectToSideGeneratedFiles } from "../../core/site/generated-files";
-import { RemoteToolCapabilitySchema } from "../db";
+import { RemoteToolCapabilitySchema } from "../schema";
 import { capabilityPieces } from "./capability-pieces";
 
 const jobSchema = z.discriminatedUnion("kind", [

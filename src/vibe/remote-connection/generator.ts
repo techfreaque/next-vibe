@@ -48,7 +48,7 @@ import {
 } from "../identity/roles/enum";
 import type { EndpointLogger } from "../logger/types";
 import { serializeCapabilityFields } from "./capability-fields";
-import type { RemoteToolCapability } from "./db";
+import type { RemoteToolCapability } from "./schema";
 
 const OUTPUT_DIR = `${getSiteGeneratedDir()}/remote-capabilities`;
 

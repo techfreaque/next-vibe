@@ -6,8 +6,9 @@ import type { Methods } from "../core/definition/enums";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { WidgetData } from "../core/utils/json";
 import type { EndpointLogger } from "../logger/types";
-import type { remoteConnections, TransportMode } from "./db";
+import type { remoteConnections } from "./db";
 import type { RemoteConnectionRepository } from "./repository";
+import type { TransportMode } from "./schema";
 
 export type RemoteConnectionRow = typeof remoteConnections.$inferSelect;
 

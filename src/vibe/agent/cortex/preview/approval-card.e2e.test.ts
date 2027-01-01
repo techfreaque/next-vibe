@@ -25,10 +25,8 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { scopedTranslation as aiTranslation } from "next-vibe/platforms/ai/i18n";
 import { Platform } from "next-vibe/platforms/platforms";
-import {
-  remoteConnections,
-  SyncScopeSchema,
-} from "next-vibe/remote-connection/db";
+import { remoteConnections } from "next-vibe/remote-connection/db";
+import { SyncScopeSchema } from "next-vibe/remote-connection/schema";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
 import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";

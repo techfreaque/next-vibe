@@ -79,6 +79,7 @@ import {
   ownDevServerSignals,
 } from "./dev-pulse-renderer";
 import { scopedDevHmr } from "./dev-scoped-hmr";
+import { devSlowPage } from "./dev-slow-page";
 import { batchEnvironmentSsrImports } from "./dev-ssr-import-batch";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
 import {
@@ -1822,6 +1823,9 @@ class ViteCompiler {
                   viteLogger.error(message);
                 }),
               ]),
+          devSlowPage((message) => {
+            viteLogger.warn(message);
+          }),
           {
             name: "tanstack-dev-client-entry-recovery",
             apply: "serve",
@@ -1843,7 +1847,7 @@ class ViteCompiler {
                 // Starts watching module loads before the app imports any,
                 // so a fixed module reloads only the tabs it broke.
                 return {
-                  code: `import "next-vibe/tooling/builder/repository/dev-tab-updates";\n${recoveredCode}`,
+                  code: `import "next-vibe/tooling/builder/repository/dev-tab-updates";\nimport "next-vibe/tooling/builder/repository/dev-slow-page-tab";\n${recoveredCode}`,
                   map: null,
                 };
               },
@@ -2785,7 +2789,6 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
             "@dnd-kit/core",
             "@dnd-kit/sortable",
             "@hookform/resolvers/zod",
-            "@icons-pack/react-simple-icons",
             "@openrouter/ai-sdk-provider",
             "@radix-ui/react-accordion",
             "@radix-ui/react-alert-dialog",
@@ -2823,8 +2826,8 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
             "clsx",
             "cmdk",
             "date-fns/format",
-            "date-fns/locale",
             "date-fns/locale/de",
+            "date-fns/locale/en-GB",
             "date-fns/locale/en-US",
             "date-fns/locale/es",
             "date-fns/locale/fr",
@@ -2843,6 +2846,17 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
             "nanoid",
             "next-themes",
             "react-day-picker",
+            "react-day-picker/locale/de",
+            "react-day-picker/locale/en-US",
+            "react-day-picker/locale/es",
+            "react-day-picker/locale/fr",
+            "react-day-picker/locale/hi",
+            "react-day-picker/locale/id",
+            "react-day-picker/locale/it",
+            "react-day-picker/locale/pl",
+            "react-day-picker/locale/pt",
+            "react-day-picker/locale/pt-BR",
+            "react-day-picker/locale/sk",
             "react-hook-form",
             "react-intersection-observer",
             "react-joyride",

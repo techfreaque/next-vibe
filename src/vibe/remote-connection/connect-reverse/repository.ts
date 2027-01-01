@@ -37,9 +37,10 @@ import {
   recordRemoteAudit,
   validateCustomerInstanceUrl,
 } from "../customer-access/access";
-import { instanceIdentities, remoteConnections, SyncScopeSchema } from "../db";
+import { instanceIdentities, remoteConnections } from "../db";
 import { isGeneratedInstallInstanceId } from "../instance-identity";
 import { RemoteConnectionRepository } from "../repository";
+import { SyncScopeSchema } from "../schema";
 import { RemoteTransport } from "../transport";
 import type { RemoteRegisterPostRequestInput } from "./definition";
 import type { RemoteRegisterT } from "./i18n";

@@ -49,7 +49,7 @@ import { customSkills } from "../../agent/skills/db";
 import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { identityEnv } from "../../identity/env";
-import type { SyncScope } from "../../remote-connection/db";
+import type { SyncScope } from "../../remote-connection/schema";
 import { remoteConnections } from "../../remote-connection/db";
 import type { IconKey } from "../../unified-ui/widgets/form-fields/icon-field/icons";
 import type { ConnectionConfig } from "./connector";

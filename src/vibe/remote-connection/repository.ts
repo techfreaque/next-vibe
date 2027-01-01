@@ -23,19 +23,20 @@ import { databaseFailureDiagnostics } from "../database/error-diagnostics";
 import { identityEnv } from "../identity/env";
 import { users } from "../identity/user/db";
 import type { EndpointLogger } from "../logger/types";
+import { instanceIdentities, remoteConnections } from "./db";
+import { getSyncHealthIssue } from "./health-types";
+import {
+  deriveDefaultSelfInstanceId,
+  deriveInstanceRole,
+} from "./instance-identity";
 import type {
   ConnectionHealth,
   RemoteToolCapability,
   SyncCursor,
   SyncScope,
   TransportMode,
-} from "./db";
-import { instanceIdentities, remoteConnections, SyncScopeSchema } from "./db";
-import { getSyncHealthIssue } from "./health-types";
-import {
-  deriveDefaultSelfInstanceId,
-  deriveInstanceRole,
-} from "./instance-identity";
+} from "./schema";
+import { SyncScopeSchema } from "./schema";
 
 interface ConnectToRemoteResult {
   remoteUrl: string;

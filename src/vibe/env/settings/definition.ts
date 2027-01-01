@@ -19,7 +19,7 @@ import {
   WidgetType,
 } from "../../core/definition/enums";
 import { UserRole } from "../../identity/roles/enum";
-import { SyncScopeSchema } from "../../remote-connection/db";
+import { SyncScopeSchema } from "../../remote-connection/schema";
 import { lazyWidget } from "../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../unified-ui/_shared/utils";
 import {

@@ -39,15 +39,17 @@ import { mintRequestId } from "../../logger/with-log-context";
 import {
   REMOTE_CONNECTION_METADATA_COLUMNS,
   remoteConnections,
-  StandardSyncCursorSchema,
-  type SyncCursor,
-  type SyncScope,
-  ThreadsSyncCursorSchema,
 } from "../../remote-connection/db";
 import {
   remoteConnectionOwnerActive,
   RemoteConnectionRepository,
 } from "../../remote-connection/repository";
+import {
+  StandardSyncCursorSchema,
+  type SyncCursor,
+  type SyncScope,
+  ThreadsSyncCursorSchema,
+} from "../../remote-connection/schema";
 import { RemoteTransport } from "../../remote-connection/transport";
 import { buildUserWsChannel } from "../core/channel";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";

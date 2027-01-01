@@ -37,13 +37,13 @@ import {
   kpiSchema,
   timeSeriesSchema,
 } from "../../unified-ui/analytics/schema";
+import { CONNECTION_ISSUES, LOOP_LOCATIONS } from "../health-types";
 import {
   ConnectionHealthSchema,
   RemoteConnectionAuditActionSchema,
   SyncScopeSchema,
   TransportModeSchema,
-} from "../db";
-import { CONNECTION_ISSUES, LOOP_LOCATIONS } from "../health-types";
+} from "../schema";
 import { FLEET_SEARCH_MAX_LENGTH, REMOTE_CONNECTIONS_ALIAS } from "./constants";
 import { FleetStatusFilter, FleetStatusFilterOptions } from "./enum";
 import { scopedTranslation } from "./i18n";

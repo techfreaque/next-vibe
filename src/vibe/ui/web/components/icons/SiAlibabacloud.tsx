@@ -1,4 +1,4 @@
-import { SiAlibabacloud as ReactSimpleIcon } from "@icons-pack/react-simple-icons";
+import ReactSimpleIcon from "@icons-pack/react-simple-icons/icons/SiAlibabacloud";
 
 import { type IconComponent } from "../../lib/helper";
 

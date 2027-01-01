@@ -5,19 +5,17 @@ import { ChevronLeftIcon } from "next-vibe/ui/components/icons/ChevronLeftIcon";
 import { ChevronRightIcon } from "next-vibe/ui/components/icons/ChevronRightIcon";
 import type { ComponentProps, JSX, ReactNode } from "react";
 import { DayPicker, type DayPickerProps } from "react-day-picker";
-import {
-  de,
-  enUS,
-  es,
-  fr,
-  hi,
-  id,
-  it,
-  pl,
-  pt,
-  ptBR,
-  sk,
-} from "react-day-picker/locale";
+import { de } from "react-day-picker/locale/de";
+import { enUS } from "react-day-picker/locale/en-US";
+import { es } from "react-day-picker/locale/es";
+import { fr } from "react-day-picker/locale/fr";
+import { hi } from "react-day-picker/locale/hi";
+import { id } from "react-day-picker/locale/id";
+import { it } from "react-day-picker/locale/it";
+import { pl } from "react-day-picker/locale/pl";
+import { pt } from "react-day-picker/locale/pt";
+import { ptBR } from "react-day-picker/locale/pt-BR";
+import { sk } from "react-day-picker/locale/sk";
 
 import { useTranslation } from "../../../core/i18n/core/client";
 import { getLanguageFromLocale } from "../../../core/i18n/core/language-utils";

@@ -13,9 +13,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Platform } from "../../platforms/platforms";
 import { scopedTranslation as connectScopedTranslation } from "../../remote-connection/connect/i18n";
-import type { SyncScope } from "../../remote-connection/db";
-import { SyncScopeSchema } from "../../remote-connection/db";
 import { useRemoteConnections } from "../../remote-connection/list/hooks";
+import type { SyncScope } from "../../remote-connection/schema";
+import { SyncScopeSchema } from "../../remote-connection/schema";
 import {
   useWidgetLocale,
   useWidgetLogger,
