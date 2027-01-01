@@ -5,7 +5,10 @@ import "server-only";
 import { afterAll, afterEach, beforeAll, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { VibeMode } from "next-vibe/env/env-util";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -115,8 +118,7 @@ it("keeps the computer of a cloud installation closed, also a saved one", async 
     data: { path: "/ssh/local-machine/etc/hostname" },
     user: admin,
   });
-  // A machine path without a file reads as an empty folder.
-  expect(file.success && file.data.content).toContain("*(empty)*");
+  expect(!file.success && file.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
   const screen = await sendTestRequest({
     ...context,
     endpoint: connectionsEndpoint.GET,

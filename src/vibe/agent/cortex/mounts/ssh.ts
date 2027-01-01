@@ -91,7 +91,7 @@ function listFolder(
   machine: SshRow,
   userId: string,
   path: string,
-): Promise<VirtualListEntry[]> {
+): Promise<VirtualListEntry[] | null> {
   return isLocal(machine)
     ? listLocalFolder(path)
     : listSftpFolder(machine, userId, path);
@@ -125,21 +125,26 @@ export async function readSshPath(
     : readSftpFile(machine.row, userId, realPath);
 }
 
+/** Null: there is no such folder, or none that the caller may see. */
 export async function listSshPath(
   userId: string,
   path: string,
   isAdmin: boolean,
-): Promise<VirtualListEntry[]> {
+): Promise<VirtualListEntry[] | null> {
   if (!isAdmin) {
-    return [];
+    return null;
   }
   const [, name, ...rest] = path.split("/").filter(Boolean);
   if (!name) {
     return listMachines(userId);
   }
   const machine = await findMachine(userId, name);
-  if (machine?.kind !== "ssh" || isOutOfReach(machine.row)) {
+  if (machine?.kind === "remote" && rest.length === 0) {
+    // An instance is there, but its files are read through its own tools.
     return [];
+  }
+  if (machine?.kind !== "ssh" || isOutOfReach(machine.row)) {
+    return null;
   }
   const root = `/ssh/${labelToSlug(machine.row.label)}`;
   const mounts = await getMountsForConnection(machine.row.id, userId);
@@ -167,6 +172,9 @@ export async function listSshPath(
     userId,
     inMount ?? `/${rest.join("/")}`,
   );
+  if (!entries) {
+    return null;
+  }
   return entries.map((entry) => ({
     ...entry,
     path: inMount === null ? `${shown}${entry.path}` : `${shown}/${entry.name}`,

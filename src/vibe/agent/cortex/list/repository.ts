@@ -123,6 +123,14 @@ export class CortexListRepository {
         listFolder({ userId, locale, isAdmin }, path),
         inMemories ? loadPinnedRules(userId) : [],
       ]);
+      // A folder of the workspace may not be written yet. One on a machine is
+      // there or it is not.
+      if (!listing.exists && path.startsWith("/ssh/")) {
+        return fail({
+          message: t("get.errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
       // Real names, how a file begins and who changed it last.
       const forPerson = isPerson(toolExecutionContext, platform);
       const files = forPerson

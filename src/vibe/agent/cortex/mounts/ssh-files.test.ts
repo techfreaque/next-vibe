@@ -12,6 +12,7 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
+  readdirSync,
   readFileSync,
   readSync,
   rmSync,
@@ -24,7 +25,10 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { and, eq, like } from "drizzle-orm";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -40,8 +44,10 @@ import { SshAuthType } from "@/ssh/enum";
 import editEndpoint, {
   type CortexEditResponseOutput,
 } from "../edit/definition";
+import listEndpoint from "../list/definition";
 import readEndpoint from "../read/definition";
 import { cortexNodeRevisions } from "../db";
+import treeEndpoint from "../tree/definition";
 import { MACHINE_TEXT_MAX_BYTES } from "./machine-file";
 import { listSshPath } from "./ssh";
 
@@ -70,6 +76,33 @@ function serveSftp(sftp: ssh2.SFTPWrapper): void {
   };
   sftp.on("STAT", (id, path) => {
     answer(id, () => sftp.attrs(id, attributes(path)));
+  });
+  const unread = new Map<number, ssh2.FileEntry[]>();
+  sftp.on("OPENDIR", (id, path) => {
+    answer(id, () => {
+      const dir = openSync(path, "r");
+      unread.set(
+        dir,
+        readdirSync(path).map((filename) => ({
+          filename,
+          longname: filename,
+          attrs: attributes(join(path, filename)),
+        })),
+      );
+      const handle = Buffer.alloc(4);
+      handle.writeUInt32BE(dir);
+      sftp.handle(id, handle);
+    });
+  });
+  sftp.on("READDIR", (id, handle) => {
+    const dir = handle.readUInt32BE();
+    const names = unread.get(dir) ?? [];
+    unread.delete(dir);
+    if (names.length > 0) {
+      sftp.name(id, names);
+    } else {
+      sftp.status(id, STATUS_CODE.EOF);
+    }
   });
   sftp.on("OPEN", (id, path, flags) => {
     answer(id, () => {
@@ -187,8 +220,56 @@ it("lists dotfiles, but not the insides of git", async () => {
     `/ssh/local-machine${project}`,
     true,
   );
-  expect(listed.map(({ name }) => name)).toEqual([".github", ".env.example"]);
+  expect(listed?.map(({ name }) => name)).toEqual([".github", ".env.example"]);
 });
+
+it.each(["local-machine", label])(
+  "tells an empty folder on %s from one that is not there",
+  async (slug) => {
+    const empty = join(folder, `${slug}-empty`);
+    mkdirSync(empty);
+    const at = { toolExecutionContext: undefined, user: admin };
+    const list = (path: string): ReturnType<typeof sendTestRequest<typeof listEndpoint.GET>> =>
+      sendTestRequest({
+        ...at,
+        endpoint: listEndpoint.GET,
+        data: { path: `/ssh/${slug}${path}` },
+      });
+    const read = (path: string): ReturnType<typeof sendTestRequest<typeof readEndpoint.GET>> =>
+      sendTestRequest({
+        ...at,
+        endpoint: readEndpoint.GET,
+        data: { path: `/ssh/${slug}${path}` },
+      });
+    const tree = async (path: string): Promise<string> => {
+      const drawn = await sendTestRequest({
+        ...at,
+        endpoint: treeEndpoint.GET,
+        data: { path: `/ssh/${slug}${path}`, depth: 1 },
+      });
+      return drawn.success ? drawn.data.tree : drawn.message;
+    };
+
+    expect(await list(empty)).toMatchObject({
+      success: true,
+      data: { entries: [] },
+    });
+    expect(await read(empty)).toMatchObject({
+      success: true,
+      data: { nodeType: "dir" },
+    });
+    expect(await tree(empty)).toContain("(empty)");
+
+    const gone = join(folder, "not-there.txt");
+    for (const answer of [await list(gone), await read(gone)]) {
+      expect(answer).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+    expect(await tree(gone)).toContain("(does not exist)");
+  },
+);
 
 describe.each(["local-machine", label])("a file on %s", (slug) => {
   const real = join(folder, `${slug}.txt`);

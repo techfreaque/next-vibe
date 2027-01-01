@@ -189,9 +189,9 @@ describe("file tools in a project folder", () => {
 
   it("read no keys and nothing of the running server", async () => {
     for (const path of [join(process.cwd(), ".env"), "/proc/self/environ"]) {
-      // What a path without a file has always shown.
       expect(await read(path)).toMatchObject({
-        data: { nodeType: "dir", content: expect.stringContaining("(empty)") },
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
   });

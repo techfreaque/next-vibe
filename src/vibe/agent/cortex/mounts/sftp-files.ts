@@ -76,18 +76,18 @@ export async function readSftpFile(
   }
 }
 
-/** `path` of an entry is its place on the machine. */
+/** `path` of an entry is its place on the machine. Null: no such folder. */
 export async function listSftpFolder(
   machine: SshRow,
   userId: string,
   path: string,
-): Promise<VirtualListEntry[]> {
+): Promise<VirtualListEntry[] | null> {
   try {
     const listed = await onMachine(machine, userId, (client, ssh) =>
       ssh.sftpListDir(client, path),
     );
     if (!("value" in listed)) {
-      return [];
+      return null;
     }
     const base = path === "/" ? "" : path;
     return listed.value.map((entry) => ({
@@ -98,7 +98,7 @@ export async function listSftpFolder(
       updatedAt: entry.modifiedAt ?? new Date().toISOString(),
     }));
   } catch {
-    return [];
+    return null;
   }
 }
 

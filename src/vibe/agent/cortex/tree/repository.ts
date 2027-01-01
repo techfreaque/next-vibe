@@ -274,9 +274,12 @@ export class CortexTreeRepository {
     }
     const { listSshPath } = await import("../mounts/ssh");
     const { sshConnectionMounts, sshConnections } = await import("@/ssh/db");
-    const machines = (await listSshPath(userId, "/ssh", isAdmin)).filter(
+    const machines = (await listSshPath(userId, "/ssh", isAdmin))?.filter(
       (machine) => !onlySlug || machine.path === `/ssh/${onlySlug}`,
     );
+    if (!machines) {
+      return part;
+    }
     const mounts = await db
       .select({
         label: sshConnections.label,
@@ -378,12 +381,8 @@ export class CortexTreeRepository {
 
     const entries = await listSshPath(userId, path, isAdmin);
 
-    if (entries.length === 0) {
-      lines.push(
-        isAdmin
-          ? `${indent}└── (empty or inaccessible — run cortex-exec(path="${path}", command="ls") to check)`
-          : `${indent}└── (no folder here)`,
-      );
+    if (!entries || entries.length === 0) {
+      lines.push(`${indent}└── (${entries ? "empty" : "does not exist"})`);
       return { lines, files, dirs };
     }
 

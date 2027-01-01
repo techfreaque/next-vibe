@@ -64,10 +64,10 @@ export async function readLocalFile(
   }
 }
 
-/** `path` of an entry is its place on this computer. */
+/** `path` of an entry is its place on this computer. Null: no such folder. */
 export async function listLocalFolder(
   path: string,
-): Promise<VirtualListEntry[]> {
+): Promise<VirtualListEntry[] | null> {
   const { open, readdir, readlink, realpath, stat } = await import(
     /* turbopackIgnore: true */ "node:fs/promises"
   );
@@ -79,7 +79,7 @@ export async function listLocalFolder(
     held = confined && (await open(path));
     const listed = held ? `/proc/self/fd/${held.fd}` : path;
     if (confined && !(await mayRead(confined, await readlink(listed)))) {
-      return [];
+      return null;
     }
     const entries: VirtualListEntry[] = [];
     for (const name of await readdir(listed)) {
@@ -111,7 +111,7 @@ export async function listLocalFolder(
           : 1,
     );
   } catch {
-    return [];
+    return null;
   } finally {
     await held?.close();
   }

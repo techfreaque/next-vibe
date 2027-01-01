@@ -320,8 +320,8 @@ export async function indexPath(
     const { listSshPath } = await import("../mounts/ssh");
     const entries = await listSshPath(scope.userId, path, scope.isAdmin);
     return {
-      exists: scope.isAdmin,
-      entries: entries.map(fromLiveEntry),
+      exists: entries !== null,
+      entries: (entries ?? []).map(fromLiveEntry),
       complete: true,
     };
   }
