@@ -12,8 +12,8 @@ Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-
 
 The default monitoring set installs browser smoke and network path evidence.
 Use the evidence set for the host collector and edge failure reporter.
-The edge set holds readiness, load shedding and the edge tools. Installing it
-restarts readiness, so drain the node first.
+The edge set holds readiness, load shedding, the edge tools and the CPU weight
+of the Docker services. Installing it restarts readiness, so drain the node first.
 The node role comes from /etc/ha-failover/ha.env. Uninstall preserves state.
 Set STAGE_ROOT to exercise managed file operations without systemd or Docker.
 HELP
@@ -198,6 +198,10 @@ if (( edge_tools )); then
   add "$edge/steal-shed.py" "$lib_dir/steal-shed.py" 644
   unit "$edge" ha-app-readiness@.service
   unit "$edge" ha-steal-shed.service
+  # Takes effect with the daemon-reload below, without a restart.
+  for daemon in docker containerd; do
+    add "$edge/docker-weight.conf" "/etc/systemd/system/$daemon.service.d/50-ha-weight.conf" 644
+  done
   units+=("ha-app-readiness@${HA_APP_CONTAINER:?set HA_APP_CONTAINER in $ha_env}.service" ha-steal-shed.service)
 fi
 if (( rollout_recovery )); then
