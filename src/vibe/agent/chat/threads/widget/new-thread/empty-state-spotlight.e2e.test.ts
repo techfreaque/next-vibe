@@ -358,7 +358,7 @@ describe("E2E: incognito favorites in the composer and mode grid", () => {
           .getByRole("button", { name: tFavorites("get.deleteVariantAction") })
           .click();
         await uncensored.waitFor({ state: "detached" });
-        expect(await selectorRows.count()).toBe(5);
+        expect(await selectorRows.count()).toBe(THEA_FAVORITES.length - 1);
         for (const { variantId, name } of THEA_FAVORITES) {
           if (variantId !== "uncensored") {
             await selectorRows.getByText(name, { exact: true }).waitFor();
