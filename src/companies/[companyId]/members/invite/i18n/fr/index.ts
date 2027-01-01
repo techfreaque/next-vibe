@@ -81,6 +81,9 @@ export const translations: typeof enTranslations = {
       role: "Rôle",
     },
     widget: {
+      notInTeam: "Pas encore d'accès",
+      notInTeamHint:
+        "{{email}} ne fait pas encore partie de l'équipe. Envoie-lui le lien. Dès son inscription avec cette adresse, donne-lui de nouveau accès ici.",
       copySignup: "Copier le lien d'inscription",
       signupCopied: "Lien copié",
       checkAccess: "Vérifier l’accès",

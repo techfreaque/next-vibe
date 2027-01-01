@@ -78,6 +78,9 @@ export const translations = {
       role: "Role",
     },
     widget: {
+      notInTeam: "No access yet",
+      notInTeamHint:
+        "{{email}} is not in the team yet. Send this person the link. Once they have signed up with this address, give them access here again.",
       copySignup: "Copy sign-up link",
       signupCopied: "Link copied",
       checkAccess: "Check access",

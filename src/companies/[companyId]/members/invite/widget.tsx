@@ -117,18 +117,28 @@ function MemberInviteResult({
     useWidgetUser(),
   );
   const granted = read?.data?.members.find((entry) => entry.email === email);
+  const missing = Boolean(read?.data) && !granted;
   return (
     <ResultBanner
       className="[overflow-wrap:anywhere]"
       variant={granted ? "success" : "info"}
-      title={granted ? t("post.widget.granted") : t("post.widget.invited")}
+      title={t(
+        granted
+          ? "post.widget.granted"
+          : missing
+            ? "post.widget.notInTeam"
+            : "post.widget.invited",
+      )}
       message={
         granted
           ? t("post.widget.grantedHint", {
               person: email,
               role: t(granted.role),
             })
-          : t("post.widget.invitedHint", { email })
+          : t(
+              missing ? "post.widget.notInTeamHint" : "post.widget.invitedHint",
+              { email },
+            )
       }
     >
       <Button
@@ -144,7 +154,7 @@ function MemberInviteResult({
         {t("post.widget.checkAccess")}
       </Button>
       {/* No mail goes out: the person who invites passes the address on. */}
-      {read?.data && !granted ? (
+      {missing ? (
         <Button
           type="button"
           size="sm"

@@ -81,6 +81,9 @@ export const translations: typeof enTranslations = {
       role: "Rola",
     },
     widget: {
+      notInTeam: "Zatiaľ bez prístupu",
+      notInTeamHint:
+        "{{email}} ešte nie je v tíme. Pošli tejto osobe odkaz. Keď sa zaregistruje s touto adresou, daj jej tu prístup ešte raz.",
       copySignup: "Kopírovať odkaz na registráciu",
       signupCopied: "Odkaz skopírovaný",
       checkAccess: "Skontrolovať prístup",
