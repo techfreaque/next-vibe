@@ -26,11 +26,11 @@ import {
   or,
   type SQL,
   sql,
-  type SQLWrapper,
 } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 
 import { contactPartners } from "@/contacts/db";
 import {
@@ -64,14 +64,6 @@ const SALE_INVOICE_STATUSES = [
   InvoiceStatus.PAID,
   InvoiceStatus.UNCOLLECTIBLE,
 ];
-
-const userName = (table: {
-  privateName: SQLWrapper;
-  publicName: SQLWrapper;
-}): SQL<string | null> =>
-  sql<
-    string | null
-  >`coalesce(nullif(btrim(${table.privateName}), ''), nullif(btrim(${table.publicName}), ''))`;
 
 /** Union subquery of every sale and refund of one company. */
 // oxlint-disable-next-line typescript/explicit-function-return-type -- drizzle infers the union row shape; spelling it out duplicates 12 column types
@@ -118,7 +110,7 @@ export function salesRegister(reader: Reader, filter: SalesRegisterFilter) {
       ),
       customerName: sql<string | null>`coalesce(
         nullif(btrim(${contactPartners.name}), ''),
-        ${userName(invoiceUser)},
+        ${accountNameSql(invoiceUser)},
         case when jsonb_typeof(${paymentInvoices.metadata}->'customerName') = 'string'
         then nullif(btrim(${paymentInvoices.metadata}->>'customerName'), '') end
       )`.as("sale_customer"),
@@ -175,7 +167,7 @@ export function salesRegister(reader: Reader, filter: SalesRegisterFilter) {
       number: sql<string>`${paymentAccountingPostings.externalId}`.as(
         "sale_number",
       ),
-      customerName: sql<string | null>`${userName(paymentUser)}`.as(
+      customerName: sql<string | null>`${accountNameSql(paymentUser)}`.as(
         "sale_customer",
       ),
       customerUserId: sql<
@@ -248,7 +240,7 @@ export function salesRegister(reader: Reader, filter: SalesRegisterFilter) {
       source: sql<SaleSource>`'posOrder'`.as("sale_source"),
       day: sql<string>`${posOrders.createdAt}::date::text`.as("sale_day"),
       number: sql<string>`${posOrders.orderNumber}`.as("sale_number"),
-      customerName: sql<string | null>`${userName(posUser)}`.as(
+      customerName: sql<string | null>`${accountNameSql(posUser)}`.as(
         "sale_customer",
       ),
       customerUserId: sql<string | null>`${posOrders.customerId}::text`.as(
@@ -277,7 +269,7 @@ export function salesRegister(reader: Reader, filter: SalesRegisterFilter) {
       source: sql<SaleSource>`'posRefund'`.as("sale_source"),
       day: sql<string>`${posRefunds.createdAt}::date::text`.as("sale_day"),
       number: sql<string>`${posRefunds.refundNumber}`.as("sale_number"),
-      customerName: sql<string | null>`${userName(refundUser)}`.as(
+      customerName: sql<string | null>`${accountNameSql(refundUser)}`.as(
         "sale_customer",
       ),
       customerUserId: sql<string | null>`${refundOrder.customerId}::text`.as(

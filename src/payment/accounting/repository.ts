@@ -15,6 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
+import { accountName } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -1904,8 +1905,7 @@ export class SalesAccountingRepository {
                 ? sql`false`
                 : eq(users.id, transaction.userId),
             );
-          const customerName =
-            customer?.privateName?.trim() || customer?.publicName?.trim();
+          const customerName = customer && accountName(customer);
           const sale = evidence.sourceKind === "sale";
           const issuedAt = new Date();
           // Stripe already issued the invoice of a subscription payment: this

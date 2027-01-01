@@ -35,6 +35,7 @@ import {
 } from "next-vibe/dataflow/dashboard/collection-summary";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -198,9 +199,7 @@ export class InvoiceListRepository {
         when jsonb_typeof(${paymentInvoices.metadata}->'customerName') = 'string'
         then nullif(btrim(${paymentInvoices.metadata}->>'customerName'), '')
       end`;
-      const linkedCustomerName = sql<
-        string | null
-      >`coalesce(nullif(btrim(${users.publicName}), ''), nullif(btrim(${users.privateName}), ''))`;
+      const linkedCustomerName = accountNameSql(users);
       const customerJoin = sql`${users.id}::text = ${customerId}`;
       const partnerName = sql<
         string | null

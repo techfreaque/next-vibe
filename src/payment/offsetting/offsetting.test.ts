@@ -181,6 +181,7 @@ beforeAll(async () => {
     CREATE TABLE IF NOT EXISTS users (
       id uuid PRIMARY KEY,
       email text NOT NULL DEFAULT 'test@example.com',
+      private_name text,
       public_name text
     );
     CREATE TABLE IF NOT EXISTS companies (

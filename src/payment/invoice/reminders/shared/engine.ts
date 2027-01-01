@@ -27,6 +27,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   formatDocDate,
@@ -944,21 +945,18 @@ export async function runDueInvoiceReminders(params: {
       }
     }
 
-    const userMap = new Map<
-      string,
-      { email: string; publicName: string | null }
-    >();
+    const userMap = new Map<string, { email: string; name: string | null }>();
     if (customerIdsToLookup.size > 0) {
       const foundUsers = await db
         .select({
           id: users.id,
           email: users.email,
-          publicName: users.publicName,
+          name: accountNameSql(users),
         })
         .from(users)
         .where(inArray(users.id, [...customerIdsToLookup]));
       for (const u of foundUsers) {
-        userMap.set(u.id, { email: u.email, publicName: u.publicName });
+        userMap.set(u.id, { email: u.email, name: u.name });
       }
     }
 
@@ -998,7 +996,7 @@ export async function runDueInvoiceReminders(params: {
         meta?.customerName?.trim() ||
         legal?.customer?.name?.trim() ||
         inv.contactName?.trim() ||
-        userFallback?.publicName?.trim() ||
+        userFallback?.name ||
         "";
 
       const customerOverride = recipientEmail

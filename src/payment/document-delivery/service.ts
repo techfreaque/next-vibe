@@ -24,6 +24,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createElement } from "react";
 import { z } from "zod";
@@ -285,13 +286,13 @@ export class DocumentDeliveryService {
       let customerUserEmail: string | null = null;
       if (meta?.customerId) {
         const [customer] = await db
-          .select({ email: users.email, publicName: users.publicName })
+          .select({ email: users.email, name: accountNameSql(users) })
           .from(users)
           .where(eq(users.id, meta.customerId))
           .limit(1);
         customerUserEmail = customer?.email ?? null;
         recipientEmail = recipientEmail ?? customerUserEmail;
-        recipientName = recipientName ?? customer?.publicName ?? null;
+        recipientName = recipientName ?? customer?.name ?? null;
       }
       const partnerId = invoice.partnerId ?? meta?.partnerId ?? null;
       if (!recipientEmail && partnerId && invoice.companyId) {

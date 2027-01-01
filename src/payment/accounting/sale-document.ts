@@ -14,6 +14,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { users } from "next-vibe/identity/user/db";
+import { accountName } from "next-vibe/identity/user/names";
 
 import { bookingDay } from "@/chart-of-accounts/shared/booking-day";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
@@ -173,8 +174,7 @@ export async function issueProviderDocument(
         .from(users)
         .where(eq(users.id, input.customerUserId))
     : [];
-  const customerName =
-    customer?.privateName?.trim() || customer?.publicName?.trim();
+  const customerName = customer && accountName(customer);
   const day = companyDocumentDay(input.sourceDate, input.country);
   const taxRate = documentTaxRate(input);
   const legal = await evaluateInvoiceIssue(tx, {

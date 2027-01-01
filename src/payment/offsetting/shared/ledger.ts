@@ -15,6 +15,7 @@ import "server-only";
 import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 
 import { OFFSET_CLEARING_ACCOUNT } from "@/chart-of-accounts/account/technical-accounts";
 import { accountNodes, journalEntryLines } from "@/chart-of-accounts/db";
@@ -161,7 +162,7 @@ export async function loadLiveInvoices(
       counterpartyTaxId: sql<
         string | null
       >`${paymentInvoices.metadata}->>'counterpartyTaxId'`,
-      userPublicName: users.publicName,
+      userName: accountNameSql(users),
     })
     .from(paymentInvoices)
     .leftJoin(users, sql`${users.id}::text = ${customerIdExpr}`)
@@ -194,7 +195,7 @@ export async function loadLiveInvoices(
       customerVatNumber: row.customerVatNumber,
       customerTaxId: row.customerTaxId,
       counterpartyTaxId: row.counterpartyTaxId,
-      fallbackUserName: row.userPublicName,
+      fallbackUserName: row.userName,
     });
     const documentNumber =
       row.invoiceNumber ??

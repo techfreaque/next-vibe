@@ -40,7 +40,7 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
     ${looseTable(companyMembers)}
-    CREATE TABLE users (id uuid PRIMARY KEY, public_name text);
+    CREATE TABLE users (id uuid PRIMARY KEY, private_name text, public_name text);
     CREATE TABLE payment_invoices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, invoice_number text,
       invoice_sequence_number int, amount numeric(10,2), currency text, status text, due_date timestamp, metadata jsonb,
       partner_id uuid,

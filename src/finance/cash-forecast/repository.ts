@@ -32,6 +32,7 @@ import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repositor
 import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -341,7 +342,7 @@ export class CashForecastRepository {
           >`case when jsonb_typeof(${paymentInvoices.metadata}->'customerId') = 'string' then ${paymentInvoices.metadata}->>'customerId' end`;
           const customerNameExpr = sql<
             string | null
-          >`coalesce(nullif(${users.publicName}, ''), case when jsonb_typeof(${paymentInvoices.metadata}->'customerName') = 'string' then nullif(trim(${paymentInvoices.metadata}->>'customerName'), '') end)`;
+          >`coalesce(${accountNameSql(users)}, case when jsonb_typeof(${paymentInvoices.metadata}->'customerName') = 'string' then nullif(trim(${paymentInvoices.metadata}->>'customerName'), '') end)`;
 
           const openInvoiceRows = await tx
             .select({

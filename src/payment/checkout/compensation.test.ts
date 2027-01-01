@@ -24,8 +24,10 @@ const expire = mock<(id: string) => Promise<void>>().mockImplementation(() =>
   expireFails ? Promise.reject(expiryError) : Promise.resolve(),
 );
 const limit = mock<
-  () => Promise<{ email: string; publicName: string }[]>
->().mockResolvedValue([{ email: "buyer@example.com", publicName: "Buyer" }]);
+  () => Promise<{ email: string; privateName: string; publicName: string }[]>
+>().mockResolvedValue([
+  { email: "buyer@example.com", privateName: "Buyer", publicName: "buyer_27" },
+]);
 const where = mock<() => { limit: typeof limit }>().mockReturnValue({ limit });
 const from = mock<() => { where: typeof where }>().mockReturnValue({ where });
 const select = mock<() => { from: typeof from }>().mockReturnValue({ from });

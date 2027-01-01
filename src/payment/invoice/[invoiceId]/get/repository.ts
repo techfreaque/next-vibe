@@ -18,6 +18,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -158,7 +159,7 @@ export class InvoiceGetRepository {
       const [customer] =
         customerId && z.uuid().safeParse(customerId).success
           ? await db
-              .select({ name: users.publicName, legalName: users.privateName })
+              .select({ name: accountNameSql(users) })
               .from(users)
               .where(eq(users.id, customerId))
               .limit(1)
@@ -435,7 +436,6 @@ export class InvoiceGetRepository {
         customerName:
           partner?.name ??
           customer?.name ??
-          customer?.legalName ??
           (savedCustomer.success ? savedCustomer.data.customerName : null),
         sourceEstimate,
         creditedInvoice: creditedInvoice && {

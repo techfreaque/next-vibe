@@ -39,6 +39,7 @@ import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
@@ -539,8 +540,7 @@ async function readRecentInvoices({
         sequence: paymentInvoices.invoiceSequenceNumber,
         customer: sql<string | null>`coalesce(
           nullif(btrim(${contactPartners.name}), ''),
-          nullif(btrim(${users.publicName}), ''),
-          nullif(btrim(${users.privateName}), ''),
+          ${accountNameSql(users)},
           nullif(btrim(${metadataText("customerName")}), '')
         )`,
         currency: paymentInvoices.currency,

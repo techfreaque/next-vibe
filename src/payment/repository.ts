@@ -67,6 +67,7 @@ import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics
 import { VibeMode } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
+import { accountName } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -205,7 +206,7 @@ export class PaymentRepository {
       const customerResult = await paymentProvider.ensureCustomer(
         user.id,
         userRecord.email,
-        userRecord.publicName,
+        accountName(userRecord),
         logger,
         locale,
       );

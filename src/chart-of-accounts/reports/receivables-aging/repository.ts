@@ -13,6 +13,7 @@ import { db } from "next-vibe/database";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
+import { accountNameSql } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { journalEntries } from "@/chart-of-accounts/db";
@@ -158,7 +159,7 @@ export class ReceivablesAgingRepository {
           customerKey: invoiceCustomerKeySql(),
           customerName: sql<
             string | null
-          >`coalesce(nullif(${users.publicName},''),case when jsonb_typeof(${paymentInvoices.metadata}->'customerName')='string' then nullif(trim(${paymentInvoices.metadata}->>'customerName'),'') end)`,
+          >`coalesce(${accountNameSql(users)},case when jsonb_typeof(${paymentInvoices.metadata}->'customerName')='string' then nullif(trim(${paymentInvoices.metadata}->>'customerName'),'') end)`,
           dueDate: paymentInvoices.dueDate,
           total: sql<number>`${paymentInvoices.amount}`.mapWith(Number),
           metadata: paymentInvoices.metadata,

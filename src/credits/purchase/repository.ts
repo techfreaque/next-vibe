@@ -19,6 +19,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
+import { accountName } from "next-vibe/identity/user/names";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -164,7 +165,7 @@ export class CreditPurchaseRepository {
         const customerResult = await provider.ensureCustomer(
           userId,
           user.email,
-          user.publicName,
+          accountName(user),
           logger,
           locale,
         );

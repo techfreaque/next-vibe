@@ -784,16 +784,16 @@ it("searches linked and snapshotted customer names and paginates positive overdu
       { search, status, page, pageSize: 1 },
       logger,
     );
-  for (const search of ["Mlyn Studio", "old name"]) {
+  for (const search of ["Monika Mlynova", "old name"]) {
     expect(await query(search)).toMatchObject({
       success: true,
       data: {
         total: 1,
-        invoices: [{ id: linked, customerName: "Mlyn Studio" }],
+        invoices: [{ id: linked, customerName: "Monika Mlynova" }],
       },
     });
   }
-  expect(await query("monika mlynova")).toMatchObject({
+  expect(await query("mlyn studio")).toMatchObject({
     success: true,
     data: { total: 0, invoices: [] },
   });

@@ -32,6 +32,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
+import { accountName } from "next-vibe/identity/user/names";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -452,7 +453,7 @@ export class ProviderSwitchRepository {
     const customer = await paymentProvider.ensureCustomer(
       userId,
       account.data.email,
-      account.data.publicName || "",
+      accountName(account.data),
       logger,
       locale,
     );
