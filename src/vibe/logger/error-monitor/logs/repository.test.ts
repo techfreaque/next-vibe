@@ -103,6 +103,16 @@ it("records which operation or target was missing from an error log update", asy
   });
 });
 
+it("changes nothing for an empty list of fingerprints", async () => {
+  const result = await ErrorLogsRepository.updateStatus(
+    { fingerprints: [], resolved: true },
+    firstId,
+    t,
+    logger,
+  );
+  expect(result).toMatchObject({ success: true, data: { affectedRows: 0 } });
+});
+
 it("keeps a handover note beside a status as that status's note", async () => {
   const resolved = await ErrorLogsRepository.updateStatus(
     {

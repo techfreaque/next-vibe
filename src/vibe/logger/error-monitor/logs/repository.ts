@@ -1041,6 +1041,15 @@ export class ErrorLogsRepository {
           affectedFingerprints: updated.map((row) => row.fingerprint),
         });
       }
+      // A script that filtered its list down to nothing asked to change nothing
+      // (prod 2027-01-01 4zDt95Cf); a target named another way still counts.
+      if (data.fingerprints?.length === 0 && !data.fingerprint && !data.id) {
+        return success({
+          responseFingerprint: "",
+          responseResolved: resolved,
+          affectedRows: 0,
+        });
+      }
       if (data.fingerprints && data.fingerprints.length > 0) {
         const updated = await db
           .update(errorLogs)
