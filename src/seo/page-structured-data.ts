@@ -138,11 +138,11 @@ function buildOrganization(locale: CountryLanguage): JsonLdNode {
       width: 512,
       height: 512,
     },
-    email: configT("emails.support"),
+    email: SITE.mail,
     ...(isChatSite() && { sameAs: siteSameAs(locale) }),
     contactPoint: {
       "@type": "ContactPoint",
-      email: configT("emails.support"),
+      email: SITE.mail,
       contactType: t("structuredData.organization.contactPoint.contactType"),
       availableLanguage: SITE_LANGUAGES.map((language) =>
         configT(`languages.${language}`),

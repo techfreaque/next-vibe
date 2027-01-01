@@ -138,6 +138,9 @@ export function siteConfigProblem(): string | undefined {
   if (!isPublicMail(config.mail)) {
     return `${file} needs \`mail\`, an address visitors can write to. Found: ${config.mail ?? "nothing"}`;
   }
+  if (config.sender !== undefined && !isPublicMail(config.sender)) {
+    return `${file} has a \`sender\` nobody can answer: ${config.sender}`;
+  }
   if (config.images === undefined || config.color === undefined) {
     return `${file} needs \`images\` and \`color\`, or its links and tabs look like another website`;
   }

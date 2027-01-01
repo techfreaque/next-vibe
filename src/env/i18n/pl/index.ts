@@ -37,9 +37,6 @@ export const translations: typeof enTranslations = {
         "Jeśli masz pytania dotyczące tych Warunków korzystania z usługi, napisz do nas na adres",
     },
   },
-  emails: {
-    support: "hi@unbottled.ai",
-  },
   services: {
     supportLevel: "24/7 Support",
   },

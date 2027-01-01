@@ -36,9 +36,6 @@ export const translations: typeof enTranslations = {
       content: "Per domande sulle condizioni di servizio, scrivici a",
     },
   },
-  emails: {
-    support: "hi@unbottled.ai",
-  },
   services: {
     supportLevel: "Assistenza 24 ore su 24, 7 giorni su 7",
   },

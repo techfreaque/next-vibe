@@ -37,9 +37,6 @@ export const translations: typeof enTranslations = {
         "Se você tiver dúvidas sobre estes Termos de Serviço, fale com a gente pelo e-mail",
     },
   },
-  emails: {
-    support: "hi@unbottled.ai",
-  },
   services: {
     supportLevel: "Suporte 24 horas por dia",
   },

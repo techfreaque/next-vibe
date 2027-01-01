@@ -35,9 +35,6 @@ export const translations: typeof enTranslations = {
       content: "इन सेवा की शर्तों के बारे में कोई सवाल हो, तो हमसे यहाँ संपर्क करें:",
     },
   },
-  emails: {
-    support: "hi@unbottled.ai",
-  },
   services: {
     supportLevel: "24/7 सपोर्ट",
   },

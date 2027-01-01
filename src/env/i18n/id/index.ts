@@ -37,9 +37,6 @@ export const translations: typeof enTranslations = {
         "Jika ada pertanyaan tentang Ketentuan Layanan ini, hubungi kami melalui email",
     },
   },
-  emails: {
-    support: "hi@unbottled.ai",
-  },
   services: {
     supportLevel: "Dukungan 24 jam setiap hari",
   },

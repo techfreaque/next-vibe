@@ -30,6 +30,11 @@ export interface SiteConfig {
    */
   mail: string;
   /**
+   * Automatic mails come from here. Only for a site whose `mail` can receive
+   * but not yet send to everyone: answers still go to `mail`. Without it: `mail`.
+   */
+  sender?: string;
+  /**
    * Word in front of the ticket number in mail subjects. Sites that answer from
    * one mailbox need it: each counts its tickets from 1 and must not file a
    * mail on the ticket another site gave the same number.
@@ -85,6 +90,7 @@ export interface SiteIdentity extends Pick<
   | "name"
   | "domain"
   | "mail"
+  | "sender"
   | "ticketTag"
   | "images"
   | "color"

@@ -19,7 +19,7 @@ import { CampaignType } from "../accounts/enum";
 import type { ComposeInput } from "./compose";
 
 /** Sender for platform-generated alerts and reports. */
-export const PLATFORM_SENDER = SITE.mail;
+export const PLATFORM_SENDER = SITE.sender ?? SITE.mail;
 
 /** True on any production-mode process (Thea and Hermes prod). */
 export function isProductionMailer(): boolean {
