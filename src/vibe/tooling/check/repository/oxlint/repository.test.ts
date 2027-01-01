@@ -157,6 +157,66 @@ it("reports tsrs-lint results only for the selected file with the owning project
   }
 });
 
+it("reports a formatter that failed, and accepts a check with nothing to format", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "vibe-oxfmt-"));
+  const logger: EndpointLogger = {
+    info: discard,
+    error: discard,
+    warn: discard,
+    vibe: discard,
+    debug: discard,
+    isDebugEnabled: false,
+  };
+  const configPath = join(dir, ".oxlintrc.json");
+  const formatPath = join(dir, ".oxfmtrc.json");
+  const only = join(dir, "only.test.ts");
+  const config: CheckConfig = {
+    oxlint: {
+      enabled: true,
+      configPath,
+      cachePath: join(dir, "cache"),
+      lintableExtensions: [".ts"],
+    },
+    eslint: { enabled: false },
+    prettier: {
+      enabled: true,
+      configPath: formatPath,
+      ignoreFilePath: ".tmp/no-such-ignore-file",
+    },
+    typecheck: { enabled: false },
+    vscode: { enabled: false },
+  };
+  const rules = async (): Promise<(string | undefined)[] | null> => {
+    const result = await OxlintRepository.execute(
+      {
+        path: only,
+        fix: true,
+        timeout: 15,
+        page: 1,
+        limit: 10,
+        summaryOnly: false,
+      },
+      logger,
+      Platform.CLI,
+      new AbortController().signal,
+      config,
+    );
+    return result.success
+      ? (result.data.items ?? []).map(({ rule }) => rule)
+      : null;
+  };
+  try {
+    writeFileSync(configPath, JSON.stringify({ categories: { correctness: "off" } }));
+    writeFileSync(only, "export const one = 1;\n");
+    writeFileSync(formatPath, JSON.stringify({ ignorePatterns: ["**/*.test.ts"] }));
+    expect(await rules()).toEqual([]);
+    writeFileSync(formatPath, "{ broken");
+    expect(await rules()).toEqual(["oxfmt"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 it("queues type-aware work across processes and cancels a waiter without releasing the active slot", async () => {
   const owner = await acquireTypedLintSlot(10, undefined, discard);
   expect(owner.success).toBe(true);

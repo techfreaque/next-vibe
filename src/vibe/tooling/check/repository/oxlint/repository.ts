@@ -308,6 +308,7 @@ export class OxlintRepository {
         signal,
         tsrsLintPath,
       );
+      const formatIssues: OxlintIssue[] = [];
       // Both tools can write the same files. Hold the slot while formatting
       // so another typed check cannot start reading them mid-rewrite.
       if (shouldFormat && !signal?.aborted) {
@@ -320,18 +321,25 @@ export class OxlintRepository {
             extraIgnorePatterns,
           );
         } catch (error) {
-          logger.warn(
-            `[OXLINT] Oxfmt formatting failed: ${parseError(error).message}`,
-          );
+          // Unformatted files must not pass as a clean check.
+          formatIssues.push({
+            file: prettier.configPath,
+            severity: "error",
+            rule: "oxfmt",
+            message: parseError(error).message,
+          });
         }
       }
       return success({
-        issues: OxlintRepository.scopeStrictIssues(
-          checkResult.issues,
-          config,
-          strict,
-          logger,
-        ),
+        issues: [
+          ...formatIssues,
+          ...OxlintRepository.scopeStrictIssues(
+            checkResult.issues,
+            config,
+            strict,
+            logger,
+          ),
+        ],
       });
     } finally {
       slot?.data.release();
@@ -541,6 +549,8 @@ export class OxlintRepository {
     const command = [
       "--config",
       configPath,
+      // Test files are never formatted, so a check of only those has no target.
+      "--no-error-on-unmatched-pattern",
       ...ignoreArgs,
       ...paths,
       ...excludeArgs,
