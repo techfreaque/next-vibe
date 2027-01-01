@@ -9,9 +9,11 @@ import { readSiteApps } from "./site-apps.server";
 
 describe("the apps on the site", () => {
   it.each(["en-US", "de-DE"] as const)(
-    "are the ones of the /tools launcher, in its order (%s)",
+    "are the ones of the /tools launcher without the settings, in its order (%s)",
     async (locale) => {
-      const launcher = await companyOwnerApps(locale);
+      const launcher = (await companyOwnerApps(locale)).filter(
+        ({ group }) => group !== "system",
+      );
       const apps = await readSiteApps(locale);
       expect(apps.map(({ name }) => name)).toEqual(
         launcher.map(({ label }) => label),

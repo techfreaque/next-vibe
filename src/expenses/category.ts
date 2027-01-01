@@ -55,7 +55,7 @@ export const category: CategoryDefinition = {
       "Struk karyawan, persetujuan atasan, pembukuan, dan penggantian biaya.",
   },
   group: "business",
-  icon: "banknote",
+  icon: "plane",
   order: 9,
   appHome: ["expense-reports"],
   launcher: { group: "money", order: 6 },

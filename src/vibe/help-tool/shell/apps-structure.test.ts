@@ -350,3 +350,10 @@ test("every declared menu item names a tool the admin catalog has", () => {
   );
   expect(unmatched).toEqual([]);
 });
+
+test("no two apps on the launcher share an icon", () => {
+  const icons = adminApps().map(({ icon }) => icon);
+  expect(
+    icons.filter((icon, index) => icons.indexOf(icon) !== index),
+  ).toEqual([]);
+});

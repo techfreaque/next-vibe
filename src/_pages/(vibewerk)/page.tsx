@@ -9,7 +9,6 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import type { AppKey } from "./_components/app-facts";
-import { YOURS_ID } from "./_components/app-wall";
 import { ChosenFieldProvider } from "./_components/chosen-field";
 import { Control } from "./_components/control";
 import { EnquiryDraftProvider } from "./_components/enquiry-draft";
@@ -23,7 +22,6 @@ import { Band, Headline, Lead } from "./_components/section";
 import type { SiteApp } from "./_components/site-app";
 import { readSiteApps } from "./_components/site-apps.server";
 import { Talk } from "./_components/talk";
-import { Wish } from "./_components/wish";
 import { YoursByField } from "./_components/yours";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as industriesTranslation } from "./industries/i18n";
@@ -95,14 +93,13 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
             />
           </Band>
 
-          <Band id={YOURS_ID} ground="petrol">
+          <Band ground="petrol">
             <Headline size="hero">{t("yours.title")}</Headline>
             <Lead className="mt-6 mb-10 text-white/85">{t("yours.text")}</Lead>
             <YoursByField locale={locale} />
             <P className="mt-10 text-base text-white/75">
               {t("yours.checked")}
             </P>
-            <Wish locale={locale} />
           </Band>
 
           {chat && (

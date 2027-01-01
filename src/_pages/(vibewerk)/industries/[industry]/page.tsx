@@ -77,6 +77,7 @@ export function TanstackPage({
   field,
   apps,
 }: IndustryPageData): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const name = industriesT(`items.${field}.name`);
   const facts = FIELD_FACTS[field];
@@ -98,7 +99,7 @@ export function TanstackPage({
           <Div className="mt-6 flex flex-col gap-x-16 gap-y-7 lg:flex-row lg:items-end lg:justify-between">
             <Lead>{industriesT(`items.${field}.text`)}</Lead>
             <Button asChild className={BUTTON}>
-              <Link href={`#${CONTACT_ID}`}>{industriesT("cta")}</Link>
+              <Link href={`#${CONTACT_ID}`}>{t("nav.contact")}</Link>
             </Button>
           </Div>
           {main && (

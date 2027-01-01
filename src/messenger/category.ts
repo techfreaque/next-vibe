@@ -44,7 +44,7 @@ export const category: CategoryDefinition = {
     "id-ID": "Kelola kotak surat yang terhubung dan baca pesan masuk.",
   },
   group: "comms",
-  icon: "message-square",
+  icon: "mail",
   order: 10,
   appHome: ["messenger-inbox"],
   launcher: { group: "customers", order: 4.5 },

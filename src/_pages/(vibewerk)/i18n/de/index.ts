@@ -21,8 +21,13 @@ export const translations: typeof enTranslations = {
   hero: {
     title: "Baustellen haben Sie genug.\nIhre Software ist keine.",
     text: "{{count}} Apps für alles, was nach der Arbeit noch Arbeit ist. Fehlt Ihnen eine, sagen Sie es in einem Satz. Die KI baut sie dazu.",
-    cta: "Angebot holen",
-    note: "Ein Preis für den ganzen Betrieb.",
+    price: "{{price}} im Monat für den ganzen Betrieb",
+  },
+  /** The free place in the wall. */
+  place: {
+    name: "Ihre App",
+    example: "Ich will wissen, wer gerade welchen Anhänger hat.",
+    examples: "Zum Beispiel:",
   },
   questions: {
     title: "Sieben Uhr.\nDie ersten Fragen sind schon da.",
@@ -48,9 +53,6 @@ export const translations: typeof enTranslations = {
     get: "Die KI baut",
     checked:
       "Jede App ist gleich aufgebaut und wird automatisch geprüft. Was durchfällt, bekommt niemand zu sehen.",
-    wish: "Jetzt Sie:",
-    example: "Ich will wissen, wer gerade welchen Anhänger hat.",
-    send: "Anfragen",
   },
   talk: {
     title: "Sie fragt, bevor sie etwas anfasst.",
@@ -199,7 +201,7 @@ export const translations: typeof enTranslations = {
     server: {
       name: "Auf Ihrem Server",
       text: "Alles läuft bei Ihnen im Haus, wir richten ein und warten. Nur was die KI für eine Antwort braucht, geht an den Anbieter des Modells.",
-      cta: "Angebot anfragen",
+      cta: "Anfragen",
       enquiry: "Wir möchten {{name}} auf unserem eigenen Server nutzen.",
     },
     self: {

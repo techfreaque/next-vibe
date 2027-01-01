@@ -9,7 +9,6 @@ export const translations = {
   day: "A day with it",
   built: "And this was still missing",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
-  cta: "Get a quote",
   items: {
     trade: {
       name: "Trades",

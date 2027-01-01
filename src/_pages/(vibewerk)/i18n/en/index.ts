@@ -10,7 +10,7 @@ export const translations = {
     apps: "Apps",
     industries: "Industries",
     prices: "Prices",
-    contact: "Get in touch",
+    contact: "Get a quote",
     home: "Go to the start page",
     toContent: "Skip to content",
     signIn: "Sign in",
@@ -19,8 +19,13 @@ export const translations = {
   hero: {
     title: "You fix things all day.\nYour software isn't one of them.",
     text: "{{count}} apps for the work that comes after work. Missing one? Say so in a sentence, and the AI adds it.",
-    cta: "Get a quote",
-    note: "One price for the whole business.",
+    price: "{{price}} a month for the whole business",
+  },
+  /** The free place in the wall. */
+  place: {
+    name: "Your app",
+    example: "I want to know who has which trailer right now.",
+    examples: "For example:",
   },
   questions: {
     title: "Seven o'clock.\nThe first questions are already here.",
@@ -46,9 +51,6 @@ export const translations = {
     get: "The AI builds",
     checked:
       "Every app is built the same way and checked automatically. Nobody ever sees one that failed.",
-    wish: "Your turn:",
-    example: "I want to know who has which trailer right now.",
-    send: "Ask for it",
   },
   talk: {
     title: "It asks before it touches anything.",
@@ -200,7 +202,7 @@ export const translations = {
     server: {
       name: "On your server",
       text: "Everything runs in your building, we set it up and maintain it. Only what the AI needs for an answer goes to the model provider.",
-      cta: "Ask for a quote",
+      cta: "Get a quote",
       enquiry: "We want to run {{name}} on our own server.",
     },
     self: {

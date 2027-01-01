@@ -10,7 +10,7 @@ const DISPLAY =
   "[font-family:'Bricolage_Grotesque_Variable',var(--font-sans)] font-bold whitespace-pre-line text-balance [overflow-wrap:anywhere]";
 
 const SIZES = {
-  hero: "text-[2.6rem] leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-7xl xl:text-[5.75rem] 2xl:text-[6.5rem]",
+  hero: "text-[2.6rem] leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-[4.25rem] xl:text-[5.35rem] 2xl:text-[6.5rem]",
   page: "text-[2.5rem] leading-[1.04] tracking-[-0.03em] sm:text-6xl xl:text-7xl",
   section:
     "text-4xl leading-[1.06] tracking-[-0.025em] sm:text-5xl xl:text-6xl",

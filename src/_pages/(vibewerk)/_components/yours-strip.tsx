@@ -7,6 +7,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { scopedTranslation as appsTranslation } from "../apps/i18n";
+import { scopedTranslation } from "../i18n";
 import { CONTACT_ID, CONTAINER } from "./frame";
 import { BUTTON } from "./price-list";
 import { Headline, Lead } from "./section";
@@ -17,6 +18,7 @@ export function YoursStrip({
 }: {
   locale: CountryLanguage;
 }): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
   const { t: appsT } = appsTranslation.scopedT(locale);
   return (
     <Section className="bg-[var(--site-yours)] text-[#191b1c]">
@@ -37,7 +39,7 @@ export function YoursStrip({
             "shrink-0 bg-[#191b1c] text-white hover:bg-[#191b1c]/90",
           )}
         >
-          <Link href={`#${CONTACT_ID}`}>{appsT("yours.cta")}</Link>
+          <Link href={`#${CONTACT_ID}`}>{t("nav.contact")}</Link>
         </Button>
       </Div>
     </Section>

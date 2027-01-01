@@ -1,16 +1,15 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
 import { Section } from "next-vibe/ui/components/section";
-import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
+import { prices, PRICES_PATH } from "../offer";
 import { AppWall } from "./app-wall";
-import { CONTACT_ID, CONTAINER } from "./frame";
-import { BUTTON } from "./price-list";
+import { CONTAINER } from "./frame";
+import { formatPrice } from "./price-list";
 import { Headline, Lead } from "./section";
 import type { SiteApp } from "./site-app";
 
@@ -25,24 +24,22 @@ export function Hero({
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <Section>
-      <Div className={cn(CONTAINER, "pt-10 pb-12 md:pt-14 xl:pb-16")}>
+      <Div className={cn(CONTAINER, "pt-10 pb-4 md:pt-14")}>
         <Headline size="hero" first>
           {t("hero.title")}
         </Headline>
-        <Div className="mt-6 flex flex-col gap-x-16 gap-y-6 lg:flex-row lg:items-end lg:justify-between xl:mt-8">
+        <Div className="mt-6 mb-7 flex flex-col gap-x-16 gap-y-2 lg:flex-row lg:items-end lg:justify-between xl:mt-8 xl:mb-9">
           <Lead>{t("hero.text", { count: apps.length })}</Lead>
-          <Div className="flex flex-col gap-x-5 gap-y-3 sm:flex-row sm:items-center">
-            <Button asChild className={BUTTON}>
-              <Link href={`#${CONTACT_ID}`}>{t("hero.cta")}</Link>
-            </Button>
-            <P className="text-base text-muted-foreground">{t("hero.note")}</P>
-          </Div>
+          <Link
+            href={`/${locale}/${PRICES_PATH}`}
+            className="inline-flex min-h-11 items-center text-lg font-semibold underline decoration-border underline-offset-4 hover:decoration-foreground sm:text-xl"
+          >
+            {t("hero.price", {
+              price: formatPrice(locale, prices.ourServerMonthly),
+            })}
+          </Link>
         </Div>
-        <AppWall
-          locale={locale}
-          apps={apps}
-          className="mt-8 grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 xl:mt-10"
-        />
+        <AppWall locale={locale} apps={apps} />
       </Div>
     </Section>
   );

@@ -58,13 +58,13 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
     slug: "office",
     apps: [
       "projects",
+      "aiChat",
       "documents",
       "contracts",
       "businessDocuments",
       "contacts",
       "bank",
       "accounting",
-      "aiChat",
     ],
     day: {
       first: "aiChat",
@@ -79,15 +79,15 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       "projects",
       "aiChat",
       "documents",
+      "hr",
       "contracts",
-      "accountSettings",
       "messenger",
     ],
     day: {
       first: "projects",
       second: "aiChat",
       third: "documents",
-      fourth: "accountSettings",
+      fourth: "hr",
     },
   },
 };

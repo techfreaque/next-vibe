@@ -39,8 +39,8 @@ const glyphs = [
 ] as const;
 
 /**
- * Fixed assignment for the apps we ship, per launcher section, so
- * neighbouring tiles never share a colour. Apps added later fall back to a stable hash.
+ * Fixed assignment for the apps we ship. In the launcher of a company, which
+ * shows them without sections too, a colour comes back after eight others. Apps added later fall back to a stable hash.
  */
 const assignedTones: Partial<Record<string, number>> = {
   // Money
@@ -52,30 +52,30 @@ const assignedTones: Partial<Record<string, number>> = {
   expenses: 7,
   payments: 3,
   // Customers and sales
-  sales: 1,
+  sales: 0,
   crm: 6,
   contacts: 10,
   pos: 12,
-  messenger: 7,
-  usersDirectory: 0,
+  messenger: 5,
+  usersDirectory: 1,
   subscriptions: 8,
   credits: 3,
-  referral: 5,
+  referral: 7,
   support: 9,
   // Marketing and website
   leads: 9,
-  newsletter: 0,
+  newsletter: 11,
   publishing: 10,
   // Operations
-  purchasing: 9,
-  contracts: 10,
+  purchasing: 4,
+  contracts: 1,
   inventory: 3,
   products: 6,
   projects: 8,
   documents: 0,
   // Team
   hr: 5,
-  payroll: 3,
+  payroll: 9,
   // AI
   aiChat: 2,
   ai: 8,

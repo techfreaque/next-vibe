@@ -74,7 +74,6 @@ export const APP_FACTS = {
     sample: "chat",
     worksWith: ["projects", "businessDocuments", "inventory", "documents"],
   },
-  accountSettings: { sample: "settings", worksWith: ["hr", "contacts"] },
 } as const satisfies Record<string, AppFacts>;
 
 export type AppKey = keyof typeof APP_FACTS;

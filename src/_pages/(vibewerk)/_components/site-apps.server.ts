@@ -8,14 +8,17 @@ import { companyOwnerApps } from "@/companies/owner-apps.server";
 import { type AppKey, hasAppFacts } from "./app-facts";
 import type { SiteApp } from "./site-app";
 
-/** Every app a customer gets, named and sorted as in /tools. */
+/**
+ * Every app a customer gets, named and sorted as in /tools. The system group
+ * holds the settings: part of every installation, but no reason to buy one.
+ */
 export async function readSiteApps(
   locale: CountryLanguage,
 ): Promise<SiteApp[]> {
   const { t } = launcherTranslation.scopedT(locale);
   const apps = await companyOwnerApps(locale);
   return apps.flatMap(({ key, label, icon, group, sections }) =>
-    hasAppFacts(key)
+    group !== "system" && hasAppFacts(key)
       ? [
           {
             key,

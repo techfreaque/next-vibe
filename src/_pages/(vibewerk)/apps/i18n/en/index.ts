@@ -11,10 +11,8 @@ export const translations = {
   worksWith: "Works with",
   next: "Next app",
   yours: {
-    name: "Your app",
     title: "Something missing here?",
     text: "Say it in one sentence. The AI adds it.",
-    cta: "Say what's missing",
   },
   enquiry: "In the {{app}} app we are missing: ",
   items: {
@@ -171,13 +169,6 @@ export const translations = {
       first: "Write the way you talk.",
       second: "You decide when it has to ask first.",
       third: "You choose which AI model answers.",
-    },
-    accountSettings: {
-      question: "Who is allowed to do what?",
-      answer: "Company, team, permissions and your own account.",
-      first: "Invite people and decide what they see.",
-      second: "Enter your company details once, then never again.",
-      third: "Switch off the apps you don't need.",
     },
   },
 };

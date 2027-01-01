@@ -13,10 +13,8 @@ export const translations: typeof enTranslations = {
   worksWith: "Arbeitet zusammen mit",
   next: "Nächste App",
   yours: {
-    name: "Ihre App",
     title: "Fehlt hier etwas?",
     text: "Sagen Sie es in einem Satz. Die KI baut es dazu.",
-    cta: "Sagen, was fehlt",
   },
   enquiry: "In der App {{app}} fehlt uns: ",
   items: {
@@ -175,13 +173,6 @@ export const translations: typeof enTranslations = {
       first: "Sie schreiben, wie Sie reden.",
       second: "Sie legen fest, wann sie erst fragen muss.",
       third: "Welches KI-Modell antwortet, entscheiden Sie.",
-    },
-    accountSettings: {
-      question: "Wer darf hier was?",
-      answer: "Firma, Team, Rechte und Ihr eigenes Konto.",
-      first: "Leute einladen und festlegen, was sie sehen.",
-      second: "Firmendaten eintragen, einmal und dann nie wieder.",
-      third: "Apps abschalten, die Sie nicht brauchen.",
     },
   },
 };

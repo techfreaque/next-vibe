@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
   day: "Ein Tag damit",
   built: "Und das fehlte noch",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
-  cta: "Angebot holen",
   items: {
     trade: {
       name: "Handwerk",
