@@ -246,8 +246,6 @@ export const translations = {
         "Die E-Mail an {{email}} konnte nicht zugestellt werden. Bitte prüfen Sie die Adresse in Ihrem Konto oder schreiben Sie uns.",
       invalid:
         "Der Code ist falsch oder abgelaufen. Bitte nehmen Sie den aus der neuesten E-Mail oder fordern Sie einen neuen an.",
-      paced:
-        "Ihr E-Mail-Anbieter bekommt gerade viel Post von uns. Bitte versuchen Sie es in einer Minute noch einmal.",
       cooldown:
         "Bitte warten Sie fünf Minuten, bevor Sie eine neue E-Mail anfordern.",
     },
