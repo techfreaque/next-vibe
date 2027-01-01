@@ -29,9 +29,17 @@ it("keeps the type of every argument the user approves", () => {
   ).toEqual({ request });
 });
 
-it("refuses the single values a page from before the whole request sends", () => {
-  expect(parse({ path: "/documents/plan.md" }).success).toBe(false);
+it("reads the single values a page from before the whole request sends", () => {
+  const values = { path: "/documents/plan.md", limit: 3, note: null };
+  const parsed = parse(values);
+  expect(
+    parsed.success && parsed.data.toolConfirmations?.[0]?.updatedArgs,
+  ).toEqual(values);
+});
+
+it("refuses a mix of both forms and a list outside the request", () => {
   expect(parse({ request: {}, path: "/documents/plan.md" }).success).toBe(
     false,
   );
+  expect(parse({ paths: ["/a"] }).success).toBe(false);
 });
