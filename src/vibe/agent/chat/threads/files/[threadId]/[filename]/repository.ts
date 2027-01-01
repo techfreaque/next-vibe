@@ -1104,7 +1104,7 @@ export class ChatFileRepository {
             logger.info(OperationalOutcome.SIGNED_OUT_ACCOUNT_FILE_REFUSED, {
               storage: agentEnv.CHAT_STORAGE_TYPE,
             });
-            return { source: null, denialCode: "attachment-owner-mismatch" };
+            return { source: null, denialCode: "attachment-signed-out" };
           }
           const guestCallerAccountRelation =
             user.isPublic && !fileMetadata.leadId && fileMetadata.uploadedBy
@@ -1113,6 +1113,20 @@ export class ChatFileRepository {
                   user.leadId,
                 )
               : null;
+          // A "Run again" link of the Studio names the picture of the account
+          // that made it. Opened without that account, the page asks whether
+          // it may use the picture and says that it may not.
+          if (
+            guestCallerAccountRelation === "unlinked" &&
+            requestEvidence.fetchSite === "same-origin" &&
+            requestEvidence.refererPage === "media-studio"
+          ) {
+            logger.info(
+              OperationalOutcome.STUDIO_REFERENCE_OF_ACCOUNT_REFUSED,
+              { storage: agentEnv.CHAT_STORAGE_TYPE },
+            );
+            return { source: null, denialCode: "attachment-studio-reference" };
+          }
           logger.error("Chat file owner mismatch without a server thread", {
             isPublic: user.isPublic,
             hasFileLeadId: !!fileMetadata.leadId,
@@ -1781,6 +1795,7 @@ export class ChatFileRepository {
         if (
           lookup.denialCode === "attachment-no-thread-or-metadata" ||
           lookup.denialCode === "attachment-owner-mismatch" ||
+          lookup.denialCode === "attachment-signed-out" ||
           lookup.denialCode === "attachment-thread-access-denied" ||
           lookup.denialCode === "attachment-no-identity" ||
           lookup.denialCode === "attachment-metadata-read-failed"

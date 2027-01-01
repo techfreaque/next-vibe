@@ -41,6 +41,17 @@ import type {
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 
+/**
+ * The refusal is the right answer, and the page shows the file as unavailable:
+ * the owner deleted the chat, this browser signed out of the account, or a
+ * Studio link names the picture of another account.
+ */
+const ANSWERING_DENIALS: ReadonlySet<string> = new Set([
+  "attachment-thread-deleted",
+  "attachment-signed-out",
+  "attachment-studio-reference",
+]);
+
 export class SignedChatFileUrlsRepository {
   private static classifyUnsignedReason(denialCode: string): string {
     switch (denialCode) {
@@ -189,9 +200,8 @@ export class SignedChatFileUrlsRepository {
         missingReasons,
         denialCodes,
       };
-      // The owner deleted the chat with its files: the refusal is the answer.
-      const allFromDeletedThreads = Object.keys(denialCodes).every(
-        (code) => code === "attachment-thread-deleted",
+      const answeredByRefusal = Object.keys(denialCodes).every((code) =>
+        ANSWERING_DENIALS.has(code),
       );
       const report = (missingFilesNamedBy?: Record<string, number>): void =>
         logger.warn("Chat file signing returned unsigned paths", {
@@ -208,8 +218,8 @@ export class SignedChatFileUrlsRepository {
             logger,
           ).then(report),
         );
-      } else if (allFromDeletedThreads) {
-        logger.info(OperationalOutcome.DELETED_THREAD_FILES_NOT_SIGNED, {
+      } else if (answeredByRefusal) {
+        logger.info(OperationalOutcome.REFUSED_FILES_NOT_SIGNED, {
           refusalDetail,
         });
       } else {

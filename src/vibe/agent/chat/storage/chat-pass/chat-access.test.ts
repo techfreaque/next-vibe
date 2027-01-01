@@ -279,6 +279,49 @@ describe("chat kept in the browser", () => {
     }
   });
 
+  it("counts a Studio link to an account's picture a guest opened, and reports it elsewhere", async () => {
+    const threadId = crypto.randomUUID();
+    const storage = getStorageAdapter();
+    const stored = await storage.uploadFile(TINY_PNG, {
+      filename: "generated.png",
+      mimeType: "image/png",
+      threadId,
+      userId: account.user.id,
+    });
+    cleanups.push(async () => {
+      await storage.deleteFile(stored.fileId, threadId);
+    });
+    const guest = await newGuest();
+    const signFrom = async (page: string): Promise<number | undefined> => {
+      const signed = await SignedChatFileUrlsRepository.sign(
+        { paths: [stored.url] },
+        guest,
+        logger,
+        defaultLocale,
+        new NextRequest("https://example.test/api/files", {
+          headers: {
+            referer: `https://example.test/en-GLOBAL/${page}`,
+            "sec-fetch-site": "same-origin",
+          },
+        }),
+      );
+      return signed.success ? signed.data.refusedPaths?.length : undefined;
+    };
+    const error = spyOn(logger, "error");
+    const warn = spyOn(logger, "warn");
+    try {
+      expect(await signFrom("media-studio/image")).toBe(1);
+      expect(error).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+      expect(await signFrom("threads/incognito/new")).toBe(1);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      error.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
   it("opens under a new guest id only after the chat's pass was presented", async () => {
     const before = await newGuest();
     const file = await storeGuestFile(before);

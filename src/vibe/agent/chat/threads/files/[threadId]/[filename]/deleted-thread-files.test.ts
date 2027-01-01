@@ -142,7 +142,7 @@ describe("deleted thread media", () => {
     });
     expect(warn).not.toHaveBeenCalled();
     expect(info).toHaveBeenCalledWith(
-      OperationalOutcome.DELETED_THREAD_FILES_NOT_SIGNED,
+      OperationalOutcome.REFUSED_FILES_NOT_SIGNED,
       expect.anything(),
     );
   });

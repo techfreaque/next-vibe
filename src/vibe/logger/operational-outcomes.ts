@@ -178,8 +178,10 @@ export const OperationalOutcome = {
     "App media of a deleted thread's file answered not found",
   SIGNED_OUT_ACCOUNT_FILE_REFUSED:
     "File of an incognito chat refused to the visitor who had signed out of its account",
-  DELETED_THREAD_FILES_NOT_SIGNED:
-    "Files of a deleted thread refused a signed link, the page shows them as unavailable",
+  STUDIO_REFERENCE_OF_ACCOUNT_REFUSED:
+    "Picture of an account named by a Studio link refused to a guest, the page says so",
+  REFUSED_FILES_NOT_SIGNED:
+    "Files of a deleted chat or another account refused a signed link, the page shows them as unavailable",
   INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED:
     "App image of an expired incognito thread's file answered not found",
   IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED:
