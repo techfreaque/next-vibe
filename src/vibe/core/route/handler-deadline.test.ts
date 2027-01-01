@@ -81,7 +81,10 @@ describe("handler deadline", () => {
     });
     expect(httpFailureSource(result)?.stage).toBe("handler-deadline");
     // The handler wrote the row, the HTTP layer adds none.
-    expect(result.success || hasReportedHttpRefusal(result)).toBe(true);
+    if (!("success" in result) || result.success) {
+      expect.unreachable("the handler never answered");
+    }
+    expect(hasReportedHttpRefusal(result)).toBe(true);
   });
 
   it("measures request and tool aborts independently", () => {
