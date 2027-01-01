@@ -184,6 +184,19 @@ for (const engine of ["Chromium", "WebKit"]) {
             },
           });
         }
+        // A card waiting for a yes lists every value of its call.
+        add(ChatMessageRole.TOOL, null, {
+          toolCall: {
+            toolCallId: "waiting-call",
+            toolName: "execute-tool",
+            args: {
+              toolName: "cortex-write",
+              input: { path: `/documents/${token}.md`, content: markdown, url },
+            },
+            requiresConfirmation: true,
+            waitingForConfirmation: true,
+          },
+        });
         add(ChatMessageRole.ERROR, `${token} ${url}`);
         add(ChatMessageRole.USER, token);
         const leafId = add(ChatMessageRole.ASSISTANT, finalParagraph);
