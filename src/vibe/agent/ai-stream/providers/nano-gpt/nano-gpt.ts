@@ -39,6 +39,7 @@ import {
   recordNanoGptRequest,
 } from "../../provider-costs/nano-gpt-receipts";
 import type { AbsorbedChargeRecorder } from "../../provider-costs/recorder";
+import { estimateTextTokens } from "../../repository/billing/token-estimator";
 import { ATTEMPT_REPLACE_HEADER } from "../openrouter/replacement-attempts";
 import {
   applyClientCache,
@@ -714,6 +715,9 @@ async function describeRequestShape(
     requestShape: {
       chars: wireMediaChars(body),
       parsed: true,
+      // NanoGPT refuses a too long prompt without its own count (prod
+      // kzF4M): our estimate of the same bytes shows how far it ran under.
+      estimatedTokens: estimateTextTokens(body, 4),
       messages: request.messages.length,
       // Muse Ember rejected the messages field on a plain-text request.
       // Keep the recent role order without recording the messages themselves.
