@@ -25,7 +25,6 @@ import type { DbTransaction } from "../../database/utils/repository-helpers";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
-import type { Platform } from "../../platforms/platforms";
 import { calculateNextExecutionTime } from "../cron-formatter";
 import { CronTaskStatus, TaskCategory, TaskCategoryDB } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -34,7 +33,7 @@ import type {
   CronTaskGetResponseOutput,
   CronTaskPutResponseOutput,
 } from "./[id]/definition";
-import { refuseStoredTaskForAi } from "./ai-target";
+import { refuseStoredTaskForAi, type TaskCaller } from "./ai-target";
 import { createCronExecution } from "./create-execution";
 import type { CronTaskRow } from "./db";
 import { cronTaskExecutions, cronTasks, dbUserIdToOwner } from "./db";
@@ -396,9 +395,9 @@ export class CronTasksRepository {
     user: JwtPayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
-    platform: Platform,
+    caller: TaskCaller,
   ): Promise<ResponseType<CronTaskDeleteResponseOutput>> {
-    const refused = await refuseStoredTaskForAi(platform, id, locale);
+    const refused = await refuseStoredTaskForAi(caller, id, locale);
     if (refused) {
       return refused;
     }
@@ -663,14 +662,14 @@ export class CronTasksRepository {
     user: JwtPayloadType | null,
     locale: CountryLanguage,
     logger: EndpointLogger,
-    platform: Platform,
+    caller: TaskCaller,
   ): Promise<ResponseType<CronTaskPutResponseOutput>> {
     const confined = refuseInFolderRun(locale);
     if (confined) {
       return confined;
     }
     const refused = await refuseStoredTaskForAi(
-      platform,
+      caller,
       id,
       locale,
       data.taskInput,

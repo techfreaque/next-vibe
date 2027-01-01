@@ -57,7 +57,7 @@ test("a 4xx from the task's route is passed through at once, not retried into a 
     createEndpointLogger(false, defaultLocale),
     t,
     new AbortController().signal,
-    Platform.CLI,
+    { platform: Platform.CLI, toolExecutionContext: {} },
   );
   expect(Date.now() - startedAt).toBeLessThan(30_000);
   expect(result.success).toBe(false);

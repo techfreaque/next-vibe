@@ -181,6 +181,7 @@ export const translations: typeof enTranslations = {
       cliOff: "CLI disattivata",
       cliAuthBypass: "CLI senza autenticazione",
       aiToolOff: "Strumento IA disattivato",
+      aiAsksFirst: "L’IA chiede prima",
       webOff: "Web disattivato",
       mcpOff: "MCP disattivato",
       mcpVisible: "Visibile in MCP",

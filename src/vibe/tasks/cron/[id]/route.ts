@@ -15,24 +15,36 @@ export const { GET, PUT, DELETE, tools } = endpointsHandler({
       CronTasksRepository.getTaskById(urlPathParams.id, user, locale, logger),
   },
   [Methods.PUT]: {
-    handler: ({ data, urlPathParams, user, locale, logger, platform }) =>
+    handler: ({
+      data,
+      urlPathParams,
+      user,
+      locale,
+      logger,
+      platform,
+      toolExecutionContext,
+    }) =>
       CronTasksRepository.patchTask(
         urlPathParams.id,
         data,
         user,
         locale,
         logger,
-        platform,
+        { platform, toolExecutionContext },
       ),
   },
   [Methods.DELETE]: {
-    handler: ({ urlPathParams, user, locale, logger, platform }) =>
-      CronTasksRepository.deleteTask(
-        urlPathParams.id,
-        user,
-        locale,
-        logger,
+    handler: ({
+      urlPathParams,
+      user,
+      locale,
+      logger,
+      platform,
+      toolExecutionContext,
+    }) =>
+      CronTasksRepository.deleteTask(urlPathParams.id, user, locale, logger, {
         platform,
-      ),
+        toolExecutionContext,
+      }),
   },
 });

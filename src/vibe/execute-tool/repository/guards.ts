@@ -44,6 +44,7 @@ import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { Platform } from "../../platforms/platforms";
+import { asksFirst } from "../approval-rules/asks-first";
 import { scopedTranslation as approvalRulesTranslation } from "../approval-rules/i18n";
 import { toolThatAsks } from "../approval-rules/rules";
 import { CallbackMode, EXECUTE_TOOL_ALIAS } from "../constants";
@@ -95,6 +96,11 @@ function canWaitInThread(context: ToolExecutionContext): boolean {
     context.callerToolCallId !== undefined &&
     context.pendingToolMessages?.has(context.callerToolCallId) === true
   );
+}
+
+/** Whether this very call has a person who sees it and a message to answer on. */
+function personCanAnswer(context: ToolExecutionContext): boolean {
+  return hasSomeoneToAsk(context) && context.callerToolCallId !== undefined;
 }
 
 /** What the confirmation gate has to know about a call. */
@@ -590,6 +596,8 @@ export class ExecuteToolGuards {
    * (relayReceiver): those mirror a live session whose originator has the UI.
    * A tool the administrator put on the "always ask first" list is not skipped:
    * its call waits in the saved chat of the run, or is refused without one.
+   * A tool whose definition asks first (AI_ASKS_FIRST) never waits unseen: it
+   * is refused, unless a person named it for this run beforehand.
    *
    * Returns the waiting placeholder or the refusal when the gate fires, null to
    * proceed.
@@ -603,6 +611,16 @@ export class ExecuteToolGuards {
     const { toolName, input, toolExecutionContext, logger, locale } = params;
     if (!(await ExecuteToolGuards.isConfirmationRequired(params))) {
       return null;
+    }
+    if (
+      !personCanAnswer(toolExecutionContext) &&
+      (await ExecuteToolGuards.definitionAsks(params))
+    ) {
+      const { t } = approvalRulesTranslation.scopedT(locale);
+      return needsApproval(
+        t("refusedUnwatched", { tool: getPreferredName(toolName) }),
+        "tool-asks-first-unwatched",
+      );
     }
     if (
       !hasSomeoneToAsk(toolExecutionContext) &&
@@ -621,6 +639,35 @@ export class ExecuteToolGuards {
         toolExecutionContext,
         logger,
       }),
+    );
+  }
+
+  /**
+   * Whether the tool itself wants a person's yes before an AI runs it, and
+   * nobody gave it for this run beforehand.
+   */
+  private static async definitionAsks({
+    toolName,
+    platform,
+    toolExecutionContext,
+  }: ConfirmationCall): Promise<boolean> {
+    if (platform !== Platform.AI) {
+      return false;
+    }
+    const { isRouteExcludedFromBuild } =
+      await import("@/generated/routes/handlers");
+    if (isRouteExcludedFromBuild(toolName)) {
+      return false;
+    }
+    const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+    const target = await getEndpoint(toolName);
+    return (
+      target !== null &&
+      asksFirst(target) &&
+      (personCanAnswer(toolExecutionContext) ||
+        toolExecutionContext.allowedUnwatched?.includes(
+          getPreferredName(toolName),
+        ) !== true)
     );
   }
 
@@ -723,10 +770,13 @@ export class ExecuteToolGuards {
     params: ConfirmationCall,
   ): Promise<boolean> {
     const { toolName, data, toolExecutionContext, logger } = params;
-    if (
-      data.callbackMode === "approve" ||
-      toolExecutionContext.isConfirmedReExecution === true
-    ) {
+    if (toolExecutionContext.isConfirmedReExecution === true) {
+      return false;
+    }
+    if (await ExecuteToolGuards.definitionAsks(params)) {
+      return true;
+    }
+    if (data.callbackMode === "approve") {
       return false;
     }
     if (await ExecuteToolGuards.administratorAsks(params)) {

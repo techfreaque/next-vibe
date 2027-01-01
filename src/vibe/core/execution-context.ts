@@ -270,6 +270,12 @@ export interface ToolExecutionContext {
     requiresConfirmation: boolean;
   }> | null;
   /**
+   * Tools that ask a person first (AI_ASKS_FIRST) and that the person who
+   * started this run, or its schedule, named beforehand. Set by ai-run for its
+   * own run only: never by an AI, and never handed to a run it starts.
+   */
+  allowedUnwatched?: readonly string[];
+  /**
    * The project this turn works in. Its commands and file changes stay inside
    * and keep to the access. Unset: the turn has no folder.
    */

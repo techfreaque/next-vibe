@@ -3200,6 +3200,7 @@ export const translations = {
         cliOff: "CLI Disabled",
         cliAuthBypass: "CLI Auth Bypass",
         aiToolOff: "AI Tool Disabled",
+        aiAsksFirst: "AI asks first",
         webOff: "Web Disabled",
         mcpOff: "MCP Disabled",
         mcpVisible: "MCP Visible",

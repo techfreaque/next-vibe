@@ -487,6 +487,7 @@ export class HeadlessRun {
           subAgentDepth,
           isRevival: false,
           fixtureScopeId: toolExecutionContext.fixtureScopeId,
+          allowedUnwatched: toolExecutionContext.allowedUnwatched,
         };
         for (const call of runPreCalls) {
           if (parentAbortSignal.aborted) {
@@ -669,6 +670,7 @@ export class HeadlessRun {
           },
           nativeOptions,
           maxToolCalls,
+          allowedUnwatched: toolExecutionContext.allowedUnwatched,
           availableToolsOverride: requestAvailableTools,
           pinnedToolsOverride: requestPinnedTools,
           toolsOverride: isTextOnlyRun ? {} : undefined,

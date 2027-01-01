@@ -35,7 +35,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import { markHttpRefusalReported } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
-import { refuseStoredTaskForAi } from "../cron/ai-target";
+import { refuseStoredTaskForAi, type TaskCaller } from "../cron/ai-target";
 import { splitTaskArgs } from "../cron/arg-splitter";
 import { shouldRecordSuccessfulExecution } from "../cron/create-execution";
 import { cronTasks, dbUserIdToOwner } from "../cron/db";
@@ -67,11 +67,11 @@ export class TaskExecuteRepository {
     logger: EndpointLogger,
     t: TaskExecuteT,
     abortSignal: AbortSignal,
-    platform: Platform,
+    caller: TaskCaller,
   ): Promise<ResponseType<TaskExecuteResponseOutput>> {
     const refused =
       refuseInFolderRun(locale) ??
-      (await refuseStoredTaskForAi(platform, data.taskId, locale));
+      (await refuseStoredTaskForAi(caller, data.taskId, locale));
     if (refused) {
       return refused;
     }

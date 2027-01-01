@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   saved: "Zapisano. Działa od następnego użycia narzędzia.",
   refused:
     "{{tool}} działa tutaj tylko za zgodą człowieka, a w tym miejscu nikt nie może odpowiedzieć. Uruchom je z czatu, tam pojawi się prośba.",
+  refusedUnwatched:
+    "{{tool}} wymaga zgody człowieka, a tego uruchomienia nikt nie widzi, więc nic się nie wykonało. Wywołaj je w czacie, tam pojawi się prośba. Dla harmonogramu lub pracy w tle człowiek może pozwolić na to wcześniej, wpisując je wśród dozwolonych narzędzi. AI nie może dać tej zgody.",
   unread:
     "Nie udało się odczytać listy narzędzi, które zawsze pytają, więc {{tool}} się nie uruchomiło. Spróbuj za chwilę.",
   errors: {

@@ -89,6 +89,7 @@ export const translations: typeof enTranslations = {
       cliOff: "CLI dinonaktifkan",
       cliAuthBypass: "CLI tanpa autentikasi",
       aiToolOff: "Alat AI dinonaktifkan",
+      aiAsksFirst: "AI bertanya dulu",
       webOff: "Web dinonaktifkan",
       mcpOff: "MCP dinonaktifkan",
       mcpVisible: "Terlihat di MCP",

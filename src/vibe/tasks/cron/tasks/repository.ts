@@ -34,7 +34,6 @@ import { db } from "../../../database";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
-import type { Platform } from "../../../platforms/platforms";
 import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../../background-agent/constants";
 import { calculateNextExecutionTime } from "../../cron-formatter";
 import {
@@ -47,7 +46,7 @@ import {
   TaskOutputMode,
 } from "../../enum";
 import type { NotificationTarget } from "../../unified-runner/types";
-import { refuseTaskForAi } from "../ai-target";
+import { refuseTaskForAi, type TaskCaller } from "../ai-target";
 import { cronTaskExecutions, cronTasks, dbUserIdToOwner } from "../db";
 import { NOTHING_NEW } from "../history/constants";
 import { CronTasksRepository } from "../repository";
@@ -507,7 +506,7 @@ export class CronTasksListRepository {
     locale: CountryLanguage,
     t: CronTasksT,
     logger: EndpointLogger,
-    platform: Platform,
+    caller: TaskCaller,
   ): Promise<ResponseType<CronTaskCreateResponseOutput>> {
     try {
       logger.info("Starting cron task creation", { routeId: data.routeId });
@@ -525,7 +524,7 @@ export class CronTasksListRepository {
         });
       }
 
-      const refused = await refuseTaskForAi(platform, data, locale);
+      const refused = await refuseTaskForAi(caller, data, locale);
       if (refused) {
         return refused;
       }

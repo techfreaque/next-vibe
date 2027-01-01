@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   saved: "Salvato. Vale dal prossimo uso di uno strumento.",
   refused:
     "Qui {{tool}} parte solo dopo il sì di una persona, e in questo punto nessuno può rispondere. Avvialo da una chat, dove compare la richiesta.",
+  refusedUnwatched:
+    "{{tool}} ha bisogno del sì di una persona e nessuno sta seguendo questa esecuzione, quindi non è partito. Usalo in una chat, dove compare la richiesta. Per un’attività programmata o in background una persona può permetterlo prima, inserendolo tra gli strumenti consentiti. Un’IA non può dare questo permesso.",
   unread:
     "Non è stato possibile leggere l’elenco degli strumenti che chiedono sempre, quindi {{tool}} non è partito. Riprova tra poco.",
   errors: {

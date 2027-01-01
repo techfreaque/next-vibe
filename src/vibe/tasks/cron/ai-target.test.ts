@@ -5,7 +5,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 
-import { makeHeadlessContext } from "../../core/execution-context";
+import {
+  makeHeadlessContext,
+  type ToolExecutionContext,
+} from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -32,6 +35,7 @@ const call = (
   toolName: string,
   input: Record<string, WidgetData>,
   platform: Platform = Platform.AI,
+  context: Partial<ToolExecutionContext> = {},
 ): Promise<ResponseType<WidgetData>> =>
   runEndpointByName({
     toolName,
@@ -40,7 +44,10 @@ const call = (
     locale: defaultLocale,
     logger,
     platform,
-    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    toolExecutionContext: {
+      ...makeHeadlessContext(undefined, undefined, "UTC"),
+      ...context,
+    },
   });
 
 const task = (
@@ -55,6 +62,14 @@ const task = (
   enabled: false,
 });
 
+const needsYes = {
+  success: false,
+  errorType: ErrorResponseTypes.APPROVAL_REQUIRED,
+};
+const inChat = { headless: false, callerToolCallId: "call-1" };
+const ticketChange = { ticketId: "T-0", status: "status.closed" };
+const ticketTool = "support-ticket-admin-update";
+
 const roleInput = { userId: crypto.randomUUID(), role: "admin" };
 
 describe("a task planned by an AI", () => {
@@ -68,14 +83,14 @@ describe("a task planned by an AI", () => {
   it("names no tool the AI may not call, however it is wrapped", async () => {
     for (const planned of [
       task("users_user_id_roles_POST"),
-      task("payment-renewal-reminder"),
+      task("mark-refund-protective"),
       task("execute-tool", {
         toolName: "users_user_id_roles_POST",
         input: roleInput,
       }),
       task("execute-tool", {
         toolName: "execute-tool",
-        input: { toolName: "payment-renewal-reminder", input: {} },
+        input: { toolName: "mark-refund-protective", input: {} },
       }),
       task("execute-tool", { toolName: "a-tool-of-tomorrow", input: {} }),
     ]) {
@@ -99,7 +114,7 @@ describe("a task planned by an AI", () => {
 
   it("leaves a person's task with such a tool alone", async () => {
     expect(
-      await call("cron-create", task("payment-renewal-reminder"), Platform.CLI),
+      await call("cron-create", task("mark-refund-protective"), Platform.CLI),
     ).toMatchObject({ success: true });
     expect(await call("cron-update", { id, enabled: true })).toMatchObject(
       refused,
@@ -109,5 +124,70 @@ describe("a task planned by an AI", () => {
     expect(await call("cron-delete", { id }, Platform.CLI)).toMatchObject({
       success: true,
     });
+  });
+
+  it("waits for a yes when its tool asks first, and never takes one from a schedule", async () => {
+    for (const planned of [
+      task(ticketTool, ticketChange),
+      task("execute-tool", { toolName: ticketTool, input: ticketChange }),
+      task("ai-run", {
+        prompt: "Close the ticket",
+        skill: "thea",
+        availableTools: [{ toolId: ticketTool }],
+      }),
+      task("ai-run", {
+        prompt: "Close the ticket",
+        skill: "thea",
+        preCalls: [{ routeId: ticketTool, args: ticketChange }],
+      }),
+    ]) {
+      for (const platform of [Platform.AI, Platform.CRON]) {
+        expect(await call("cron-create", planned, platform)).toMatchObject(
+          needsYes,
+        );
+      }
+      expect(
+        await call("cron-create", planned, Platform.AI, inChat),
+      ).toMatchObject({
+        success: true,
+        data: { status: "waiting_for_confirmation" },
+      });
+    }
+    expect(
+      await db.select().from(cronTasks).where(eq(cronTasks.id, id)),
+    ).toEqual([]);
+  });
+
+  it("is made after the yes, and asks again when an AI changes it", async () => {
+    expect(
+      await call("cron-create", task(ticketTool, ticketChange), Platform.AI, {
+        ...inChat,
+        isConfirmedReExecution: true,
+      }),
+    ).toMatchObject({ success: true });
+    for (const [tool, input] of [
+      ["cron-update", { id, enabled: true }],
+      ["execute-task", { taskId: id }],
+      ["cron-delete", { id }],
+    ] as const) {
+      expect([tool, await call(tool, input)]).toMatchObject([tool, needsYes]);
+    }
+    expect(await call("cron-delete", { id }, Platform.CLI)).toMatchObject({
+      success: true,
+    });
+  });
+
+  it("carries no reward for a ticket, not even after a yes", async () => {
+    expect(
+      await call(
+        "cron-create",
+        task(ticketTool, {
+          ticketId: "T-0",
+          feedbackImpact: "feedback.impact.bug",
+        }),
+        Platform.AI,
+        { ...inChat, isConfirmedReExecution: true },
+      ),
+    ).toMatchObject(refused);
   });
 });

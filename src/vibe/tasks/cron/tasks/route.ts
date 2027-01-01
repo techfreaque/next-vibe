@@ -15,14 +15,18 @@ export const { GET, POST, tools } = endpointsHandler({
       CronTasksListRepository.getTasks(data, user, locale, t, logger),
   },
   [Methods.POST]: {
-    handler: async ({ data, user, locale, t, logger, platform }) =>
-      CronTasksListRepository.createTask(
-        data,
-        user,
-        locale,
-        t,
-        logger,
+    handler: async ({
+      data,
+      user,
+      locale,
+      t,
+      logger,
+      platform,
+      toolExecutionContext,
+    }) =>
+      CronTasksListRepository.createTask(data, user, locale, t, logger, {
         platform,
-      ),
+        toolExecutionContext,
+      }),
   },
 });

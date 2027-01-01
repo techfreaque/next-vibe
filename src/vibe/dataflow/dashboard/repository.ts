@@ -3,9 +3,11 @@ import "server-only";
 import { and, eq, isNull, or, type SQL } from "drizzle-orm";
 
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
+import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import { getFullPath } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { Methods } from "../../core/definition/enums";
 import { loadRegisteredEndpoint } from "../../core/definition/loader";
 import { makeHeadlessContext } from "../../core/execution-context";
 import type { CountryLanguage } from "../../core/i18n/core/config";
@@ -247,6 +249,15 @@ export class SenseDashboardRepository {
     logger: EndpointLogger,
   ): Promise<ResponseType<{ origin: DashboardView["origin"] }>> {
     const { t } = scopedTranslation.scopedT(actor.locale);
+    // The name comes from the caller: a dashboard only reads, so nothing else
+    // may run here past the gate of execute-tool.
+    const shown = await getEndpoint(input.dashboard);
+    if (shown?.method !== Methods.GET) {
+      return fail({
+        message: t("save.errors.notFound.description"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
     const current = await RouteExecutionExecutor.executeGenericHandler({
       toolName: input.dashboard,
       data: {

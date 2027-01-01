@@ -130,6 +130,7 @@ import type { ServerDefaultContext } from "../../core/route/server-default";
 import { normalizeToolRequestData } from "../../core/route/tool-request-normalization";
 import { type WidgetData, WidgetDataSchema } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
+import { asksFirst } from "../../execute-tool/approval-rules/asks-first";
 import { AWAIT_TASK_ALIAS } from "../../execute-tool/await-task/constants";
 import {
   CallbackMode,
@@ -3005,7 +3006,7 @@ export async function loadTools(params: {
             permissionRoles,
             unavailableModelIds,
           ),
-          requiresConfirmation,
+          requiresConfirmation: requiresConfirmation || asksFirst(endpoint),
           native,
         });
       }

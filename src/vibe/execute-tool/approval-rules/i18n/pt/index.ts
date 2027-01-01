@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   saved: "Salvo. Vale a partir do próximo uso de uma ferramenta.",
   refused:
     "Aqui {{tool}} só roda depois que uma pessoa diz sim, e neste lugar ninguém pode responder. Inicie a partir de uma conversa, onde o pedido aparece.",
+  refusedUnwatched:
+    "{{tool}} precisa do sim de uma pessoa e ninguém está acompanhando esta execução, por isso não rodou. Use em uma conversa, onde o pedido aparece. Para uma tarefa agendada ou em segundo plano, uma pessoa pode permitir antes, incluindo a ferramenta entre as permitidas. Uma IA não pode dar essa permissão.",
   unread:
     "Não foi possível ler a lista de ferramentas que sempre perguntam, por isso {{tool}} não rodou. Tente de novo daqui a pouco.",
   errors: {

@@ -91,6 +91,7 @@ export const translations: typeof enTranslations = {
       cliOff: "CLI Deaktiviert",
       cliAuthBypass: "CLI Auth Bypass",
       aiToolOff: "KI-Tool Deaktiviert",
+      aiAsksFirst: "KI fragt zuerst",
       webOff: "Web Deaktiviert",
       mcpOff: "MCP Deaktiviert",
       mcpVisible: "MCP Sichtbar",

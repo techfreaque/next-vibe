@@ -27,7 +27,7 @@ export const { POST, tools } = endpointsHandler({
         logger,
         t,
         toolExecutionContext.abortSignal,
-        platform,
+        { platform, toolExecutionContext },
       ),
   },
 });

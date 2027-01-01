@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   saved: "Uložené. Platí od ďalšieho použitia nástroja.",
   refused:
     "{{tool}} sa tu spustí len so súhlasom človeka a na tomto mieste nemá kto odpovedať. Spustite ho z chatu, kde sa žiadosť zobrazí.",
+  refusedUnwatched:
+    "{{tool}} potrebuje súhlas človeka a tento beh nikto nesleduje, preto sa nespustil. Použite ho v chate, kde sa žiadosť zobrazí. Pre naplánovanú úlohu alebo beh na pozadí ho môže človek povoliť vopred, keď ho uvedie medzi povolenými nástrojmi. AI toto povolenie dať nemôže.",
   unread:
     "Zoznam nástrojov, ktoré sa vždy pýtajú, sa nepodarilo načítať, preto sa {{tool}} nespustil. Skúste to o chvíľu znova.",
   errors: {

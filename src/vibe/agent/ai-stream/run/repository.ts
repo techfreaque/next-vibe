@@ -16,6 +16,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { db } from "next-vibe/database";
+import { toolsNamedForRun } from "next-vibe/execute-tool/approval-rules/asks-first";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource } from "next-vibe/logger/security-event";
@@ -117,7 +118,18 @@ export class AiStreamRunRepository {
       return transport;
     }
 
-    const run = { ...params, data, toolExecutionContext: transport.data };
+    // An AI names tools to narrow a run. Only a person allows them by that.
+    const startedByPerson =
+      platform !== Platform.AI ||
+      toolExecutionContext.isConfirmedReExecution === true;
+    const run = {
+      ...params,
+      data,
+      toolExecutionContext: {
+        ...transport.data,
+        allowedUnwatched: startedByPerson ? toolsNamedForRun(data) : undefined,
+      },
+    };
     const hasOwnerOptions = Boolean(
       data.promptFile ||
       data.interactiveMode ||

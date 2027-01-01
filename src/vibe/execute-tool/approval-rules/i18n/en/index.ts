@@ -32,6 +32,8 @@ export const translations = {
   saved: "Saved. It applies to the next tool call.",
   refused:
     "{{tool}} only runs here after a person says yes, and nobody can answer in this place. Start it from a chat, where the request appears.",
+  refusedUnwatched:
+    "{{tool}} needs a person's yes, and nobody is watching this run, so it did not run. Call it in a chat, where the request appears. For a schedule or a background run, a person can allow it beforehand by naming it among the run's allowed tools. An AI cannot give that permission.",
   unread:
     "The list of tools that always ask first could not be read, so {{tool}} did not run. Try again in a moment.",
   errors: {

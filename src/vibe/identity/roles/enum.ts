@@ -25,6 +25,8 @@ export const {
  * by default; add the marker to exclude from that platform.
  *   CLI_OFF       - not available on CLI / MCP (shared opt-out for agent platforms)
  *   AI_TOOL_OFF   - not available as an AI tool
+ *   AI_ASKS_FIRST - an AI may call it only after a person said yes; where nobody
+ *                   can answer it is refused (execute-tool/repository/guards.ts)
  *   WEB_OFF       - not available on web (Next.js pages/API)
  *   MCP_OFF       - not available on MCP specifically (in addition to CLI_OFF)
  *   SKILL_OFF     - excluded from AI skill markdown files (AGENT.md, character skill files, etc.)
@@ -43,6 +45,7 @@ export const {
   CLI_OFF: "enums.userRole.cliOff",
   CLI_AUTH_BYPASS: "enums.userRole.cliAuthBypass",
   AI_TOOL_OFF: "enums.userRole.aiToolOff",
+  AI_ASKS_FIRST: "enums.userRole.aiAsksFirst",
   WEB_OFF: "enums.userRole.webOff",
   MCP_OFF: "enums.userRole.mcpOff",
   MCP_VISIBLE: "enums.userRole.mcpVisible",
@@ -92,6 +95,7 @@ function isPlatformMarker(
     role === PlatformMarker.CLI_OFF ||
     role === PlatformMarker.WEB_OFF ||
     role === PlatformMarker.AI_TOOL_OFF ||
+    role === PlatformMarker.AI_ASKS_FIRST ||
     role === PlatformMarker.MCP_OFF ||
     role === PlatformMarker.MCP_VISIBLE ||
     role === PlatformMarker.CRON_ALLOWED ||

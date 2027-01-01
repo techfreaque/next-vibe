@@ -355,6 +355,8 @@ export interface AiStreamSetupParams {
   };
   /** Override tools entirely - used by API provider for client-provided tools only */
   toolsOverride?: Record<string, CoreTool>;
+  /** Tools a person allowed this unwatched run beforehand (from ai-run). */
+  allowedUnwatched?: readonly string[];
   /** Per-request availableTools override (from ai-run). */
   availableToolsOverride?: Array<{
     toolId: string;

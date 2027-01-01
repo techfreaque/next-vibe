@@ -20,9 +20,9 @@ import { db } from "../../../database";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
-import type { Platform } from "../../../platforms/platforms";
 import { scopedTranslation as executeTranslation } from "../../execute/i18n";
 import { TaskExecuteRepository } from "../../execute/repository";
+import { refuseStoredTaskForAi, type TaskCaller } from "../ai-target";
 import type { TaskOwner } from "../db";
 import { cronTasks, dbUserIdToOwner } from "../db";
 import { createTaskEmitters } from "../emitter";
@@ -41,11 +41,17 @@ export class CronBulkRepository {
     t: CronBulkT,
     logger: EndpointLogger,
     abortSignal: AbortSignal,
-    platform: Platform,
+    caller: TaskCaller,
   ): Promise<ResponseType<CronBulkResponseOutput>> {
     const confined = refuseInFolderRun(locale);
     if (confined) {
       return confined;
+    }
+    for (const id of data.ids) {
+      const refused = await refuseStoredTaskForAi(caller, id, locale);
+      if (refused) {
+        return refused;
+      }
     }
     const isAdmin =
       !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
@@ -242,7 +248,7 @@ export class CronBulkRepository {
             logger,
             executeT,
             abortSignal,
-            platform,
+            caller,
           );
           if (result.success) {
             succeeded++;

@@ -87,6 +87,7 @@ export function buildToolContext({
       resolvedToolConfig.availableTools ??
       resolvedToolConfig.pinnedTools ??
       null,
+    allowedUnwatched: params.allowedUnwatched,
     availableToolsOverride: params.availableToolsOverride ?? null,
     pinnedToolsOverride: params.pinnedToolsOverride ?? null,
     aiMessageId,

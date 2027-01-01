@@ -85,6 +85,8 @@ export interface CreateAiStreamParams {
   };
   /** Override tools entirely (ws-provider relay / API provider client tools). */
   toolsOverride?: Record<string, CoreTool>;
+  /** Tools a person allowed this unwatched run beforehand (from ai-run). */
+  allowedUnwatched?: readonly string[];
   /** Per-request availableTools override (from ai-run). */
   availableToolsOverride?: Array<{
     toolId: string;

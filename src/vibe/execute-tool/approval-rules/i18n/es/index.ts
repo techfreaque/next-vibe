@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   saved: "Guardado. Se aplica desde el próximo uso de una herramienta.",
   refused:
     "{{tool}} solo se ejecuta aquí si una persona dice que sí, y en este lugar nadie puede responder. Iníciala desde un chat, donde aparece la petición.",
+  refusedUnwatched:
+    "{{tool}} necesita el sí de una persona y nadie está viendo esta ejecución, así que no se ejecutó. Úsala en un chat, donde aparece la petición. Para una tarea programada o en segundo plano, una persona puede permitirla antes si la incluye entre las herramientas permitidas. Una IA no puede dar ese permiso.",
   unread:
     "No se pudo leer la lista de herramientas que siempre preguntan, así que {{tool}} no se ejecutó. Inténtalo de nuevo en un momento.",
   errors: {

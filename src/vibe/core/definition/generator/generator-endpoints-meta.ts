@@ -20,6 +20,7 @@ import { z } from "zod";
 
 import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
+import { asksFirst } from "../../../execute-tool/approval-rules/asks-first";
 import {
   filterUserPermissionRoles,
   PlatformMarker,
@@ -532,7 +533,7 @@ class EndpointsMetaGenerator {
         ...(definition.credits && definition.credits > 0
           ? { credits: definition.credits }
           : {}),
-        ...(definition.requiresConfirmation
+        ...(definition.requiresConfirmation || asksFirst(definition)
           ? { requiresConfirmation: true }
           : {}),
         ...(definition.defaultAiPinned

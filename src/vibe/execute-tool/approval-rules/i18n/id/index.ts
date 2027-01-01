@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   saved: "Tersimpan. Berlaku mulai pemakaian alat berikutnya.",
   refused:
     "Di sini {{tool}} baru berjalan setelah seseorang setuju, dan di tempat ini tidak ada yang bisa menjawab. Mulai dari obrolan, permintaannya muncul di sana.",
+  refusedUnwatched:
+    "{{tool}} perlu persetujuan seseorang, dan tidak ada yang mengawasi proses ini, jadi tidak dijalankan. Panggil dari obrolan, permintaannya muncul di sana. Untuk jadwal atau proses latar belakang, seseorang bisa mengizinkannya lebih dulu dengan mencantumkannya di daftar alat yang diizinkan. AI tidak bisa memberi izin itu.",
   unread:
     "Daftar alat yang selalu bertanya tidak bisa dibaca, jadi {{tool}} tidak dijalankan. Coba lagi sebentar lagi.",
   errors: {

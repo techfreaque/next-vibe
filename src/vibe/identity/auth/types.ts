@@ -51,13 +51,14 @@ export type JwtPayloadType = JWTPublicPayloadType | JwtPrivatePayloadType;
  * Platform markers (CLI_OFF, WEB_OFF, etc.) don't affect JWT payload type
  *
  * Platform markers are identified by their values:
- * - CLI_OFF, CLI_AUTH_BYPASS, AI_TOOL_OFF, WEB_OFF, MCP_VISIBLE, PRODUCTION_OFF, REMOTE_SKILL
+ * - CLI_OFF, CLI_AUTH_BYPASS, AI_TOOL_OFF, AI_ASKS_FIRST, WEB_OFF, MCP_VISIBLE, PRODUCTION_OFF, REMOTE_SKILL
  */
 type FilterPlatformMarkers<TRoles extends readonly UserRoleValue[]> = Exclude<
   TRoles[number],
   | typeof UserRole.CLI_OFF
   | typeof UserRole.CLI_AUTH_BYPASS
   | typeof UserRole.AI_TOOL_OFF
+  | typeof UserRole.AI_ASKS_FIRST
   | typeof UserRole.WEB_OFF
   | typeof UserRole.MCP_VISIBLE
   | typeof UserRole.PRODUCTION_OFF

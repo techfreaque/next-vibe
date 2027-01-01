@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   saved: "Enregistré. Valable dès le prochain appel d’outil.",
   refused:
     "Ici, {{tool}} ne se lance qu’avec l’accord d’une personne, et personne ne peut répondre à cet endroit. Lancez-le depuis une discussion, où la demande s’affiche.",
+  refusedUnwatched:
+    "{{tool}} a besoin de l’accord d’une personne et personne ne suit cette exécution : rien n’a été lancé. Appelez-le dans une discussion, où la demande s’affiche. Pour une tâche planifiée ou en arrière-plan, une personne peut l’autoriser à l’avance en l’ajoutant aux outils autorisés. Une IA ne peut pas donner cette autorisation.",
   unread:
     "La liste des outils qui demandent toujours n’a pas pu être lue, donc {{tool}} ne s’est pas lancé. Réessayez dans un instant.",
   errors: {

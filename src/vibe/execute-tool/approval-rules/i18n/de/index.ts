@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   saved: "Gespeichert. Gilt ab dem nächsten Werkzeugaufruf.",
   refused:
     "{{tool}} läuft hier nur, wenn ein Mensch zustimmt, und an dieser Stelle kann niemand antworten. Starte es aus einem Chat, dort erscheint die Anfrage.",
+  refusedUnwatched:
+    "{{tool}} braucht das Ja eines Menschen. Diesen Lauf sieht gerade niemand, deshalb wurde es nicht ausgeführt. Rufe es in einem Chat auf, dort erscheint die Anfrage. Für einen Zeitplan oder Hintergrundlauf kann ein Mensch es vorher erlauben, indem er es bei den erlaubten Tools des Laufs einträgt. Eine KI kann das nicht.",
   unread:
     "Die Liste der Werkzeuge, die immer erst fragen, war nicht lesbar. {{tool}} wurde deshalb nicht ausgeführt. Versuch es gleich noch einmal.",
   errors: {
