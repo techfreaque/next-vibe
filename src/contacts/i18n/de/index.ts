@@ -77,6 +77,10 @@ export const translations: typeof enTranslations = {
       description:
         "Das Unternehmen, in dessen Adressbuch dieser Kontakt steht.",
     },
+    openSection: {
+      label: "Öffnet bei",
+      description: "Der Teil des Formulars, der zuerst offen ist.",
+    },
     partnerId: {
       label: "Kontakt",
       description: "Der Kontakt, der geöffnet wird.",

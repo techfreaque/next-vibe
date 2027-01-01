@@ -104,19 +104,25 @@ function BillListAmount({
   original,
   cost,
   costLabel,
+  open,
 }: {
   original: string;
   cost?: string;
   costLabel: string;
+  /** "Still open 3,80 €", once part of the bill is paid or credited. */
+  open?: string;
 }): JSX.Element {
-  return cost === undefined ? (
+  return cost === undefined && open === undefined ? (
     <Span className="font-semibold tabular-nums">{original}</Span>
   ) : (
     <Div className="flex min-w-0 flex-col gap-0.5 tabular-nums">
       <Span className="font-semibold">
-        {costLabel} {cost}
+        {cost === undefined ? original : `${costLabel} ${cost}`}
       </Span>
-      <Span className="text-xs text-muted-foreground">{original}</Span>
+      {cost === undefined ? null : (
+        <Span className="text-xs text-muted-foreground">{original}</Span>
+      )}
+      {open === undefined ? null : <Span className="text-xs">{open}</Span>}
     </Div>
   );
 }
@@ -589,6 +595,13 @@ export function BillListWidget(): JSX.Element {
                 : money(row.actualCost, row.currency)
             }
             costLabel={t("get.response.actualCost")}
+            open={
+              row.openAmount !== null &&
+              row.openAmount > 0 &&
+              row.openAmount < row.billTotal
+                ? `${t("get.response.openAmount")} ${money(row.openAmount, row.currency)}`
+                : undefined
+            }
           />
         );
         const meta = (

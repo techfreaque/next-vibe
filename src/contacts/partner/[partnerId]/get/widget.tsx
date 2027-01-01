@@ -161,6 +161,18 @@ export function PartnerGetWidget({
       }),
     );
   };
+  /** The edit form, already open at the invoice address. */
+  const editInvoiceAddress = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("../update/definition").then((mod) =>
+      navigation.push(mod.default.PATCH, {
+        urlPathParams: { partnerId: result.id },
+        data: { openSection: "invoice" },
+      }),
+    );
+  };
   const isPerson = result?.kind === PartnerKind.PERSON;
   const addChild = (): void => {
     if (!result) {
@@ -664,7 +676,7 @@ export function PartnerGetWidget({
                       : "widget.addAddress",
                   ),
                   icon: <FileText className="size-4" aria-hidden="true" />,
-                  onClick: edit,
+                  onClick: editInvoiceAddress,
                 },
               ]
             : []),

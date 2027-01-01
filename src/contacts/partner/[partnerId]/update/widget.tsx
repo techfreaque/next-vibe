@@ -50,6 +50,7 @@ export function PartnerUpdateWidget({
     [partnerId],
   );
   const saved = useEndpoint(getDefinition, getOptions, logger, user).read?.data;
+  const toInvoice = form?.watch("openSection") === "invoice";
   const filledFor = useRef<string | null>(null);
   useEffect(() => {
     if (!saved || !form || filledFor.current === saved.id) {
@@ -120,6 +121,14 @@ export function PartnerUpdateWidget({
     form.setValue("tags", saved.tags, opts);
     form.setValue("notes", saved.notes ?? undefined, opts);
   }, [saved, form]);
+
+  // Somebody who came to add the invoice address starts typing there.
+  const filledId = saved?.id;
+  useEffect(() => {
+    if (toInvoice && filledId) {
+      requestAnimationFrame(() => form.setFocus("invoiceAddressLine1"));
+    }
+  }, [toInvoice, filledId, form]);
 
   const openPartner = (): void => {
     if (navigation.canGoBack) {
@@ -213,7 +222,8 @@ export function PartnerUpdateWidget({
         companyId={saved?.companyId}
         filled={
           saved && {
-            invoice: invoiceAddressOf(saved.children) !== undefined,
+            invoice:
+              toInvoice || invoiceAddressOf(saved.children) !== undefined,
             terms: Boolean(
               saved.defaultCurrency ||
               saved.customerPaymentTermsDays !== null ||

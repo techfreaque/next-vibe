@@ -76,6 +76,10 @@ export const translations: typeof enTranslations = {
       label: "Société",
       description: "La société dont le carnet d'adresses contient ce contact.",
     },
+    openSection: {
+      label: "S'ouvre sur",
+      description: "La partie du formulaire ouverte en premier.",
+    },
     partnerId: {
       label: "Contact",
       description: "Le contact à ouvrir.",

@@ -74,6 +74,10 @@ export const translations = {
       label: "Company",
       description: "The company whose address book this contact belongs to.",
     },
+    openSection: {
+      label: "Opens at",
+      description: "The part of the form that opens first.",
+    },
     partnerId: {
       label: "Contact",
       description: "The contact to open.",

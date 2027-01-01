@@ -86,6 +86,15 @@ const { PATCH } = createEndpoint({
           (await import("../../list/definition")).default.GET,
         labelField: "name",
       }),
+      // Where the form opens; nothing is stored.
+      openSection: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.openSection.label" as const,
+        description: "fields.openSection.description" as const,
+        hidden: true,
+        schema: z.enum(["invoice"]).optional(),
+      }),
       kind: partnerKindField,
       name: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

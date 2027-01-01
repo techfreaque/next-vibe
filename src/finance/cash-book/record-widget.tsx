@@ -165,7 +165,14 @@ export function CashBookRecordWidget({
   const priorAction = useRef(action);
   // A value the form finds itself also takes back "missing" below the box.
   const fill = (
-    name: "accountCode" | "code" | "currency",
+    name:
+      | "accountCode"
+      | "amount"
+      | "code"
+      | "counterparty"
+      | "currency"
+      | "evidence"
+      | "reason",
     value: string,
   ): void => {
     form?.setValue(name, value, {
@@ -237,14 +244,14 @@ export function CashBookRecordWidget({
       return;
     }
     const account = accounts?.find(({ settles }) => settles === action);
-    form.setValue("counterparty", picked.partner ?? undefined);
-    form.setValue("reason", picked.number ?? undefined);
-    form.setValue("amount", picked.open?.toFixed(2) ?? "");
+    fill("counterparty", picked.partner ?? "");
+    fill("reason", picked.number ?? "");
+    fill("amount", picked.open?.toFixed(2) ?? "");
     if (account) {
-      form.setValue("accountCode", account.code);
+      fill("accountCode", account.code);
     }
     if (!form.getValues("evidence") && picked.number) {
-      form.setValue("evidence", picked.number);
+      fill("evidence", picked.number);
     }
   });
   const documentId = picked?.id;

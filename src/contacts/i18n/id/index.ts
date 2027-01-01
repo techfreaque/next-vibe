@@ -75,6 +75,10 @@ export const translations: typeof enTranslations = {
       label: "Perusahaan",
       description: "Perusahaan pemilik buku alamat tempat kontak ini disimpan.",
     },
+    openSection: {
+      label: "Dibuka pada",
+      description: "Bagian formulir yang dibuka lebih dulu.",
+    },
     partnerId: {
       label: "Kontak",
       description: "Kontak yang akan dibuka.",

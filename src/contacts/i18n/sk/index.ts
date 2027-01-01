@@ -76,6 +76,10 @@ export const translations: typeof enTranslations = {
       label: "Firma",
       description: "Firma, do ktorej adresára tento kontakt patrí.",
     },
+    openSection: {
+      label: "Otvorí sa na",
+      description: "Časť formulára otvorená ako prvá.",
+    },
     partnerId: {
       label: "Kontakt",
       description: "Kontakt, ktorý sa otvorí.",

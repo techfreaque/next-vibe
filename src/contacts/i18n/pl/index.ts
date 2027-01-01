@@ -76,6 +76,10 @@ export const translations: typeof enTranslations = {
       label: "Firma",
       description: "Firma, w której bazie kontrahentów jest ten wpis.",
     },
+    openSection: {
+      label: "Otwiera na",
+      description: "Część formularza otwarta na początku.",
+    },
     partnerId: {
       label: "Kontrahent",
       description: "Kontrahent do otwarcia.",

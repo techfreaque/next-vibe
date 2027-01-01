@@ -75,6 +75,10 @@ export const translations: typeof enTranslations = {
       label: "कंपनी",
       description: "वह कंपनी जिसकी एड्रेस बुक में यह संपर्क है।",
     },
+    openSection: {
+      label: "कहाँ खुले",
+      description: "फ़ॉर्म का वह हिस्सा जो पहले खुलता है।",
+    },
     partnerId: {
       label: "संपर्क",
       description: "कौन सा संपर्क खोलना है।",
