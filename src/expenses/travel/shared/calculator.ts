@@ -168,7 +168,6 @@ export function computeMileageCents(
 
 export interface LogbookTrip {
   id: string;
-  tripDate: string;
   odometerStart: number;
   odometerEnd: number;
   business: boolean;
@@ -176,12 +175,17 @@ export interface LogbookTrip {
   fuelCostCents: number;
 }
 
+export type OdometerReading = Pick<
+  LogbookTrip,
+  "id" | "odometerStart" | "odometerEnd"
+>;
+
 export interface LogbookFinding {
   kind: "GAP" | "OVERLAP";
   tripId: string;
-  previousEnd: number;
-  odometerStart: number;
-  km: number;
+  /** The km nobody logged, or that two trips claim. */
+  fromKm: number;
+  toKm: number;
 }
 
 export interface LogbookSummary {
@@ -194,27 +198,53 @@ export interface LogbookSummary {
   fuelCostCents: number;
   /** Litres per 100 km x 100, null without fuel or km. */
   consumptionPer100KmCenti: number | null;
-  findings: LogbookFinding[];
 }
 
 /**
  * The end reading of one trip must be the start reading of the next. A gap
- * means unlogged km, an overlap means two trips claim the same km.
+ * means unlogged km, an overlap means two trips claim the same km. The next
+ * trip is the next one on the odometer, not by date: a trip entered late or
+ * with a wrong date still has its place between the readings.
  */
+export function checkOdometer(
+  readings: readonly OdometerReading[],
+): LogbookFinding[] {
+  const findings: LogbookFinding[] = [];
+  let reached: number | null = null;
+  for (const trip of readings.toSorted(
+    (a, b) =>
+      a.odometerStart - b.odometerStart || a.odometerEnd - b.odometerEnd,
+  )) {
+    if (reached !== null && trip.odometerStart > reached) {
+      findings.push({
+        kind: "GAP",
+        tripId: trip.id,
+        fromKm: reached,
+        toKm: trip.odometerStart,
+      });
+    }
+    const claimedTo = Math.min(reached ?? 0, trip.odometerEnd);
+    if (claimedTo > trip.odometerStart) {
+      findings.push({
+        kind: "OVERLAP",
+        tripId: trip.id,
+        fromKm: trip.odometerStart,
+        toKm: claimedTo,
+      });
+    }
+    reached = Math.max(reached ?? 0, trip.odometerEnd);
+  }
+  return findings;
+}
+
 export function summarizeLogbook(
   trips: readonly LogbookTrip[],
 ): LogbookSummary {
-  const ordered = trips.toSorted(
-    (a, b) =>
-      a.tripDate.localeCompare(b.tripDate) || a.odometerStart - b.odometerStart,
-  );
-  const findings: LogbookFinding[] = [];
   let businessKm = 0;
   let privateKm = 0;
   let fuelLitresMilli = 0;
   let fuelCostCents = 0;
-  let previousEnd: number | null = null;
-  for (const trip of ordered) {
+  for (const trip of trips) {
     const km = trip.odometerEnd - trip.odometerStart;
     if (trip.business) {
       businessKm += km;
@@ -223,16 +253,6 @@ export function summarizeLogbook(
     }
     fuelLitresMilli += trip.fuelLitresMilli;
     fuelCostCents += trip.fuelCostCents;
-    if (previousEnd !== null && trip.odometerStart !== previousEnd) {
-      findings.push({
-        kind: trip.odometerStart > previousEnd ? "GAP" : "OVERLAP",
-        tripId: trip.id,
-        previousEnd,
-        odometerStart: trip.odometerStart,
-        km: Math.abs(trip.odometerStart - previousEnd),
-      });
-    }
-    previousEnd = Math.max(previousEnd ?? 0, trip.odometerEnd);
   }
   const totalKm = businessKm + privateKm;
   return {
@@ -247,7 +267,6 @@ export function summarizeLogbook(
       totalKm > 0 && fuelLitresMilli > 0
         ? Math.round((fuelLitresMilli * 10) / totalKm)
         : null,
-    findings,
   };
 }
 

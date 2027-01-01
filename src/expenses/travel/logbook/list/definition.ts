@@ -118,6 +118,11 @@ const { GET } = createEndpoint({
           }),
         ),
       }),
+      lastOdometer: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.odometer" as const,
+        schema: z.number().int().nullable(),
+      }),
       businessKm: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.businessKm" as const,
@@ -150,9 +155,8 @@ const { GET } = createEndpoint({
           z.object({
             kind: z.enum(LogbookIssueDB),
             tripId: z.uuid(),
-            previousEnd: z.number().int(),
-            odometerStart: z.number().int(),
-            km: z.number().int(),
+            fromKm: z.number().int(),
+            toKm: z.number().int(),
           }),
         ),
       }),
@@ -192,6 +196,7 @@ const { GET } = createEndpoint({
             fuelCostCents: 0,
           },
         ],
+        lastOdometer: 41362,
         businessKm: 162,
         privateKm: 0,
         businessShareBps: 10000,

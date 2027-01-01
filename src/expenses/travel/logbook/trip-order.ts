@@ -26,6 +26,7 @@ export function matchesTravelDrive(
   return (
     order.transport === TravelTransport.COMPANY_VEHICLE &&
     order.status !== TravelOrderStatus.REJECTED &&
+    order.status !== TravelOrderStatus.WITHDRAWN &&
     Boolean(
       drive.vehicleAssetId && drive.vehicleAssetId === order.vehicleAssetId,
     ) &&

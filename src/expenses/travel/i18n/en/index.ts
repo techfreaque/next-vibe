@@ -6,6 +6,7 @@ export const translations = {
   },
   enums: {
     status: {
+      withdrawn: "Withdrawn",
       requested: "Waiting for approval",
       approved: "Approved",
       rejected: "Rejected",
@@ -135,6 +136,9 @@ export const translations = {
     MONTHLY: "Monthly",
   },
   list: {
+    search: "Search by place, person or trip number",
+    from: "Travelling from",
+    to: "Travelling until",
     title: "Business trips",
     titleShort: "Trips",
     description:
@@ -143,6 +147,18 @@ export const translations = {
     empty: "No business trips yet.",
   },
   get: {
+    waitsFor: "Waiting for {{names}} to approve",
+    noApprover:
+      "Nobody else in this company can approve this trip yet. Add an owner or admin, or set a manager for the traveller.",
+    howPaid:
+      "After the trip, press Settle. The amounts go into an expense report and are paid out from there.",
+    approvers: "Can approve",
+    decidedBy: "Decided by",
+    decidedOn: "Decided on",
+    approvedBy: "Approved by {{name}} on {{date}}",
+    rejectedBy: "Rejected by {{name}} on {{date}}",
+    addReceipt: "Add a receipt",
+    receiptTitle: "Receipt for {{destination}}",
     openTrip: "Open trip",
     loggedDistance: "Distance in logbook",
     noLoggedDistance: "No drive recorded yet",
@@ -158,6 +174,11 @@ export const translations = {
     back: "Back",
   },
   create: {
+    time: "Time",
+    needDateAndTime: "Choose a date and enter a time.",
+    needDate: "Choose a date.",
+    needTime: "Enter a time, for example 08:30.",
+    badTime: "This is not a time. Write it like 08:30.",
     clock: "{{label}} (24-hour time)",
     title: "Request a business trip",
     titleShort: "New trip",
@@ -166,6 +187,22 @@ export const translations = {
     success: "Trip requested",
     submit: "Request approval",
     more: "Meals provided and advance paid",
+  },
+  update: {
+    title: "Change the business trip",
+    titleShort: "Change",
+    description:
+      "Correct the dates, the place or how you travel. The trip then needs approval again.",
+    success: "Trip changed",
+    submit: "Save and ask for approval",
+  },
+  withdraw: {
+    title: "Withdraw the business trip",
+    titleShort: "Withdraw",
+    description:
+      "The trip no longer takes place. It stays in the list as withdrawn.",
+    success: "Trip withdrawn",
+    submit: "Withdraw the trip",
   },
   decide: {
     title: "Approve or reject a trip",
@@ -195,6 +232,10 @@ export const translations = {
     submit: "Save car",
   },
   logbook: {
+    check: "Check the odometer",
+    gapText: "No drive is entered between {{from}} and {{to}} km.",
+    overlapText: "Two drives both claim the km from {{from}} to {{to}}.",
+    showMore: "Show {{count}} more",
     chooseVehicle: "Choose a company car",
     noVehicles: "Register a company car first.",
     periodFrom: "Period start",
@@ -210,6 +251,8 @@ export const translations = {
     chooseCar: "Choose a company car to see its trips.",
   },
   trip: {
+    odometerHelp:
+      "The start is filled in with the highest reading so far. Change it when you enter an older drive.",
     chooseDate: "Choose date",
     noOrder: "Without a business trip",
     linkHelp:
@@ -224,7 +267,6 @@ export const translations = {
       "One line per trip: date, route, odometer readings and fuel. The start reading must match the end of the last trip.",
     success: "Trip logged",
     submit: "Log trip",
-    finding: "Check the odometer: {{km}} km do not match the previous trip.",
     fuel: "Fuel bought on this trip",
   },
   motorTax: {
@@ -244,6 +286,8 @@ export const translations = {
       "Rates and rules are a draft from the country profile. Your accountant or tax advisor checks them before anything is paid or filed.",
   },
   errors: {
+    vehicleHasDrives:
+      "Drives with this car are already in the logbook. The car of this trip can no longer change.",
     validation: {
       title: "Check your input",
       description: "Some fields are missing or invalid.",

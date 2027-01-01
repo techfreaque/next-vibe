@@ -64,11 +64,12 @@ export function ExpenseReportCreateWidget({
   const onSubmit = useWidgetOnSubmit();
   const saving = useWidgetIsSubmitting();
   const receiptError = form.formState.errors.receiptBase64?.message;
-  const [currency, expenseDate, paidBy, taxRate] = form.watch([
+  const [currency, expenseDate, paidBy, taxRate, travelOrderId] = form.watch([
     "currency",
     "expenseDate",
     "paidBy",
     "taxRate",
+    "travelOrderId",
   ]);
   const locale = useWidgetLocale();
   useEffect(() => {
@@ -135,7 +136,8 @@ export function ExpenseReportCreateWidget({
       report.status === ExpenseReportStatus.SUBMITTED ||
       (submission.data?.success === true &&
         submission.data.data.report.id === report.id);
-    const canSend = ready && !submitted;
+    // A trip's receipts are sent together with its allowance.
+    const canSend = ready && !submitted && !travelOrderId;
     const continueReport = (): void => {
       if (canSend) {
         submission.mutate({ urlPathParams: { reportId: report.id } });
@@ -180,7 +182,9 @@ export function ExpenseReportCreateWidget({
             submitted
               ? "submit.success.description"
               : ready
-                ? "create.widget.savedReady"
+                ? travelOrderId
+                  ? "create.widget.savedForTrip"
+                  : "create.widget.savedReady"
                 : report.total > 0
                   ? "create.widget.savedNeedsReceipt"
                   : data.receiptSaved
@@ -275,9 +279,11 @@ export function ExpenseReportCreateWidget({
         <Button
           type="button"
           disabled={saving || receipt.pending || Boolean(receipt.problem)}
-          onClick={() => save(true)}
+          onClick={() => save(!travelOrderId)}
         >
-          {t("create.widget.send")}
+          {t(
+            travelOrderId ? "create.widget.saveReceipt" : "create.widget.send",
+          )}
         </Button>
       }
     >
@@ -310,7 +316,7 @@ export function ExpenseReportCreateWidget({
         fieldName="title"
         field={withValue(c.title, undefined, null)}
       />
-      {(!interactive || reportAccess?.canFileForOthers) && (
+      {!travelOrderId && (!interactive || reportAccess?.canFileForOthers) && (
         <EntityPickerFieldWidget
           fieldName="employeeId"
           field={withValue(
@@ -342,7 +348,7 @@ export function ExpenseReportCreateWidget({
         </Summary>
         <Div className="flex flex-col gap-4 pt-4">
           <AdminFormSection title={t("widget.details")} columns={2}>
-            {companyId && (
+            {companyId && !travelOrderId && (
               <EntityPickerFieldWidget
                 fieldName="companyId"
                 field={withValue(c.companyId, undefined, null)}
@@ -368,15 +374,17 @@ export function ExpenseReportCreateWidget({
               field={withValue(c.taxRate, undefined, null)}
             />
           </AdminFormSection>
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            disabled={saving || receipt.pending || Boolean(receipt.problem)}
-            onClick={() => save(false)}
-          >
-            {t("create.widget.submit")}
-          </Button>
+          {!travelOrderId && (
+            <Button
+              type="button"
+              variant="outline"
+              className="self-start"
+              disabled={saving || receipt.pending || Boolean(receipt.problem)}
+              onClick={() => save(false)}
+            >
+              {t("create.widget.submit")}
+            </Button>
+          )}
         </Div>
       </Details>
     </AdminForm>

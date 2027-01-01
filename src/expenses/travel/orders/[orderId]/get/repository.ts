@@ -1,6 +1,7 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -9,16 +10,66 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { vehicleTrips } from "../../../db";
-import { TravelTransport, TripPurpose } from "../../../enum";
-import { travelFail } from "../../../shared/company";
-import { loadOrderAccess, toOrderRow } from "../../shared/order";
+import { fixedAssets } from "@/assets/db";
+import { companies, companyMembers } from "@/companies/db";
+import { hrEmployees } from "@/hr/db";
+
+import { fleetVehicles, type TravelOrder, vehicleTrips } from "../../../db";
+import { TravelOrderStatus, TravelTransport, TripPurpose } from "../../../enum";
+import { TRAVEL_APPROVER_ROLES, travelFail } from "../../../shared/company";
+import { loadOrderAccess, orderRights, toOrderRow } from "../../shared/order";
 import type {
   TravelOrderGetResponse,
   TravelOrderGetUrlParams,
 } from "./definition";
+
+/** Who may decide on the trip: the manager first, then owners and admins. */
+async function approversOf(order: TravelOrder): Promise<string[]> {
+  const manager = alias(hrEmployees, "travel_manager");
+  const [traveller] = await db
+    .select({ userId: hrEmployees.userId, managerUserId: manager.userId })
+    .from(hrEmployees)
+    .leftJoin(manager, eq(manager.id, hrEmployees.managerId))
+    .where(eq(hrEmployees.id, order.employeeId));
+  const members = await db
+    .select({ userId: companyMembers.userId, name: users.privateName })
+    .from(companyMembers)
+    .innerJoin(users, eq(users.id, companyMembers.userId))
+    .where(
+      and(
+        eq(companyMembers.companyId, order.companyId),
+        eq(companyMembers.isActive, true),
+        inArray(companyMembers.role, [...TRAVEL_APPROVER_ROLES]),
+        traveller?.userId
+          ? ne(companyMembers.userId, traveller.userId)
+          : undefined,
+      ),
+    )
+    .orderBy(asc(companyMembers.createdAt));
+  const managers = traveller?.managerUserId
+    ? await db
+        .select({ userId: hrEmployees.userId, name: hrEmployees.name })
+        .from(hrEmployees)
+        .where(
+          and(
+            eq(hrEmployees.companyId, order.companyId),
+            eq(hrEmployees.userId, traveller.managerUserId),
+            isNotNull(hrEmployees.userId),
+          ),
+        )
+    : [];
+  const names = new Map(
+    [...members, ...managers].map(({ userId, name }) => [userId, name]),
+  );
+  const ids = [traveller?.managerUserId, ...members.map((m) => m.userId)];
+  return [...new Set(ids)].flatMap((id) => {
+    const name = id ? names.get(id) : undefined;
+    return name ? [name] : [];
+  });
+}
 
 export class TravelOrderGetRepository {
   static async get(
@@ -54,9 +105,45 @@ export class TravelOrderGetRepository {
                 ),
               )
           : [];
+      const [vehicle] = order.vehicleAssetId
+        ? await db
+            .select({ name: fixedAssets.name, plate: fleetVehicles.plate })
+            .from(fixedAssets)
+            .leftJoin(fleetVehicles, eq(fleetVehicles.assetId, fixedAssets.id))
+            .where(eq(fixedAssets.id, order.vehicleAssetId))
+        : [];
+      const [home] = await db
+        .select({ city: companies.city })
+        .from(companies)
+        .where(eq(companies.id, order.companyId));
+      const [decider] = order.decidedByUserId
+        ? await db
+            .select({ name: users.privateName })
+            .from(users)
+            .where(eq(users.id, order.decidedByUserId))
+        : [];
       return success({
         ...toOrderRow(order, employeeName, company.country, access.data),
         companyId: order.companyId,
+        vehicleName: vehicle
+          ? [vehicle.name, vehicle.plate && `(${vehicle.plate})`]
+              .filter(Boolean)
+              .join(" ")
+          : null,
+        companyCity: home?.city ?? null,
+        meals: {
+          breakfasts: order.breakfasts,
+          lunches: order.lunches,
+          dinners: order.dinners,
+        },
+        foreignDailyRateCents: order.foreignDailyRateCents,
+        approverNames:
+          order.status === TravelOrderStatus.REQUESTED
+            ? await approversOf(order)
+            : [],
+        decidedByName: decider?.name ?? null,
+        decidedAt: order.decidedAt?.toISOString() ?? null,
+        ...orderRights(access.data),
         decisionNote: order.decisionNote,
         loggedDistanceKm: logged?.km ?? null,
       });

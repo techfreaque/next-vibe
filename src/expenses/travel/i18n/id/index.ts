@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
+      withdrawn: "Ditarik",
       requested: "Menunggu persetujuan",
       approved: "Disetujui",
       rejected: "Ditolak",
@@ -137,6 +138,9 @@ export const translations: typeof enTranslations = {
     MONTHLY: "Bulanan",
   },
   list: {
+    search: "Cari tempat, orang, atau nomor perjalanan",
+    from: "Bepergian sejak",
+    to: "Bepergian sampai",
     title: "Perjalanan dinas",
     titleShort: "Perjalanan",
     description:
@@ -145,6 +149,18 @@ export const translations: typeof enTranslations = {
     empty: "Belum ada perjalanan dinas.",
   },
   get: {
+    waitsFor: "Menunggu persetujuan {{names}}",
+    noApprover:
+      "Belum ada orang lain di perusahaan ini yang bisa menyetujui perjalanan. Tambahkan pemilik atau admin, atau tentukan atasan orang yang bepergian.",
+    howPaid:
+      'Setelah perjalanan, tekan "Selesaikan". Jumlahnya masuk ke laporan biaya dan dibayar dari sana.',
+    approvers: "Bisa menyetujui",
+    decidedBy: "Diputuskan oleh",
+    decidedOn: "Diputuskan pada",
+    approvedBy: "Disetujui oleh {{name}} pada {{date}}",
+    rejectedBy: "Ditolak oleh {{name}} pada {{date}}",
+    addReceipt: "Tambah bukti",
+    receiptTitle: "Bukti untuk {{destination}}",
     openTrip: "Buka perjalanan dinas",
     loggedDistance: "Jarak di buku catatan kendaraan",
     noLoggedDistance: "Belum ada perjalanan yang dicatat",
@@ -161,6 +177,11 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
   },
   create: {
+    time: "Jam",
+    needDateAndTime: "Pilih tanggal dan isi jam.",
+    needDate: "Pilih tanggal.",
+    needTime: "Isi jam, misalnya 08:30.",
+    badTime: "Ini bukan jam. Tulis seperti ini: 08:30.",
     clock: "{{label}} (format waktu 24 jam)",
     title: "Ajukan perjalanan dinas",
     titleShort: "Perjalanan baru",
@@ -169,6 +190,22 @@ export const translations: typeof enTranslations = {
     success: "Perjalanan diajukan",
     submit: "Minta persetujuan",
     more: "Makan yang disediakan dan uang muka",
+  },
+  update: {
+    title: "Ubah perjalanan dinas",
+    titleShort: "Ubah",
+    description:
+      "Perbaiki tanggal, tempat, atau kendaraan. Setelah itu perjalanan perlu disetujui lagi.",
+    success: "Perjalanan diubah",
+    submit: "Simpan dan minta persetujuan",
+  },
+  withdraw: {
+    title: "Tarik perjalanan dinas",
+    titleShort: "Tarik",
+    description:
+      "Perjalanan ini batal. Di daftar tetap tercatat sebagai ditarik.",
+    success: "Perjalanan ditarik",
+    submit: "Tarik perjalanan",
   },
   decide: {
     title: "Setujui atau tolak perjalanan",
@@ -198,6 +235,10 @@ export const translations: typeof enTranslations = {
     submit: "Simpan mobil",
   },
   logbook: {
+    check: "Periksa odometer",
+    gapText: "Tidak ada perjalanan tercatat antara {{from}} dan {{to}} km.",
+    overlapText: "Km {{from}} sampai {{to}} tercatat di dua perjalanan.",
+    showMore: "Tampilkan {{count}} lagi",
     chooseVehicle: "Pilih mobil perusahaan",
     noVehicles: "Daftarkan mobil perusahaan terlebih dahulu.",
     periodFrom: "Awal periode",
@@ -213,6 +254,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Pilih mobil perusahaan untuk melihat perjalanannya.",
   },
   trip: {
+    odometerHelp:
+      "Terisi angka odometer tertinggi sejauh ini. Ubah jika Anda mencatat perjalanan lama.",
     chooseDate: "Pilih tanggal",
     noOrder: "Tanpa perjalanan dinas",
     linkHelp:
@@ -227,8 +270,6 @@ export const translations: typeof enTranslations = {
       "Satu baris per perjalanan: tanggal, rute, angka odometer, dan bahan bakar. Angka awal harus sama dengan angka akhir perjalanan sebelumnya.",
     success: "Perjalanan dicatat",
     submit: "Catat perjalanan",
-    finding:
-      "Periksa odometer: selisih {{km}} km dengan perjalanan sebelumnya.",
     fuel: "Bahan bakar yang dibeli di perjalanan ini",
   },
   motorTax: {
@@ -248,6 +289,8 @@ export const translations: typeof enTranslations = {
       "Tarif dan aturan ini masih draf dari profil negara. Akuntan atau konsultan pajak Anda memeriksanya sebelum ada pembayaran atau pelaporan.",
   },
   errors: {
+    vehicleHasDrives:
+      "Mobil ini sudah punya catatan di buku perjalanan. Mobil untuk perjalanan dinas ini tidak bisa diganti lagi.",
     validation: {
       title: "Periksa isian Anda",
       description: "Beberapa kolom kosong atau tidak valid.",

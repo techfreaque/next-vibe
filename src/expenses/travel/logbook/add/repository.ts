@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -18,6 +18,7 @@ import { hrEmployees } from "@/hr/db";
 import { fleetVehicles, vehicleTrips } from "../../db";
 import { LogbookIssue } from "../../enum";
 import { loadOrderAccess } from "../../orders/shared/order";
+import { checkOdometer } from "../../shared/calculator";
 import { loadTravelCompany, toCents, travelFail } from "../../shared/company";
 import { matchesTravelDrive } from "../trip-order";
 import type {
@@ -118,18 +119,6 @@ export class VehicleTripAddRepository {
             );
           }
         }
-        const [previous] = await tx
-          .select({ odometerEnd: vehicleTrips.odometerEnd })
-          .from(vehicleTrips)
-          .where(
-            and(
-              eq(vehicleTrips.vehicleAssetId, vehicle.assetId),
-              lte(vehicleTrips.tripDate, tripDate),
-              lte(vehicleTrips.odometerStart, data.odometerStart),
-            ),
-          )
-          .orderBy(desc(vehicleTrips.tripDate), desc(vehicleTrips.odometerEnd))
-          .limit(1);
         const [created] = await tx
           .insert(vehicleTrips)
           .values({
@@ -154,16 +143,22 @@ export class VehicleTripAddRepository {
             ErrorResponseTypes.INTERNAL_ERROR,
           );
         }
-        const finding =
-          previous && previous.odometerEnd !== data.odometerStart
-            ? {
-                kind:
-                  data.odometerStart > previous.odometerEnd
-                    ? LogbookIssue.GAP
-                    : LogbookIssue.OVERLAP,
-                km: Math.abs(data.odometerStart - previous.odometerEnd),
-              }
-            : null;
+        const readings = await tx
+          .select({
+            id: vehicleTrips.id,
+            odometerStart: vehicleTrips.odometerStart,
+            odometerEnd: vehicleTrips.odometerEnd,
+          })
+          .from(vehicleTrips)
+          .where(eq(vehicleTrips.vehicleAssetId, vehicle.assetId));
+        // Km claimed twice count wherever this trip meets another one.
+        const found = checkOdometer(readings).find(
+          ({ kind, tripId, fromKm, toKm }) =>
+            tripId === created.id ||
+            (kind === "OVERLAP" &&
+              fromKm < data.odometerEnd &&
+              toKm > data.odometerStart),
+        );
         logger.info("Vehicle trip logged", {
           tripId: created.id,
           assetId: vehicle.assetId,
@@ -171,7 +166,13 @@ export class VehicleTripAddRepository {
         return success({
           tripId: created.id,
           km: data.odometerEnd - data.odometerStart,
-          finding,
+          finding: found
+            ? {
+                kind: LogbookIssue[found.kind],
+                fromKm: found.fromKm,
+                toKm: found.toKm,
+              }
+            : null,
         });
       });
     } catch (error) {

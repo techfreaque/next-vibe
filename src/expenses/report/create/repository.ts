@@ -38,11 +38,62 @@ import {
 } from "../../shared/access";
 import { changeReportStatus, summaryResult } from "../../shared/actions";
 import { isoDay } from "../../shared/endpoint-basics";
-import { appendExpenseLine, nextReportNumber } from "../../shared/report";
+import {
+  appendExpenseLine,
+  type ExpensesTransaction,
+  nextReportNumber,
+} from "../../shared/report";
+import { travelOrders } from "../../travel/db";
+import { loadOrderForStep } from "../../travel/orders/shared/order";
 import type {
   ExpenseReportCreateRequestOutput,
   ExpenseReportCreateResponseOutput,
 } from "./definition";
+
+/** Your own employee record, or for finance anybody active in the company. */
+async function reportEmployee(
+  tx: ExpensesTransaction,
+  data: ExpenseReportCreateRequestOutput,
+  userId: string,
+  finance: boolean,
+  locale: CountryLanguage,
+): Promise<ResponseType<{ id: string }>> {
+  const mine = await linkedEmployee(tx, data.companyId, userId);
+  if (!data.employeeId || data.employeeId === mine?.id) {
+    return mine
+      ? success({ id: mine.id })
+      : expensesFail(
+          locale,
+          "errors.noEmployee",
+          ErrorResponseTypes.VALIDATION_ERROR,
+        );
+  }
+  if (!finance) {
+    return expensesFail(
+      locale,
+      "errors.notSelfService",
+      ErrorResponseTypes.FORBIDDEN,
+    );
+  }
+  const [employee] = await tx
+    .select({ id: hrEmployees.id })
+    .from(hrEmployees)
+    .where(
+      and(
+        eq(hrEmployees.id, data.employeeId),
+        eq(hrEmployees.companyId, data.companyId),
+        eq(hrEmployees.isActive, true),
+      ),
+    )
+    .limit(1);
+  return employee
+    ? success(employee)
+    : expensesFail(
+        locale,
+        "errors.employeeInvalid",
+        ErrorResponseTypes.VALIDATION_ERROR,
+      );
+}
 
 export class ExpenseReportCreateRepository {
   static async createReport(
@@ -89,43 +140,42 @@ export class ExpenseReportCreateRepository {
         }
 
         let employeeId: string;
-        const mine = await linkedEmployee(tx, data.companyId, userId);
-        if (!data.employeeId || data.employeeId === mine?.id) {
-          if (!mine) {
+        let currency = data.currency;
+        if (data.travelOrderId) {
+          // The receipt belongs to whoever travels, in the trip's currency.
+          const access = await loadOrderForStep(
+            tx,
+            data.travelOrderId,
+            "canAddReceipt",
+            userId,
+            logger,
+            locale,
+          );
+          if (!access.success) {
+            return access;
+          }
+          const { order } = access.data;
+          if (order.companyId !== data.companyId) {
             return expensesFail(
               locale,
-              "errors.noEmployee",
-              ErrorResponseTypes.VALIDATION_ERROR,
+              "errors.notFound.description",
+              ErrorResponseTypes.NOT_FOUND,
             );
           }
-          employeeId = mine.id;
+          employeeId = order.employeeId;
+          currency ??= CurrenciesArr.find((code) => code === order.currency);
         } else {
-          if (!isFinance(member.data.role)) {
-            return expensesFail(
-              locale,
-              "errors.notSelfService",
-              ErrorResponseTypes.FORBIDDEN,
-            );
+          const filedFor = await reportEmployee(
+            tx,
+            data,
+            userId,
+            isFinance(member.data.role),
+            locale,
+          );
+          if (!filedFor.success) {
+            return filedFor;
           }
-          const [employee] = await tx
-            .select({ id: hrEmployees.id })
-            .from(hrEmployees)
-            .where(
-              and(
-                eq(hrEmployees.id, data.employeeId),
-                eq(hrEmployees.companyId, data.companyId),
-                eq(hrEmployees.isActive, true),
-              ),
-            )
-            .limit(1);
-          if (!employee) {
-            return expensesFail(
-              locale,
-              "errors.employeeInvalid",
-              ErrorResponseTypes.VALIDATION_ERROR,
-            );
-          }
-          employeeId = employee.id;
+          employeeId = filedFor.data.id;
         }
 
         const reportNumber = await nextReportNumber(
@@ -142,7 +192,7 @@ export class ExpenseReportCreateRepository {
             title: data.title,
             status: ExpenseReportStatus.DRAFT,
             currency:
-              data.currency ??
+              currency ??
               CurrenciesArr.find((code) => code === company.currency) ??
               "EUR",
             createdByUserId: userId,
@@ -150,6 +200,12 @@ export class ExpenseReportCreateRepository {
           .returning({ id: expenseReports.id });
         if (!created) {
           return expensesServerError(locale);
+        }
+        if (data.travelOrderId) {
+          await tx
+            .update(travelOrders)
+            .set({ expenseReportId: created.id, updatedAt: new Date() })
+            .where(eq(travelOrders.id, data.travelOrderId));
         }
         if (data.amount !== undefined) {
           await appendExpenseLine(tx, created.id, {

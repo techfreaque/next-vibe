@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
+      withdrawn: "Wycofana",
       requested: "Czeka na akceptację",
       approved: "Zaakceptowana",
       rejected: "Odrzucona",
@@ -137,6 +138,9 @@ export const translations: typeof enTranslations = {
     MONTHLY: "Miesięcznie",
   },
   list: {
+    search: "Szukaj miejsca, osoby lub numeru delegacji",
+    from: "W podróży od",
+    to: "W podróży do",
     title: "Delegacje",
     titleShort: "Delegacje",
     description:
@@ -145,6 +149,18 @@ export const translations: typeof enTranslations = {
     empty: "Brak delegacji.",
   },
   get: {
+    waitsFor: "Czeka na akceptację: {{names}}",
+    noApprover:
+      "W tej firmie nikt inny nie może jeszcze zaakceptować delegacji. Dodaj właściciela lub administratora albo ustaw przełożonego tej osoby.",
+    howPaid:
+      "Po powrocie kliknij „Rozlicz”. Kwoty trafią do rozliczenia wydatków i stamtąd zostaną wypłacone.",
+    approvers: "Może zaakceptować",
+    decidedBy: "Decyzję podjął(-ęła)",
+    decidedOn: "Data decyzji",
+    approvedBy: "Akceptacja: {{name}}, {{date}}",
+    rejectedBy: "Odrzucenie: {{name}}, {{date}}",
+    addReceipt: "Dodaj rachunek",
+    receiptTitle: "Rachunek: {{destination}}",
     openTrip: "Otwórz podróż",
     loggedDistance: "Kilometry w ewidencji",
     noLoggedDistance: "Nie zapisano jeszcze przejazdu",
@@ -160,6 +176,11 @@ export const translations: typeof enTranslations = {
     back: "Wstecz",
   },
   create: {
+    time: "Godzina",
+    needDateAndTime: "Wybierz datę i wpisz godzinę.",
+    needDate: "Wybierz datę.",
+    needTime: "Wpisz godzinę, na przykład 08:30.",
+    badTime: "To nie jest godzina. Wpisz ją tak: 08:30.",
     clock: "{{label}} (godzina w formacie 24-godzinnym)",
     title: "Zgłoś delegację",
     titleShort: "Nowa delegacja",
@@ -168,6 +189,21 @@ export const translations: typeof enTranslations = {
     success: "Delegacja zgłoszona",
     submit: "Wyślij do akceptacji",
     more: "Zapewnione posiłki i zaliczka",
+  },
+  update: {
+    title: "Zmień delegację",
+    titleShort: "Zmień",
+    description:
+      "Popraw terminy, miejsce lub środek transportu. Potem delegacja znów wymaga akceptacji.",
+    success: "Delegacja zmieniona",
+    submit: "Zapisz i poproś o akceptację",
+  },
+  withdraw: {
+    title: "Wycofaj delegację",
+    titleShort: "Wycofaj",
+    description: "Wyjazd się nie odbędzie. Na liście zostanie jako wycofany.",
+    success: "Delegacja wycofana",
+    submit: "Wycofaj delegację",
   },
   decide: {
     title: "Akceptacja delegacji",
@@ -197,6 +233,10 @@ export const translations: typeof enTranslations = {
     submit: "Zapisz samochód",
   },
   logbook: {
+    check: "Sprawdź licznik",
+    gapText: "Między {{from}} a {{to}} km brakuje przejazdu.",
+    overlapText: "Kilometry od {{from}} do {{to}} są w dwóch przejazdach.",
+    showMore: "Pokaż jeszcze {{count}}",
     chooseVehicle: "Wybierz samochód firmowy",
     noVehicles: "Najpierw zarejestruj samochód firmowy.",
     periodFrom: "Początek okresu",
@@ -212,6 +252,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Wybierz samochód służbowy, aby zobaczyć jego przejazdy.",
   },
   trip: {
+    odometerHelp:
+      "Wpisany jest najwyższy dotychczasowy stan. Zmień go, jeśli dodajesz starszy przejazd.",
     chooseDate: "Wybierz datę",
     noOrder: "Bez delegacji",
     linkHelp:
@@ -226,8 +268,6 @@ export const translations: typeof enTranslations = {
       "Jeden wiersz na przejazd: data, trasa, stany licznika i paliwo. Stan początkowy musi być równy stanowi końcowemu z poprzedniego przejazdu.",
     success: "Przejazd dodany",
     submit: "Dodaj przejazd",
-    finding:
-      "Sprawdź licznik: różnica {{km}} km względem poprzedniego przejazdu.",
     fuel: "Paliwo kupione na tym przejeździe",
   },
   motorTax: {
@@ -247,6 +287,8 @@ export const translations: typeof enTranslations = {
       "Stawki i zasady to projekt z profilu kraju. Księgowy lub doradca podatkowy sprawdza je przed każdą wypłatą i złożeniem deklaracji.",
   },
   errors: {
+    vehicleHasDrives:
+      "W ewidencji są już przejazdy tym autem. Nie można zmienić samochodu w tej delegacji.",
     validation: {
       title: "Sprawdź dane",
       description: "Brakuje niektórych pól lub są nieprawidłowe.",

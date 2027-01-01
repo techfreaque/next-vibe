@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
+      withdrawn: "वापस ली गई",
       requested: "मंज़ूरी बाकी",
       approved: "मंज़ूर",
       rejected: "नामंज़ूर",
@@ -136,6 +137,9 @@ export const translations: typeof enTranslations = {
     MONTHLY: "मासिक",
   },
   list: {
+    search: "जगह, व्यक्ति या यात्रा नंबर से खोजें",
+    from: "यात्रा इस तारीख से",
+    to: "यात्रा इस तारीख तक",
     title: "व्यावसायिक यात्राएँ",
     titleShort: "यात्राएँ",
     description:
@@ -144,6 +148,18 @@ export const translations: typeof enTranslations = {
     empty: "अभी कोई व्यावसायिक यात्रा नहीं।",
   },
   get: {
+    waitsFor: "{{names}} की मंज़ूरी का इंतज़ार",
+    noApprover:
+      "इस कंपनी में अभी कोई और यह यात्रा मंज़ूर नहीं कर सकता। किसी को मालिक या एडमिन बनाएँ, या यात्री का मैनेजर तय करें।",
+    howPaid:
+      'यात्रा के बाद "निपटान करें" दबाएँ। रकम खर्च रिपोर्ट में जाती है और वहीं से भुगतान होता है।',
+    approvers: "मंज़ूर कर सकते हैं",
+    decidedBy: "निर्णय लेने वाले",
+    decidedOn: "निर्णय की तारीख",
+    approvedBy: "मंज़ूरी: {{name}}, {{date}}",
+    rejectedBy: "नामंज़ूरी: {{name}}, {{date}}",
+    addReceipt: "रसीद जोड़ें",
+    receiptTitle: "{{destination}} की रसीद",
     openTrip: "यात्रा खोलें",
     loggedDistance: "लॉगबुक में दूरी",
     noLoggedDistance: "अभी कोई सफ़र दर्ज नहीं है",
@@ -159,6 +175,11 @@ export const translations: typeof enTranslations = {
     back: "वापस",
   },
   create: {
+    time: "समय",
+    needDateAndTime: "तारीख चुनें और समय लिखें।",
+    needDate: "तारीख चुनें।",
+    needTime: "समय लिखें, जैसे 08:30।",
+    badTime: "यह समय सही नहीं है। ऐसे लिखें: 08:30।",
     clock: "{{label}} (24 घंटे के प्रारूप में समय)",
     title: "व्यावसायिक यात्रा का अनुरोध",
     titleShort: "नई यात्रा",
@@ -167,6 +188,21 @@ export const translations: typeof enTranslations = {
     success: "अनुरोध भेजा गया",
     submit: "मंज़ूरी माँगें",
     more: "दिया गया भोजन और अग्रिम",
+  },
+  update: {
+    title: "व्यावसायिक यात्रा बदलें",
+    titleShort: "बदलें",
+    description:
+      "तारीख, जगह या यात्रा का साधन ठीक करें। इसके बाद यात्रा को फिर से मंज़ूरी चाहिए।",
+    success: "यात्रा बदली गई",
+    submit: "सेव करें और मंज़ूरी माँगें",
+  },
+  withdraw: {
+    title: "व्यावसायिक यात्रा वापस लें",
+    titleShort: "वापस लें",
+    description: "यह यात्रा अब नहीं होगी। सूची में यह वापस ली गई दिखेगी।",
+    success: "यात्रा वापस ली गई",
+    submit: "यात्रा वापस लें",
   },
   decide: {
     title: "यात्रा मंज़ूर या नामंज़ूर करें",
@@ -196,6 +232,10 @@ export const translations: typeof enTranslations = {
     submit: "कार सेव करें",
   },
   logbook: {
+    check: "ओडोमीटर जाँचें",
+    gapText: "{{from}} और {{to}} km के बीच कोई ट्रिप दर्ज नहीं है।",
+    overlapText: "{{from}} से {{to}} km दो ट्रिप में दर्ज हैं।",
+    showMore: "{{count}} और दिखाएँ",
     chooseVehicle: "कंपनी की कार चुनें",
     noVehicles: "पहले कंपनी की कार पंजीकृत करें।",
     periodFrom: "अवधि की शुरुआत",
@@ -211,6 +251,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "यात्राएँ देखने के लिए कंपनी की कार चुनें।",
   },
   trip: {
+    odometerHelp:
+      "यहाँ अब तक की सबसे ऊँची रीडिंग भरी है। पुरानी ट्रिप दर्ज करते समय इसे बदलें।",
     chooseDate: "तारीख चुनें",
     noOrder: "बिना कार्य यात्रा के",
     linkHelp:
@@ -225,7 +267,6 @@ export const translations: typeof enTranslations = {
       "हर ट्रिप की एक लाइन: तारीख, रूट, ओडोमीटर रीडिंग और ईंधन। शुरुआती रीडिंग पिछली ट्रिप की आखिरी रीडिंग से मेल खानी चाहिए।",
     success: "ट्रिप दर्ज हुई",
     submit: "ट्रिप दर्ज करें",
-    finding: "ओडोमीटर जाँचें: पिछली ट्रिप से {{km}} km का अंतर है।",
     fuel: "इस यात्रा में भरवाया ईंधन",
   },
   motorTax: {
@@ -245,6 +286,8 @@ export const translations: typeof enTranslations = {
       "दरें और नियम देश प्रोफ़ाइल से बना ड्राफ़्ट हैं। कोई भुगतान या रिटर्न जाने से पहले आपके अकाउंटेंट या टैक्स सलाहकार इन्हें जाँचते हैं।",
   },
   errors: {
+    vehicleHasDrives:
+      "इस कार की ट्रिप लॉगबुक में पहले से दर्ज हैं। इस यात्रा की कार अब नहीं बदली जा सकती।",
     validation: {
       title: "जानकारी जाँचें",
       description: "कुछ फ़ील्ड खाली हैं या गलत हैं।",

@@ -8,6 +8,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
@@ -31,6 +32,21 @@ import type { JSX } from "react";
 import { TravelOrderStatus, TravelTransport, TripPurpose } from "../../../enum";
 import { money, wallClock } from "../../../shared/format";
 import type definition from "./definition";
+import type { TravelOrderGetResponse } from "./definition";
+
+/** There and back on one day; otherwise the way there first, then the way home. */
+function driveRoute(trip: TravelOrderGetResponse): string {
+  const { companyCity, destination } = trip;
+  if (!companyCity) {
+    return destination;
+  }
+  if (trip.departAt.slice(0, 10) === trip.returnAt.slice(0, 10)) {
+    return [companyCity, destination, companyCity].join(" - ");
+  }
+  return trip.loggedDistanceKm === null
+    ? [companyCity, destination].join(" - ")
+    : [destination, companyCity].join(" - ");
+}
 
 const STAGES = [
   TravelOrderStatus.REQUESTED,
@@ -40,6 +56,11 @@ const STAGES = [
 const REJECTED_STAGES = [
   TravelOrderStatus.REQUESTED,
   TravelOrderStatus.REJECTED,
+] as const;
+
+const WITHDRAWN_STAGES = [
+  TravelOrderStatus.REQUESTED,
+  TravelOrderStatus.WITHDRAWN,
 ] as const;
 
 /** One business trip: who, where, what it costs and what happens next. */
@@ -96,6 +117,39 @@ export function TravelOrderGetWidget({
   };
 
   const companyCar = trip.transport === TravelTransport.COMPANY_VEHICLE;
+  const change = (): void => {
+    void import("../update/definition").then((def) =>
+      push(def.default.POST, next),
+    );
+  };
+  const withdraw = (): void => {
+    void import("../withdraw/definition").then((def) =>
+      push(def.default.POST, next),
+    );
+  };
+  const addReceipt = (): void => {
+    void import("@/expenses/report/create/definition").then((def) =>
+      push(def.default.POST, {
+        data: {
+          companyId: trip.companyId,
+          travelOrderId: trip.id,
+          title: t("get.receiptTitle", { destination: trip.destination }),
+        },
+      }),
+    );
+  };
+  const openLogbook = (): void => {
+    void import("../../../logbook/list/definition").then(({ default: def }) =>
+      push(def.GET, {
+        data: {
+          companyId: trip.companyId,
+          vehicleAssetId: trip.vehicleAssetId ?? undefined,
+          from: new Date(trip.departAt.slice(0, 10)),
+          to: new Date(trip.returnAt.slice(0, 10)),
+        },
+      }),
+    );
+  };
   const openLogEntry = (): void => {
     void import("../../../logbook/add/definition").then(({ default: def }) =>
       push(def.POST, {
@@ -105,7 +159,7 @@ export function TravelOrderGetWidget({
           vehicleAssetId: trip.vehicleAssetId ?? undefined,
           tripDate: new Date(trip.departAt.slice(0, 10)),
           purpose: TripPurpose.BUSINESS,
-          route: trip.destination,
+          route: driveRoute(trip),
         },
       }),
     );
@@ -115,7 +169,8 @@ export function TravelOrderGetWidget({
     <>
       {companyCar &&
         trip.vehicleAssetId &&
-        trip.status !== TravelOrderStatus.REJECTED && (
+        trip.status !== TravelOrderStatus.REJECTED &&
+        trip.status !== TravelOrderStatus.WITHDRAWN && (
           <Button type="button" size="sm" onClick={openLogEntry}>
             {t("trip.titleShort")}
           </Button>
@@ -135,10 +190,29 @@ export function TravelOrderGetWidget({
           {t("settle.openReport")}
         </Button>
       )}
+      {trip.canAddReceipt && (
+        <Button type="button" size="sm" variant="outline" onClick={addReceipt}>
+          {t("get.addReceipt")}
+        </Button>
+      )}
+      {trip.canChange && (
+        <Button type="button" size="sm" variant="outline" onClick={change}>
+          {t("update.titleShort")}
+        </Button>
+      )}
+      {trip.canWithdraw && (
+        <Button type="button" size="sm" variant="outline" onClick={withdraw}>
+          {t("withdraw.titleShort")}
+        </Button>
+      )}
     </>
   ) : null;
   const stages =
-    trip.status === TravelOrderStatus.REJECTED ? REJECTED_STAGES : STAGES;
+    trip.status === TravelOrderStatus.REJECTED
+      ? REJECTED_STAGES
+      : trip.status === TravelOrderStatus.WITHDRAWN
+        ? WITHDRAWN_STAGES
+        : STAGES;
   const statusbar = (
     <RecordStatusbar
       locale={locale}
@@ -147,12 +221,65 @@ export function TravelOrderGetWidget({
     />
   );
 
+  const decided =
+    trip.decidedByName && trip.decidedAt
+      ? t(
+          trip.status === TravelOrderStatus.REJECTED
+            ? "get.rejectedBy"
+            : "get.approvedBy",
+          {
+            name: trip.decidedByName,
+            date: formatDocDate(trip.decidedAt, locale),
+          },
+        )
+      : undefined;
+  const logged =
+    typeof trip.loggedDistanceKm === "number"
+      ? `${new Intl.NumberFormat(toIntlLocale(locale)).format(trip.loggedDistanceKm)} km`
+      : undefined;
+  const inLogbook = (text: string): JSX.Element | string =>
+    interactive && trip.vehicleAssetId ? (
+      <Button
+        type="button"
+        variant="link"
+        className="h-auto justify-start p-0 text-left whitespace-normal"
+        onClick={openLogbook}
+      >
+        {text}
+      </Button>
+    ) : (
+      text
+    );
+
   const sheet = (
     <RecordSheet>
       <RecordSheetTitle
         title={`${trip.destination}, ${countryName(trip.destinationCountry, locale)}`}
         subtitle={`${trip.orderNumber} · ${trip.employeeName}`}
       />
+      {trip.status === TravelOrderStatus.REQUESTED ? (
+        <ResultBanner
+          variant={trip.approverNames.length > 0 ? "info" : "warning"}
+          title={
+            trip.approverNames.length > 0
+              ? t("get.waitsFor", {
+                  names: new Intl.ListFormat(toIntlLocale(locale), {
+                    type: "disjunction",
+                  }).format(trip.approverNames),
+                })
+              : t("get.noApprover")
+          }
+          message={t("get.howPaid")}
+        />
+      ) : decided ? (
+        <ResultBanner
+          variant={
+            trip.status === TravelOrderStatus.REJECTED ? "warning" : "info"
+          }
+          title={decided}
+          message={trip.canSettle ? t("get.howPaid") : undefined}
+        />
+      ) : null}
       {trip.decisionNote ? (
         <ResultBanner
           variant={
@@ -169,12 +296,16 @@ export function TravelOrderGetWidget({
             ...(companyCar
               ? [
                   {
+                    id: "vehicleName",
+                    label: t("fields.vehicleAssetId"),
+                    value: inLogbook(trip.vehicleName ?? "-"),
+                  },
+                  {
                     id: "loggedDistanceKm",
                     label: t("get.loggedDistance"),
-                    value:
-                      typeof trip.loggedDistanceKm !== "number"
-                        ? t("get.noLoggedDistance")
-                        : `${new Intl.NumberFormat(toIntlLocale(locale)).format(trip.loggedDistanceKm)} km`,
+                    value: logged
+                      ? inLogbook(logged)
+                      : t("get.noLoggedDistance"),
                   },
                 ]
               : []),
@@ -214,7 +345,9 @@ export function TravelOrderGetWidget({
             {
               id: "mileage",
               label: t("fields.mileage"),
-              value: amount(trip.mileageCents),
+              value: companyCar
+                ? t("get.companyCarHelp")
+                : amount(trip.mileageCents),
             },
             {
               id: "total",
@@ -233,9 +366,6 @@ export function TravelOrderGetWidget({
           ]}
         />
       </RecordFieldGroups>
-      {companyCar && (
-        <ResultBanner variant="info" title={t("get.companyCarHelp")} />
-      )}
       {interactive ? (
         <Button
           type="button"

@@ -21,13 +21,28 @@ import { FieldValue } from "next-vibe/unified-ui/widgets/form-fields/_shared/fie
 import { pickerDateFromUtcDay } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { type JSX, useState } from "react";
 
-import { scopedTranslation } from "../../i18n";
+import { scopedTranslation, type TravelTranslationKey } from "../../i18n";
 import type settle from "../[orderId]/settle/definition";
 import type create from "../create/definition";
+import { CLOCK, clockFromTyped } from "./clock";
 
 type TravelDateField =
   | (typeof create.POST)["fields"]["children"]["departAt" | "returnAt"]
   | (typeof settle.POST)["fields"]["children"]["returnAt"];
+
+/** What is still missing, or undefined when day and time are complete. */
+function missingPart(
+  hasDay: boolean,
+  clock: string,
+): TravelTranslationKey | undefined {
+  if (clock && !CLOCK.test(clock)) {
+    return "create.badTime";
+  }
+  if (!hasDay) {
+    return clock ? "create.needDate" : "create.needDateAndTime";
+  }
+  return clock ? undefined : "create.needTime";
+}
 
 export function TravelDateTime({
   fieldName,
@@ -43,6 +58,7 @@ export function TravelDateTime({
   const disabled = useWidgetDisabled();
   const [pickedDay, setPickedDay] = useState<Date>();
   const [typedTime, setTypedTime] = useState<string>();
+  const [typing, setTyping] = useState(false);
   if (!interactive) {
     return (
       <FieldValue
@@ -57,7 +73,7 @@ export function TravelDateTime({
     <FormField
       control={form.control}
       name={fieldName}
-      render={({ field: input }) => {
+      render={({ field: input, fieldState }) => {
         const day =
           pickedDay ??
           pickerDateFromUtcDay(
@@ -77,8 +93,8 @@ export function TravelDateTime({
             ? initial.toISOString().slice(11, 16)
             : "");
         const update = (date: Date | undefined, clock: string): void => {
-          if (!date || !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(clock)) {
-            input.onChange(null);
+          if (!date || !CLOCK.test(clock)) {
+            input.onChange(undefined);
             return;
           }
           input.onChange(
@@ -94,6 +110,9 @@ export function TravelDateTime({
           );
         };
         const label = t(field.label);
+        const missing = missingPart(day !== undefined, time);
+        const showMissing =
+          missing === "create.badTime" ? !typing : Boolean(fieldState.error);
 
         return (
           <FormItem className="min-w-0">
@@ -119,19 +138,37 @@ export function TravelDateTime({
               <Input
                 className="h-10 w-24 shrink-0"
                 aria-label={t("create.clock", { label })}
-                placeholder="08:30"
+                placeholder={t("create.time")}
                 disabled={disabled}
                 maxLength={5}
                 value={time}
-                onBlur={input.onBlur}
+                onBlur={() => {
+                  setTyping(false);
+                  const clock = clockFromTyped(time);
+                  if (clock !== time) {
+                    setTypedTime(clock);
+                    update(day, clock);
+                  }
+                  input.onBlur();
+                }}
                 onChange={(event) => {
+                  setTyping(true);
                   setPickedDay(day);
                   setTypedTime(event.target.value);
                   update(day, event.target.value);
                 }}
               />
             </Div>
-            <FormMessage t={t} />
+            {missing && showMissing ? (
+              <Div
+                data-field-error=""
+                className="text-xs font-medium text-destructive"
+              >
+                {t(missing)}
+              </Div>
+            ) : missing ? null : (
+              <FormMessage t={t} />
+            )}
           </FormItem>
         );
       }}

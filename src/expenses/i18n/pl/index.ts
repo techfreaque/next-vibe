@@ -220,6 +220,10 @@ export const translations: typeof enTranslations = {
       receiptTooLarge: "Wybierz mniejszy plik.",
       receiptUnreadable: "Wybierz czytelne zdjęcie lub plik PDF.",
       savedAmount: "Zapisano szkic na {{amount}}",
+      trip: "Delegacja",
+      saveReceipt: "Zapisz rachunek",
+      savedForTrip:
+        "Rachunek jest przypisany do delegacji. Zwrot dostaniesz razem z dietą po rozliczeniu wyjazdu.",
       savedReady:
         "Dowód zakupu jest dołączony. Możesz wysłać wydatek do zatwierdzenia.",
       savedNeedsAmount:

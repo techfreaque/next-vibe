@@ -14,12 +14,14 @@ export const { enum: TravelOrderStatus, options: TravelOrderStatusOptions } =
     APPROVED: "enums.status.approved",
     REJECTED: "enums.status.rejected",
     SETTLED: "enums.status.settled",
+    WITHDRAWN: "enums.status.withdrawn",
   });
 export const TravelOrderStatusDB = [
   TravelOrderStatus.REQUESTED,
   TravelOrderStatus.APPROVED,
   TravelOrderStatus.REJECTED,
   TravelOrderStatus.SETTLED,
+  TravelOrderStatus.WITHDRAWN,
 ] as const;
 
 export const { enum: TravelTransport, options: TravelTransportOptions } =

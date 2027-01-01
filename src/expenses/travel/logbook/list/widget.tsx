@@ -3,9 +3,12 @@
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Details } from "next-vibe/ui/components/details";
+import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { Summary } from "next-vibe/ui/components/summary";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -22,7 +25,20 @@ import type { JSX } from "react";
 
 import { money } from "../../shared/format";
 import { FleetVehiclePicker } from "../../vehicles/picker";
+import { odometerFindingText } from "../finding";
 import type definition from "./definition";
+
+const SHOWN_FINDINGS = 3;
+
+function FindingLines({ lines }: { lines: readonly string[] }): JSX.Element {
+  return (
+    <Div className="flex flex-col gap-1 text-sm">
+      {lines.map((line) => (
+        <Div key={line}>{line}</Div>
+      ))}
+    </Div>
+  );
+}
 
 export function VehicleLogbookWidget({
   field,
@@ -45,6 +61,9 @@ export function VehicleLogbookWidget({
       maximumFractionDigits: digits,
     }).format(value);
   const trips = data?.trips ?? [];
+  const findings = (data?.findings ?? []).map((finding) =>
+    odometerFindingText(finding, locale),
+  );
 
   const openAdd = (): void => {
     void (async (): Promise<void> => {
@@ -117,40 +136,6 @@ export function VehicleLogbookWidget({
       ) : null}
       {data && vehicleAssetId ? (
         <>
-          <DetailGrid columns={2}>
-            <DetailField
-              label={t("fields.vehicleName")}
-              value={
-                data.plate
-                  ? `${data.vehicleName} (${data.plate})`
-                  : data.vehicleName
-              }
-            />
-            <DetailField
-              label={t("fields.businessKm")}
-              value={`${number(data.businessKm, 0)} km`}
-            />
-            <DetailField
-              label={t("fields.privateKm")}
-              value={`${number(data.privateKm, 0)} km`}
-            />
-            <DetailField
-              label={t("fields.businessShare")}
-              value={`${number(data.businessShareBps / 100, 1)} %`}
-            />
-            <DetailField
-              label={t("fields.fuelCost")}
-              value={money(data.fuelCostCents, data.currency, intlLocale)}
-            />
-            <DetailField
-              label={t("fields.consumption")}
-              value={
-                data.consumptionPer100KmCenti === null
-                  ? "-"
-                  : number(data.consumptionPer100KmCenti / 100, 2)
-              }
-            />
-          </DetailGrid>
           {data.plate === null ? (
             <ResultBanner
               variant="warning"
@@ -166,14 +151,19 @@ export function VehicleLogbookWidget({
           {trips.length === 0 ? null : data.findings.length === 0 ? (
             <ResultBanner variant="success" title={t("logbook.noFindings")} />
           ) : (
-            data.findings.map((finding) => (
-              <ResultBanner
-                key={finding.tripId}
-                variant="warning"
-                title={t(finding.kind)}
-                message={`${number(finding.previousEnd, 0)} → ${number(finding.odometerStart, 0)} (${number(finding.km, 0)} km)`}
-              />
-            ))
+            <ResultBanner variant="warning" title={t("logbook.check")}>
+              <FindingLines lines={findings.slice(0, SHOWN_FINDINGS)} />
+              {findings.length > SHOWN_FINDINGS ? (
+                <Details>
+                  <Summary className="cursor-pointer text-sm">
+                    {t("logbook.showMore", {
+                      count: findings.length - SHOWN_FINDINGS,
+                    })}
+                  </Summary>
+                  <FindingLines lines={findings.slice(SHOWN_FINDINGS)} />
+                </Details>
+              ) : null}
+            </ResultBanner>
           )}
           <RecordTable
             label={t("fields.trips")}
@@ -212,6 +202,40 @@ export function VehicleLogbookWidget({
               },
             }))}
           />
+          <DetailGrid columns={2}>
+            <DetailField
+              label={t("fields.vehicleName")}
+              value={
+                data.plate
+                  ? `${data.vehicleName} (${data.plate})`
+                  : data.vehicleName
+              }
+            />
+            <DetailField
+              label={t("fields.businessKm")}
+              value={`${number(data.businessKm, 0)} km`}
+            />
+            <DetailField
+              label={t("fields.privateKm")}
+              value={`${number(data.privateKm, 0)} km`}
+            />
+            <DetailField
+              label={t("fields.businessShare")}
+              value={`${number(data.businessShareBps / 100, 1)} %`}
+            />
+            <DetailField
+              label={t("fields.fuelCost")}
+              value={money(data.fuelCostCents, data.currency, intlLocale)}
+            />
+            <DetailField
+              label={t("fields.consumption")}
+              value={
+                data.consumptionPer100KmCenti === null
+                  ? "-"
+                  : number(data.consumptionPer100KmCenti / 100, 2)
+              }
+            />
+          </DetailGrid>
         </>
       ) : null}
     </AdminReport>

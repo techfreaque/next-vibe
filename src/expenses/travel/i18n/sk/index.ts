@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
+      withdrawn: "Stiahnutá",
       requested: "Čaká na schválenie",
       approved: "Schválená",
       rejected: "Zamietnutá",
@@ -137,6 +138,9 @@ export const translations: typeof enTranslations = {
     MONTHLY: "Mesačne",
   },
   list: {
+    search: "Hľadať miesto, osobu alebo číslo cesty",
+    from: "Na ceste od",
+    to: "Na ceste do",
     title: "Pracovné cesty",
     titleShort: "Cesty",
     description:
@@ -145,6 +149,18 @@ export const translations: typeof enTranslations = {
     empty: "Zatiaľ žiadne pracovné cesty.",
   },
   get: {
+    waitsFor: "Čaká na schválenie: {{names}}",
+    noApprover:
+      "V tejto spoločnosti zatiaľ nikto iný nemôže cestu schváliť. Pridajte majiteľa alebo správcu, prípadne nastavte nadriadeného.",
+    howPaid:
+      "Po návrate kliknite na „Vyúčtovať“. Sumy sa prenesú do vyúčtovania výdavkov a odtiaľ sa vyplatia.",
+    approvers: "Môže schváliť",
+    decidedBy: "Rozhodnutie vydal(a)",
+    decidedOn: "Dátum rozhodnutia",
+    approvedBy: "Schválenie: {{name}}, {{date}}",
+    rejectedBy: "Zamietnutie: {{name}}, {{date}}",
+    addReceipt: "Pridať doklad",
+    receiptTitle: "Doklad: {{destination}}",
     openTrip: "Otvoriť pracovnú cestu",
     loggedDistance: "Kilometre v knihe jázd",
     noLoggedDistance: "Zatiaľ bez záznamu o jazde",
@@ -160,6 +176,11 @@ export const translations: typeof enTranslations = {
     back: "Späť",
   },
   create: {
+    time: "Čas",
+    needDateAndTime: "Vyberte dátum a zadajte čas.",
+    needDate: "Vyberte dátum.",
+    needTime: "Zadajte čas, napríklad 08:30.",
+    badTime: "Toto nie je čas. Napíšte ho takto: 08:30.",
     clock: "{{label}} (čas v 24-hodinovom formáte)",
     title: "Žiadosť o pracovnú cestu",
     titleShort: "Nová cesta",
@@ -168,6 +189,21 @@ export const translations: typeof enTranslations = {
     success: "Žiadosť odoslaná",
     submit: "Požiadať o schválenie",
     more: "Poskytnuté jedlá a preddavok",
+  },
+  update: {
+    title: "Zmeniť pracovnú cestu",
+    titleShort: "Zmeniť",
+    description:
+      "Opravte termín, miesto alebo dopravu. Cestu potom treba znova schváliť.",
+    success: "Cesta zmenená",
+    submit: "Uložiť a požiadať o schválenie",
+  },
+  withdraw: {
+    title: "Stiahnuť pracovnú cestu",
+    titleShort: "Stiahnuť",
+    description: "Cesta sa neuskutoční. V zozname zostane ako stiahnutá.",
+    success: "Cesta stiahnutá",
+    submit: "Stiahnuť cestu",
   },
   decide: {
     title: "Schválenie pracovnej cesty",
@@ -197,6 +233,10 @@ export const translations: typeof enTranslations = {
     submit: "Uložiť auto",
   },
   logbook: {
+    check: "Skontrolujte tachometer",
+    gapText: "Medzi {{from}} a {{to}} km nie je zapísaná žiadna jazda.",
+    overlapText: "Kilometre od {{from}} do {{to}} sú v dvoch jazdách.",
+    showMore: "Zobraziť ďalšie ({{count}})",
     chooseVehicle: "Vyber firemné auto",
     noVehicles: "Najprv zaeviduj firemné auto.",
     periodFrom: "Začiatok obdobia",
@@ -212,6 +252,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Vyberte firemné auto a uvidíte jeho jazdy.",
   },
   trip: {
+    odometerHelp:
+      "Vyplnený je zatiaľ najvyšší stav. Zmeňte ho, ak dopĺňate staršiu jazdu.",
     chooseDate: "Vyber dátum",
     noOrder: "Bez pracovnej cesty",
     linkHelp:
@@ -226,8 +268,6 @@ export const translations: typeof enTranslations = {
       "Jeden riadok na jazdu: dátum, trasa, stav tachometra a palivo. Počiatočný stav sa musí zhodovať s konečným stavom predchádzajúcej jazdy.",
     success: "Jazda zapísaná",
     submit: "Zapísať jazdu",
-    finding:
-      "Skontrolujte tachometer: rozdiel {{km}} km oproti predchádzajúcej jazde.",
     fuel: "Palivo natankované na tejto jazde",
   },
   motorTax: {
@@ -247,6 +287,8 @@ export const translations: typeof enTranslations = {
       "Sadzby a pravidlá sú návrh z profilu krajiny. Pred každou platbou alebo podaním ich skontroluje váš účtovník alebo daňový poradca.",
   },
   errors: {
+    vehicleHasDrives:
+      "V knihe jázd už sú jazdy týmto autom. Auto tejto cesty sa už nedá zmeniť.",
     validation: {
       title: "Skontrolujte údaje",
       description: "Niektoré polia chýbajú alebo sú neplatné.",

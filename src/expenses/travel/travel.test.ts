@@ -21,6 +21,7 @@ import { expenseLines, expenseReports } from "@/expenses/db";
 import { ExpenseReportStatus } from "@/expenses/enum";
 
 import {
+  checkOdometer,
   computeMotorTax,
   computePerDiem,
   summarizeLogbook,
@@ -32,6 +33,7 @@ import {
   TripPurpose,
   VehicleFuel,
 } from "./enum";
+import { clockFromTyped } from "./orders/shared/clock";
 import { getTravelProfile } from "./shared/country-rules";
 
 const pg = new PGlite();
@@ -138,42 +140,62 @@ describe("per diem", () => {
 });
 
 describe("logbook and motor tax math", () => {
-  it("finds gaps and overlaps and the business share", () => {
-    const summary = summarizeLogbook([
-      {
-        id: "a",
-        tripDate: "2026-03-01",
-        odometerStart: 100,
-        odometerEnd: 200,
-        business: true,
-        fuelLitresMilli: 0,
-        fuelCostCents: 0,
-      },
-      {
-        id: "b",
-        tripDate: "2026-03-02",
-        odometerStart: 210,
-        odometerEnd: 260,
-        business: false,
-        fuelLitresMilli: 5000,
-        fuelCostCents: 900,
-      },
-      {
-        id: "c",
-        tripDate: "2026-03-03",
-        odometerStart: 250,
-        odometerEnd: 300,
-        business: true,
-        fuelLitresMilli: 0,
-        fuelCostCents: 0,
-      },
+  it("finds gaps and overlaps by reading, whatever the order of entry", () => {
+    const readings = [
+      { id: "a", odometerStart: 100, odometerEnd: 200 },
+      { id: "b", odometerStart: 210, odometerEnd: 260 },
+      { id: "c", odometerStart: 250, odometerEnd: 300 },
+    ];
+    const expected = [
+      { kind: "GAP", tripId: "b", fromKm: 200, toKm: 210 },
+      { kind: "OVERLAP", tripId: "c", fromKm: 250, toKm: 260 },
+    ] as const;
+    expect(checkOdometer(readings)).toEqual([...expected]);
+    expect(checkOdometer(readings.toReversed())).toEqual([...expected]);
+  });
+
+  it("a drive entered late closes its gap and accuses no other drive", () => {
+    const entered = [
+      { id: "1", odometerStart: 1000, odometerEnd: 1100 },
+      { id: "3", odometerStart: 1150, odometerEnd: 1200 },
+      { id: "4", odometerStart: 1200, odometerEnd: 1300 },
+    ];
+    expect(checkOdometer(entered)).toEqual([
+      { kind: "GAP", tripId: "3", fromKm: 1100, toKm: 1150 },
     ]);
-    expect(summary.findings.map((f) => [f.kind, f.tripId, f.km])).toEqual([
-      ["GAP", "b", 10],
-      ["OVERLAP", "c", 10],
+    expect(
+      checkOdometer([
+        ...entered,
+        { id: "late", odometerStart: 1100, odometerEnd: 1150 },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("one long wrong drive is one finding for each drive it covers", () => {
+    expect(
+      checkOdometer([
+        { id: "wide", odometerStart: 100, odometerEnd: 400 },
+        { id: "x", odometerStart: 150, odometerEnd: 200 },
+        { id: "y", odometerStart: 400, odometerEnd: 450 },
+      ]),
+    ).toEqual([{ kind: "OVERLAP", tripId: "x", fromKm: 150, toKm: 200 }]);
+  });
+
+  it("works out the business share", () => {
+    const fuel = { fuelLitresMilli: 0, fuelCostCents: 0 };
+    const summary = summarizeLogbook([
+      { ...fuel, id: "a", odometerStart: 100, odometerEnd: 250, business: true },
+      { ...fuel, id: "b", odometerStart: 250, odometerEnd: 300, business: false },
     ]);
     expect(summary.businessKm).toBe(150);
     expect(summary.businessShareBps).toBe(7500);
+  });
+
+  it("reads the time as people type it", () => {
+    expect(
+      ["830", "8:30", "8.30", "8", "08:30", "1745"].map(clockFromTyped),
+    ).toEqual(["08:30", "08:30", "08:30", "08:00", "08:30", "17:45"]);
+    expect(["", "25:00", "abc"].map(clockFromTyped)).toEqual(["", "25:00", "abc"]);
   });
 
   it("SK motor tax: age reduction, months of use, electric exempt, advances", () => {
@@ -226,6 +248,9 @@ describe("logbook and motor tax math", () => {
 
 let TravelOrderCreateRepository: (typeof import("./orders/create/repository"))["TravelOrderCreateRepository"];
 let TravelOrderDecideRepository: (typeof import("./orders/[orderId]/decide/repository"))["TravelOrderDecideRepository"];
+let TravelOrderUpdateRepository: (typeof import("./orders/[orderId]/update/repository"))["TravelOrderUpdateRepository"];
+let TravelOrderWithdrawRepository: (typeof import("./orders/[orderId]/withdraw/repository"))["TravelOrderWithdrawRepository"];
+let ExpenseReportCreateRepository: (typeof import("../report/create/repository"))["ExpenseReportCreateRepository"];
 let TravelOrderSettleRepository: (typeof import("./orders/[orderId]/settle/repository"))["TravelOrderSettleRepository"];
 let TravelOrderGetRepository: (typeof import("./orders/[orderId]/get/repository"))["TravelOrderGetRepository"];
 let TravelOrdersListRepository: (typeof import("./orders/list/repository"))["TravelOrdersListRepository"];
@@ -236,12 +261,13 @@ let MotorTaxRepository: (typeof import("./motor-tax/repository"))["MotorTaxRepos
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE users (id uuid PRIMARY KEY);
+    CREATE TABLE users (id uuid PRIMARY KEY, private_name text NOT NULL DEFAULT 'Olga Owner');
     CREATE TABLE companies (
       id uuid PRIMARY KEY,
       name text NOT NULL DEFAULT 'Fixture Co',
       currency text,
       country text,
+      city text,
       is_active boolean NOT NULL DEFAULT true
     );
     CREATE TABLE company_members (
@@ -365,6 +391,12 @@ beforeAll(async () => {
     await import("./orders/create/repository"));
   ({ TravelOrderDecideRepository } =
     await import("./orders/[orderId]/decide/repository"));
+  ({ TravelOrderUpdateRepository } =
+    await import("./orders/[orderId]/update/repository"));
+  ({ TravelOrderWithdrawRepository } =
+    await import("./orders/[orderId]/withdraw/repository"));
+  ({ ExpenseReportCreateRepository } =
+    await import("../report/create/repository"));
   ({ TravelOrderSettleRepository } =
     await import("./orders/[orderId]/settle/repository"));
   ({ TravelOrderGetRepository } =
@@ -572,6 +604,154 @@ describe("travel order workflow", () => {
   });
 });
 
+describe("changing, withdrawing and receipts", () => {
+  const plan = {
+    purpose: "Trade fair",
+    destination: "Žilina",
+    destinationCountry: "SK",
+    departAt: new Date("2026-04-14T06:00:00Z"),
+    returnAt: new Date("2026-04-14T19:00:00Z"),
+    transport: TravelTransport.PUBLIC_TRANSPORT,
+    distanceKm: 0,
+    breakfasts: 0,
+    lunches: 0,
+    dinners: 0,
+    advance: 0,
+  };
+  const request = async (): Promise<string> => {
+    const created = await TravelOrderCreateRepository.create(
+      { ...plan, companyId: companySk },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    return created.success ? created.data.order.id : "";
+  };
+  const open = async (orderId: string, userId = travellerUser) => {
+    const trip = await TravelOrderGetRepository.get(
+      { orderId },
+      userId,
+      logger,
+      defaultLocale,
+    );
+    return trip.success ? trip.data : undefined;
+  };
+  const approve = async (orderId: string) =>
+    TravelOrderDecideRepository.decide(
+      { decision: TravelDecision.APPROVE },
+      { orderId },
+      managerUser,
+      logger,
+      defaultLocale,
+    );
+
+  it("names who approves, manager first, and never the traveller", async () => {
+    const trip = await open(await request());
+    expect(trip?.approverNames).toEqual(["Mira Manager", "Olga Owner"]);
+    expect(trip?.canChange).toBe(true);
+    expect(trip?.canWithdraw).toBe(true);
+  });
+
+  it("a changed trip needs approval again; only the traveller or finance change it", async () => {
+    const orderId = await request();
+    expect((await approve(orderId)).success).toBe(true);
+    const approved = await open(orderId);
+    expect(approved?.approverNames).toEqual([]);
+    expect(approved?.decidedAt).not.toBeNull();
+    const byManager = await TravelOrderUpdateRepository.update(
+      plan,
+      { orderId },
+      managerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(byManager.success).toBe(false);
+    const changed = await TravelOrderUpdateRepository.update(
+      { ...plan, destination: "Martin", returnAt: new Date("2026-04-14T09:00:00Z") },
+      { orderId },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(changed.success && changed.data.order.destination).toBe("Martin");
+    expect(changed.success && changed.data.order.perDiemCents).toBe(0);
+    const trip = await open(orderId);
+    expect(trip?.status).toBe(TravelOrderStatus.REQUESTED);
+    expect(trip?.decidedByName).toBeNull();
+  });
+
+  it("a withdrawn trip stays, and nobody can approve or change it", async () => {
+    const orderId = await request();
+    const withdrawn = await TravelOrderWithdrawRepository.withdraw(
+      { orderId },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(withdrawn.success && withdrawn.data.order.status).toBe(
+      TravelOrderStatus.WITHDRAWN,
+    );
+    expect((await approve(orderId)).success).toBe(false);
+    const trip = await open(orderId);
+    expect([trip?.canChange, trip?.canWithdraw, trip?.canAddReceipt]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("a hotel receipt and the allowance end up in one expense report", async () => {
+    const orderId = await request();
+    const receipt = await ExpenseReportCreateRepository.createReport(
+      {
+        companyId: companySk,
+        travelOrderId: orderId,
+        title: "Hotel",
+        amount: 90,
+        expenseDate: new Date("2026-04-14"),
+      },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(receipt.success).toBe(true);
+    const linked = await open(orderId);
+    expect(linked?.expenseReportId).toBe(
+      receipt.success ? receipt.data.report.id : "",
+    );
+    expect((await approve(orderId)).success).toBe(true);
+    const settled = await TravelOrderSettleRepository.settle(
+      {},
+      { orderId },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(settled.success && settled.data.expenseReportId).toBe(
+      linked?.expenseReportId ?? "",
+    );
+    expect(settled.success && settled.data.totalCents).toBe(9000 + 1160);
+  });
+
+  it("finds trips by place, person and period", async () => {
+    const find = async (query: { search?: string; from?: Date; to?: Date }) => {
+      const list = await TravelOrdersListRepository.list(
+        { companyId: companySk, ...query },
+        ownerUser,
+        logger,
+        defaultLocale,
+      );
+      return list.success ? list.data.orders.map((row) => row.destination) : [];
+    };
+    expect(await find({ search: "marti" })).toEqual(["Martin"]);
+    expect(new Set(await find({ search: "jana" })).size).toBe(3);
+    expect(await find({ search: "%" })).toEqual([]);
+    expect(
+      await find({ from: new Date("2026-03-01"), to: new Date("2026-03-31") }),
+    ).toEqual(["Košice"]);
+  });
+});
+
 describe("company car logbook and motor tax", () => {
   it("needs a registered car, then flags an odometer gap", async () => {
     const unregistered = await VehicleTripAddRepository.add(
@@ -638,7 +818,10 @@ describe("company car logbook and motor tax", () => {
       logger,
       defaultLocale,
     );
-    expect(second.success && second.data.finding?.km).toBe(50);
+    expect(second.success && second.data.finding).toMatchObject({
+      fromKm: 1400,
+      toKm: 1450,
+    });
 
     const book = await VehicleLogbookRepository.list(
       { companyId: companySk, vehicleAssetId: car },
@@ -652,6 +835,10 @@ describe("company car logbook and motor tax", () => {
       expect(book.data.businessKm).toBe(400);
       expect(book.data.privateKm).toBe(100);
       expect(book.data.findings).toHaveLength(1);
+      expect(book.data.lastOdometer).toBe(1550);
+      expect(book.data.trips.map((trip) => trip.odometerEnd)).toEqual([
+        1550, 1400,
+      ]);
     }
   });
 
@@ -737,6 +924,14 @@ describe("company car logbook and motor tax", () => {
 
     const saved = await VehicleTripAddRepository.add(drive, travellerUser, logger, defaultLocale);
     expect(saved.success && saved.data.km).toBe(35);
+    const otherCar = await TravelOrderUpdateRepository.update(
+      { ...plan, transport: TravelTransport.PRIVATE_CAR },
+      { orderId },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(otherCar.success).toBe(false);
     const reopened = await open();
     expect(reopened.success && reopened.data.loggedDistanceKm).toBe(35);
     expect(reopened.success && reopened.data.mileageCents).toBe(0);

@@ -16,22 +16,26 @@ import type { JSX } from "react";
 
 import { scopedTranslation } from "../../i18n";
 import { money, wallClock } from "../../shared/format";
-import travelOrderGet from "../[orderId]/get/definition";
-import type { TravelOrderRow, TravelOrderView } from "./order-fields";
+import travelOrderGet, {
+  type TravelOrderGetResponse,
+} from "../[orderId]/get/definition";
+import type { TravelOrderView } from "./order-fields";
 
 /** The trip a form is about, so the form can name it and start from it. */
 export function useTravelOrder(orderId: string | undefined): {
-  order: TravelOrderRow | undefined;
+  order: TravelOrderGetResponse | undefined;
+  /** Why the trip cannot be shown. */
+  problem: string | undefined;
 } {
   const interactive = useWidgetIsInteractive();
-  const order = useApiQuery({
+  const { data: order, error } = useApiQuery({
     endpoint: travelOrderGet.GET,
     urlPathParams: { orderId: orderId ?? "" },
     options: { enabled: interactive && Boolean(orderId) },
     logger: useWidgetLogger(),
     user: useWidgetUser(),
-  }).data;
-  return { order };
+  });
+  return { order, problem: error?.message };
 }
 
 /** Who travels, where, when and what it costs. */

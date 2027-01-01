@@ -221,6 +221,10 @@ export const translations: typeof enTranslations = {
       receiptTooLarge: "Vyber menší súbor.",
       receiptUnreadable: "Vyber čitateľnú fotku alebo PDF.",
       savedAmount: "Rozpracovaný výdavok {{amount}} je uložený",
+      trip: "Pracovná cesta",
+      saveReceipt: "Uložiť doklad",
+      savedForTrip:
+        "Doklad je uložený pri ceste. Preplatí sa spolu s diétami, keď cestu vyúčtuješ.",
       savedReady: "Doklad je priložený. Výdavok môžeš poslať na schválenie.",
       savedNeedsAmount:
         "Doklad je priložený. Pred odoslaním výdavku doplň sumu.",

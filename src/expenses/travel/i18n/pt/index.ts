@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
+      withdrawn: "Retirada",
       requested: "Aguardando aprovação",
       approved: "Aprovada",
       rejected: "Recusada",
@@ -137,6 +138,9 @@ export const translations: typeof enTranslations = {
     MONTHLY: "Mensal",
   },
   list: {
+    search: "Buscar por lugar, pessoa ou número da viagem",
+    from: "Em viagem a partir de",
+    to: "Em viagem até",
     title: "Viagens a trabalho",
     titleShort: "Viagens",
     description:
@@ -145,6 +149,18 @@ export const translations: typeof enTranslations = {
     empty: "Nenhuma viagem a trabalho ainda.",
   },
   get: {
+    waitsFor: "Aguardando a aprovação de {{names}}",
+    noApprover:
+      "Ninguém mais nesta empresa pode aprovar a viagem ainda. Adicione um proprietário ou administrador, ou defina o gestor de quem viaja.",
+    howPaid:
+      'Depois da viagem, clique em "Acertar". Os valores vão para um relatório de despesas e são pagos por lá.',
+    approvers: "Pode aprovar",
+    decidedBy: "Decidido por",
+    decidedOn: "Decidido em",
+    approvedBy: "Aprovada por {{name}} em {{date}}",
+    rejectedBy: "Recusada por {{name}} em {{date}}",
+    addReceipt: "Adicionar recibo",
+    receiptTitle: "Recibo de {{destination}}",
     openTrip: "Abrir viagem",
     loggedDistance: "Distância no diário de bordo",
     noLoggedDistance: "Ainda não há trajetos registrados",
@@ -161,6 +177,11 @@ export const translations: typeof enTranslations = {
     back: "Voltar",
   },
   create: {
+    time: "Hora",
+    needDateAndTime: "Escolha uma data e informe a hora.",
+    needDate: "Escolha uma data.",
+    needTime: "Informe a hora, por exemplo 08:30.",
+    badTime: "Isso não é uma hora. Escreva assim: 08:30.",
     clock: "{{label}} (horário no formato de 24 horas)",
     title: "Solicitar viagem a trabalho",
     titleShort: "Nova viagem",
@@ -169,6 +190,22 @@ export const translations: typeof enTranslations = {
     success: "Viagem solicitada",
     submit: "Pedir aprovação",
     more: "Refeições incluídas e adiantamento",
+  },
+  update: {
+    title: "Alterar a viagem a trabalho",
+    titleShort: "Alterar",
+    description:
+      "Corrija as datas, o lugar ou o meio de transporte. Depois a viagem precisa de nova aprovação.",
+    success: "Viagem alterada",
+    submit: "Salvar e pedir aprovação",
+  },
+  withdraw: {
+    title: "Retirar a viagem a trabalho",
+    titleShort: "Retirar",
+    description:
+      "A viagem não vai mais acontecer. Ela continua na lista como retirada.",
+    success: "Viagem retirada",
+    submit: "Retirar a viagem",
   },
   decide: {
     title: "Aprovar ou recusar uma viagem",
@@ -198,6 +235,10 @@ export const translations: typeof enTranslations = {
     submit: "Salvar carro",
   },
   logbook: {
+    check: "Confira o hodômetro",
+    gapText: "Não há trajeto registrado entre {{from}} e {{to}} km.",
+    overlapText: "Os km de {{from}} a {{to}} estão em dois trajetos.",
+    showMore: "Mostrar mais {{count}}",
     chooseVehicle: "Escolha um carro da empresa",
     noVehicles: "Cadastre primeiro um carro da empresa.",
     periodFrom: "Início do período",
@@ -213,6 +254,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Escolha um carro da empresa para ver as viagens.",
   },
   trip: {
+    odometerHelp:
+      "Já aparece a maior leitura até agora. Altere se for registrar um trajeto antigo.",
     chooseDate: "Escolher data",
     noOrder: "Sem viagem de trabalho",
     linkHelp:
@@ -227,7 +270,6 @@ export const translations: typeof enTranslations = {
       "Uma linha por trajeto: data, percurso, leituras do hodômetro e combustível. A leitura inicial precisa bater com a final do trajeto anterior.",
     success: "Trajeto registrado",
     submit: "Registrar trajeto",
-    finding: "Confira o hodômetro: {{km}} km não batem com o trajeto anterior.",
     fuel: "Combustível comprado nesta viagem",
   },
   motorTax: {
@@ -247,6 +289,8 @@ export const translations: typeof enTranslations = {
       "Valores e regras são um rascunho do perfil do país. Seu contador confere tudo antes de qualquer pagamento ou declaração.",
   },
   errors: {
+    vehicleHasDrives:
+      "Já há trajetos com este carro no diário de bordo. O carro desta viagem não pode mais ser trocado.",
     validation: {
       title: "Confira os dados",
       description: "Alguns campos estão faltando ou são inválidos.",

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, lte, or, type SQL } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
@@ -11,6 +11,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { isoDay } from "@/expenses/shared/endpoint-basics";
+import { documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
 
 import { travelOrders } from "../../db";
@@ -50,6 +52,35 @@ export class TravelOrdersListRepository {
       if (data.status) {
         filters.push(eq(travelOrders.status, data.status));
       }
+      if (data.search) {
+        const pattern = documentSearchPattern(data.search);
+        const found = or(
+          ilike(travelOrders.destination, pattern),
+          ilike(travelOrders.purpose, pattern),
+          ilike(travelOrders.orderNumber, pattern),
+          ilike(hrEmployees.name, pattern),
+        );
+        if (found) {
+          filters.push(found);
+        }
+      }
+      // Every trip with at least one day in the period.
+      if (data.from) {
+        filters.push(
+          gte(
+            travelOrders.returnAt,
+            new Date(`${isoDay(data.from)}T00:00:00Z`),
+          ),
+        );
+      }
+      if (data.to) {
+        filters.push(
+          lte(
+            travelOrders.departAt,
+            new Date(`${isoDay(data.to)}T23:59:59.999Z`),
+          ),
+        );
+      }
       const { role } = company.data.member;
       const isFinance = isTravelFinance(role);
       const self = await ownEmployeeId(db, data.companyId, userId);
@@ -75,7 +106,8 @@ export class TravelOrdersListRepository {
         .from(travelOrders)
         .innerJoin(hrEmployees, eq(hrEmployees.id, travelOrders.employeeId))
         .where(and(...filters))
-        .orderBy(desc(travelOrders.departAt))
+        // The trip somebody just asked for is on top, whenever it starts.
+        .orderBy(desc(travelOrders.createdAt))
         .limit(TRAVEL_ORDERS_LIMIT);
       return success({
         profileId: company.data.profile.id,

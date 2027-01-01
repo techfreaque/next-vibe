@@ -148,7 +148,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "fields.findings" as const,
         schema: z
-          .object({ kind: z.enum(LogbookIssueDB), km: z.number().int() })
+          .object({
+            kind: z.enum(LogbookIssueDB),
+            fromKm: z.number().int(),
+            toKm: z.number().int(),
+          })
           .nullable(),
       }),
     },

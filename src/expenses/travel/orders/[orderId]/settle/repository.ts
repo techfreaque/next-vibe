@@ -7,7 +7,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   type CountryLanguage,
   CurrenciesArr,
@@ -23,15 +23,17 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
-import { expenseLines, expenseReports } from "@/expenses/db";
+import { expenseReports } from "@/expenses/db";
 import { ExpensePaidBy, ExpenseReportStatus } from "@/expenses/enum";
 import {
+  appendExpenseLine,
+  type ExpensesTransaction,
   fromCents,
   nextReportNumber,
   refreshReportTotals,
 } from "@/expenses/shared/report";
 
-import { travelOrders } from "../../../db";
+import { type TravelOrder, travelOrders } from "../../../db";
 import { TravelOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { travelFail, type TravelReader } from "../../../shared/company";
@@ -65,6 +67,68 @@ async function companyAccount(
     )
     .limit(1);
   return row ? row.id : false;
+}
+
+interface TripReport {
+  id: string;
+  reportNumber: string;
+}
+
+/** The report that already holds this trip's receipts, while it may change. */
+async function openReceiptReport(
+  tx: ExpensesTransaction,
+  order: TravelOrder,
+): Promise<TripReport | undefined> {
+  if (!order.expenseReportId) {
+    return undefined;
+  }
+  const [report] = await tx
+    .select({
+      id: expenseReports.id,
+      reportNumber: expenseReports.reportNumber,
+      currency: expenseReports.currency,
+    })
+    .from(expenseReports)
+    .where(
+      and(
+        eq(expenseReports.id, order.expenseReportId),
+        inArray(expenseReports.status, [
+          ExpenseReportStatus.DRAFT,
+          ExpenseReportStatus.REFUSED,
+        ]),
+      ),
+    )
+    .for("update");
+  return report?.currency === order.currency ? report : undefined;
+}
+
+async function openReport(
+  tx: ExpensesTransaction,
+  order: TravelOrder,
+  returnAt: Date,
+  userId: string,
+): Promise<TripReport | undefined> {
+  const reportNumber = await nextReportNumber(
+    tx,
+    order.companyId,
+    returnAt.getUTCFullYear(),
+  );
+  const [report] = await tx
+    .insert(expenseReports)
+    .values({
+      companyId: order.companyId,
+      employeeId: order.employeeId,
+      reportNumber,
+      title: `${order.orderNumber} ${order.destination}`,
+      status: ExpenseReportStatus.DRAFT,
+      currency: CurrenciesArr.find((code) => code === order.currency) ?? "EUR",
+      createdByUserId: userId,
+    })
+    .returning({
+      id: expenseReports.id,
+      reportNumber: expenseReports.reportNumber,
+    });
+  return report;
 }
 
 export class TravelOrderSettleRepository {
@@ -159,24 +223,9 @@ export class TravelOrderSettleRepository {
           .from(companies)
           .where(eq(companies.id, order.companyId))
           .for("update");
-        const reportNumber = await nextReportNumber(
-          tx,
-          order.companyId,
-          returnAt.getUTCFullYear(),
-        );
-        const [report] = await tx
-          .insert(expenseReports)
-          .values({
-            companyId: order.companyId,
-            employeeId: order.employeeId,
-            reportNumber,
-            title: `${order.orderNumber} ${order.destination}`,
-            status: ExpenseReportStatus.DRAFT,
-            currency:
-              CurrenciesArr.find((code) => code === order.currency) ?? "EUR",
-            createdByUserId: userId,
-          })
-          .returning({ id: expenseReports.id });
+        const report =
+          (await openReceiptReport(tx, order)) ??
+          (await openReport(tx, order, returnAt, userId));
         if (!report) {
           return travelFail(
             locale,
@@ -186,31 +235,25 @@ export class TravelOrderSettleRepository {
         }
         const returnDay = returnAt.toISOString().slice(0, 10);
         const firstDay = order.departAt.toISOString().slice(0, 10);
-        const lines: (typeof expenseLines.$inferInsert)[] = [];
         if (calculation.perDiem.totalCents > 0) {
-          lines.push({
-            reportId: report.id,
+          await appendExpenseLine(tx, report.id, {
             expenseDate: returnDay,
             description: `${order.orderNumber} ${firstDay}/${returnDay} ${order.destinationCountry}`,
-            accountId: perDiemAccountId,
-            amount: fromCents(calculation.perDiem.totalCents).toFixed(2),
+            accountId: perDiemAccountId ?? undefined,
+            amount: fromCents(calculation.perDiem.totalCents),
+            taxRate: 0,
             paidBy: ExpensePaidBy.EMPLOYEE,
-            sortOrder: 0,
           });
         }
         if (calculation.mileageCents > 0) {
-          lines.push({
-            reportId: report.id,
+          await appendExpenseLine(tx, report.id, {
             expenseDate: returnDay,
             description: `${order.orderNumber} ${distanceKm} km`,
-            accountId: mileageAccountId,
-            amount: fromCents(calculation.mileageCents).toFixed(2),
+            accountId: mileageAccountId ?? undefined,
+            amount: fromCents(calculation.mileageCents),
+            taxRate: 0,
             paidBy: ExpensePaidBy.EMPLOYEE,
-            sortOrder: 1,
           });
-        }
-        if (lines.length > 0) {
-          await tx.insert(expenseLines).values(lines);
         }
         const totals = await refreshReportTotals(tx, report.id);
 
@@ -242,7 +285,7 @@ export class TravelOrderSettleRepository {
         logger.info("Travel order settled", {
           orderId: order.id,
           reportId: report.id,
-          reportNumber,
+          reportNumber: report.reportNumber,
         });
         return success({
           order: toOrderView(
@@ -252,7 +295,7 @@ export class TravelOrderSettleRepository {
           ),
           days: calculation.perDiem.days,
           expenseReportId: report.id,
-          reportNumber,
+          reportNumber: report.reportNumber,
           totalCents: totals.reimbursableCents,
           netDueCents: totals.reimbursableCents - updated.advanceCents,
         });

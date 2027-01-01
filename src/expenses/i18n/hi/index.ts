@@ -215,6 +215,10 @@ export const translations: typeof enTranslations = {
       receiptTooLarge: "छोटी फ़ाइल चुनें।",
       receiptUnreadable: "साफ़ फ़ोटो या पढ़ने योग्य PDF चुनें।",
       savedAmount: "{{amount}} का मसौदा सहेजा गया",
+      trip: "व्यावसायिक यात्रा",
+      saveReceipt: "रसीद सेव करें",
+      savedForTrip:
+        "रसीद यात्रा के साथ सेव है। यात्रा का निपटान करने पर इसका पैसा भत्ते के साथ मिलेगा।",
       savedReady: "रसीद जुड़ गई है। खर्च मंज़ूरी के लिए भेजें।",
       savedNeedsAmount: "रसीद जुड़ गई है। खर्च भेजने से पहले रकम डालें।",
       savedNeedsReceipt: "खर्च भेजने से पहले रसीद जोड़ें।",

@@ -23,6 +23,7 @@ import {
   useWidgetDisabled,
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -48,6 +49,7 @@ import { TripPurpose } from "../../enum";
 import travelOrdersDefinition from "../../orders/list/definition";
 import { useTravelOrder } from "../../orders/shared/order-summary";
 import { FleetVehiclePicker } from "../../vehicles/picker";
+import { odometerFindingText } from "../finding";
 import logbookDefinition from "../list/definition";
 import { matchesTravelDrive } from "../trip-order";
 import type definition from "./definition";
@@ -59,6 +61,7 @@ export function VehicleTripAddWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const locale = useWidgetLocale();
   const c = field.children;
   const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
@@ -121,7 +124,7 @@ export function VehicleTripAddWidget({
     logger,
     user,
   }).data;
-  const lastReading = book?.trips.at(-1)?.odometerEnd;
+  const lastReading = book?.lastOdometer ?? undefined;
   // A trip starts today, for work, where the last one ended.
   useEffect(() => {
     if (!interactive || data) {
@@ -191,8 +194,8 @@ export function VehicleTripAddWidget({
             {data.finding ? (
               <ResultBanner
                 variant="warning"
-                title={t(data.finding.kind)}
-                message={t("trip.finding", { km: data.finding.km })}
+                title={t("logbook.check")}
+                message={odometerFindingText(data.finding, locale)}
               />
             ) : null}
           </>
@@ -242,7 +245,13 @@ export function VehicleTripAddWidget({
         )}
         <IntFieldWidget
           fieldName="odometerStart"
-          field={withValue(c.odometerStart, undefined, null)}
+          field={withValue(
+            interactive && lastReading !== undefined
+              ? { ...c.odometerStart, description: "trip.odometerHelp" }
+              : c.odometerStart,
+            undefined,
+            null,
+          )}
         />
         <IntFieldWidget
           fieldName="odometerEnd"

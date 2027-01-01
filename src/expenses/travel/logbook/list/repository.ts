@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, type SQL } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -17,7 +17,7 @@ import { hrEmployees } from "@/hr/db";
 
 import { fleetVehicles, vehicleTrips } from "../../db";
 import { LogbookIssue, TripPurpose } from "../../enum";
-import { summarizeLogbook } from "../../shared/calculator";
+import { checkOdometer, summarizeLogbook } from "../../shared/calculator";
 import {
   companyAssetExists,
   loadTravelCompany,
@@ -99,15 +99,27 @@ export class VehicleLogbookRepository {
             )
             .where(and(eq(vehicleTrips.vehicleAssetId, asset.id), ...filters))
             .orderBy(
-              asc(vehicleTrips.tripDate),
-              asc(vehicleTrips.odometerStart),
+              desc(vehicleTrips.tripDate),
+              desc(vehicleTrips.odometerStart),
             )
             .limit(TRIP_LIMIT)
         : [];
+      // The chosen period only hides trips: what is next on the odometer is
+      // decided among all trips of the car.
+      const readings = asset
+        ? await db
+            .select({
+              id: vehicleTrips.id,
+              odometerStart: vehicleTrips.odometerStart,
+              odometerEnd: vehicleTrips.odometerEnd,
+            })
+            .from(vehicleTrips)
+            .where(eq(vehicleTrips.vehicleAssetId, asset.id))
+        : [];
+      const shown = new Set(rows.map(({ trip }) => trip.id));
       const summary = summarizeLogbook(
         rows.map(({ trip }) => ({
           id: trip.id,
-          tripDate: trip.tripDate,
           odometerStart: trip.odometerStart,
           odometerEnd: trip.odometerEnd,
           business: trip.purpose === TripPurpose.BUSINESS,
@@ -132,15 +144,23 @@ export class VehicleLogbookRepository {
           fuelLitresMilli: trip.fuelLitresMilli,
           fuelCostCents: trip.fuelCostCents,
         })),
+        lastOdometer: readings.length
+          ? readings.reduce(
+              (last, { odometerEnd }) => Math.max(last, odometerEnd),
+              0,
+            )
+          : null,
         businessKm: summary.businessKm,
         privateKm: summary.privateKm,
         businessShareBps: summary.businessShareBps,
         fuelCostCents: summary.fuelCostCents,
         consumptionPer100KmCenti: summary.consumptionPer100KmCenti,
-        findings: summary.findings.map((finding) => ({
-          ...finding,
-          kind: LogbookIssue[finding.kind],
-        })),
+        findings: checkOdometer(readings)
+          .filter(({ tripId }) => shown.has(tripId))
+          .map((finding) => ({
+            ...finding,
+            kind: LogbookIssue[finding.kind],
+          })),
       });
     } catch (error) {
       logger.error("Vehicle logbook failed", parseError(error));

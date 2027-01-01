@@ -223,6 +223,10 @@ export const translations: typeof enTranslations = {
       receiptTooLarge: "Escolha um arquivo menor.",
       receiptUnreadable: "Escolha uma foto legível ou um PDF.",
       savedAmount: "Rascunho de {{amount}} salvo",
+      trip: "Viagem a trabalho",
+      saveReceipt: "Salvar recibo",
+      savedForTrip:
+        "O recibo fica salvo com a viagem. Ele é pago junto com as diárias quando você acertar a viagem.",
       savedReady:
         "Seu comprovante foi anexado. Envie a despesa para aprovação.",
       savedNeedsAmount:

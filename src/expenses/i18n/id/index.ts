@@ -220,6 +220,10 @@ export const translations: typeof enTranslations = {
       receiptTooLarge: "Pilih berkas yang lebih kecil.",
       receiptUnreadable: "Pilih foto yang jelas atau PDF.",
       savedAmount: "Draf sebesar {{amount}} tersimpan",
+      trip: "Perjalanan dinas",
+      saveReceipt: "Simpan bukti",
+      savedForTrip:
+        "Bukti tersimpan bersama perjalanan. Uangnya dibayar bersama tunjangan setelah perjalanan diselesaikan.",
       savedReady: "Bukti pembayaran terlampir. Ajukan biaya untuk disetujui.",
       savedNeedsAmount:
         "Bukti pembayaran terlampir. Tambahkan jumlah sebelum mengajukan biaya.",

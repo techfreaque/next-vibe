@@ -225,6 +225,10 @@ export const translations: typeof enTranslations = {
       receiptTooLarge: "Choisissez un fichier plus petit.",
       receiptUnreadable: "Choisissez une photo lisible ou un PDF.",
       savedAmount: "Brouillon de {{amount}} enregistré",
+      trip: "Déplacement professionnel",
+      saveReceipt: "Enregistrer le justificatif",
+      savedForTrip:
+        "Le justificatif est rattaché au déplacement. Il sera remboursé avec les indemnités quand vous solderez le déplacement.",
       savedReady:
         "Votre justificatif est joint. Vous pouvez envoyer la note pour validation.",
       savedNeedsAmount:

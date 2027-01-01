@@ -64,6 +64,12 @@ const { POST } = createEndpoint({
       onSuccess: async (data) => {
         const { refreshExpenseReports } = await import("../../shared/refresh");
         await refreshExpenseReports(data.logger);
+        const { travelOrderId } = data.requestData;
+        if (travelOrderId) {
+          const { refreshTravelOrders } =
+            await import("../../travel/orders/shared/refresh");
+          await refreshTravelOrders(data.logger, travelOrderId);
+        }
       },
     },
   },
@@ -93,6 +99,13 @@ const { POST } = createEndpoint({
         listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/hr/employee/list/definition")).default.GET,
         labelField: "name",
+      }),
+      travelOrderId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "create.widget.trip",
+        schema: z.uuid().optional(),
+        hidden: true,
       }),
       title: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

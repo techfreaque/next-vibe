@@ -16,6 +16,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import expenseReportGet from "@/expenses/report/[reportId]/get/definition";
 
 import {
@@ -62,6 +63,28 @@ const fields = customWidgetObject({
       listEndpoint: async () =>
         (await import("@/companies/list/definition")).default.GET,
       labelField: "name",
+    }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "list.search" as const,
+      placeholder: "list.search" as const,
+      schema: z.string().trim().max(160).optional(),
+      includeInCacheKey: true,
+    }),
+    from: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.DATE,
+      label: "list.from" as const,
+      schema: accountingDateSchema.optional(),
+      includeInCacheKey: true,
+    }),
+    to: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.DATE,
+      label: "list.to" as const,
+      schema: accountingDateSchema.optional(),
+      includeInCacheKey: true,
     }),
     status: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -127,7 +150,7 @@ const { GET } = createEndpoint({
         "status",
       ],
       money: [{ field: "total", currency: "currency" }],
-      filters: ["status"],
+      filters: ["search", "status", "from", "to"],
       paging: { kind: "complete", max: TRAVEL_ORDERS_LIMIT },
       company: { request: "companyId" },
       group: { field: "status", filter: "status" },
@@ -153,6 +176,11 @@ const { GET } = createEndpoint({
           id: "rejected",
           title: "enums.status.rejected",
           request: { status: TravelOrderStatus.REJECTED },
+        },
+        {
+          id: "withdrawn",
+          title: "enums.status.withdrawn",
+          request: { status: TravelOrderStatus.WITHDRAWN },
         },
       ],
       empty: { title: "list.empty", hint: "create.description" },

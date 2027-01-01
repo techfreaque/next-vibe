@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
+      withdrawn: "Retirado",
       requested: "Pendiente de aprobación",
       approved: "Aprobado",
       rejected: "Rechazado",
@@ -138,6 +139,9 @@ export const translations: typeof enTranslations = {
     MONTHLY: "Mensual",
   },
   list: {
+    search: "Buscar por lugar, persona o número de viaje",
+    from: "De viaje desde",
+    to: "De viaje hasta",
     title: "Viajes de trabajo",
     titleShort: "Viajes",
     description:
@@ -146,6 +150,18 @@ export const translations: typeof enTranslations = {
     empty: "Aún no hay viajes de trabajo.",
   },
   get: {
+    waitsFor: "Pendiente de que lo apruebe {{names}}",
+    noApprover:
+      "Nadie más en esta empresa puede aprobar el viaje todavía. Añade a otra persona como propietaria o administradora, o asigna un responsable a quien viaja.",
+    howPaid:
+      "Después del viaje, pulsa «Liquidar». Los importes pasan a una nota de gastos y se pagan desde ahí.",
+    approvers: "Puede aprobar",
+    decidedBy: "Decidido por",
+    decidedOn: "Decidido el",
+    approvedBy: "Aprobado por {{name}} el {{date}}",
+    rejectedBy: "Rechazado por {{name}} el {{date}}",
+    addReceipt: "Añadir un recibo",
+    receiptTitle: "Recibo de {{destination}}",
     openTrip: "Abrir viaje",
     loggedDistance: "Distancia en el registro",
     noLoggedDistance: "Aún no hay trayectos registrados",
@@ -162,6 +178,11 @@ export const translations: typeof enTranslations = {
     back: "Atrás",
   },
   create: {
+    time: "Hora",
+    needDateAndTime: "Elige una fecha y escribe una hora.",
+    needDate: "Elige una fecha.",
+    needTime: "Escribe una hora, por ejemplo 08:30.",
+    badTime: "Esto no es una hora. Escríbela así: 08:30.",
     clock: "{{label}} (hora en formato de 24 horas)",
     title: "Solicitar un viaje de trabajo",
     titleShort: "Nuevo viaje",
@@ -170,6 +191,21 @@ export const translations: typeof enTranslations = {
     success: "Viaje solicitado",
     submit: "Solicitar aprobación",
     more: "Comidas incluidas y anticipo",
+  },
+  update: {
+    title: "Cambiar el viaje de trabajo",
+    titleShort: "Cambiar",
+    description:
+      "Corrige las fechas, el lugar o el medio de transporte. Después hay que aprobar el viaje de nuevo.",
+    success: "Viaje cambiado",
+    submit: "Guardar y pedir aprobación",
+  },
+  withdraw: {
+    title: "Retirar el viaje de trabajo",
+    titleShort: "Retirar",
+    description: "El viaje ya no se hace. Queda en la lista como retirado.",
+    success: "Viaje retirado",
+    submit: "Retirar el viaje",
   },
   decide: {
     title: "Aprobar o rechazar un viaje",
@@ -199,6 +235,10 @@ export const translations: typeof enTranslations = {
     submit: "Guardar coche",
   },
   logbook: {
+    check: "Revisa el cuentakilómetros",
+    gapText: "No hay ningún trayecto entre {{from}} y {{to}} km.",
+    overlapText: "Los km de {{from}} a {{to}} están en dos trayectos.",
+    showMore: "Ver {{count}} más",
     chooseVehicle: "Elige un coche de empresa",
     noVehicles: "Primero registra un coche de empresa.",
     periodFrom: "Inicio del periodo",
@@ -214,6 +254,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Elige un coche de empresa para ver sus trayectos.",
   },
   trip: {
+    odometerHelp:
+      "Aparece la lectura más alta hasta ahora. Cámbiala si registras un trayecto anterior.",
     chooseDate: "Elegir fecha",
     noOrder: "Sin viaje de trabajo",
     linkHelp:
@@ -228,8 +270,6 @@ export const translations: typeof enTranslations = {
       "Una línea por trayecto: fecha, ruta, lecturas del cuentakilómetros y combustible. La lectura inicial debe coincidir con la final del trayecto anterior.",
     success: "Trayecto registrado",
     submit: "Registrar trayecto",
-    finding:
-      "Revisa el cuentakilómetros. Hay una diferencia de {{km}} km con el trayecto anterior.",
     fuel: "Combustible repostado en este viaje",
   },
   motorTax: {
@@ -249,6 +289,8 @@ export const translations: typeof enTranslations = {
       "Los importes y las normas del perfil del país son provisionales. Pide a tu gestor o asesor fiscal que los revise antes de pagar o presentar nada.",
   },
   errors: {
+    vehicleHasDrives:
+      "Ya hay trayectos con este coche en el libro de ruta. El coche de este viaje ya no se puede cambiar.",
     validation: {
       title: "Revisa los datos",
       description: "Faltan campos o no son válidos.",

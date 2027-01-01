@@ -221,6 +221,10 @@ export const translations: typeof enTranslations = {
       receiptTooLarge: "Wähle eine kleinere Datei.",
       receiptUnreadable: "Wähle ein lesbares Foto oder eine PDF-Datei.",
       savedAmount: "{{amount}} als Entwurf gespeichert",
+      trip: "Dienstreise",
+      saveReceipt: "Beleg speichern",
+      savedForTrip:
+        "Der Beleg liegt bei der Reise. Er wird zusammen mit den Pauschalen ausgezahlt, sobald du die Reise abrechnest.",
       savedReady:
         "Dein Beleg ist dabei. Du kannst die Auslage jetzt einreichen.",
       savedNeedsAmount:

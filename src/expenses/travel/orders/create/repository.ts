@@ -16,16 +16,14 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { hrEmployees } from "@/hr/db";
 
 import { travelOrders } from "../../db";
-import { TravelOrderStatus, TravelTransport } from "../../enum";
+import { TravelOrderStatus } from "../../enum";
 import {
-  companyAssetExists,
   isTravelFinance,
   loadTravelCompany,
   ownEmployeeId,
-  toCents,
   travelFail,
 } from "../../shared/company";
-import { calculateOrder, nextOrderNumber, toOrderView } from "../shared/order";
+import { nextOrderNumber, planTrip, toOrderView } from "../shared/order";
 import type {
   TravelOrderCreateRequest,
   TravelOrderCreateResponse,
@@ -49,30 +47,6 @@ export class TravelOrderCreateRepository {
       if (!company.success) {
         return company;
       }
-      const foreignDailyRateCents =
-        data.foreignDailyRate === undefined
-          ? null
-          : toCents(data.foreignDailyRate);
-      const calculation = calculateOrder(company.data, {
-        destinationCountry: data.destinationCountry,
-        departAt: data.departAt,
-        returnAt: data.returnAt,
-        transport: data.transport,
-        distanceKm: data.distanceKm,
-        breakfasts: data.breakfasts,
-        lunches: data.lunches,
-        dinners: data.dinners,
-        foreignDailyRateCents,
-      });
-      if (!calculation.ok) {
-        return travelFail(
-          locale,
-          calculation.key,
-          ErrorResponseTypes.VALIDATION_ERROR,
-          calculation.params,
-        );
-      }
-
       return await db.transaction(async (tx) => {
         await tx
           .select({ id: companies.id })
@@ -120,30 +94,16 @@ export class TravelOrderCreateRepository {
           employeeId = employee.id;
         }
 
-        let vehicleAssetId: string | null = null;
-        if (data.transport === TravelTransport.COMPANY_VEHICLE) {
-          if (!data.vehicleAssetId) {
-            return travelFail(
-              locale,
-              "errors.vehicleRequired",
-              ErrorResponseTypes.VALIDATION_ERROR,
-            );
-          }
-          const asset = await companyAssetExists(
-            tx,
-            data.companyId,
-            data.vehicleAssetId,
-          );
-          if (!asset) {
-            return travelFail(
-              locale,
-              "errors.vehicleInvalid",
-              ErrorResponseTypes.VALIDATION_ERROR,
-            );
-          }
-          vehicleAssetId = asset.id;
+        const plan = await planTrip(
+          tx,
+          data.companyId,
+          company.data,
+          data,
+          locale,
+        );
+        if (!plan.success) {
+          return plan;
         }
-
         const orderNumber = await nextOrderNumber(
           tx,
           data.companyId,
@@ -155,21 +115,7 @@ export class TravelOrderCreateRepository {
             companyId: data.companyId,
             employeeId,
             orderNumber,
-            purpose: data.purpose,
-            destination: data.destination,
-            destinationCountry: data.destinationCountry,
-            departAt: data.departAt,
-            returnAt: data.returnAt,
-            transport: data.transport,
-            vehicleAssetId,
-            distanceKm: data.distanceKm,
-            breakfasts: data.breakfasts,
-            lunches: data.lunches,
-            dinners: data.dinners,
-            foreignDailyRateCents,
-            advanceCents: toCents(data.advance),
-            perDiemCents: calculation.perDiem.totalCents,
-            mileageCents: calculation.mileageCents,
+            ...plan.data.values,
             currency: company.data.currency,
             profileId: company.data.profile.id,
             status: TravelOrderStatus.REQUESTED,
@@ -197,7 +143,7 @@ export class TravelOrderCreateRepository {
             employee?.name ?? "",
             company.data.country,
           ),
-          days: calculation.perDiem.days,
+          days: plan.data.days,
           profileId: company.data.profile.id,
           legalBasis: company.data.profile.travel.legalBasis,
         });

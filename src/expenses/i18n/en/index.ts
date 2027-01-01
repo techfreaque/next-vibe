@@ -218,6 +218,10 @@ export const translations = {
       receiptTooLarge: "Choose a smaller file.",
       receiptUnreadable: "Choose a readable photo or PDF.",
       savedAmount: "Saved {{amount}} as a draft",
+      trip: "Business trip",
+      saveReceipt: "Save receipt",
+      savedForTrip:
+        "The receipt is saved with the trip. It is paid out together with the allowance once you settle the trip.",
       savedReady: "Your receipt is attached. Send the claim for approval.",
       savedNeedsAmount:
         "Your receipt is attached. Add the amount before you send the claim.",

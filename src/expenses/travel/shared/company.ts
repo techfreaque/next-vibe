@@ -34,7 +34,7 @@ const FINANCE_ROLES: readonly string[] = [
   CompanyMemberRole.ADMIN,
   CompanyMemberRole.ACCOUNTANT,
 ];
-const APPROVER_ROLES: readonly string[] = [
+export const TRAVEL_APPROVER_ROLES: readonly CompanyMember["role"][] = [
   CompanyMemberRole.OWNER,
   CompanyMemberRole.ADMIN,
 ];
@@ -44,7 +44,7 @@ export function isTravelFinance(role: CompanyMember["role"]): boolean {
 }
 
 export function isTravelApprover(role: CompanyMember["role"]): boolean {
-  return APPROVER_ROLES.includes(role);
+  return TRAVEL_APPROVER_ROLES.includes(role);
 }
 
 export function travelFail<T>(

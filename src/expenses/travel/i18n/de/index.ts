@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
+      withdrawn: "Zurückgezogen",
       requested: "Wartet auf Genehmigung",
       approved: "Genehmigt",
       rejected: "Abgelehnt",
@@ -139,6 +140,9 @@ export const translations: typeof enTranslations = {
     MONTHLY: "Monatlich",
   },
   list: {
+    search: "Nach Ort, Person oder Reisenummer suchen",
+    from: "Unterwegs ab",
+    to: "Unterwegs bis",
     title: "Dienstreisen",
     titleShort: "Reisen",
     description:
@@ -147,6 +151,18 @@ export const translations: typeof enTranslations = {
     empty: "Noch keine Dienstreisen.",
   },
   get: {
+    waitsFor: "Wartet auf die Genehmigung von {{names}}",
+    noApprover:
+      "In dieser Firma kann noch niemand sonst die Reise genehmigen. Füge eine Person als Inhaber oder Admin hinzu oder trage eine Führungskraft ein.",
+    howPaid:
+      "Nach der Reise klickst du auf „Abrechnen“. Die Beträge kommen in eine Spesenabrechnung und werden darüber ausgezahlt.",
+    approvers: "Kann genehmigen",
+    decidedBy: "Entschieden von",
+    decidedOn: "Entschieden am",
+    approvedBy: "Genehmigt von {{name}} am {{date}}",
+    rejectedBy: "Abgelehnt von {{name}} am {{date}}",
+    addReceipt: "Beleg hinzufügen",
+    receiptTitle: "Beleg für {{destination}}",
     openTrip: "Reise öffnen",
     loggedDistance: "Kilometer im Fahrtenbuch",
     noLoggedDistance: "Noch keine Fahrt eingetragen",
@@ -162,6 +178,11 @@ export const translations: typeof enTranslations = {
     back: "Zurück",
   },
   create: {
+    time: "Uhrzeit",
+    needDateAndTime: "Wähle ein Datum und gib eine Uhrzeit ein.",
+    needDate: "Wähle ein Datum.",
+    needTime: "Gib eine Uhrzeit ein, zum Beispiel 08:30.",
+    badTime: "Das ist keine Uhrzeit. Schreib sie so: 08:30.",
     clock: "{{label}} (Uhrzeit im 24-Stunden-Format)",
     title: "Dienstreise beantragen",
     titleShort: "Neue Reise",
@@ -170,6 +191,22 @@ export const translations: typeof enTranslations = {
     success: "Reise beantragt",
     submit: "Genehmigung anfordern",
     more: "Gestellte Mahlzeiten und Vorschuss",
+  },
+  update: {
+    title: "Dienstreise ändern",
+    titleShort: "Ändern",
+    description:
+      "Ändere Zeiten, Ort oder Verkehrsmittel. Danach muss die Reise neu genehmigt werden.",
+    success: "Reise geändert",
+    submit: "Speichern und Genehmigung anfragen",
+  },
+  withdraw: {
+    title: "Dienstreise zurückziehen",
+    titleShort: "Zurückziehen",
+    description:
+      "Die Reise findet nicht statt. In der Liste bleibt sie als zurückgezogen stehen.",
+    success: "Reise zurückgezogen",
+    submit: "Reise zurückziehen",
   },
   decide: {
     title: "Reise genehmigen oder ablehnen",
@@ -199,6 +236,11 @@ export const translations: typeof enTranslations = {
     submit: "Fahrzeug speichern",
   },
   logbook: {
+    check: "Kilometerstand prüfen",
+    gapText: "Zwischen {{from}} und {{to}} km ist keine Fahrt eingetragen.",
+    overlapText:
+      "Die Kilometer von {{from}} bis {{to}} stehen in zwei Fahrten.",
+    showMore: "{{count}} weitere anzeigen",
     chooseVehicle: "Firmenwagen auswählen",
     noVehicles: "Erfasse zuerst einen Firmenwagen.",
     periodFrom: "Zeitraum ab",
@@ -214,6 +256,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Wähle einen Firmenwagen, um seine Fahrten zu sehen.",
   },
   trip: {
+    odometerHelp:
+      "Eingesetzt ist der höchste Stand bisher. Ändere ihn, wenn du eine ältere Fahrt nachträgst.",
     chooseDate: "Datum wählen",
     noOrder: "Ohne Dienstreise",
     linkHelp:
@@ -228,8 +272,6 @@ export const translations: typeof enTranslations = {
       "Eine Zeile pro Fahrt: Datum, Strecke, Kilometerstände und Tankdaten. Der Anfangsstand muss dem Endstand der letzten Fahrt entsprechen.",
     success: "Fahrt eingetragen",
     submit: "Fahrt eintragen",
-    finding:
-      "Kilometerstand prüfen: {{km}} km passen nicht zur vorherigen Fahrt.",
     fuel: "Auf dieser Fahrt getankt",
   },
   motorTax: {
@@ -249,6 +291,8 @@ export const translations: typeof enTranslations = {
       "Die Sätze und Regeln stammen aus dem Länderprofil und sind ein Entwurf. Lass sie von deiner Buchhaltung oder Steuerberatung prüfen, bevor du zahlst oder etwas einreichst.",
   },
   errors: {
+    vehicleHasDrives:
+      "Mit diesem Wagen stehen schon Fahrten im Fahrtenbuch. Der Wagen dieser Reise lässt sich nicht mehr ändern.",
     validation: {
       title: "Eingaben prüfen",
       description: "Einige Felder fehlen oder sind ungültig.",

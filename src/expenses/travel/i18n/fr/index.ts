@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
+      withdrawn: "Retiré",
       requested: "En attente de validation",
       approved: "Validé",
       rejected: "Refusé",
@@ -138,6 +139,9 @@ export const translations: typeof enTranslations = {
     MONTHLY: "Mensuel",
   },
   list: {
+    search: "Chercher un lieu, une personne ou un numéro",
+    from: "En déplacement à partir du",
+    to: "En déplacement jusqu'au",
     title: "Déplacements professionnels",
     titleShort: "Déplacements",
     description:
@@ -146,6 +150,18 @@ export const translations: typeof enTranslations = {
     empty: "Aucun déplacement pour l'instant.",
   },
   get: {
+    waitsFor: "En attente de validation par {{names}}",
+    noApprover:
+      "Personne d'autre dans cette société ne peut encore valider ce déplacement. Ajoutez un propriétaire ou un administrateur, ou indiquez le responsable de la personne.",
+    howPaid:
+      "Au retour, cliquez sur « Solder ». Les montants passent dans une note de frais et sont remboursés par ce biais.",
+    approvers: "Peut valider",
+    decidedBy: "Décision de",
+    decidedOn: "Décision du",
+    approvedBy: "Validé par {{name}} le {{date}}",
+    rejectedBy: "Refusé par {{name}} le {{date}}",
+    addReceipt: "Ajouter un justificatif",
+    receiptTitle: "Justificatif pour {{destination}}",
     openTrip: "Ouvrir le déplacement",
     loggedDistance: "Distance dans le carnet de bord",
     noLoggedDistance: "Aucun trajet enregistré",
@@ -162,6 +178,11 @@ export const translations: typeof enTranslations = {
     back: "Retour",
   },
   create: {
+    time: "Heure",
+    needDateAndTime: "Choisissez une date et saisissez une heure.",
+    needDate: "Choisissez une date.",
+    needTime: "Saisissez une heure, par exemple 08:30.",
+    badTime: "Ce n'est pas une heure. Écrivez-la ainsi : 08:30.",
     clock: "{{label}} (heure au format 24 h)",
     title: "Demander un ordre de mission",
     titleShort: "Nouveau déplacement",
@@ -170,6 +191,22 @@ export const translations: typeof enTranslations = {
     success: "Demande envoyée",
     submit: "Demander la validation",
     more: "Repas fournis et avance versée",
+  },
+  update: {
+    title: "Modifier le déplacement",
+    titleShort: "Modifier",
+    description:
+      "Corrigez les dates, le lieu ou le moyen de transport. Le déplacement devra être validé à nouveau.",
+    success: "Déplacement modifié",
+    submit: "Enregistrer et demander la validation",
+  },
+  withdraw: {
+    title: "Retirer le déplacement",
+    titleShort: "Retirer",
+    description:
+      "Le déplacement n'a plus lieu. Il reste dans la liste comme retiré.",
+    success: "Déplacement retiré",
+    submit: "Retirer le déplacement",
   },
   decide: {
     title: "Valider ou refuser un déplacement",
@@ -199,6 +236,10 @@ export const translations: typeof enTranslations = {
     submit: "Enregistrer le véhicule",
   },
   logbook: {
+    check: "Vérifiez le compteur",
+    gapText: "Aucun trajet n'est saisi entre {{from}} et {{to}} km.",
+    overlapText: "Les km de {{from}} à {{to}} figurent dans deux trajets.",
+    showMore: "Afficher {{count}} de plus",
     chooseVehicle: "Choisir un véhicule de société",
     noVehicles: "Enregistre d’abord un véhicule de société.",
     periodFrom: "Début de la période",
@@ -214,6 +255,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Choisissez une voiture de société pour voir ses trajets.",
   },
   trip: {
+    odometerHelp:
+      "Le relevé le plus élevé est déjà inscrit. Modifiez-le si vous saisissez un trajet plus ancien.",
     chooseDate: "Choisir une date",
     noOrder: "Sans déplacement professionnel",
     linkHelp:
@@ -228,8 +271,6 @@ export const translations: typeof enTranslations = {
       "Une ligne par trajet : date, itinéraire, relevés du compteur et carburant. Le relevé de départ doit correspondre à l'arrivée du trajet précédent.",
     success: "Trajet enregistré",
     submit: "Enregistrer le trajet",
-    finding:
-      "Vérifiez le compteur : écart de {{km}} km avec le trajet précédent.",
     fuel: "Carburant acheté pendant ce trajet",
   },
   motorTax: {
@@ -250,6 +291,8 @@ export const translations: typeof enTranslations = {
       "Les taux et règles sont un brouillon issu du profil pays. Votre comptable ou conseiller fiscal les vérifie avant tout paiement ou dépôt.",
   },
   errors: {
+    vehicleHasDrives:
+      "Des trajets avec ce véhicule sont déjà dans le carnet de bord. Le véhicule de ce déplacement ne peut plus changer.",
     validation: {
       title: "Vérifiez votre saisie",
       description: "Certains champs sont manquants ou invalides.",
