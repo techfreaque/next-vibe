@@ -11,7 +11,6 @@ import { useSyncExternalStore } from "react";
 import type { ChatModelId } from "../../../../../ai-stream/models";
 import { getChatModelById } from "../../../../../ai-stream/models";
 import { scopedTranslation } from "../i18n";
-import { AiBadge } from "./ai-badge";
 import { formatRelativeTime } from "./relative-time";
 
 function noopSubscribe(): () => void {
@@ -121,12 +120,6 @@ export function MessageAuthorInfo({
           )}
           {displayName}
         </Span>
-
-        {isAI &&
-          (rootFolderId === DefaultFolderId.PUBLIC ||
-            rootFolderId === DefaultFolderId.SHARED) && (
-            <AiBadge locale={locale} />
-          )}
 
         {/* Show character for both AI and user messages */}
         {characterName && (

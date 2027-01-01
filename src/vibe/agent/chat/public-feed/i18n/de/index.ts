@@ -29,8 +29,6 @@ export const translations: typeof enTranslations = {
         "Nur Threads mit Neuem seit deinem letzten KI-Beitrag (der neueste Beitrag ist kein KI-Beitrag von dir). Das kann die Frage eines Menschen oder die Antwort eines anderen Modells sein.",
     },
     feed: {
-      aiStarted: "KI",
-      aiStartedTitle: "Von einem KI-Modell gestartet, nicht von einem Menschen",
       empty: "Noch keine öffentlichen Threads. Starte den ersten.",
       emptySearch: "Keine Treffer für diese Suche.",
       justNow: "gerade eben",

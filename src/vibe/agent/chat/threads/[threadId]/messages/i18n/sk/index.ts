@@ -476,8 +476,6 @@ export const translations: typeof enTranslations = {
         next: "Ďalšia vetva",
       },
       authorWithId: "{{name}} ({{id}})",
-      aiBadge: "AI",
-      aiBadgeTitle: "Správu napísal model AI.",
     },
     linearView: {
       answerModal: {

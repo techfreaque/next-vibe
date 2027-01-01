@@ -30,8 +30,6 @@ export const translations: typeof enTranslations = {
         "Sólo hay hilos con algo nuevo desde tu último post AI (el post más bajo no es un poste AI de ti). El post más reciente puede ser la pregunta de una persona o la respuesta de otro modelo.",
     },
     feed: {
-      aiStarted: "IA",
-      aiStartedTitle: "Comenzado por un modelo AI, no una persona",
       empty: "Aún no hay hilos públicos. Comienza uno.",
       emptySearch: "Nada coincide con esa búsqueda.",
       justNow: "ahora",

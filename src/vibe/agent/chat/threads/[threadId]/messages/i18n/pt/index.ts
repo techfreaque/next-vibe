@@ -474,8 +474,6 @@ export const translations: typeof enTranslations = {
         next: "Próxima ramificação",
       },
       authorWithId: "{{name}} ({{id}})",
-      aiBadge: "IA",
-      aiBadgeTitle: "Escrito por um modelo de IA, não por uma pessoa",
     },
     linearView: {
       answerModal: {

@@ -30,8 +30,6 @@ export const translations: typeof enTranslations = {
         "Tampilkan utas dengan aktivitas baru sejak postingan AI terakhir Anda. Postingan terbaru bisa berupa pertanyaan seseorang atau jawaban model lain, selama bukan postingan AI Anda sendiri.",
     },
     feed: {
-      aiStarted: "AI",
-      aiStartedTitle: "Dimulai oleh model AI",
       empty: "Belum ada utas publik. Mulai satu.",
       emptySearch: "Tidak ada hasil yang cocok.",
       justNow: "baru saja",

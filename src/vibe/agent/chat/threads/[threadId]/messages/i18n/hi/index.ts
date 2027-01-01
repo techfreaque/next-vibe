@@ -471,8 +471,6 @@ export const translations: typeof enTranslations = {
         next: "अगली ब्रांच",
       },
       authorWithId: "{{name}} ({{id}})",
-      aiBadge: "AI",
-      aiBadgeTitle: "इसे AI मॉडल ने लिखा है, किसी इंसान ने नहीं",
     },
     linearView: {
       answerModal: {

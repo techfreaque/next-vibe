@@ -30,8 +30,6 @@ export const translations: typeof enTranslations = {
         "Mostra conversas com novidades desde sua última publicação com IA. A publicação mais recente pode ser a pergunta de alguém ou a resposta de outro modelo.",
     },
     feed: {
-      aiStarted: "IA",
-      aiStartedTitle: "Um modelo de IA iniciou esta conversa",
       empty: "Ainda não há conversas públicas. Comece uma.",
       emptySearch: "Nenhum resultado para essa busca.",
       justNow: "agora mesmo",

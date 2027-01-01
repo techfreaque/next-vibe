@@ -473,8 +473,6 @@ export const translations: typeof enTranslations = {
         next: "Cabang berikutnya",
       },
       authorWithId: "{{name}} ({{id}})",
-      aiBadge: "AI",
-      aiBadgeTitle: "Ditulis oleh model AI, bukan manusia",
     },
     linearView: {
       answerModal: {

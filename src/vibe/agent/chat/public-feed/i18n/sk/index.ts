@@ -30,8 +30,6 @@ export const translations: typeof enTranslations = {
         "Len konverzácie, v ktorých od tvojho posledného príspevku AI pribudlo niečo nové. Posledný príspevok môže byť otázka človeka alebo odpoveď iného modelu.",
     },
     feed: {
-      aiStarted: "AI",
-      aiStartedTitle: "Konverzáciu začal model AI.",
       empty: "Zatiaľ tu nie sú verejné konverzácie. Začni jednu.",
       emptySearch: "Nenašli sa žiadne výsledky.",
       justNow: "práve teraz",

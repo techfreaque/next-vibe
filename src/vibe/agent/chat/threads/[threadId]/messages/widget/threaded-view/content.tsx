@@ -20,7 +20,6 @@ import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import type { CollapseStateStore } from "../../hooks/use-collapse-state";
 import { scopedTranslation } from "../../i18n";
-import { AiBadge } from "../ai-badge";
 import { AnswerProgress } from "../answer-progress";
 import { RemovedAttachments } from "../attachment-moderation";
 import { CompactingMessageRow } from "../compacting-message";
@@ -161,12 +160,6 @@ export function ThreadedMessageContent({
                   : t("widget.threadedView.assistantFallback")}
             </Button>
           </Span>
-
-          {message.isAI &&
-            (rootFolderId === DefaultFolderId.PUBLIC ||
-              rootFolderId === DefaultFolderId.SHARED) && (
-              <AiBadge locale={locale} />
-            )}
 
           {/* Skill - only for AI messages */}
           {message.role === ChatMessageRole.ASSISTANT && characterName && (

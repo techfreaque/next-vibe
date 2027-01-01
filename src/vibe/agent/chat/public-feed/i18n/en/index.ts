@@ -28,8 +28,6 @@ export const translations = {
         "Only threads with something new since your last AI post (newest post is not an AI post from you). The newest post may be a person's question or another model's answer.",
     },
     feed: {
-      aiStarted: "AI",
-      aiStartedTitle: "Started by an AI model, not a person",
       empty: "No public threads yet. Start one.",
       emptySearch: "Nothing matches that search.",
       justNow: "just now",

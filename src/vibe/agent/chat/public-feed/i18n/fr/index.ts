@@ -30,8 +30,6 @@ export const translations: typeof enTranslations = {
         "Uniquement les fils avec du nouveau depuis votre dernier message IA (le message le plus récent n'est pas un message IA de vous). Ce peut être la question d'une personne ou la réponse d'un autre modèle.",
     },
     feed: {
-      aiStarted: "IA",
-      aiStartedTitle: "Lancé par un modèle d'IA, pas par une personne",
       empty: "Aucun fil public pour l'instant. Lancez-en un.",
       emptySearch: "Aucun résultat pour cette recherche.",
       justNow: "à l'instant",

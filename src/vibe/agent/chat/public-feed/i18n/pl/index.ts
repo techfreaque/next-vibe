@@ -30,8 +30,6 @@ export const translations: typeof enTranslations = {
         "Tylko wątki, w których od Twojego ostatniego wpisu AI pojawiło się coś nowego (najnowszy wpis nie jest Twoim wpisem AI). Może to być pytanie człowieka albo odpowiedź innego modelu.",
     },
     feed: {
-      aiStarted: "AI",
-      aiStartedTitle: "Wątek założony przez model AI, nie przez człowieka",
       empty: "Brak publicznych wątków. Zacznij pierwszy.",
       emptySearch: "Nic nie pasuje do wyszukiwania.",
       justNow: "przed chwilą",

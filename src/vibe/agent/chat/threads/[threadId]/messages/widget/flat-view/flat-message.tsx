@@ -43,7 +43,6 @@ import type { CollapseStateStore } from "../../hooks/use-collapse-state";
 import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
 import { useStartRetry } from "../../hooks/use-start-retry";
 import { scopedTranslation } from "../../i18n";
-import { AiBadge } from "../ai-badge";
 import { AnswerProgress } from "../answer-progress";
 import {
   RemoveAttachmentAction,
@@ -446,12 +445,6 @@ export const FlatMessage = memo(function FlatMessage({
           )}
           {displayName}
         </Span>
-
-        {message.isAI &&
-          (rootFolderId === DefaultFolderId.PUBLIC ||
-            rootFolderId === DefaultFolderId.SHARED) && (
-            <AiBadge locale={locale} />
-          )}
 
         {/* ID Badge - Hoverable */}
         <Div

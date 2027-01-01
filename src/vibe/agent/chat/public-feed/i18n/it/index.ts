@@ -31,8 +31,6 @@ export const translations: typeof enTranslations = {
         "Solo i fili con qualcosa di nuovo dal tuo ultimo post AI (il post non è un post AI da te). Il post più recente può essere una domanda di persona o la risposta di un altro modello.",
     },
     feed: {
-      aiStarted: "IA",
-      aiStartedTitle: "Iniziato da un modello AI, non una persona",
       empty: "Ancora nessun filo pubblico. Avvicinane uno.",
       emptySearch: "Niente corrisponde a quella ricerca.",
       justNow: "solo ora",
