@@ -545,7 +545,7 @@ export const translations: typeof enTranslations = {
       "Paczka jest już zatwierdzona. Jej kwota się zmieni, więc ktoś musi zatwierdzić ją jeszcze raz.",
     creditAtBank:
       "Plik dla banku z paczki {{batchNumber}} płaci już całą tę fakturę. Korekta tego nie zmieni: zostaje do wykorzystania na inną fakturę tego dostawcy albo na zwrot.",
-    bank: "Ta faktura jest też w paczce {{batchNumber}}, której bank jeszcze nie dostał. Wyciąg pokazuje, że pieniądze już wyszły. Po zapisaniu faktura wypada z paczki i nie zostanie zapłacona dwa razy.",
+    bank: "Ta faktura jest też w paczce {{batchNumber}}, której bank jeszcze nie dostał. Wyciąg pokazuje, że te pieniądze już wyszły. Po zapisaniu paczka zapłaci tylko to, co jeszcze zostało. Jeśli nic nie zostało, faktura wypada z paczki.",
     bankPaid:
       "Paczka {{batchNumber}} płaci tę fakturę, a jej plik dla banku jest już gotowy. Ta pozycja to właśnie ta płatność.",
     add: "Dodaj do paczki",

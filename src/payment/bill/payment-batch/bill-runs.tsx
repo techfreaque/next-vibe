@@ -121,7 +121,7 @@ export function BillRunLink({ run }: { run: RunOfBill }): JSX.Element {
       variant="link"
       size="sm"
       disabled={!interactive}
-      className="h-auto min-h-11 justify-start whitespace-normal p-0 text-left text-xs underline @lg:min-h-0"
+      className="h-auto min-h-11 justify-start whitespace-normal p-0 text-left text-xs @lg:min-h-0"
       onClick={(event): void => {
         event.stopPropagation();
         openRun(run.batchId);

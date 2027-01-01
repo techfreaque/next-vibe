@@ -562,7 +562,7 @@ export const translations: typeof enTranslations = {
       "Der Lauf ist schon freigegeben. Weil sich sein Betrag ändert, muss ihn jemand noch einmal freigeben.",
     creditAtBank:
       "Die Bankdatei des Zahlungslaufs {{batchNumber}} zahlt diese Rechnung schon voll. Die Gutschrift ändert das nicht mehr: Sie bleibt frei für eine andere Rechnung dieses Lieferanten oder eine Rückzahlung.",
-    bank: "Diese Rechnung ist auch im Zahlungslauf {{batchNumber}}, den noch keine Bank hat. Der Auszug zeigt, dass das Geld schon weg ist. Nach dem Speichern fällt die Rechnung aus dem Lauf und wird nicht doppelt bezahlt.",
+    bank: "Diese Rechnung ist auch im Zahlungslauf {{batchNumber}}, den noch keine Bank hat. Der Auszug zeigt, dass dieses Geld schon weg ist. Nach dem Speichern zahlt der Lauf nur noch, was offen ist. Ist nichts mehr offen, fällt die Rechnung aus dem Lauf.",
     bankPaid:
       "Der Zahlungslauf {{batchNumber}} zahlt diese Rechnung, seine Bankdatei ist schon erstellt. Diese Zeile ist die Zahlung daraus.",
     add: "In einen Zahlungslauf",

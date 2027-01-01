@@ -548,7 +548,7 @@ export const translations: typeof enTranslations = {
       "Batch ini sudah disetujui. Karena jumlahnya berubah, seseorang harus menyetujuinya lagi.",
     creditAtBank:
       "File bank batch {{batchNumber}} sudah membayar penuh tagihan ini. Nota kredit tidak mengubahnya: nilainya tetap tersedia untuk tagihan lain dari pemasok ini atau untuk pengembalian dana.",
-    bank: "Tagihan ini juga ada di batch {{batchNumber}}, yang belum dikirim ke bank. Rekening koran menunjukkan uangnya sudah keluar. Setelah disimpan, tagihan keluar dari batch dan tidak dibayar dua kali.",
+    bank: "Tagihan ini juga ada di batch {{batchNumber}}, yang belum dikirim ke bank. Rekening koran menunjukkan uang ini sudah keluar. Setelah disimpan, batch hanya membayar sisa yang masih terbuka. Jika tidak ada sisa, tagihan keluar dari batch.",
     bankPaid:
       "Batch {{batchNumber}} membayar tagihan ini dan file banknya sudah dibuat. Baris ini adalah pembayaran tersebut.",
     add: "Masukkan ke batch",

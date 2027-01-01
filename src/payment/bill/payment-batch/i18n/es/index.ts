@@ -554,7 +554,7 @@ export const translations: typeof enTranslations = {
       "La remesa ya está aprobada. Como cambia su importe, alguien tiene que aprobarla otra vez.",
     creditAtBank:
       "El fichero bancario de la remesa {{batchNumber}} ya paga esta factura entera. El abono no lo cambia: queda libre para otra factura de este proveedor o una devolución.",
-    bank: "Esta factura también está en la remesa {{batchNumber}}, que ningún banco tiene todavía. El extracto muestra que el dinero ya salió. Al guardar, la factura sale de la remesa y no se paga dos veces.",
+    bank: "Esta factura también está en la remesa {{batchNumber}}, que ningún banco tiene todavía. El extracto muestra que ese dinero ya salió. Al guardar, la remesa paga solo lo que quede pendiente. Si no queda nada, la factura sale de la remesa.",
     bankPaid:
       "La remesa {{batchNumber}} paga esta factura y su fichero bancario ya está creado. Esta línea es ese pago.",
     add: "Añadir a una remesa",

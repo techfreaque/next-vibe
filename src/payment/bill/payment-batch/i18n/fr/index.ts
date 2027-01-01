@@ -558,7 +558,7 @@ export const translations: typeof enTranslations = {
       "Le lot est déjà validé. Comme son montant change, quelqu'un doit le valider à nouveau.",
     creditAtBank:
       "Le fichier bancaire du lot {{batchNumber}} paie déjà cette facture en entier. L'avoir n'y change rien : il reste disponible pour une autre facture de ce fournisseur ou un remboursement.",
-    bank: "Cette facture est aussi dans le lot {{batchNumber}}, qu'aucune banque n'a encore reçu. Le relevé montre que l'argent est parti. Après l'enregistrement, la facture quitte le lot et n'est pas payée deux fois.",
+    bank: "Cette facture est aussi dans le lot {{batchNumber}}, qu'aucune banque n'a encore reçu. Le relevé montre que cet argent est parti. Après l'enregistrement, le lot ne paie que le reste dû. S'il ne reste rien, la facture quitte le lot.",
     bankPaid:
       "Le lot {{batchNumber}} paie cette facture et son fichier bancaire est déjà créé. Cette ligne est ce paiement.",
     add: "Mettre dans un lot",

@@ -541,7 +541,7 @@ export const translations = {
       "The run is already approved. Because its amount changes, somebody has to approve it again.",
     creditAtBank:
       "The bank file of payment run {{batchNumber}} already pays the full amount of this bill. The credit does not change that: it stays free for another bill of this supplier or a refund.",
-    bank: "This bill is also in payment run {{batchNumber}}, and no bank has that run yet. The statement shows that the money has left, so once you save, the bill leaves the run and is not paid twice.",
+    bank: "This bill is also in payment run {{batchNumber}}, and no bank has that run yet. The statement shows that this money has left. Once you save, the run pays only what is still open. A bill with nothing left to pay leaves the run.",
     bankPaid:
       "Payment run {{batchNumber}} pays this bill, and its bank file is out. This line is that payment.",
     add: "Put into a payment run",

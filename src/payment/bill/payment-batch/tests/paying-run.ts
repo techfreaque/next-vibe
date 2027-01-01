@@ -32,11 +32,13 @@ export async function readPayingRun(
     [batchId],
   );
   const [row] = rows;
-  return row && {
-    status: row.status,
-    sum: Number(row.sum),
-    line: row.line === null ? null : Number(row.line),
-  };
+  return (
+    row && {
+      status: row.status,
+      sum: Number(row.sum),
+      line: row.line === null ? null : Number(row.line),
+    }
+  );
 }
 
 /** Puts one bill into a payment run, for tests of the other ways to pay it. */

@@ -9,11 +9,14 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -22,7 +25,10 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useState } from "react";
 
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
+
 import { mutualOffsetStatusLabelKey } from "../../enum";
+import offsetDefinition from "../definition";
 import type definition from "./definition";
 
 export function MutualOffsetPostWidget({
@@ -41,6 +47,14 @@ export function MutualOffsetPostWidget({
   // Opened from a record, the offset and the action are already chosen.
   const [chooses] = useState(!form.getValues("offsetId"));
   const action = form.watch("action") ?? "POST";
+  const offsetId = form.watch("offsetId");
+  const { data: offset } = useApiQuery({
+    endpoint: offsetDefinition.GET,
+    urlPathParams: { offsetId },
+    options: { enabled: interactive && Boolean(offsetId) && !data?.id },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  });
 
   const openList = (): void => {
     void (async (): Promise<void> => {
@@ -120,6 +134,14 @@ export function MutualOffsetPostWidget({
             <SelectFieldWidget
               fieldName="action"
               field={field.children.action}
+            />
+          )}
+
+          {action !== "REVERSE" && offset && (
+            <BillRuns
+              companyId={offset.companyId}
+              billIds={offset.allocations.map(({ billId }) => billId)}
+              effect="lowers"
             />
           )}
 

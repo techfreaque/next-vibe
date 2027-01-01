@@ -556,7 +556,7 @@ export const translations: typeof enTranslations = {
       "Il lotto è già approvato. Poiché l'importo cambia, qualcuno deve approvarlo di nuovo.",
     creditAtBank:
       "Il file per la banca del lotto {{batchNumber}} paga già l'intera fattura. La nota di credito non lo cambia: resta libera per un'altra fattura di questo fornitore o per un rimborso.",
-    bank: "Questa fattura è anche nel lotto {{batchNumber}}, che nessuna banca ha ancora ricevuto. L'estratto mostra che i soldi sono già usciti. Dopo il salvataggio la fattura esce dal lotto e non viene pagata due volte.",
+    bank: "Questa fattura è anche nel lotto {{batchNumber}}, che nessuna banca ha ancora ricevuto. L'estratto mostra che questi soldi sono già usciti. Dopo il salvataggio il lotto paga solo quanto resta aperto. Se non resta nulla, la fattura esce dal lotto.",
     bankPaid:
       "Il lotto {{batchNumber}} paga questa fattura e il suo file per la banca è già pronto. Questa riga è quel pagamento.",
     add: "Metti in un lotto",

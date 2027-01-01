@@ -542,7 +542,7 @@ export const translations: typeof enTranslations = {
       "Dávka je už schválená. Keďže sa zmení jej suma, niekto ju musí schváliť znova.",
     creditAtBank:
       "Súbor pre banku z dávky {{batchNumber}} už platí celú túto faktúru. Dobropis to nezmení: zostáva voľný pre inú faktúru tohto dodávateľa alebo na vrátenie peňazí.",
-    bank: "Táto faktúra je aj v dávke {{batchNumber}}, ktorú ešte žiadna banka nemá. Výpis ukazuje, že peniaze už odišli. Po uložení faktúra z dávky vypadne a nezaplatí sa dvakrát.",
+    bank: "Táto faktúra je aj v dávke {{batchNumber}}, ktorú ešte žiadna banka nemá. Výpis ukazuje, že tieto peniaze už odišli. Po uložení dávka zaplatí len to, čo ešte zostáva. Ak nezostane nič, faktúra z dávky vypadne.",
     bankPaid:
       "Dávka {{batchNumber}} platí túto faktúru a jej súbor pre banku je už vytvorený. Tento riadok je táto platba.",
     add: "Vložiť do dávky",

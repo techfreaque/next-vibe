@@ -730,16 +730,20 @@ export function BillCollectionControls({
         if (!companyId || !data?.canReviewDuplicates || !keys.length) {
           return [];
         }
+        // One bill to pay is enough: the form names every other ticked one.
         const first = bills.get(keys[0] ?? "");
         if (
           !first ||
           !keys.every((key) => {
             const bill = bills.get(key);
             return (
-              bill?.companyId === companyId &&
-              bill.currency === first.currency &&
-              bill.status === BillStatus.APPROVED &&
-              (bill.openAmount ?? 0) > 0
+              bill?.companyId === companyId && bill.currency === first.currency
+            );
+          }) ||
+          !keys.some((key) => {
+            const bill = bills.get(key);
+            return (
+              bill?.status === BillStatus.APPROVED && (bill.openAmount ?? 0) > 0
             );
           })
         ) {

@@ -254,13 +254,15 @@ export function BillApplyAdvanceWidget({
         <LoadingBlock message={t("widget.loading")} />
       ) : (
         <AdminFormSection title={t("widget.details")} columns={2}>
-          <Div className="col-span-full empty:hidden">
-            <BillRuns
-              companyId={undefined}
-              billIds={[billId]}
-              effect="lowers"
-            />
-          </Div>
+          {summary.availableAdvance > 0 && (
+            <Div className="col-span-full empty:hidden">
+              <BillRuns
+                companyId={undefined}
+                billIds={[billId]}
+                effect="lowers"
+              />
+            </Div>
+          )}
           <Div className="col-span-full">
             <AdvanceFigures
               currency={summary.currency}

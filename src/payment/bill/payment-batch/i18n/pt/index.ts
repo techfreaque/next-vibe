@@ -548,7 +548,7 @@ export const translations: typeof enTranslations = {
       "O lote já está aprovado. Como o valor muda, alguém precisa aprová-lo de novo.",
     creditAtBank:
       "O arquivo do banco do lote {{batchNumber}} já paga esta fatura inteira. O crédito não muda isso: fica livre para outra fatura deste fornecedor ou um reembolso.",
-    bank: "Esta fatura também está no lote {{batchNumber}}, que nenhum banco recebeu ainda. O extrato mostra que o dinheiro já saiu. Ao salvar, a fatura sai do lote e não é paga duas vezes.",
+    bank: "Esta fatura também está no lote {{batchNumber}}, que nenhum banco recebeu ainda. O extrato mostra que esse dinheiro já saiu. Ao salvar, o lote paga só o que ainda está em aberto. Se não sobrar nada, a fatura sai do lote.",
     bankPaid:
       "O lote {{batchNumber}} paga esta fatura e o arquivo do banco já foi criado. Esta linha é esse pagamento.",
     add: "Pôr em um lote",
