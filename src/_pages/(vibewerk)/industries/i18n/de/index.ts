@@ -22,15 +22,15 @@ export const translations: typeof enTranslations = {
       things: {
         first: {
           title: "Erst das Angebot",
-          text: "Der Kunde bekommt es per E-Mail und sagt dort zu. Aus dem Angebot wird der Auftrag, ohne Abtippen.",
+          text: "Autohaus Lindner bekommt es per E-Mail und sagt dort zu. Aus dem Angebot wird der Auftrag, ohne Abtippen.",
         },
         second: {
           title: "Dann die Stunden",
-          text: "Ihre Leute tragen sie auf der Baustelle am Handy ein. Was noch nicht berechnet ist, bleibt stehen.",
+          text: "Mehmet und Tim tragen sie bei Autohaus Lindner am Handy ein. Was noch nicht berechnet ist, bleibt stehen.",
         },
         third: {
           title: "Am Ende die Rechnung",
-          text: "Sie entsteht aus dem Auftrag oder aus den Stunden. Kommt das Geld, ordnen Sie es hier zu.",
+          text: "Die für Autohaus Lindner entsteht aus dem Auftrag oder aus den Stunden. Kommt das Geld, ordnen Sie es hier zu.",
         },
       },
       know: {

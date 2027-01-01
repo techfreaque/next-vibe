@@ -20,15 +20,15 @@ export const translations = {
       things: {
         first: {
           title: "First the quote",
-          text: "Your customer gets it by e-mail and accepts it there. The quote becomes the order, nothing is typed twice.",
+          text: "Autohaus Lindner gets it by e-mail and accepts it there. The quote becomes the order, nothing is typed twice.",
         },
         second: {
           title: "Then the hours",
-          text: "Your people enter them on the phone, on site. Hours you have not billed yet stay on the list.",
+          text: "Mehmet and Tim enter them on the phone, at Autohaus Lindner. Hours you have not billed yet stay on the list.",
         },
         third: {
           title: "Finally the invoice",
-          text: "It comes from the order or from the hours. When the money arrives, you match it here.",
+          text: "The one for Autohaus Lindner comes from the order or from the hours. When the money arrives, you match it here.",
         },
       },
       know: {
