@@ -114,7 +114,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["finance", "status"],
-  aliases: [FINANCE_STATUS_ALIAS] as const,
+  aliases: [FINANCE_STATUS_ALIAS, "provider-balances"] as const,
   title: "status.title",
   titleShort: "status.titleShort",
   description: "status.description",
