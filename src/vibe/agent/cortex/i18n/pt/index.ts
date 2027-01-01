@@ -18,6 +18,10 @@ export const translations: typeof enTranslations = {
       "Salvo, mas não é uma regra: uma conversa só vê este arquivo quando ele combina com o assunto ou é aberto. Fixe para carregar em todas as conversas.",
     archived:
       "Este arquivo está arquivado, por isso não é carregado nas conversas. Fixe para que volte a ser uma regra.",
+    unread:
+      "Ainda não é uma regra: o texto diz “pinned: true”, mas o arquivo não está fixado e as conversas não o carregam. Fixe o arquivo ou apague essa linha.",
+    wrongFolder:
+      "“pinned: true” não faz nada aqui: só os arquivos em /memories são carregados em todas as conversas. Se for uma regra, mova o arquivo para lá.",
     others:
       "{{note}} Os arquivos fixados dividem {{totalLimit}} caracteres, os mais recentes primeiro. Não carregados por inteiro: {{paths}}.",
     on: "Regra em todos os chats",

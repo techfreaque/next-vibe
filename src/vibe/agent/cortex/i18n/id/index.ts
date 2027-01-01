@@ -18,6 +18,10 @@ export const translations: typeof enTranslations = {
       "Tersimpan, tapi bukan aturan: percakapan hanya melihat file ini kalau cocok dengan topiknya atau dibuka. Sematkan agar dimuat di setiap percakapan.",
     archived:
       "File ini diarsipkan, jadi tidak dimuat ke percakapan. Sematkan agar menjadi aturan lagi.",
+    unread:
+      "Belum jadi aturan: teksnya berisi “pinned: true”, tapi file ini tidak disematkan, jadi percakapan tidak memuatnya. Sematkan, atau hapus baris itu.",
+    wrongFolder:
+      "“pinned: true” tidak berpengaruh di sini: hanya file di /memories yang dimuat di setiap percakapan. Kalau ini aturan, pindahkan file ke sana.",
     others:
       "{{note}} Semua file sematan berbagi {{totalLimit}} karakter, yang terbaru lebih dulu. Tidak dimuat utuh: {{paths}}.",
     on: "Aturan di setiap chat",

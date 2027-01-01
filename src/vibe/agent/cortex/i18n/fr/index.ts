@@ -18,6 +18,10 @@ export const translations: typeof enTranslations = {
       "Enregistré, mais ce n’est pas une règle : une conversation ne voit ce fichier que s’il correspond au sujet ou s’il est ouvert. Épingle-le pour le charger dans chaque conversation.",
     archived:
       "Ce fichier est archivé, il n’est donc pas chargé dans les conversations. Épingle-le pour qu’il redevienne une règle.",
+    unread:
+      "Pas encore une règle : le texte dit « pinned: true », mais le fichier n’est pas épinglé et aucune conversation ne le charge. Épingle-le ou supprime cette ligne.",
+    wrongFolder:
+      "« pinned: true » n’a aucun effet ici : seuls les fichiers de /memories sont chargés dans chaque conversation. Si c’est une règle, déplace le fichier là-bas.",
     others:
       "{{note}} Les fichiers épinglés se partagent {{totalLimit}} caractères, les plus récents d’abord. Pas entièrement chargés : {{paths}}.",
     on: "Règle dans chaque chat",

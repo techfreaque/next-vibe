@@ -16,6 +16,10 @@ export const translations = {
       "Saved, but not a rule: a chat only sees this file when it fits the topic or is opened. Pin it to load it in every chat.",
     archived:
       "This file is archived, so chats do not load it. Pin it to bring it back as a rule.",
+    unread:
+      "Not a rule yet: the text says “pinned: true”, but the file is not pinned, so chats do not load it. Pin it, or delete that line.",
+    wrongFolder:
+      "“pinned: true” does nothing here: only files in /memories are loaded in every chat. Move this file there if it is a rule.",
     others:
       "{{note}} The pinned files share {{totalLimit}} characters, newest first. Not fully loaded: {{paths}}.",
     on: "Rule in every chat",

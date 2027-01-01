@@ -18,6 +18,10 @@ export const translations: typeof enTranslations = {
       "Guardado, pero no es una regla: una conversación solo ve este archivo si encaja con el tema o si se abre. Fíjalo para cargarlo en cada conversación.",
     archived:
       "Este archivo está archivado, por eso no se carga en las conversaciones. Fíjalo para que vuelva a ser una regla.",
+    unread:
+      "Todavía no es una regla: el texto dice «pinned: true», pero el archivo no está fijado y las conversaciones no lo cargan. Fíjalo o borra esa línea.",
+    wrongFolder:
+      "«pinned: true» no hace nada aquí: solo los archivos de /memories se cargan en cada conversación. Si es una regla, mueve el archivo allí.",
     others:
       "{{note}} Los archivos fijados comparten {{totalLimit}} caracteres, primero los más recientes. No se cargan enteros: {{paths}}.",
     on: "Regla en cada chat",

@@ -594,6 +594,7 @@ export class CortexReadRepository {
       : await describePin({
           userId,
           path,
+          content: node.content ?? "",
           stored: node.frontmatter,
           locale,
           logger,

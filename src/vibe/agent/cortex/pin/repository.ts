@@ -89,6 +89,7 @@ export class CortexPinRepository {
       const { pinned: isPinned = false, ...fit } = await describePin({
         userId: user.id,
         path,
+        content: result.data.content,
         stored: result.data.frontmatter,
         locale,
         logger,

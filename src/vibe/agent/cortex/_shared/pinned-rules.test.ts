@@ -271,6 +271,56 @@ describe("pinned rule files end to end", () => {
     expect(read.success && read.data.note).toContain("84-153");
   });
 
+  it("says so where the file is saved when its pin has no effect (T-301)", async () => {
+    const noteOnRead = async (path: string): Promise<string | undefined> => {
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: readEndpoint.GET,
+        data: { path },
+        user,
+      });
+      return result.success ? result.data.note : undefined;
+    };
+    const path = "/memories/context/unread-pin.md";
+    for (const text of [
+      "# Rules\n---\npinned: true\n---\nBe exact.",
+      "---\npinned: yes\n---\nBe exact.",
+      "---\npinned: true\nBe exact.",
+      "----\npinned: true\nFree words.\n----\nBe exact.",
+    ]) {
+      const saved = await write(path, text);
+      expect(saved, text).toMatchObject({ pinned: false, pinFits: false });
+      expect(saved.note).toContain("Not a rule yet");
+      expect(await prompt()).not.toContain("Be exact.");
+      expect(await noteOnRead(path)).toContain("Not a rule yet");
+    }
+
+    // Saved before four dashes were a header: opening the file says it.
+    const old = "/memories/context/old-pin.md";
+    await write(old, "----\npinned: true\n----\nName every build.");
+    await db
+      .update(cortexNodes)
+      .set({ frontmatter: {} })
+      .where(and(eq(cortexNodes.userId, id), eq(cortexNodes.path, old)));
+    expect(await noteOnRead(old)).toContain("Not a rule yet");
+
+    // Outside the memories a pin never counts.
+    const document = "/documents/rules.md";
+    const elsewhere = await write(document, "---\npinned: true\n---\nBe exact.");
+    expect(elsewhere.pinned).toBeUndefined();
+    expect(elsewhere.note).toContain("/memories");
+    expect(await noteOnRead(document)).toContain("/memories");
+
+    // A chosen unpin and a word about pinning in the text are no failed pin.
+    expect((await write(path, "---\npinned: false\n---\nA.")).note).toContain(
+      "not a rule",
+    );
+    expect(
+      (await write("/memories/plain.md", "The word pinned: true in a line."))
+        .note,
+    ).toContain("not a rule");
+  });
+
   it("leaves ordinary notes unpinned", async () => {
     expect(await write(NOTE, "Build 7 is green.")).toMatchObject({
       pinned: false,

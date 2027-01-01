@@ -18,6 +18,10 @@ export const translations: typeof enTranslations = {
       "Salvato, ma non è una regola: una conversazione vede questo file solo se c’entra con l’argomento o se viene aperto. Fissalo per caricarlo in ogni conversazione.",
     archived:
       "Questo file è archiviato, quindi non viene caricato nelle conversazioni. Fissalo per farlo tornare una regola.",
+    unread:
+      "Non è ancora una regola: nel testo c’è «pinned: true», ma il file non è fissato e nessuna conversazione lo carica. Fissalo o cancella quella riga.",
+    wrongFolder:
+      "Qui «pinned: true» non ha effetto: solo i file in /memories vengono caricati in ogni conversazione. Se è una regola, sposta lì il file.",
     others:
       "{{note}} I file fissati si dividono {{totalLimit}} caratteri, prima i più recenti. Non caricati per intero: {{paths}}.",
     on: "Regola in ogni chat",

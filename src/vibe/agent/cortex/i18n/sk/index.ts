@@ -18,6 +18,10 @@ export const translations: typeof enTranslations = {
       "Uložené, ale nie je to pravidlo: konverzácia vidí tento súbor, iba keď sa hodí k téme alebo ho niekto otvorí. Pripni ho, aby sa načítal do každej konverzácie.",
     archived:
       "Tento súbor je archivovaný, preto sa do konverzácií nenačíta. Pripni ho, aby bol znova pravidlom.",
+    unread:
+      "Zatiaľ to nie je pravidlo: v texte je „pinned: true“, ale súbor nie je pripnutý a konverzácie ho nenačítajú. Pripni ho alebo ten riadok vymaž.",
+    wrongFolder:
+      "„pinned: true“ tu nič nerobí: do každej konverzácie sa načítajú iba súbory v /memories. Ak je to pravidlo, presuň súbor tam.",
     others:
       "{{note}} Pripnuté súbory majú spolu {{totalLimit}} znakov, novšie majú prednosť. Nenačítané celé: {{paths}}.",
     on: "Pravidlo v každom chate",

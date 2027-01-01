@@ -16,6 +16,10 @@ export const translations: typeof enTranslations = {
       "Gespeichert, aber keine Regel: Ein Gespräch sieht diese Datei nur, wenn sie zum Thema passt oder geöffnet wird. Hefte sie an, damit sie in jedes Gespräch geladen wird.",
     archived:
       "Diese Datei ist archiviert und wird deshalb nicht in Gespräche geladen. Hefte sie an, damit sie wieder als Regel gilt.",
+    unread:
+      "Noch keine Regel: Im Text steht „pinned: true“, die Datei ist aber nicht angeheftet und wird in kein Gespräch geladen. Hefte sie an oder lösche die Zeile.",
+    wrongFolder:
+      "„pinned: true“ bewirkt hier nichts: Nur Dateien in /memories werden in jedes Gespräch geladen. Verschiebe die Datei dorthin, wenn sie eine Regel ist.",
     others:
       "{{note}} Alle angehefteten Dateien teilen sich {{totalLimit}} Zeichen, neuere zuerst. Nicht vollständig geladen: {{paths}}.",
     on: "Regel in jedem Chat",

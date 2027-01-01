@@ -527,6 +527,7 @@ export class CortexEditRepository {
         (await describePin({
           userId,
           path,
+          content,
           stored: frontmatter,
           locale,
           logger,

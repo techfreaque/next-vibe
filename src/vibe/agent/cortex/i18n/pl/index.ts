@@ -16,6 +16,10 @@ export const translations: typeof enTranslations = {
       "Zapisano, ale to nie jest reguła: rozmowa widzi ten plik tylko wtedy, gdy pasuje do tematu albo zostanie otwarty. Przypnij go, aby był wczytywany w każdej rozmowie.",
     archived:
       "Ten plik jest zarchiwizowany, więc rozmowy go nie wczytują. Przypnij go, aby znów był regułą.",
+    unread:
+      "To jeszcze nie reguła: w tekście jest „pinned: true”, ale plik nie jest przypięty i rozmowy go nie wczytują. Przypnij go albo usuń tę linię.",
+    wrongFolder:
+      "„pinned: true” nic tu nie daje: w każdej rozmowie wczytują się tylko pliki z /memories. Jeśli to reguła, przenieś tam ten plik.",
     others:
       "{{note}} Przypięte pliki mają razem {{totalLimit}} znaków, nowsze mają pierwszeństwo. Nie w całości wczytane: {{paths}}.",
     on: "Reguła w każdym czacie",

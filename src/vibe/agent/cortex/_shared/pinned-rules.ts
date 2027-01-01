@@ -22,7 +22,12 @@ import {
   PINNED_RULES_TOTAL_CHARS,
   pinNote,
 } from "./pin-note";
-import { noteHeader, stripFrontmatter, truncateContent } from "./text-utils";
+import {
+  noteHeader,
+  splitFrontmatter,
+  stripFrontmatter,
+  truncateContent,
+} from "./text-utils";
 
 type Frontmatter = CortexNode["frontmatter"];
 
@@ -117,6 +122,15 @@ export function withUnpinnedHeader(content: string): string {
   return noteHeader(content)
     ? content.replace("\n", "\npinned: false\n")
     : `---\npinned: false\n---\n${content}`;
+}
+
+/** Where a header stands, also one that is indented, unclosed or below a title. */
+const HEADER_LINES = 10;
+const PIN_LINE = /^\s*["']?pinned["']?\s*:\s*["']?(?:true|yes|on)["']?\s*$/im;
+
+/** Whether the person wrote that this note is a rule, readable for us or not. */
+function asksForPin(content: string): boolean {
+  return PIN_LINE.test(content.split("\n", HEADER_LINES).join("\n"));
 }
 
 export interface PinnedRulesEntry {
@@ -234,7 +248,10 @@ export async function loadPinnedRules(userId: string): Promise<PinnedRule[]> {
 export interface PinStatus {
   /** Whether the file is part of every prompt. Absent outside /memories/. */
   pinned?: boolean;
-  /** Whether the whole file fits. Absent when it is not pinned. */
+  /**
+   * Whether the whole file is loaded. False also for a file that says it is
+   * pinned and is not. Absent when nobody asked for a pin.
+   */
   pinFits?: boolean;
   /** What the file is now: a rule, saved only, or cut from which line. */
   note?: TranslatedKeyType;
@@ -262,27 +279,41 @@ export function ruleDetail(
 export async function describePin({
   userId,
   path,
+  content,
   stored,
   locale,
   logger,
 }: {
   userId: string;
   path: string;
+  content: string;
   stored: Frontmatter;
   locale: CountryLanguage;
   logger: EndpointLogger;
 }): Promise<PinStatus> {
-  if (!path.startsWith(MEMORIES_ROOT)) {
-    return {};
-  }
   const { scopedTranslation } = await import("../i18n");
   const { t } = scopedTranslation.scopedT(locale);
+  if (!path.startsWith(MEMORIES_ROOT)) {
+    const pinDetail: PinDetail = { state: "wrongFolder" };
+    return splitFrontmatter(content).meta.some(
+      ({ key, value }) => key === "pinned" && value === "true",
+    )
+      ? { note: pinNote(t, pinDetail), pinDetail }
+      : {};
+  }
   const status = (pinned: boolean, pinDetail: PinDetail): PinStatus => ({
     pinned,
     note: pinNote(t, pinDetail),
     pinDetail,
   });
   if (!isRule(stored)) {
+    if (
+      !isArchived(stored) &&
+      stored["pinned"] !== false &&
+      asksForPin(content)
+    ) {
+      return { ...status(false, { state: "unread" }), pinFits: false };
+    }
     return status(false, {
       state: isArchived(stored) ? "archived" : "notLoaded",
     });

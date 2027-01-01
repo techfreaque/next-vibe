@@ -1161,7 +1161,7 @@ export class CortexStore {
     pinned: boolean,
     /** The answer when no file exists at `path`. */
     missing: ErrorResponseType,
-  ): Promise<ResponseType<Pick<CortexPutResult, "frontmatter">>> {
+  ): Promise<ResponseType<Pick<CortexPutResult, "content" | "frontmatter">>> {
     const existing = await this.row(path);
     // Newer pinned files are loaded first: pinning again must not reorder them.
     if (
@@ -1170,7 +1170,10 @@ export class CortexStore {
       existing.nodeType === CortexNodeType.FILE &&
       isRule(existing.frontmatter) === pinned
     ) {
-      return success({ frontmatter: existing.frontmatter });
+      return success({
+        content: existing.content ?? "",
+        frontmatter: existing.frontmatter,
+      });
     }
     return await this.put(
       path,

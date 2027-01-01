@@ -11,7 +11,15 @@ export const PINNED_RULES_FILE_CHARS = 8000;
 export const PINNED_RULES_TOTAL_CHARS = 24_000;
 
 export const pinDetailSchema = z.object({
-  state: z.enum(["loaded", "cutByFile", "cutByTotal", "notLoaded", "archived"]),
+  state: z.enum([
+    "loaded",
+    "cutByFile",
+    "cutByTotal",
+    "notLoaded",
+    "archived",
+    "unread",
+    "wrongFolder",
+  ]),
   /** Characters of the file; the lines that are not loaded. */
   chars: z.number().optional(),
   from: z.number().optional(),
