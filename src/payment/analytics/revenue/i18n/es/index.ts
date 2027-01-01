@@ -392,9 +392,9 @@ export const translations: typeof enTranslations = {
       "Las disputas abiertas durante el periodo requieren revisión.",
     attentionDisputesRule: "Regla: Cualquier disputa abierta en el periodo",
     attentionDisputesAction: "Abrir pagos",
-    attentionFailedTitle: "{{failed}} pagos fallidos",
+    attentionFailedTitle: "{{count}} pagos fallidos",
     attentionFailedWithGraceTitle:
-      "{{failed}} pagos fallidos, {{grace}} en gracia",
+      "{{count}} pagos fallidos, {{grace}} en gracia",
     attentionFailedDetail:
       "Cobros o renovaciones fallidas en periodo de gracia corren riesgo de perder acceso.",
     attentionFailedRule:

@@ -388,9 +388,9 @@ export const translations: typeof enTranslations = {
       "Le contestazioni aperte nel periodo richiedono verifica.",
     attentionDisputesRule: "Regola: Qualsiasi contestazione aperta nel periodo",
     attentionDisputesAction: "Apri pagamenti",
-    attentionFailedTitle: "{{failed}} pagamenti falliti",
+    attentionFailedTitle: "{{count}} pagamenti falliti",
     attentionFailedWithGraceTitle:
-      "{{failed}} pagamenti falliti, {{grace}} in grazia",
+      "{{count}} pagamenti falliti, {{grace}} in grazia",
     attentionFailedDetail:
       "Addebiti o rinnovi falliti nel periodo di grazia rischiano la perdita di accesso.",
     attentionFailedRule: "Regola: Pagamenti falliti o rinnovi in grazia",

@@ -389,9 +389,9 @@ export const translations: typeof enTranslations = {
       "Spory otvorené v tomto období vyžadujú kontrolu podkladov.",
     attentionDisputesRule: "Pravidlo: Akýkoľvek spor otvorený v období",
     attentionDisputesAction: "Otvoriť platby",
-    attentionFailedTitle: "{{failed}} neúspešných platieb",
+    attentionFailedTitle: "{{count}} neúspešných platieb",
     attentionFailedWithGraceTitle:
-      "{{failed}} neúspešných platieb, {{grace}} v ochrannej lehote",
+      "{{count}} neúspešných platieb, {{grace}} v ochrannej lehote",
     attentionFailedDetail:
       "Neúspešné platby alebo obnovenia v ochrannej lehote môžu stratiť prístup.",
     attentionFailedRule:

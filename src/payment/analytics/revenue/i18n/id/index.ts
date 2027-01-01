@@ -391,9 +391,9 @@ export const translations: typeof enTranslations = {
       "Sengketa yang dibuka pada periode terpilih memerlukan tinjauan bukti.",
     attentionDisputesRule: "Aturan: Setiap sengketa yang dibuka pada periode",
     attentionDisputesAction: "Buka pembayaran",
-    attentionFailedTitle: "{{failed}} pembayaran gagal",
+    attentionFailedTitle: "{{count}} pembayaran gagal",
     attentionFailedWithGraceTitle:
-      "{{failed}} pembayaran gagal, {{grace}} di masa tenggang",
+      "{{count}} pembayaran gagal, {{grace}} di masa tenggang",
     attentionFailedDetail:
       "Tagihan atau perpanjangan gagal di masa tenggang berisiko kehilangan akses.",
     attentionFailedRule:

@@ -394,9 +394,9 @@ export const translations: typeof enTranslations = {
       "Les litiges ouverts sur la période demandent une vérification.",
     attentionDisputesRule: "Règle : Tout litige ouvert sur la période",
     attentionDisputesAction: "Ouvrir les paiements",
-    attentionFailedTitle: "{{failed}} paiements échoués",
+    attentionFailedTitle: "{{count}} paiements échoués",
     attentionFailedWithGraceTitle:
-      "{{failed}} paiements échoués, {{grace}} en délai de grâce",
+      "{{count}} paiements échoués, {{grace}} en délai de grâce",
     attentionFailedDetail:
       "Des paiements ou renouvellements échoués risquent de couper l'accès.",
     attentionFailedRule:

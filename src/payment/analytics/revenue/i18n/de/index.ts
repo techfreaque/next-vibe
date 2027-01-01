@@ -387,9 +387,9 @@ export const translations: typeof enTranslations = {
       "Im Zeitraum geöffnete Rückbuchungen brauchen Belege.",
     attentionDisputesRule: "Regel: Jede Rückbuchung im Zeitraum",
     attentionDisputesAction: "Zahlungen öffnen",
-    attentionFailedTitle: "{{failed}} fehlgeschlagene Zahlungen",
+    attentionFailedTitle: "{{count}} fehlgeschlagene Zahlungen",
     attentionFailedWithGraceTitle:
-      "{{failed}} fehlgeschlagene Zahlungen, {{grace}} in Kulanzfrist",
+      "{{count}} fehlgeschlagene Zahlungen, {{grace}} in Kulanzfrist",
     attentionFailedDetail:
       "Fehlgeschlagene Abbuchungen oder Verlängerungen in der Kulanzfrist gefährden den Zugang.",
     attentionFailedRule:

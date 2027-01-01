@@ -381,9 +381,9 @@ export const translations = {
       "Chargebacks opened during the selected period need evidence review.",
     attentionDisputesRule: "Rule: Any dispute opened in the period",
     attentionDisputesAction: "Open payments",
-    attentionFailedTitle: "{{failed}} failed payments",
+    attentionFailedTitle: "{{count}} failed payments",
     attentionFailedWithGraceTitle:
-      "{{failed}} failed payments, {{grace}} in grace",
+      "{{count}} failed payments, {{grace}} in grace",
     attentionFailedDetail:
       "Failed charges or renewals inside their grace period risk losing active access.",
     attentionFailedRule: "Rule: Failed payments or active renewals in grace",

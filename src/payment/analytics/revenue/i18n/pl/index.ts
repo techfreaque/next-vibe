@@ -388,9 +388,9 @@ export const translations: typeof enTranslations = {
       "Spory otwarte w wybranym okresie wymagają weryfikacji.",
     attentionDisputesRule: "Reguła: Dowolny spór otwarty w okresie",
     attentionDisputesAction: "Otwórz płatności",
-    attentionFailedTitle: "{{failed}} nieudanych płatności",
+    attentionFailedTitle: "{{count}} nieudanych płatności",
     attentionFailedWithGraceTitle:
-      "{{failed}} nieudanych płatności, {{grace}} w okresie karencji",
+      "{{count}} nieudanych płatności, {{grace}} w okresie karencji",
     attentionFailedDetail:
       "Nieudane płatności lub odnowienia w karencji grożą utratą dostępu.",
     attentionFailedRule: "Reguła: Nieudane płatności lub odnowienia w karencji",

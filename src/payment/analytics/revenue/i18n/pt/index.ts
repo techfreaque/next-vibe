@@ -394,9 +394,9 @@ export const translations: typeof enTranslations = {
       "Disputas abertas no período precisam de revisão de evidências.",
     attentionDisputesRule: "Regra: Qualquer disputa aberta no período",
     attentionDisputesAction: "Abrir pagamentos",
-    attentionFailedTitle: "{{failed}} pagamentos falharam",
+    attentionFailedTitle: "{{count}} pagamentos falharam",
     attentionFailedWithGraceTitle:
-      "{{failed}} pagamentos falharam, {{grace}} em carência",
+      "{{count}} pagamentos falharam, {{grace}} em carência",
     attentionFailedDetail:
       "Cobranças ou renovações com falha em carência podem perder acesso.",
     attentionFailedRule:

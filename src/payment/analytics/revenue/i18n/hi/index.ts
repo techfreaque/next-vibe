@@ -376,9 +376,8 @@ export const translations: typeof enTranslations = {
     attentionDisputesDetail: "चुनी गई अवधि में खोले गए चार्जबैक की समीक्षा आवश्यक है।",
     attentionDisputesRule: "नियम: अवधि में खुला कोई भी विवाद",
     attentionDisputesAction: "भुगतान खोलें",
-    attentionFailedTitle: "{{failed}} विफल भुगतान",
-    attentionFailedWithGraceTitle:
-      "{{failed}} विफल भुगतान, {{grace}} ग्रेस अवधि में",
+    attentionFailedTitle: "{{count}} विफल भुगतान",
+    attentionFailedWithGraceTitle: "{{count}} विफल भुगतान, {{grace}} ग्रेस अवधि में",
     attentionFailedDetail:
       "विफल शुल्क या ग्रेस अवधि में नवीनीकरण से एक्सेस समाप्त होने का जोखिम है।",
     attentionFailedRule: "नियम: विफल भुगतान या ग्रेस में सक्रिय नवीनीकरण",
