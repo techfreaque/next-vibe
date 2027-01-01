@@ -55,7 +55,8 @@
 #   node's box:  caddy-replace        the only way to recreate this box's Caddy:
 #                                     soft/full drain, WebSocket clients moved,
 #                                     waits until no client connection is left
-#                                     (stall rule, no extra deadline), graceful
+#                                     (stall rule, no extra deadline), collects
+#                                     the log that goes with it, graceful
 #                                     stop, compose recreate from the container's
 #                                     own labels, canary, edge-off. caddy-recreate
 #                                     alone refuses while the node takes traffic.
@@ -1081,6 +1082,22 @@ cmd_caddy_conns_wait() {
   done
 }
 
+# Docker deletes a container's log with the container. What the evidence job has
+# not read by then is lost, and the peer reports the closed connections it relayed
+# as unexplained (prod rd2tYTJhtZsaRY7f, 2026-12-28 11:24: 33 s, 5 sockets).
+collect_edge_evidence() {
+  local unit=ha-host-evidence.service
+  systemctl cat "$unit" >/dev/null 2>&1 || { log "caddy: no evidence job here; its unread log lines go"; return 0; }
+  # The job reads complete seconds only.
+  sleep 2
+  # The first start can join a run that began before the last connection closed.
+  if systemctl start "$unit" && systemctl start "$unit"; then
+    log "caddy: log collected"
+  else
+    log "WARN: evidence job failed; unread log lines of the old edge are lost"
+  fi
+}
+
 # The only scripted way to recreate this box's Caddy. Refuses unless the node
 # is drained and has no client connection; reads the compose project from the
 # container's own labels (HA_CADDY_COMPOSE_DIR/_FILES/_SERVICE override).
@@ -1099,6 +1116,7 @@ cmd_caddy_recreate() {
     die "$caddy has no compose labels; set HA_CADDY_COMPOSE_DIR, HA_CADDY_COMPOSE_FILES and HA_CADDY_SERVICE"
   IFS=, read -ra list <<<"$files"
   for f in "${list[@]}"; do compose+=(-f "$f"); done
+  collect_edge_evidence
   log "caddy: stopping $caddy (no clients; graceful stop up to ${DRAIN_STALL}s)"
   docker stop -t "$DRAIN_STALL" "$caddy" >/dev/null || die "cannot stop $caddy"
   docker compose --project-directory "$dir" "${compose[@]}" up -d --no-deps --force-recreate "$service" ||

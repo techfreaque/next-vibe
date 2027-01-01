@@ -822,6 +822,12 @@ class CaddyReplaceShellTest(DrainShellFixture):
         )
         real.chmod(0o700)
 
+    @staticmethod
+    def evidence_job(root, body="exit 0"):
+        path = root / "bin" / "systemctl"
+        path.write_text(f'#!/bin/sh\necho "systemctl $*" >> "$FIXTURE_ROOT/docker.log"\n{body}\n')
+        path.chmod(0o700)
+
     def drained(self, root):
         drain = root / "caddy-drain"
         drain.mkdir()
@@ -829,6 +835,7 @@ class CaddyReplaceShellTest(DrainShellFixture):
         (root / "zones").mkdir()
         (root / "zones" / "drain.s2").write_text("DNS drain")
         self.logging_docker(root)
+        self.evidence_job(root)
 
     def test_refuses_when_the_node_is_not_drained(self):
         proc = self.run_wait("progress", self.ENV, verb="caddy-recreate", setup=self.logging_docker)
@@ -859,6 +866,28 @@ class CaddyReplaceShellTest(DrainShellFixture):
         stop = next(i for i, line in enumerate(lines) if line.startswith("stop -t 900 caddy"))
         up = next(i for i, line in enumerate(lines) if line.startswith("compose --project-directory /srv/edge -f a.yml -f b.yml up -d --no-deps --force-recreate caddy"))
         self.assertLess(stop, up)
+        # The log goes with the container: a whole run has to read it first.
+        collected = [i for i, line in enumerate(lines) if line == "systemctl start ha-host-evidence.service"]
+        self.assertEqual(len(collected), 2)
+        self.assertLess(collected[-1], stop)
+
+    def test_a_missing_or_failed_evidence_job_does_not_stop_the_recreate(self):
+        for body, message in (
+            ("exit 1", "no evidence job here"),
+            ('[ "$1" = cat ]', "evidence job failed"),
+        ):
+            with self.subTest(message=message):
+                def setup(root, body=body):
+                    self.drained(root)
+                    self.evidence_job(root, body)
+
+                proc = self.run_wait(
+                    "progress", {**self.ENV, "HA_CADDY_CONN_CMD": "echo 127.0.0.1:443"},
+                    verb="caddy-recreate", setup=setup,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stdout)
+                self.assertIn(message, proc.stdout)
+                self.assertIn("recreated", proc.stdout)
 
     def test_conns_wait_succeeds_once_clients_are_gone_and_fails_when_they_stay(self):
         counter = "f=$FIXTURE_ROOT/n; n=$(cat $f 2>/dev/null || echo 0); echo $((n+1)) > $f; if [ $n -lt 3 ]; then echo 198.51.100.7:1; fi"
