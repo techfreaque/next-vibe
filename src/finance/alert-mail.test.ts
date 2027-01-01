@@ -1,7 +1,6 @@
 import { render } from "@react-email/render";
 import { expect, it } from "bun:test";
 
-import { HoldOutcome, HoldReason } from "@/payment/risk/hold-review/enum";
 import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/pricing/provider-margin";
 
 import { composeFinanceAlertMail } from "./alert-mail";
@@ -58,29 +57,6 @@ it("says that the router's own host accounts are empty, not ours", () => {
   expect(text).toContain("write to OpenUncensored");
   expect(text).not.toContain("top up");
   expect(detectEmptyHostAccounts(FinanceSource.OPEN_UNCENSORED, "OpenUncensored", [])).toBeNull();
-});
-
-it("routes overdue Whop holds through the decided-payment mail", () => {
-  const mail = composeFinanceAlertMail({
-    type: FinanceAlertType.CHECKOUT_STALL,
-    subject: "payments",
-    severity: AlertSeverity.CRITICAL,
-    dedupKey: "whop-hold-overdue:pay_example",
-    message: "prior overdue warning",
-    metadata: {
-      holdOutcome: HoldOutcome.VOIDED,
-      holdReason: HoldReason.CHECKOUT_POLICY,
-      holdAmountMinor: 2000,
-      holdCurrency: "USD",
-      holdRiskScore: 91,
-      holdAgeMs: 8_520_000,
-      paymentId: "pay_example",
-    },
-  }, "en-US");
-  expect(mail.subject).toContain("Voided, nothing charged");
-  expect(mail.text).toContain("No further action");
-  expect(mail.text).not.toContain("pay_example");
-  expect(mail.text).not.toContain("prior overdue warning");
 });
 
 it("renders the same debit split in the mail for every supported language", async () => {

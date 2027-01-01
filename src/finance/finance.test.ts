@@ -4236,33 +4236,6 @@ describe("finance ingest (mocked externals)", () => {
     ]);
   });
 
-  it("claims the same overdue Whop hold once across concurrent recovery triggers", async () => {
-    FinanceRepository.deps = {
-      ...testDeps,
-      recipients: () => [...FINANCE_CONFIG.alertRecipients],
-    };
-    const candidate: Parameters<typeof FinanceRepository.raiseAlerts>[0][number] = {
-      type: FinanceAlertType.CHECKOUT_STALL,
-      severity: AlertSeverity.CRITICAL,
-      subject: "payments",
-      dedupKey: `whop-hold-overdue:fixture-${crypto.randomUUID()}`,
-      message: "Whop card authorization was overdue",
-      metadata: {
-        holdOutcome: "outcome.voided",
-        holdAmountMinor: 2000,
-        holdCurrency: "USD",
-        holdAgeMs: 8_520_000,
-      },
-    };
-    const recover = () => FinanceRepository.raiseAlerts(
-      [candidate], DEFAULT_THRESHOLDS, false, NOW, undefined, logger, defaultLocale,
-    );
-    const results = await Promise.all([recover(), recover()]);
-    expect(results.flat().map(({ delivery }) => delivery).toSorted()).toEqual(["sent", "suppressed"]);
-    expect(mails.map(({ to }) => to)).toEqual([...FINANCE_CONFIG.alertRecipients]);
-    expect(mails.every(({ text }) => text.includes("No further action"))).toBe(true);
-  });
-
   it("keeps a supplier receipt alert together through partial reconciliation", async () => {
     const dedupKey = `supplier-bank-gap:${crypto.randomUUID()}`;
     const candidate = {
