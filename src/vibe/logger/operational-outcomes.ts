@@ -49,6 +49,9 @@ export const OperationalOutcome = {
   EXTERNAL_IMAGE_PREVIEW_FALLBACK:
     "[Studio] External reference image preview fallback rendered",
   CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
+  // Counted by the server only: the browser cannot see its own network.
+  AUTOMATED_CLIENT_GATEWAY_FAILURE:
+    "[browser] Gateway of an automated client refused an app file",
   FOREIGN_SCRIPT_LOAD_FAILED:
     "[browser] Foreign cross-origin script failed to load",
   // Google Translate inserted its own stylesheet into <head> and it did not

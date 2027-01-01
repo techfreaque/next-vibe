@@ -26,6 +26,7 @@ import { fingerprintFields } from "../../fingerprint-identity";
 import {
   boundedOutcomeCount,
   isClientOperationalOutcome,
+  OperationalOutcome,
   OUTCOME_REPORT_PREFIX,
 } from "../../operational-outcomes";
 import {
@@ -180,6 +181,33 @@ export class ClientLogRepository {
       await edgeUploadReceipt(data.metadata);
       return success({ ok: true });
     }
+    // A stale browser or a header-less one on a cloud network is a fleet,
+    // not a visitor; the row names it and keeps its level.
+    const automatedClient =
+      request && logger
+        ? classifyAutomatedClient({
+            hostingAsn: hostingAsnFromCache(
+              securityClientIp(request.headers),
+              logger,
+            ),
+            userAgent: request.headers.get("user-agent"),
+            acceptLanguage: request.headers.get("accept-language"),
+            now: Date.now(),
+          })
+        : null;
+    // The fleet's own gateway answered, not our edge: nothing of ours failed
+    // and no visitor was there (prod 0exiNphOVIDgP7zb).
+    if (
+      automatedClient?.["automatedClient"] === true &&
+      fingerprintFields(data.metadata ?? []).get("gatewayOutsideOurEdges") ===
+        true
+    ) {
+      await recordOperationalOutcome(
+        OperationalOutcome.AUTOMATED_CLIENT_GATEWAY_FAILURE,
+        boundedOutcomeCount(findOccurrences(data.metadata) ?? 1),
+      );
+      return success({ ok: true });
+    }
     // Join the edge's response-copy failure with the renderer-side receipt.
     const incompleteResponse = data.message.startsWith(
       EDGE_INCOMPLETE_RESPONSE_PREFIX,
@@ -225,20 +253,6 @@ export class ClientLogRepository {
             user.leadId,
             securityClientIp(request.headers),
           )
-        : null;
-    // A stale browser or a header-less one on a cloud network is a fleet,
-    // not a visitor; the row names it and keeps its level.
-    const automatedClient =
-      request && logger
-        ? classifyAutomatedClient({
-            hostingAsn: hostingAsnFromCache(
-              securityClientIp(request.headers),
-              logger,
-            ),
-            userAgent: request.headers.get("user-agent"),
-            acceptLanguage: request.headers.get("accept-language"),
-            now: Date.now(),
-          })
         : null;
     // What the app nodes saw of the failed request (upload cut at byte N,
     // browser left before the response, or no abort seen at all).
