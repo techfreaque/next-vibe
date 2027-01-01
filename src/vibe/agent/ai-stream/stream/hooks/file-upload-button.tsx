@@ -46,7 +46,6 @@ interface FileUploadButtonProps {
     files: File[] | ((prev: File[]) => File[]),
   ) => boolean | void;
   onRemoveFile: (index: number) => void;
-  shouldPreviewSelection?: (files: readonly File[]) => boolean;
   /** Dynamic accept attribute based on model capabilities and env availability */
   accept?: string;
 }
@@ -60,7 +59,6 @@ export const FileUploadButton = memo(function FileUploadButton({
   attachments,
   onFilesSelected,
   onRemoveFile,
-  shouldPreviewSelection,
   accept = DEFAULT_ACCEPT,
 }: FileUploadButtonProps): JSX.Element {
   const { t } = aiStreamScopedTranslation.scopedT(locale);
@@ -119,9 +117,7 @@ export const FileUploadButton = memo(function FileUploadButton({
         copies.length > 0
           ? onFilesSelected((prev) => [...prev, ...copies])
           : false;
-      setPopoverOpen(
-        accepted !== false && (shouldPreviewSelection?.(copies) ?? true),
-      );
+      setPopoverOpen(accepted !== false);
     }
 
     // Reset input to allow selecting the same file again

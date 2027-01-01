@@ -21,7 +21,6 @@ import { Send } from "next-vibe/ui/components/icons/Send";
 import { Square } from "next-vibe/ui/components/icons/Square";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Kbd } from "next-vibe/ui/components/kbd";
-import { Link } from "next-vibe/ui/components/link";
 import {
   Select,
   SelectContent,
@@ -74,11 +73,6 @@ import {
 import { CortexButton } from "../../../cortex/widget/cortex-button";
 import { useProviderAvailability } from "../../../availability/env-availability-store";
 import {
-  DEFAULT_IMAGE_GEN_MODEL_SELECTION,
-  IMAGE_GEN_ALIAS,
-} from "../../../media/image-generation/constants";
-import { getBestImageGenModel } from "../../../media/image-generation/models";
-import {
   DEFAULT_INPUT_TOKENS,
   DEFAULT_OUTPUT_TOKENS,
 } from "../../../models/constants";
@@ -128,7 +122,6 @@ import { useAudioAttachments } from "./audio-attachment/use-audio-attachments";
 import { TOUR_DATA_ATTRS } from "./chat-ui/data-attrs";
 import { GuestTermsNotice } from "./guest-terms-notice";
 import { InferenceAccessCard } from "./inference-access-card";
-import { assessMediaRequest, recommendMediaModel } from "./media-compatibility";
 import { ModelRetirementNotice } from "./model-retirement-notice";
 import { OutOfCreditsCard, SignInToPostCard } from "./out-of-credits-card";
 import { Selector } from "./selector";
@@ -532,72 +525,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     guestFavorite: favoriteConfig,
   });
 
-  const acceptedMedia = {
-    image: canAcceptImages,
-    audio: audio.canAccept,
-    video: canAcceptVideo,
-  };
-  const imageToolEnabled =
-    effectiveSettings.toolPreferences?.aiEnabled?.[IMAGE_GEN_ALIAS] !== false;
-  const imageGenSelection =
-    favoriteConfig?.imageGenModelSelection ?? DEFAULT_IMAGE_GEN_MODEL_SELECTION;
-  const canUseImageTool =
-    !!currentModel?.supportsTools &&
-    imageToolEnabled &&
-    !!getBestImageGenModel(imageGenSelection, user, availability);
-  const checkMedia = (
-    content: string,
-    files: readonly File[],
-  ): ReturnType<typeof assessMediaRequest> =>
-    assessMediaRequest({
-      model: currentModel,
-      modelInputs,
-      content,
-      attachments: files,
-      acceptedMedia,
-      canUseImageTool,
-    });
-  const {
-    attachedMedia,
-    needsAttachmentSupport,
-    canBridgeAttachments,
-    needsImageOutput,
-    canSend: canSendDraft,
-  } = checkMedia(input, attachments);
-  const onlyAudioChoice =
-    audio.choice !== null &&
-    canBridgeAttachments &&
-    attachedMedia.every(
-      (media) => media === "audio" || modelInputs.includes(media),
-    );
-  const mediaMessage = currentModel
-    ? needsAttachmentSupport && !onlyAudioChoice
-      ? t(
-          canBridgeAttachments
-            ? "mediaCompatibility.attachmentBridge"
-            : "mediaCompatibility.attachmentUnsupported",
-          { model: currentModel.name },
-        )
-      : needsImageOutput
-        ? t(
-            canUseImageTool
-              ? "mediaCompatibility.imageTool"
-              : "mediaCompatibility.imageUnsupported",
-            { model: currentModel.name },
-          )
-        : null
-    : null;
-  const mediaModel =
-    mediaMessage && currentModel
-      ? recommendMediaModel({
-          model: currentModel,
-          media: attachedMedia,
-          imageOutput: needsImageOutput,
-          user,
-          availability,
-        })
-      : null;
-
   const storedRefusal = useAIStreamStore((s) => s.creditRefusal);
   const refusedAllowance = useAIStreamStore((s) => s.creditRefusalAllowance);
   const refusedModel = useAIStreamStore((s) => s.creditRefusalModel);
@@ -650,8 +577,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         resendOnAgree,
       );
     },
-    canSendMedia: (content, files): boolean =>
-      checkMedia(content, files).canSend,
   });
   const {
     canSubmitAudio,
@@ -1225,40 +1150,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         </P>
       )}
 
-      {showTextarea && mediaMessage && (
-        <Div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2">
-          <P
-            role={canSendDraft ? undefined : "alert"}
-            accessibilityRole={canSendDraft ? undefined : "alert"}
-            className="min-w-0 flex-1 basis-56 text-xs"
-          >
-            {mediaMessage}
-          </P>
-          {mediaModel ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={(): void => {
-                void updateSettings({
-                  activeFavoriteId: null,
-                  selectedModel: mediaModel.id,
-                });
-              }}
-            >
-              {t("mediaCompatibility.switchModel", { model: mediaModel.name })}
-            </Button>
-          ) : needsImageOutput ? (
-            <Link
-              href={`/${locale}/media-studio/image`}
-              className="text-sm font-medium underline"
-            >
-              {t("mediaCompatibility.openImageGenerator")}
-            </Link>
-          ) : null}
-        </Div>
-      )}
-
       {/* Controls */}
       {/* Controls - narrow: selector gets its own row so you always see who you're talking to */}
       <Div className="flex flex-row flex-wrap items-center gap-x-1 gap-y-1.5 @lg:flex-nowrap @lg:gap-1.5">
@@ -1288,9 +1179,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
               attachments={attachments}
               onFilesSelected={setAttachments}
               onRemoveFile={handleRemoveFile}
-              shouldPreviewSelection={(files): boolean =>
-                !checkMedia("", files).needsAttachmentSupport
-              }
               accept={acceptParts}
             />
           )}
@@ -1439,7 +1327,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                     retiredModel !== null ||
                     // With the notice closed, a tap on Send explains it again.
                     (sendingPaused && creditRefusal) ||
-                    ((!input.trim() || !canSendDraft) &&
+                    (!input.trim() &&
                       !voice.isRecording &&
                       !voice.isProcessing)
                   }

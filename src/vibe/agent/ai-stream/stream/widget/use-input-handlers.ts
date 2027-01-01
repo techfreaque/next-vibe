@@ -79,7 +79,6 @@ interface UseInputHandlersProps {
    * the uncensored-model consent dialog opened); the text stays as typed.
    */
   canSend?: (resendOnAgree?: boolean) => boolean | Promise<boolean>;
-  canSendMedia?: (content: string, attachments: readonly File[]) => boolean;
 }
 
 interface UseInputHandlersReturn {
@@ -106,7 +105,6 @@ export function useInputHandlers({
   logger,
   draftKey,
   canSend,
-  canSendMedia,
 }: UseInputHandlersProps): UseInputHandlersReturn {
   const { pushState, replaceState } = useSilentHistory();
   const navigationStore = useChatNavigationStoreApi();
@@ -118,12 +116,10 @@ export function useInputHandlers({
   const sendMessageRef = useRef(sendMessage);
   const canSendRef = useRef(canSend);
   const checkingConsentRef = useRef(false);
-  const canSendMediaRef = useRef(canSendMedia);
   useLayoutEffect(() => {
     sendMessageRef.current = sendMessage;
     canSendRef.current = canSend;
-    canSendMediaRef.current = canSendMedia;
-  }, [sendMessage, canSend, canSendMedia]);
+  }, [sendMessage, canSend]);
 
   const publishThreadUrl = useCallback(
     (result: SendMessageResult, updateUrl: (url: string) => void): void => {
@@ -190,8 +186,7 @@ export function useInputHandlers({
       const original = navigationStore.getState();
       if (
         composer.draftKey !== draftKey ||
-        !isValidInput(input) ||
-        canSendMediaRef.current?.(input, attachments) === false
+        !isValidInput(input)
       ) {
         return;
       }
@@ -370,11 +365,7 @@ export function useInputHandlers({
 
   const canSubmitAudio = useCallback(
     async (): Promise<boolean> =>
-      (!canSendRef.current || (await canSendRef.current(false))) &&
-      canSendMediaRef.current?.(
-        "",
-        useChatInputStore.getState().attachments,
-      ) !== false,
+      !canSendRef.current || (await canSendRef.current(false)),
     [],
   );
 
@@ -397,9 +388,6 @@ export function useInputHandlers({
       }
       // A call does not send the text composer's draft.
       const currentAttachments = onAdoptThread ? [] : composer.attachments;
-      if (canSendMediaRef.current?.("", currentAttachments) === false) {
-        return null;
-      }
       const restoreDraft = onAdoptThread
         ? undefined
         : composer.consumeDraft(draftKey, false);

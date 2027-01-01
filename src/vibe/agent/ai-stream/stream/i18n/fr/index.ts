@@ -774,15 +774,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mediaCompatibility: {
-    attachmentBridge:
-      "{{model}} peut utiliser une description des pièces jointes. Changez de modèle pour lui donner accès aux fichiers d’origine.",
-    attachmentUnsupported: "{{model}} ne peut pas ouvrir ces pièces jointes.",
-    imageTool:
-      "{{model}} peut créer des images avec le générateur. Vous pouvez aussi passer à un modèle de génération d’images.",
-    imageUnsupported:
-      "{{model}} ne peut pas créer d’images ici. Passez à un modèle de génération d’images.",
     switchModel: "Passer à {{model}}",
-    openImageGenerator: "Ouvrir le générateur d’images",
     providerMediaUnsupported:
       "Le fournisseur n’a pas pu transmettre les pièces jointes à ce modèle. Changez de modèle, puis réessayez.",
   },

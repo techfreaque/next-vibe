@@ -774,15 +774,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mediaCompatibility: {
-    attachmentBridge:
-      "{{model}} bisa memakai deskripsi teks lampiran ini. Ganti model untuk memakai file aslinya.",
-    attachmentUnsupported: "{{model}} tidak bisa membuka lampiran ini.",
-    imageTool:
-      "{{model}} bisa membuat gambar lewat alat pembuat gambar. Anda juga bisa beralih ke model pembuat gambar.",
-    imageUnsupported:
-      "{{model}} tidak bisa membuat gambar di sini. Gunakan model pembuat gambar untuk melanjutkan.",
     switchModel: "Beralih ke {{model}}",
-    openImageGenerator: "Buka pembuat gambar",
     providerMediaUnsupported:
       "Penyedia gagal mengirim lampiran ke model ini. Ganti model untuk mencoba lagi.",
   },

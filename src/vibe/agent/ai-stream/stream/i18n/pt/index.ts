@@ -778,15 +778,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mediaCompatibility: {
-    attachmentBridge:
-      "{{model}} consegue trabalhar com uma descrição em texto dos anexos. Troque de modelo para usar os arquivos originais.",
-    attachmentUnsupported: "{{model}} não consegue abrir estes anexos.",
-    imageTool:
-      "{{model}} pode criar imagens com a ferramenta de imagem. Você também pode trocar para um modelo de imagem.",
-    imageUnsupported:
-      "{{model}} não consegue criar imagens aqui. Escolha um modelo de imagem para continuar.",
     switchModel: "Trocar para {{model}}",
-    openImageGenerator: "Abrir gerador de imagens",
     providerMediaUnsupported:
       "O provedor não conseguiu enviar os anexos para este modelo. Troque de modelo para tentar de novo.",
   },
