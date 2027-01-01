@@ -18,7 +18,13 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { serializeGetQuery } from "next-vibe/unified-ui/hooks/call-api";
 
+import {
+  accountNodes,
+  journalEntries,
+  journalEntryLines,
+} from "@/chart-of-accounts/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
 import { messengerAccounts } from "@/messenger/accounts/db";
 import {
   companyPaymentSettings,
@@ -122,7 +128,11 @@ beforeAll(async () => {
       registration_number text, tax_id text, vat_number text, email text, phone text
     );
     create table company_tax_regimes(company_id uuid, effective_from date, regime text);
-    create table journal_entries(id uuid primary key, company_id uuid, date timestamp);
+    ${looseTable(journalEntries)}
+    ${looseTable(journalEntryLines)}
+    ${looseTable(accountNodes)}
+    ${looseTable(bankStatementLines)}
+    ${looseTable(bankStatementLineSplits)}
     create table users(id uuid primary key, public_name text, private_name text, email text);
     create table user_addresses(
       id uuid primary key default gen_random_uuid(), user_id uuid, label text,
@@ -155,7 +165,7 @@ beforeAll(async () => {
     ],
   );
   await pg.query(
-    "insert into journal_entries values ($1, $2, '2026-10-10'), ($3, $4, '1999-11-30')",
+    "insert into journal_entries (id, company_id, date) values ($1, $2, '2026-10-10'), ($3, $4, '1999-11-30')",
     [companyJournalId, companyId, outsideJournalId, otherCompanyId],
   );
   await pg.query(

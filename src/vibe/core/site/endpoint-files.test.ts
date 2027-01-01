@@ -103,14 +103,26 @@ test("every site of this checkout can be built", () => {
 });
 
 test("only the generators and checks read a site config, running code uses what they wrote", () => {
-  // The pages of a site may name their own site, never another one.
-  const ownSite = new Set(
-    siteIds().map((id) => join(root, `src/_pages/(${id})/site.ts`)),
-  );
+  // The pages of a site may name their own site, never another one. So may
+  // their tests, which run with the files of the main site.
+  const ownSite = (file: string): boolean =>
+    siteIds().some((id) => {
+      const folder = join(root, `src/_pages/(${id})/`);
+      return (
+        file === join(folder, "site.ts") ||
+        (file.startsWith(folder) &&
+          /\.test\.tsx?$/.test(file) &&
+          [
+            ...readFileSync(file, "utf8").matchAll(
+              /env\/sites\/([\w-]+)["']/g,
+            ),
+          ].every(([, named]) => named === id))
+      );
+    });
   const readers = findFilesRecursively(join(root, "src"), (name) =>
     /\.tsx?$/.test(name),
   )
-    .filter((file) => !ownSite.has(file))
+    .filter((file) => !ownSite(file))
     .filter((file) =>
       /from\s+["'](?:@\/env\/sites\/|[./]+env\/sites\/)/.test(
         readFileSync(file, "utf8"),
