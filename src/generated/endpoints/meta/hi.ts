@@ -2141,10 +2141,10 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     tags: ["बैंक", "बैंक मिलान"],
   },
   "bank-split-match": {
-    title: "बैंक लाइन बाँटें",
-    titleShort: "बैंक लाइन बाँटें",
+    title: "भुगतान बाँटें",
+    titleShort: "भुगतान बाँटें",
     description:
-      "एक बैंक स्टेटमेंट लाइन को कई इनवॉइस, बिल, अकाउंट या जर्नल लाइनों में बाँटें।",
+      "एक भुगतान कई बिलों के लिए था? लिखें कि कौन सा हिस्सा किसके लिए था।",
     tags: ["बैंक", "बैंक मिलान"],
   },
   "finance-budget-archive": {

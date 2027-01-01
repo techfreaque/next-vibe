@@ -2163,10 +2163,10 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     tags: ["banca", "conciliación"],
   },
   "bank-split-match": {
-    title: "Dividir movimiento bancario",
-    titleShort: "Dividir movimiento bancario",
+    title: "Repartir un pago",
+    titleShort: "Repartir un pago",
     description:
-      "Reparte un movimiento bancario entre varias facturas de cliente o de proveedor, cuentas o líneas de asientos contables.",
+      "¿Un pago para varias facturas? Indica qué parte corresponde a cada una.",
     tags: ["banca", "conciliación"],
   },
   "finance-budget-archive": {

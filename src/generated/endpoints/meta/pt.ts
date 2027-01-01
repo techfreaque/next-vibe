@@ -2164,10 +2164,10 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     tags: ["banco", "conciliação"],
   },
   "bank-split-match": {
-    title: "Ratear transação bancária",
-    titleShort: "Ratear transação bancária",
+    title: "Dividir um pagamento",
+    titleShort: "Dividir um pagamento",
     description:
-      "Distribua o valor de uma transação do extrato entre faturas, contas a pagar, contas contábeis ou linhas de lançamento.",
+      "Um pagamento para várias faturas? Indique que parte foi para quê.",
     tags: ["banco", "conciliação"],
   },
   "finance-budget-archive": {

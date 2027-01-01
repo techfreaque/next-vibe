@@ -2154,10 +2154,10 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     tags: ["bank", "uzgadnianie"],
   },
   "bank-split-match": {
-    title: "Podziel pozycję bankową",
-    titleShort: "Podziel pozycję bankową",
+    title: "Podziel płatność",
+    titleShort: "Podziel płatność",
     description:
-      "Rozdziel jedną pozycję wyciągu na kilka faktur, rachunków, kont lub zapisów księgowych.",
+      "Jedna płatność za kilka faktur? Wpisz, jaka część była za co.",
     tags: ["bank", "uzgadnianie"],
   },
   "finance-budget-archive": {

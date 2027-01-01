@@ -2353,7 +2353,7 @@ export const ENV_KEYS = [
     key: "HERMES_DATABASE_URL",
     module: "database",
     comment:
-      "Hermes (--hermes / --preview) database URL. Overrides DATABASE_URL in Hermes mode so Hermes never shares Atlas's PGlite. Unset: Hermes docker Postgres on PREVIEW_DB_PORT (docker-compose.preview.yml). Set to a file: URL (e.g. file:./chat-data/data.hermes.db) for an isolated PGlite without Docker.",
+      "Hermes (--hermes / --preview) database URL. Overrides DATABASE_URL in Hermes mode so Hermes never shares Atlas's database. Unset: Hermes docker Postgres on PREVIEW_DB_PORT (docker-compose.preview.yml). Required when DATABASE_URL points to another machine. Set to a file: URL (e.g. file:./chat-data/data.hermes.db) for an isolated PGlite without Docker.",
     example: "file:./chat-data/data.hermes.db",
     sensitive: true,
     fieldType: "text",
@@ -2363,7 +2363,7 @@ export const ENV_KEYS = [
     key: "PREVIEW_DB_PORT",
     module: "database",
     comment:
-      "Preview database port for local mode (vibe build/start). Derives DATABASE_URL by swapping the port.",
+      "Port of the Hermes docker Postgres (docker-compose.preview.yml), used when HERMES_DATABASE_URL is unset.",
     example: "5433",
     sensitive: false,
     fieldType: "number",

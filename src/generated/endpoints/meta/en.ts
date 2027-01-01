@@ -17866,10 +17866,10 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Split bank line",
-    titleShort: "Split bank line",
+    title: "Split a payment",
+    titleShort: "Split a payment",
     description:
-      "Allocate one bank statement line across multiple invoices, bills, accounts or journal lines.",
+      "One payment for several invoices? Enter which part was for what.",
     icon: "git-branch",
     category: "finance",
     subCategory: "Bank reconciliation",

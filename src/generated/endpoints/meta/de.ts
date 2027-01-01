@@ -2164,10 +2164,10 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     tags: ["Bank", "Bankabgleich"],
   },
   "bank-split-match": {
-    title: "Bankzeile aufteilen",
-    titleShort: "Bankzeile aufteilen",
+    title: "Zahlung aufteilen",
+    titleShort: "Zahlung aufteilen",
     description:
-      "Eine Bankzeile auf mehrere Rechnungen, Eingangsrechnungen, Konten oder Buchungszeilen verteilen.",
+      "Eine Zahlung für mehrere Rechnungen? Trag ein, welcher Teil wofür war.",
     tags: ["Bank", "Bankabgleich"],
   },
   "finance-budget-archive": {

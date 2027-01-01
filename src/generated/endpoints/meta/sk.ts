@@ -2160,10 +2160,9 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     tags: ["banka", "párovanie transakcií"],
   },
   "bank-split-match": {
-    title: "Rozdeliť bankový riadok",
-    titleShort: "Rozdeliť bankový riadok",
-    description:
-      "Rozdeľte jeden riadok bankového výpisu na viacero faktúr, dokladov, účtov alebo účtovných riadkov.",
+    title: "Rozdeliť platbu",
+    titleShort: "Rozdeliť platbu",
+    description: "Jedna platba za viac faktúr? Zadajte, ktorá časť bola za čo.",
     tags: ["banka", "párovanie transakcií"],
   },
   "finance-budget-archive": {

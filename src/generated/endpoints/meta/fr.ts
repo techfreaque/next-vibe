@@ -2173,10 +2173,10 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     tags: ["banque", "rapprochement"],
   },
   "bank-split-match": {
-    title: "Ventiler la ligne bancaire",
-    titleShort: "Ventiler la ligne bancaire",
+    title: "Répartir un paiement",
+    titleShort: "Répartir un paiement",
     description:
-      "Répartissez une ligne bancaire sur plusieurs factures, dépenses, comptes ou écritures.",
+      "Un seul paiement pour plusieurs factures ? Indiquez la part de chacune.",
     tags: ["banque", "rapprochement"],
   },
   "finance-budget-archive": {

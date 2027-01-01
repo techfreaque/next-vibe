@@ -2155,10 +2155,10 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     tags: ["bank", "rekonsiliasi"],
   },
   "bank-split-match": {
-    title: "Bagi transaksi bank",
-    titleShort: "Bagi transaksi bank",
+    title: "Bagi pembayaran",
+    titleShort: "Bagi pembayaran",
     description:
-      "Alokasikan satu transaksi rekening koran ke beberapa faktur, tagihan, akun, atau baris jurnal.",
+      "Satu pembayaran untuk beberapa faktur? Isi bagian mana untuk apa.",
     tags: ["bank", "rekonsiliasi"],
   },
   "finance-budget-archive": {
