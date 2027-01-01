@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Heute ist keine Rechnung dran. Die nächste ist für den {{date}} geplant, deshalb steht dieser Tag schon drin.",
       summary: "Rechnungen: {{count}} · {{amount}}",
-      plannedLater: "Erst später geplant: {{count}}",
+      alsoPayable: "Auch schon zahlbar: {{count}}",
       moreOptions: "Von einem anderen Konto bezahlen",
       noOpenBills: "Du hast keine offenen Lieferantenrechnungen.",
       back: "Zurück",
@@ -337,8 +337,6 @@ export const translations: typeof enTranslations = {
         "Bei Erstellung offen: {{before}} · Jetzt offen: {{now}}",
       createAgain: "Mit offenen Beträgen neu erstellen",
       exportFormatHint: "Dateiformat: {{format}}.",
-      sepaExportExplanation:
-        "Mit dieser Bankdatei kannst du mehrere Überweisungen auf einmal ins Onlinebanking übernehmen.",
       back: "Zurück",
       submit: "Anzeigen",
       reviewAndApprove: "Prüfen und freigeben",
@@ -348,7 +346,6 @@ export const translations: typeof enTranslations = {
         "Du hast diesen Zahlungslauf erstellt. Jemand anderes prüft ihn, danach bekommst du die Datei für die Bank.",
       metricTotal: "Summe",
       metricExecutionDate: "Zahlen am",
-      metricRevision: "Version",
       detailsSection: "Zahlung",
       debtorName: "Kontoinhaber",
       debtorIban: "Konto für die Zahlung",

@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Aucune facture n'est à payer aujourd'hui. La prochaine est prévue le {{date}}, ce jour est donc déjà indiqué.",
       summary: "Factures : {{count}} · {{amount}}",
-      plannedLater: "Prévues plus tard : {{count}}",
+      alsoPayable: "Vous pouvez aussi payer : {{count}}",
       moreOptions: "Payer depuis un autre compte",
       noOpenBills: "Vous n'avez aucune facture fournisseur en attente.",
       back: "Retour",
@@ -336,8 +336,6 @@ export const translations: typeof enTranslations = {
         "Solde à la préparation : {{before}} · Solde actuel : {{now}}",
       createAgain: "Recréer avec les montants restants",
       exportFormatHint: "Format du fichier : {{format}}.",
-      sepaExportExplanation:
-        "Importe ce fichier dans ta banque en ligne pour saisir plusieurs virements d’un coup.",
       back: "Retour",
       submit: "Afficher",
       reviewAndApprove: "Vérifier et approuver",
@@ -347,7 +345,6 @@ export const translations: typeof enTranslations = {
         "Vous avez créé ce lot. Une autre personne le vérifie, puis vous obtenez le fichier pour la banque.",
       metricTotal: "Total",
       metricExecutionDate: "Payer le",
-      metricRevision: "Version",
       detailsSection: "Paiement",
       debtorName: "Titulaire du compte",
       debtorIban: "Compte à débiter",

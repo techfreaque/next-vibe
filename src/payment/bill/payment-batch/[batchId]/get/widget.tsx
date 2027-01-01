@@ -153,12 +153,7 @@ export function PaymentBatchGetWidget({
   const canApprove = data.canApprove && !isWrong;
   const canSubmit = data.canSubmit && !isWrong;
 
-  // The bank names its own number for a transfer only once the file is out.
   const hasFile = data.status === "EXPORTED" || data.status === "PAID";
-  const reference = (item: (typeof data.items)[number]): string =>
-    hasFile
-      ? `${item.remittanceInfo} · ${item.endToEndId}`
-      : item.remittanceInfo;
 
   const amountComparison = (
     item: (typeof data.items)[number],
@@ -479,7 +474,9 @@ export function PaymentBatchGetWidget({
                   <Span>{item.billNumber}</Span>
                   <Span>{groupedIban(item.creditorIban)}</Span>
                   {item.creditorBic ? <Span>{item.creditorBic}</Span> : null}
-                  <Span>{reference(item)}</Span>
+                  {item.remittanceInfo === item.billNumber ? null : (
+                    <Span>{item.remittanceInfo}</Span>
+                  )}
                   {amountComparison(item)}
                 </>
               }
@@ -510,7 +507,7 @@ export function PaymentBatchGetWidget({
                 account: [groupedIban(item.creditorIban), item.creditorBic]
                   .filter(Boolean)
                   .join(" · "),
-                reference: reference(item),
+                reference: item.remittanceInfo,
                 amount: formatMoney(item.amount, item.currency, locale),
               },
             };
@@ -522,16 +519,9 @@ export function PaymentBatchGetWidget({
         />
         {data.status === "APPROVED" || hasFile ? (
           <P className="text-sm text-muted-foreground">
-            {[
-              exportFormat === "sepa_pain001"
-                ? t("get.widget.sepaExportExplanation")
-                : null,
-              t("get.widget.exportFormatHint", {
-                format: t(`enums.exportFormat.${exportFormat}`),
-              }),
-            ]
-              .filter(Boolean)
-              .join(" ")}
+            {t("get.widget.exportFormatHint", {
+              format: t(`enums.exportFormat.${exportFormat}`),
+            })}
           </P>
         ) : null}
       </Div>
@@ -558,11 +548,6 @@ export function PaymentBatchGetWidget({
                   },
                 ]
               : []),
-            {
-              id: "revision",
-              label: t("get.widget.metricRevision"),
-              value: data.revision,
-            },
           ]}
         />
         <RecordFieldGroup
@@ -577,19 +562,23 @@ export function PaymentBatchGetWidget({
                 data.preparedByUserId,
               ),
             },
-            {
-              id: "approvedBy",
-              label: t(
-                data.status === "DRAFT" && data.approvedAt
-                  ? "get.widget.returnedBy"
-                  : "get.widget.approvedBy",
-              ),
-              value: by(
-                data.approvedAt,
-                data.approvedByEmail,
-                data.approvedByUserId,
-              ),
-            },
+            ...(data.approvedAt
+              ? [
+                  {
+                    id: "approvedBy",
+                    label: t(
+                      data.status === "DRAFT"
+                        ? "get.widget.returnedBy"
+                        : "get.widget.approvedBy",
+                    ),
+                    value: by(
+                      data.approvedAt,
+                      data.approvedByEmail,
+                      data.approvedByUserId,
+                    ),
+                  },
+                ]
+              : []),
             ...(data.approvalNote
               ? [
                   {
@@ -599,15 +588,19 @@ export function PaymentBatchGetWidget({
                   },
                 ]
               : []),
-            {
-              id: "exportedBy",
-              label: t("get.widget.exportedBy"),
-              value: by(
-                data.exportedAt,
-                data.exportedByEmail,
-                data.exportedByUserId,
-              ),
-            },
+            ...(data.exportedAt
+              ? [
+                  {
+                    id: "exportedBy",
+                    label: t("get.widget.exportedBy"),
+                    value: by(
+                      data.exportedAt,
+                      data.exportedByEmail,
+                      data.exportedByUserId,
+                    ),
+                  },
+                ]
+              : []),
             ...(data.exportSha256
               ? [
                   {

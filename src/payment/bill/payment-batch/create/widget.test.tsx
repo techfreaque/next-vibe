@@ -121,5 +121,8 @@ test("the form ticks what can be paid and names what keeps every other bill back
   expect(chosen).toContain("Bankkonto fehlt.");
 
   const assigned = renderToStaticMarkup(<Picker selected={["assigned"]} />);
-  expect(assigned).toContain("Schon in Zahlungslauf PAY-2026-0042");
+  expect(assigned).toContain("Schon in einem Zahlungslauf: 1");
+  expect(assigned).toContain("PAY-2026-0042");
+  // The other bills stay within reach without being ticked.
+  expect(assigned).toContain("Auch schon zahlbar: 1");
 });

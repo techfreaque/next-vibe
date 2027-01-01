@@ -452,10 +452,10 @@ export const translations: typeof enTranslations = {
     relationship: "Übersicht",
     supplierRelationship:
       "Die Eingangsrechnungen dieses Lieferanten findest du unter Belege.",
-    noRelationship: "Noch keine zugehörigen Verkäufe",
+    noRelationship: "Noch nichts an diesen Kontakt verkauft",
     reviewInvoice: "Überfällige Rechnung prüfen",
-    documentMail: "Dokument-E-Mails",
-    noDocumentMail: "Keine Rechnungs-E-Mails erfasst",
+    documentMail: "Gesendete E-Mails",
+    noDocumentMail: "Noch nichts verschickt",
     writeMail: "E-Mail schreiben",
     mailSent: "Gesendet",
     mailFailed: "Zustellung fehlgeschlagen",

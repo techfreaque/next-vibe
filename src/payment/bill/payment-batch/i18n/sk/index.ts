@@ -263,7 +263,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Dnes netreba nič zaplatiť. Ďalšia faktúra je naplánovaná na {{date}}, preto je tento deň už vyplnený.",
       summary: "Faktúry: {{count}} · {{amount}}",
-      plannedLater: "Naplánované na neskôr: {{count}}",
+      alsoPayable: "Môžeš zaplatiť aj: {{count}}",
       moreOptions: "Zaplatiť z iného účtu",
       noOpenBills: "Nemáš žiadne otvorené faktúry od dodávateľov.",
       back: "Späť",
@@ -325,8 +325,6 @@ export const translations: typeof enTranslations = {
         "Neuhradené pri príprave: {{before}} · Neuhradené teraz: {{now}}",
       createAgain: "Vytvoriť znova s neuhradenými sumami",
       exportFormatHint: "Formát súboru: {{format}}.",
-      sepaExportExplanation:
-        "Importuj tento súbor do internet bankingu a zadaj viac prevodov naraz.",
       back: "Späť",
       submit: "Zobraziť",
       reviewAndApprove: "Skontrolovať a schváliť",
@@ -336,7 +334,6 @@ export const translations: typeof enTranslations = {
         "Túto dávku ste vytvorili vy. Skontroluje ju niekto iný, potom dostanete súbor pre banku.",
       metricTotal: "Spolu",
       metricExecutionDate: "Zaplatiť dňa",
-      metricRevision: "Verzia",
       detailsSection: "Platba",
       debtorName: "Majiteľ účtu",
       debtorIban: "Účet na úhradu",

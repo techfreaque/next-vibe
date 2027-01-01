@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Dar acceso",
     titleShort: "Dar acceso",
     description:
-      "Usa el correo con el que tu colega inicia sesión. Necesita una cuenta. No se envía ningún correo.",
+      "Usa el correo con el que tu compañero inicia sesión. ¿Aún no tiene cuenta? Tras enviar el formulario recibirás el enlace de registro para dárselo. No enviamos ningún correo.",
     companyId: {
       label: "ID de empresa",
       description: "Empresa a la que quieres invitar a la persona.",

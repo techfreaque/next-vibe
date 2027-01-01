@@ -214,8 +214,8 @@ export function matchesTerms(query: string, terms: string): boolean {
 /** A substitution, insertion, deletion or adjacent transposition. */
 function oneEditAway(left: string, right: string): boolean {
   if (
-    Math.min(left.length, right.length) < 3 ||
-    Math.max(left.length, right.length) < 4 ||
+    // In a three-letter word one letter makes another word: "logo" is no "log".
+    Math.min(left.length, right.length) < 4 ||
     Math.abs(left.length - right.length) > 1
   ) {
     return false;

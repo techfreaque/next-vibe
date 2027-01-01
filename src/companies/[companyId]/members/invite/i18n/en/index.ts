@@ -14,7 +14,7 @@ export const translations = {
     title: "Give access",
     titleShort: "Give access",
     description:
-      "Use the email your colleague signs in with. They need an account. No email is sent.",
+      "Use the email your colleague signs in with. No account yet? Send the form anyway: you then get the sign-up link to pass on. We send no email.",
     companyId: {
       label: "Company ID",
       description: "The company to invite the user to",

@@ -272,7 +272,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Oggi non c'è nulla da pagare. La prossima fattura è prevista per il {{date}}, quindi trovi già questo giorno.",
       summary: "Fatture: {{count}} · {{amount}}",
-      plannedLater: "Previste più avanti: {{count}}",
+      alsoPayable: "Puoi pagare anche: {{count}}",
       moreOptions: "Paga da un altro conto",
       noOpenBills: "Non hai fatture fornitori da pagare.",
       back: "Indietro",
@@ -336,8 +336,6 @@ export const translations: typeof enTranslations = {
         "Da pagare alla preparazione: {{before}} · Da pagare ora: {{now}}",
       createAgain: "Ricrea con gli importi aperti",
       exportFormatHint: "Formato del file: {{format}}.",
-      sepaExportExplanation:
-        "Importa questo file nella tua banca online per caricare più bonifici insieme.",
       back: "Indietro",
       submit: "Mostra",
       reviewAndApprove: "Controlla e approva",
@@ -347,7 +345,6 @@ export const translations: typeof enTranslations = {
         "Hai creato tu questo lotto. Lo controlla un'altra persona, poi ricevi il file per la banca.",
       metricTotal: "Totale",
       metricExecutionDate: "Paga il",
-      metricRevision: "Versione",
       detailsSection: "Pagamento",
       debtorName: "Intestatario del conto",
       debtorIban: "Conto da addebitare",

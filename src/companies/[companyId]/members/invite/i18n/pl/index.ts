@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Nadaj dostęp",
     titleShort: "Nadaj dostęp",
     description:
-      "Użyj adresu, którym ta osoba loguje się na konto. Musi mieć konto. Nie wysyłamy wiadomości e-mail.",
+      "Podaj e-mail, którym ta osoba się loguje. Nie ma jeszcze konta? Po wysłaniu formularza dostaniesz link do rejestracji, który jej przekażesz. Nie wysyłamy żadnego e-maila.",
     companyId: {
       label: "ID firmy",
       description: "Firma, do której zapraszamy",

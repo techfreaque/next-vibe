@@ -252,7 +252,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "आज कोई बिल नहीं चुकाना है। अगला बिल {{date}} के लिए तय है, इसलिए वही तारीख पहले से भरी है।",
       summary: "बिल: {{count}} · {{amount}}",
-      plannedLater: "बाद के लिए तय: {{count}}",
+      alsoPayable: "ये भी चुका सकते हैं: {{count}}",
       moreOptions: "दूसरे खाते से भुगतान करें",
       noOpenBills: "सप्लायर का कोई बिल बकाया नहीं है।",
       back: "वापस",
@@ -311,8 +311,6 @@ export const translations: typeof enTranslations = {
       balanceComparison: "तैयारी के समय बकाया: {{before}} · अभी बकाया: {{now}}",
       createAgain: "बकाया राशि के साथ फिर बनाएँ",
       exportFormatHint: "फ़ाइल फ़ॉर्मैट: {{format}}।",
-      sepaExportExplanation:
-        "कई ट्रांसफ़र एक साथ दर्ज करने के लिए इस फ़ाइल को ऑनलाइन बैंकिंग में आयात करें।",
       back: "वापस",
       submit: "दिखाएँ",
       reviewAndApprove: "जाँचें और मंज़ूर करें",
@@ -322,7 +320,6 @@ export const translations: typeof enTranslations = {
         "यह रन आपने बनाया है। कोई और इसे जाँचेगा, फिर आपको बैंक की फ़ाइल मिलेगी।",
       metricTotal: "कुल",
       metricExecutionDate: "भुगतान की तारीख़",
-      metricRevision: "वर्शन",
       detailsSection: "भुगतान",
       debtorName: "खाताधारक",
       debtorIban: "भुगतान के लिए खाता",

@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Hari ini tidak ada tagihan yang harus dibayar. Tagihan berikutnya dijadwalkan {{date}}, jadi tanggal itu sudah terisi.",
       summary: "Tagihan: {{count}} · {{amount}}",
-      plannedLater: "Dijadwalkan nanti: {{count}}",
+      alsoPayable: "Bisa juga dibayar: {{count}}",
       moreOptions: "Bayar dari rekening lain",
       noOpenBills: "Tidak ada tagihan pemasok yang belum dibayar.",
       back: "Kembali",
@@ -329,8 +329,6 @@ export const translations: typeof enTranslations = {
         "Sisa saat disiapkan: {{before}} · Sisa saat ini: {{now}}",
       createAgain: "Buat lagi dengan sisa tagihan",
       exportFormatHint: "Format berkas: {{format}}.",
-      sepaExportExplanation:
-        "Impor berkas ini ke layanan perbankan online untuk memasukkan beberapa transfer sekaligus.",
       back: "Kembali",
       submit: "Tampilkan",
       reviewAndApprove: "Periksa dan setujui",
@@ -340,7 +338,6 @@ export const translations: typeof enTranslations = {
         "Anda yang membuat batch ini. Orang lain memeriksanya, lalu Anda mendapat file untuk bank.",
       metricTotal: "Total",
       metricExecutionDate: "Bayar pada",
-      metricRevision: "Versi",
       detailsSection: "Pembayaran",
       debtorName: "Pemilik rekening",
       debtorIban: "Rekening untuk pembayaran",

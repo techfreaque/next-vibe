@@ -14,6 +14,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -121,6 +122,8 @@ export function PartnerUpdateWidget({
       navigation.push(getDefinition.GET, { urlPathParams: { partnerId } });
     }
   };
+
+  useOpenSaved(data?.partner.id, openPartner);
 
   const backButton = navigation.canGoBack ? (
     <Button

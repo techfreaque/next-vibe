@@ -286,7 +286,7 @@ const { GET } = createEndpoint({
         "status",
       ],
       money: [{ field: "controlSum", currency: "currency" }],
-      filters: ["status", "currency"],
+      filters: ["search", "status", "currency"],
       paging: {
         kind: "page",
         page: "page",

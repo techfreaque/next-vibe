@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Concedi l’accesso",
     titleShort: "Concedi l’accesso",
     description:
-      "Usa l’indirizzo email con cui accede il tuo collega. Serve un account. Non verrà inviata alcuna email.",
+      "Usa l'e-mail con cui la persona accede. Non ha ancora un account? Dopo l'invio ricevi il link di registrazione da passarle. Non inviamo nessuna e-mail.",
     companyId: {
       label: "ID azienda",
       description: "Azienda a cui vuoi invitare la persona.",

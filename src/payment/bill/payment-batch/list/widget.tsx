@@ -25,6 +25,7 @@ import {
   paymentBatchStatusVariant,
   PaymentRunStageDB,
 } from "../enum";
+import { groupedIban } from "../grouped-iban";
 import type definition from "./definition";
 
 /** New payment run, for those who may prepare one. */
@@ -56,6 +57,9 @@ export function PaymentBatchListControls({
       buttons={create ?? <Div />}
       emptyAction={create}
       renderCell={(column, value) => {
+        if (column === "debtorIban" && typeof value === "string") {
+          return groupedIban(value);
+        }
         const status = PaymentRunStageDB.find((known) => known === value);
         return column === "status" && status ? (
           <StatusPill

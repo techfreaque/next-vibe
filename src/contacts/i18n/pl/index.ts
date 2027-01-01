@@ -440,10 +440,10 @@ export const translations: typeof enTranslations = {
     relationship: "Przegląd",
     supplierRelationship:
       "Faktury od tego dostawcy znajdziesz w sekcji Dokumenty.",
-    noRelationship: "Brak powiązanej sprzedaży",
+    noRelationship: "Nic jeszcze nie sprzedano temu kontaktowi",
     reviewInvoice: "Sprawdź zaległą fakturę",
-    documentMail: "E-maile z dokumentami",
-    noDocumentMail: "Brak historii wysyłki faktur",
+    documentMail: "Wysłane e-maile",
+    noDocumentMail: "Nic jeszcze nie wysłano",
     writeMail: "Napisz e-mail",
     mailSent: "Wysłano",
     mailFailed: "Wysyłka nieudana",

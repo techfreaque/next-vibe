@@ -474,9 +474,9 @@ const { GET } = createEndpoint({
         priority: [
           "dueDate",
           "status",
+          "openAmount",
           "actualCost",
           "billTotal",
-          "openAmount",
         ],
       },
       columns: [

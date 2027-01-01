@@ -131,15 +131,12 @@ describe("Contacts correction and supplier lookup", () => {
       );
       await save.click();
 
-      await main.getByText(t("update.success.title"), { exact: true }).waitFor();
-      await main
-        .getByText(corrected, { exact: true })
-        .waitFor();
-      await main
-        .getByRole("button", { name: t("widget.openContact"), exact: true })
-        .click();
+      await page.getByText(t("update.success.title"), { exact: true }).first().waitFor();
       await edit.waitFor();
-      const recordPhone = main.getByText(corrected, { exact: false });
+      const recordPhone = main
+        .getByRole("link", { name: corrected, exact: true })
+        .filter({ visible: true })
+        .first();
       await recordPhone.waitFor();
       const phoneBounds = await recordPhone.boundingBox();
       expect(phoneBounds).not.toBeNull();

@@ -447,10 +447,10 @@ export const translations: typeof enTranslations = {
     relationship: "Resumen",
     supplierRelationship:
       "Encontrarás las facturas de este proveedor en Documentos.",
-    noRelationship: "Aún no hay ventas vinculadas",
+    noRelationship: "Aún no has vendido nada a este contacto",
     reviewInvoice: "Revisar factura vencida",
-    documentMail: "Historial de correos de facturación",
-    noDocumentMail: "No hay correos de facturas registrados",
+    documentMail: "Correos enviados",
+    noDocumentMail: "Aún no has enviado nada",
     writeMail: "Escribir correo",
     mailSent: "Enviado",
     mailFailed: "Error de entrega",

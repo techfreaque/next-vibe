@@ -95,7 +95,11 @@ export function PaymentBatchCreateWidget({
     form.setValue("debtorBic", run.debtorBic ?? undefined);
     setPurposes(
       Object.fromEntries(
-        run.items.map((item) => [item.billId, item.remittanceInfo]),
+        run.items.flatMap((item) =>
+          item.remittanceInfo === item.billNumber
+            ? []
+            : [[item.billId, item.remittanceInfo]],
+        ),
       ),
     );
   }, [form, run]);
@@ -269,7 +273,7 @@ export function PaymentBatchCreateWidget({
   );
   const named = (bill: PlanRowOut, below: JSX.Element): JSX.Element => (
     <Div key={bill.billId} className="flex flex-col gap-1 py-3">
-      <Div className="flex items-start justify-between gap-3">
+      <Div className="flex items-start justify-between gap-3 text-sm">
         <Span className="min-w-0 break-words">
           {[bill.supplierName, bill.billNumber].filter(Boolean).join(", ")}
         </Span>
@@ -288,7 +292,6 @@ export function PaymentBatchCreateWidget({
     <AdminForm
       title={title}
       overrideTitle={Boolean(batchId)}
-      about={run?.batchNumber}
       description={t("create.description")}
       backButton={backButton}
       selection={
@@ -463,7 +466,7 @@ export function PaymentBatchCreateWidget({
       ) : null}
       {later.length > 0 ? (
         <AdminFormMore
-          title={t("create.widget.plannedLater", { count: later.length })}
+          title={t("create.widget.alsoPayable", { count: later.length })}
           expanded={due.length === 0}
         >
           {rows(later)}

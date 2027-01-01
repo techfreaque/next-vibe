@@ -1333,7 +1333,7 @@ export function ResourceWorkspace({
   const renderCompactRow = (row: ResourceRowView): JSX.Element => (
     <Div
       key={row.key}
-      className="relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-1 px-2 py-2 first:rounded-t-xl last:rounded-b-xl"
+      className="relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-1 px-2 py-2 first:rounded-t-xl last:rounded-b-xl"
       data-resource-card=""
     >
       <SelectBox
@@ -1379,7 +1379,7 @@ export function ResourceWorkspace({
         {phoneFacts(row).length > 0 && (
           <Div
             className={cn(
-              "flex max-w-full flex-wrap items-center gap-x-3 text-xs text-muted-foreground [&_*]:text-xs",
+              "flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground [&_*]:text-xs",
               LINKS_ABOVE_ROW,
             )}
           >

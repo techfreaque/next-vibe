@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Hoje não há nada para pagar. A próxima fatura está prevista para {{date}}, por isso esse dia já está preenchido.",
       summary: "Faturas: {{count}} · {{amount}}",
-      plannedLater: "Previstas para mais tarde: {{count}}",
+      alsoPayable: "Também pode pagar: {{count}}",
       moreOptions: "Pagar de outra conta",
       noOpenBills: "Você não tem faturas de fornecedores em aberto.",
       back: "Voltar",
@@ -330,8 +330,6 @@ export const translations: typeof enTranslations = {
         "Em aberto na preparação: {{before}} · Em aberto agora: {{now}}",
       createAgain: "Criar de novo com os valores em aberto",
       exportFormatHint: "Formato do arquivo: {{format}}.",
-      sepaExportExplanation:
-        "Importe esse arquivo no internet banking para cadastrar várias transferências de uma vez.",
       back: "Voltar",
       submit: "Mostrar",
       reviewAndApprove: "Conferir e aprovar",
@@ -341,7 +339,6 @@ export const translations: typeof enTranslations = {
         "Você criou este lote. Outra pessoa confere e depois você recebe o arquivo para o banco.",
       metricTotal: "Total",
       metricExecutionDate: "Pagar em",
-      metricRevision: "Versão",
       detailsSection: "Pagamento",
       debtorName: "Titular da conta",
       debtorIban: "Conta a debitar",

@@ -448,10 +448,10 @@ export const translations: typeof enTranslations = {
     relationship: "Vue d’ensemble",
     supplierRelationship:
       "Retrouvez les factures de ce fournisseur dans Documents.",
-    noRelationship: "Aucune vente associée",
+    noRelationship: "Rien vendu à ce contact pour le moment",
     reviewInvoice: "Voir la facture en retard",
-    documentMail: "E-mails de documents",
-    noDocumentMail: "Aucun envoi de facture enregistré",
+    documentMail: "E-mails envoyés",
+    noDocumentMail: "Rien envoyé pour le moment",
     writeMail: "Écrire un e-mail",
     mailSent: "Envoyé",
     mailFailed: "Échec de l’envoi",

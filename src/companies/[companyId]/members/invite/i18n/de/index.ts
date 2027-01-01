@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Zugang geben",
     titleShort: "Zugang geben",
     description:
-      "Nutze die E-Mail-Adresse, mit der sich die Person anmeldet. Sie braucht ein Konto. Es wird keine E-Mail verschickt.",
+      "Nutze die E-Mail-Adresse, mit der sich die Person anmeldet. Noch kein Konto? Dann bekommst du nach dem Absenden den Link zum Registrieren und gibst ihn weiter. Wir verschicken keine E-Mail.",
     companyId: {
       label: "Unternehmens-ID",
       description: "Das Unternehmen, in das eingeladen wird",

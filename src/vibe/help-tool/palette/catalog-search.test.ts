@@ -417,6 +417,9 @@ test("ranks typos, and looks up secondary and canonical aliases on real entries"
   expect(results(german, "de-DE", "Fehlreprotokolle")[0]?.route).toBe(
     "error-logs",
   );
+  expect(
+    results(german, "de-DE", "Logo").some(({ title }) => /\blogs?\b/iu.test(title)),
+  ).toBe(false);
 
   const codingAgent = en.find(
     ({ toolName }) => toolName === "agent-list",

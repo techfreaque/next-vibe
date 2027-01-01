@@ -261,7 +261,7 @@ export const translations = {
       nextPayable:
         "No bill is due today. The next one is planned for {{date}}, so that day is already filled in.",
       summary: "Bills: {{count}} · {{amount}}",
-      plannedLater: "Planned for later: {{count}}",
+      alsoPayable: "You can also pay: {{count}}",
       moreOptions: "Pay from another account",
       noOpenBills: "You have no open supplier bills.",
       back: "Back",
@@ -321,8 +321,6 @@ export const translations = {
       balanceComparison: "Open when prepared: {{before}} · Open now: {{now}}",
       createAgain: "Create again with open amounts",
       exportFormatHint: "File format: {{format}}.",
-      sepaExportExplanation:
-        "Import this bank file into online banking to enter several transfers at once.",
       back: "Back",
       submit: "Show",
       reviewAndApprove: "Check and approve",
@@ -332,7 +330,6 @@ export const translations = {
         "You created this run. Someone else checks it, then you get the file for the bank.",
       metricTotal: "Total",
       metricExecutionDate: "Pay on",
-      metricRevision: "Version",
       detailsSection: "Payment",
       debtorName: "Account holder",
       debtorIban: "Payer account",

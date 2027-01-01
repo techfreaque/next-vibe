@@ -83,7 +83,7 @@ export function RunBillRow({
         </Span>
       </Label>
       {checked ? (
-        <Div className="flex flex-col gap-1 pl-7">
+        <Div className="flex flex-col gap-1 pl-8">
           {open || purpose ? (
             <>
               <Label htmlFor={`${id}-purpose`} className="text-xs">

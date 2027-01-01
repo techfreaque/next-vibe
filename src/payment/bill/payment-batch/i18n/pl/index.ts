@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Dziś nie ma nic do zapłaty. Następna faktura jest zaplanowana na {{date}}, więc ten dzień jest już wpisany.",
       summary: "Rachunki: {{count}} · {{amount}}",
-      plannedLater: "Zaplanowane na później: {{count}}",
+      alsoPayable: "Możesz też zapłacić: {{count}}",
       moreOptions: "Zapłać z innego konta",
       noOpenBills: "Nie masz otwartych faktur od dostawców.",
       back: "Wstecz",
@@ -328,8 +328,6 @@ export const translations: typeof enTranslations = {
         "Do zapłaty przy tworzeniu: {{before}} · Teraz do zapłaty: {{now}}",
       createAgain: "Utwórz ponownie z aktualnymi kwotami",
       exportFormatHint: "Format pliku: {{format}}.",
-      sepaExportExplanation:
-        "Wczytaj ten plik w bankowości internetowej, aby wprowadzić kilka przelewów naraz.",
       back: "Wstecz",
       submit: "Pokaż",
       reviewAndApprove: "Sprawdź i zatwierdź",
@@ -339,7 +337,6 @@ export const translations: typeof enTranslations = {
         "To Twoja paczka. Sprawdzi ją ktoś inny, potem dostaniesz plik dla banku.",
       metricTotal: "Razem",
       metricExecutionDate: "Data płatności",
-      metricRevision: "Wersja",
       detailsSection: "Płatność",
       debtorName: "Właściciel konta",
       debtorIban: "Rachunek do obciążenia",

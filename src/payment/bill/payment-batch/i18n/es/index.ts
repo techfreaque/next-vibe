@@ -270,7 +270,7 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Hoy no toca pagar nada. La próxima factura está prevista para el {{date}}, por eso ya aparece ese día.",
       summary: "Facturas: {{count}} · {{amount}}",
-      plannedLater: "Previstas para más adelante: {{count}}",
+      alsoPayable: "También puedes pagar: {{count}}",
       moreOptions: "Pagar desde otra cuenta",
       noOpenBills: "No tienes facturas de proveedores pendientes.",
       back: "Volver",
@@ -334,8 +334,6 @@ export const translations: typeof enTranslations = {
         "Pendiente al preparar: {{before}} · Pendiente ahora: {{now}}",
       createAgain: "Crear de nuevo con lo pendiente",
       exportFormatHint: "Formato del archivo: {{format}}.",
-      sepaExportExplanation:
-        "Importa este archivo en tu banca en línea para cargar varias transferencias a la vez.",
       back: "Volver",
       submit: "Mostrar",
       reviewAndApprove: "Revisar y aprobar",
@@ -345,7 +343,6 @@ export const translations: typeof enTranslations = {
         "Has creado esta remesa. Otra persona la revisa y después obtienes el archivo para el banco.",
       metricTotal: "Total",
       metricExecutionDate: "Pagar el",
-      metricRevision: "Versión",
       detailsSection: "Pago",
       debtorName: "Titular de la cuenta",
       debtorIban: "Cuenta de cargo",

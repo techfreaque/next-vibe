@@ -55,7 +55,7 @@ import {
 } from "next-vibe/unified-ui/templates/record/chatter";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo } from "react";
+import { type JSX, type ReactNode, useMemo } from "react";
 import { z } from "zod";
 
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
@@ -405,6 +405,24 @@ export function PartnerGetWidget({
             days: days.toLocaleString(stableIntlLocale(locale)),
           });
 
+  const reachable = (href: string, text: string): ReactNode =>
+    interactive ? (
+      <ExternalLink
+        href={href}
+        className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline @4xl:min-h-0"
+      >
+        {text}
+      </ExternalLink>
+    ) : (
+      text
+    );
+  const phoneLink = result?.phone
+    ? reachable(`tel:${result.phone.replace(/[^+\d]/g, "")}`, result.phone)
+    : undefined;
+  const mailLink = result?.email
+    ? reachable(`mailto:${result.email}`, result.email)
+    : undefined;
+
   const facts: AdminRecordFact[] = result
     ? [
         {
@@ -425,7 +443,12 @@ export function PartnerGetWidget({
         {
           key: "email",
           label: t("fields.email.label"),
-          value: result.email ?? undefined,
+          value: mailLink,
+        },
+        {
+          key: "phone",
+          label: t("fields.phone.label"),
+          value: phoneLink,
         },
         {
           key: "address",
@@ -705,13 +728,7 @@ export function PartnerGetWidget({
       title={result?.name ?? t("get.titleShort")}
       subtitle={
         result
-          ? [
-              roles,
-              result.companyName,
-              result.phone && `${t("fields.phone.label")}: ${result.phone}`,
-            ]
-              .filter(Boolean)
-              .join(" · ") || undefined
+          ? [roles, result.companyName].filter(Boolean).join(" · ") || undefined
           : undefined
       }
       status={
@@ -926,6 +943,14 @@ export function PartnerGetWidget({
     >
       {result ? (
         <Div className="flex flex-col gap-4">
+          {interactive && (phoneLink || mailLink || address) ? (
+            // In one column the details come last; how to reach somebody does not.
+            <Div className="flex min-w-0 flex-col rounded-xl border bg-card px-4 py-2 text-sm [overflow-wrap:anywhere] @4xl:hidden">
+              {phoneLink}
+              {mailLink}
+              {address ? <Span className="py-2">{address}</Span> : null}
+            </Div>
+          ) : null}
           {workspace && (
             <Tabs value={tab} onValueChange={openTab} className="min-w-0">
               <TabsList className="h-auto w-full flex-wrap justify-start @xl:w-fit">
