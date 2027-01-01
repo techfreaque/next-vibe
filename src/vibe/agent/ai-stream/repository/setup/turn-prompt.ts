@@ -7,6 +7,7 @@ import { success } from "next-vibe/core/route/response.schema";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { getMemoryBudget } from "../../../cortex/memory-budget";
+import { ApiProvider } from "../../../models/models";
 import type { resolveAgentContext } from "../../../skills/resolve/resolve-context";
 import type { ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
@@ -95,6 +96,7 @@ export async function buildTurnPrompt({
     excludeMemories:
       toolExecutionContext.memoryDisabled || params.excludeMemories,
     answerEndsTurn: modelConfig.features.answerEndsTurn,
+    bringsOwnTools: modelConfig.apiProvider === ApiProvider.NATIVE_AGENT,
     toolsDisabled:
       !modelConfig.supportsTools ||
       (params.toolsOverride !== undefined &&

@@ -163,6 +163,8 @@ export interface SystemPromptParams {
   toolsDisabled?: boolean;
   /** The model cannot call a tool after its answer (ModelFeatures). */
   answerEndsTurn?: boolean;
+  /** A CLI on an own subscription: it has its own shell and file tools. */
+  bringsOwnTools?: boolean;
   /** Tokens of memory this prompt may carry (getMemoryBudget), null = default. */
   memoryLimit?: number | null;
   mediaCapabilities?: MediaCapabilitiesParams;
@@ -307,6 +309,7 @@ export async function buildSystemPrompt(
     excludeMemories,
     toolsDisabled: params.toolsDisabled,
     answerEndsTurn: params.answerEndsTurn,
+    bringsOwnTools: params.bringsOwnTools,
     headless: headless ?? false,
     suppressSelfIdentity: suppressSelfIdentity ?? false,
     relayCallerInstanceId: params.relayCallerInstanceId ?? null,

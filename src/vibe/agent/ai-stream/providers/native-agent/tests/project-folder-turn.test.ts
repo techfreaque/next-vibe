@@ -6,11 +6,11 @@ import { mkdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -22,7 +22,11 @@ import { sshEnv } from "@/ssh/env";
 import { chatThreads } from "../../../../chat/db";
 import { ModelSelectionType } from "../../../../skills/enum";
 import { chatFavorites } from "../../../../skills/favorites/db";
+import { ChatMessageRole } from "../../../../chat/enum";
 import { ChatModelId } from "../../../models";
+import { AiStreamRepository } from "../../../repository";
+import * as setup from "../../../repository/setup/setup";
+import { scopedTranslation as streamTranslation } from "../../../stream/i18n";
 import { resolveTurnRunOptions } from "../options/resolve";
 import type { NativeRunOptions } from "../options/schema";
 
@@ -226,4 +230,74 @@ describe("the folder of a turn on a credit model", () => {
       });
     }
   });
+});
+
+describe("the folder a turn hands to its vibe tools", () => {
+  const handedTo = async (
+    turnModel: ChatModelId,
+    nativeOptions?: NativeRunOptions,
+  ): Promise<Parameters<typeof setup.setupAiStream>[0]["projectFolder"]> => {
+    const { t } = streamTranslation.scopedT(defaultLocale);
+    const stopped = spyOn(setup, "setupAiStream").mockResolvedValue(
+      fail({
+        message: t("info.taskWatchdog"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+    );
+    try {
+      await AiStreamRepository.createAiStream({
+        awaitResult: true,
+        locale: defaultLocale,
+        logger: createEndpointLogger(false, defaultLocale),
+        user: admin,
+        request: undefined,
+        t,
+        subAgentDepth: 0,
+        skipUncensoredConsentGate: true,
+        nativeOptions,
+        data: {
+          operation: "send",
+          rootFolderId: DefaultFolderId.BACKGROUND,
+          threadId: crypto.randomUUID(),
+          userMessageId: crypto.randomUUID(),
+          parentMessageId: null,
+          content: "Work",
+          role: ChatMessageRole.USER,
+          model: turnModel,
+          skill: "thea",
+          favoriteConfig: null,
+          toolConfirmations: null,
+          messageHistory: [],
+          voiceMode: { enabled: false },
+          audioInput: { file: null },
+          resumeToken: null,
+          timezone: "UTC",
+          attachments: null,
+          executionContext: { mode: "local" },
+        },
+      });
+      expect(stopped).toHaveBeenCalledTimes(1);
+      return stopped.mock.calls[0]?.[0].projectFolder;
+    } finally {
+      stopped.mockRestore();
+    }
+  };
+
+  it.each([model, ChatModelId.NATIVE_CODEX_SOL, ChatModelId.NATIVE_CLAUDE_HAIKU])(
+    "is the one the run was given, on %s",
+    async (turnModel) => {
+      const cwd = join(base, "run");
+      for (const sandbox of [
+        "read-only",
+        "workspace-write",
+        "danger-full-access",
+      ] as const) {
+        expect(await handedTo(turnModel, { cwd, sandbox })).toEqual({
+          path: cwd,
+          sandbox,
+        });
+      }
+      expect(await handedTo(turnModel)).toBeUndefined();
+    },
+  );
 });

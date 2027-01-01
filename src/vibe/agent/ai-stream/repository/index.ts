@@ -38,6 +38,7 @@ import {
   createThreadsGetEmitter,
   emitThreadCreated,
 } from "../../chat/threads/emitter";
+import { projectFolderOf } from "../providers/native-agent/options/resolve";
 import type { AiStreamPostResponseOutput } from "../stream/definition";
 import type { SetupCreditRefusal } from "./billing/credit-validator-handler";
 import { scheduleBackgroundSummary } from "./compacting/background-summary";
@@ -410,7 +411,7 @@ export class AiStreamRepository {
     // no request left to answer and must reach the chat as a message.
     let answeredBeforeSetup = false;
     const setupResult = await setupAiStream({
-      projectFolder: runOptions.data?.folder,
+      projectFolder: projectFolderOf(runOptions.data),
       timing,
       data,
       locale,

@@ -63,6 +63,8 @@ export interface SystemPromptServerParams {
   toolsDisabled?: boolean;
   /** The model cannot call a tool after its answer (ModelFeatures). */
   answerEndsTurn?: boolean;
+  /** A CLI on an own subscription: it has its own shell and file tools. */
+  bringsOwnTools?: boolean;
   /** Whether running in headless mode (no human present) */
   headless?: boolean;
   /** Sub-agent nesting depth (0 = top-level, 1+ = sub-agent) */

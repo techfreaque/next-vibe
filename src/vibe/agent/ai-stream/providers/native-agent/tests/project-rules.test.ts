@@ -16,6 +16,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { generator } from "../../../../skills/default-skills/vibe-coder/generator";
+import { CORTEX_EXEC_ALIAS } from "../../../../cortex/constants";
 import * as machines from "../../../../cortex/mounts/machines";
 import { getBuiltInSkillPrompts } from "../../../../skills/prompts";
 import { skillFragment } from "../../../../skills/system-prompt";
@@ -221,6 +222,41 @@ describe("a turn with a project folder", () => {
     const root = project({ "AGENTS.md": SHARED, "AGENTS.local.md": MARK });
     const prompt = await inFolder(root, "read-only", { isExposedFolder: true });
     expect(prompt).toContain("## Project folder");
+    expect(prompt).not.toContain(MARK);
+  });
+});
+
+describe("a CLI turn with a project folder", () => {
+  const cliTurn = (
+    path: string,
+    sandbox: NativeSandboxMode | null,
+    skillId = "thea",
+  ): ReturnType<typeof localProjectRulesFragment.build> =>
+    localProjectRulesFragment.build(
+      params({
+        skillId,
+        bringsOwnTools: true,
+        toolExecutionContext: {
+          ...rootlessToolExecutionContext(),
+          projectFolder: sandbox ? { path, sandbox } : undefined,
+        },
+      }),
+    );
+
+  it("reads nothing new with full access: its CLI has the folder and the rules", async () => {
+    const root = project({ "AGENTS.md": SHARED, "AGENTS.local.md": MARK });
+    expect(await cliTurn(root, "danger-full-access")).toBeNull();
+    expect(await cliTurn(root, "danger-full-access", "vibe-coder")).toBe(
+      await cliTurn(root, null, "vibe-coder"),
+    );
+  });
+
+  it("reads that the vibe tools keep to the folder, and no rules twice", async () => {
+    const root = project({ "AGENTS.md": SHARED, "AGENTS.local.md": MARK });
+    const prompt = await cliTurn(root, "read-only");
+    expect(prompt).toContain(`keep to \`${root}\``);
+    expect(prompt).not.toContain(CORTEX_EXEC_ALIAS);
+    expect(prompt).not.toContain(SHARED);
     expect(prompt).not.toContain(MARK);
   });
 });

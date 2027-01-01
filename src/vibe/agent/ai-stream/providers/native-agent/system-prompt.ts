@@ -13,7 +13,11 @@ import {
 } from "../../../cortex/constants";
 import type { SystemPromptFragment } from "../../system-prompt/types";
 import { isFixtureRun } from "../../testing/fixture-run";
-import type { NativeSandboxMode, ProjectFolder } from "./options/schema";
+import {
+  isConfined,
+  type NativeSandboxMode,
+  type ProjectFolder,
+} from "./options/schema";
 import { localProjectRules, projectRules } from "./project-rules";
 
 /** The skill whose persona is the shared project rules (AGENTS.md). */
@@ -44,6 +48,18 @@ You work in \`${path}\` on this computer. ${ACCESS[sandbox]}
 }
 
 /**
+ * A CLI works in its folder with its own tools and loads the rules itself.
+ * It cannot know that the tools from here keep to the folder as well.
+ */
+function describeToolLimits(folder: ProjectFolder | undefined): string | null {
+  return isConfined(folder)
+    ? `## Project folder
+
+The vibe tools keep to \`${folder.path}\` with the same access as your own tools (${folder.sandbox}). They reach no other files of this computer, no other machine and no other instance. They create no scheduled tasks, and the agents they start work in this folder too.`
+    : null;
+}
+
+/**
  * Names the folder of the turn and loads the rules of the project in it.
  * Without a folder, the vibe-coder skill gets AGENTS.local.md of this one.
  * For admins only.
@@ -55,12 +71,13 @@ export const localProjectRulesFragment: SystemPromptFragment = {
   priority: 605,
   build: async (params) => {
     const { user, skillId, toolExecutionContext } = params;
-    const folder = toolExecutionContext.projectFolder;
+    const { projectFolder } = toolExecutionContext;
+    const folder = params.bringsOwnTools ? undefined : projectFolder;
     // The persona of that skill is AGENTS.md of this installation.
     const isProjectSkill =
       !!skillId && parseSkillId(skillId).skillId === PROJECT_RULES_SKILL_ID;
     if (
-      (!folder && !isProjectSkill) ||
+      (!projectFolder && !isProjectSkill) ||
       user.isPublic ||
       !user.roles.includes(UserPermissionRole.ADMIN) ||
       // The caller's own prompt and project are in charge.
@@ -79,7 +96,15 @@ export const localProjectRulesFragment: SystemPromptFragment = {
       }));
     const installation = coreEnv.PROJECT_ROOT ?? process.cwd();
     if (!folder) {
-      return mayQuoteRules ? localProjectRules(installation) : null;
+      const rules =
+        isProjectSkill && mayQuoteRules
+          ? localProjectRules(installation)
+          : null;
+      return (
+        [describeToolLimits(projectFolder), rules]
+          .filter(Boolean)
+          .join("\n\n") || null
+      );
     }
     return [
       await describeFolder(folder, user.id),
