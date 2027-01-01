@@ -658,17 +658,24 @@ export function installChunkLoadRetry(
   installed = true;
   const chunkFileName = runtime.u;
   const busting = new Set<string>();
-  if (chunkFileName) {
-    runtime.u = (chunkId): string => {
-      const url = chunkFileName(chunkId);
-      return busting.has(String(chunkId)) ? bustChunkUrl(url, Date.now()) : url;
+  const loadScript = runtime.l;
+  // Busted at the script loader, not in `u`: Flight wraps `u` after us and
+  // answers its chunks from its own map, so a wrapper there never sees them.
+  if (loadScript) {
+    runtime.l = (url, done, key, chunkId): void => {
+      const freshUrl = busting.has(String(chunkId));
+      loadScript(
+        freshUrl ? bustChunkUrl(url, Date.now()) : url,
+        done,
+        key,
+        chunkId,
+      );
     };
   }
-  const loadScript = runtime.l;
   runtime.e = withChunkLoadRetry(
     runtime.e,
     environment,
-    chunkFileName
+    loadScript
       ? (chunkKey): (() => void) => {
           busting.add(chunkKey);
           return (): void => {

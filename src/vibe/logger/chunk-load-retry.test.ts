@@ -81,6 +81,19 @@ function flakyEnsureChunk(failures: Error[]): {
   };
 }
 
+/** What webpack does for one chunk: name its file, hand it to the loader. */
+function askScript(
+  runtime: WebpackChunkRuntime,
+  chunkId: string | number,
+): void {
+  runtime.l?.(
+    runtime.u?.(chunkId) ?? "",
+    () => undefined,
+    undefined,
+    chunkId,
+  );
+}
+
 describe("chunk load retry", () => {
   beforeEach(() => {
     resetChunkLoadRetryForTests();
@@ -569,8 +582,11 @@ describe("chunk load retry", () => {
       const urls: string[] = [];
       const runtime: WebpackChunkRuntime = {
         u: () => CHUNK_PATH,
+        l: (url) => {
+          urls.push(url);
+        },
         e: (chunkId) => {
-          urls.push(runtime.u?.(chunkId) ?? "");
+          askScript(runtime, chunkId);
           return urls.length === 1
             ? Promise.reject(chunkError("missing"))
             : Promise.resolve();
@@ -582,7 +598,8 @@ describe("chunk load retry", () => {
         CHUNK_PATH,
         expect.stringContaining("?vibe-retry="),
       ]);
-      expect(runtime.u?.(111787)).toBe(CHUNK_PATH);
+      askScript(runtime, 111787);
+      expect(urls.at(-1)).toBe(CHUNK_PATH);
       // Firefox names neither a cache delivery nor a status (prod uHVkvhY3ZF2YEMH0).
       timings.mockReturnValue({
         ...cached,
@@ -621,8 +638,11 @@ describe("chunk load retry", () => {
       const urls: string[] = [];
       const runtime: WebpackChunkRuntime = {
         u: () => CHUNK_PATH,
+        l: (url) => {
+          urls.push(url);
+        },
         e: (chunkId) => {
-          urls.push(runtime.u?.(chunkId) ?? "");
+          askScript(runtime, chunkId);
           if (urls.length === 1) {
             return Promise.reject(first);
           }
@@ -644,7 +664,8 @@ describe("chunk load retry", () => {
         expect.stringContaining("?vibe-retry="),
         expect.stringContaining("?vibe-retry="),
       ]);
-      expect(runtime.u?.(111787)).toBe(CHUNK_PATH);
+      askScript(runtime, 111787);
+      expect(urls.at(-1)).toBe(CHUNK_PATH);
       expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
     } finally {
       timings.mockRestore();
@@ -764,9 +785,12 @@ describe("chunk load retry", () => {
       let calls = 0;
       const runtime: WebpackChunkRuntime = {
         u: (chunkId) => `static/chunks/${String(chunkId)}.js?dpl=abc`,
+        l: (url) => {
+          urls.push(url);
+        },
         e: async (chunkId): Promise<void> => {
-          // webpack reads the script URL synchronously inside ensureChunk.
-          urls.push(runtime.u?.(chunkId) ?? "");
+          // webpack starts the script synchronously inside ensureChunk.
+          askScript(runtime, chunkId);
           calls += 1;
           if (calls === 1) {
             throw chunkError("error");
@@ -780,7 +804,8 @@ describe("chunk load retry", () => {
         /^static\/chunks\/111787\.js\?dpl=abc&vibe-retry=[0-9a-z]+$/,
       );
       // Only that one download was busted.
-      expect(runtime.u?.(111787)).toBe("static/chunks/111787.js?dpl=abc");
+      askScript(runtime, 111787);
+      expect(urls.at(-1)).toBe("static/chunks/111787.js?dpl=abc");
       expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
 
       // A 5xx our edge answered is a server error chunk-reload owns.
