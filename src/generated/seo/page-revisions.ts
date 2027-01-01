@@ -29,7 +29,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/skills": "adc0ded9",
   "/status": "187ac0af",
   "/status/[ai]": "8773735c",
-  "/story": "6ab98bed",
+  "/story": "7a979fb3",
   "/story/abliterated-ai-chat": "205475f9",
   "/story/about-us": "b3fce3df",
   "/story/blog": "3afa9520",
