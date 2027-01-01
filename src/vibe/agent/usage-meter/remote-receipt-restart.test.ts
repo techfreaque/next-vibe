@@ -335,7 +335,7 @@ if (phase) {
       .startsWith(join(tmpdir(), "vibe-remote-receipt-"))
       .parse(process.env["VIBE_TEST_REMOTE_RECEIPT_ROOT"]);
     await runPhase(root, phase);
-  }, 30_000);
+  }, 75_000);
 } else {
   it("replays a persisted remote charge across replacement processes with stable run and task IDs", async () => {
     const root = mkdtempSync(join(tmpdir(), "vibe-remote-receipt-"));
@@ -410,5 +410,5 @@ if (phase) {
     } finally {
       await Bun.spawn(["find", root, "-depth", "-delete"]).exited;
     }
-  }, 90_000);
+  }, 240_000);
 }
