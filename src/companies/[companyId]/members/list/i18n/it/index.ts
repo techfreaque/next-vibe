@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
   },
   get: {
     search: "Nome o parte dell’indirizzo email",
-    title: "Accessi all’azienda",
-    titleShort: "Accessi all’azienda",
+    title: "Team",
+    titleShort: "Team",
     description: "Elenca tutti i membri di questa società",
     companyId: {
       label: "ID azienda",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "Data di ingresso",
     },
     widget: {
-      title: "Accessi all’azienda",
+      title: "Team",
       invite: "Concedi l’accesso",
       updateRole: "Cambia l’accesso",
       remove: "Revoca l’accesso",

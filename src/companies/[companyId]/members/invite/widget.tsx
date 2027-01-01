@@ -4,6 +4,8 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
+import { getCurrentOrigin } from "next-vibe/ui/lib/location";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
@@ -19,7 +21,7 @@ import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/wi
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 import { MemberRoleHelp } from "../[memberId]/shared/role-help";
 import memberList from "../list/definition";
@@ -100,6 +102,8 @@ function MemberInviteResult({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
+  const logger = useWidgetLogger();
+  const [copied, setCopied] = useState(false);
   const { read } = useEndpoint(
     { GET: memberList.GET },
     {
@@ -109,7 +113,7 @@ function MemberInviteResult({
         queryOptions: { staleTime: 0 },
       },
     },
-    useWidgetLogger(),
+    logger,
     useWidgetUser(),
   );
   const granted = read?.data?.members.find((entry) => entry.email === email);
@@ -139,6 +143,22 @@ function MemberInviteResult({
       >
         {t("post.widget.checkAccess")}
       </Button>
+      {/* No mail goes out: the person who invites passes the address on. */}
+      {read?.data && !granted ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            void copyToClipboard(
+              `${getCurrentOrigin()}/user/signup`,
+              logger,
+            ).then(setCopied);
+          }}
+        >
+          {copied ? t("post.widget.signupCopied") : t("post.widget.copySignup")}
+        </Button>
+      ) : null}
     </ResultBanner>
   );
 }

@@ -17,8 +17,8 @@ export const translations = {
   },
   get: {
     search: "Name or part of an email address",
-    title: "Company access",
-    titleShort: "Company access",
+    title: "Team",
+    titleShort: "Team",
     description: "List all members of this company",
     companyId: {
       label: "Company ID",
@@ -76,7 +76,7 @@ export const translations = {
       joinedAt: "Joined",
     },
     widget: {
-      title: "Company access",
+      title: "Team",
       invite: "Give access",
       updateRole: "Change access",
       remove: "Remove access",

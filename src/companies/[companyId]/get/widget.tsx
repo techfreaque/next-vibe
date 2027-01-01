@@ -266,7 +266,6 @@ export function CompanyGetWidget(_props: {
           ),
         },
         { key: "vat", label: t("get.widget.vatNumber"), value: data.vatNumber },
-        { key: "tax", label: t("get.widget.taxId"), value: data.taxId },
         {
           key: "registration",
           label: t("get.widget.registrationNumber"),
@@ -350,16 +349,41 @@ export function CompanyGetWidget(_props: {
       }
       overview={
         data?.id && (
-          <Div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
-            <DetailField
-              label={t("get.widget.address")}
-              value={data.address?.trim() || t("get.widget.addressMissing")}
-            />
-            {interactive && !data.address?.trim() ? (
-              <Button type="button" variant="outline" size="sm" onClick={edit}>
-                {t("get.widget.addAddress")}
-              </Button>
-            ) : null}
+          <Div className="divide-y rounded-lg border bg-card px-4">
+            {[
+              {
+                key: "address",
+                label: t("get.widget.address"),
+                value: data.address?.trim(),
+                missing: t("get.widget.addressMissing"),
+                add: t("get.widget.addAddress"),
+              },
+              // Invoices need it as much as the address.
+              {
+                key: "tax",
+                label: t("get.widget.taxId"),
+                value: data.taxId?.trim() || data.vatNumber?.trim(),
+                missing: t("get.widget.taxNumberMissing"),
+                add: t("get.widget.addTaxNumber"),
+              },
+            ].map(({ key, label, value, missing, add }) => (
+              <Div
+                key={key}
+                className="flex flex-wrap items-center justify-between gap-3 py-4"
+              >
+                <DetailField label={label} value={value || missing} />
+                {interactive && !value ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={edit}
+                  >
+                    {add}
+                  </Button>
+                ) : null}
+              </Div>
+            ))}
           </Div>
         )
       }

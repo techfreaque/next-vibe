@@ -78,6 +78,8 @@ export const translations = {
       role: "Role",
     },
     widget: {
+      copySignup: "Copy sign-up link",
+      signupCopied: "Link copied",
       checkAccess: "Check access",
       granted: "Access granted",
       grantedHint: "{{person}} now has {{role}} access to the company.",

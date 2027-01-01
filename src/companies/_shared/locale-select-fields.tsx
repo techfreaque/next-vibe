@@ -73,6 +73,15 @@ const FALLBACK_CURRENCY_CODES = [
   "ISK",
 ] as const;
 
+/** As high as the label row of the other fields, so neighbours line up. */
+function SelectLabel({ label }: { label: string }): JSX.Element {
+  return (
+    <Div className="flex min-h-6 items-center">
+      <FormLabel className="leading-tight">{label}</FormLabel>
+    </Div>
+  );
+}
+
 function getSupportedCurrencyCodes(): readonly string[] {
   try {
     const supported = Intl.supportedValuesOf("currency");
@@ -140,8 +149,8 @@ export function CompanyCountrySelect({
               ]
             : options;
         return (
-          <FormItem>
-            <FormLabel>{label}</FormLabel>
+          <FormItem className="min-w-0 gap-1.5 space-y-0">
+            <SelectLabel label={label} />
             <CountryCombobox
               locale={locale}
               options={list}
@@ -203,8 +212,8 @@ export function CompanyCurrencySelect({
               ]
             : options;
         return (
-          <FormItem>
-            <FormLabel>{label}</FormLabel>
+          <FormItem className="min-w-0 gap-1.5 space-y-0">
+            <SelectLabel label={label} />
             <FormControl>
               <Select
                 value={current}
@@ -268,8 +277,8 @@ export function FiscalYearStartSelect({
               ? field.value.trim()
               : "";
         return (
-          <FormItem>
-            <FormLabel>{label}</FormLabel>
+          <FormItem className="min-w-0 gap-1.5 space-y-0">
+            <SelectLabel label={label} />
             <FormControl>
               <Div>
                 <Select

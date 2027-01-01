@@ -81,6 +81,8 @@ export const translations: typeof enTranslations = {
       role: "Rola",
     },
     widget: {
+      copySignup: "Kopírovať odkaz na registráciu",
+      signupCopied: "Odkaz skopírovaný",
       checkAccess: "Skontrolovať prístup",
       granted: "Prístup udelený",
       grantedHint: "{{person}} má teraz prístup do firmy s rolou {{role}}.",

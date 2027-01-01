@@ -79,6 +79,8 @@ export const translations: typeof enTranslations = {
       role: "रोल",
     },
     widget: {
+      copySignup: "साइन-अप लिंक कॉपी करें",
+      signupCopied: "लिंक कॉपी हुआ",
       checkAccess: "पहुँच जाँचें",
       granted: "पहुँच दे दी गई",
       grantedHint: "{{person}} को अब {{role}} के तौर पर कंपनी की पहुँच है।",

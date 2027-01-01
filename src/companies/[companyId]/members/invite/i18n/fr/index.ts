@@ -81,6 +81,8 @@ export const translations: typeof enTranslations = {
       role: "Rôle",
     },
     widget: {
+      copySignup: "Copier le lien d'inscription",
+      signupCopied: "Lien copié",
       checkAccess: "Vérifier l’accès",
       granted: "Accès accordé",
       grantedHint:

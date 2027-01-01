@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
   },
   get: {
     search: "Meno alebo časť e-mailovej adresy",
-    title: "Prístup do firmy",
-    titleShort: "Prístup do firmy",
+    title: "Tím",
+    titleShort: "Tím",
     description: "Zoznam všetkých členov tejto spoločnosti",
     companyId: {
       label: "ID firmy",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "Členstvo od",
     },
     widget: {
-      title: "Prístup do firmy",
+      title: "Tím",
       invite: "Udeliť prístup",
       updateRole: "Zmeniť prístup",
       remove: "Odobrať prístup",

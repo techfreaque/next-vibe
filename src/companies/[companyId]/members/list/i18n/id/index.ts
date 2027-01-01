@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
   },
   get: {
     search: "Nama atau bagian alamat email",
-    title: "Akses perusahaan",
-    titleShort: "Akses perusahaan",
+    title: "Tim",
+    titleShort: "Tim",
     description: "Lihat semua anggota perusahaan ini",
     companyId: {
       label: "ID perusahaan",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "Bergabung",
     },
     widget: {
-      title: "Akses perusahaan",
+      title: "Tim",
       invite: "Beri akses",
       updateRole: "Ubah akses",
       remove: "Cabut akses",

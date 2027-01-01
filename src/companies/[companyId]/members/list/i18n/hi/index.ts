@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
   },
   get: {
     search: "नाम या ईमेल पते का हिस्सा",
-    title: "कंपनी की पहुँच",
-    titleShort: "कंपनी की पहुँच",
+    title: "टीम",
+    titleShort: "टीम",
     description: "इस कंपनी के सभी सदस्यों की सूची",
     companyId: {
       label: "कंपनी ID",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "जुड़े",
     },
     widget: {
-      title: "कंपनी की पहुँच",
+      title: "टीम",
       invite: "पहुँच दें",
       updateRole: "पहुँच बदलें",
       remove: "पहुँच हटाएँ",
