@@ -24,6 +24,7 @@ import {
 } from "./host-tools";
 
 const COLLECTOR = "usr/local/lib/tools/host-evidence.py";
+const MAILER = "usr/local/sbin/ha-mail";
 const WATCHER = "ha/edge-dns/health/ha-dns-health.sh";
 
 describe("host tools of a release", () => {
@@ -51,6 +52,7 @@ describe("host tools of a release", () => {
         "export HA_NODE=s2 HA_DOMAIN=example.com HA_APP_CONTAINER=app",
         "export HA_PEER_PUBLIC=203.0.113.1 HA_PEER_WG=192.0.2.1",
         `export HA_LIB_DIR=${join(host, "usr/local/lib/tools")}`,
+        `export HA_SBIN_DIR=${join(host, "usr/local/sbin")}`,
         `export HA_ROUTING_INSTALL_LOCK=${join(root, "routing.lock")}`,
       ].join("\n"),
       script,
@@ -89,12 +91,26 @@ describe("host tools of a release", () => {
       join(host, "etc/ha-failover/ha.env"),
       "HA_NODE=s2\nHA_LIB_DIR=/usr/local/lib/tools\nHA_APP_CONTAINER=app\nHA_SELF_PUBLIC=203.0.113.2\nHA_SELF_WG=192.0.2.2\n",
     );
-    writeFileSync(join(host, "usr/local/sbin/ha-mail"), "", { mode: 0o755 });
+    writeFileSync(
+      join(host, "etc/ha-failover/secrets.env"),
+      "HA_MAIL_TO=ops@example.com\n",
+    );
     cpSync("ha/edge-lb", join(repo, "ha/edge-lb"), { recursive: true });
-    for (const file of ["install.sh", "render-config.py"]) {
-      cpSync(`ha/${file}`, join(repo, "ha", file));
+    for (const path of [
+      "ha/install.sh",
+      "ha/render-config.py",
+      "ha/edge-smoke",
+      "ha/scripts",
+      "ha/failover/ha-failover.sh",
+      "ha/failover/ha-failover-watch.service",
+      "ha/failover/ha-mail.py",
+      "ha/failover/ha-peer-cmd.sh",
+      "ha/failover/witness.py",
+      "scripts/ha-node-drain.sh",
+      "scripts/ha-rollout-lock.sh",
+    ]) {
+      cpSync(path, join(repo, path), { recursive: true });
     }
-    cpSync("ha/failover/witness.py", join(repo, "ha/failover/witness.py"));
     // Stands in for the watcher's installer, which needs its container.
     mkdirSync(join(repo, "ha/edge-dns/health"), { recursive: true });
     writeFileSync(join(repo, WATCHER), "one");
@@ -209,6 +225,47 @@ esac
     expect(edge(old)).toBe(0);
     expect(watcher()).toBe("one");
   });
+
+  it("brings the failover, browser check and recovery files, and names them before", () => {
+    const old = git("rev-parse", "HEAD");
+    const changed = {
+      "ha/failover/ha-mail.py": "sbin/ha-mail",
+      "ha/edge-smoke/edge-smoke-state.py": "lib/edge-smoke/edge-smoke-state.py",
+      "scripts/ha-node-drain.sh": "lib/ha-node-drain.sh",
+    };
+    for (const file of Object.keys(changed)) {
+      writeFileSync(
+        join(repo, file),
+        `${readFileSync(file, "utf8")}\n# newer\n`,
+      );
+    }
+    git("commit", "-qam", "new", "--no-verify");
+
+    expect(install(readHostTools(repo, old))).toBe(0);
+    writeFileSync(join(host, COLLECTOR), 'print("matches")\n');
+    expect(run(readHostTools(repo, old), HOST_EDGE_INSTALL).status).toBe(0);
+    expect(difference("HEAD")?.behindRelease?.split(", ").toSorted()).toEqual(
+      Object.values(changed).toSorted(),
+    );
+    expect(install(readHostTools(repo, "HEAD"))).toBe(0);
+    expect(difference("HEAD")?.behindRelease).toBeUndefined();
+    expect(install(readHostTools(repo, old))).toBe(0);
+    expect(difference(old)?.notInRelease).toBeUndefined();
+  }, 60_000);
+
+  it("installs the other sets when one does not parse, and says so", () => {
+    const old = git("rev-parse", "HEAD");
+    expect(install(readHostTools(repo, old))).toBe(0);
+    const mailer = readFileSync(join(host, MAILER), "utf8");
+    writeFileSync(join(repo, "ha/failover/ha-mail.py"), "newer\n");
+    writeFileSync(join(repo, "ha/failover/ha-failover.sh"), "if\n");
+    writeFileSync(join(repo, "ha/edge-lb/host-evidence.py"), "newer\n");
+    git("commit", "-qam", "new", "--no-verify");
+
+    expect(install(readHostTools(repo, "HEAD"))).not.toBe(0);
+    expect(readFileSync(join(host, MAILER), "utf8")).toBe(mailer);
+    expect(collector()).toBe("newer\n");
+  }, 60_000);
 
   it("changes nothing when the archive is cut off", () => {
     const tools = readHostTools(repo, "HEAD");

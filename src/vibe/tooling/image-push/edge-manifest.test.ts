@@ -60,6 +60,10 @@ describe("edge file list of a release", () => {
       [`${edge}/s1-site.caddy.tmpl`]: "site",
       [`${edge}/docker-compose.s2-edge.yml`]: "labels",
       "ha/failover/witness.py": "witness",
+      "ha/failover/ha-failover.sh": "controller",
+      "ha/failover/test-ha-mail.py": "test",
+      "ha/edge-smoke/edge-smoke.mjs": "browser check",
+      "scripts/ha-node-drain.sh": "drain",
       "ha/edge-dns/health/ha-dns-health.sh": "watcher",
       "ha/edge-dns/health/install-watcher.py": "installer",
     });
@@ -69,11 +73,14 @@ describe("edge file list of a release", () => {
     const manifest = readEdgeManifest(repo, release);
     expect(Object.keys(manifest?.files ?? {}).toSorted()).toEqual([
       "dns/ha-dns-health.sh",
+      "lib/edge-smoke/edge-smoke.mjs",
+      "lib/ha-node-drain.sh",
       "lib/host-evidence-journal.py",
       "lib/host-evidence.py",
       "lib/witness.py",
       "routing/cleartext-options.caddy",
       "routing/select.caddy",
+      "sbin/ha-failover",
     ]);
     const blob = (path: string, revision: string): string =>
       git("rev-parse", `${revision}:${edge}/${path}`);

@@ -778,7 +778,20 @@ IF_NOTHING = {
         "Tidak ada yang berpindah sendiri. Jika situs mati, situs tetap mati.",
         "Nada muda sozinho. Se o site está fora do ar, continua fora.",
     ),
+    "edge-failed": (
+        "Visitors on the failing server keep getting the broken page. This check only reports, it takes no server out of service.",
+        "Besucher auf dem betroffenen Server sehen weiter die kaputte Seite. Diese Prüfung meldet nur, sie nimmt keinen Server vom Netz.",
+        "Odwiedzający na wadliwym serwerze nadal widzą zepsutą stronę. Ta kontrola tylko zgłasza problem i nie wyłącza żadnego serwera.",
+        "Quien llega al servidor con el fallo sigue viendo la página rota. Esta comprobación solo avisa, no retira ningún servidor.",
+        "Les visiteurs du serveur touché continuent de voir la page cassée. Ce contrôle signale seulement, il ne retire aucun serveur.",
+        "Chi arriva sul server guasto continua a vedere la pagina rotta. Questo controllo avvisa soltanto, non toglie nessun server dal servizio.",
+        "Návštevníci na chybnom serveri stále vidia pokazenú stránku. Táto kontrola len hlási, žiadny server neodstaví.",
+        "ख़राब सर्वर पर आने वालों को टूटा हुआ पेज दिखता रहेगा। यह जाँच सिर्फ़ सूचना देती है, किसी सर्वर को नहीं हटाती।",
+        "Pengunjung di server yang bermasalah tetap melihat halaman rusak. Pemeriksaan ini hanya melapor dan tidak menonaktifkan server mana pun.",
+        "Quem cai no servidor com falha continua vendo a página quebrada. Esta verificação só avisa, não tira nenhum servidor do ar.",
+    ),
 }
+IF_NOTHING["edge-remind"] = IF_NOTHING["edge-failed"]
 IF_NOTHING_LABEL = (
     "If nobody acts", "Wenn niemand etwas tut", "Jeśli nikt nic nie zrobi", "Si nadie hace nada",
     "Si personne n’agit", "Se nessuno interviene", "Ak nikto nič neurobí", "अगर कोई कुछ न करे",
@@ -795,6 +808,8 @@ EVENT_COMMANDS = {
     "witness": ("ha-failover promote --dry-run", "ha-failover promote"),
     "app-blocked": ("ha-failover status",),
     "connections": ("ha-failover pg-conn-check",),
+    "edge-failed": ("ha-edge-smoke test-run",),
+    "edge-remind": ("ha-edge-smoke test-run",),
 }
 
 # Mails about one incident share a thread. The second value ends it.

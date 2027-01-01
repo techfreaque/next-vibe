@@ -40,9 +40,10 @@ returns as a standby after supervised rejoin.
    repeat for S2. Bring up DNS with the same command without `--dry-run`.
    Confirm both authorities answer the complete zone and respond correctly
    when a node is drained before delegating the domain.
-6. Install the failover controller and witness, configured peer command and
-   standalone mailer before enabling `ha-failover-watch.service` on the two
-   nodes. Verify each node sees itself and its peer in the expected role.
+6. Run `bash ha/install.sh install failover` on the two nodes. It installs the
+   controller, the peer command and the mailer and starts
+   `ha-failover-watch.service`. The witness comes with the `edge` set. Verify
+   each node sees itself and its peer in the expected role.
    Install the readiness unit with `HA_LIB_DIR` rendered into its service file.
    Use `bash ha/install.sh install evidence` for the host collector and edge
    failure reporter. Follow with `bash ha/install.sh check evidence` and confirm
@@ -107,9 +108,11 @@ A release brings its own host files. Before the build the rollout logs which of
 them each node lacks. It installs the routing snippets and the `edge` set
 (readiness, load shedding, tools) while the node is drained, so the canary of
 the undrain passes through them first. Once the browser check has passed it
-installs the `evidence` set. A rollback installs the files of the restored
-release. A failure there only warns: the node keeps its previous files, and its
-file check reports the difference. The S1 site section and the S2 label carrier
+installs the `failover`, `evidence`, `edge-smoke` and `rollout-recovery` sets,
+each only if the node differs. The failover watcher then restarts for a few
+seconds. A rollback installs the files of the restored release. A failure there
+only warns: the node keeps its previous files, and its file check reports the
+difference. The S1 site section and the S2 label carrier
 stay manual, and the log names them when they differ.
 
 `vibe ops-deploy --mode=resume` reads both nodes and brings the drained node

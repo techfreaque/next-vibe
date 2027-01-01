@@ -358,7 +358,6 @@ def cmd_record(args: argparse.Namespace) -> int:
                     f"{args.node} ({socket.gethostname()}) → {args.target_edge} ({args.target_ip})",
                     f"{state.get('alerted_at') or now} → {now} · rc={args.rc} · n={final_state['consecutive_failures']}",
                     final_state["last_summary"],
-                    "ha-edge-smoke test-run",
                     log_text.strip()[-6000:],
                 ]),
             )

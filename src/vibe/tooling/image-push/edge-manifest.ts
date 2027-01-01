@@ -33,21 +33,40 @@ export function edgeManifestSyncFile(
 }
 
 const EDGE = "ha/edge-lb";
-const LIB_FILES = [
-  `${EDGE}/drill-db-path.sh`,
-  `${EDGE}/edge-503-report.py`,
-  `${EDGE}/host-evidence.py`,
-  `${EDGE}/install-routing.sh`,
-  `${EDGE}/prewarm-s2.py`,
-  `${EDGE}/readiness.cjs`,
-  `${EDGE}/steal-shed.py`,
-  `${EDGE}/switchover-gate.py`,
-  "ha/failover/witness.py",
-];
+const FAILOVER = "ha/failover";
+const SMOKE = "ha/edge-smoke";
+/** Files the installer copies unchanged, and where the host keeps them. */
+const INSTALLED_FILES = new Map([
+  [`${EDGE}/drill-db-path.sh`, "lib/drill-db-path.sh"],
+  [`${EDGE}/edge-503-report.py`, "lib/edge-503-report.py"],
+  [`${EDGE}/host-evidence.py`, "lib/host-evidence.py"],
+  [`${EDGE}/install-routing.sh`, "lib/install-routing.sh"],
+  [`${EDGE}/prewarm-s2.py`, "lib/prewarm-s2.py"],
+  [`${EDGE}/readiness.cjs`, "lib/readiness.cjs"],
+  [`${EDGE}/steal-shed.py`, "lib/steal-shed.py"],
+  [`${EDGE}/switchover-gate.py`, "lib/switchover-gate.py"],
+  [`${FAILOVER}/witness.py`, "lib/witness.py"],
+  [`${FAILOVER}/ha-failover.sh`, "sbin/ha-failover"],
+  [`${FAILOVER}/ha-mail.py`, "sbin/ha-mail"],
+  [`${FAILOVER}/ha-peer-cmd.sh`, "sbin/ha-peer-cmd"],
+  [`${SMOKE}/ha-edge-smoke.sh`, "sbin/ha-edge-smoke"],
+  [`${SMOKE}/edge-smoke.mjs`, "lib/edge-smoke/edge-smoke.mjs"],
+  [`${SMOKE}/edge-smoke-state.py`, "lib/edge-smoke/edge-smoke-state.py"],
+  ["scripts/ha-node-drain.sh", "lib/ha-node-drain.sh"],
+  ["scripts/ha-rollout-lock.sh", "lib/ha-rollout-lock.sh"],
+]);
 const DNS_HEALTH = "ha/edge-dns/health";
 const DNS_WATCHER = `${DNS_HEALTH}/ha-dns-health.sh`;
 /** Everything the manifest reads and the host installer needs. */
-export const HOST_TOOL_PATHS = [EDGE, DNS_HEALTH, "ha/failover/witness.py"];
+export const HOST_TOOL_PATHS = [
+  EDGE,
+  DNS_HEALTH,
+  FAILOVER,
+  SMOKE,
+  "ha/scripts",
+  "scripts/ha-node-drain.sh",
+  "scripts/ha-rollout-lock.sh",
+];
 /** The patched edges carry this copy at the import path of the stock one. */
 const PATCHED_OPTIONS = `${EDGE}/caddy-http-only/cleartext-options.caddy`;
 
@@ -61,7 +80,8 @@ interface EdgeFile {
 export interface EdgeManifest {
   commit: string;
   /** `routing/<name>` in the Caddy data folder, `lib/<name>` in HA_LIB_DIR,
-   * `dns/<name>` in the DNS watcher's container. */
+   * `sbin/<name>` in /usr/local/sbin, `dns/<name>` in the DNS watcher's
+   * container. */
   files: Record<string, EdgeFile>;
   s1Site: string;
   s2Edge: string;
@@ -78,6 +98,10 @@ function git(repoRoot: string, ...args: string[]): string | null {
 
 /** Where the host keeps a repository file, or null for files that stay here. */
 function installedAs(path: string): string | null {
+  const installed = INSTALLED_FILES.get(path);
+  if (installed) {
+    return installed;
+  }
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (path === PATCHED_OPTIONS) {
     return `routing/${name}`;
@@ -86,10 +110,9 @@ function installedAs(path: string): string | null {
     return `dns/${name}`;
   }
   if (
-    LIB_FILES.includes(path) ||
-    (path === `${EDGE}/${name}` &&
-      name.startsWith("host-evidence-") &&
-      name.endsWith(".py"))
+    path === `${EDGE}/${name}` &&
+    name.startsWith("host-evidence-") &&
+    name.endsWith(".py")
   ) {
     return `lib/${name}`;
   }

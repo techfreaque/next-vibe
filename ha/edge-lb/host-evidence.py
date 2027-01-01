@@ -628,6 +628,9 @@ def manifest_difference(release, env, cfg):
         if folder == "lib":
             installed = Path(env.get("HA_LIB_DIR", "/usr/local/lib/unbottled-ha")) / base
             data = installed.read_bytes() if installed.is_file() else None
+        elif folder == "sbin":
+            installed = Path(env.get("HA_SBIN_DIR", "/usr/local/sbin")) / base
+            data = installed.read_bytes() if installed.is_file() else None
         elif folder == "dns":
             # What the watcher runs: its script is a single-file mount.
             data = command(

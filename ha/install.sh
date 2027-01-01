@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'HELP'
-Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-evidence|evidence|edge|rollout-recovery]
+Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-evidence|evidence|edge|failover|rollout-recovery]
                           [--dry-run] [--no-dns-follow]
        bash ha/install.sh routing <s1|s2> [--stock | <file.caddy>...]
        bash ha/install.sh dns <s1|s2> [--dry-run]
@@ -14,6 +14,7 @@ The default monitoring set installs browser smoke and network path evidence.
 Use the evidence set for the host collector and edge failure reporter.
 The edge set holds readiness, load shedding, the edge tools and the CPU weight
 of the Docker services. Installing it restarts readiness, so drain the node first.
+The failover set holds the controller, its watcher, the mailer and the peer command.
 The node role comes from /etc/ha-failover/ha.env. Uninstall preserves state.
 Set STAGE_ROOT to exercise managed file operations without systemd or Docker.
 HELP
@@ -75,12 +76,13 @@ case "$action" in
 esac
 group=monitoring
 case "${1:-}" in
-  monitoring|edge-smoke|path-evidence|evidence|edge|rollout-recovery) group="$1"; shift ;;
+  monitoring|edge-smoke|path-evidence|evidence|edge|failover|rollout-recovery) group="$1"; shift ;;
 esac
 smoke=0
 path_evidence=0
 evidence=0
 edge_tools=0
+failover=0
 rollout_recovery=0
 case "$group" in
   monitoring) smoke=1; path_evidence=1 ;;
@@ -88,6 +90,7 @@ case "$group" in
   path-evidence) path_evidence=1 ;;
   evidence) evidence=1 ;;
   edge) edge_tools=1 ;;
+  failover) failover=1 ;;
   rollout-recovery) rollout_recovery=1 ;;
 esac
 dry_run=0
@@ -204,6 +207,14 @@ if (( edge_tools )); then
   done
   units+=("ha-app-readiness@${HA_APP_CONTAINER:?set HA_APP_CONTAINER in $ha_env}.service" ha-steal-shed.service)
 fi
+if (( failover )); then
+  failover_dir="$here/failover"
+  add "$failover_dir/ha-mail.py" /usr/local/sbin/ha-mail 755
+  add "$failover_dir/ha-peer-cmd.sh" /usr/local/sbin/ha-peer-cmd 755
+  add "$failover_dir/ha-failover.sh" /usr/local/sbin/ha-failover 755
+  unit "$failover_dir" ha-failover-watch.service
+  units+=(ha-failover-watch.service)
+fi
 if (( rollout_recovery )); then
   for source in ha-rollout-lock.sh ha-node-drain.sh; do
     add "$here/../scripts/$source" "$lib_dir/$source" 644
@@ -275,9 +286,15 @@ fi
 
 for source in "${sources[@]}"; do
   [ -r "$source" ] || die "missing source: $source"
+  # A script that does not parse would only fail once its service is stopped.
+  case "$source" in
+    *.sh) bash -n "$source" || die "syntax error in $source" ;;
+    *.py) python3 -I -c 'import sys; compile(open(sys.argv[1], "rb").read(), sys.argv[1], "exec")' "$source" \
+      || die "syntax error in $source" ;;
+  esac
 done
 if (( smoke || evidence )); then
-  [ -x "$stage/usr/local/sbin/ha-mail" ] || die "install the failover mailer first"
+  [ -x "$stage/usr/local/sbin/ha-mail" ] || die "install the failover set first"
 fi
 if (( smoke )); then
   export HA_MAIL_ALLOWED_TO
@@ -286,7 +303,7 @@ if (( smoke )); then
   if [ -z "$stage" ]; then
     smoke_image="$(sed -nE 's#^DEFAULT_IMAGE="([^"]+)"$#\1#p' "$smoke_dir/ha-edge-smoke.sh")"
     [ -n "$smoke_image" ] || die "could not read pinned smoke image"
-    run docker pull "$smoke_image"
+    docker image inspect "$smoke_image" >/dev/null 2>&1 || run docker pull "$smoke_image"
   fi
 fi
 if (( path_evidence )) && [ -z "$stage" ]; then
@@ -319,6 +336,12 @@ if [ "$dry_run" = 0 ]; then
   fi
   snapshot="$(mktemp -d "$snapshot_parent/.ha-install.XXXXXX")"
   dependencies_replaced=0
+  dependencies_current=0
+  if (( smoke )) && [ -d "$smoke_lib/node_modules" ] &&
+    cmp -s "$smoke_dir/package.json" "$stage$smoke_lib/package.json" &&
+    cmp -s "$smoke_dir/package-lock.json" "$stage$smoke_lib/package-lock.json"; then
+    dependencies_current=1
+  fi
   written=()
   activated=0
   newly_enabled=()
@@ -354,7 +377,8 @@ if [ "$dry_run" = 0 ]; then
         systemctl daemon-reload || failed=1
       fi
       for name in "${paused[@]}"; do
-        systemctl start "$name" || failed=1
+        # Not "start": a unit that already came up runs the new files.
+        systemctl restart "$name" || failed=1
       done
       if [ "$failed" = 1 ]; then
         echo "HA install rollback failed. Previous files are at $snapshot" >&2
@@ -371,7 +395,7 @@ if [ "$dry_run" = 0 ]; then
       cp -a -- "${files[i]}" "$snapshot/$i"
     fi
   done
-  if (( evidence || edge_tools || rollout_recovery )) && [ -z "$stage" ]; then
+  if [ -z "$stage" ]; then
     # A timed run that starts between two writes loads files of two versions,
     # and a running service keeps the version it was started with.
     for name in "${units[@]}"; do
@@ -385,7 +409,7 @@ if [ "$dry_run" = 0 ]; then
         case "$(systemctl show -p ActiveState --value "$name")" in
           inactive|failed) break ;;
         esac
-        [ "$waited" -lt 120 ] || die "$name is still running"
+        [ "$waited" -lt 240 ] || die "$name is still running"
         sleep 1
       done
     done
@@ -408,6 +432,8 @@ if (( smoke )); then
   run install -d -m 0755 "$smoke_state" "$smoke_state/out/screenshots"
   if [ -z "$stage" ]; then
     run chown -R 1001:1001 "$smoke_state/out"
+  fi
+  if [ -z "$stage" ] && [ "${dependencies_current:-0}" = 0 ]; then
     work_dir="${snapshot:-$smoke_lib}"
     run cp -- "$smoke_dir/package.json" "$smoke_dir/package-lock.json" "$work_dir/"
     run docker run --rm --memory=1g --memory-swap=1g \
@@ -438,5 +464,9 @@ if [ -z "$stage" ]; then
   fi
   run systemctl daemon-reload
   run systemctl enable --now "${units[@]}"
+  if (( failover )) && [ "$dry_run" = 0 ]; then
+    # A service that fails at its start counts as active for a moment.
+    sleep 3
+  fi
   check_units
 fi

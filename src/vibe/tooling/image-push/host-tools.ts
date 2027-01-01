@@ -26,19 +26,26 @@ const COMPARE =
   `env $(systemctl show -p Environment --value ha-host-evidence.service 2>/dev/null || true) ` +
   `python3 -I -B "$dir/ha/edge-lb/host-evidence.py" --release-difference "$dir/ha/ha-edge-release.json"`;
 
-const installSet = (set: "edge" | "evidence"): string =>
+const installSet = (set: string): string =>
   `bash "$dir/ha/install.sh" check ${set} >/dev/null 2>&1 || bash "$dir/ha/install.sh" install ${set}`;
 
 /** Prints how a node differs from the release and changes nothing. */
 export const HOST_FILES_COMPARE = [...UNPACK, COMPARE].join("\n");
 
 /**
- * Installs the collectors from the release archive on stdin. A node that
- * already has them is left alone.
+ * Installs what runs beside the app from the release archive on stdin: the
+ * failover controller and its mailer first, because the others send through
+ * it. A set the node already has is left alone, and one that fails keeps its
+ * previous files and does not hold back the next.
  */
-export const HOST_TOOLS_INSTALL = [...UNPACK, installSet("evidence")].join(
-  "\n",
-);
+export const HOST_TOOLS_INSTALL = [
+  ...UNPACK,
+  "failed=",
+  ...["failover", "evidence", "edge-smoke", "rollout-recovery"].map(
+    (set) => `{ ${installSet(set)}; } || failed="$failed ${set}"`,
+  ),
+  `[ -z "$failed" ] || { echo "Not installed:$failed" >&2; exit 1; }`,
+].join("\n");
 
 /**
  * Installs the routing, edge tools and DNS watcher of the release on a drained
