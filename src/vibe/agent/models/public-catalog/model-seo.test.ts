@@ -717,7 +717,7 @@ describe("price per plan", () => {
       return;
     }
     const before = Math.floor(starter.credits / facts.creditsPerMessage);
-    expect(plans?.intro).toContain("short reply without history");
+    expect(plans?.intro).toContain("A usual answer");
     expect(plans?.intro).toContain("10 credits per answer");
     expect(plans?.rows.length).toBe(2 + tiers.length);
     expect(plans?.rows.slice(2).map((row) => row.price)).toEqual(

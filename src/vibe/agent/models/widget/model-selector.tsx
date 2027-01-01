@@ -132,10 +132,8 @@ import {
   PRICE_TIER_CHEAP_MAX_CREDITS,
   PRICE_TIER_STANDARD_MAX_CREDITS,
 } from "../models";
-import {
-  formatAnswerPriceLabel,
-  formatChatPriceLabel,
-} from "../pricing/price-label";
+import { listedAnswerPrice, shownModelPrice } from "../pricing/answer-price";
+import { formatAnswerPriceLabel } from "../pricing/price-label";
 import {
   availableFreeOfferAlternatives,
   freeOfferEndedMessage,
@@ -723,7 +721,8 @@ function ProviderChips({
                       ),
                     })
                   : pooled.length > 0 && typeof e.creditCost === "function"
-                    ? formatChatPriceLabel(getModelPrice(e), "short", locale)
+                    ? // Measured prices belong to the model: compare its hosts by list.
+                      formatAnswerPriceLabel(listedAnswerPrice(e), locale)
                     : t("selector.creditsExact", {
                         cost: formatCreditPrice(getModelPrice(e), locale),
                       });
@@ -1894,7 +1893,7 @@ export function ModelSelector({
         if (aAvail !== bAvail) {
           return aAvail - bAvail;
         }
-        return getModelPrice(a) - getModelPrice(b);
+        return shownModelPrice(a) - shownModelPrice(b);
       });
       const grouped: Record<string, AnyModelOptionWithVision[]> = {};
       for (const model of sorted) {
@@ -1929,7 +1928,7 @@ export function ModelSelector({
             // The owner pays no credits on their own subscription.
             return { value: 0, label: t("creditDisplay.subscription.badge") };
           }
-          const cost = getModelPrice(priced);
+          const cost = shownModelPrice(priced);
           // Transcription sorts by what its badge shows: credits per minute
           // (the 30 s reference price hits per-request floors and ties).
           const minute = sttMinuteCredits(priced);

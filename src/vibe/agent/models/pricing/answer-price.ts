@@ -14,6 +14,7 @@ import {
   calculateCreditCost,
   type CreditCostInput,
   estimateTurnCredits,
+  getModelPrice,
 } from "../models";
 
 /** Any answer, a short question, one in a long chat, one with tool steps. */
@@ -149,4 +150,13 @@ export function answerPrice(
     ? estimate
     : // The kind follows what this model showed for its usual answer.
       (estimate * model.usual) / (listedAnswerPrice(route) * scale("usual"));
+}
+
+/** The number beside a model of any kind: an answer, a picture, a clip. */
+export function shownModelPrice(
+  model: CreditCostInput & { id?: string },
+): number {
+  return typeof model.creditCost === "function"
+    ? answerPrice(model)
+    : getModelPrice(model);
 }
