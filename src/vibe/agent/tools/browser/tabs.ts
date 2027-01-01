@@ -26,7 +26,7 @@ import {
   isProcessLive,
   processIdentity,
 } from "../../ai-stream/providers/native-agent/supervision/process-identity";
-import { minimizeWindow, sendCdp } from "./cdp";
+import { sendCdp } from "./cdp";
 
 /** One folder per debugging port: target ids are only valid in one browser. */
 const TABS_ROOT =
@@ -262,7 +262,7 @@ export function activeTab(tabs: readonly OwnedTab[]): OwnedTab | undefined {
 /**
  * Open an empty tab, record it and make it the owner's active one. Null when
  * Chrome refused. It opens behind the tab a person looks at, and a window it
- * needs starts minimized, so no agent takes the focus.
+ * needs opens without the focus.
  *
  * An incognito tab joins the session of the owner's open incognito tabs, or
  * starts a clean one. Chrome gives each session a window of its own.
@@ -307,15 +307,12 @@ export async function openTab(
       url: "about:blank",
       background: true,
       browserContextId: contextId,
-      ...(needsWindow && { newWindow: true, windowState: "minimized" }),
+      ...(needsWindow && { newWindow: true }),
     }),
   );
   if (!created.success) {
     await endSessionIfUnused(port, contextId);
     return null;
-  }
-  if (needsWindow) {
-    await minimizeWindow(port, created.data.targetId);
   }
   const tab: OwnedTab = {
     targetId: created.data.targetId,
