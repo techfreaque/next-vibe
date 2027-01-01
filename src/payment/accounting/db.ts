@@ -17,7 +17,11 @@ import { catalogProducts } from "@/products/db";
 
 import { paymentInvoices, paymentTransactions } from "../db";
 import { PaymentProviderDB } from "../enum";
-import { accountingSourceKinds, recognitionPolicies } from "./constants";
+import {
+  accountingSourceKinds,
+  feeKinds,
+  recognitionPolicies,
+} from "./constants";
 
 export const paymentAccountingOffers = pgTable(
   "payment_accounting_offers",
@@ -129,6 +133,8 @@ export const paymentAccountingEvidence = pgTable(
     grossMinor: bigint("gross_minor", { mode: "number" }).notNull(),
     taxMinor: bigint("tax_minor", { mode: "number" }),
     feeMinor: bigint("fee_minor", { mode: "number" }),
+    /** What the provider calls this fee. Empty where it was never stored. */
+    feeKind: text("fee_kind", { enum: feeKinds }),
     servicePeriodStart: timestamp("service_period_start", {
       withTimezone: true,
     }),

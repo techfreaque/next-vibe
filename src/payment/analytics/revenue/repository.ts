@@ -46,6 +46,7 @@ import {
 } from "@/subscription/recurring-revenue";
 import { SUB_END_SQL, tzSql } from "@/subscription/series-sql";
 
+import type { FeeKind } from "../../accounting/constants";
 import {
   CheckoutMode,
   DisputeStatus,
@@ -394,6 +395,18 @@ function dashboardReport(): AsyncLocalStorage<RevenueReportResponseOutput> {
   return globalThis.__vibeRevenueDashboardReport;
 }
 
+export interface GivenBackFee {
+  month: string;
+  cause: "alert" | "protective" | "customer" | "chargeback";
+  /** Null where the booking never stored it. */
+  kind: FeeKind | null;
+  /** Alert and dispute fees, as opposed to fees of the sale itself. */
+  dispute: boolean;
+  usd: number;
+  /** Payments given back for this month and cause. */
+  payments: number;
+}
+
 export class RevenueReportRepository {
   /** The source shares the report already loaded for the inherited period. */
   static dashboardReport(): RevenueReportResponseOutput | undefined {
@@ -735,6 +748,63 @@ export class RevenueReportRepository {
   }
 
   /** Each refunded transaction can contribute only once, to its own sale cohort. */
+  /**
+   * What the processor kept or charged on money that went back in the period:
+   * one row per month, cause and fee kind. A payment counts once, under the
+   * gravest thing that happened to it.
+   */
+  static async givenBackFees(
+    filters: RevenueFilters,
+    start: Date,
+    end: Date,
+  ): Promise<GivenBackFee[]> {
+    const result = await db.execute<
+      QueryResultRow & {
+        month: string;
+        cause: GivenBackFee["cause"];
+        kind: FeeKind | null;
+        dispute: boolean;
+        usd: NumLike;
+        payments: NumLike;
+      }
+    >(sql`
+      ${collectionEvents(filters, start, end)}, given AS (
+        SELECT DISTINCT ON (x.transaction_id) x.transaction_id, pa.provider, pa.intent,
+          to_char(x.at, 'YYYY-MM') AS month, x.category AS cause
+        FROM (
+          SELECT transaction_id, at, category FROM refunds
+          UNION ALL
+          SELECT transaction_id, at, category FROM events WHERE category = 'chargeback'
+        ) x JOIN pa ON pa.id = x.transaction_id
+        WHERE pa.provider <> ${PaymentProvider.NOWPAYMENTS}
+        ORDER BY x.transaction_id, (x.category = 'chargeback') DESC,
+          (x.category = 'alert') DESC, x.at
+      ), counted AS (
+        SELECT month, cause, count(*) AS payments FROM given GROUP BY month, cause
+      ), fees AS (
+        SELECT g.month, g.cause, e.fee_kind AS kind,
+          coalesce(e.provider = ${PaymentProvider.WHOP} AND e.gross_minor = e.fee_minor, false) AS dispute,
+          ${evidenceUsd("fee_minor")} AS usd
+        FROM given g
+        JOIN payment_accounting_evidence e ON e.provider = g.provider
+          AND e.payment_intent_id = g.intent AND e.fee_minor IS NOT NULL
+          AND e.source_kind IN ('fee', 'refund')
+      )
+      SELECT c.month, c.cause, c.payments, f.kind,
+        coalesce(f.dispute, false) AS dispute, coalesce(sum(f.usd), 0) AS usd
+      FROM counted c LEFT JOIN fees f ON f.month = c.month AND f.cause = c.cause
+      GROUP BY c.month, c.cause, c.payments, f.kind, f.dispute
+      ORDER BY c.month DESC, c.cause, f.kind`);
+    return result.rows.map((row) => ({
+      month: row.month,
+      cause: row.cause,
+      kind: row.kind,
+      dispute: row.dispute,
+      usd: num(row.usd),
+      payments: num(row.payments),
+    }));
+  }
+
   static async refundCohort(
     start: Date,
     end: Date,

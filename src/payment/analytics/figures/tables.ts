@@ -27,7 +27,11 @@ import { CHECKOUT_CONVERSION_HOURS } from "../revenue/constants";
 import type { RevenueReportResponseOutput } from "../revenue/definition";
 import { RevenueKind } from "../revenue/enum";
 import type { RevenueReportT } from "../revenue/i18n";
-import { collectionLines } from "../revenue/settlement-lines";
+import type { GivenBackFee } from "../revenue/repository";
+import {
+  collectionCategoryLabels,
+  collectionLines,
+} from "../revenue/settlement-lines";
 
 export const MIN_CHURN_SAMPLE = 20;
 export const USD = moneyUnit("USD");
@@ -50,6 +54,49 @@ function table(
     nextCursor: null,
     ...extras,
   };
+}
+
+function feeSum(lines: GivenBackFee[]): number {
+  return Math.round(lines.reduce((sum, { usd }) => sum + usd, 0) * 100) / 100;
+}
+
+export function givenBackFeesTable(
+  fees: GivenBackFee[],
+  t: RevenueReportT,
+): Table {
+  const kinds = [...new Set(fees.map(({ kind }) => kind ?? "notStored"))];
+  const rows = Map.groupBy(fees, ({ month, cause }) => `${month} ${cause}`);
+  return table(
+    [
+      textColumn("month", t("widget.costs.givenBack.month")),
+      textColumn("cause", t("widget.costs.givenBack.cause")),
+      numberColumn("payments", t("widget.column.payments")),
+      numberColumn("kept", t("widget.costs.givenBack.keptFees"), USD),
+      numberColumn("dispute", t("widget.costs.disputeFees"), USD),
+      numberColumn("total", t("widget.costs.givenBack.total"), USD),
+      ...kinds.map((kind) =>
+        numberColumn(kind, t(`widget.costs.givenBack.kinds.${kind}`), USD),
+      ),
+    ],
+    [...rows].map(([key, lines]) => ({
+      key,
+      cells: {
+        month: lines[0]?.month ?? null,
+        cause: lines[0] ? t(collectionCategoryLabels[lines[0].cause]) : null,
+        payments: lines[0]?.payments ?? 0,
+        kept: feeSum(lines.filter(({ dispute }) => !dispute)),
+        dispute: feeSum(lines.filter(({ dispute }) => dispute)),
+        total: feeSum(lines),
+        ...Object.fromEntries(
+          kinds.map((kind) => [
+            kind,
+            feeSum(lines.filter((line) => (line.kind ?? "notStored") === kind)),
+          ]),
+        ),
+      },
+    })),
+    { note: t("widget.costs.givenBack.note") },
+  );
 }
 
 export function revenueLabel(key: string | null, t: RevenueReportT): string {

@@ -504,6 +504,7 @@ it("requires complete exact Whop merchant ledger activity and independently clas
       id: "line_alert",
       minor: 2684,
       sourceDate: new Date(later.posted_at),
+      kind: "dispute_alert_fee",
     },
   ]);
   const alertBeforeSale = { ...alertFee, posted_at: motion.posted_at };

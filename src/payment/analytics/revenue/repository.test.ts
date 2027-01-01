@@ -4,7 +4,9 @@
 
 import "server-only";
 
-import { sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+
+import { eq, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -15,7 +17,14 @@ import {
 import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 import { describe, expect, it } from "vitest";
 
-import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
+import { paymentAccountingEvidence } from "../../accounting/db";
+import { paymentRefunds, paymentTransactions } from "../../db";
+import {
+  CheckoutMode,
+  PaymentProvider,
+  PaymentStatus,
+  RefundStatus,
+} from "../../enum";
 import {
   collectedAmountSql,
   collectionUsdSql,
@@ -281,4 +290,117 @@ describe("revenue report", () => {
       expect(s.values.length).toBe(win.buckets.length);
     }
   }, 30_000);
+});
+
+describe("fees on money given back", () => {
+  it("counts each payment once, under its gravest cause, by fee kind", async () => {
+    const paymentId = randomUUID();
+    const intent = `pay_${paymentId}`;
+    // A month no other record lives in.
+    const paid = new Date("1997-03-02T10:00:00Z");
+    try {
+      await db.insert(paymentTransactions).values({
+        id: paymentId,
+        // A deleted buyer: counted without a user row.
+        deletedUserRef: paymentId,
+        providerSessionId: `ch_${paymentId}`,
+        providerPaymentIntentId: intent,
+        amount: "20.00",
+        currency: "USD",
+        status: PaymentStatus.REFUNDED,
+        provider: PaymentProvider.WHOP,
+        mode: CheckoutMode.PAYMENT,
+        createdAt: paid,
+      });
+      await db.insert(paymentRefunds).values({
+        transactionId: paymentId,
+        providerRefundId: `rf_${paymentId}`,
+        amount: "20.00",
+        currency: "USD",
+        status: RefundStatus.SUCCEEDED,
+        metadata: { source: "protective" },
+        createdAt: new Date("1997-03-03T10:00:00Z"),
+      });
+      const fee = {
+        provider: PaymentProvider.WHOP,
+        merchantId: "test",
+        sourceKind: "fee" as const,
+        paymentIntentId: intent,
+        currency: "USD",
+        sourceDate: paid,
+      };
+      await db.insert(paymentAccountingEvidence).values([
+        {
+          ...fee,
+          externalId: `base_${paymentId}`,
+          grossMinor: 2000,
+          feeMinor: 54,
+          feeKind: "payment_processing_percentage_fee",
+        },
+        {
+          ...fee,
+          externalId: `old_${paymentId}`,
+          grossMinor: 2000,
+          feeMinor: 30,
+        },
+        {
+          ...fee,
+          externalId: `alert_${paymentId}`,
+          grossMinor: 2900,
+          feeMinor: 2900,
+          feeKind: "dispute_alert_fee",
+        },
+      ]);
+      const rows = await RevenueReportRepository.givenBackFees(
+        { kind: RevenueKind.ALL, includeInternal: true },
+        new Date("1997-03-01T00:00:00Z"),
+        new Date("1997-04-01T00:00:00Z"),
+      );
+      expect(
+        rows.map(({ month, cause, kind, dispute, usd, payments }) => ({
+          month,
+          cause,
+          kind,
+          dispute,
+          usd,
+          payments,
+        })),
+      ).toEqual(
+        expect.arrayContaining([
+          {
+            month: "1997-03",
+            cause: "protective",
+            kind: "payment_processing_percentage_fee",
+            dispute: false,
+            usd: 0.54,
+            payments: 1,
+          },
+          {
+            month: "1997-03",
+            cause: "protective",
+            kind: null,
+            dispute: false,
+            usd: 0.3,
+            payments: 1,
+          },
+          {
+            month: "1997-03",
+            cause: "protective",
+            kind: "dispute_alert_fee",
+            dispute: true,
+            usd: 29,
+            payments: 1,
+          },
+        ]),
+      );
+      expect(rows).toHaveLength(3);
+    } finally {
+      await db
+        .delete(paymentAccountingEvidence)
+        .where(eq(paymentAccountingEvidence.paymentIntentId, intent));
+      await db
+        .delete(paymentTransactions)
+        .where(eq(paymentTransactions.id, paymentId));
+    }
+  });
 });

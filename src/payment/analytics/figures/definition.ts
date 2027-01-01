@@ -153,6 +153,9 @@ const { GET } = createEndpoint({
       settlement: senseFigureField(scopedTranslation, "records", {
         label: "widget.costs.title",
       }),
+      givenBackFees: senseFigureField(scopedTranslation, "records", {
+        label: "widget.costs.givenBack.title",
+      }),
       checkoutConversion: senseFigureField(scopedTranslation, "records", {
         label: "widget.checkoutConversion.title",
       }),

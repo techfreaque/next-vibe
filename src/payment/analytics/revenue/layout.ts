@@ -42,6 +42,7 @@ export const revenueDashboard: DashboardDefault = {
     block("retentionCohorts", "heatmap", 6),
     block("upcomingRenewals", "table", 6),
     block("settlement", "table", 12),
+    block("givenBackFees", "table", 12),
     block("attention", "list", 12),
     block("checkoutConversion", "table", 12),
     block("collectionsTrend", "bar", 12),

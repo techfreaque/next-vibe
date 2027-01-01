@@ -319,6 +319,7 @@ export async function readWhopAccountingEvidence(
         currency: evidence.currency,
         grossMinor: evidence.grossMinor,
         feeMinor: fee.minor,
+        feeKind: fee.kind,
         sourceDate: fee.sourceDate,
       })),
     ];
@@ -412,6 +413,7 @@ async function whopPostSaleFeeEvidence(
     currency,
     grossMinor: fee.minor,
     feeMinor: fee.minor,
+    feeKind: fee.kind,
     sourceDate: fee.sourceDate,
   }));
 }
@@ -554,6 +556,13 @@ export async function persistVerifiedAccountingEvidence(
           .where(eq(paymentAccountingEvidence.id, existing.id));
       }
       return undefined;
+    }
+    // Stored before fee kinds were: a second read of the same line names it.
+    if (evidence.feeKind && !existing.feeKind) {
+      await tx
+        .update(paymentAccountingEvidence)
+        .set({ feeKind: evidence.feeKind })
+        .where(eq(paymentAccountingEvidence.id, existing.id));
     }
     if (evidence.sourceKind === "sale" && (servicePresent || serviceRecorded)) {
       const taxConflicts = existing.taxMinor !== (evidence.taxMinor ?? null);

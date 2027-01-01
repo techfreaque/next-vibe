@@ -46,6 +46,7 @@ import type {
   RevenueFiguresResponseOutput,
 } from "./definition";
 import {
+  givenBackFeesTable,
   MIN_CHURN_SAMPLE,
   ratio,
   recurringTables,
@@ -297,6 +298,16 @@ export class RevenueFiguresRepository {
       );
       return success({
         ...revenueTables(report, t, locale, wants, reportLink, payments),
+        givenBackFees: wants("givenBackFees")
+          ? givenBackFeesTable(
+              await RevenueReportRepository.givenBackFees(
+                filters,
+                win.from,
+                win.to ?? now,
+              ),
+              t,
+            )
+          : undefined,
         ...recurringTables(report, t, locale, wants, (movement) =>
           reportLink({ movement }),
         ),

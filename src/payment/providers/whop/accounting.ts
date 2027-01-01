@@ -4,6 +4,11 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import {
+  type FeeKind,
+  whopPostSaleFeeKinds,
+  whopSaleFeeKinds,
+} from "../../accounting/constants";
 import type {
   WhopDisputeScope,
   WhopMerchantEvidence,
@@ -24,18 +29,6 @@ const ledgerMovement = z.object({
   payment_id: z.string(),
   posted_at: z.iso.datetime({ offset: true }),
 });
-const saleFeeTypes = [
-  "payment_processing_fixed_fee",
-  "payment_processing_percentage_fee",
-  "whop_processing_fee",
-  "fraud_prevention_fee",
-  "fx_percentage_fee",
-  "billing_percentage_fee",
-  "orchestration_percentage_fee",
-  "cross_border_percentage_fee",
-  "sales_tax_fee",
-  "three_ds_fixed_fee",
-] as const;
 const saleLedger = z.object({
   data: z
     .array(
@@ -44,13 +37,12 @@ const saleLedger = z.object({
           "payment_gross",
           "sales_tax_remittance",
           "sales_tax_remittance_reversal",
-          ...saleFeeTypes,
+          ...whopSaleFeeKinds,
           "payment_refund",
           "payment_refund_reversal",
           "payment_dispute",
           "payment_dispute_reversal",
-          "payment_dispute_fee",
-          "dispute_alert_fee",
+          ...whopPostSaleFeeKinds,
         ]),
         resource: ledgerReference,
         source: ledgerReference,
@@ -129,29 +121,23 @@ function ledgerMinor(line: z.infer<typeof ledgerMovement>): number | undefined {
     : undefined;
 }
 
-/** Fee lines Whop charges after the sale: issuer alert and dispute fees. */
-export interface WhopPostSaleFee {
+/** One fee line of a payment's ledger. */
+export interface WhopFee {
   id: string;
   minor: number;
   sourceDate: Date;
+  kind: FeeKind;
 }
-
-const postSaleFeeTypes: readonly string[] = [
-  "dispute_alert_fee",
-  "payment_dispute_fee",
-];
 
 function postSaleFees(
   lines: z.infer<typeof saleLedger>["data"],
   paymentId: string,
   currency: string,
-): WhopPostSaleFee[] | undefined {
-  const fees: WhopPostSaleFee[] = [];
+): WhopFee[] | undefined {
+  const fees: WhopFee[] = [];
   for (const line of lines) {
-    if (
-      line.payment_id !== paymentId ||
-      !postSaleFeeTypes.includes(line.line_type)
-    ) {
+    const kind = whopPostSaleFeeKinds.find((type) => type === line.line_type);
+    if (line.payment_id !== paymentId || !kind) {
       continue;
     }
     const minor = ledgerMinor(line);
@@ -166,6 +152,7 @@ function postSaleFees(
       id: line.id,
       minor: -minor,
       sourceDate: new Date(line.posted_at),
+      kind,
     });
   }
   return fees;
@@ -179,7 +166,7 @@ export async function readWhopPostSaleFees(scope: {
   accountId: string;
   paymentId: string;
   currency: string;
-}): Promise<WhopPostSaleFee[] | undefined> {
+}): Promise<WhopFee[] | undefined> {
   const result = await readPaymentLedger(scope.accountId, scope.paymentId);
   return result.ok
     ? postSaleFees(result.data, scope.paymentId, scope.currency)
@@ -255,7 +242,7 @@ export async function readWhopSaleCredit(
 ): Promise<
   | {
       merchant: WhopMerchantEvidence;
-      fees: { id: string; minor: number; sourceDate: Date }[];
+      fees: WhopFee[];
     }
   | undefined
 > {
@@ -291,7 +278,7 @@ export async function readWhopSaleCredit(
   }
   let total = 0;
   let taxRemittance = 0;
-  const fees: { id: string; minor: number; sourceDate: Date }[] = [];
+  const fees: WhopFee[] = [];
   for (const line of lines) {
     if (
       line.payment_id !== sale.paymentId ||
@@ -365,6 +352,7 @@ export async function readWhopSaleCredit(
         id: line.id,
         minor: -minor,
         sourceDate: new Date(line.posted_at),
+        kind: line.line_type,
       });
     }
   }

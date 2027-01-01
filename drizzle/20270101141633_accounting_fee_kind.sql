@@ -1,0 +1,1 @@
+ALTER TABLE "payment_accounting_evidence" ADD COLUMN "fee_kind" text;

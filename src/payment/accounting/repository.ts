@@ -867,6 +867,7 @@ export class SalesAccountingRepository {
       offerId: source.offerId ?? null,
       taxMinor: existing?.taxMinor ?? tax,
       feeMinor: source.feeMinor ?? null,
+      feeKind: existing?.feeKind ?? source.feeKind ?? null,
       servicePeriodStart:
         existing?.servicePeriodStart ?? source.servicePeriodStart ?? null,
       servicePeriodEnd:
