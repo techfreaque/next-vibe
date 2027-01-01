@@ -289,32 +289,40 @@ export function CashBookRecordWidget({
   }, [amount, evidence, form, interactive, limit, paysWhole, receipt]);
 
   const onlyDesk = desks.length === 1 ? desks[0] : undefined;
-  const fillOnlyDesk = useEffectEvent(() => {
-    if (interactive && action && !opening && onlyDesk && !code) {
-      fill("code", onlyDesk.code);
-      fill("currency", onlyDesk.currency);
-    }
-  });
+  const deskToFill =
+    interactive && action && !opening && !code ? onlyDesk : undefined;
+  const fillDesk = useEffectEvent(
+    (desk: { code: string; currency: string }) => {
+      fill("code", desk.code);
+      fill("currency", desk.currency);
+    },
+  );
   useEffect(() => {
-    fillOnlyDesk();
-  }, [action, code, interactive, onlyDesk, opening]);
+    if (deskToFill) {
+      fillDesk(deskToFill);
+    }
+  }, [deskToFill]);
 
   const onlyAccount = accounts?.length === 1 ? accounts[0]?.code : undefined;
   const companyCurrency = book?.currency;
-  const fillOpening = useEffectEvent(() => {
-    if (!form || !interactive || !opening || receipt) {
-      return;
-    }
-    if (onlyAccount && !form.getValues("accountCode")) {
-      fill("accountCode", onlyAccount);
-    }
-    if (companyCurrency && !form.getValues("currency")) {
-      fill("currency", companyCurrency);
-    }
-  });
+  const fillsOpening = interactive && opening && !receipt;
+  const fillEmpty = useEffectEvent(
+    (name: "accountCode" | "currency", value: string) => {
+      if (!form?.getValues(name)) {
+        fill(name, value);
+      }
+    },
+  );
   useEffect(() => {
-    fillOpening();
-  }, [companyCurrency, interactive, onlyAccount, opening, receipt]);
+    if (fillsOpening && onlyAccount) {
+      fillEmpty("accountCode", onlyAccount);
+    }
+  }, [fillsOpening, onlyAccount]);
+  useEffect(() => {
+    if (fillsOpening && companyCurrency) {
+      fillEmpty("currency", companyCurrency);
+    }
+  }, [companyCurrency, fillsOpening]);
 
   // The count is its own receipt: nobody has to make up a number for it.
   const countDay = day ? new Date(day).toISOString().slice(0, 10) : undefined;
