@@ -9,8 +9,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdir, rm, symlink } from "node:fs/promises";
-import { homedir } from "node:os";
+import { mkdir, readdir, readFile, rm, symlink } from "node:fs/promises";
+import { constants, getPriority, homedir } from "node:os";
 import { join } from "node:path";
 
 import { and, eq, inArray, or } from "drizzle-orm";
@@ -530,6 +530,38 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
     const longest = Math.max(...boots);
     expect(boots[2]).toBeLessThan(longest / 2);
   }, 120_000);
+
+  it("computes at a lower priority than the server", async () => {
+    const run = runInSandbox(
+      {
+        code: 'print("short")',
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    const sandboxPriorities = async (): Promise<number[]> => {
+      const found: number[] = [];
+      for (const task of await readdir("/proc/self/task")) {
+        const pids = await readFile(`/proc/self/task/${task}/children`, "utf8");
+        for (const pid of pids.split(" ").filter(Boolean)) {
+          const command = await readFile(`/proc/${pid}/cmdline`, "utf8");
+          if (command.includes("pyodide")) {
+            found.push(getPriority(Number(pid)));
+          }
+        }
+      }
+      return found;
+    };
+    const priorities = await sandboxPriorities();
+    expect((await run).ok).toBe(true);
+    const seen = [...priorities, ...(await sandboxPriorities())];
+    expect(seen.length).toBeGreaterThan(0);
+    expect(new Set(seen)).toEqual(
+      new Set([constants.priority.PRIORITY_BELOW_NORMAL]),
+    );
+  }, 60_000);
 
   it("stops a running run when its caller leaves and frees the slot", async () => {
     const caller = new AbortController();

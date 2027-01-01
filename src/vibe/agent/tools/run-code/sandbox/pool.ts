@@ -20,6 +20,7 @@ import "server-only";
  */
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { constants, setPriority } from "node:os";
 import { delimiter, join } from "node:path";
 import { clearTimeout, setImmediate, setTimeout } from "node:timers";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
@@ -323,6 +324,17 @@ function spawnSandbox(
       cwd: assets.cacheDir,
     },
   );
+  if (child.pid !== undefined) {
+    // A script computes for up to two minutes and must not slow down the pages
+    // and answers of everyone else on a busy host. Its threads inherit this.
+    try {
+      setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL);
+    } catch (error) {
+      logger.warn("[RunCode] Sandbox keeps the priority of the server", {
+        error: parseError(error).message,
+      });
+    }
+  }
   const sandbox: SandboxProcess = {
     child,
     ready: Promise.resolve(false),
