@@ -212,7 +212,9 @@ export function pinHttpRequest(
   return { url: pinned.toString(), init: { ...init, headers } };
 }
 
-const MAX_REDIRECTS = 3;
+/** RFC 9309 asks for at least five on the way to a robots.txt. */
+const MAX_REDIRECTS = 5;
+export const REDIRECT_LIMIT_REFUSAL = "Redirect limit exceeded";
 
 /**
  * Fetch a user-supplied URL, re-checking every redirect hop — a public URL
@@ -307,7 +309,7 @@ export async function fetchPublicUrl(
   }
   onOutcome?.({
     redirectHops: MAX_REDIRECTS + 1,
-    refusal: "Redirect limit exceeded",
+    refusal: REDIRECT_LIMIT_REFUSAL,
     ...hops(),
   });
   return null;

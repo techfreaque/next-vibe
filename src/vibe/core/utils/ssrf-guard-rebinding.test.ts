@@ -175,11 +175,13 @@ describe("fetchPublicUrl DNS rebinding", () => {
 describe("fetchPublicUrl redirect evidence", () => {
   it("reports the host of every redirect target, also when the limit is hit", async () => {
     const { fetchPublicUrl } = await loadGuard();
-    answers = Array.from({ length: 5 }, () => ["93.184.216.34"]);
+    answers = Array.from({ length: 7 }, () => ["93.184.216.34"]);
     const chain = [
       "https://drive.usercontent.example/download?id=x",
       "https://accounts.google.com/ServiceLogin?continue=x",
       "https://accounts.google.com/InteractiveLogin?continue=x",
+      "https://accounts.google.com/v3/signin/identifier?continue=x",
+      "https://accounts.google.com/v3/signin/identifier?continue=x",
       "https://accounts.google.com/v3/signin/identifier?continue=x",
     ];
     let hop = 0;
@@ -209,6 +211,8 @@ describe("fetchPublicUrl redirect evidence", () => {
         refusal: "Redirect limit exceeded",
         redirectHosts: [
           "drive.usercontent.example",
+          "accounts.google.com",
+          "accounts.google.com",
           "accounts.google.com",
           "accounts.google.com",
           "accounts.google.com",

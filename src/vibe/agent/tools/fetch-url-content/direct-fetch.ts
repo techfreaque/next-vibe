@@ -22,6 +22,7 @@ import {
   fetchPublicUrl,
   PRIVATE_ADDRESS_REFUSAL,
   type PublicUrlCheckProgress,
+  REDIRECT_LIMIT_REFUSAL,
 } from "next-vibe/core/utils/ssrf-guard";
 
 import { extractPdfTextInWorker } from "../../ai-stream/repository/attachments/pdf-text";
@@ -869,6 +870,12 @@ async function checkRobots(
     (hop) => hostedFetchBlock(hop) === null,
     trackUrlChecks(evidence, "robotsUrlChecks"),
   );
+  if (!robots && evidence.refusal === REDIRECT_LIMIT_REFUSAL) {
+    // RFC 9309: a robots.txt behind a redirect loop counts as missing. It ended
+    // our fetch before the page was asked for (prod yM6fG744 2026-12-31).
+    evidence.refusal = undefined;
+    return null;
+  }
   if (!robots) {
     // A temporary resolver failure leaves the site's policy unknown. Carry
     // that outcome through direct-first routing so it cannot ask the render

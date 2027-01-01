@@ -585,6 +585,31 @@ describe("fetchDirect SSRF guard", () => {
     ]);
   });
 
+  it("reads the page when its robots.txt redirects in a circle", async () => {
+    const { fetchDirect } = await loadDirect();
+    answers = { "loop.example.com": ["93.184.215.14"] };
+    const calls: string[] = [];
+    const result = await fetchDirect(
+      "https://loop.example.com/page",
+      recordingFetch(calls, (url) =>
+        url.endsWith("/robots.txt")
+          ? Response.redirect("https://loop.example.com/robots.txt")
+          : new Response(null, { status: 503 }),
+      ),
+      5_000,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      evidence: {
+        outcome: "http-status",
+        status: 503,
+        refusal: undefined,
+        robotsRedirectHops: 6,
+      },
+    });
+    expect(calls.filter((url) => url.endsWith("/page"))).toHaveLength(1);
+  });
+
   it("refuses a page body above the cap without reading it", async () => {
     const { fetchDirect, DIRECT_FETCH_MAX_BYTES } = await loadDirect();
     answers = { "big.example.com": ["93.184.215.14"] };
