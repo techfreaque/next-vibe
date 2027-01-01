@@ -30,24 +30,6 @@ export const translations: typeof enTranslations = {
     lead: "Visiteur non connecté ({{id}})",
     none: "Aucun",
   },
-  burstOpsMail: {
-    action:
-      "Examinez les réseaux concernés. Vérifiez que les comptes liés partagent leur quota et que les autres utilisateurs peuvent toujours s’inscrire.",
-    subject:
-      "{{count}} signaux concernant les crédits gratuits en {{minutes}} min",
-    summary:
-      "{{count}} signaux concernant les crédits gratuits depuis {{date}} (seuil {{threshold}}).",
-    scoring:
-      "Chaque limite appliquée compte une fois. Les rattachements aux pools partagés comptent une fois par réseau.",
-    sharing:
-      "Les inscriptions et visites associées partagent les crédits gratuits. Elles peuvent toujours créer un compte, utiliser le service et acheter des crédits.",
-    heading: "Nombre / type / réseau",
-    crawler:
-      "Robots d’indexation rattachés aux pools d’hébergement (exclus du calcul)",
-    crawlerHeading: "Nombre / réseau",
-    report: "Rapport administrateur : {{command}}",
-    next: "Prochaine alerte dans {{hours}} h au plus tôt.",
-  },
   category: "Crédits",
   tags: {
     credits: "crédits",

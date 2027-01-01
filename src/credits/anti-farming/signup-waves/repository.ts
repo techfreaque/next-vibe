@@ -13,7 +13,7 @@
  * - Every account of a wave is marked (kind wave), whatever pool it draws from:
  *   members.ts keeps mails it did not ask for away from it.
  * - The first run that finds a wave of some size, or sign-ups that had to wait
- *   for their code, reports it in one mail (wave-mail.ts).
+ *   for their code, reports it as one case (wave-alert.ts).
  * - Undo removes a wave's claims and keeps the rule from finding it again.
  */
 
@@ -50,10 +50,10 @@ import {
 import { lockRelatedFreePool } from "../related-pool";
 import type { SignupWavesRequest, SignupWavesResponse } from "./definition";
 import type { SignupWavesT } from "./i18n";
-import { type FoundWave, sendWaveMail } from "./wave-mail";
+import { type FoundWave, raiseWaveAlert } from "./wave-alert";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** A few accounts a day are no attack and no reason for a mail. */
+/** A few accounts a day are no attack and no reason for an alert. */
 const MIN_REPORTED = 10;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -95,7 +95,7 @@ export class SignupWavesRepository {
         async (tx) => await this.sync(tx, data, now),
       );
       for (const wave of newWaves) {
-        if (!(await sendWaveMail(wave, logger))) {
+        if (!(await raiseWaveAlert(wave, logger))) {
           // The next run reports it.
           await db
             .delete(antiFarmingEvents)
@@ -200,7 +200,7 @@ export class SignupWavesRepository {
     return held !== undefined;
   }
 
-  /** Waves of the look-back that no mail has reported yet, now marked as reported. */
+  /** Waves of the look-back that no alert has reported yet, now marked as reported. */
   private static async claimNewWaves(
     tx: Tx,
     waves: WaveRow[],

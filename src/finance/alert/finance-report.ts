@@ -3,6 +3,7 @@ import "server-only";
 import { TARGET_NET_MARGIN } from "next-vibe/agent/models/pricing/provider-margin";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 
+import { alertFormats } from "@/messenger/alert-cases/format";
 import {
   type AlertContext,
   type AlertFigure,
@@ -32,7 +33,6 @@ import {
   type FinanceAlertFacts,
   financeAlertFactsSchema,
 } from "./facts";
-import { alertFormats } from "./format";
 import { type FinanceAlertT, scopedTranslation } from "./i18n";
 
 type Case =

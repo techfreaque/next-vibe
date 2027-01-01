@@ -1,22 +1,16 @@
 import "server-only";
 
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import { coreEnv } from "next-vibe/core/env";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { errorLogAlertState } from "next-vibe/logger/error-monitor/alert/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { MessageChannel } from "@/messenger/accounts/enum";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+import { raiseSystemAlert } from "@/messenger/alert-cases/system/raise";
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
-import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
-import { MailListFolder } from "@/messenger/system-mailbox/enum";
 
-import { scopedTranslation } from "../i18n";
 import { isMicrosoftConsumerMail } from "../microsoft-mail";
 import type { FailedRecipient } from "./delivery-report";
 
@@ -110,7 +104,6 @@ export async function readDeliveryPolicyReceipt(
 
 export async function alertOnDeliveryBlock(
   policy: DeliveryPolicy,
-  recipients: { platform: string; ops: string | undefined },
   receipt: { receivedAt: Date; templateId: string | null },
   logger: EndpointLogger,
 ): Promise<void> {
@@ -147,6 +140,23 @@ export async function alertOnDeliveryBlock(
   if (!policy.block && affected < RECIPIENT_THRESHOLD) {
     return;
   }
+  await raiseSystemAlert(
+    {
+      key: `mail:${policy.provider}`,
+      severity: policy.block ? 2 : 1,
+      causes: [policy.reason],
+      facts: {
+        about: "mail",
+        provider: policy.provider,
+        code: policy.reason,
+        blocked: policy.block !== null,
+        people: Math.max(affected, 1),
+        since: (matching?.firstBounceAt ?? receipt.receivedAt).toISOString(),
+      },
+    },
+    logger,
+    now,
+  );
   const id = `mail-delivery-policy:${policy.provider}`;
   const [claim] = await db
     .insert(errorLogAlertState)
@@ -178,53 +188,4 @@ export async function alertOnDeliveryBlock(
     triggeringTemplateId: receipt.templateId,
     reportAgeMs: Math.max(0, now.getTime() - receipt.receivedAt.getTime()),
   });
-  const locale = getInternalMailLocale();
-  const { t } = scopedTranslation.scopedT(locale);
-  const reason = t(
-    policy.block ? "bounceSync.alertBlocklisted" : "bounceSync.alertPolicy",
-    {
-      code: policy.reason,
-    },
-  );
-  const subject = t("bounceSync.alertSubject", { provider: policy.provider });
-  const body = t("bounceSync.alertBody", {
-    provider: policy.provider,
-    reason,
-    count: Math.max(affected, 1),
-  });
-  const href = adminToolUrl(
-    coreEnv.NEXT_PUBLIC_APP_URL,
-    locale,
-    "system-mail-inbox",
-    { folder: MailListFolder.INBOX, search: "mailer-daemon" },
-  );
-  const action = t("bounceSync.action");
-  const label = t("bounceSync.openInbox");
-  const sent = await EmailSendingRepository.sendEmail(
-    {
-      toEmail: recipients.platform,
-      ccEmail:
-        recipients.ops === recipients.platform ? undefined : recipients.ops,
-      toName: "",
-      locale,
-      subject,
-      text: [body, action, `${label}: ${href}`].join("\n\n"),
-      html: renderBurstAlertEmailHtml({
-        subject,
-        body,
-        locale,
-        action,
-        buttons: [{ label, href }],
-      }),
-      singleAttempt: { fromEmail: recipients.platform },
-    },
-    logger,
-    locale,
-  );
-  if (!sent.success) {
-    logger.error("Could not send grouped email delivery alert", {
-      provider: policy.provider,
-      errorType: sent.errorType.errorKey,
-    });
-  }
 }

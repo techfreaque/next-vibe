@@ -26,23 +26,6 @@ export const translations: typeof enTranslations = {
     lead: "Nicht angemeldeter Besucher ({{id}})",
     none: "Keine",
   },
-  burstOpsMail: {
-    action:
-      "Prüfe die betroffenen Netzwerke. Zusammengehörige Konten sollen sich das Kontingent teilen, reguläre Nutzer sollen sich weiter anmelden können.",
-    subject: "{{count}} Gratis-Credit-Signale in {{minutes}} Min.",
-    summary:
-      "{{count}} Gratis-Credit-Signale seit {{date}} (Schwelle {{threshold}}).",
-    scoring:
-      "Jedes durchgesetzte Limit zählt einmal. Verknüpfungen zu gemeinsamen Pools zählen einmal pro Netz.",
-    sharing:
-      "Verknüpfte Registrierungen und Besuche teilen sich Gratis-Credits. Konten können sich registrieren, das Produkt verwenden und Credits kaufen.",
-    heading: "Anzahl / Typ / Netz",
-    crawler:
-      "Erkannte Crawler in Hosting-Pools (von der Bewertung ausgenommen)",
-    crawlerHeading: "Anzahl / Netz",
-    report: "Admin-Bericht: {{command}}",
-    next: "Nächste Meldung frühestens in {{hours}} Std.",
-  },
   category: "Guthaben",
   tags: {
     credits: "credits",

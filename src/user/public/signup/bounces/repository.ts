@@ -541,7 +541,8 @@ export async function recordOutgoingDeliveryFailures(
   report: DeliveryReport,
   receivedAt: Date,
   mailboxAddress: string,
-  alerts: { platform: string; ops: string | undefined } | null,
+  /** Only the live instance reports a provider that refuses our mail. */
+  alerts: boolean,
   logger: EndpointLogger,
 ): Promise<number> {
   const { messageId, envelopeMessageId, sentAt, subject, sender } = report;
@@ -713,7 +714,6 @@ export async function recordOutgoingDeliveryFailures(
       if (policy?.block && alerts) {
         await alertOnDeliveryBlock(
           policy,
-          alerts,
           { receivedAt, templateId: outbound.templateId },
           logger,
         );
@@ -791,7 +791,6 @@ export async function recordOutgoingDeliveryFailures(
     if (receipt && policy && alerts) {
       await alertOnDeliveryBlock(
         policy,
-        alerts,
         { receivedAt, templateId: receipt.templateId },
         logger,
       );
@@ -892,10 +891,6 @@ export async function syncSignupBounces(
   try {
     const mailboxes = await loadMailboxes(logger);
     const ops = systemMailboxEnv.THEA_MAIL_ADDRESS?.toLowerCase();
-    const platform = mailboxes.find(
-      (mailbox) => mailbox.address !== ops,
-    )?.address;
-    const alerts = platform ? { platform, ops } : null;
     const now = Date.now();
     const since = new Date(now - LOOKBACK);
     const outcomes = await Promise.all(
@@ -952,7 +947,7 @@ export async function syncSignupBounces(
               report,
               receivedAt,
               mailbox.address,
-              alerts,
+              true,
               logger,
             );
             const lifecycle = await recordLifecycleDeliveryReport(

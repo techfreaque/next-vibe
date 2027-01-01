@@ -30,22 +30,6 @@ export const translations: typeof enTranslations = {
     lead: "Neprihlásený návštevník ({{id}})",
     none: "Žiadne",
   },
-  burstOpsMail: {
-    action:
-      "Skontroluj dotknuté siete. Over, či prepojené účty využívajú spoločný limit a ostatní používatelia sa môžu naďalej registrovať.",
-    subject: "Signály bezplatných kreditov za {{minutes}} min: {{count}}",
-    summary:
-      "Signály bezplatných kreditov od {{date}}: {{count}} (prah {{threshold}}).",
-    scoring:
-      "Každý uplatnený limit sa ráta raz. Priradenie k spoločnému fondu sa ráta raz na sieť.",
-    sharing:
-      "Súvisiace registrácie a návštevy zdieľajú bezplatné kredity. Naďalej je možné sa registrovať, využívať službu a kupovať kredity.",
-    heading: "Počet / typ / sieť",
-    crawler: "Roboty priradené k hostingovým fondom (mimo hodnotenia)",
-    crawlerHeading: "Počet / sieť",
-    report: "Správa pre správcu: {{command}}",
-    next: "Ďalšie upozornenie najskôr o {{hours}} h.",
-  },
   category: "Kredity",
   tags: {
     credits: "kredity",

@@ -10,20 +10,10 @@ import {
   lte,
   max,
   notExists,
-  notLike,
+  type SQL,
   sql,
 } from "drizzle-orm";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
-import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
-import { CampaignType } from "@/messenger/accounts/enum";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
-
-import { coreEnv } from "../../../core/env";
-import type { CountryLanguage } from "../../../core/i18n/core/config";
-import { stableIntlLocale } from "../../../core/i18n/core/language-utils";
-import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
 import { databaseFailureDiagnostics } from "../../../database/error-diagnostics";
@@ -33,7 +23,6 @@ import {
   activePhases,
   finishedRuns,
 } from "../../../tasks/watchdog/phase-tracker";
-import { DAILY_TASK_MISSED } from "../../fingerprint-evidence";
 import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
@@ -47,50 +36,15 @@ import {
 } from "../../outcome-dimension";
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
-import { type ErrorLogsT, scopedTranslation } from "../logs/i18n";
 import { OUTCOME_HOUR_MS } from "../operational-outcome-counter";
 import { errorLogAlertState } from "./db";
+import type { SystemAlertSignal } from "./facts";
+import { openErrorRows, processStartedAt } from "./state";
 
-const ALERT_ID = "error-log-backlog";
-const REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const REARM_BELOW = 80;
+/** The case ends below this many open errors, not at the limit itself. */
+const CALM_BELOW = 80;
 const TOP_GROUPS_LIMIT = 10;
-const ALERT_SENDER = "hi@unbottled.ai";
-const OPS_RECIPIENT = "thea@unbottled.ai";
-const ALERT_RECIPIENTS = [ALERT_SENDER, OPS_RECIPIENT];
-
-const GROUP_LABELS: [string, Parameters<ErrorLogsT>[0]][] = [
-  ["[AI Stream] Upstream cost missing", "monitorOpsMail.billing"],
-  [
-    "[AI Stream] OpenUncensored host tariff unavailable",
-    "monitorOpsMail.billing",
-  ],
-  [
-    "[AI Stream] OpenUncensored token usage incomplete",
-    "monitorOpsMail.billing",
-  ],
-  ["[AiStream] Setup failed", "monitorOpsMail.setup"],
-  ["[EventLoop] Elevated lag", "monitorOpsMail.lag"],
-  ["[WS] Closed idle socket", "monitorOpsMail.idle"],
-  ["[client] [WS Client] Connection lost", "monitorOpsMail.noConnection"],
-  ["[Proxy] Upstream returned an HTTP failure", "monitorOpsMail.upstream"],
-  ["[Next] Server render error", "monitorOpsMail.render"],
-  ["[client] Stream failed", "monitorOpsMail.clientStream"],
-  ["[client] Uncaught error", "monitorOpsMail.clientError"],
-  ["[client] Form validation blocked submit", "monitorOpsMail.validation"],
-  ["[client] Error in submitForm", "monitorOpsMail.submission"],
-  ["[client] Checkout returned canceled", "monitorOpsMail.checkout"],
-];
-
-function errorGroupLabel(message: string, t: ErrorLogsT): string {
-  const match = GROUP_LABELS.find(([prefix]) => message.startsWith(prefix));
-  return t(
-    match?.[1] ??
-      (message.startsWith("[client]")
-        ? "monitorOpsMail.client"
-        : "monitorOpsMail.server"),
-  );
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function checkErrorLogAlert(
   threshold: number,
@@ -98,198 +52,98 @@ export async function checkErrorLogAlert(
   now = new Date(),
 ): Promise<void> {
   try {
-    const groups = await db.transaction(async (tx) => {
-      // Keep recovery and alert claims serialized across production runners.
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtextextended(${ALERT_ID}, 0))`,
-      );
-      // Match the monitor's grouped view. Fingerprints distinguish samples
-      // with different metadata even when they share the same message.
-      const grouped = tx
-        .select({
-          message: errorLogs.message,
-          fingerprint: sql<string>`min(${errorLogs.fingerprint})`.as(
-            "fingerprint",
+    const firstSeen = sql<Date>`min(${errorLogs.firstSeen})`.mapWith(
+      errorLogs.firstSeen,
+    );
+    // Match the monitor's grouped view. Fingerprints distinguish samples
+    // with different metadata even when they share the same message.
+    const grouped = db
+      .select({
+        message: errorLogs.message,
+        fingerprint: sql<string>`min(${errorLogs.fingerprint})`.as(
+          "fingerprint",
+        ),
+        occurrences: sql<number>`sum(${errorLogs.occurrences})`.as(
+          "occurrences",
+        ),
+        firstSeen: firstSeen.as("first_seen"),
+        lastSeen: sql<Date>`max(${errorLogs.lastSeen})`
+          .mapWith(errorLogs.lastSeen)
+          .as("last_seen"),
+      })
+      .from(errorLogs)
+      .where(openErrorRows)
+      .groupBy(errorLogs.message)
+      .as("groups");
+    const since = (days: number): SQL =>
+      sql`${grouped.firstSeen} >= ${new Date(now.getTime() - days * DAY_MS).toISOString()}::timestamp`;
+    const groups = await db
+      .select({
+        message: grouped.message,
+        fingerprint: grouped.fingerprint,
+        firstSeen: grouped.firstSeen,
+        lastSeen: grouped.lastSeen,
+        hits: sql<number>`${grouped.occurrences}`.mapWith(Number),
+        open: sql<number>`count(*) over ()`.mapWith(Number),
+        allHits: sql<number>`sum(${grouped.occurrences}) over ()`.mapWith(
+          Number,
+        ),
+        fresh: sql<number>`count(*) filter (where ${since(1)}) over ()`.mapWith(
+          Number,
+        ),
+        freshTwoDays:
+          sql<number>`count(*) filter (where ${since(2)}) over ()`.mapWith(
+            Number,
           ),
-          occurrences: sql<number>`sum(${errorLogs.occurrences})`.as(
-            "occurrences",
-          ),
-          rows: sql<number>`count(*)`.as("rows"),
-          firstSeen: sql<Date>`min(${errorLogs.firstSeen})`
-            .mapWith(errorLogs.firstSeen)
-            .as("first_seen"),
-          lastSeen: sql<Date>`max(${errorLogs.lastSeen})`
-            .mapWith(errorLogs.lastSeen)
-            .as("last_seen"),
-        })
-        .from(errorLogs)
-        .where(
-          and(
-            eq(errorLogs.resolved, false),
-            notLike(errorLogs.message, `${DAILY_TASK_MISSED} (%`),
-          ),
-        )
-        .groupBy(errorLogs.message)
-        .as("groups");
-      const topGroups = await tx
-        .select({
-          message: grouped.message,
-          fingerprint: grouped.fingerprint,
-          firstSeen: grouped.firstSeen,
-          lastSeen: grouped.lastSeen,
-          occurrences: sql<number>`${grouped.occurrences}`.mapWith(Number),
-          unresolved: sql<number>`sum(${grouped.rows}) over ()`.mapWith(Number),
-          totalOccurrences:
-            sql<number>`sum(${grouped.occurrences}) over ()`.mapWith(Number),
-        })
-        .from(grouped)
-        .orderBy(desc(grouped.occurrences), grouped.fingerprint)
-        .limit(TOP_GROUPS_LIMIT);
-      const unresolved = topGroups[0]?.unresolved ?? 0;
-
-      if (unresolved < Math.min(REARM_BELOW, threshold)) {
-        await tx
-          .delete(errorLogAlertState)
-          .where(eq(errorLogAlertState.id, ALERT_ID));
-      }
-      if (unresolved <= threshold) {
-        return [];
-      }
-
-      const [last] = await tx
-        .select({ at: errorLogAlertState.lastAttemptAt })
-        .from(errorLogAlertState)
-        .where(eq(errorLogAlertState.id, ALERT_ID));
-      if (last && now.getTime() - last.at.getTime() < REMINDER_INTERVAL_MS) {
-        return [];
-      }
-
-      // Persist before SMTP. If delivery is ambiguous, wait for the next
-      // reminder window instead of risking duplicate mail.
-      await tx
-        .insert(errorLogAlertState)
-        .values({ id: ALERT_ID, lastAttemptAt: now })
-        .onConflictDoUpdate({
-          target: errorLogAlertState.id,
-          set: { lastAttemptAt: now },
-        });
-      return topGroups;
-    });
-
-    const totals = groups[0];
-    if (!totals) {
+      })
+      .from(grouped)
+      .orderBy(desc(grouped.occurrences), grouped.fingerprint)
+      .limit(TOP_GROUPS_LIMIT);
+    const [totals] = groups;
+    if (!totals || totals.open <= threshold) {
       return;
     }
-
-    const locale = getInternalMailLocale();
-    const { t } = scopedTranslation.scopedT(locale);
-    const numbers = new Intl.NumberFormat(stableIntlLocale(locale));
-    const count = numbers.format(totals.unresolved);
-    const date = new Intl.DateTimeFormat(stableIntlLocale(locale), {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    });
-    const subject = t("monitorOpsMail.subject", {
-      threshold: numbers.format(threshold),
-      count,
-    });
-    const body = [
-      t("monitorOpsMail.summary", {
-        count,
-        total: numbers.format(totals.totalOccurrences),
-      }),
-      "",
-      t("monitorOpsMail.groups"),
-      ...groups.flatMap((group) => [
-        `${numbers.format(group.occurrences)}  ${errorGroupLabel(group.message, t)}  [${group.fingerprint}]`,
-        `${t("widget.list.firstSeen", { date: date.format(group.firstSeen) })} · ${t("widget.list.lastSeen", { date: date.format(group.lastSeen) })}`,
-      ]),
-    ].join("\n");
-
-    await sendOperationalAlert(
-      ALERT_ID,
-      now,
-      subject,
-      body,
+    await raiseSystemAlert(
+      {
+        key: "errors",
+        // Every further multiple of the limit is news.
+        severity: Math.floor(totals.open / threshold),
+        causes: ["backlog"],
+        facts: {
+          about: "errors",
+          calmBelow: Math.min(CALM_BELOW, threshold),
+          open: totals.open,
+          hits: totals.allHits,
+          fresh: totals.fresh,
+          freshBefore: totals.freshTwoDays - totals.fresh,
+          top: groups.map((group) => ({
+            message: group.message.slice(0, 200),
+            fingerprint: group.fingerprint,
+            hits: group.hits,
+            firstSeen: group.firstSeen.toISOString(),
+            lastSeen: group.lastSeen.toISOString(),
+          })),
+        },
+      },
       logger,
-      locale,
-      totals.fingerprint,
+      now,
     );
   } catch (error) {
     logger.error("Error log alert check failed", parseError(error));
   }
 }
 
-export async function sendOperationalAlert(
-  alertId: string | null,
-  now: Date,
-  subject: string,
-  body: string,
+/** Mails are written by the case, see ./report.ts. */
+export async function raiseSystemAlert(
+  signal: SystemAlertSignal,
   logger: EndpointLogger,
-  locale: CountryLanguage,
-  fingerprint?: string,
-  audience: "all" | "ops" = "all",
+  now: Date,
 ): Promise<void> {
-  const { t } = scopedTranslation.scopedT(locale);
-  const href = adminToolUrl(
-    coreEnv.NEXT_PUBLIC_APP_URL,
-    locale,
-    "error-logs",
-    fingerprint ? { fingerprint } : {},
-  );
-  const label = t("get.titleShort");
-  const action = t("monitorOpsMail.nextStep");
-  const html = renderBurstAlertEmailHtml({
-    subject,
-    body,
-    locale,
-    action,
-    buttons: [{ label, href }],
-  });
-  const recipients = audience === "ops" ? [OPS_RECIPIENT] : ALERT_RECIPIENTS;
-  let missingAccounts = 0;
-  for (const [recipientIndex, toEmail] of recipients.entries()) {
-    const result = await EmailSendingRepository.sendEmail(
-      {
-        html,
-        subject,
-        text: [body.trimEnd(), action, `${label}: ${href}`].join("\n\n"),
-        toEmail,
-        toName: "",
-        locale,
-        campaignType: CampaignType.SYSTEM,
-        singleAttempt: { fromEmail: ALERT_SENDER },
-      },
-      logger,
-      locale,
-    );
-    if (!result.success) {
-      logger.error("Error log alert mail failed", {
-        recipientIndex,
-        errorType: result.errorType,
-      });
-      if (result.errorType === ErrorResponseTypes.NOT_FOUND) {
-        missingAccounts++;
-      }
-    }
-  }
-
-  // Retry a missing SMTP setup only when neither send reached SMTP.
-  // A partial or ambiguous delivery keeps the shared cooldown.
-  if (alertId !== null && missingAccounts === recipients.length) {
-    await db
-      .delete(errorLogAlertState)
-      .where(
-        and(
-          eq(errorLogAlertState.id, alertId),
-          eq(errorLogAlertState.lastAttemptAt, now),
-        ),
-      );
-  }
+  // The case list reaches every report, and this module starts with the app.
+  const cases = await import("@/messenger/alert-cases/system/raise");
+  await cases.raiseSystemAlert(signal, logger, now);
 }
 
-const OUTCOME_ALERT_ID = "operational-outcome-spike";
 const OUTCOME_HOURLY_FLOORS = new Map<string, number>([
   [OperationalOutcome.CHUNK_RELOAD, 20],
   [OperationalOutcome.FETCH_REQUEST, 20],
@@ -355,52 +209,24 @@ export async function checkOperationalOutcomeAlert(
     if (spikes.length === 0) {
       return;
     }
-    const [claimed] = await db
-      .insert(errorLogAlertState)
-      .values({ id: OUTCOME_ALERT_ID, lastAttemptAt: now })
-      .onConflictDoUpdate({
-        target: errorLogAlertState.id,
-        set: { lastAttemptAt: now },
-        setWhere: lte(
-          errorLogAlertState.lastAttemptAt,
-          new Date(now.getTime() - REMINDER_INTERVAL_MS),
-        ),
-      })
-      .returning({ id: errorLogAlertState.id });
-    if (!claimed) {
-      return;
-    }
-    const locale = getInternalMailLocale();
-    const { t } = scopedTranslation.scopedT(locale);
-    const intlLocale = stableIntlLocale(locale);
-    const numbers = new Intl.NumberFormat(intlLocale);
-    const averages = new Intl.NumberFormat(intlLocale, {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    });
-    const time = new Intl.DateTimeFormat(intlLocale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    });
-    await sendOperationalAlert(
-      OUTCOME_ALERT_ID,
-      now,
-      t("monitorOpsMail.recovery"),
-      [
-        t("monitorOpsMail.starting", { date: time.format(closedHour) }),
-        "",
-        ...spikes.map(({ outcome: name, latest, baseline }) =>
-          t("monitorOpsMail.mean", {
+    await raiseSystemAlert(
+      {
+        key: "recovery",
+        severity: 1,
+        causes: spikes.map(({ outcome: name }) => name),
+        facts: {
+          about: "recovery",
+          hour: closedHour.toISOString(),
+          startedAt: processStartedAt(now),
+          repairs: spikes.map(({ outcome: name, latest, baseline }) => ({
             name,
-            current: numbers.format(latest),
-            hours: numbers.format(BASELINE_HOURS),
-            average: averages.format(baseline / BASELINE_HOURS),
-          }),
-        ),
-      ].join("\n"),
+            count: latest,
+            perHour: baseline / BASELINE_HOURS,
+          })),
+        },
+      },
       logger,
-      locale,
+      now,
     );
   } catch (error) {
     logger.error("Operational outcome alert check failed", parseError(error));
@@ -408,7 +234,6 @@ export async function checkOperationalOutcomeAlert(
 }
 
 const HOST_CPU_STEAL_SUMMARY_ID = "host-cpu-steal-daily-summary";
-const DAY_MS = 24 * OUTCOME_HOUR_MS;
 
 export async function reportDailyHostCpuSteal(
   logger: EndpointLogger,
@@ -557,10 +382,10 @@ const TASK_SILENCE_REMINDER_MS = 60 * 60 * 1000;
 let lastTaskSilenceReadFailure: Date | undefined;
 
 /**
- * Error row and mail when the main scheduler starts no tasks for five minutes.
+ * Alert case and error row when the main scheduler starts no tasks for five minutes.
  * It runs on a timer of the serving process on every node: a check
  * that stops together with the tasks cannot report them. The stored claim
- * sends one mail per silence and hour, whichever node notices it first.
+ * writes one error row per silence and hour, whichever node notices it first.
  * Runs the standby node took over do not count: the main node is still silent.
  */
 export async function checkScheduledTaskSilence(
@@ -644,6 +469,25 @@ export async function checkScheduledTaskSilence(
         .where(eq(errorLogAlertState.id, TASK_SILENCE_ID));
       return;
     }
+    const standbyRuns =
+      standbyStart && now.getTime() - standbyStart.getTime() < TASK_SILENCE_MS;
+    await raiseSystemAlert(
+      {
+        key: "scheduler",
+        // Worse once the standby node starts no tasks either.
+        severity: standbyRuns ? 1 : 2,
+        causes: ["silent"],
+        facts: {
+          about: "scheduler",
+          at: now.toISOString(),
+          lastStart: lastStart.toISOString(),
+          startedAt: processStartedAt(now),
+          standbyStart: standbyRuns ? standbyStart.toISOString() : null,
+        },
+      },
+      logger,
+      now,
+    );
     const [claim] = await db
       .insert(errorLogAlertState)
       .values({ id: TASK_SILENCE_ID, lastAttemptAt: now })
@@ -689,36 +533,6 @@ export async function checkScheduledTaskSilence(
       latestStandbyHistoryStart: standbyStart?.toISOString() ?? null,
       localPulsePhases,
     });
-    const locale = getInternalMailLocale();
-    const { t } = scopedTranslation.scopedT(locale);
-    const intlLocale = stableIntlLocale(locale);
-    const formatNumber = new Intl.NumberFormat(intlLocale);
-    const utc = new Intl.DateTimeFormat(intlLocale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    });
-    const standbyStatus =
-      standbyStart && now.getTime() - standbyStart.getTime() < TASK_SILENCE_MS
-        ? t("monitorOpsMail.tasksStandbySince", {
-            date: utc.format(standbyStart),
-          })
-        : t("monitorOpsMail.tasksStandbySilent", {
-            minutes: formatNumber.format(TASK_SILENCE_MS / 60_000),
-          });
-    await sendOperationalAlert(
-      TASK_SILENCE_ID,
-      now,
-      t("monitorOpsMail.tasksSilent", {
-        minutes: formatNumber.format(minutes),
-      }),
-      [
-        t("monitorOpsMail.tasksSilentSince", { date: utc.format(lastStart) }),
-        standbyStatus,
-      ].join(" "),
-      logger,
-      locale,
-    );
   } catch (error) {
     if (scheduleReadComplete) {
       logger.error("Scheduled task silence check failed", parseError(error));

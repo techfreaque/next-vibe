@@ -3,6 +3,7 @@ import "server-only";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 
 import usageDefinition from "@/credits/analytics/usage/definition";
+import { alertFormats } from "@/messenger/alert-cases/format";
 import {
   type AlertContext,
   type AlertReport,
@@ -20,7 +21,6 @@ import { isCreditsUsedUp, providerSpendEvidence } from "../logic";
 import marginDefinition from "../margin-guard/definition";
 import { PROVIDER_ADAPTERS } from "../sources/providers";
 import { type ProviderAlertFacts, providerAlertFactsSchema } from "./facts";
-import { alertFormats } from "./format";
 import { scopedTranslation } from "./i18n";
 import { spendMood } from "./signal";
 import {

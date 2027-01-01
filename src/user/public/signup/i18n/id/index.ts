@@ -2,15 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   bounceSync: {
-    action:
-      "Periksa pemberitahuan penolakan sebelum mengirim ulang. Jika jaringan pengirim diblokir, selesaikan pemblokiran itu terlebih dahulu.",
-    openInbox: "Buka kotak masuk platform",
-    alertSubject: "{{provider}} menolak email kami",
-    alertBody:
-      "{{provider}} menolak email ke {{count}} penerima berbeda di grup ini. Alasan SMTP: {{reason}}.",
-    alertBlocklisted:
-      "{{code}} (IP atau jaringan pengirim masuk daftar blokir)",
-    alertPolicy: "{{code}} (kebijakan penyedia email penerima)",
     title: "Sinkronkan kegagalan kirim email pendaftaran",
     description:
       "Periksa kotak masuk sistem untuk email konfirmasi pendaftaran yang gagal terkirim.",

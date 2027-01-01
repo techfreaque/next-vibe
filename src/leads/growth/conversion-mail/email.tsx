@@ -163,7 +163,7 @@ function opsMeta(
   };
 }
 
-/** One mail reports a whole wave of automated signups (signup-waves/wave-mail.ts). */
+/** One case reports a whole wave of automated signups (signup-waves/wave-alert.ts). */
 async function renderSignup(
   address: string,
   logger: EndpointLogger,

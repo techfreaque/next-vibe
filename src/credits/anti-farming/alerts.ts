@@ -1,45 +1,34 @@
 /**
- * Burst alert: mail the ops inboxes when enforced subnet/ASN limit events
+ * Burst alert: open a case when enforced subnet/ASN limit events
  * pile up (thresholds in ./config.ts). Rate limited by a `burst_alert` marker
  * row in anti_farming_events claimed under a shared PostgreSQL lock.
  *
  * Scoring: an enforced limit counts once per event (each one is a refusal),
  * a `related_pool_link` counts once per network. One busy network linking
  * hundreds of guests is one signal, not hundreds. Crawler user agents record
- * `crawler_pool_link` instead (related-pool.ts): listed in the mail as
- * context, never scored.
+ * `crawler_pool_link` instead (related-pool.ts), which is never scored.
  */
 
 import "server-only";
 
 import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
-import { coreEnv } from "next-vibe/core/env";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+import { AlertKind } from "@/messenger/alert-cases/enum";
 
-import { scopedTranslation } from "../i18n";
+import type { SignupAlertFacts } from "./alert/facts";
 import {
   BURST_ALERT_COOLDOWN_HOURS,
   BURST_ALERT_THRESHOLD,
   BURST_ALERT_WINDOW_MINUTES,
 } from "./config";
 import { type AntiFarmingEventKind, antiFarmingEvents } from "./db";
-import { scopedTranslation as reportTranslation } from "./report/i18n";
 
-/** Crawler cohorts listed in the mail (context only) */
-const CRAWLER_COHORT_LINES = 10;
-
-/** Ops inboxes only (platform system mail). Never a personal address. */
-export const BURST_ALERT_RECIPIENTS = [
-  "hi@unbottled.ai",
-  "thea@unbottled.ai",
-] as const;
+/** Networks listed in the case, the busiest first */
+const TOP_NETWORKS = 10;
 
 /** Enforced limits that count towards a burst */
 export const BURST_EVENT_KINDS = [
@@ -96,8 +85,8 @@ export function shouldSendBurstAlert({
 }
 
 /**
- * Check the window and send one alert when due.
- * @returns true when an alert went out
+ * Check the window and raise the case when due.
+ * @returns true when the case was raised
  */
 export async function maybeSendBurstAlert(
   logger: EndpointLogger,
@@ -164,125 +153,44 @@ export async function maybeSendBurstAlert(
       return false;
     }
 
-    const crawlerRows = await db
-      .select({ subnet: antiFarmingEvents.subnet, events: count() })
-      .from(antiFarmingEvents)
-      .where(
-        and(
-          eq(antiFarmingEvents.kind, "crawler_pool_link"),
-          gte(antiFarmingEvents.createdAt, windowStart),
-        ),
-      )
-      .groupBy(antiFarmingEvents.subnet)
-      .orderBy(desc(count()))
-      .limit(CRAWLER_COHORT_LINES);
-
-    const locale = getInternalMailLocale();
-    const { t } = scopedTranslation.scopedT(locale);
-    const intlLocale = stableIntlLocale(locale);
-    const numbers = new Intl.NumberFormat(intlLocale);
-    const time = new Intl.DateTimeFormat(intlLocale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    });
-    const eventCount = numbers.format(eventsInWindow);
-    const subject = `[unbottled anti-farming] ${t("burstOpsMail.subject", {
-      count: eventCount,
-      minutes: numbers.format(BURST_ALERT_WINDOW_MINUTES),
-    })}`;
-    const lines = rows.map(
-      (row) =>
-        `${numbers.format(row.events).padStart(4)}  ${row.kind.padEnd(22)} ${row.subnet ?? "-"}`,
+    const networkCount = new Set(
+      rows.map(({ subnet }) => subnet).filter(Boolean),
+    ).size;
+    const facts: SignupAlertFacts = {
+      about: "limits",
+      signals: eventsInWindow,
+      networks: networkCount,
+      top: rows
+        .slice(0, TOP_NETWORKS)
+        .map(({ kind, subnet, events }) => ({ kind, network: subnet, events })),
+    };
+    // The case list reaches every report. This module runs on signup.
+    const { AlertCasesRepository } =
+      await import("@/messenger/alert-cases/repository");
+    await AlertCasesRepository.raise(
+      {
+        kind: AlertKind.SIGNUPS,
+        key: "limits",
+        // Twice as many attempts are news, the next few are not.
+        severity:
+          1 + Math.floor(Math.log2(eventsInWindow / BURST_ALERT_THRESHOLD)),
+        causes: ["limits"],
+        facts,
+      },
+      logger,
     );
-    const crawlerLines = crawlerRows.map(
-      (row) =>
-        `${numbers.format(row.events).padStart(4)}  ${row.subnet ?? "-"}`,
-    );
-    const body = [
-      t("burstOpsMail.summary", {
-        count: eventCount,
-        date: `${time.format(windowStart)} UTC`,
-        threshold: numbers.format(BURST_ALERT_THRESHOLD),
-      }),
-      t("burstOpsMail.scoring"),
-      t("burstOpsMail.sharing"),
-      "",
-      t("burstOpsMail.heading"),
-      ...lines,
-      ...(crawlerLines.length > 0
-        ? [
-            "",
-            t("burstOpsMail.crawler"),
-            t("burstOpsMail.crawlerHeading"),
-            ...crawlerLines,
-          ]
-        : []),
-      "",
-      t("burstOpsMail.next", {
-        hours: numbers.format(BURST_ALERT_COOLDOWN_HOURS),
-      }),
-    ].join("\n");
-
-    const { EmailSendingRepository } =
-      await import("@/messenger/providers/email/smtp-client/email-sending/repository");
-    const { CampaignType } = await import("@/messenger/accounts/enum");
-    const { renderBurstAlertEmailHtml } =
-      await import("./burst-alert-mail-html");
-    const action = t("burstOpsMail.action");
-    const label = reportTranslation.scopedT(locale).t("get.titleShort");
-    const href = adminToolUrl(
-      coreEnv.NEXT_PUBLIC_APP_URL,
-      locale,
-      "anti-farming-report",
-    );
-    const html = renderBurstAlertEmailHtml({
-      subject,
-      body,
-      locale,
-      action,
-      buttons: [{ label, href }],
-    });
-    let sentCount = 0;
-    for (const to of BURST_ALERT_RECIPIENTS) {
-      const result = await EmailSendingRepository.sendEmail(
-        {
-          html,
-          subject,
-          text: [body, action, `${label}: ${href}`].join("\n\n"),
-          toEmail: to,
-          toName: to,
-          locale,
-          campaignType: CampaignType.SYSTEM,
-        },
-        logger,
-        locale,
-      );
-      if (result.success) {
-        sentCount++;
-      } else {
-        logger.error("Anti-farming burst alert mail failed", {
-          to,
-          error: result.message,
-        });
-      }
-    }
     const linkedPoolRows = rows.filter(
       ({ kind }) => kind === "related_pool_link",
     );
     const linkedPoolScore = burstScore(linkedPoolRows);
     const enforcedLimitScore = eventsInWindow - linkedPoolScore;
-    const sent = sentCount > 0;
     const evidence = {
       eventsInWindow,
       threshold: BURST_ALERT_THRESHOLD,
       windowMinutes: BURST_ALERT_WINDOW_MINUTES,
-      networkCount: new Set(rows.map(({ subnet }) => subnet).filter(Boolean))
-        .size,
+      networkCount,
       dominantKind: rows[0]?.kind,
       dominantBucketEvents: rows[0]?.events ?? 0,
-      crawlerNetworks: crawlerRows.length,
-      sent,
       refusalDetail: {
         linkedPoolScore,
         linkedPoolEvents: linkedPoolRows.reduce(
@@ -290,18 +198,14 @@ export async function maybeSendBurstAlert(
           0,
         ),
         enforcedLimitScore,
-        sentCount,
       },
     };
-    if (
-      enforcedLimitScore === 0 &&
-      sentCount === BURST_ALERT_RECIPIENTS.length
-    ) {
+    if (enforcedLimitScore === 0) {
       logger.info(OperationalOutcome.RELATED_POOL_BURST_NOTIFIED, evidence);
     } else {
       logger.warn("Anti-farming burst alert", evidence);
     }
-    return sent;
+    return true;
   } catch (error) {
     logger.error("Anti-farming burst alert check failed", parseError(error));
     return false;

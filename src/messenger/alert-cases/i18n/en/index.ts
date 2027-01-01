@@ -15,6 +15,9 @@ export const translations = {
       payment: "Payments and fraud",
       provider: "AI providers",
       finance: "Sales and margin",
+      system: "App and servers",
+      signups: "Sign-ups and abuse",
+      model: "AI models",
     },
     state: {
       open: "Open",

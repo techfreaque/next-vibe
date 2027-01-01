@@ -1,0 +1,142 @@
+export const translations = {
+  area: {
+    client: "Browser",
+    server: "Server",
+    named: "{{area}}: {{name}}",
+  },
+  cases: {
+    errors: {
+      subject: "{{count}} open errors, {{fresh}} new since yesterday",
+      summary:
+        "{{count}} different errors are open and were seen {{hits}} times. {{fresh}} of them are new in the last 24 hours, {{before}} were new the day before.",
+      cause: "The most frequent one makes up {{share}} of it: {{name}}.",
+      ifNothing:
+        "People keep running into these errors, and new ones get lost in the list.",
+    },
+    recovery: {
+      subject: "{{count}} automatic repairs in one hour, {{normal}} is normal",
+      summary:
+        "In the hour from {{time}}, {{count}} pages or requests needed a second try. People got their result, only later.",
+      ifNothing:
+        "Nothing breaks. If it stays this high, people notice slow pages.",
+    },
+    scheduler: {
+      subject: "Scheduled tasks have stood still since {{time}}",
+      summary:
+        "The main server has started no scheduled task for {{lasts}}. {{standby}}",
+      ifNothing:
+        "Mails, bookings, reminders and agents wait until the scheduler runs again.",
+    },
+    missed: {
+      subject: "{{count}} scheduled tasks did not run on {{day}}",
+      summary:
+        "These tasks were due and never started, not on the main server and not on the second one.",
+      cause: "Neither server has a record of a start at these times.",
+      ifNothing:
+        "The work of these runs is missing until somebody starts them.",
+    },
+    mail: {
+      subject: "{{provider}} sends our mail back",
+      summary:
+        "{{provider}} refused our mail to {{count}} people since {{since}}.",
+      ifNothing:
+        "Nobody with an address there gets a sign-up code or a receipt.",
+    },
+  },
+  standby: {
+    runs: "The second server took over at {{time}}, so the tasks still run.",
+    silent: "The second server started none either.",
+  },
+  cause: {
+    restart:
+      "The app was restarted at {{restart}}. Open pages still had the old version.",
+    noRestart:
+      "The app has run since {{restart}}, so no release caused it. A provider or the network had trouble.",
+    schedulerRestart:
+      "The app was restarted at {{restart}}, and the scheduler has not started since.",
+    schedulerHangs:
+      "The app has run since {{restart}}, so no restart caused it. The scheduler hangs.",
+    blocked:
+      "Our sending address is on the block list of {{provider}}: {{code}}",
+    refused: "{{provider}} refused it by its own rules: {{code}}",
+  },
+  repairs: {
+    chunkReload: "Pages reloaded to get the new version",
+    fetchRequest: "Web pages fetched with the second method",
+    fetchBrowser: "Web pages fetched with a full browser",
+    fetchStatusless: "Web pages delivered without a status",
+    live: "Live connections restored",
+  },
+  steps: {
+    topError: {
+      title: "Look at the most frequent error",
+      effect:
+        "Shows the message, the place in the code and the people. Changes nothing.",
+      link: "Open the error",
+    },
+    newest: {
+      title: "See the new errors first",
+      effect: "A new one often comes from the last release. Changes nothing.",
+      link: "Open the error list",
+    },
+    close: {
+      title: "Close it when its fix is live",
+      effect:
+        "Takes the error off the list. It comes back by itself when it happens again.",
+      undo: "Run the same command with --resolved=false.",
+      link: "Close the error",
+      note: "The fix is live.",
+    },
+    pulse: {
+      title: "Start the due tasks by hand",
+      effect:
+        "Starts every task that is due, once. If that works, only the timer hangs and a restart of the app helps.",
+      link: "Open the scheduler",
+    },
+    status: {
+      title: "Look at the scheduler",
+      effect: "Shows the last starts and what is waiting. Changes nothing.",
+      link: "Open the scheduler status",
+    },
+    runTask: {
+      title: "Run {{task}} now",
+      effect: "Runs the task once with its normal settings.",
+      link: "Open the task",
+    },
+    bounces: {
+      title: "Read the returned mails",
+      effect:
+        "Shows what {{provider}} answered and to whom we wrote. Changes nothing.",
+      link: "Open the returned mails",
+    },
+    delist: {
+      title: "Ask {{provider}} to take us off the list",
+      effect:
+        "Fill in the form with our sending address and the text of a returned mail.",
+      link: "Open the form",
+    },
+  },
+  figures: {
+    open: "Open errors",
+    fresh: "New in 24 hours",
+    hits: "Times seen",
+    repaired: "Repairs in one hour",
+    lastStart: "Last start",
+    missed: "Tasks not run",
+    affected: "People without our mail",
+  },
+  tables: {
+    errors: "Most frequent errors",
+    hits: "Seen",
+    firstSeen: "First",
+    lastSeen: "Last",
+    id: "ID",
+    tasks: "Tasks not run",
+    due: "Due",
+  },
+  over: {
+    subject: "Solved: {{subject}}",
+    errors: "Only {{count}} open errors are left",
+    summary: "It has stopped. Nothing is left to do.",
+  },
+};

@@ -8,25 +8,20 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { ErrorLogLevel } from "next-vibe/logger/types";
 
+import type { AlertCasesRepository } from "@/messenger/alert-cases/repository";
+
 import { BURST_ALERT_COOLDOWN_HOURS, BURST_ALERT_THRESHOLD } from "./config";
 import { antiFarmingEvents } from "./db";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
 const logger = createEndpointLogger(false, defaultLocale);
-const sendEmail = mock(
-  async (): Promise<{ success: boolean; message?: string }> => ({
-    success: true,
-  }),
-);
+const raise = mock<typeof AlertCasesRepository.raise>(async () => "mailed");
 
 void mock.module("next-vibe/database", () => ({ db: testDb }));
-void mock.module(
-  "@/messenger/providers/email/smtp-client/email-sending/repository",
-  () => ({
-    EmailSendingRepository: { sendEmail },
-  }),
-);
+void mock.module("@/messenger/alert-cases/repository", () => ({
+  AlertCasesRepository: { raise },
+}));
 
 beforeAll(async () => {
   await pg.exec(`
@@ -41,15 +36,14 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await testDb.delete(antiFarmingEvents);
-  sendEmail.mockClear();
+  raise.mockClear();
 });
 afterAll(async () => {
   await pg.close();
 });
 
-it("sends one burst across concurrent checks and opens a new claim after the rolling cooldown", async () => {
-  const { BURST_ALERT_RECIPIENTS, maybeSendBurstAlert } =
-    await import("./alerts");
+it("raises one burst across concurrent checks and opens a new claim after the rolling cooldown", async () => {
+  const { maybeSendBurstAlert } = await import("./alerts");
   await testDb.insert(antiFarmingEvents).values(
     Array.from(
       { length: BURST_ALERT_THRESHOLD - 1 },
@@ -59,7 +53,7 @@ it("sends one burst across concurrent checks and opens a new claim after the rol
     ),
   );
   expect(await maybeSendBurstAlert(logger)).toBe(false);
-  expect(sendEmail).toHaveBeenCalledTimes(0);
+  expect(raise).toHaveBeenCalledTimes(0);
 
   await testDb.insert(antiFarmingEvents).values({ kind: "related_pool_link" });
   const warn = mock((): void => undefined);
@@ -76,11 +70,15 @@ it("sends one burst across concurrent checks and opens a new claim after the rol
         linkedPoolScore: 1,
         linkedPoolEvents: 1,
         enforcedLimitScore: BURST_ALERT_THRESHOLD - 1,
-        sentCount: BURST_ALERT_RECIPIENTS.length,
       },
     }),
   );
-  expect(sendEmail).toHaveBeenCalledTimes(BURST_ALERT_RECIPIENTS.length);
+  expect(raise).toHaveBeenCalledTimes(1);
+  expect(raise.mock.calls[0]?.[0]).toMatchObject({
+    key: "limits",
+    severity: 1,
+    facts: { about: "limits", signals: BURST_ALERT_THRESHOLD },
+  });
   const markers = testDb
     .select()
     .from(antiFarmingEvents)
@@ -95,60 +93,39 @@ it("sends one burst across concurrent checks and opens a new claim after the rol
     .where(eq(antiFarmingEvents.kind, "burst_alert"));
   expect(await maybeSendBurstAlert(logger)).toBe(true);
   expect(await markers).toHaveLength(2);
-  expect(sendEmail).toHaveBeenCalledTimes(2 * BURST_ALERT_RECIPIENTS.length);
+  expect(raise).toHaveBeenCalledTimes(2);
 });
 
-it.each([true, false])(
-  "counts a pool-only burst as handled only if every recipient accepts the mail (%s)",
-  async (allAccepted) => {
-    const { BURST_ALERT_RECIPIENTS, maybeSendBurstAlert } =
-      await import("./alerts");
-    await testDb.insert(antiFarmingEvents).values(
-      Array.from(
-        { length: BURST_ALERT_THRESHOLD },
-        (_, index): typeof antiFarmingEvents.$inferInsert => ({
-          kind: "related_pool_link",
-          subnet: `test-network-${index}`,
-        }),
-      ),
-    );
-    if (!allAccepted) {
-      sendEmail.mockResolvedValueOnce({
-        success: false,
-        message: "SMTP rejected test recipient",
-      });
-    }
-
-    const persist = mock(
-      (_level: ErrorLogLevel, _message: string): void => undefined,
-    );
-    const outcome = mock((): void => undefined);
-    const burstLogger = createLogger(
-      false,
-      defaultLocale,
-      persist,
-      undefined,
-      outcome,
-    );
-    expect(await maybeSendBurstAlert(burstLogger)).toBe(true);
-    expect(sendEmail).toHaveBeenCalledTimes(BURST_ALERT_RECIPIENTS.length);
-    if (allAccepted) {
-      expect(outcome).toHaveBeenCalledTimes(1);
-      expect(outcome).toHaveBeenCalledWith(
-        OperationalOutcome.RELATED_POOL_BURST_NOTIFIED,
-        1,
-        undefined,
-      );
-      expect(persist).not.toHaveBeenCalled();
-    } else {
-      expect(outcome).not.toHaveBeenCalled();
-      expect(persist.mock.calls.map((call) => call.slice(0, 2))).toEqual([
-        ["error", "Anti-farming burst alert mail failed"],
-        ["warn", "Anti-farming burst alert"],
-      ]);
-    }
-  },
-);
+it("counts a burst of linked pools alone as an outcome, not as a warning", async () => {
+  const { maybeSendBurstAlert } = await import("./alerts");
+  await testDb.insert(antiFarmingEvents).values(
+    Array.from(
+      { length: BURST_ALERT_THRESHOLD },
+      (_, index): typeof antiFarmingEvents.$inferInsert => ({
+        kind: "related_pool_link",
+        subnet: `test-network-${index}`,
+      }),
+    ),
+  );
+  const persist = mock(
+    (_level: ErrorLogLevel, _message: string): void => undefined,
+  );
+  const outcome = mock((): void => undefined);
+  const burstLogger = createLogger(
+    false,
+    defaultLocale,
+    persist,
+    undefined,
+    outcome,
+  );
+  expect(await maybeSendBurstAlert(burstLogger)).toBe(true);
+  expect(outcome).toHaveBeenCalledWith(
+    OperationalOutcome.RELATED_POOL_BURST_NOTIFIED,
+    1,
+    undefined,
+  );
+  expect(persist).not.toHaveBeenCalled();
+});
 
 it("scores related pool links once per network and enforced limits per event", async () => {
   const { burstScore } = await import("./alerts");

@@ -3,42 +3,6 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  monitorOpsMail: {
-    dailyTasksMissed: "Tarefas diárias não concluídas ({{count}})",
-    nextStep:
-      "Abra o registro e comece pelos grupos com mais solicitações afetadas. Procure uma causa em comum antes de encerrar um grupo.",
-    subject:
-      "O registo de erros ultrapassou o limiar {{threshold}}: {{count}} por resolver",
-    summary:
-      "{{count}} entradas de erro por resolver, num total de {{total}} ocorrências.",
-    groups: "Grupos de erros mais frequentes",
-    report: "Relatório de administração: {{command}}",
-    tasksSilent:
-      "O servidor principal não inicia tarefas agendadas há {{minutes}} minutos",
-    tasksSilentSince:
-      "O servidor principal iniciou a última tarefa agendada em {{date}} UTC.",
-    tasksStandbySince:
-      "O servidor de reserva iniciou a última tarefa agendada em {{date}} UTC.",
-    tasksStandbySilent:
-      "O servidor de reserva não iniciou nenhuma tarefa agendada nos últimos {{minutes}} minutos.",
-    recovery: "Mais recuperações do que o habitual",
-    starting: "Hora UTC a partir de {{date}}",
-    mean: "{{name}}: {{current}} (média das {{hours}} h anteriores: {{average}})",
-    billing: "Faturação do fluxo de IA pelo prestador",
-    setup: "Início do fluxo de IA",
-    lag: "Atraso no ciclo de eventos do servidor",
-    idle: "WebSocket inativo encerrado",
-    noConnection: "Perdeu-se a ligação WebSocket do cliente",
-    upstream: "Erro HTTP do prestador",
-    render: "Erro de renderização no servidor",
-    clientStream: "Fluxo do cliente falhou",
-    clientError: "Erro do cliente não intercetado",
-    validation: "Validação do formulário impediu o envio",
-    submission: "Erro ao enviar o formulário",
-    checkout: "Compra cancelada",
-    client: "Registo do cliente",
-    server: "Registo do servidor",
-  },
   ...analyticsTranslations,
   category: "Sistema",
 

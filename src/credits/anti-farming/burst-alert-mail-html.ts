@@ -3,8 +3,7 @@
  *
  * Avoids loading `.tsx`, `@react-email/*`, and `react-dom/server` on the live
  * web-proxy / task-runner event loop when an operational alert fires after
- * uptime (prod `DEMDnNvSKtj3DE7q`: 115 ms synchronous `importModule` + SSR
- * stall in `sendOperationalAlert`).
+ * uptime (115 ms of blocked event loop, measured in production).
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";

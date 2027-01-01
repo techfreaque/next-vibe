@@ -58,16 +58,12 @@ const ALLOWED_FILES: Record<string, string> = {
 /** These call sites send operator notifications. Check their public links too. */
 const ADMIN_MAIL_FILES = new Set([
   join("_pages", "(vibewerk)", "cloud", "shared", "team-mail.tsx"),
-  join("analytics", "api-reliability", "provider-cap-alert", "repository.ts"),
   join("api-keys", "unlock", "review-mail.ts"),
   join("api-keys", "unlock", "status.ts"),
   join("contact", "email.tsx"),
   join("credits", "admin-add", "grant-audit.ts"),
-  join("credits", "anti-farming", "alerts.ts"),
   join("credits", "limits", "mail.tsx"),
   join("credits", "public-cap", "alert", "repository.ts"),
-  // One mail to the admins about a wave of automated signups.
-  join("credits", "anti-farming", "signup-waves", "wave-mail.ts"),
   join("leads", "growth", "conversion-mail", "context.ts"),
   join("leads", "growth", "conversion-mail", "layout.ts"),
   // Every alert case mails the team in this one frame.

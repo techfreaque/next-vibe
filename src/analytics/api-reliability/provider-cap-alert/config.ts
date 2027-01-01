@@ -2,7 +2,7 @@
  * Daily spend caps set on our own provider API keys (provider dashboards).
  * Keep in sync when a cap changes there: the alert compares today's ledger
  * spend for the provider with this number. Empty means no key has a cap: a
- * real provider spend-cap 429 still mails once per day (notifyExhausted).
+ * real provider spend-cap 429 still opens a case (notifyExhausted).
  */
 
 import type { ApiProvider } from "next-vibe/agent/models/models";
@@ -17,13 +17,8 @@ export interface ProviderDailyCap {
 // unless the cap is set on the provider dashboard again.
 export const PROVIDER_DAILY_CAPS: readonly ProviderDailyCap[] = [];
 
-/** Percent of the cap that triggers a mail; 100 also fires on a cap 429. */
-export const PROVIDER_CAP_THRESHOLDS = [80, 100] as const;
-export const PROVIDER_CAP_EXHAUSTED_THRESHOLD = 100;
-/** Claim key of the once-a-day "balance could not cover a request" mail. */
-export const PROVIDER_BALANCE_EXHAUSTED_THRESHOLD = 0;
-/** Claim key for a model route with a sustained failure and no completions. */
-export const PROVIDER_OUTAGE_THRESHOLD = -1;
+/** From here a case warns. At the cap itself it gets worse. */
+export const PROVIDER_CAP_WARNING_SHARE = 0.8;
 export const PROVIDER_OUTAGE_WINDOW_HOURS = 3;
 export const PROVIDER_OUTAGE_WINDOW_MS =
   PROVIDER_OUTAGE_WINDOW_HOURS * 60 * 60_000;

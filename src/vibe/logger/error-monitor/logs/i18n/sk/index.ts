@@ -3,41 +3,6 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  monitorOpsMail: {
-    dailyTasksMissed: "Nedokončené denné úlohy ({{count}})",
-    nextStep:
-      "Otvor denník a začni skupinami s najväčším počtom dotknutých požiadaviek. Pred uzavretím skupiny hľadaj spoločnú príčinu.",
-    subject: "Denník chýb prekročil prah {{threshold}}: otvorené {{count}}",
-    summary:
-      "Otvorené chybové záznamy: {{count}}. Celkový počet výskytov: {{total}}.",
-    groups: "Najčastejšie skupiny chýb",
-    report: "Správa pre správcu: {{command}}",
-    tasksSilent:
-      "Hlavný server už {{minutes}} minút nespustil žiadnu naplánovanú úlohu",
-    tasksSilentSince:
-      "Hlavný server spustil poslednú naplánovanú úlohu {{date}} UTC.",
-    tasksStandbySince:
-      "Záložný server spustil poslednú naplánovanú úlohu {{date}} UTC.",
-    tasksStandbySilent:
-      "Záložný server za posledných {{minutes}} minút nespustil žiadnu naplánovanú úlohu.",
-    recovery: "Viac obnovení než zvyčajne",
-    starting: "Hodina UTC od {{date}}",
-    mean: "{{name}}: {{current}} (priemer za predchádzajúcich {{hours}} h: {{average}})",
-    billing: "Fakturácia toku AI zo strany poskytovateľa",
-    setup: "Spustenie toku AI",
-    lag: "Oneskorenie slučky udalostí servera",
-    idle: "Neaktívny WebSocket bol zatvorený",
-    noConnection: "Spojenie WebSocket klienta sa prerušilo",
-    upstream: "Chyba HTTP poskytovateľa",
-    render: "Chyba vykresľovania na serveri",
-    clientStream: "Tok klienta zlyhal",
-    clientError: "Nezachytená chyba klienta",
-    validation: "Overenie formulára zabránilo odoslaniu",
-    submission: "Chyba pri odoslaní formulára",
-    checkout: "Nákup bol zrušený",
-    client: "Denník klienta",
-    server: "Denník servera",
-  },
   ...analyticsTranslations,
   category: "Systém",
 

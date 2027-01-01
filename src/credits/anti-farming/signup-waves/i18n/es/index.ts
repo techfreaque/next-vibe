@@ -38,15 +38,6 @@ export const translations: typeof enTranslations = {
     description:
       "Las cuentas de una oleada de registros automáticos comparten un único saldo gratuito mensual. Los créditos comprados siguen en cada cuenta y no se bloquea a nadie.",
   },
-  mail: {
-    subject: "{{count}} registros automáticos: {{wave}}",
-    summary:
-      "{{count}} cuentas de una misma oleada automática hasta ahora. Este es el único correo sobre ella; las siguientes aparecen en la herramienta y en el informe diario.",
-    effect:
-      "Comparten una sola asignación gratuita al mes. Reciben su código de registro y ningún otro correo: ni bienvenida, ni boletín, ni un aviso por cada registro. Una cuenta que paga o se usa dos días sale de la oleada.",
-    action:
-      "Comprueba que no haya ninguna persona real. Si la hay, deshaz la oleada ahí.",
-  },
   errors: {
     validation: {
       title: "Datos no válidos",

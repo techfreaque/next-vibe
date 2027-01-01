@@ -2,15 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   bounceSync: {
-    action:
-      "Prüfe die Ablehnungen vor einem erneuten Versand. Hebe eine Sperre des Absendernetzes zuerst auf.",
-    openInbox: "Plattform-Posteingang öffnen",
-    alertSubject: "{{provider}} weist E-Mails ab",
-    alertBody:
-      "{{provider}} hat in dieser Gruppe E-Mails an {{count}} verschiedene Adressen abgewiesen. SMTP-Grund: {{reason}}.",
-    alertBlocklisted:
-      "{{code}} (Absender-IP oder Netzwerk auf einer Sperrliste)",
-    alertPolicy: "{{code}} (Richtlinie des Empfängerdienstes)",
     title: "Unzustellbare Bestätigungsmails erfassen",
     description:
       "Das Systempostfach auf unzustellbare Bestätigungsmails prüfen.",

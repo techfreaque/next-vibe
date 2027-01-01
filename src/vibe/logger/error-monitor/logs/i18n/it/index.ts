@@ -3,42 +3,6 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  monitorOpsMail: {
-    dailyTasksMissed: "Attività giornaliere non completate ({{count}})",
-    nextStep:
-      "Apri il registro e parti dai gruppi con più richieste coinvolte. Cerca una causa comune prima di chiudere un gruppo.",
-    subject:
-      "Il registro degli errori supera la soglia {{threshold}}: {{count}} aperti",
-    summary:
-      "{{count}} voci di errore aperte con {{total}} occorrenze complessive.",
-    groups: "Gruppi di errori più frequenti",
-    report: "Rapporto amministratore: {{command}}",
-    tasksSilent:
-      "Il server principale non avvia attività pianificate da {{minutes}} minuti",
-    tasksSilentSince:
-      "Il server principale ha avviato l’ultima attività pianificata il {{date}} UTC.",
-    tasksStandbySince:
-      "Il server di riserva ha avviato l’ultima attività pianificata il {{date}} UTC.",
-    tasksStandbySilent:
-      "Il server di riserva non ha avviato attività pianificate negli ultimi {{minutes}} minuti.",
-    recovery: "Più operazioni di ripristino del solito",
-    starting: "Ora UTC iniziata alle {{date}}",
-    mean: "{{name}}: {{current}} (media delle {{hours}} ore precedenti: {{average}})",
-    billing: "Fatturazione del flusso AI da parte del fornitore",
-    setup: "Avvio del flusso AI",
-    lag: "Ritardo del ciclo degli eventi sul server",
-    idle: "WebSocket inattivo chiuso",
-    noConnection: "Connessione WebSocket del client persa",
-    upstream: "Errore HTTP del fornitore",
-    render: "Errore di rendering sul server",
-    clientStream: "Errore nel flusso del client",
-    clientError: "Errore del client non gestito",
-    validation: "La validazione ha impedito l’invio del modulo",
-    submission: "Errore durante l’invio del modulo",
-    checkout: "Acquisto annullato",
-    client: "Registro del client",
-    server: "Registro del server",
-  },
   ...analyticsTranslations,
   category: "Sistema",
 

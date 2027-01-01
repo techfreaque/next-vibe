@@ -187,10 +187,6 @@ function recordGabLowBalanceHold(params: {
           logger,
           new Date(),
           reason,
-          {
-            availableBalance: `${String(availableCredits)} credits`,
-            requiredBalance: `${String(neededCredits)} credits`,
-          },
         ),
       )
       .catch((error: Error) => {

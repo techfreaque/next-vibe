@@ -2,14 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   bounceSync: {
-    action:
-      "Przed ponowną wysyłką przejrzyj powiadomienia o odrzuceniu. Jeśli sieć nadawcy jest zablokowana, najpierw usuń blokadę.",
-    openInbox: "Otwórz skrzynkę platformy",
-    alertSubject: "{{provider}} odrzuca nasze wiadomości",
-    alertBody:
-      "{{provider}} odrzucił wiadomości do {{count}} różnych odbiorców w tej grupie. Powód SMTP: {{reason}}.",
-    alertBlocklisted: "{{code}} (adres IP lub sieć nadawcy na liście blokad)",
-    alertPolicy: "{{code}} (zasady dostawcy odbiorcy)",
     title: "Sprawdź zwroty wiadomości rejestracyjnych",
     description:
       "Sprawdza, czy do skrzynki systemowej dotarły raporty o niedoręczeniu wiadomości rejestracyjnych.",

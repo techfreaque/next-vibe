@@ -3,41 +3,6 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  monitorOpsMail: {
-    dailyTasksMissed: "Tâches quotidiennes non terminées ({{count}})",
-    nextStep:
-      "Ouvrez le journal et commencez par les groupes qui touchent le plus de requêtes. Recherchez une cause commune avant de clore un groupe.",
-    subject:
-      "Journal des erreurs au-dessus du seuil {{threshold}} : {{count}} ouvertes",
-    summary: "{{count}} entrées d’erreur ouvertes, pour {{total}} occurrences.",
-    groups: "Groupes d’erreurs les plus fréquents",
-    report: "Rapport administrateur : {{command}}",
-    tasksSilent:
-      "Le serveur principal n’a lancé aucune tâche planifiée depuis {{minutes}} minutes",
-    tasksSilentSince:
-      "Le serveur principal a lancé sa dernière tâche planifiée le {{date}} UTC.",
-    tasksStandbySince:
-      "Le serveur de secours a lancé sa dernière tâche planifiée le {{date}} UTC.",
-    tasksStandbySilent:
-      "Le serveur de secours n’a lancé aucune tâche planifiée ces {{minutes}} dernières minutes.",
-    recovery: "Plus d’opérations de récupération qu’à l’ordinaire",
-    starting: "Heure UTC commençant à {{date}}",
-    mean: "{{name}} : {{current}} (moyenne des {{hours}} h précédentes : {{average}})",
-    billing: "Facturation du flux IA par le prestataire",
-    setup: "Initialisation du flux IA",
-    lag: "Retard de la boucle d’événements du serveur",
-    idle: "WebSocket inactif fermé",
-    noConnection: "Connexion WebSocket du client perdue",
-    upstream: "Erreur HTTP chez le prestataire",
-    render: "Erreur de rendu côté serveur",
-    clientStream: "Échec du flux côté client",
-    clientError: "Erreur client non interceptée",
-    validation: "Validation du formulaire bloquant l’envoi",
-    submission: "Erreur d’envoi du formulaire",
-    checkout: "Paiement annulé",
-    client: "Journal client",
-    server: "Journal serveur",
-  },
   ...analyticsTranslations,
   category: "Système",
 

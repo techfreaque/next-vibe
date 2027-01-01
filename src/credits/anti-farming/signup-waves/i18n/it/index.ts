@@ -38,15 +38,6 @@ export const translations: typeof enTranslations = {
     description:
       "Gli account di un'ondata di iscrizioni automatiche condividono un'unica quota gratuita mensile. I crediti acquistati restano a ciascun account e nessuno viene bloccato.",
   },
-  mail: {
-    subject: "{{count}} iscrizioni automatiche: {{wave}}",
-    summary:
-      "Finora {{count}} account da una sola ondata automatica. Questa è l'unica email in merito, i prossimi compaiono nello strumento e nel report giornaliero.",
-    effect:
-      "Condividono un'unica quota gratuita mensile. Ricevono il codice di iscrizione e nessun'altra email: niente benvenuto, niente newsletter, niente avviso per ogni iscrizione. Un account che paga o viene usato in due giorni esce dall'ondata.",
-    action:
-      "Controlla che non ci siano persone reali. Se ce ne sono, annulla l'ondata da lì.",
-  },
   errors: {
     validation: {
       title: "Dati non validi",

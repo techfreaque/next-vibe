@@ -15,6 +15,7 @@
 
 import "server-only";
 
+import type { ApiProvider } from "next-vibe/agent/models/models";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -115,7 +116,7 @@ export class V1Outcome {
   private readonly startedAt = Date.now();
   private firstTokenAt: number | undefined;
   private model: string | null;
-  private apiProvider: string | null = null;
+  private apiProvider: ApiProvider | null = null;
   private retries = 0;
   private credits = 0;
   private verdict: V1OutcomeVerdict | undefined;
@@ -128,7 +129,7 @@ export class V1Outcome {
       : null;
   }
 
-  setModel(modelId: string, apiProvider: string): void {
+  setModel(modelId: string, apiProvider: ApiProvider): void {
     this.model = modelId;
     this.apiProvider = apiProvider;
   }
@@ -247,14 +248,17 @@ export class V1Outcome {
         status: row.status,
       });
     }
-    // A balance hold (errorClass provider_balance) was already mailed by the
-    // provider wrapper with its own wording; this one is the spend cap.
+    // A balance hold (errorClass provider_balance) is already reported by
+    // the provider wrapper. This one is the spend cap.
     if (
       row.status === "provider_budget" &&
       row.errorClass === "provider_budget" &&
-      row.apiProvider
+      this.apiProvider
     ) {
-      await ProviderCapAlertRepository.notifyExhausted(row.apiProvider, logger);
+      await ProviderCapAlertRepository.notifyExhausted(
+        this.apiProvider,
+        logger,
+      );
     }
   }
 }

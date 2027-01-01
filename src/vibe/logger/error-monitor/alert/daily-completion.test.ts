@@ -13,11 +13,11 @@ import { DAILY_TASK_MISSED, fingerprintFromEvidence } from "../../fingerprint-ev
 
 const pg = new PGlite();
 const db = drizzle(pg);
-const sendOperationalAlert = mock<typeof import("./repository").sendOperationalAlert>(
+const raiseSystemAlert = mock<typeof import("./repository").raiseSystemAlert>(
   async () => {},
 );
 mock.module("../../../database", () => ({ db }));
-mock.module("./repository", () => ({ sendOperationalAlert }));
+mock.module("./repository", () => ({ raiseSystemAlert }));
 mock.module("../../../remote-connection/repository", () => ({
   RemoteConnectionRepository: { resolveSystemInstanceId: async () => "local" },
 }));
@@ -65,7 +65,7 @@ it("starts after the first receipt and reports only proven gaps across a restart
   `);
   await checkDailyTaskCompletion(primary, new Date("2026-12-21T01:00:00Z"));
   expect(primaryErrors).toHaveBeenCalledTimes(0);
-  expect(sendOperationalAlert).toHaveBeenCalledTimes(0);
+  expect(raiseSystemAlert).toHaveBeenCalledTimes(0);
 
   await pg.exec(`
     INSERT INTO cron_task_executions
@@ -97,7 +97,7 @@ it("starts after the first receipt and reports only proven gaps across a restart
 
   await checkDailyTaskCompletion(primary, new Date("2026-12-23T00:59:00Z"));
   expect(primaryErrors).toHaveBeenCalledTimes(0);
-  expect(sendOperationalAlert).toHaveBeenCalledTimes(0);
+  expect(raiseSystemAlert).toHaveBeenCalledTimes(0);
   const activation = await pg.query(
     "SELECT extract(epoch FROM last_attempt_at)::double precision AS cutoff FROM error_log_alert_state",
   );
@@ -112,7 +112,7 @@ it("starts after the first receipt and reports only proven gaps across a restart
       scheduledAt: "2026-12-22T06:40:00.000Z",
     }],
   ]);
-  expect(sendOperationalAlert).toHaveBeenCalledTimes(1);
+  expect(raiseSystemAlert).toHaveBeenCalledTimes(1);
 
   // S2 evaluates the days that closed while the monitor was offline.
   const weekClosed = new Date("2026-12-29T01:00:00Z");
@@ -132,8 +132,11 @@ it("starts after the first receipt and reports only proven gaps across a restart
       },
     ]),
   );
-  expect(sendOperationalAlert).toHaveBeenCalledTimes(2);
-  expect(sendOperationalAlert.mock.lastCall?.at(-1)).toBe("ops");
+  expect(raiseSystemAlert).toHaveBeenCalledTimes(2);
+  expect(raiseSystemAlert.mock.lastCall?.[0]).toMatchObject({
+    key: "missed:2026-12-29",
+    facts: { tasks: [{ taskId: "job" }, { taskId: "job" }] },
+  });
 });
 
 it("retains a daily completion when history throttling would hide it", () => {

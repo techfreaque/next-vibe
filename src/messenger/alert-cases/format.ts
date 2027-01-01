@@ -9,6 +9,8 @@ interface AlertFormats {
   number: Intl.NumberFormat;
   percent: Intl.NumberFormat;
   time: Intl.DateTimeFormat;
+  /** The hour alone, for something of today. */
+  clock: Intl.DateTimeFormat;
   /** A UTC day stored as YYYY-MM-DD. */
   day: (value: string) => string;
   duration: (hours: number) => string;
@@ -44,6 +46,10 @@ export function alertFormats(locale: CountryLanguage): AlertFormats {
     }),
     time: new Intl.DateTimeFormat(intl, {
       dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: getDefaultTimezone(locale),
+    }),
+    clock: new Intl.DateTimeFormat(intl, {
       timeStyle: "short",
       timeZone: getDefaultTimezone(locale),
     }),

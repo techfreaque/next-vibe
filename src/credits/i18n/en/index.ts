@@ -28,23 +28,6 @@ export const translations = {
     lead: "Signed-out visitor ({{id}})",
     none: "None",
   },
-  burstOpsMail: {
-    action:
-      "Review the affected networks to confirm that related accounts share an allowance and legitimate users can still join.",
-    subject: "{{count}} free-credit signals in {{minutes}} min",
-    summary:
-      "{{count}} free-credit signals since {{date}} (threshold {{threshold}}).",
-    scoring:
-      "Each enforced limit counts once. Related pool links count once per network.",
-    sharing:
-      "Related signups and visits share free credits. Accounts can sign up, use the product and buy credits.",
-    heading: "Count / type / network",
-    crawler:
-      "Crawler user agents linked into hosting pools (excluded from scoring)",
-    crawlerHeading: "Count / network",
-    report: "Admin report: {{command}}",
-    next: "Next alert in {{hours}} h at the earliest.",
-  },
   category: "Credits",
   tags: {
     credits: "credits",

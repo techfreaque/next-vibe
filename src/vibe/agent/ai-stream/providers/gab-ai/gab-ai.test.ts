@@ -353,10 +353,6 @@ it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after a 402 balance refusal
       logger,
       expect.any(Date),
       "insufficient-balance",
-      {
-        availableBalance: "266 credits",
-        requiredBalance: "268 credits",
-      },
     );
   } finally {
     warn.mockRestore();
@@ -425,10 +421,6 @@ it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after an in-band balance re
       logger,
       expect.any(Date),
       "insufficient-balance",
-      {
-        availableBalance: "266 credits",
-        requiredBalance: "268 credits",
-      },
     );
   } finally {
     warn.mockRestore();

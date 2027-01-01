@@ -3,42 +3,6 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  monitorOpsMail: {
-    dailyTasksMissed: "Tugas harian yang belum selesai ({{count}})",
-    nextStep:
-      "Buka log galat dan mulai dari kelompok yang memengaruhi permintaan terbanyak. Cari penyebab yang sama sebelum menutup kelompok.",
-    subject:
-      "Catatan kesalahan melampaui ambang {{threshold}}: {{count}} belum ditangani",
-    summary:
-      "{{count}} entri kesalahan yang belum ditangani muncul {{total}} kali.",
-    groups: "Kelompok kesalahan paling sering",
-    report: "Laporan admin: {{command}}",
-    tasksSilent:
-      "Server utama sudah {{minutes}} menit tidak memulai tugas terjadwal",
-    tasksSilentSince:
-      "Server utama terakhir memulai tugas terjadwal pada {{date}} UTC.",
-    tasksStandbySince:
-      "Server cadangan terakhir memulai tugas terjadwal pada {{date}} UTC.",
-    tasksStandbySilent:
-      "Server cadangan tidak memulai tugas terjadwal dalam {{minutes}} menit terakhir.",
-    recovery: "Jumlah pemulihan melebihi biasanya",
-    starting: "Jam UTC mulai {{date}}",
-    mean: "{{name}}: {{current}} (rata-rata {{hours}} jam sebelumnya: {{average}})",
-    billing: "Penagihan aliran AI oleh penyedia",
-    setup: "Penyiapan aliran AI",
-    lag: "Keterlambatan event loop server",
-    idle: "WebSocket tidak aktif ditutup",
-    noConnection: "Koneksi WebSocket klien terputus",
-    upstream: "Kesalahan HTTP dari penyedia",
-    render: "Kesalahan perenderan di server",
-    clientStream: "Aliran klien gagal",
-    clientError: "Kesalahan klien tidak tertangani",
-    validation: "Validasi formulir mencegah pengiriman",
-    submission: "Gagal mengirim formulir",
-    checkout: "Pembelian dibatalkan",
-    client: "Catatan klien",
-    server: "Catatan server",
-  },
   ...analyticsTranslations,
   category: "Sistem",
 

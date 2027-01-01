@@ -3,41 +3,6 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  monitorOpsMail: {
-    dailyTasksMissed: "Niezakończone zadania dzienne ({{count}})",
-    nextStep:
-      "Otwórz dziennik i zacznij od grup, w których ucierpiało najwięcej żądań. Przed zamknięciem grupy poszukaj wspólnej przyczyny.",
-    subject: "Rejestr błędów przekroczył próg {{threshold}}: otwarte {{count}}",
-    summary:
-      "Otwarte wpisy błędów: {{count}}. Łączna liczba wystąpień: {{total}}.",
-    groups: "Najczęstsze grupy błędów",
-    report: "Raport administracyjny: {{command}}",
-    tasksSilent:
-      "Serwer główny od {{minutes}} min nie uruchomił żadnego zaplanowanego zadania",
-    tasksSilentSince:
-      "Serwer główny uruchomił ostatnie zaplanowane zadanie {{date}} UTC.",
-    tasksStandbySince:
-      "Serwer zapasowy uruchomił ostatnie zaplanowane zadanie {{date}} UTC.",
-    tasksStandbySilent:
-      "Serwer zapasowy nie uruchomił żadnego zaplanowanego zadania w ciągu ostatnich {{minutes}} minut.",
-    recovery: "Więcej operacji odzyskiwania niż zwykle",
-    starting: "Godzina UTC od {{date}}",
-    mean: "{{name}}: {{current}} (średnia z poprzednich {{hours}} godz.: {{average}})",
-    billing: "Rozliczenia dostawcy strumienia AI",
-    setup: "Inicjalizacja strumienia AI",
-    lag: "Opóźnienie pętli zdarzeń serwera",
-    idle: "Zamknięto nieaktywny WebSocket",
-    noConnection: "Utracono połączenie WebSocket z klientem",
-    upstream: "Błąd HTTP dostawcy",
-    render: "Błąd renderowania na serwerze",
-    clientStream: "Błąd strumienia klienta",
-    clientError: "Nieobsłużony błąd klienta",
-    validation: "Walidacja zablokowała wysłanie formularza",
-    submission: "Błąd podczas wysyłania formularza",
-    checkout: "Anulowano proces zakupu",
-    client: "Dziennik klienta",
-    server: "Dziennik serwera",
-  },
   ...analyticsTranslations,
   category: "System",
 

@@ -38,15 +38,6 @@ export const translations: typeof enTranslations = {
     description:
       "As contas de uma onda de cadastros automáticos dividem uma única cota gratuita mensal. Os créditos comprados continuam em cada conta e ninguém é bloqueado.",
   },
-  mail: {
-    subject: "{{count}} cadastros automáticos: {{wave}}",
-    summary:
-      "{{count}} contas de uma única onda automática até agora. Este é o único e-mail sobre ela; as próximas aparecem na ferramenta e no relatório diário.",
-    effect:
-      "Elas dividem uma única cota gratuita por mês. Recebem o código de cadastro e nenhum outro e-mail: nem boas-vindas, nem newsletter, nem um alerta por cadastro. A conta que paga ou é usada em dois dias sai da onda.",
-    action:
-      "Confira se não há pessoas reais. Se houver, desfaça a onda por lá.",
-  },
   errors: {
     validation: {
       title: "Dados inválidos",

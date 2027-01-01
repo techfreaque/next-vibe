@@ -17,6 +17,9 @@ export const translations: typeof enTranslations = {
       payment: "Płatności i oszustwa",
       provider: "Dostawcy AI",
       finance: "Sprzedaż i marża",
+      system: "Aplikacja i serwery",
+      signups: "Rejestracje i nadużycia",
+      model: "Modele AI",
     },
     state: {
       open: "Otwarta",

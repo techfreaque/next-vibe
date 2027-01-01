@@ -615,11 +615,7 @@ src/vibe/identity/session/repository.ts	@/env/constants
 src/vibe/identity/user/repository.ts	@/env/constants
 src/vibe/logger/category.ts	@/user/private/me/constants
 src/vibe/logger/document-request-evidence.ts	@/env/constants
-src/vibe/logger/error-monitor/alert/daily-completion.ts	@/messenger/internal-mail-locale
-src/vibe/logger/error-monitor/alert/repository.ts	@/credits/anti-farming/burst-alert-mail-html
-src/vibe/logger/error-monitor/alert/repository.ts	@/messenger/accounts/enum
-src/vibe/logger/error-monitor/alert/repository.ts	@/messenger/internal-mail-locale
-src/vibe/logger/error-monitor/alert/repository.ts	@/messenger/providers/email/smtp-client/email-sending/repository
+src/vibe/logger/error-monitor/alert/repository.ts	@/messenger/alert-cases/system/raise
 src/vibe/logger/error-monitor/client-log/repository.ts	@/leads/geo/asn/lookup
 src/vibe/logger/error-monitor/logs/widget.tsx	@/leads/[id]/definition
 src/vibe/logger/error-monitor/logs/widget.tsx	@/users/view/definition

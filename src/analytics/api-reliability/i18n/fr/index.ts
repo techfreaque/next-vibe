@@ -4,59 +4,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
-  providerOpsMail: {
-    outage: "{{model}} échoue chez {{provider}}",
-    outageEvidence:
-      "{{count}} requêtes ont échoué en {{hours}} heures, sans réponse terminée confirmée sur cette route.",
-    outageConcurrency:
-      "HTTP 429 en amont. La limite de requêtes simultanées est atteinte.",
-    outageContext:
-      "HTTP 400. La requête a dépassé la fenêtre de contexte du fournisseur.",
-    outageWorker: "HTTP 546. Le fournisseur a atteint sa limite de processus.",
-    outageStream:
-      "La réponse du fournisseur s’est terminée par une erreur de flux.",
-    outageHttp: "Le fournisseur a renvoyé HTTP {{status}}.",
-    action: "Que faire",
-    dailySpend: "Dépenses du jour",
-    dailyCap: "Plafond quotidien",
-    remaining: "Solde disponible",
-    impact: "Conséquences",
-    zone: "Fuseau horaire",
-    creditAmount: "{{amount}} crédits",
-    capHit: "La clé {{provider}} a atteint son plafond quotidien",
-    lowBalance: "Le solde chez {{provider}} ne couvrait pas une requête",
-    reached:
-      "La clé {{provider}} a utilisé {{percent}} de son plafond quotidien de {{cap}}",
-    statusCap:
-      "À {{date}}, une requête a atteint le plafond du prestataire (429, api_key_usd_limit).",
-    statusPayment:
-      "À {{date}}, le prestataire a refusé la réservation de crédits pour une requête (402, insufficient_balance).",
-    spent: "Dépenses enregistrées chez {{provider}} aujourd’hui : {{amount}}.",
-    recorded: "Quota Gab utilisé aujourd’hui selon le registre : {{credits}}.",
-    gab: "Gab /v1/credits au moment de l’alerte : {{total}} au total ({{plan}} mensuels + {{purchased}} achetés).",
-    gabUnknown: "Gab /v1/credits indisponible au moment de l’alerte.",
-    reported:
-      "Solde signalé chez {{provider}} : {{available}} disponibles{{required}}.",
-    required: " (la requête a demandé jusqu’à {{amount}})",
-    unavailable: "indisponible",
-    consequence:
-      "Au plafond, le prestataire renvoie 429 jusqu’à 00:00 UTC. Les requêtes /v1 renvoient 503 model_overloaded et les échanges avec les modèles concernés échouent.",
-    unexpected:
-      "Aucun plafond quotidien n’est prévu pour cette clé dans PROVIDER_DAILY_CAPS. Supprimez le plafond dans le tableau de bord du prestataire.",
-    raiseCap:
-      "Relevez le plafond dans le tableau de bord du prestataire, puis mettez à jour PROVIDER_DAILY_CAPS ({{cap}} par jour actuellement) dans {{file}}.",
-    compare:
-      "Comparez la réservation de la requête avec le solde du compte. Vérifiez les crédits éligibles et les réservations en cours.",
-    retry:
-      "Les nouvelles requêtes évitent brièvement {{provider}}, puis retentent. Les modèles qui disposent d’une autre route l’utilisent. Les autres requêtes échouent sans frais.",
-    topup:
-      "Relevez le seuil et le montant de recharge automatique au-dessus de la plus grosse réservation, ou rechargez le compte.",
-    checked: "Vérifié à {{date}}.",
-    usage:
-      "Dépenses enregistrées chez {{provider}} aujourd’hui : {{spent}} sur {{cap}} ({{percent}}).",
-    ledger:
-      "Le registre utilise le coût du prestataire, ou à défaut le tarif catalogue hors majoration. Le compteur du prestataire peut être en avance.",
-  },
   category: "API",
   tags: {
     api: "API",

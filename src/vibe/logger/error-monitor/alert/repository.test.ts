@@ -14,14 +14,8 @@ import {
 } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
-import { CampaignType } from "@/messenger/accounts/enum";
-
 import { platformKv } from "../../../agent/cortex/db";
 import { defaultLocale } from "../../../core/i18n/core/config";
-import {
-  type ErrorResponseType,
-  ErrorResponseTypes,
-} from "../../../core/route/response.schema";
 import { openLocalSqlite } from "../../../core/utils/local-sqlite";
 import { finishedRuns } from "../../../tasks/watchdog/phase-tracker";
 import { createLogger } from "../../create-logger";
@@ -45,6 +39,7 @@ import {
   replayOperationalOutcomes,
 } from "../operational-outcome-counter";
 import { errorLogAlertState } from "./db";
+import type { SystemAlertSignal } from "./facts";
 import type {
   checkErrorLogAlert as CheckErrorLogAlert,
   checkOperationalOutcomeAlert as CheckOperationalOutcomeAlert,
@@ -56,34 +51,13 @@ const db = drizzle(pg);
 const spoolDirectory = mkdtempSync(join(tmpdir(), "outcome-alert-test-"));
 const previousSpoolDirectory = process.env["VIBE_ERROR_SPOOL_DIR"];
 process.env["VIBE_ERROR_SPOOL_DIR"] = spoolDirectory;
-const sendEmail = mock<
-  (params: {
-    subject: string;
-    text?: string;
-    html?: string;
-    toEmail: string;
-    toName: string;
-    campaignType?: string;
-    singleAttempt?: { fromEmail: string };
-  }) => Promise<
-    | { success: true }
-    | {
-        success: false;
-        errorType: ErrorResponseType["errorType"];
-        message: string;
-      }
-  >
->(async () => ({ success: true }));
+const signals: SystemAlertSignal[] = [];
 mock.module("../../../database", () => ({ db }));
-mock.module("@/messenger/internal-mail-locale", () => ({
-  getInternalMailLocale: () => defaultLocale,
+mock.module("@/messenger/alert-cases/system/raise", () => ({
+  raiseSystemAlert: async (signal: SystemAlertSignal): Promise<void> => {
+    signals.push(signal);
+  },
 }));
-mock.module(
-  "@/messenger/providers/email/smtp-client/email-sending/repository",
-  () => ({
-    EmailSendingRepository: { sendEmail },
-  }),
-);
 
 let checkErrorLogAlert: typeof CheckErrorLogAlert;
 let checkOperationalOutcomeAlert: typeof CheckOperationalOutcomeAlert;
@@ -139,7 +113,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  sendEmail.mockClear();
+  signals.length = 0;
   await db.delete(errorLogAlertState);
   await db.delete(operationalOutcomeHourly);
   await db.delete(errorLogs);
@@ -166,7 +140,7 @@ async function addGroups(count: number, offset = 0): Promise<void> {
   );
 }
 
-it("sends one system message to each recipient when concurrent checks cross the threshold", async () => {
+it("reports open errors above the limit, the most frequent group first", async () => {
   await addGroups(100);
   await db.insert(errorLogs).values({
     message: "Resolved group",
@@ -175,156 +149,57 @@ it("sends one system message to each recipient when concurrent checks cross the 
     resolved: true,
   });
   await checkErrorLogAlert(100, logger, startedAt);
-  expect(sendEmail).not.toHaveBeenCalled();
+  expect(signals).toEqual([]);
 
   await addGroups(1, 100);
-  await Promise.all([
-    checkErrorLogAlert(100, logger, startedAt),
-    checkErrorLogAlert(100, logger, startedAt),
-  ]);
-
-  expect(sendEmail).toHaveBeenCalledTimes(2);
-  const mail = sendEmail.mock.calls[0]?.[0];
-  expect(mail?.subject).toBe("Error log above 100: 101 unresolved");
-  expect(mail?.campaignType).toBe(CampaignType.SYSTEM);
-  expect(mail?.singleAttempt).toEqual({ fromEmail: "hi@unbottled.ai" });
-  expect(sendEmail.mock.calls.map(([delivery]) => delivery.toEmail)).toEqual([
-    "hi@unbottled.ai",
-    "thea@unbottled.ai",
-  ]);
-  expect(sendEmail.mock.calls[1]?.[0].text).toBe(mail?.text);
-  expect(mail?.toName).toBe("");
-  expect(mail?.text).toContain("5,151 occurrences");
-  expect(mail?.html).toContain("/tools/error-logs?arg.fingerprint=group-100");
-  const groups = mail?.text
-    ?.split("\n")
-    .filter((line) => line.includes("[group-"));
-  expect(groups).toEqual(
-    Array.from(
-      Array<void>(10).keys(),
-      (index) => `${101 - index}  Server log  [group-${100 - index}]`,
-    ),
-  );
-  expect(mail?.text).not.toContain("Private sample");
-  expect(mail?.text).not.toContain("Private client-provided type");
-  expect(mail?.text).not.toContain("Resolved group");
-});
-
-it("ranks groups by summed occurrences and omits private message content", async () => {
-  await addGroups(101);
-  const sharedMessage =
-    "[Proxy] Upstream returned an HTTP failure with private account detail";
+  const sharedMessage = "[Proxy] Upstream returned an HTTP failure";
   await db.insert(errorLogs).values([
     { message: sharedMessage, fingerprint: "proxy-1", occurrences: 60 },
     { message: sharedMessage, fingerprint: "proxy-2", occurrences: 60 },
-    {
-      message: sharedMessage,
-      fingerprint: "proxy-resolved",
-      occurrences: 500,
-      resolved: true,
-    },
   ]);
   await checkErrorLogAlert(100, logger, startedAt);
-  const mail = sendEmail.mock.calls[0]?.[0];
-  expect(mail?.subject).toBe("Error log above 100: 103 unresolved");
-  expect(mail?.text).toContain("5,271 occurrences");
-  expect(mail?.text?.split("\n")[3]).toBe(
-    "120  Upstream HTTP failure  [proxy-1]",
-  );
-  expect(mail?.text).not.toContain("private account detail");
-  expect(mail?.text).not.toContain("proxy-2");
+  const [signal] = signals;
+  expect(signal).toMatchObject({
+    key: "errors",
+    severity: 1,
+    // The two proxy rows are one error to a reader.
+    facts: { about: "errors", open: 102, hits: 5271, calmBelow: 80 },
+  });
+  if (signal?.facts.about !== "errors") {
+    expect.unreachable("not the error case");
+  }
+  expect(signal.facts.top).toHaveLength(10);
+  expect(signal.facts.top[0]).toMatchObject({
+    message: sharedMessage,
+    fingerprint: "proxy-1",
+    hits: 120,
+  });
+  // Every further multiple of the limit is news.
+  await checkErrorLogAlert(50, logger, startedAt);
+  expect(signals[1]?.severity).toBe(2);
 });
 
-it("reminds once per day and only rearms immediately after falling below 80", async () => {
-  await addGroups(101);
-  await checkErrorLogAlert(100, logger, startedAt);
-  await checkErrorLogAlert(
-    100,
-    logger,
-    new Date(startedAt.getTime() + oneDay - 1),
-  );
-  expect(sendEmail).toHaveBeenCalledTimes(2);
-
-  const reminderAt = new Date(startedAt.getTime() + oneDay);
-  await checkErrorLogAlert(100, logger, reminderAt);
-  await checkErrorLogAlert(100, logger, reminderAt);
-  expect(sendEmail).toHaveBeenCalledTimes(4);
-
-  await db.delete(errorLogs);
+it("ends the error case below its recovery level, not at the limit", async () => {
+  const { systemAlert } = await import("@/messenger/alert-cases/system/report");
+  const over = async (): Promise<boolean> =>
+    await systemAlert.isOver(
+      {
+        about: "errors",
+        calmBelow: 80,
+        open: 101,
+        hits: 1,
+        fresh: 1,
+        freshBefore: 0,
+        top: [],
+      },
+      startedAt,
+      startedAt,
+    );
   await addGroups(80);
-  await checkErrorLogAlert(100, logger, reminderAt);
-  await addGroups(21, 80);
-  await checkErrorLogAlert(100, logger, reminderAt);
-  expect(sendEmail).toHaveBeenCalledTimes(4);
-
+  expect(await over()).toBe(false);
   await db.delete(errorLogs);
   await addGroups(79);
-  await checkErrorLogAlert(100, logger, reminderAt);
-  await addGroups(22, 79);
-  await checkErrorLogAlert(100, logger, reminderAt);
-  expect(sendEmail).toHaveBeenCalledTimes(6);
-});
-
-it("honors a configured threshold and a recovery level below it", async () => {
-  await addGroups(4);
-  await checkErrorLogAlert(3, logger, startedAt);
-  expect(sendEmail.mock.calls[0]?.[0].subject).toBe(
-    "Error log above 3: 4 unresolved",
-  );
-
-  await db.delete(errorLogs);
-  await addGroups(2);
-  await checkErrorLogAlert(3, logger, startedAt);
-  await addGroups(2, 2);
-  await checkErrorLogAlert(3, logger, startedAt);
-  expect(sendEmail).toHaveBeenCalledTimes(4);
-});
-
-it("retries missing SMTP setup and retains cooldown for ambiguous failures", async () => {
-  await addGroups(101);
-  sendEmail.mockResolvedValueOnce({
-    success: false,
-    errorType: ErrorResponseTypes.NOT_FOUND,
-    message: "No SMTP account",
-  });
-  sendEmail.mockResolvedValueOnce({
-    success: false,
-    errorType: ErrorResponseTypes.NOT_FOUND,
-    message: "No SMTP account",
-  });
-  sendEmail.mockResolvedValueOnce({
-    success: false,
-    errorType: ErrorResponseTypes.EMAIL_ERROR,
-    message: "Delivery status unknown",
-  });
-  await checkErrorLogAlert(100, logger, startedAt);
-  await checkErrorLogAlert(
-    100,
-    logger,
-    new Date(startedAt.getTime() + 900_000),
-  );
-  await checkErrorLogAlert(
-    100,
-    logger,
-    new Date(startedAt.getTime() + 1_800_000),
-  );
-  expect(sendEmail).toHaveBeenCalledTimes(4);
-});
-
-it("keeps the cooldown when one recipient succeeds after an account lookup failure", async () => {
-  await addGroups(101);
-  sendEmail.mockResolvedValueOnce({
-    success: false,
-    errorType: ErrorResponseTypes.NOT_FOUND,
-    message: "No SMTP account",
-  });
-  await checkErrorLogAlert(100, logger, startedAt);
-  await checkErrorLogAlert(
-    100,
-    logger,
-    new Date(startedAt.getTime() + 900_000),
-  );
-  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(await over()).toBe(true);
 });
 
 it("counts completed recoveries across concurrent writes and alerts for one closed-hour spike", async () => {
@@ -345,19 +220,19 @@ it("counts completed recoveries across concurrent writes and alerts for one clos
   });
   expect(await db.select().from(errorLogs)).toEqual([]);
 
-  await Promise.all([
-    checkOperationalOutcomeAlert(logger, startedAt),
-    checkOperationalOutcomeAlert(logger, startedAt),
+  await checkOperationalOutcomeAlert(logger, startedAt);
+  expect(signals).toMatchObject([
+    {
+      key: "recovery",
+      causes: [outcome],
+      facts: {
+        hour: new Date(thisHour - hour).toISOString(),
+        repairs: [{ name: outcome, count: 21, perHour: 1 }],
+      },
+    },
   ]);
-  expect(sendEmail).toHaveBeenCalledTimes(2);
-  expect(sendEmail.mock.calls[0]?.[0].subject).toBe(
-    "Recovery volume above baseline",
-  );
-  expect(sendEmail.mock.calls[0]?.[0].text).toContain(
-    `${outcome}  21 (previous 24-hour mean 1.0)`,
-  );
   await checkErrorLogAlert(1, logger, startedAt);
-  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(signals).toHaveLength(1);
 });
 
 it("alerts for realtime recoveries after an interruption, not for pages that reopened on purpose", async () => {
@@ -395,17 +270,16 @@ it("alerts for realtime recoveries after an interruption, not for pages that reo
     40,
   );
   await checkOperationalOutcomeAlert(logger, startedAt);
-  expect(sendEmail).not.toHaveBeenCalled();
+  expect(signals).toEqual([]);
 
   await count(
     { reconnectHandshakeMs: 200, realtimeTransport: "event-stream" },
     20,
   );
   await checkOperationalOutcomeAlert(logger, startedAt);
-  expect(sendEmail).toHaveBeenCalledTimes(2);
-  expect(sendEmail.mock.calls[0]?.[0].text).toContain(
-    `${outcome}  60 (previous 24-hour mean 10.0)`,
-  );
+  expect(signals).toMatchObject([
+    { facts: { repairs: [{ name: outcome, count: 60, perHour: 10 }] } },
+  ]);
 });
 
 it("does not alert for a typical completed hour or a spike in the in-progress hour", async () => {
@@ -419,7 +293,7 @@ it("does not alert for a typical completed hour or a spike in the in-progress ho
   await recordOperationalOutcome(outcome, 25, startedAt.getTime() - hour);
   await recordOperationalOutcome(outcome, 50, startedAt.getTime() + 1);
   await checkOperationalOutcomeAlert(logger, startedAt);
-  expect(sendEmail).not.toHaveBeenCalled();
+  expect(signals).toEqual([]);
 });
 
 it("records host contention by UTC hour and emits one daily warning outside the error inventory", async () => {
@@ -580,11 +454,15 @@ it("reports a silent main node while the standby node runs its tasks", async () 
         },
       ],
     ]);
-    expect(sendEmail).toHaveBeenCalledTimes(2);
-    for (const [mail] of sendEmail.mock.calls) {
-      expect(mail.subject).toContain("The main scheduler");
-      expect(mail.text).toContain("The standby scheduler last started a task");
-    }
+    expect(signals).toMatchObject([
+      {
+        key: "scheduler",
+        facts: {
+          lastStart: at(0).toISOString(),
+          standbyStart: at(4).toISOString(),
+        },
+      },
+    ]);
   } finally {
     phases.splice(phaseCount, 2);
     errors.mockRestore();
@@ -605,7 +483,7 @@ it("reports once when no scheduled task starts for five minutes", async () => {
       at(4).toISOString().replace("Z", ""),
     ]);
     await checkScheduledTaskSilence(logger, at(4));
-    expect(sendEmail).not.toHaveBeenCalled();
+    expect(signals).toEqual([]);
 
     // Both nodes look in the same minute, then again a minute later.
     await Promise.all([
@@ -613,12 +491,14 @@ it("reports once when no scheduled task starts for five minutes", async () => {
       checkScheduledTaskSilence(logger, at(5)),
     ]);
     await checkScheduledTaskSilence(logger, at(6));
-    expect(sendEmail).toHaveBeenCalledTimes(2);
     expect(errors).toHaveBeenCalledTimes(1);
-    for (const [mail] of sendEmail.mock.calls) {
-      expect(mail.text).toContain(
-        "The standby scheduler started no tasks in the last 5 minutes.",
-      );
+    // Every check keeps the case open. One case is one mail.
+    expect(signals).toHaveLength(3);
+    for (const signal of signals) {
+      expect(signal).toMatchObject({
+        key: "scheduler",
+        facts: { standbyStart: null },
+      });
     }
 
     // Tasks run again; the next stop is reported anew.
@@ -628,7 +508,7 @@ it("reports once when no scheduled task starts for five minutes", async () => {
     await checkScheduledTaskSilence(logger, at(8));
     await checkScheduledTaskSilence(logger, at(13));
     expect(errors).toHaveBeenCalledTimes(2);
-    expect(sendEmail).toHaveBeenCalledTimes(4);
+    expect(signals).toHaveLength(4);
   } finally {
     errors.mockRestore();
     await pg.exec("DELETE FROM cron_tasks");
@@ -673,7 +553,7 @@ it("pairs a schedule read timeout with one recovery on the next successful check
       ],
     ]);
     expect(errors).toHaveBeenCalledTimes(1);
-    expect(sendEmail).not.toHaveBeenCalled();
+    expect(signals).toEqual([]);
   } finally {
     read.mockRestore();
     errors.mockRestore();

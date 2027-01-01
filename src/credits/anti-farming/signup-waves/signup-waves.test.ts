@@ -3,17 +3,12 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import {
-  ErrorResponseTypes,
-  fail,
-  success,
-} from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CreditTransactionType } from "@/credits/enum";
 import { PaymentStatus } from "@/payment/enum";
 
-import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 import * as emailGuard from "@/user/public/signup/email-guard";
 
 import type { SignupWavesResponse } from "./definition";
@@ -36,7 +31,7 @@ void mock.module("@/user/public/signup/email-guard", () => ({
 }));
 
 const logger = createEndpointLogger(false, defaultLocale);
-const sendEmail = spyOn(EmailSendingRepository, "sendEmail");
+const raise = spyOn(AlertCasesRepository, "raise");
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const now = new Date("2026-11-10T14:00:00Z");
 const id = (n: number): string =>
@@ -130,18 +125,7 @@ async function run(
 beforeAll(async () => {
   pg = await createTestDatabase();
   void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
-  sendEmail.mockResolvedValue(
-    success({
-      result: {
-        messageId: "<wave@example.com>",
-        accountId: "",
-        accountName: "Fixture",
-        accepted: [],
-        rejected: [],
-        response: "250 Ok",
-      },
-    }),
-  );
+  raise.mockResolvedValue("mailed");
   await pg.exec(`
     -- The fixtures below only vary the attributes used by these queries.
     ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
@@ -180,7 +164,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  sendEmail.mockRestore();
+  raise.mockRestore();
   await pg.close();
 });
 
@@ -214,11 +198,9 @@ it("pools a wave, lets people leave and can be undone", async () => {
   expect(await anchorOf(105)).toBeUndefined();
   expect(await events("signup_wave_pool")).toBe(0);
 
-  // A mail that did not leave is sent by the next run.
-  expect(sendEmail).not.toHaveBeenCalled();
-  sendEmail.mockResolvedValueOnce(
-    fail({ message: t("title"), errorType: ErrorResponseTypes.EMAIL_ERROR }),
-  );
+  // A case that was not stored is raised by the next run.
+  expect(raise).not.toHaveBeenCalled();
+  raise.mockRejectedValueOnce(new Error("no database"));
   expect((await run({ dryRun: false })).pooled).toBe(12);
   expect(await events("signup_wave_alert")).toBe(0);
   expect(await anchorOf(100)).toBeUndefined();
@@ -231,10 +213,15 @@ it("pools a wave, lets people leave and can be undone", async () => {
   // The next run finds them again and changes nothing.
   expect((await run({ dryRun: false })).pooled).toBe(0);
   expect((await run({ dryRun: false })).pooled).toBe(0);
-  expect(sendEmail).toHaveBeenCalledTimes(2);
-  expect(sendEmail.mock.lastCall?.[0].subject).toBe(
-    "14 automated signups: our app never ran, 2026-11-10",
-  );
+  expect(raise).toHaveBeenCalledTimes(2);
+  expect(raise.mock.lastCall?.[0]).toMatchObject({
+    key,
+    facts: {
+      about: "wave",
+      accounts: 14,
+      label: "our app never ran, 2026-11-10",
+    },
+  });
   // No mail they did not ask for, whatever pool they draw from.
   const { waveMemberEmails } = await import("./members");
   const { loadAutomatedMailSuppression } =

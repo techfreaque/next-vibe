@@ -4,55 +4,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
-  providerOpsMail: {
-    outage: "{{provider}} पर {{model}} के अनुरोध विफल हो रहे हैं",
-    outageEvidence:
-      "{{hours}} घंटों में {{count}} अनुरोध विफल दर्ज हुए। इस रूट पर किसी अनुरोध के पूरा होने की पुष्टि नहीं हुई।",
-    outageConcurrency:
-      "अपस्ट्रीम HTTP 429। एक साथ चलने वाले अनुरोधों की सीमा पूरी हो गई।",
-    outageContext: "HTTP 400। अनुरोध प्रदाता की संदर्भ सीमा से बड़ा था।",
-    outageWorker: "HTTP 546। प्रदाता की वर्कर सीमा पूरी हो गई।",
-    outageStream: "प्रदाता का जवाब स्ट्रीमिंग त्रुटि के साथ समाप्त हुआ।",
-    outageHttp: "प्रदाता ने HTTP {{status}} लौटाया।",
-    action: "अब क्या करें",
-    dailySpend: "आज का खर्च",
-    dailyCap: "दैनिक सीमा",
-    remaining: "बाकी राशि",
-    impact: "असर",
-    zone: "समय क्षेत्र",
-    creditAmount: "{{amount}} क्रेडिट",
-    capHit: "{{provider}} की कुंजी दैनिक सीमा पर पहुँच गई",
-    lowBalance: "{{provider}} का शेष एक अनुरोध के लिए काफ़ी नहीं था",
-    reached:
-      "{{provider}} की कुंजी ने {{cap}} की दैनिक सीमा का {{percent}} इस्तेमाल किया",
-    statusCap:
-      "{{date}} पर एक अनुरोध प्रदाता की खर्च सीमा पर पहुँचा (429, api_key_usd_limit)।",
-    statusPayment:
-      "{{date}} पर प्रदाता ने एक अनुरोध के लिए क्रेडिट आरक्षित करने से मना किया (402, insufficient_balance)।",
-    spent: "आज {{provider}} पर दर्ज खर्च: {{amount}}।",
-    recorded: "आज दर्ज Gab कोटा उपयोग: {{credits}}।",
-    gab: "सूचना के समय Gab /v1/credits: कुल {{total}} ({{plan}} मासिक + {{purchased}} खरीदे हुए)।",
-    gabUnknown: "सूचना के समय Gab /v1/credits उपलब्ध नहीं था।",
-    reported: "{{provider}} के अनुसार {{available}} शेष हैं{{required}}।",
-    required: " (अनुरोध के लिए अधिकतम {{amount}} चाहिए थे)",
-    unavailable: "उपलब्ध नहीं",
-    consequence:
-      "सीमा पर प्रदाता 00:00 UTC तक 429 लौटाता है। /v1 अनुरोधों को 503 model_overloaded मिलता है और प्रभावित मॉडल पर चैट अनुरोध विफल होते हैं।",
-    unexpected:
-      "PROVIDER_DAILY_CAPS में इस कुंजी के लिए कोई दैनिक सीमा नहीं है। प्रदाता के डैशबोर्ड से सीमा हटाएँ।",
-    raiseCap:
-      "प्रदाता के डैशबोर्ड में सीमा बढ़ाएँ, फिर {{file}} में PROVIDER_DAILY_CAPS को अपडेट करें (अभी {{cap}} प्रतिदिन)।",
-    compare:
-      "अनुरोध की क्रेडिट आरक्षण राशि को खाते के शेष से मिलाएँ। देखें कि किन क्रेडिट का उपयोग हो सकता है और कोई आरक्षण जारी है या नहीं।",
-    retry:
-      "नए अनुरोध कुछ समय के लिए {{provider}} को छोड़ेंगे और फिर से कोशिश करेंगे। जिन मॉडलों का दूसरा रास्ता है वे उसका इस्तेमाल करेंगे। बाकी प्रभावित अनुरोध बिना शुल्क के विफल होंगे।",
-    topup:
-      "स्वचालित टॉप-अप की सीमा और राशि सबसे बड़े आरक्षण से ऊपर करें या अभी खाते में राशि जोड़ें।",
-    checked: "{{date}} पर जाँच की गई।",
-    usage: "आज {{provider}} पर दर्ज खर्च: {{cap}} में से {{spent}} ({{percent}})।",
-    ledger:
-      "रिकॉर्ड में प्रदाता की लागत होती है। उसके उपलब्ध न होने पर सूची की कीमत बिना अतिरिक्त शुल्क के ली जाती है। प्रदाता का काउंटर आगे हो सकता है।",
-  },
   category: "API",
   tags: {
     api: "API",

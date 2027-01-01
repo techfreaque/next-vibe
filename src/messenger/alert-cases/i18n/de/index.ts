@@ -17,6 +17,9 @@ export const translations: typeof enTranslations = {
       payment: "Zahlungen und Betrug",
       provider: "KI-Anbieter",
       finance: "Umsatz und Marge",
+      system: "App und Server",
+      signups: "Anmeldungen und Missbrauch",
+      model: "KI-Modelle",
     },
     state: {
       open: "Offen",

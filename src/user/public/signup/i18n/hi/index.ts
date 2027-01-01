@@ -2,14 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   bounceSync: {
-    action:
-      "दोबारा ईमेल भेजने से पहले अस्वीकृति की सूचनाएँ देखें। अगर भेजने वाले नेटवर्क पर रोक है तो पहले उसे हटवाएँ।",
-    openInbox: "प्लैटफ़ॉर्म का इनबॉक्स खोलें",
-    alertSubject: "{{provider}} हमारे ईमेल अस्वीकार कर रहा है",
-    alertBody:
-      "{{provider}} ने इस समूह में {{count}} अलग-अलग पतों पर भेजे गए ईमेल अस्वीकार किए। SMTP का कारण: {{reason}}।",
-    alertBlocklisted: "{{code}} (भेजने वाला IP या नेटवर्क ब्लॉकलिस्ट में है)",
-    alertPolicy: "{{code}} (प्राप्तकर्ता के ईमेल प्रदाता की नीति)",
     title: "साइन अप ईमेल डिलीवरी फ़ेल्योर सिंक करें",
     description: "सिस्टम इनबॉक्स में फ़ेल हुए साइन अप कन्फ़र्मेशन ईमेल देखें।",
     marked: "साइन अप अपडेट हुए",

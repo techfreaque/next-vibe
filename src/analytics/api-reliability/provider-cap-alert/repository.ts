@@ -1,26 +1,17 @@
 /**
- * Provider cap and availability alerts. Cap alerts send once per threshold
- * and UTC day (to hi@ with thea@ in copy, production only):
- *  - check(): cron, today's ledger spend for a capped provider reached 80% or
- *    100% of PROVIDER_DAILY_CAPS.
- *  - notifyExhausted(): a /v1 request just hit the provider's own cap 429
- *    (api_key_usd_limit), whatever the ledger says.
- *  - check(): one sustained outage mail per model route until it recovers.
+ * What a provider does to our model routes, as alert cases (production only):
+ *  - check(): cron. Today's ledger spend for a capped provider reached 80% or
+ *    100% of PROVIDER_DAILY_CAPS, or a model route fails until it answers.
+ *  - notifyExhausted(): a request was refused at the provider's own daily cap
+ *    (api_key_usd_limit), whatever the ledger says, or for lack of credits.
  */
 
 import "server-only";
 
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
-import { readGabAccountCredits } from "next-vibe/agent/ai-stream/providers/routing/quota-routes";
-import {
-  ApiProvider,
-  apiProviderDisplayNames,
-} from "next-vibe/agent/models/models";
-import { coreEnv } from "next-vibe/core/env";
+import { ApiProvider } from "next-vibe/agent/models/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -29,7 +20,6 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditTransactions } from "@/credits/db";
@@ -37,68 +27,33 @@ import { CreditTransactionType } from "@/credits/enum";
 import { isTheaQuotaAlertEnabled } from "@/credits/public-cap/alert/environment";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { listedCreditsToProviderCostUsd } from "@/finance/cost-providers";
-import { financeEnv } from "@/finance/env";
-import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import {
-  type InternalMailContent,
-  renderInternalMail,
-} from "@/messenger/internal-mail";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+  readsProviderBalance,
+  reportProviderCreditsExhausted,
+} from "@/finance/provider-exhausted";
+import { AlertKind } from "@/messenger/alert-cases/enum";
 import {
-  PLATFORM_SENDER,
-  sendViaPlatformMailer,
-} from "@/messenger/system-mailbox/platform-send";
+  AlertCasesRepository,
+  type AlertRaised,
+} from "@/messenger/alert-cases/repository";
 
 import { scopedTranslation } from "../i18n";
 import {
-  PROVIDER_BALANCE_EXHAUSTED_THRESHOLD,
-  PROVIDER_CAP_EXHAUSTED_THRESHOLD,
-  PROVIDER_CAP_THRESHOLDS,
+  PROVIDER_CAP_WARNING_SHARE,
   PROVIDER_DAILY_CAPS,
   PROVIDER_OUTAGE_MIN_FAILURES,
   PROVIDER_OUTAGE_MIN_SPAN_MS,
-  PROVIDER_OUTAGE_THRESHOLD,
-  PROVIDER_OUTAGE_WINDOW_HOURS,
   PROVIDER_OUTAGE_WINDOW_MS,
   type ProviderDailyCap,
 } from "./config";
-import { providerCapAlertState } from "./db";
 import type { ProviderCapAlertResponse } from "./definition";
+import type { ModelAlertFacts } from "./facts";
 
-const OPS_CC = "thea@unbottled.ai";
-function mailFormatting(locale: CountryLanguage): {
-  intlLocale: string;
-  usd: Intl.NumberFormat;
-  decimal: Intl.NumberFormat;
-  timestamp: Intl.DateTimeFormat;
-  timeZone: string;
-} {
-  const intlLocale = stableIntlLocale(locale);
-  const usd = new Intl.NumberFormat(intlLocale, {
-    currency: "USD",
-    style: "currency",
-  });
-  const decimal = new Intl.NumberFormat(intlLocale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const timeZone = getDefaultTimezone(locale);
-  const timestamp = new Intl.DateTimeFormat(intlLocale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone,
-  });
-  return { intlLocale, usd, decimal, timestamp, timeZone };
-}
+const OUTAGE_KEY = "outage:";
 
 const apiProviderByValue = new Map<string, ApiProvider>(
   Object.values(ApiProvider).map((provider) => [provider, provider]),
 );
-
-function providerLabel(apiProvider: string): string {
-  const known = apiProviderByValue.get(apiProvider);
-  return known ? apiProviderDisplayNames[known] : apiProvider;
-}
 
 export class ProviderCapAlertRepository {
   /** Today's ledger spend (USD, before markup) billed through one provider. */
@@ -130,252 +85,73 @@ export class ProviderCapAlertRepository {
     return Number(row?.usd ?? 0);
   }
 
-  private static async gabCreditsToday(now: Date): Promise<number | null> {
-    const dayStart = new Date(
-      `${now.toISOString().slice(0, 10)}T00:00:00.000Z`,
-    );
-    const [row] = await db
-      .select({
-        credits: sql<string | null>`sum((
-          select sum(value::numeric)
-          from jsonb_array_elements_text(${creditTransactions.metadata}->'gabQuotaCredits')
-        ))`,
-      })
-      .from(creditTransactions)
-      .where(
-        and(
-          eq(creditTransactions.type, CreditTransactionType.USAGE),
-          gte(creditTransactions.createdAt, dayStart),
-          lt(
-            creditTransactions.createdAt,
-            new Date(dayStart.getTime() + 86_400_000),
-          ),
-          notSignupCarryover,
-          sql`${creditTransactions.metadata}->>'apiProvider' = ${ApiProvider.GAB_AI}`,
-          sql`jsonb_typeof(${creditTransactions.metadata}->'gabQuotaCredits') = 'array'`,
-        ),
-      );
-    return row && row.credits !== null ? Number(row.credits) : null;
-  }
-
-  /** Claims (provider, threshold) for today; false when already claimed. */
-  private static async claim(
-    apiProvider: string,
-    threshold: number,
-    utcDay: string,
-  ): Promise<boolean> {
-    const [claimed] = await db
-      .insert(providerCapAlertState)
-      .values({ apiProvider, threshold, utcDay })
-      .onConflictDoUpdate({
-        target: [
-          providerCapAlertState.apiProvider,
-          providerCapAlertState.threshold,
-        ],
-        set: { utcDay },
-        setWhere: lt(providerCapAlertState.utcDay, utcDay),
-      })
-      .returning({ threshold: providerCapAlertState.threshold });
-    return claimed !== undefined;
-  }
-
-  private static async send(
-    subject: string,
-    content: InternalMailContent,
+  private static capCase(
+    provider: ApiProvider,
+    spentUsd: number,
+    hit: boolean,
+    now: Date,
     logger: EndpointLogger,
-    extraRecipients: readonly string[] = [],
-  ): Promise<boolean> {
-    const { locale } = content;
-    const { t } = financeTranslation.scopedT(locale);
-    const mail = renderInternalMail({
-      ...content,
-      buttons: [
-        {
-          label: t("category"),
-          href: adminToolUrl(
-            coreEnv.NEXT_PUBLIC_APP_URL,
-            locale,
-            "finance-status",
-          ),
-        },
-      ],
-    });
-    let allSent = true;
-    for (const to of [PLATFORM_SENDER, ...extraRecipients]) {
-      const sent = await sendViaPlatformMailer(
-        {
-          to,
-          ...(to === PLATFORM_SENDER ? { ccEmail: OPS_CC } : {}),
-          subject,
-          ...mail,
-        },
-        logger,
-        content.locale,
-      );
-      if (!sent.ok) {
-        logger.error("Provider cap alert mail failed", {
-          subject,
-          extraRecipient: to !== PLATFORM_SENDER,
-        });
-        allSent = false;
-      }
-    }
-    return allSent;
-  }
-
-  private static capAction(
-    cap: number | undefined,
-    locale: CountryLanguage,
-  ): string {
-    const { t } = scopedTranslation.scopedT(locale);
-    return cap === undefined
-      ? t("providerOpsMail.unexpected")
-      : t("providerOpsMail.raiseCap", {
-          cap: mailFormatting(locale).usd.format(cap),
-          file: "src/analytics/api-reliability/provider-cap-alert/config.ts",
-        });
+    capUsd = PROVIDER_DAILY_CAPS.find((cap) => cap.apiProvider === provider)
+      ?.capUsd ?? null,
+  ): Promise<AlertRaised> {
+    const facts: ModelAlertFacts = {
+      about: "cap",
+      provider,
+      spentUsd,
+      capUsd,
+      hit,
+    };
+    return AlertCasesRepository.raise(
+      {
+        kind: AlertKind.MODEL,
+        key: `cap:${provider}:${now.toISOString().slice(0, 10)}`,
+        severity: hit ? 2 : 1,
+        causes: ["cap"],
+        facts,
+      },
+      logger,
+      now,
+    );
   }
 
   /**
-   * A request just hit the provider key's own cap ("spend-cap", /v1 outcome
-   * recorder or the provider wrapper) or our prepaid balance at the provider
-   * could not cover a request ("insufficient-balance", provider wrapper).
+   * A provider refused a request at our key's own daily cap ("spend-cap") or
+   * for lack of credits ("insufficient-balance").
    * Never throws: called fire-and-forget.
    */
   static async notifyExhausted(
-    apiProvider: string,
+    apiProvider: ApiProvider,
     logger: EndpointLogger,
     now: Date = new Date(),
     reason: "spend-cap" | "insufficient-balance" = "spend-cap",
-    balanceDetail?: {
-      readonly availableBalance?: string;
-      readonly requiredBalance?: string;
-    },
   ): Promise<void> {
     if (!isTheaQuotaAlertEnabled()) {
       return;
     }
+    if (
+      reason === "insufficient-balance" &&
+      readsProviderBalance(apiProvider)
+    ) {
+      await reportProviderCreditsExhausted(apiProvider, logger, now);
+      return;
+    }
     try {
-      const utcDay = now.toISOString().slice(0, 10);
-      if (
-        !(await this.claim(
-          apiProvider,
-          reason === "spend-cap"
-            ? PROVIDER_CAP_EXHAUSTED_THRESHOLD
-            : PROVIDER_BALANCE_EXHAUSTED_THRESHOLD,
-          utcDay,
-        ))
-      ) {
+      if (reason === "spend-cap") {
+        const spent = await this.spentTodayUsd(apiProvider, now);
+        await this.capCase(apiProvider, spent, true, now, logger);
         return;
       }
-      const knownProvider = apiProviderByValue.get(apiProvider);
-      const cap = knownProvider
-        ? PROVIDER_DAILY_CAPS.find(
-            (entry) => entry.apiProvider === knownProvider,
-          )?.capUsd
-        : undefined;
-      const label = providerLabel(apiProvider);
-      const gabBalanceAlert =
-        knownProvider === ApiProvider.GAB_AI &&
-        reason === "insufficient-balance";
-      const [gabBalance, gabSpent, spent] = await Promise.all([
-        gabBalanceAlert ? readGabAccountCredits(logger) : undefined,
-        gabBalanceAlert ? this.gabCreditsToday(now) : null,
-        gabBalanceAlert ? null : this.spentTodayUsd(apiProvider, now),
-      ]);
-      const locale = getInternalMailLocale();
-      const { t } = scopedTranslation.scopedT(locale);
-      const { usd, decimal, timestamp, timeZone } = mailFormatting(locale);
-      const date = timestamp.format(now);
-      const unavailable = t("providerOpsMail.unavailable");
-      const spendLine =
-        spent === null
-          ? t("providerOpsMail.recorded", {
-              credits:
-                gabSpent === null
-                  ? unavailable
-                  : t("providerOpsMail.creditAmount", {
-                      amount: decimal.format(gabSpent),
-                    }),
-            })
-          : t("providerOpsMail.spent", {
-              provider: label,
-              amount: usd.format(spent),
-            });
-      const gabBalanceLine = gabBalance
-        ? t("providerOpsMail.gab", {
-            total: decimal.format(gabBalance.total),
-            plan: decimal.format(gabBalance.plan),
-            purchased: decimal.format(gabBalance.purchased),
-          })
-        : t("providerOpsMail.gabUnknown");
-      const reportedBalanceLine =
-        balanceDetail?.availableBalance || balanceDetail?.requiredBalance
-          ? t("providerOpsMail.reported", {
-              provider: label,
-              available: balanceDetail.availableBalance ?? unavailable,
-              required: balanceDetail.requiredBalance
-                ? t("providerOpsMail.required", {
-                    amount: balanceDetail.requiredBalance,
-                  })
-                : "",
-            })
-          : null;
-      const spendCap = reason === "spend-cap";
-      const headline = t(
-        spendCap ? "providerOpsMail.capHit" : "providerOpsMail.lowBalance",
-        { provider: label },
-      );
-      await this.send(
-        `[unbottled] ${headline}`,
+      const facts: ModelAlertFacts = { about: "empty", provider: apiProvider };
+      await AlertCasesRepository.raise(
         {
-          locale,
-          headline,
-          ...(spent === null
-            ? {}
-            : {
-                figures: [
-                  {
-                    label: t("providerOpsMail.dailySpend"),
-                    value: usd.format(spent),
-                  },
-                ],
-              }),
-          sections: [
-            {
-              title: t("providerOpsMail.impact"),
-              paragraphs: spendCap
-                ? [t("providerOpsMail.consequence"), spendLine]
-                : [
-                    ...(reportedBalanceLine ? [reportedBalanceLine] : []),
-                    ...(gabBalanceAlert
-                      ? [gabBalanceLine, spendLine]
-                      : [t("providerOpsMail.retry", { provider: label })]),
-                  ],
-            },
-          ],
-          action: {
-            title: t("providerOpsMail.action"),
-            text: spendCap
-              ? this.capAction(cap, locale)
-              : t(
-                  gabBalanceAlert
-                    ? "providerOpsMail.compare"
-                    : "providerOpsMail.topup",
-                ),
-          },
-          details: [
-            { label: t("providerOpsMail.zone"), value: timeZone },
-            { label: "", value: t("providerOpsMail.checked", { date }) },
-          ],
+          kind: AlertKind.MODEL,
+          key: `empty:${apiProvider}`,
+          severity: 1,
+          causes: ["empty"],
+          facts,
         },
         logger,
-        // Low-balance warnings also reach the owner (LOW_BALANCE_ALERT_EXTRA_TO).
-        reason === "insufficient-balance"
-          ? financeEnv.LOW_BALANCE_ALERT_EXTRA_TO.split(",")
-              .map((address) => address.trim())
-              .filter(Boolean)
-          : [],
+        now,
       );
     } catch (error) {
       logger.error("Provider cap exhausted alert failed", parseError(error), {
@@ -388,7 +164,7 @@ export class ProviderCapAlertRepository {
   private static async checkOutages(
     now: Date,
     logger: EndpointLogger,
-  ): Promise<{ alertsSent: number; failed: boolean }> {
+  ): Promise<number> {
     const since = new Date(now.getTime() - PROVIDER_OUTAGE_WINDOW_MS);
     const attempts = providerGenerationAttempts;
     const route = sql<string>`${attempts.apiProvider} || '/' || ${attempts.modelId}`;
@@ -408,7 +184,7 @@ export class ProviderCapAlertRepository {
       or ${attempts.finishReason} = 'error') and (${reason}) is not null`;
     const completedAttempt = sql`${attempts.endedBy} = 'body'
       and ${attempts.finishReason} in ('stop', 'length', 'tool_calls', 'tool-calls')`;
-    const [health, active] = await Promise.all([
+    const [health, openKeys] = await Promise.all([
       db
         .select({
           route,
@@ -426,11 +202,11 @@ export class ProviderCapAlertRepository {
         .from(attempts)
         .where(and(gte(attempts.createdAt, since), lt(attempts.createdAt, now)))
         .groupBy(attempts.apiProvider, attempts.modelId),
-      db
-        .select({ route: providerCapAlertState.apiProvider })
-        .from(providerCapAlertState)
-        .where(eq(providerCapAlertState.threshold, PROVIDER_OUTAGE_THRESHOLD)),
+      AlertCasesRepository.openKeys(AlertKind.MODEL),
     ]);
+    const openRoutes = openKeys.flatMap((key) =>
+      key.startsWith(OUTAGE_KEY) ? [key.slice(OUTAGE_KEY.length)] : [],
+    );
     const candidates = health.filter(
       (row) =>
         row.model !== null &&
@@ -438,10 +214,10 @@ export class ProviderCapAlertRepository {
         (row.spanMs ?? 0) >= PROVIDER_OUTAGE_MIN_SPAN_MS,
     );
     const trackedRoutes = [
-      ...new Set([...candidates, ...active].map((row) => row.route)),
+      ...new Set([...candidates.map((row) => row.route), ...openRoutes]),
     ];
     if (trackedRoutes.length === 0) {
-      return { alertsSent: 0, failed: false };
+      return 0;
     }
 
     // Some adapters only write failed attempts to the cost table. Settlement
@@ -470,91 +246,62 @@ export class ProviderCapAlertRepository {
       ...health.filter((row) => row.completed).map((row) => row.route),
       ...billed.map((row) => row.route),
     ]);
-    const recovered = active.filter((row) => healthy.has(row.route));
-    if (recovered.length > 0) {
-      await db.delete(providerCapAlertState).where(
-        and(
-          eq(providerCapAlertState.threshold, PROVIDER_OUTAGE_THRESHOLD),
-          inArray(
-            providerCapAlertState.apiProvider,
-            recovered.map((row) => row.route),
-          ),
-        ),
+    for (const open of openRoutes.filter((key) => healthy.has(key))) {
+      const [provider] = open.split("/");
+      const known = apiProviderByValue.get(provider ?? "");
+      const facts: ModelAlertFacts | undefined = known && {
+        about: "outage",
+        provider: known,
+        model: open.slice(known.length + 1),
+        failures: 0,
+        reason: "",
+        answered: true,
+      };
+      await AlertCasesRepository.calm(
+        {
+          kind: AlertKind.MODEL,
+          key: `${OUTAGE_KEY}${open}`,
+          facts,
+          calmMinutes: 0,
+        },
+        logger,
+        now,
       );
     }
 
-    const locale = getInternalMailLocale();
-    const { t } = scopedTranslation.scopedT(locale);
     let alertsSent = 0;
-    let failed = false;
     for (const row of candidates) {
-      if (row.model === null || row.reason === null || healthy.has(row.route)) {
-        continue;
-      }
-      const [claimed] = await db
-        .insert(providerCapAlertState)
-        .values({
-          apiProvider: row.route,
-          threshold: PROVIDER_OUTAGE_THRESHOLD,
-          utcDay: now.toISOString().slice(0, 10),
-        })
-        .onConflictDoNothing()
-        .returning({ route: providerCapAlertState.apiProvider });
-      if (!claimed) {
-        continue;
-      }
-      const headline = t("providerOpsMail.outage", {
-        model: row.model,
-        provider: providerLabel(row.provider),
-      });
-      const failureReason = t(
-        row.reason === "concurrency"
-          ? "providerOpsMail.outageConcurrency"
-          : row.reason === "context"
-            ? "providerOpsMail.outageContext"
-            : row.reason === "worker"
-              ? "providerOpsMail.outageWorker"
-              : row.reason === "stream"
-                ? "providerOpsMail.outageStream"
-                : "providerOpsMail.outageHttp",
-        { status: row.reason },
-      );
+      const provider = apiProviderByValue.get(row.provider);
       if (
-        await this.send(
-          `[unbottled] ${headline}`,
-          {
-            locale,
-            headline,
-            sections: [
-              {
-                title: t("providerOpsMail.impact"),
-                paragraphs: [
-                  t("providerOpsMail.outageEvidence", {
-                    count: row.failures,
-                    hours: PROVIDER_OUTAGE_WINDOW_HOURS,
-                  }),
-                  failureReason,
-                ],
-              },
-            ],
-          },
-          logger,
-        )
+        provider === undefined ||
+        row.model === null ||
+        row.reason === null ||
+        healthy.has(row.route)
       ) {
-        alertsSent++;
-      } else {
-        failed = true;
-        await db
-          .delete(providerCapAlertState)
-          .where(
-            and(
-              eq(providerCapAlertState.threshold, PROVIDER_OUTAGE_THRESHOLD),
-              eq(providerCapAlertState.apiProvider, row.route),
-            ),
-          );
+        continue;
       }
+      const facts = {
+        about: "outage",
+        provider,
+        model: row.model,
+        failures: row.failures,
+        reason: row.reason,
+        answered: false,
+      } satisfies ModelAlertFacts;
+      const raised = await AlertCasesRepository.raise(
+        {
+          kind: AlertKind.MODEL,
+          key: `${OUTAGE_KEY}${row.route}`,
+          severity: 1,
+          causes: [row.reason],
+          facts,
+        },
+        logger,
+        now,
+      );
+      alertsSent += raised === "mailed" ? 1 : 0;
     }
-    return { alertsSent, failed };
+    return alertsSent;
   }
 
   /** Cron: ledger spend vs. cap and sustained model route failures. */
@@ -568,104 +315,23 @@ export class ProviderCapAlertRepository {
       return success({ alertsSent: 0, providersChecked: 0 });
     }
     try {
-      const utcDay = now.toISOString().slice(0, 10);
-      let alertsSent = 0;
-      let failed = false;
-      for (const cap of caps) {
-        const spent = await this.spentTodayUsd(cap.apiProvider, now);
-        const percent = cap.capUsd > 0 ? (spent / cap.capUsd) * 100 : 0;
-        // Highest reached threshold only: one mail per run and provider.
-        const reached = PROVIDER_CAP_THRESHOLDS.filter((t) => percent >= t).at(
-          -1,
-        );
-        if (reached === undefined) {
+      let alertsSent = await this.checkOutages(now, logger);
+      for (const { apiProvider, capUsd } of caps) {
+        const spent = await this.spentTodayUsd(apiProvider, now);
+        if (spent < capUsd * PROVIDER_CAP_WARNING_SHARE) {
           continue;
         }
-        if (!(await this.claim(cap.apiProvider, reached, utcDay))) {
-          continue;
-        }
-        const label = apiProviderDisplayNames[cap.apiProvider];
-        const mailLocale = getInternalMailLocale();
-        const { t } = scopedTranslation.scopedT(mailLocale);
-        const { intlLocale, usd, timestamp, timeZone } =
-          mailFormatting(mailLocale);
-        const formatPercent = (value: number, precision: number): string =>
-          (value / 100).toLocaleString(intlLocale, {
-            style: "percent",
-            maximumFractionDigits: precision,
-          });
-        const capAmount = usd.format(cap.capUsd);
-        const headline = t("providerOpsMail.reached", {
-          provider: label,
-          percent: formatPercent(Math.floor(percent), 0),
-          cap: capAmount,
-        });
-        const ok = await this.send(
-          `[unbottled] ${headline}`,
-          {
-            locale: mailLocale,
-            headline,
-            progress: {
-              fraction: percent / 100,
-              label: t("providerOpsMail.usage", {
-                provider: label,
-                spent: usd.format(spent),
-                cap: capAmount,
-                percent: formatPercent(percent, 1),
-              }),
-            },
-            figures: [
-              {
-                label: t("providerOpsMail.dailySpend"),
-                value: usd.format(spent),
-              },
-              { label: t("providerOpsMail.dailyCap"), value: capAmount },
-              {
-                label: t("providerOpsMail.remaining"),
-                value: usd.format(Math.max(0, cap.capUsd - spent)),
-              },
-            ],
-            sections: [
-              {
-                title: t("providerOpsMail.impact"),
-                paragraphs: [t("providerOpsMail.consequence")],
-              },
-            ],
-            action: {
-              title: t("providerOpsMail.action"),
-              text: this.capAction(cap.capUsd, mailLocale),
-            },
-            details: [
-              {
-                label: "",
-                value: t("providerOpsMail.checked", {
-                  date: timestamp.format(now),
-                }),
-              },
-              { label: t("providerOpsMail.zone"), value: timeZone },
-              { label: "", value: t("providerOpsMail.ledger") },
-            ],
-          },
+        const raised = await this.capCase(
+          apiProvider,
+          spent,
+          spent >= capUsd,
+          now,
           logger,
+          capUsd,
         );
-        if (ok) {
-          alertsSent++;
-        } else {
-          failed = true;
-        }
+        alertsSent += raised === "mailed" ? 1 : 0;
       }
-      const outages = await this.checkOutages(now, logger);
-      if (failed || outages.failed) {
-        const { t } = scopedTranslation.scopedT(locale);
-        return fail({
-          message: t("errors.server.title"),
-          errorType: ErrorResponseTypes.EMAIL_ERROR,
-        });
-      }
-      return success({
-        alertsSent: alertsSent + outages.alertsSent,
-        providersChecked: caps.length,
-      });
+      return success({ alertsSent, providersChecked: caps.length });
     } catch (error) {
       logger.error("Provider cap alert check failed", parseError(error));
       const { t } = scopedTranslation.scopedT(locale);

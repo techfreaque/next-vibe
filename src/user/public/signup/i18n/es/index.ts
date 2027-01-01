@@ -2,15 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   bounceSync: {
-    action:
-      "Revisa los avisos de rechazo antes de reenviar. Si la red de envío está bloqueada, resuelve primero ese bloqueo.",
-    openInbox: "Abrir la bandeja de la plataforma",
-    alertSubject: "{{provider}} rechaza nuestros correos",
-    alertBody:
-      "{{provider}} ha rechazado correos a {{count}} destinatarios distintos de este grupo. Motivo SMTP: {{reason}}.",
-    alertBlocklisted:
-      "{{code}} (la IP o la red del remitente está en una lista de bloqueo)",
-    alertPolicy: "{{code}} (política del proveedor del destinatario)",
     title: "Detección de correos de registro no entregados",
     description:
       "Busca en el buzón del sistema avisos de que un correo de confirmación de registro no se pudo entregar.",

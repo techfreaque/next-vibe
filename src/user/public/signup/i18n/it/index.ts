@@ -2,14 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   bounceSync: {
-    action:
-      "Controlla le notifiche di rifiuto prima di inviare di nuovo le email. Se la rete di invio è bloccata, risolvi prima il blocco.",
-    openInbox: "Apri la posta in arrivo della piattaforma",
-    alertSubject: "{{provider}} rifiuta i nostri messaggi",
-    alertBody:
-      "{{provider}} ha rifiutato i messaggi per {{count}} destinatari distinti in questo gruppo. Motivo SMTP: {{reason}}.",
-    alertBlocklisted: "{{code}} (IP o rete del mittente in lista di blocco)",
-    alertPolicy: "{{code}} (regole del gestore del destinatario)",
     title: "Rilevamento delle email di registrazione non recapitate",
     description:
       "Cerca nella casella di sistema gli avvisi di mancata consegna delle email di conferma dell’iscrizione.",

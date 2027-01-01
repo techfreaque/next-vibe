@@ -10,7 +10,6 @@ import {
   spyOn,
 } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import * as quotaRoutes from "next-vibe/agent/ai-stream/providers/routing/quota-routes";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as realDatabase from "next-vibe/database";
@@ -20,7 +19,10 @@ import type { Task } from "next-vibe/tasks/unified-runner/types";
 
 import * as environment from "@/credits/public-cap/alert/environment";
 import { CreditTransactionType } from "@/credits/enum";
-import type { PlatformMailInput } from "@/messenger/system-mailbox/platform-send";
+import type {
+  PlatformMailInput,
+  PlatformMailResult,
+} from "@/messenger/system-mailbox/platform-send";
 
 import { PROVIDER_DAILY_CAPS } from "./config";
 import type { ProviderCapAlertRepository as Repository } from "./repository";
@@ -28,13 +30,23 @@ import type { ProviderCapAlertRepository as Repository } from "./repository";
 let pg: PGlite;
 const walletId = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
-const send = mock(async (_mail: PlatformMailInput) => ({
-  ok: true,
-  detail: "sent",
-}));
+const send = mock(
+  async (_mail: PlatformMailInput): Promise<PlatformMailResult> => ({
+    ok: true,
+    detail: "sent",
+    messageId: `<${crypto.randomUUID()}@test>`,
+  }),
+);
 void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   PLATFORM_SENDER: "hi@unbottled.ai",
+  isProductionMailer: () => true,
   sendViaPlatformMailer: send,
+}));
+const exhausted = mock(async (): Promise<void> => undefined);
+void mock.module("@/finance/provider-exhausted", () => ({
+  readsProviderBalance: (provider: ApiProvider) =>
+    provider !== ApiProvider.COMPUTE_CHEAP,
+  reportProviderCreditsExhausted: exhausted,
 }));
 
 let ProviderCapAlertRepository: typeof Repository;
@@ -59,8 +71,9 @@ beforeAll(async () => {
 beforeEach(async () => {
   enabled.mockReturnValue(true);
   send.mockClear();
+  exhausted.mockClear();
   await pg.exec(
-    "DELETE FROM credit_transactions; DELETE FROM provider_generation_attempts; DELETE FROM provider_cap_alert_state",
+    "DELETE FROM credit_transactions; DELETE FROM provider_generation_attempts; DELETE FROM alert_cases",
   );
 });
 
@@ -146,7 +159,6 @@ it("alerts once for a sustained outage across midnight and rearms after a comple
   expect(send).toHaveBeenCalledTimes(1);
   expect(send.mock.calls[0]?.[0].subject).toContain(outageModel);
   expect(send.mock.calls[0]?.[0].subject).toContain("Uncensored.ai");
-  expect(send.mock.calls[0]?.[0].text).toContain("429");
 
   await ProviderCapAlertRepository.check(logger, defaultLocale, nextDay);
   expect(send).toHaveBeenCalledTimes(1);
@@ -168,14 +180,16 @@ it("alerts once for a sustained outage across midnight and rearms after a comple
   await ProviderCapAlertRepository.check(
     logger, defaultLocale, new Date("2026-12-04T00:25:00Z"),
   );
-  expect(send).toHaveBeenCalledTimes(1);
+  // One more mail in the same thread: it answers again.
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.lastCall?.[0].subject).toContain("Solved");
   await providerFailure("2026-12-04 02:05", 200, "premature stream EOF");
   await providerFailure("2026-12-04 02:50", 200, "premature stream EOF");
   await providerFailure("2026-12-04 03:20", 200, "premature stream EOF");
   await ProviderCapAlertRepository.check(
     logger, defaultLocale, new Date("2026-12-04T03:30:00Z"),
   );
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(3);
 });
 
 it("ignores a short cluster of capacity and validation errors", async () => {
@@ -198,7 +212,6 @@ it("alerts when every recorded request has a context-window 400", async () => {
   }
   await ProviderCapAlertRepository.check(logger, defaultLocale, now);
   expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0]?.[0].text).toContain("400");
 });
 
 it("keeps explicit policy refusals outside outage counts and still alerts on unexplained 400s", async () => {
@@ -216,7 +229,6 @@ it("keeps explicit policy refusals outside outage counts and still alerts on une
   }
   await ProviderCapAlertRepository.check(logger, defaultLocale, now);
   expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0]?.[0].text).toContain("400");
 });
 
 it("counts only today's spend of that provider and alerts once at 80%", async () => {
@@ -232,20 +244,16 @@ it("counts only today's spend of that provider and alerts once at 80%", async ()
     ProviderCapAlertRepository.check(logger, defaultLocale, now, caps),
   ]);
   expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0]?.[0]).toMatchObject({
-    to: "hi@unbottled.ai",
-    ccEmail: "thea@unbottled.ai",
-    subject: "[unbottled] NanoGPT key at 80% of its $30.00 daily cap",
-  });
+  expect(send.mock.calls[0]?.[0].subject).toContain("80%");
 
   await spendUsd(6);
   await ProviderCapAlertRepository.check(logger, defaultLocale, now, caps);
   await ProviderCapAlertRepository.check(logger, defaultLocale, now, caps);
   expect(send).toHaveBeenCalledTimes(2);
-  expect(send.mock.calls[1]?.[0].subject).toContain("100%");
+  expect(send.mock.calls[1]?.[0].subject).toContain("stops");
 });
 
-it("mails a cap 429 once per provider and UTC day and shares the 100% claim", async () => {
+it("mails a cap 429 once per provider and UTC day, whatever the ledger says", async () => {
   await spendUsd(12);
   await ProviderCapAlertRepository.notifyExhausted(
     ApiProvider.NANO_GPT,
@@ -258,9 +266,7 @@ it("mails a cap 429 once per provider and UTC day and shares the 100% claim", as
     now,
   );
   expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0]?.[0].subject).toBe(
-    "[unbottled] NanoGPT key hit its daily cap",
-  );
+  expect(send.mock.calls[0]?.[0].subject).toContain("stops");
   expect(send.mock.calls[0]?.[0].text).toContain("$12.00");
 
   // Ledger reaching 100% later the same day sends nothing new.
@@ -276,57 +282,32 @@ it("mails a cap 429 once per provider and UTC day and shares the 100% claim", as
   expect(send).toHaveBeenCalledTimes(2);
 });
 
-it("reports Gab's authorization, current balance split and recorded quota credits", async () => {
-  const account = spyOn(quotaRoutes, "readGabAccountCredits").mockResolvedValue(
-    {
-      plan: 42.6,
-      purchased: 35,
-      total: 77.6,
-    },
+it("leaves an empty balance to the provider's case and opens one where nobody can read it", async () => {
+  await ProviderCapAlertRepository.notifyExhausted(
+    ApiProvider.GAB_AI,
+    logger,
+    now,
+    "insufficient-balance",
   );
-  try {
-    await spendUsd(0, "2026-12-03 10:00", ApiProvider.GAB_AI);
-    await pg.query(
-      "INSERT INTO credit_transactions (amount, created_at, metadata, wallet_id, type, balance_after) VALUES ($1, $2, $3, $4, $5, 0)",
-      [
-        -1,
-        "2026-12-03 11:00",
-        JSON.stringify({
-          apiProvider: ApiProvider.GAB_AI,
-          upstreamCostUsd: 0,
-          gabQuotaCredits: [0.25, 0.125],
-        }),
-        walletId,
-        CreditTransactionType.USAGE,
-      ],
-    );
+  expect(exhausted).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledTimes(0);
+
+  for (const at of [now, nextDay]) {
     await ProviderCapAlertRepository.notifyExhausted(
-      ApiProvider.GAB_AI,
+      ApiProvider.COMPUTE_CHEAP,
       logger,
-      now,
+      at,
       "insufficient-balance",
-      { availableBalance: "42 credits", requiredBalance: "43 credits" },
     );
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0]?.[0].subject).toBe(
-      "[unbottled] Gab AI balance could not cover a request",
-    );
-    const email = send.mock.calls[0]?.[0].text;
-    expect(email).toContain("/tools/finance-status");
-    expect(email).toContain(
-      "Reported Gab AI balance: 42 credits available (request required up to 43 credits).",
-    );
-    expect(email).toContain("77.60 total (42.60 monthly + 35.00 purchased)");
-    expect(email).toContain("Recorded Gab quota use today: 0.38 credits.");
-    expect(email).not.toContain("Ledger spend");
-  } finally {
-    account.mockRestore();
   }
+  expect(exhausted).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]?.[0].subject).toContain("compute.cheap");
 });
 
 it("never throws from the fire-and-forget path", async () => {
   const errors = spyOn(logger, "error").mockImplementation(() => undefined);
-  await pg.exec("ALTER TABLE provider_cap_alert_state RENAME TO gone_state");
+  await pg.exec("ALTER TABLE alert_cases RENAME TO gone_state");
   try {
     await ProviderCapAlertRepository.notifyExhausted(
       ApiProvider.NANO_GPT,
@@ -338,7 +319,7 @@ it("never throws from the fire-and-forget path", async () => {
     );
     expect(send).toHaveBeenCalledTimes(0);
   } finally {
-    await pg.exec("ALTER TABLE gone_state RENAME TO provider_cap_alert_state");
+    await pg.exec("ALTER TABLE gone_state RENAME TO alert_cases");
     errors.mockRestore();
   }
 });

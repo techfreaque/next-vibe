@@ -2,56 +2,6 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 
 export const translations = {
   ...analyticsTranslations,
-  providerOpsMail: {
-    outage: "{{model}} is failing through {{provider}}",
-    outageEvidence:
-      "{{count}} failed requests recorded in {{hours}} hours with no confirmed completion on this route.",
-    outageConcurrency: "Upstream HTTP 429. Concurrent request limit reached.",
-    outageContext:
-      "HTTP 400. The request exceeded the provider’s context window.",
-    outageWorker: "HTTP 546. The provider reached its worker limit.",
-    outageStream: "The upstream response ended with a stream error.",
-    outageHttp: "The provider returned HTTP {{status}}.",
-    action: "What to do",
-    dailySpend: "Daily spend",
-    dailyCap: "Daily cap",
-    remaining: "Remaining",
-    impact: "Impact",
-    zone: "Time zone",
-    creditAmount: "{{amount}} credits",
-    capHit: "{{provider}} key hit its daily cap",
-    lowBalance: "{{provider}} balance could not cover a request",
-    reached: "{{provider}} key at {{percent}} of its {{cap}} daily cap",
-    statusCap:
-      "At {{date}}, a request hit the provider’s 429 spend cap (api_key_usd_limit).",
-    statusPayment:
-      "At {{date}}, the provider refused one request’s credit authorization (402 insufficient_balance).",
-    spent: "Ledger spend through {{provider}} today: {{amount}}.",
-    recorded: "Recorded Gab quota use today: {{credits}}.",
-    gab: "Gab /v1/credits at alert time: {{total}} total ({{plan}} monthly + {{purchased}} purchased).",
-    gabUnknown: "Gab /v1/credits at alert time: unavailable.",
-    reported:
-      "Reported {{provider}} balance: {{available}} available{{required}}.",
-    required: " (request required up to {{amount}})",
-    unavailable: "unavailable",
-    consequence:
-      "At the cap, the provider returns 429 until 00:00 UTC. /v1 requests return 503 model_overloaded, and chat turns on affected models fail.",
-    unexpected:
-      "No daily cap is configured for this key in PROVIDER_DAILY_CAPS. Remove the cap in the provider dashboard.",
-    raiseCap:
-      "Raise the cap in the provider dashboard, then update PROVIDER_DAILY_CAPS (currently {{cap}} per day) in {{file}}.",
-    compare:
-      "Compare the request authorization with the account balance to investigate credit eligibility or in-flight reservations.",
-    retry:
-      "New requests skip {{provider}} briefly and then retry it. Models with another route switch routes, and requests to other affected models fail without a charge.",
-    topup:
-      "Raise the automatic top-up threshold and amount above the largest reservation, or add funds now.",
-    checked: "Checked at {{date}}.",
-    usage:
-      "Ledger spend through {{provider}} today: {{spent}} of {{cap}} ({{percent}}).",
-    ledger:
-      "The ledger uses recorded provider cost where available and otherwise uses the listed price before markup. The provider’s counter can run ahead.",
-  },
   category: "API",
   tags: {
     api: "API",

@@ -2,8 +2,6 @@ import "server-only";
 
 import { and, eq, isNotNull, min, sql } from "drizzle-orm";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
@@ -12,9 +10,8 @@ import { findMissedScheduledSlots } from "../../../tasks/cron/missed-slots";
 import { TASK_WATCHDOG_CONFIG } from "../../../tasks/watchdog/config";
 import { DAILY_TASK_MISSED } from "../../fingerprint-evidence";
 import type { EndpointLogger } from "../../types";
-import { scopedTranslation } from "../logs/i18n";
 import { errorLogAlertState } from "./db";
-import { sendOperationalAlert } from "./repository";
+import { raiseSystemAlert } from "./repository";
 
 const CHECK_ID = "scheduled-slot-completion";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -100,19 +97,21 @@ export async function checkDailyTaskCompletion(
       return missing;
     });
     if (misses.length > 0) {
-      const locale = getInternalMailLocale();
-      const { t } = scopedTranslation.scopedT(locale);
-      await sendOperationalAlert(
-        null,
-        now,
-        t("monitorOpsMail.dailyTasksMissed", { count: misses.length }),
-        misses
-          .map(({ taskId, scheduledAt }) => `${scheduledAt}  ${taskId}`)
-          .join("\n"),
+      await raiseSystemAlert(
+        {
+          key: `missed:${closedAt.toISOString().slice(0, 10)}`,
+          severity: 1,
+          causes: misses.map(({ taskId }) => taskId),
+          facts: {
+            about: "missed",
+            tasks: misses.map(({ taskId, scheduledAt }) => ({
+              taskId,
+              due: scheduledAt,
+            })),
+          },
+        },
         logger,
-        locale,
-        undefined,
-        "ops",
+        now,
       );
     }
   } catch (error) {

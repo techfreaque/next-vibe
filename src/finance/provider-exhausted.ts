@@ -30,6 +30,11 @@ const PROVIDER_SOURCES: Partial<
   [ApiProvider.OPENUNCENSORED]: FinanceSource.OPEN_UNCENSORED,
 };
 
+/** False for a provider whose balance nobody can read from outside. */
+export function readsProviderBalance(apiProvider: ApiProvider): boolean {
+  return PROVIDER_SOURCES[apiProvider] !== undefined;
+}
+
 /** Sources being checked right now: a burst of refusals needs one check. */
 const checking = new Set<typeof FinanceSourceValue>();
 

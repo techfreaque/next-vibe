@@ -13,6 +13,12 @@ const COMPOSERS: Record<typeof AlertKindValue, () => Promise<AlertComposer>> = {
     (await import("@/finance/alert/provider-report")).providerAlert,
   [AlertKind.FINANCE]: async () =>
     (await import("@/finance/alert/finance-report")).financeAlert,
+  [AlertKind.MODEL]: async () =>
+    (await import("@/analytics/api-reliability/provider-cap-alert/report"))
+      .modelAlert,
+  [AlertKind.SIGNUPS]: async () =>
+    (await import("@/credits/anti-farming/alert/report")).signupAlert,
+  [AlertKind.SYSTEM]: async () => (await import("./system/report")).systemAlert,
 };
 
 export async function alertComposer(

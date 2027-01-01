@@ -38,15 +38,6 @@ export const translations: typeof enTranslations = {
     description:
       "Účty z jednej vlny automatických registrácií sa delia o jeden mesačný bezplatný limit. Kúpené kredity zostávajú na každom účte a nikto nie je blokovaný.",
   },
-  mail: {
-    subject: "Automatické registrácie ({{count}}): {{wave}}",
-    summary:
-      "Počet účtov z jednej automatickej vlny doteraz: {{count}}. Toto je jediný e-mail o nej, ďalšie účty nájdete v nástroji a v dennom prehľade.",
-    effect:
-      "Účty zdieľajú jeden mesačný bezplatný limit. Dostanú registračný kód a žiadny iný e-mail: ani uvítanie, ani newsletter, ani upozornenie na každú registráciu. Účet, ktorý zaplatí alebo sa používa dva dni, vlnu opustí.",
-    action:
-      "Skontrolujte, či medzi nimi nie sú skutoční ľudia. Ak áno, zrušte tam túto vlnu.",
-  },
   errors: {
     validation: {
       title: "Neplatné údaje",

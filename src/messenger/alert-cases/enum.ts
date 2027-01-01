@@ -12,6 +12,9 @@ export const {
   PAYMENT: "enums.kind.payment",
   PROVIDER: "enums.kind.provider",
   FINANCE: "enums.kind.finance",
+  MODEL: "enums.kind.model",
+  SIGNUPS: "enums.kind.signups",
+  SYSTEM: "enums.kind.system",
 });
 
 export const AlertKindDB = [
@@ -19,6 +22,9 @@ export const AlertKindDB = [
   AlertKind.PAYMENT,
   AlertKind.PROVIDER,
   AlertKind.FINANCE,
+  AlertKind.MODEL,
+  AlertKind.SIGNUPS,
+  AlertKind.SYSTEM,
 ] as const;
 
 export const {

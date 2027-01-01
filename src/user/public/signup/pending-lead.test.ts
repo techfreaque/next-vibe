@@ -1570,7 +1570,7 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
       },
       new Date(),
       mailbox,
-      null,
+      false,
       logger,
     ),
   ).toBe(1);
@@ -1642,7 +1642,7 @@ it("preserves outbound delivery and suppression state when a report names two me
       },
       receivedAt,
       mailbox,
-      null,
+      false,
       logger,
     ),
   ).toBe(0);
@@ -1729,7 +1729,7 @@ it("matches a Gmail report to the googlemail.com address we mailed and suppresse
         await googleReport(reported, messageId),
         receivedAt,
         mailbox,
-        null,
+        false,
         logger,
       ),
     ).toBe(marked);
@@ -1821,7 +1821,7 @@ it("suppresses an unresolved domain only when this server finds no mail server e
           report,
           receivedAt,
           sender,
-          null,
+          false,
           logger,
         ),
       ).toBe(1);
@@ -1903,7 +1903,7 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       report,
       receivedAt,
       mailbox,
-      null,
+      false,
       logger,
     );
   };
@@ -2100,7 +2100,7 @@ it("keeps an explicit sender block on the dispatch without adding recipient supp
       report,
       receivedAt,
       mailbox,
-      null,
+      false,
       logger,
     ),
   ).toBe(1);
@@ -2138,8 +2138,8 @@ it("logs a provider that refuses us in its greeting at the first delay and again
     "CREATE TABLE IF NOT EXISTS error_log_alert_state (id text PRIMARY KEY, last_attempt_at timestamp NOT NULL)",
   );
   const { MessageChannel } = await import("@/messenger/accounts/enum");
-  const { EmailSendingRepository } =
-    await import("@/messenger/providers/email/smtp-client/email-sending/repository");
+  const { AlertCasesRepository } =
+    await import("@/messenger/alert-cases/repository");
   const { parseDeliveryReport } = await import("./bounces/delivery-report");
   const { recordOutgoingDeliveryFailures } =
     await import("./bounces/repository");
@@ -2159,16 +2159,7 @@ it("logs a provider that refuses us in its greeting at the first delay and again
   const error = spyOn(logger, "error").mockImplementation(
     (): void => undefined,
   );
-  const sendEmail = spyOn(
-    EmailSendingRepository,
-    "sendEmail",
-  ).mockResolvedValue({
-    success: false,
-    message: scopedTranslation
-      .scopedT(defaultLocale)
-      .t("bounceSync.mailboxUnavailable"),
-    errorType: ErrorResponseTypes.EMAIL_ERROR,
-  });
+  const raise = spyOn(AlertCasesRepository, "raise").mockResolvedValue("known");
   const receive = async (action: "delayed" | "failed"): Promise<void> => {
     const report = await parseDeliveryReport(
       Buffer.from(
@@ -2189,7 +2180,7 @@ it("logs a provider that refuses us in its greeting at the first delay and again
           { failures: report.failures, messageId },
           receivedAt,
           mailbox,
-          { platform: mailbox, ops: undefined },
+          true,
           logger,
         ),
       ).toBe(1);
@@ -2204,7 +2195,11 @@ it("logs a provider that refuses us in its greeting at the first delay and again
         reason: "4.0.0 sender-blocklisted",
       }),
     );
-    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(raise).toHaveBeenCalledTimes(1);
+    expect(raise.mock.calls[0]?.[0]).toMatchObject({
+      key: "mail:t-online.de",
+      facts: { about: "mail", provider: "t-online.de", blocked: true },
+    });
     await receive("failed");
     expect(error).toHaveBeenCalledWith(
       "SMTP delivery failed after relay acceptance",
@@ -2218,9 +2213,8 @@ it("logs a provider that refuses us in its greeting at the first delay and again
         }),
       }),
     );
-    expect(sendEmail).toHaveBeenCalledTimes(1);
   } finally {
-    sendEmail.mockRestore();
+    raise.mockRestore();
   }
 });
 
@@ -2311,7 +2305,7 @@ it("learns a still-retrying signup delivery from its delay report without an out
       report,
       receivedAt,
       mailbox,
-      null,
+      false,
       logger,
     ),
   ).toBe(1);
