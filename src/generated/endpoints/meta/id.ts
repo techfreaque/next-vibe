@@ -4086,7 +4086,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   },
   "payment-batch-remind": {
     title: "Ingatkan untuk menyetujui",
-    titleShort: "Ingatkan",
+    titleShort: "Ingatkan di aplikasi",
     description:
       "Semua orang yang bisa menyetujui batch mendapat notifikasi di aplikasi, paling banyak sekali sehari.",
     tags: ["pembayaran", "batch-pembayaran"],

@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 3044
+ * events: 3082
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,463 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 const events: ModelChangelogEvent[] = [];
 events.push(
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-sulafat",
+    modelType: "tts",
+    name: "Sulafat (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-sadaltager",
+    modelType: "tts",
+    name: "Sadaltager (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-sadachbia",
+    modelType: "tts",
+    name: "Sadachbia (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-vindemiatrix",
+    modelType: "tts",
+    name: "Vindemiatrix (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-zubenelgenubi",
+    modelType: "tts",
+    name: "Zubenelgenubi (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-achird",
+    modelType: "tts",
+    name: "Achird (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-pulcherrima",
+    modelType: "tts",
+    name: "Pulcherrima (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-gacrux",
+    modelType: "tts",
+    name: "Gacrux (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-schedar",
+    modelType: "tts",
+    name: "Schedar (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-alnilam",
+    modelType: "tts",
+    name: "Alnilam (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-achernar",
+    modelType: "tts",
+    name: "Achernar (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-laomedeia",
+    modelType: "tts",
+    name: "Laomedeia (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-rasalgethi",
+    modelType: "tts",
+    name: "Rasalgethi (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-algenib",
+    modelType: "tts",
+    name: "Algenib (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-erinome",
+    modelType: "tts",
+    name: "Erinome (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-despina",
+    modelType: "tts",
+    name: "Despina (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-algieba",
+    modelType: "tts",
+    name: "Algieba (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-umbriel",
+    modelType: "tts",
+    name: "Umbriel (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-iapetus",
+    modelType: "tts",
+    name: "Iapetus (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-enceladus",
+    modelType: "tts",
+    name: "Enceladus (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-autonoe",
+    modelType: "tts",
+    name: "Autonoe (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-callirrhoe",
+    modelType: "tts",
+    name: "Callirrhoe (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-aoede",
+    modelType: "tts",
+    name: "Aoede (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-orus",
+    modelType: "tts",
+    name: "Orus (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-leda",
+    modelType: "tts",
+    name: "Leda (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-fenrir",
+    modelType: "tts",
+    name: "Fenrir (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-kore",
+    modelType: "tts",
+    name: "Kore (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-charon",
+    modelType: "tts",
+    name: "Charon (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-puck",
+    modelType: "tts",
+    name: "Puck (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "gemini-zephyr",
+    modelType: "tts",
+    name: "Zephyr (Gemini)",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "character", from: 0.0052973, to: 0.0105946 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "musicgen-stereo",
+    modelType: "audio",
+    name: "MusicGen Stereo",
+    content: "open",
+    priceChanges: [
+      { metric: "clip", from: 8.82883, to: 7.59279 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "flux-3.1-image",
+    modelType: "image",
+    name: "FLUX.3.1",
+    content: "open",
+    priceChanges: [
+      { metric: "image", from: 4.55538, to: 6.07384 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "mistral-5-nano",
+    modelType: "text",
+    name: "Mistral 5 Nano",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.0927027, to: 0.149066 },
+      { metric: "output", from: 0.264865, to: 0.425903 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "mistral-5-flash",
+    modelType: "text",
+    name: "Mistral 5 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.185405, to: 0.298132 },
+      { metric: "output", from: 0.529729, to: 0.851805 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "deepseek-rsi",
+    modelType: "text",
+    name: "DeepSeek-RSI",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 0.706306, to: 0.582702 },
+      { metric: "output", from: 2.64865, to: 2.33081 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "added",
+    modelId: "qwen4-35b-a3b-fp8-abliterated",
+    modelType: "text",
+    name: "Qwen4 35B A3B FP8 Abliterated",
+    content: "uncensored",
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "amazon-ergo-1.0",
+    modelType: "text",
+    name: "Amazon Ergo 1.0",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "output", from: 5.2973, to: 4.25168 },
+    ],
+  },
+  {
+    date: "2027-01-01",
+    commit: "8931918ad3",
+    type: "repriced",
+    modelId: "glm-5.4",
+    modelType: "text",
+    name: "GLM-5.4",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 2.26757, to: 1.82215 },
+      { metric: "output", from: 7.12663, to: 4.85907 },
+    ],
+  },
   {
     date: "2026-12-31",
     commit: "d0f4578359",
@@ -1070,6 +1527,8 @@ events.push(
       { metric: "character", from: 0.00346362, to: 0.00360216 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -1526,8 +1985,6 @@ events.push(
       { metric: "character", from: 0.00346362, to: 0.00360216 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -2608,6 +3065,8 @@ events.push(
       { metric: "character", from: 0.00584023, to: 0.00607384 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -3064,8 +3523,6 @@ events.push(
       { metric: "character", from: 0.000778697, to: 0.000809845 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -4146,6 +4603,8 @@ events.push(
       { metric: "character", from: 0.00428283, to: 0.00445415 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -4602,8 +5061,6 @@ events.push(
       { metric: "character", from: 0.00428283, to: 0.00445415 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -5684,6 +6141,8 @@ events.push(
       { metric: "character", from: 0.0194674, to: 0.0202461 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -6140,8 +6599,6 @@ events.push(
       { metric: "character", from: 0.0155739, to: 0.0161969 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -7222,6 +7679,8 @@ events.push(
       { metric: "second", from: 30.5613, to: 31.7838 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -7678,8 +8137,6 @@ events.push(
       { metric: "image", from: 0.79799, to: 0.82991 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -8842,6 +9299,8 @@ events.push(
       { metric: "output", from: 8.27365, to: 8.6046 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -9305,8 +9764,6 @@ events.push(
     name: "Qwen3 VL 30B A3B Instruct TEE",
     content: "open",
   },
-);
-events.push(
   {
     date: "2026-12-27",
     commit: "3305820417",
@@ -10331,6 +10788,8 @@ events.push(
       { metric: "second", from: 0.00132291, to: 0.00140073 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -10787,8 +11246,6 @@ events.push(
       { metric: "character", from: 0.00327119, to: 0.00346362 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -11869,6 +12326,8 @@ events.push(
       { metric: "character", from: 0.0056156, to: 0.00584023 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -12325,8 +12784,6 @@ events.push(
       { metric: "character", from: 0.0056156, to: 0.00584023 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -13407,6 +13864,8 @@ events.push(
       { metric: "character", from: 0.00212627, to: 0.00225135 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -13863,8 +14322,6 @@ events.push(
       { metric: "character", from: 0.00481057, to: 0.00509355 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -14945,6 +15402,8 @@ events.push(
       { metric: "character", from: 0.00599718, to: 0.00634996 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -15401,8 +15860,6 @@ events.push(
       { metric: "character", from: 0.0187187, to: 0.0194674 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -16483,6 +16940,8 @@ events.push(
       { metric: "character", from: 0.000272599, to: 0.000288635 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -16939,8 +17398,6 @@ events.push(
       { metric: "second", from: 25.4575, to: 26.9551 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -18056,6 +18513,8 @@ events.push(
       { metric: "output", from: 2.88634, to: 3.05613 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -18550,8 +19009,6 @@ events.push(
       { metric: "output", from: 0.28078, to: 0.292011 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -19574,6 +20031,8 @@ events.push(
       { metric: "character", from: 0.00545519, to: 0.0056156 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -20030,8 +20489,6 @@ events.push(
       { metric: "character", from: 0.00545519, to: 0.0056156 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -21112,6 +21569,8 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00411811 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -21568,8 +22027,6 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00411811 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -22650,6 +23107,8 @@ events.push(
       { metric: "character", from: 0.018184, to: 0.0187187 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -23106,8 +23565,6 @@ events.push(
       { metric: "character", from: 0.00727358, to: 0.00748747 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -24182,6 +24639,8 @@ events.push(
     name: "Ling 3.2 Flash Uncensored (Lyber)",
     content: "uncensored",
   },
+);
+events.push(
   {
     date: "2026-12-12",
     commit: "9bc6961570",
@@ -24613,8 +25072,6 @@ events.push(
       { metric: "image", from: 7.27358, to: 4.89075 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-08",
     commit: "c5b4c69f5c",
@@ -25494,6 +25951,8 @@ events.push(
     name: "Carter (Inworld Max)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -25836,8 +26295,6 @@ events.push(
     name: "Pluto (Aura-2, en-US)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -26651,6 +27108,8 @@ events.push(
     name: "Jess (Orpheus)",
     content: "open",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -26993,8 +27452,6 @@ events.push(
     name: "Santa (Kokoro)",
     content: "uncensored",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -27805,6 +28262,8 @@ events.push(
     name: "Harper (MAI-Voice, pt-BR)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -28147,8 +28606,6 @@ events.push(
     name: "Valeria (MAI-Voice, es-MX)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -28959,6 +29416,8 @@ events.push(
     name: "Laura (ElevenLabs)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -29301,8 +29760,6 @@ events.push(
     name: "George (ElevenLabs)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "577a96116e",
@@ -30356,6 +30813,8 @@ events.push(
       { metric: "second", from: 30.0456, to: 42.0268 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -30812,8 +31271,6 @@ events.push(
       { metric: "image", from: 2.6, to: 3.63679 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -31929,6 +32386,8 @@ events.push(
     name: "Kling V2.1 Master I2V",
     content: "open",
   },
+);
+events.push(
   {
     date: "2026-11-27",
     commit: "d09f676400",
@@ -32341,8 +32800,6 @@ events.push(
     successorId: "gpt-6.2-sol",
     successorName: "GPT-6.2 Sol",
   },
-);
-events.push(
   {
     date: "2026-11-21",
     commit: "da50f36ebf",
@@ -33271,6 +33728,8 @@ events.push(
     name: "Voxtral Mini Transcribe",
     content: "open",
   },
+);
+events.push(
   {
     date: "2026-11-08",
     commit: "fab45dfbf8",
@@ -33624,8 +34083,6 @@ events.push(
     name: "GPT-6.1 Terra",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-11-07",
     commit: "26c90f6d07",
@@ -34536,6 +34993,8 @@ events.push(
     name: "Claude Fable 5",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-08-16",
     commit: "1475eb8aec",

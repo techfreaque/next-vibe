@@ -4051,7 +4051,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   },
   "payment-batch-remind": {
     title: "मंज़ूरी की याद दिलाएँ",
-    titleShort: "याद दिलाएँ",
+    titleShort: "ऐप में याद दिलाएँ",
     description:
       "रन मंज़ूर कर सकने वाले हर व्यक्ति को ऐप में सूचना मिलती है, दिन में ज़्यादा से ज़्यादा एक बार।",
     tags: ["bhugtan", "bhugtan-batch"],

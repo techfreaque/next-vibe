@@ -4011,7 +4011,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   },
   "payment-batch-remind": {
     title: "Przypomnij o zatwierdzeniu",
-    titleShort: "Przypomnij",
+    titleShort: "Przypomnij w aplikacji",
     description:
       "Każdy, kto może zatwierdzić paczkę, dostaje powiadomienie w aplikacji, najwyżej raz dziennie.",
     tags: ["platnosc", "paczka-przelewow"],

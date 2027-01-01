@@ -4067,7 +4067,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   },
   "payment-batch-remind": {
     title: "An die Freigabe erinnern",
-    titleShort: "Erinnern",
+    titleShort: "In der App erinnern",
     description:
       "Alle, die den Lauf freigeben können, bekommen eine Benachrichtigung in der App, höchstens einmal am Tag.",
     tags: ["zahlung", "zahlungslauf"],

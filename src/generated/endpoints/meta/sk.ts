@@ -4091,7 +4091,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   },
   "payment-batch-remind": {
     title: "Pripomenúť schválenie",
-    titleShort: "Pripomenúť",
+    titleShort: "Pripomenúť v aplikácii",
     description:
       "Každý, kto môže dávku schváliť, dostane upozornenie v aplikácii, najviac raz za deň.",
     tags: ["platba", "platobny-balik"],

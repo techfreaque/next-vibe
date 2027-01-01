@@ -4096,7 +4096,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   },
   "payment-batch-remind": {
     title: "Recordar la aprobación",
-    titleShort: "Recordar",
+    titleShort: "Recordar en la app",
     description:
       "Quienes pueden aprobar la remesa reciben un aviso en la aplicación, como máximo una vez al día.",
     tags: ["pago", "lote-pagos"],

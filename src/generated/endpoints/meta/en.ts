@@ -21371,6 +21371,9 @@ const chunk1: EndpointMeta[] = [
               taken: 5,
               pending: 0,
               remaining: 20,
+              carriedIn: 0,
+              carriedOut: 0,
+              lastYearLeft: 0,
               why: "25 days allowance, 5 days approved (3 – 7 Aug)",
             },
           ],
@@ -21680,7 +21683,7 @@ const chunk1: EndpointMeta[] = [
         rows: "allocations",
         identity: "id",
         title: "employeeName",
-        presentation: { priority: ["amount", "typeName", "year"] },
+        presentation: { priority: ["amount", "typeName", "year", "note"] },
         columns: ["employeeName", "typeName", "year", "amount", "note"],
         filters: ["employeeId", "year", "typeId"],
         paging: {
@@ -21785,6 +21788,9 @@ const chunk1: EndpointMeta[] = [
               taken: 5,
               pending: 0,
               remaining: 20,
+              carriedIn: 0,
+              carriedOut: 0,
+              lastYearLeft: 0,
               why: "25 days allowance, 5 days approved (3 – 7 Aug)",
             },
           ],
@@ -22210,9 +22216,10 @@ const chunk1: EndpointMeta[] = [
         default: {
           selectedCompanyId: "123e4567-e89b-12d3-a456-426614174000",
           dayApplied: "2027-01-05",
-          summary: "Tue 5 Jan: 0 of 1 are there, 1 is away.",
+          summary: "Tue, 5 Jan: 0 of 1 are there, 1 away",
           ownTeamOnly: false,
           canWrite: true,
+          canDecide: true,
           people: [
             {
               employeeId: "223e4567-e89b-12d3-a456-426614174000",
@@ -34168,6 +34175,7 @@ const chunk3: EndpointMeta[] = [
             '<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"></Document>\n',
           disclaimer:
             "Upload the file in your online banking. Check IBANs and amounts there before you confirm.",
+          alreadyMade: false,
           exportedAt: "2026-12-07T11:30:00.000Z",
         },
       },
@@ -34240,6 +34248,8 @@ const chunk3: EndpointMeta[] = [
           canSubmit: false,
           canMarkPaid: false,
           canCreateAgain: false,
+          isPayDayOver: false,
+          sharedAccounts: [],
           items: [
             {
               id: "33333333-3333-4333-8333-333333333333",
@@ -34275,7 +34285,7 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "action", job: "pay-bills", scope: "company" },
     title: "Remind the approvers",
-    titleShort: "Remind",
+    titleShort: "Remind in the app",
     description:
       "Everyone who can approve the run gets a notification in the app, once a day at most.",
     icon: "bell",
@@ -34434,6 +34444,11 @@ const chunk3: EndpointMeta[] = [
             title: "enums.batchStatus.PAID",
             request: { status: "PAID" },
           },
+          {
+            id: "cancelled",
+            title: "enums.batchStatus.CANCELLED",
+            request: { status: "CANCELLED" },
+          },
         ],
         empty: {
           title: "list.widget.emptyTitle",
@@ -34487,6 +34502,7 @@ const chunk3: EndpointMeta[] = [
               suppliers: "Danube Parts s.r.o.",
               debtorIban: "DE89370400440532013000",
               requestedExecutionDate: "2026-12-10",
+              isPayDayOver: false,
               itemCount: 2,
               controlSum: "350.50",
               preparedByUserId: "22222222-2222-4222-8222-222222222222",
@@ -34545,6 +34561,11 @@ const chunk3: EndpointMeta[] = [
         company: { request: "companyId" },
         savable: ["status", "overdue", "blocked"],
         presets: [
+          {
+            id: "planned",
+            title: "enums.planStatus.planned",
+            request: { status: "enums.planStatus.planned" },
+          },
           {
             id: "overdue",
             title: "fields.isOverdue",
@@ -40561,6 +40582,7 @@ const chunk3: EndpointMeta[] = [
       responses: {
         default: {
           targetUserId: "00000000-0000-4000-8000-000000000001",
+          accountDeleted: false,
           currentPage: 1,
           signupNetwork: {
             kind: "unknown",
@@ -65213,7 +65235,7 @@ const chunk6: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 255 },
+        paging: { kind: "complete", max: 256 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },

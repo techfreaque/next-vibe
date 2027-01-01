@@ -4130,7 +4130,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   },
   "payment-batch-remind": {
     title: "Relancer pour l'approbation",
-    titleShort: "Relancer",
+    titleShort: "Relancer dans l'application",
     description:
       "Toutes les personnes qui peuvent approuver le lot reçoivent une notification dans l'application, une fois par jour au plus.",
     tags: ["paiement", "lot-paiement"],
