@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 3082
+ * events: 3083
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,17 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 const events: ModelChangelogEvent[] = [];
 events.push(
+  {
+    date: "2027-01-01",
+    commit: "6a01fc23b2",
+    type: "legacy",
+    modelId: "hy4.1-flash-uncensored",
+    modelType: "text",
+    name: "HY4.1 Flash Uncensored NVFP4",
+    content: "uncensored",
+    successorId: "deepseek-v4.1-flash-1214-uncensored",
+    successorName: "DeepSeek V4.1 Flash Uncensored",
+  },
   {
     date: "2027-01-01",
     commit: "8931918ad3",
@@ -1515,6 +1526,8 @@ events.push(
       { metric: "character", from: 0.00346362, to: 0.00360216 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -1527,8 +1540,6 @@ events.push(
       { metric: "character", from: 0.00346362, to: 0.00360216 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -3053,6 +3064,8 @@ events.push(
       { metric: "character", from: 0.00584023, to: 0.00607384 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -3065,8 +3078,6 @@ events.push(
       { metric: "character", from: 0.00584023, to: 0.00607384 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -4591,6 +4602,8 @@ events.push(
       { metric: "character", from: 0.00428283, to: 0.00445415 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -4603,8 +4616,6 @@ events.push(
       { metric: "character", from: 0.00428283, to: 0.00445415 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -6129,6 +6140,8 @@ events.push(
       { metric: "character", from: 0.0194674, to: 0.0202461 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -6141,8 +6154,6 @@ events.push(
       { metric: "character", from: 0.0194674, to: 0.0202461 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -7667,6 +7678,8 @@ events.push(
       { metric: "second", from: 11.885, to: 12.3604 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -7679,8 +7692,6 @@ events.push(
       { metric: "second", from: 30.5613, to: 31.7838 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -9286,6 +9297,8 @@ events.push(
       { metric: "output", from: 38.9348, to: 40.4922 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -9299,8 +9312,6 @@ events.push(
       { metric: "output", from: 8.27365, to: 8.6046 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -10776,6 +10787,8 @@ events.push(
       { metric: "second", from: 0.0117592, to: 0.0124509 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -10788,8 +10801,6 @@ events.push(
       { metric: "second", from: 0.00132291, to: 0.00140073 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -12314,6 +12325,8 @@ events.push(
       { metric: "character", from: 0.0056156, to: 0.00584023 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -12326,8 +12339,6 @@ events.push(
       { metric: "character", from: 0.0056156, to: 0.00584023 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -13852,6 +13863,8 @@ events.push(
       { metric: "character", from: 0.00212627, to: 0.00225135 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -13864,8 +13877,6 @@ events.push(
       { metric: "character", from: 0.00212627, to: 0.00225135 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -15390,6 +15401,8 @@ events.push(
       { metric: "character", from: 0.00411811, to: 0.00428283 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -15402,8 +15415,6 @@ events.push(
       { metric: "character", from: 0.00599718, to: 0.00634996 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -16928,6 +16939,8 @@ events.push(
       { metric: "character", from: 0.000272599, to: 0.000288635 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -16940,8 +16953,6 @@ events.push(
       { metric: "character", from: 0.000272599, to: 0.000288635 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -18500,6 +18511,8 @@ events.push(
       { metric: "output", from: 7.0555, to: 7.47054 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -18513,8 +18526,6 @@ events.push(
       { metric: "output", from: 2.88634, to: 3.05613 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -20019,6 +20030,8 @@ events.push(
       { metric: "character", from: 0.00545519, to: 0.0056156 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -20031,8 +20044,6 @@ events.push(
       { metric: "character", from: 0.00545519, to: 0.0056156 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -21557,6 +21568,8 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00411811 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -21569,8 +21582,6 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00411811 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -23095,6 +23106,8 @@ events.push(
       { metric: "character", from: 0.018184, to: 0.0187187 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -23107,8 +23120,6 @@ events.push(
       { metric: "character", from: 0.018184, to: 0.0187187 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -24630,6 +24641,8 @@ events.push(
     name: "Qwen4 35B A3B Uncensored TEE",
     content: "uncensored",
   },
+);
+events.push(
   {
     date: "2026-12-12",
     commit: "9bc6961570",
@@ -24639,8 +24652,6 @@ events.push(
     name: "Ling 3.2 Flash Uncensored (Lyber)",
     content: "uncensored",
   },
-);
-events.push(
   {
     date: "2026-12-12",
     commit: "9bc6961570",
@@ -25942,6 +25953,8 @@ events.push(
     name: "Blake (Inworld Max)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -25951,8 +25964,6 @@ events.push(
     name: "Carter (Inworld Max)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -27099,6 +27110,8 @@ events.push(
     name: "Leo (Orpheus)",
     content: "open",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -27108,8 +27121,6 @@ events.push(
     name: "Jess (Orpheus)",
     content: "open",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -28253,6 +28264,8 @@ events.push(
     name: "Luana (MAI-Voice, pt-BR)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -28262,8 +28275,6 @@ events.push(
     name: "Harper (MAI-Voice, pt-BR)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -29407,6 +29418,8 @@ events.push(
     name: "Laura (ElevenLabs Turbo)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -29416,8 +29429,6 @@ events.push(
     name: "Laura (ElevenLabs)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -30801,6 +30812,8 @@ events.push(
       { metric: "second", from: 22.1, to: 30.9127 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -30813,8 +30826,6 @@ events.push(
       { metric: "second", from: 30.0456, to: 42.0268 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -32377,6 +32388,8 @@ events.push(
       { metric: "output", from: 0.65, to: 0.585 },
     ],
   },
+);
+events.push(
   {
     date: "2026-11-27",
     commit: "d09f676400",
@@ -32386,8 +32399,6 @@ events.push(
     name: "Kling V2.1 Master I2V",
     content: "open",
   },
-);
-events.push(
   {
     date: "2026-11-27",
     commit: "d09f676400",
@@ -33719,6 +33730,8 @@ events.push(
     name: "Nemotron ASR",
     content: "open",
   },
+);
+events.push(
   {
     date: "2026-11-08",
     commit: "fab45dfbf8",
@@ -33728,8 +33741,6 @@ events.push(
     name: "Voxtral Mini Transcribe",
     content: "open",
   },
-);
-events.push(
   {
     date: "2026-11-08",
     commit: "fab45dfbf8",
@@ -34984,6 +34995,8 @@ events.push(
     name: "Grok 4.5",
     content: "open",
   },
+);
+events.push(
   {
     date: "2026-08-16",
     commit: "1475eb8aec",
@@ -34993,8 +35006,6 @@ events.push(
     name: "Claude Fable 5",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-08-16",
     commit: "1475eb8aec",
