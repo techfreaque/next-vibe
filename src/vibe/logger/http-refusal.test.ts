@@ -221,6 +221,8 @@ it("keeps categorical browser evidence without retaining header values", () => {
     identityRenewed: false,
     lostIdentity: null,
     csrfCookiePresent: false,
+    visitorPassCookiePresent: false,
+    localeCookiePresent: false,
     redirectOnlyReferer: false,
   });
   expect(JSON.stringify(callerEvidence)).not.toMatch(
@@ -815,6 +817,8 @@ it("records one refusal's signals with a hashed address only", () => {
     identityRenewed: null,
     lostIdentity: null,
     csrfCookie: null,
+    visitorPassCookie: null,
+    localeCookie: null,
     redirectOnlyReferer: false,
     scriptShape: true,
     ipTag: new Bun.CryptoHasher("sha256")

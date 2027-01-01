@@ -9,6 +9,7 @@ import {
   BEARER_LEAD_ID_SEPARATOR,
   CSRF_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
+  VISITOR_PASS_COOKIE_NAME,
 } from "@/env/constants";
 import { isRedirectOnlyPagePath } from "@/seo/legacy-routes";
 
@@ -101,6 +102,12 @@ export type HttpCaller = CallerIdentity & {
     /** Why the page behind this call stayed without an identity. */
     lostIdentity?: LostIdentityReason | null;
     csrfCookiePresent?: boolean;
+    /**
+     * Cookies a document sets beside the visitor id: one of them arriving
+     * without it shows that the browser kept that answer only in part.
+     */
+    visitorPassCookiePresent?: boolean;
+    localeCookiePresent?: boolean;
   };
 };
 export type HttpRefusalLog = {
@@ -575,6 +582,8 @@ export function describeHttpCaller(
           ? readLostIdentityReason(headers.get(LOST_IDENTITY_HEADER))
           : null,
       csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
+      visitorPassCookiePresent: request.cookies.has(VISITOR_PASS_COOKIE_NAME),
+      localeCookiePresent: request.cookies.has("lead_locale"),
     },
   };
 }
@@ -811,6 +820,8 @@ export function refusalOccurrenceEvidence(
     identityRenewed: context?.identityRenewed ?? null,
     lostIdentity: context?.lostIdentity ?? null,
     csrfCookie: context?.csrfCookiePresent ?? null,
+    visitorPassCookie: context?.visitorPassCookiePresent ?? null,
+    localeCookie: context?.localeCookiePresent ?? null,
     scriptShape: isScriptShapedCookieApiCaller(caller),
     ipTag: caller.ip
       ? createHash("sha256").update(caller.ip).digest("hex").slice(0, 16)
