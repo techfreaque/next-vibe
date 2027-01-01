@@ -3,6 +3,7 @@
  * Creates a new company and assigns the caller as OWNER
  */
 
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -13,7 +14,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { hrEmployees } from "@/hr/db";
 
 import { companies, companyMembers } from "../db";
 import { CompanyMemberRole } from "../enum";
@@ -77,6 +81,21 @@ export class CompaniesCreateRepository {
           role: CompanyMemberRole.OWNER,
           invitedByUserId: userId,
         });
+
+        // The owner is a person of the company from the start: they can drive,
+        // travel and take leave without being entered again.
+        const [owner] = await tx
+          .select({ name: users.privateName })
+          .from(users)
+          .where(eq(users.id, userId));
+        if (owner) {
+          await tx.insert(hrEmployees).values({
+            companyId: company.id,
+            userId,
+            name: owner.name,
+            country: company.country,
+          });
+        }
 
         return success({ result: company });
       });

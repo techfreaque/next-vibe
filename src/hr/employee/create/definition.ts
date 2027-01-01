@@ -47,6 +47,15 @@ const { POST } = createEndpoint({
   tags: ["tags.hr" as const, "tags.employee" as const],
   allowedRoles: hrAllowedRoles,
   ui: { kind: "action", recordOf: "hr-employee", scope: "company" },
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ responseData }) => {
+        const { markJustSaved } =
+          await import("next-vibe/unified-ui/hooks/use-just-saved");
+        markJustSaved(responseData.employee.id);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: EmployeeCreateWidgetLazy,

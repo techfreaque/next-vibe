@@ -11,6 +11,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useCreateInPicker } from "next-vibe/unified-ui/hooks/use-create-in-picker";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import type { JSX, ReactNode } from "react";
 
@@ -97,12 +98,17 @@ export function EmployeeListWidget(): JSX.Element {
       }),
     );
   };
+  const creatingHere = useCreateInPicker(data?.employees ?? []);
   const create = (): void => {
+    if (onPick) {
+      creatingHere();
+    }
     void import("../create/definition").then((def) =>
       navigation.push(def.default.POST, {
         data: data?.selectedCompanyId
           ? { companyId: data.selectedCompanyId }
           : undefined,
+        popNavigationOnSuccess: onPick ? 1 : undefined,
       }),
     );
   };
@@ -146,10 +152,8 @@ export function EmployeeListWidget(): JSX.Element {
             })
           : undefined
       }
-      createLabel={
-        data?.canWrite && !onPick ? t("widget.newEmployee") : undefined
-      }
-      onCreate={data?.canWrite && !onPick ? create : undefined}
+      createLabel={data?.canWrite ? t("widget.newEmployee") : undefined}
+      onCreate={data?.canWrite ? create : undefined}
       search={form?.watch("search") ?? ""}
       onSearch={(value) => {
         form?.setValue("page", 1, { shouldDirty: true });
