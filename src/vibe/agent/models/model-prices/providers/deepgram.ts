@@ -101,6 +101,14 @@ async function scrapePricing(
       headers: { "User-Agent": "Mozilla/5.0 (compatible; unbottled-ai/1.0)" },
     });
     if (!response.ok) {
+      // Since 2026-12-31 the site answers every automated reader with a bot
+      // check (HTTP 429). Waiting or a retry does not help, so name it.
+      if (response.headers.get("x-vercel-mitigated") === "challenge") {
+        return {
+          map: new Map(),
+          error: `${PRICING_URL} admits browsers only (bot check, HTTP ${response.status.toString()}): check the Deepgram prices by hand`,
+        };
+      }
       return {
         map: new Map(),
         error: `Deepgram pricing page returned ${response.status.toString()}`,
