@@ -26,6 +26,7 @@ import {
   PRICE_REFERENCE_OUTPUT_TOKENS,
 } from "../../models";
 import { type TokenTariff, tokenTariffs } from "../../pricing/token-tariffs";
+import { readModelList } from "../model-list";
 import type {
   HostTariffUpdate,
   ModalityUpdate,
@@ -143,11 +144,9 @@ const modelSchema = z.object({
 });
 type OpenRouterModel = z.infer<typeof modelSchema>;
 
-const modelsSchema = z.object({
-  // Variable-priced aliases can carry negative sentinel prices. Skip invalid
-  // entries while decoding only the fields we use.
-  data: z.array(modelSchema.nullable().catch(null)),
-});
+// Variable-priced aliases can carry negative sentinel prices. Skip invalid
+// entries while decoding only the fields we use.
+const listedModelSchema = modelSchema.nullable().catch(null);
 
 const endpointSchema = z.object({
   status: z.number(),
@@ -352,8 +351,22 @@ export class OpenRouterTokenPriceFetcher extends PriceFetcher {
           failedApiProviders: [ApiProvider.OPENROUTER],
         };
       }
-      const data = modelsSchema.parse(await response.json());
-      rawModels = data.data.filter((model) => model !== null);
+      const list = await readModelList(
+        await response.text(),
+        listedModelSchema,
+      );
+      if (!list.ok) {
+        return {
+          provider: this.providerName,
+          modelsFound: 0,
+          modelsUpdated: 0,
+          updates,
+          failures,
+          error: list.error,
+          failedApiProviders: [ApiProvider.OPENROUTER],
+        };
+      }
+      rawModels = list.models.filter((model) => model !== null);
       logger.debug("OpenRouter token API fetched", { count: rawModels.length });
     } catch (err) {
       return {

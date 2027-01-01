@@ -7,12 +7,14 @@
 
 import "server-only";
 
+import { mapInSlices } from "next-vibe/core/utils/concurrency";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { ApiProvider } from "../../models";
 import type { TokenTariff } from "../../pricing/token-tariffs";
+import { readModelList } from "../model-list";
 import type { ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";
 import {
@@ -67,9 +69,7 @@ const modelSchema = z.object({
 type AimlApiModel = z.infer<typeof modelSchema>;
 
 /** Most entries are other formats, so only ours are read in detail. */
-const priceListSchema = z.object({
-  data: z.array(z.looseObject({ type: z.string() })),
-});
+const listedModelSchema = z.looseObject({ type: z.string() });
 
 /** USD per 1M text tokens. The highest one, as thinking has its own unit. */
 function textRate(units: Unit[], origin: string): number | undefined {
@@ -156,10 +156,17 @@ export class AimlApiPriceFetcher extends PriceFetcher {
       if (!response.ok) {
         return failed(`API responded with ${response.status}`);
       }
-      const { data } = priceListSchema.parse(await response.json());
-      const chatModels = z
-        .array(modelSchema)
-        .parse(data.filter(({ type }) => type === CHAT_TYPE));
+      const list = await readModelList(
+        await response.text(),
+        listedModelSchema,
+      );
+      if (!list.ok) {
+        return failed(list.error);
+      }
+      const chatModels = await mapInSlices(
+        list.models.filter(({ type }) => type === CHAT_TYPE),
+        (model) => modelSchema.parse(model),
+      );
       for (const model of chatModels) {
         for (const alias of model.aliases ?? []) {
           byId.set(alias, model);

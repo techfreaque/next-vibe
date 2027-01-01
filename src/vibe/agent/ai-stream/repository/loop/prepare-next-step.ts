@@ -121,9 +121,9 @@ export async function prepareStep(
   // answer step so the interactive turn can still deliver a reply.
   // A message the user sent during the reply takes this step instead: it is
   // a new user turn (injected below) that answers for itself.
-  const answerStep = (
+  const answerStep = async (
     messages: ModelMessage[],
-  ): { messages: ModelMessage[]; toolChoice: "none" } => {
+  ): Promise<{ messages: ModelMessage[]; toolChoice: "none" }> => {
     state.p.ctx.forcedAnswerStepUsed = true;
     const { limitAnswer } = state.p.ctx;
     state.p.logger.info(
@@ -136,7 +136,7 @@ export async function prepareStep(
       },
     );
     return {
-      messages: sanitizeStepMessages(
+      messages: await sanitizeStepMessages(
         [
           ...messages,
           {
@@ -269,7 +269,7 @@ export async function prepareStep(
   ).finally(() => cortexDone?.());
 
   return {
-    messages: sanitizeStepMessages(
+    messages: await sanitizeStepMessages(
       withFinalStepNote(updatedMessages),
       startMessagePhase,
     ),

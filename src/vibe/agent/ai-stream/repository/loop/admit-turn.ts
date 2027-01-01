@@ -46,7 +46,7 @@ export async function admitTurn(
   const { modelConfig, modelCost, ctx, threadId, user, t } = p;
   // JSON-reparse sanitizes tool results containing Drizzle dates before the
   // SDK validates messages. Price the same prompt we will actually send.
-  const cleaned = sanitizeStepMessages(p.messages, (phase) =>
+  const cleaned = await sanitizeStepMessages(p.messages, (phase) =>
     p.timing?.phase(phase),
   );
   const messages = p.tools

@@ -22,6 +22,7 @@ import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import type { Modality } from "../../enum";
 import { ApiProvider } from "../../models";
 import type { TokenTariff } from "../../pricing/token-tariffs";
+import { readModelList } from "../model-list";
 import type { PriceFailure, PriceUpdate, ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";
 import {
@@ -31,10 +32,9 @@ import {
 
 const AUDIO_MODELS_API_URL = "https://nano-gpt.com/api/v1/audio-models";
 
-/** Catalog envelope: items are validated one by one so a single odd entry can't sink the run. */
+/** Only the models we serve are read in detail, so a single odd entry can't sink the run. */
 const catalogItemSchema = z.looseObject({ id: z.string() });
 type CatalogItem = z.infer<typeof catalogItemSchema>;
-const catalogResponseSchema = z.object({ data: z.array(catalogItemSchema) });
 
 const chatModelSchema = z.object({
   id: z.string(),
@@ -126,16 +126,16 @@ async function fetchCatalog(url: string): Promise<CatalogFetch> {
     if (!response.ok) {
       return { ok: false, error: `${url} responded with ${response.status}` };
     }
-    const parsed = catalogResponseSchema.safeParse(await response.json());
-    if (!parsed.success) {
+    const list = await readModelList(await response.text(), catalogItemSchema);
+    if (!list.ok) {
       return {
         ok: false,
-        error: `${url} returned an unexpected shape: ${parsed.error.message}`,
+        error: `${url} returned an unexpected shape: ${list.error}`,
       };
     }
     return {
       ok: true,
-      items: new Map(parsed.data.data.map((item) => [item.id, item])),
+      items: new Map(list.models.map((item) => [item.id, item])),
     };
   } catch (err) {
     return { ok: false, error: `${url}: ${parseError(err).message}` };

@@ -24,6 +24,7 @@ import {
   type ModelProviderConfig,
   type ModelProviderConfigVideoBased,
 } from "../../models";
+import { readModelList } from "../model-list";
 import type { ProviderPriceResult, SettingsUpdate } from "./base";
 import { PriceFetcher } from "./base";
 import { rateFromCentRoundedQuote } from "./price-stability";
@@ -80,57 +81,48 @@ const veniceUsdPriceSchema: z.ZodType<VeniceUsdPrice> = z.object({
   usd: z.number().optional(),
 });
 
-const veniceModelsResponseSchema: z.ZodType<{ data?: VeniceModel[] }> =
-  z.object({
-    data: z
-      .array(
-        z.object({
-          id: z.string(),
-          type: z.string().optional(),
-          model_spec: z
+const veniceModelSchema: z.ZodType<VeniceModel> = z.object({
+  id: z.string(),
+  type: z.string().optional(),
+  model_spec: z
+    .object({
+      availableContextTokens: z.number().optional(),
+      maxCompletionTokens: z.number().optional(),
+      constraints: z
+        .object({ defaultResolution: z.string().optional() })
+        .optional(),
+      pricing: z
+        .object({
+          input: veniceUsdPriceSchema.optional(),
+          output: veniceUsdPriceSchema.optional(),
+          cache_input: veniceUsdPriceSchema.optional(),
+          cache_write: veniceUsdPriceSchema.optional(),
+          cache_write_1h: veniceUsdPriceSchema.optional(),
+          extended: z
             .object({
-              availableContextTokens: z.number().optional(),
-              maxCompletionTokens: z.number().optional(),
-              constraints: z
-                .object({ defaultResolution: z.string().optional() })
-                .optional(),
-              pricing: z
-                .object({
-                  input: veniceUsdPriceSchema.optional(),
-                  output: veniceUsdPriceSchema.optional(),
-                  cache_input: veniceUsdPriceSchema.optional(),
-                  cache_write: veniceUsdPriceSchema.optional(),
-                  cache_write_1h: veniceUsdPriceSchema.optional(),
-                  extended: z
-                    .object({
-                      context_token_threshold: z.number().optional(),
-                      input: veniceUsdPriceSchema.optional(),
-                      output: veniceUsdPriceSchema.optional(),
-                      cache_input: veniceUsdPriceSchema.optional(),
-                      cache_write: veniceUsdPriceSchema.optional(),
-                      cache_write_1h: veniceUsdPriceSchema.optional(),
-                    })
-                    .optional(),
-                  generation: veniceUsdPriceSchema.optional(),
-                  inpaint: veniceUsdPriceSchema.optional(),
-                  resolutions: z
-                    .record(z.string(), veniceUsdPriceSchema)
-                    .optional(),
-                })
-                .optional(),
-              capabilities: z
-                .object({
-                  supportsVision: z.boolean().optional(),
-                  supportsFunctionCalling: z.boolean().optional(),
-                  maxImages: z.number().int().positive().optional(),
-                })
-                .optional(),
+              context_token_threshold: z.number().optional(),
+              input: veniceUsdPriceSchema.optional(),
+              output: veniceUsdPriceSchema.optional(),
+              cache_input: veniceUsdPriceSchema.optional(),
+              cache_write: veniceUsdPriceSchema.optional(),
+              cache_write_1h: veniceUsdPriceSchema.optional(),
             })
             .optional(),
-        }),
-      )
-      .optional(),
-  });
+          generation: veniceUsdPriceSchema.optional(),
+          inpaint: veniceUsdPriceSchema.optional(),
+          resolutions: z.record(z.string(), veniceUsdPriceSchema).optional(),
+        })
+        .optional(),
+      capabilities: z
+        .object({
+          supportsVision: z.boolean().optional(),
+          supportsFunctionCalling: z.boolean().optional(),
+          maxImages: z.number().int().positive().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+});
 
 const veniceQuoteResponseSchema = z.object({
   quote: z.number().optional(),
@@ -210,10 +202,11 @@ export class VenicePriceFetcher extends PriceFetcher {
           error: `API responded with ${response.status}`,
         };
       }
-      const parsed = veniceModelsResponseSchema.safeParse(
-        await response.json(),
+      const list = await readModelList(
+        await response.text(),
+        veniceModelSchema,
       );
-      models = parsed.success ? (parsed.data.data ?? []) : [];
+      models = list.ok ? list.models : [];
       logger.debug("Venice.ai models API fetched", { count: models.length });
     } catch (err) {
       return {
@@ -465,10 +458,11 @@ export class VenicePriceFetcher extends PriceFetcher {
         });
         return [];
       }
-      const parsed = veniceModelsResponseSchema.safeParse(
-        await response.json(),
+      const list = await readModelList(
+        await response.text(),
+        veniceModelSchema,
       );
-      return parsed.success ? (parsed.data.data ?? []) : [];
+      return list.ok ? list.models : [];
     } catch (err) {
       logger.warn("Venice.ai media models API failed", {
         error: parseError(err).message,

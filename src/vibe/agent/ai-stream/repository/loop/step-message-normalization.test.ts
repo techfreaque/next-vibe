@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { sanitizeStepMessages } from "./step-message-normalization";
 
-it("preserves the former JSON round trip for bulk tool output, dates and marker strings", () => {
+it("preserves the former JSON round trip for bulk tool output, dates and marker strings", async () => {
   const text = 'quoted "output" with emoji 🐱 and a newline\n'.repeat(10_000);
   const messages: ModelMessage[] = [
     { role: "user", content: "\u00001" },
@@ -41,10 +41,10 @@ it("preserves the former JSON round trip for bulk tool output, dates and marker 
   const expected = z.array(modelMessageSchema).parse(
     JSON.parse(JSON.stringify(messages)),
   );
-  expect(sanitizeStepMessages(messages, () => undefined)).toEqual(expected);
+  expect(await sanitizeStepMessages(messages, () => undefined)).toEqual(expected);
 });
 
-it("retains SDK-native files if their JSON form fails validation", () => {
+it("retains SDK-native files if their JSON form fails validation", async () => {
   const messages: ModelMessage[] = [
     {
       role: "user",
@@ -57,5 +57,23 @@ it("retains SDK-native files if their JSON form fails validation", () => {
       ],
     },
   ];
-  expect(sanitizeStepMessages(messages, () => undefined)).toBe(messages);
+  expect(await sanitizeStepMessages(messages, () => undefined)).toBe(messages);
+});
+
+it("lets other work run while it reads a long chat", async () => {
+  const messages: ModelMessage[] = Array.from({ length: 4000 }, (...[, i]) => ({
+    role: "assistant",
+    content: Array.from({ length: 10 }, () => ({
+      type: "text",
+      text: `part of message ${String(i)}`,
+    })),
+  }));
+  let turns = 0;
+  const count = setInterval(() => {
+    turns++;
+  }, 0);
+  const cleaned = await sanitizeStepMessages(messages, () => undefined);
+  clearInterval(count);
+  expect(cleaned).toEqual(messages);
+  expect(turns).toBeGreaterThan(1);
 });

@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv, resolveWalletProviderApiKey } from "../../env";
+import { readModelList } from "../model-prices/model-list";
 import { ApiProvider } from "../models";
 import {
   NANO_GPT_UNCENSORED_CATEGORIES,
@@ -106,22 +107,6 @@ async function fetchJson(
   }
 }
 
-function parseListing<TSchema extends z.ZodType>(
-  json: string,
-  schema: TSchema,
-): { ok: true; data: z.infer<TSchema> } | { ok: false; error: string } {
-  try {
-    // Detailed listings contain large provider-specific fields we do not use.
-    // The provider schema validates the catalog fields without walking those.
-    const parsed = schema.safeParse(JSON.parse(json));
-    return parsed.success
-      ? { ok: true, data: parsed.data }
-      : { ok: false, error: parsed.error.message };
-  } catch (error) {
-    return { ok: false, error: parseError(error).message };
-  }
-}
-
 function bearer(key: string | undefined): Record<string, string> {
   return key ? { Authorization: `Bearer ${key}` } : {};
 }
@@ -144,7 +129,6 @@ const openRouterModelSchema = z.object({
     .object({ output_modalities: z.array(z.string()).nullish() })
     .nullish(),
 });
-const openRouterListSchema = z.object({ data: z.array(openRouterModelSchema) });
 
 /** Router aliases and batch tiers we never serve. */
 function isServableOpenRouterId(id: string): boolean {
@@ -165,11 +149,11 @@ async function fetchOpenRouter(
   if (!response.ok) {
     return { ...base, ok: false, error: response.error, models: [] };
   }
-  const parsed = parseListing(response.json, openRouterListSchema);
+  const parsed = await readModelList(response.json, openRouterModelSchema);
   if (!parsed.ok) {
     return { ...base, ok: false, error: parsed.error, models: [] };
   }
-  const models = parsed.data.data
+  const models = parsed.models
     .filter((m) => isServableOpenRouterId(m.id))
     .map((m): UpstreamModel => {
       const outputs = m.architecture?.output_modalities ?? [];
@@ -205,7 +189,6 @@ const veniceModelSchema = z.object({
     })
     .nullish(),
 });
-const veniceListSchema = z.object({ data: z.array(veniceModelSchema) });
 
 function veniceKind(type: string): CatalogModelKind {
   switch (type) {
@@ -237,12 +220,12 @@ async function fetchVenice(): Promise<UpstreamListing> {
   if (!response.ok) {
     return { ...base, ok: false, error: response.error, models: [] };
   }
-  const parsed = parseListing(response.json, veniceListSchema);
+  const parsed = await readModelList(response.json, veniceModelSchema);
   if (!parsed.ok) {
     return { ...base, ok: false, error: parsed.error, models: [] };
   }
   const models: UpstreamModel[] = [];
-  for (const m of parsed.data.data) {
+  for (const m of parsed.models) {
     const kind = veniceKind(m.type);
     const name = m.model_spec?.name ?? m.id;
     models.push({
@@ -280,7 +263,6 @@ const nanoGptModelSchema = z.object({
     .object({ output_modalities: z.array(z.string()).nullish() })
     .nullish(),
 });
-const nanoGptListSchema = z.object({ data: z.array(nanoGptModelSchema) });
 
 async function fetchNanoGpt(): Promise<UpstreamListing> {
   const base = { source: "nano-gpt", apiProvider: ApiProvider.NANO_GPT };
@@ -291,11 +273,11 @@ async function fetchNanoGpt(): Promise<UpstreamListing> {
   if (!response.ok) {
     return { ...base, ok: false, error: response.error, models: [] };
   }
-  const parsed = parseListing(response.json, nanoGptListSchema);
+  const parsed = await readModelList(response.json, nanoGptModelSchema);
   if (!parsed.ok) {
     return { ...base, ok: false, error: parsed.error, models: [] };
   }
-  const models = parsed.data.data.map((m): UpstreamModel => {
+  const models = parsed.models.map((m): UpstreamModel => {
     const perMillion = m.pricing?.unit === "per_million_tokens";
     const category = m.category ?? null;
     const outputs = m.architecture?.output_modalities ?? ["text"];
