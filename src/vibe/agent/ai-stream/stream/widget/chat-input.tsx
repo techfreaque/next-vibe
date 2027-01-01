@@ -234,8 +234,24 @@ export function WidgetChatInput({
                     </Kbd>{" "}
                     {t("input.keyboardShortcuts.forNewLine")}
                   </Span>
+                  {user.isPublic && (
+                    <>
+                      <Span className="opacity-30">{"/"}</Span>
+                      <GuestTermsNotice locale={locale} />
+                    </>
+                  )}
                 </Div>
               )}
+            </Div>
+          )}
+          {!content && !isInactive && user.isPublic && (
+            <Div
+              className={cn(
+                "absolute bottom-0 left-0 pl-3 pb-1 flex pointer-events-none",
+                !isTouch && "@sm:hidden",
+              )}
+            >
+              <GuestTermsNotice locale={locale} />
             </Div>
           )}
         </Div>
@@ -342,7 +358,6 @@ export function WidgetChatInput({
             </TooltipProvider>
           ))}
       </Div>
-      {user.isPublic && !disabled && <GuestTermsNotice locale={locale} />}
     </Div>
   );
 

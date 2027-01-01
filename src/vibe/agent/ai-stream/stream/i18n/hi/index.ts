@@ -19,9 +19,9 @@ export const translations: typeof enTranslations = {
     text: "{{details}}\n{{action}}\n{{url}}",
   },
   guestTerms: {
-    before: "मैसेज भेजकर आप",
-    link: "इस्तेमाल की शर्तें",
-    after: " स्वीकार करते हैं।",
+    before: "भेजकर आप",
+    link: "शर्तें",
+    after: " मानते हैं",
   },
   category: "एजेंट",
   tags: {

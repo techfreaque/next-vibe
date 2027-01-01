@@ -18,9 +18,9 @@ export const translations = {
     text: "{{details}}\n{{action}}\n{{url}}",
   },
   guestTerms: {
-    before: "By sending a message, you agree to the",
-    link: "Terms of Service",
-    after: ".",
+    before: "Sending accepts the",
+    link: "Terms",
+    after: "",
   },
   category: "Agent",
   tags: {

@@ -19,9 +19,9 @@ export const translations: typeof enTranslations = {
     text: "{{details}}\n{{action}}\n{{url}}",
   },
   guestTerms: {
-    before: "En envoyant un message, vous acceptez les",
-    link: "conditions d’utilisation",
-    after: ".",
+    before: "En envoyant, vous acceptez les",
+    link: "CGU",
+    after: "",
   },
   category: "Agent",
   tags: {

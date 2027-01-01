@@ -847,6 +847,14 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const showTextarea =
     !voice.isRecording && !voice.isProcessing && !guestNeedsAccount;
 
+  // An incognito chat exists only after a first message from this browser.
+  const guestHasSent =
+    currentRootFolderId === DefaultFolderId.INCOGNITO &&
+    activeThreadId !== null &&
+    activeThreadId !== NEW_MESSAGE_ID;
+  const showGuestTerms =
+    user.isPublic && !outOfCredits && !guestHasSent && attachments.length === 0;
+
   return (
     <Form
       onSubmit={handleSubmit}
@@ -1056,13 +1064,35 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                     </Kbd>{" "}
                     {t("input.keyboardShortcuts.forNewLine")}
                   </Span>
-                  <Span className="opacity-40">{"/"}</Span>
-                  <Span>
+                  <Span
+                    className={cn(
+                      "opacity-40",
+                      showGuestTerms && "hidden @2xl:inline",
+                    )}
+                  >
+                    {"/"}
+                  </Span>
+                  <Span
+                    className={cn(showGuestTerms && "hidden @2xl:inline")}
+                  >
                     <Kbd className="px-1 py-px rounded text-[10px] font-medium font-sans">
                       {t("input.keyboardShortcuts.ctrlV")}
                     </Kbd>{" "}
                     {t("input.keyboardShortcuts.orPasteFiles")}
                   </Span>
+                  {showGuestTerms && (
+                    <>
+                      <Span className="opacity-40">{"/"}</Span>
+                      <GuestTermsNotice locale={locale} />
+                    </>
+                  )}
+                </Div>
+              )}
+              {showGuestTerms && (
+                <Div
+                  className={cn("flex", !isGenerativeModel && "@md:hidden")}
+                >
+                  <GuestTermsNotice locale={locale} />
                 </Div>
               )}
             </Div>
@@ -1425,9 +1455,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
           </TooltipProvider>
         </Div>
       </Div>
-      {user.isPublic && !guestNeedsAccount && !outOfCredits && (
-        <GuestTermsNotice locale={locale} />
-      )}
     </Form>
   );
 }

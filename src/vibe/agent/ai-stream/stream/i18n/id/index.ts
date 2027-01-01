@@ -19,9 +19,9 @@ export const translations: typeof enTranslations = {
     text: "{{details}}\n{{action}}\n{{url}}",
   },
   guestTerms: {
-    before: "Dengan mengirim pesan, Anda menyetujui",
-    link: "Ketentuan Layanan",
-    after: ".",
+    before: "Dengan mengirim, Anda menyetujui",
+    link: "Ketentuan",
+    after: "",
   },
   category: "Agen",
   tags: {
