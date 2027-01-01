@@ -125,6 +125,13 @@ export function VehicleTripAddWidget({
     user,
   }).data;
   const lastReading = book?.lastOdometer ?? undefined;
+  const travellerId = order?.employeeId;
+  // Whoever travels usually drives. It stays a suggestion the person can change.
+  useEffect(() => {
+    if (interactive && travellerId && !form.getValues("driverEmployeeId")) {
+      form.setValue("driverEmployeeId", travellerId);
+    }
+  }, [form, interactive, travellerId]);
   // A trip starts today, for work, where the last one ended.
   useEffect(() => {
     if (!interactive || data) {
@@ -263,6 +270,9 @@ export function VehicleTripAddWidget({
         <EntityPickerFieldWidget
           fieldName="driverEmployeeId"
           field={c.driverEmployeeId}
+          selectedLabel={
+            driverEmployeeId === travellerId ? order?.employeeName : undefined
+          }
         />
         {interactive && !fromTravelOrder && (
           <FormField
