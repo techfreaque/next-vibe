@@ -276,7 +276,7 @@ export const translations = {
     label: "Examples from four fields",
     builds: "The AI turns it into",
     own: "Describe your own",
-    how: "The AI builds the app, the program checks it automatically, and you try it out. A simple one often takes half an hour. That comes off the {{hours}} hours included at the start. Each further hour is {{price}}, and only if you order it.",
+    how: "The AI builds the app, and you try it out. The time for it comes off the {{hours}} hours included at the start. Each further hour is {{price}}, and only if you order it.",
   },
   cost: {
     title: "One price.\nHowever many you are.",
@@ -433,11 +433,11 @@ export const translations = {
     },
     hosting: {
       title: "Where the data is kept",
-      text: "We rent our servers from Hostinger in data centres in Germany. Our mail server is at hosttech in Switzerland, which is covered by an EU adequacy decision.",
+      text: "We rent our servers from Hostinger in data centres in Germany. Our mail server is at hosttech in Switzerland, which is covered by an EU adequacy decision. E-mails to addresses at Microsoft and Deutsche Telekom go out through Amazon SES in Sweden.",
     },
     storage: {
       title: "How long we keep it",
-      text: "We delete error logs after 180 days. We delete visitor records after twelve months without a visit, and your enquiry as soon as you ask us to.",
+      text: "We delete error logs after 180 days. We delete your visitor record if you never wrote to us and have not been here for twelve months. Your enquiry is not deleted automatically, but as soon as you ask us to.",
     },
     rights: {
       title: "Your rights",

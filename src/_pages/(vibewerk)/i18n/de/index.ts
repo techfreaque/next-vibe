@@ -276,7 +276,7 @@ export const translations: typeof enTranslations = {
     label: "Beispiele aus vier Berufen",
     builds: "Das baut die KI daraus",
     own: "Eigenen Wunsch beschreiben",
-    how: "Die KI baut die App, das Programm prüft sie automatisch, und Sie probieren sie aus. Eine einfache ist oft in einer halben Stunde gebaut. Das geht von den {{hours}} Stunden ab, die im Start enthalten sind. Jede weitere kostet {{price}}, und nur, wenn Sie sie beauftragen.",
+    how: "Die KI baut die App, und Sie probieren sie aus. Die Zeit dafür geht von den {{hours}} Stunden ab, die im Start enthalten sind. Jede weitere kostet {{price}}, und nur, wenn Sie sie beauftragen.",
   },
   cost: {
     title: "Ein Preis.\nEgal, wie viele Sie\u00a0sind.",
@@ -434,11 +434,11 @@ export const translations: typeof enTranslations = {
     },
     hosting: {
       title: "Wo die Daten liegen",
-      text: "Unsere Server mieten wir bei Hostinger in Rechenzentren in Deutschland. Unser Mailserver steht bei hosttech in der Schweiz, für die ein Angemessenheitsbeschluss der EU gilt.",
+      text: "Unsere Server mieten wir bei Hostinger in Rechenzentren in Deutschland. Unser Mailserver steht bei hosttech in der Schweiz, für die ein Angemessenheitsbeschluss der EU gilt. E-Mails an Adressen bei Microsoft und der Telekom verschicken wir über Amazon SES in Schweden.",
     },
     storage: {
       title: "Wie lange wir speichern",
-      text: "Fehlerprotokolle löschen wir nach 180 Tagen. Besuchereinträge löschen wir, wenn zwölf Monate lang kein Besuch mehr kam. Ihre Anfrage löschen wir, sobald Sie uns darum bitten.",
+      text: "Fehlerprotokolle löschen wir nach 180 Tagen. Ihren Besuchereintrag löschen wir, wenn Sie uns nie geschrieben haben und zwölf Monate lang nicht mehr hier waren. Ihre Anfrage löschen wir nicht automatisch, sondern sobald Sie uns darum bitten.",
     },
     rights: {
       title: "Ihre Rechte",
