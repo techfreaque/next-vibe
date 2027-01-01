@@ -27,6 +27,8 @@ export const translations: typeof enTranslations = {
         "Ce compte bancaire est tenu en {{bankCurrency}}, pas en {{paymentCurrency}}. Choisissez le bon compte ou la bonne devise.",
       amountPrecision:
         "Saisissez un montant positif avec quatre décimales au maximum.",
+      changedMeanwhile:
+        "Le montant ouvert de cette facture vient de changer. Rechargez le lot et vérifiez-le.",
       alreadySettled: "Cette facture n'a plus de montant ouvert.",
       overpayment: "Le paiement dépasse le montant ouvert de la facture.",
       writeOffIncomplete: "Choisissez un compte d'écart et indiquez un motif.",

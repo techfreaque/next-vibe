@@ -54,6 +54,7 @@ import {
 } from "@/chart-of-accounts/shared/ledger-write";
 import { accountingYearClosings } from "@/chart-of-accounts/year-end/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { refuseBillInRun } from "@/payment/bill/payment-batch/check-payments";
 
 import { cashBookDesks, cashBookVouchers } from "./db";
 import type {
@@ -444,6 +445,21 @@ export class CashBookRepository {
             message: t("errors.document"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
+        }
+        if (payment.kind === "bill") {
+          const inRun = await refuseBillInRun(
+            tx,
+            {
+              id: payment.id,
+              companyId: data.companyId,
+              // A cash voucher settles exactly what is open.
+              openCents: Math.round(Number(data.amount) * 100),
+            },
+            locale,
+          );
+          if (inRun) {
+            return inRun;
+          }
         }
         if (
           data.action === CashAction.IN &&

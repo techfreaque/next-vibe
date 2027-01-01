@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
         "Esta cuenta bancaria opera en {{bankCurrency}}, no en {{paymentCurrency}}. Elige la cuenta o la divisa correcta.",
       amountPrecision:
         "Introduce un importe positivo con cuatro decimales como máximo.",
+      changedMeanwhile:
+        "El importe pendiente de esta factura acaba de cambiar. Vuelve a cargar la remesa y revísala.",
       alreadySettled: "Esta factura ya no tiene importe pendiente.",
       overpayment: "El pago supera el importe pendiente de la factura.",
       writeOffIncomplete: "Elige una cuenta de ajuste e indica un motivo.",

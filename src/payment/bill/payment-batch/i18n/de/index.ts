@@ -517,6 +517,11 @@ export const translations: typeof enTranslations = {
       viewBatch: "Zurück zum Zahlungslauf",
     },
   },
+  inRun: {
+    open: "Diese Rechnung ist im Zahlungslauf {{batchNumber}}. Willst du sie anders bezahlen, nimm sie dort zuerst heraus.",
+    atBank:
+      "Die Bankdatei des Zahlungslaufs {{batchNumber}} mit dieser Rechnung ist schon erstellt. Trage den Lauf als bezahlt ein. Wurde die Datei nie hochgeladen, brich den Lauf zuerst ab.",
+  },
   problems: {
     otherRun: "Schon im Zahlungslauf {{batchNumber}}.",
     paid: "Ist schon bezahlt.",

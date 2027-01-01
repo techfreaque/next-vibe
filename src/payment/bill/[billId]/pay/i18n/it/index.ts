@@ -27,6 +27,8 @@ export const translations: typeof enTranslations = {
         "Questo conto bancario è in {{bankCurrency}}, non in {{paymentCurrency}}. Scegli il conto o la valuta corretti.",
       amountPrecision:
         "Inserisci un importo positivo con al massimo quattro decimali.",
+      changedMeanwhile:
+        "L'importo aperto di questa fattura è appena cambiato. Ricarica il lotto e controllalo.",
       alreadySettled: "Questa fattura non ha più importi aperti.",
       overpayment: "Il pagamento supera l'importo aperto della fattura.",
       writeOffIncomplete: "Scegli un conto abbuoni e indica un motivo.",

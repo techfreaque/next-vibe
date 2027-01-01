@@ -505,6 +505,11 @@ export const translations: typeof enTranslations = {
       viewBatch: "Kembali ke batch",
     },
   },
+  inRun: {
+    open: "Tagihan ini ada di batch {{batchNumber}}. Untuk membayarnya dengan cara lain, keluarkan dulu dari batch itu.",
+    atBank:
+      "File bank untuk batch {{batchNumber}} yang berisi tagihan ini sudah dibuat. Catat batch itu sebagai lunas. Jika file belum pernah diunggah ke bank, batalkan dulu batch-nya.",
+  },
   problems: {
     otherRun: "Sudah ada di batch {{batchNumber}}.",
     paid: "Sudah dibayar.",

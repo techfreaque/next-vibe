@@ -500,6 +500,11 @@ export const translations: typeof enTranslations = {
       viewBatch: "Späť na dávku",
     },
   },
+  inRun: {
+    open: "Táto faktúra je v dávke {{batchNumber}}. Ak ju chcete zaplatiť inak, najprv ju z dávky vyberte.",
+    atBank:
+      "Súbor pre banku z dávky {{batchNumber}} s touto faktúrou je už vytvorený. Zapíšte dávku ako zaplatenú. Ak súbor nikdy nebol nahraný do banky, najprv dávku zrušte.",
+  },
   problems: {
     otherRun: "Už je v dávke {{batchNumber}}.",
     paid: "Už je zaplatená.",

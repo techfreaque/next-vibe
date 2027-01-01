@@ -76,6 +76,7 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { hasMatchedBankJournalEntry } from "@/finance/bank/matching/reversal-guard";
+import { refuseBillInRun } from "@/payment/bill/payment-batch/check-payments";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -455,6 +456,19 @@ export class MutualOffsetPostRepository {
                 message: t("errors.documentUnavailable"),
                 errorType: ErrorResponseTypes.CONFLICT,
               });
+            }
+            const atBank = await refuseBillInRun(
+              tx,
+              {
+                id: bill.id,
+                companyId: offset.companyId,
+                openCents: bill.openCents,
+              },
+              locale,
+              { onlyAtBank: true },
+            );
+            if (atBank) {
+              return atBank;
             }
             payableCandidates.push({
               documentId: bill.id,

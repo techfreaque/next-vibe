@@ -1,6 +1,12 @@
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { contactPartners } from "@/contacts/db";
@@ -8,11 +14,19 @@ import { findUnreviewedPaymentIbans } from "@/finance/audit-controls/payment-iba
 import { companyPaymentSettings } from "@/payment/db";
 
 import {
+  paymentBatches,
+  paymentBatchItems,
+  type PaymentBatchStatusValue,
+} from "./db";
+import { isOpenPaymentRun } from "./enum";
+import { scopedTranslation } from "./i18n";
+import { unpaidRunCents } from "./model";
+import {
   type PaymentFacts,
   type PaymentProblem,
   paymentProblems,
 } from "./problems";
-import { isValidIban, normalizeIban } from "./sepa-pain001";
+import { amountToCents, isValidIban, normalizeIban } from "./sepa-pain001";
 
 /** One bill somebody wants to pay, and to which account. */
 export interface PaymentToCheck extends Pick<
@@ -30,6 +44,108 @@ export interface PaymentToCheck extends Pick<
   billNumber: string;
   supplierName: string;
   vendorId: string | null;
+}
+
+/** The run that is going to pay a bill. */
+export interface PayingRun {
+  batchId: string;
+  batchNumber: string;
+  status: PaymentBatchStatusValue;
+  executionDate: string;
+  amountCents: number;
+  iban: string;
+  bic: string | null;
+}
+
+/**
+ * The run that pays each of these bills, by bill: one that is still open, or
+ * one whose bank file is out and whose part the books have not settled yet.
+ * The one answer to "is this bill already on its way?".
+ */
+export async function findPayingRuns(
+  tx: LedgerTransaction,
+  companyId: string,
+  /** What is open on each bill, in cents. */
+  openCents: ReadonlyMap<string, number>,
+  /** A run that is being changed or paid: its own bills are not in the way. */
+  exceptRunId?: string,
+): Promise<Map<string, PayingRun>> {
+  if (openCents.size === 0) {
+    return new Map();
+  }
+  const rows = await tx
+    .select({
+      billId: paymentBatchItems.billId,
+      batchId: paymentBatches.id,
+      batchNumber: paymentBatches.batchNumber,
+      status: paymentBatches.status,
+      executionDate: paymentBatches.requestedExecutionDate,
+      amount: paymentBatchItems.amount,
+      billOpenAmountAtPrep: paymentBatchItems.billOpenAmountAtPrep,
+      iban: paymentBatchItems.creditorIban,
+      bic: paymentBatchItems.creditorBic,
+    })
+    .from(paymentBatchItems)
+    .innerJoin(paymentBatches, eq(paymentBatches.id, paymentBatchItems.batchId))
+    .where(
+      and(
+        eq(paymentBatchItems.companyId, companyId),
+        inArray(paymentBatchItems.billId, [...openCents.keys()]),
+        ne(paymentBatches.status, "CANCELLED"),
+        exceptRunId ? ne(paymentBatches.id, exceptRunId) : undefined,
+      ),
+    );
+  return new Map(
+    rows.flatMap(({ billId, amount, billOpenAmountAtPrep, ...run }) =>
+      isOpenPaymentRun(run.status) ||
+      unpaidRunCents(
+        { amount, billOpenAmountAtPrep },
+        openCents.get(billId) ?? 0,
+      ) > 0
+        ? [[billId, { ...run, amountCents: amountToCents(amount) }] as const]
+        : [],
+    ),
+  );
+}
+
+/**
+ * The refusal to settle a bill another way while a run pays it, undefined when
+ * nothing is in the way. Every path that settles a bill asks here. Money a
+ * bank statement already shows is the exception: it has left, so it is booked
+ * and the run drops the bill.
+ */
+export async function refuseBillInRun(
+  tx: LedgerTransaction,
+  bill: { id: string; companyId: string; openCents: number },
+  locale: CountryLanguage,
+  {
+    exceptRunId,
+    onlyAtBank = false,
+  }: {
+    exceptRunId?: string;
+    /** A credit only lowers an open run, but it cannot call back a bank file. */
+    onlyAtBank?: boolean;
+  } = {},
+): Promise<ErrorResponseType | undefined> {
+  const run = (
+    await findPayingRuns(
+      tx,
+      bill.companyId,
+      new Map([[bill.id, bill.openCents]]),
+      exceptRunId,
+    )
+  ).get(bill.id);
+  if (!run || (onlyAtBank && isOpenPaymentRun(run.status))) {
+    return undefined;
+  }
+  return fail({
+    message: scopedTranslation
+      .scopedT(locale)
+      .t(isOpenPaymentRun(run.status) ? "inRun.open" : "inRun.atBank", {
+        batchNumber: run.batchNumber,
+      }),
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
 }
 
 const sameName = (left: string, right: string): boolean =>

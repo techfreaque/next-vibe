@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
         "Das Bankkonto wird in {{bankCurrency}} geführt. Für die Zahlung ist {{paymentCurrency}} ausgewählt. Wähle das passende Konto oder ändere die Währung.",
       amountPrecision:
         "Gib einen positiven Betrag mit höchstens vier Nachkommastellen ein.",
+      changedMeanwhile:
+        "Der offene Betrag dieser Rechnung hat sich gerade geändert. Lade den Zahlungslauf neu und prüfe ihn.",
       alreadySettled: "Diese Rechnung hat keinen offenen Betrag mehr.",
       overpayment: "Die Zahlung übersteigt den offenen Betrag der Rechnung.",
       writeOffIncomplete:

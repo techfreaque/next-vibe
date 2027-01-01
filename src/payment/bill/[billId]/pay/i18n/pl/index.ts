@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
         "To konto bankowe jest prowadzone w {{bankCurrency}}, nie w {{paymentCurrency}}. Wybierz właściwe konto lub walutę.",
       amountPrecision:
         "Podaj dodatnią kwotę z najwyżej czterema miejscami po przecinku.",
+      changedMeanwhile:
+        "Otwarta kwota tej faktury właśnie się zmieniła. Wczytaj paczkę ponownie i sprawdź ją.",
       alreadySettled: "Ta faktura nie ma już otwartej kwoty.",
       overpayment: "Płatność przekracza otwartą kwotę faktury.",
       writeOffIncomplete: "Wybierz konto odpisu i podaj powód.",

@@ -514,6 +514,11 @@ export const translations: typeof enTranslations = {
       viewBatch: "Retour au lot",
     },
   },
+  inRun: {
+    open: "Cette facture est dans le lot {{batchNumber}}. Pour la payer autrement, retirez-la d'abord de ce lot.",
+    atBank:
+      "Le fichier bancaire du lot {{batchNumber}} avec cette facture est déjà créé. Enregistrez le lot comme payé. Si le fichier n'a jamais été envoyé à la banque, annulez d'abord le lot.",
+  },
   problems: {
     otherRun: "Déjà dans le lot {{batchNumber}}.",
     paid: "Déjà payée.",

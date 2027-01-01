@@ -11,7 +11,7 @@ import {
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { BillStatus } from "@/payment/enum";
 
-import { checkPayments } from "../../check-payments";
+import { checkPayments, findPayingRuns } from "../../check-payments";
 import {
   type PaymentBatch,
   type PaymentBatchItem,
@@ -59,6 +59,14 @@ export async function checkRun(
       ? "PAID"
       : run.status;
   const isOpen = isOpenPaymentRun(stage);
+  const otherRuns = await findPayingRuns(
+    tx,
+    run.companyId,
+    new Map(
+      items.map(({ billId }) => [billId, bills.get(billId)?.openCents ?? 0]),
+    ),
+    run.id,
+  );
   const found = await checkPayments(
     tx,
     run.companyId,
@@ -80,7 +88,7 @@ export async function checkRun(
         isHeld: false,
         amountCents: amountToCents(item.amount),
         openCents: bill?.openCents ?? 0,
-        otherRun: null,
+        otherRun: otherRuns.get(item.billId) ?? null,
       };
     }),
     run.debtorIban,

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, ne, not, or } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
@@ -10,15 +10,13 @@ import { paymentBills } from "@/payment/db";
 import { BillStatus, type BillStatusDBType } from "@/payment/enum";
 import { loadTerms } from "@/payment/payment-terms/shared";
 
-import { checkPayments } from "../../payment-batch/check-payments";
-import { paymentBatches, paymentBatchItems } from "../../payment-batch/db";
 import {
-  isOpenPaymentRun,
-  OPEN_PAYMENT_RUN_STATUSES,
-} from "../../payment-batch/enum";
-import { isPaidRun, loadBillOpenSnapshots } from "../../payment-batch/model";
+  checkPayments,
+  findPayingRuns,
+} from "../../payment-batch/check-payments";
+import { isOpenPaymentRun } from "../../payment-batch/enum";
+import { loadBillOpenSnapshots } from "../../payment-batch/model";
 import type { PaymentProblem } from "../../payment-batch/problems";
-import { amountToCents } from "../../payment-batch/sepa-pain001";
 import { overdueBill } from "../../shared/overdue";
 import { paymentBillSchedules } from "../db";
 import type { PlanDateSourceValue, PlanStatusValue } from "../enum";
@@ -146,34 +144,14 @@ export async function loadPaymentPlan(
     ]),
   );
 
-  // A bill waits in a run until the run is paid, also after the bank file.
-  const batched = await tx
-    .select({
-      billId: paymentBatchItems.billId,
-      batchId: paymentBatches.id,
-      batchNumber: paymentBatches.batchNumber,
-      batchStatus: paymentBatches.status,
-      amount: paymentBatchItems.amount,
-      iban: paymentBatchItems.creditorIban,
-      bic: paymentBatchItems.creditorBic,
-    })
-    .from(paymentBatchItems)
-    .innerJoin(paymentBatches, eq(paymentBatches.id, paymentBatchItems.batchId))
-    .where(
-      and(
-        eq(paymentBatchItems.companyId, companyId),
-        inArray(paymentBatchItems.billId, billIds),
-        or(
-          inArray(paymentBatches.status, [...OPEN_PAYMENT_RUN_STATUSES]),
-          and(
-            eq(paymentBatches.status, "EXPORTED"),
-            not(isPaidRun(tx, [companyId])),
-          ),
-        ),
-        changedRunId ? ne(paymentBatches.id, changedRunId) : undefined,
-      ),
-    );
-  const batchByBill = new Map(batched.map((row) => [row.billId, row]));
+  const runByBill = await findPayingRuns(
+    tx,
+    companyId,
+    new Map(
+      [...snapshots.values()].map(({ id, openCents }) => [id, openCents]),
+    ),
+    changedRunId,
+  );
 
   const planned: Omit<PlanRow, "problems">[] = [];
   const payments: Parameters<typeof checkPayments>[2][number][] = [];
@@ -205,12 +183,12 @@ export async function loadPaymentPlan(
           ? snapshot.openCents - date.discountCents
           : snapshot.openCents),
     );
-    const batch = batchByBill.get(bill.id);
+    const batch = runByBill.get(bill.id);
     const onHold = schedule?.onHold ?? false;
     const supplierIban = snapshot.bankDetails.iban;
     const iban = batch ? batch.iban : supplierIban;
     // Once the bank has the file, nothing about the payment can be changed.
-    if (!batch || isOpenPaymentRun(batch.batchStatus)) {
+    if (!batch || isOpenPaymentRun(batch.status)) {
       payments.push({
         billId: bill.id,
         billNumber: snapshot.billNumber ?? "",
@@ -221,7 +199,7 @@ export async function loadPaymentPlan(
         isApproved: snapshot.status === BillStatus.APPROVED,
         hasReceipt: snapshot.hasReceipt,
         isHeld: !batch && onHold,
-        amountCents: batch ? amountToCents(batch.amount) : plannedCents,
+        amountCents: batch ? batch.amountCents : plannedCents,
         openCents: snapshot.openCents,
         otherRun: null,
       });

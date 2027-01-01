@@ -19,6 +19,8 @@ export const translations = {
         "This bank account holds {{bankCurrency}}, not {{paymentCurrency}}. Pick the matching account or currency.",
       amountPrecision:
         "Enter a positive amount with at most four decimal places.",
+      changedMeanwhile:
+        "The open amount of this bill has just changed. Load the payment run again and check it.",
       alreadySettled: "This bill has no open amount left.",
       overpayment: "The payment exceeds the open amount of the bill.",
       writeOffIncomplete: "Choose a write-off account and enter a reason.",

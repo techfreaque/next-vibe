@@ -513,6 +513,11 @@ export const translations: typeof enTranslations = {
       viewBatch: "Torna al lotto",
     },
   },
+  inRun: {
+    open: "Questa fattura è nel lotto {{batchNumber}}. Per pagarla in altro modo, toglila prima dal lotto.",
+    atBank:
+      "Il file per la banca del lotto {{batchNumber}} con questa fattura è già stato creato. Registra il lotto come pagato. Se il file non è mai stato caricato in banca, annulla prima il lotto.",
+  },
   problems: {
     otherRun: "Già nel lotto {{batchNumber}}.",
     paid: "Già pagata.",

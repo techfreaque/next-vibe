@@ -30,6 +30,10 @@ import {
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import {
+  insertPayingRun,
+  setRunStatus,
+} from "@/payment/bill/payment-batch/tests/paying-run";
 import { BillStatus } from "@/payment/enum";
 
 import { VendorCreditAllocationKind, VendorCreditStatus } from "./enum";
@@ -422,6 +426,30 @@ describe("supplier credit notes", () => {
     });
   });
 
+  it("keeps the credit for later while the bank pays the whole bill", async () => {
+    const { billId, lineId } = await insertApprovedBill();
+    const { open } = await billState(billId);
+    const runId = await insertPayingRun(
+      pg,
+      { companyId, billId, amount: open },
+      "EXPORTED",
+    );
+    const id = await noteId(
+      await create({
+        originalBillId: billId,
+        lines: [{ originalBillLineId: lineId, quantity: 1 }],
+      }),
+    );
+    expect(await post(id)).toMatchObject({
+      success: true,
+      data: { allocatedToBill: 0, note: { remaining: 59.5 } },
+    });
+    expect(await billState(billId)).toMatchObject({ open });
+    // Once the run is out of the way, the credit can be used on the bill.
+    await setRunStatus(pg, runId, "CANCELLED");
+    expect(await allocate(id, billId, 59.5)).toMatchObject({ success: true });
+  });
+
   it("refuses to credit more than is left on the bill line", async () => {
     expect(
       await create({
@@ -595,6 +623,19 @@ describe("supplier credit notes", () => {
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
 
+    // A credit lowers an open run, but not a file the bank already has.
+    const runId = await insertPayingRun(
+      pg,
+      { companyId, billId: rebateBill, amount: 10 },
+      "EXPORTED",
+      "PAY-CREDIT",
+    );
+    expect(await allocate(rebateNote, rebateBill, 10)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+      message: expect.stringContaining("PAY-CREDIT"),
+    });
+    await setRunStatus(pg, runId, "APPROVED");
     expect(await allocate(rebateNote, rebateBill, 10)).toMatchObject({
       success: true,
       data: {

@@ -1,3 +1,10 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+
+import {
+  paymentBatches,
+  paymentBatchItems,
+} from "@/payment/bill/payment-batch/db";
+
 /**
  * Minimal bank tables for isolated PGlite tests that read document open
  * balances. Open balances count bank-split allocations
@@ -9,7 +16,8 @@
  * so the bank line, split account and vendor bank names are included too.
  * Invoice reads select every `payment_invoices` column, so a test-created
  * invoice table gets the newer columns added here (only if the test made one).
- * Idempotent:
+ * Paying a bill asks whether a payment run already does, so the run tables are
+ * included. Idempotent:
  * completes partial test tables.
  */
 export const BANK_SPLIT_LEDGER_TEST_DDL = `
@@ -105,4 +113,9 @@ export const BANK_SPLIT_LEDGER_TEST_DDL = `
     ADD COLUMN IF NOT EXISTS created_by_user_id uuid,
     ADD COLUMN IF NOT EXISTS reversed_at timestamp,
     ADD COLUMN IF NOT EXISTS reversed_by_user_id uuid;
+  ${[paymentBatches, paymentBatchItems]
+    .map((table) =>
+      looseTable(table).replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS"),
+    )
+    .join("\n")}
 `;

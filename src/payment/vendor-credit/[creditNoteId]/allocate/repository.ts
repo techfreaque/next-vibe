@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { JournalSourceType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
+import { refuseBillInRun } from "@/payment/bill/payment-batch/check-payments";
 import { toUnits } from "@/payment/settlement";
 
 import { paymentBills } from "../../../db";
@@ -118,6 +119,19 @@ export class VendorCreditAllocateRepository {
               "errors.billNotOpen",
               ErrorResponseTypes.CONFLICT,
             );
+          }
+          const atBank = await refuseBillInRun(
+            tx,
+            {
+              id: bill.id,
+              companyId: bill.companyId,
+              openCents: Math.round(openUnits / 100),
+            },
+            locale,
+            { onlyAtBank: true },
+          );
+          if (atBank) {
+            return atBank;
           }
           const remainingUnits = await noteRemainingUnits(tx, note);
           if (units > remainingUnits || units > openUnits) {

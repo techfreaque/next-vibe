@@ -498,6 +498,11 @@ export const translations = {
       viewBatch: "Back to the payment run",
     },
   },
+  inRun: {
+    open: "This bill is in payment run {{batchNumber}}. To pay it another way, take it out of that run first.",
+    atBank:
+      "The bank already has the file of payment run {{batchNumber}} with this bill. Enter that run as paid. If the file was never uploaded, cancel the run first.",
+  },
   problems: {
     otherRun: "Already in payment run {{batchNumber}}.",
     paid: "Already paid.",

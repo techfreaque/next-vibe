@@ -56,6 +56,10 @@ import {
 } from "./shared/model";
 import { scopedTranslation } from "./i18n";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import {
+  insertPayingRun,
+  setRunStatus,
+} from "@/payment/bill/payment-batch/tests/paying-run";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -883,6 +887,27 @@ describe("Mutual AR/AP Offsetting — Isolated PGlite DB Integration", () => {
     expect(createRes.data.noticeMarkdown).toContain("INV-2026-001");
     expect(createRes.data.noticeMarkdown).toContain("BILL-2026-001");
     postedOffsetId = createRes.data.id;
+
+    // What the bank is already told to pay is not netted as well.
+    const runId = await insertPayingRun(
+      pg,
+      { companyId: companyA, billId: billA1, amount: 600 },
+      "EXPORTED",
+      "PAY-OFFSET",
+    );
+    expect(
+      await MutualOffsetPostRepository.postOrReverseOffset(
+        accountantA,
+        { offsetId: postedOffsetId },
+        { action: "POST", idempotencyKey: "post-vltava-in-run" },
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({
+      success: false,
+      message: expect.stringContaining("PAY-OFFSET"),
+    });
+    await setRunStatus(pg, runId, "CANCELLED");
 
     // Post the draft atomically
     const postRes = await MutualOffsetPostRepository.postOrReverseOffset(

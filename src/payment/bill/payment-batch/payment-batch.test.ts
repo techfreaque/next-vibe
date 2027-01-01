@@ -1814,6 +1814,13 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
         defaultLocale,
       );
 
+    // A second run cannot pay the same bill.
+    expect(await save([first], {})).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+      message: expect.stringContaining("FLOW-1"),
+    });
+
     // Checking a change saves nothing, saving keeps the same run.
     const change = { batchId, expectedRevision: 1 };
     expect(
@@ -1921,5 +1928,17 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     await postPartialApPayment(second, 25);
     expect(await listed()).toContain(batchId);
     expect(await read()).toMatchObject({ data: { status: "PAID" } });
+
+    // The bank statement was faster: entering the run as paid books nothing.
+    const rows = await countJournalRows();
+    const enteredAgain = await PaymentBatchApproveRepository.reviewBatch(
+      makerAccountantId,
+      { batchId },
+      { action: "paid" },
+      logger,
+      defaultLocale,
+    );
+    expect(enteredAgain.success).toBe(false);
+    expect(await countJournalRows()).toEqual(rows);
   });
 });

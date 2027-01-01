@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
         "Rekening bank ini dalam {{bankCurrency}}, bukan {{paymentCurrency}}. Pilih rekening atau mata uang yang sesuai.",
       amountPrecision:
         "Masukkan jumlah positif dengan paling banyak empat angka desimal.",
+      changedMeanwhile:
+        "Jumlah terbuka tagihan ini baru saja berubah. Muat ulang batch dan periksa lagi.",
       alreadySettled: "Tagihan ini sudah tidak punya jumlah terbuka.",
       overpayment: "Pembayaran melebihi jumlah terbuka tagihan.",
       writeOffIncomplete: "Pilih akun penghapusan dan isi alasannya.",

@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { JournalSourceType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { scopedTranslation as approveCopy } from "@/payment/bill/[billId]/approve/i18n";
+import { refuseBillInRun } from "@/payment/bill/payment-batch/check-payments";
 import { tagPostedLines } from "@/payment/invoice/line/shared/accounting";
 import { revalueStock } from "@/purchasing/order/three-way-match";
 
@@ -195,10 +196,23 @@ export class VendorCreditPostRepository {
           let allocatedUnits = 0;
           if (bill && bill.status === BillStatus.APPROVED) {
             const openUnits = await billOpenUnits(tx, bill);
-            allocatedUnits = Math.min(
-              Math.round(note.total * 10_000),
-              Math.max(0, openUnits),
+            // The bank already has the full amount: the credit stays for later.
+            const atBank = await refuseBillInRun(
+              tx,
+              {
+                id: bill.id,
+                companyId: bill.companyId,
+                openCents: Math.round(openUnits / 100),
+              },
+              locale,
+              { onlyAtBank: true },
             );
+            allocatedUnits = atBank
+              ? 0
+              : Math.min(
+                  Math.round(note.total * 10_000),
+                  Math.max(0, openUnits),
+                );
             if (allocatedUnits > 0) {
               await tx.insert(vendorCreditAllocations).values({
                 companyId: note.companyId,

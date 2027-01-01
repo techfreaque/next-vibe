@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       bankCurrency:
         "यह बैंक खाता {{bankCurrency}} में है, {{paymentCurrency}} में नहीं। सही खाता या मुद्रा चुनें।",
       amountPrecision: "अधिकतम चार दशमलव अंकों वाली धनात्मक राशि दर्ज करें।",
+      changedMeanwhile:
+        "इस बिल की बकाया राशि अभी बदली है। पेमेंट रन फिर से लोड करें और जाँचें।",
       alreadySettled: "इस बिल पर कोई बकाया राशि नहीं बची।",
       overpayment: "भुगतान बिल की बकाया राशि से ज़्यादा है।",
       writeOffIncomplete: "बट्टा खाता चुनें और कारण लिखें।",

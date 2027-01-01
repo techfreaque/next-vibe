@@ -510,6 +510,11 @@ export const translations: typeof enTranslations = {
       viewBatch: "Volver a la remesa",
     },
   },
+  inRun: {
+    open: "Esta factura está en la remesa {{batchNumber}}. Para pagarla de otra forma, sácala primero de la remesa.",
+    atBank:
+      "El fichero bancario de la remesa {{batchNumber}} con esta factura ya está creado. Registra la remesa como pagada. Si nunca subiste el fichero al banco, cancela antes la remesa.",
+  },
   problems: {
     otherRun: "Ya está en la remesa {{batchNumber}}.",
     paid: "Ya está pagada.",

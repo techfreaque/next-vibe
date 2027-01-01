@@ -503,6 +503,11 @@ export const translations: typeof enTranslations = {
       viewBatch: "Wróć do paczki",
     },
   },
+  inRun: {
+    open: "Ta faktura jest w paczce {{batchNumber}}. Żeby zapłacić inaczej, najpierw usuń ją z tej paczki.",
+    atBank:
+      "Plik dla banku z paczki {{batchNumber}} z tą fakturą jest już gotowy. Zapisz paczkę jako zapłaconą. Jeśli plik nigdy nie trafił do banku, najpierw anuluj paczkę.",
+  },
   problems: {
     otherRun: "Jest już w paczce {{batchNumber}}.",
     paid: "Już opłacona.",

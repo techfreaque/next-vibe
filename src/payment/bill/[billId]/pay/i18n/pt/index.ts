@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
         "Esta conta bancária é em {{bankCurrency}}, não em {{paymentCurrency}}. Escolha a conta ou a moeda certa.",
       amountPrecision:
         "Informe um valor positivo com no máximo quatro casas decimais.",
+      changedMeanwhile:
+        "O valor em aberto desta fatura acabou de mudar. Recarregue o lote e confira.",
       alreadySettled: "Esta fatura não tem mais valor em aberto.",
       overpayment: "O pagamento excede o valor em aberto da fatura.",
       writeOffIncomplete: "Escolha uma conta de baixa e informe o motivo.",

@@ -17,6 +17,10 @@ import {
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import {
+  insertPayingRun,
+  setRunStatus,
+} from "@/payment/bill/payment-batch/tests/paying-run";
 import { BillStatus } from "@/payment/enum";
 
 const pg = new PGlite();
@@ -222,6 +226,72 @@ it("pays a bill in two instalments and refuses more than the open amount", async
     bank: "-100.00",
   });
   expect(await pay({ amount: 1 })).toMatchObject({ success: false });
+});
+
+it("leaves a bill to the payment run it is in, until the run lets it go", async () => {
+  const { BillPayRepository } = await import("./repository");
+  const billId = await insertApprovedBill();
+  const pay = (
+    run?: Parameters<typeof BillPayRepository.payBill>[5],
+  ): ReturnType<typeof BillPayRepository.payBill> =>
+    BillPayRepository.payBill(
+      accountantId,
+      { billId },
+      { amount: 100, paidAt, accountNodeId: bankId },
+      logger,
+      undefined,
+      run,
+    );
+  const batchId = await insertPayingRun(
+    pg,
+    { companyId, billId, amount: 100 },
+    "DRAFT",
+    "PAY-TWICE",
+  );
+  for (const status of [
+    "DRAFT",
+    "PENDING_APPROVAL",
+    "APPROVED",
+    "EXPORTED",
+  ] as const) {
+    await setRunStatus(pg, batchId, status);
+    expect(await pay()).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+      message: expect.stringContaining("PAY-TWICE"),
+    });
+  }
+  // The run itself pays what it saw, not what changed since.
+  expect(await pay({ batchId, openCents: 9_000 })).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  expect(await ledgerState(billId)).toMatchObject({ payments: 0 });
+  expect(await pay({ batchId, openCents: 10_000 })).toMatchObject({
+    data: { status: BillStatus.PAID },
+  });
+  expect(await pay({ batchId, openCents: 10_000 })).toMatchObject({
+    success: false,
+  });
+  expect(await ledgerState(billId)).toMatchObject({
+    payments: 1,
+    bank: "-100.00",
+  });
+
+  const released = await insertApprovedBill();
+  await insertPayingRun(
+    pg,
+    { companyId, billId: released, amount: 100 },
+    "CANCELLED",
+  );
+  expect(
+    await BillPayRepository.payBill(
+      accountantId,
+      { billId: released },
+      { amount: 100, paidAt },
+      logger,
+    ),
+  ).toMatchObject({ success: true });
 });
 
 it("refuses 120 on a 100 bill without the advance option", async () => {

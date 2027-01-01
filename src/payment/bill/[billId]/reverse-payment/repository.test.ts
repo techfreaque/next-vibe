@@ -17,6 +17,10 @@ import {
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import {
+  insertPayingRun,
+  setRunStatus,
+} from "@/payment/bill/payment-batch/tests/paying-run";
 import { BillStatus } from "@/payment/enum";
 
 import { BillApplyAdvanceRepository } from "../apply-advance/repository";
@@ -213,6 +217,25 @@ it("applies a supplier advance to another bill and reverses both payments in ord
       logger,
     ),
   ).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+  // The bank is paying this bill: the advance stays for the next one.
+  const runId = await insertPayingRun(
+    pg,
+    { companyId, billId: second, amount: 20 },
+    "EXPORTED",
+    "PAY-ADVANCE",
+  );
+  expect(
+    await BillApplyAdvanceRepository.applyAdvance(
+      accountantId,
+      { billId: second },
+      { appliedAt: paidAt },
+      logger,
+    ),
+  ).toMatchObject({
+    success: false,
+    message: expect.stringContaining("PAY-ADVANCE"),
+  });
+  await setRunStatus(pg, runId, "CANCELLED");
   expect(
     await BillApplyAdvanceRepository.applyAdvance(
       accountantId,

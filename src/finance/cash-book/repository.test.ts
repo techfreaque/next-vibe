@@ -49,6 +49,10 @@ import { translations as pl } from "./i18n/pl";
 import { translations as pt } from "./i18n/pt";
 import { translations as sk } from "./i18n/sk";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import {
+  insertPayingRun,
+  setRunStatus,
+} from "@/payment/bill/payment-batch/tests/paying-run";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
@@ -827,6 +831,18 @@ test("ties invoice installments and supplier settlement to exactly one matching 
     (await record({ ...bill, evidence: "BILL-PART", amount: "30.0000" }))
       .success,
   ).toBe(false);
+  // Cash cannot pay what a payment run is about to pay.
+  const runId = await insertPayingRun(
+    pg,
+    { companyId, billId, amount: 50 },
+    "APPROVED",
+    "PAY-CASH",
+  );
+  expect(await record({ ...bill, amount: "50.0000" })).toMatchObject({
+    success: false,
+    message: expect.stringContaining("PAY-CASH"),
+  });
+  await setRunStatus(pg, runId, "CANCELLED");
   expect(await record({ ...bill, amount: "50.0000" })).toMatchObject({
     success: true,
     data: { voucher: { billId, balanceAfter: "50.0000" } },

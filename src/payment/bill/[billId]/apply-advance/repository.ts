@@ -55,6 +55,7 @@ import {
   toStoredResponse,
 } from "@/payment/settlement-requests";
 
+import { refuseBillInRun } from "../../payment-batch/check-payments";
 import { billSupplierKey, getSupplierAdvanceBalance } from "./advances";
 import definitions, {
   type BillAdvanceGetResponseOutput,
@@ -265,6 +266,15 @@ export class BillApplyAdvanceRepository {
             message: t("errors.notOpen"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
+        }
+        const atBank = await refuseBillInRun(
+          tx,
+          { id: bill.id, companyId, openCents },
+          locale,
+          { onlyAtBank: true },
+        );
+        if (atBank) {
+          return atBank;
         }
         const balance = await getSupplierAdvanceBalance(
           tx,

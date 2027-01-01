@@ -70,6 +70,7 @@ import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import { paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
+import { refuseBillInRun } from "../../payment-batch/check-payments";
 import definitions, {
   type BillPayRequestOutput,
   type BillPayResponseOutput,
@@ -84,6 +85,8 @@ export class BillPayRepository {
     data: BillPayRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
+    /** The run that books its own payment, and what it saw open on the bill. */
+    run?: { batchId: string; openCents: number },
   ): Promise<ResponseType<BillPayResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     const missingRate = (
@@ -320,6 +323,23 @@ export class BillPayRepository {
             message: t("post.errors.alreadySettled"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
+        }
+        const openCents = Math.round(openUnits / 100);
+        // The bank import settled a part since the run looked at the bill.
+        if (run && run.openCents !== openCents) {
+          return fail({
+            message: t("post.errors.changedMeanwhile"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        const inRun = await refuseBillInRun(
+          tx,
+          { id: bill.id, companyId: bill.companyId, openCents },
+          locale,
+          { exceptRunId: run?.batchId },
+        );
+        if (inRun) {
+          return inRun;
         }
 
         const planned = await planFxPayment(tx, {

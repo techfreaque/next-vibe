@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
         "Tento bankový účet je vedený v {{bankCurrency}}, nie v {{paymentCurrency}}. Vyberte správny účet alebo menu.",
       amountPrecision:
         "Zadajte kladnú sumu s najviac štyrmi desatinnými miestami.",
+      changedMeanwhile:
+        "Otvorená suma tejto faktúry sa práve zmenila. Načítajte dávku znova a skontrolujte ju.",
       alreadySettled: "Táto faktúra už nemá otvorenú sumu.",
       overpayment: "Platba presahuje otvorenú sumu faktúry.",
       writeOffIncomplete: "Vyberte účet na odpis a zadajte dôvod.",

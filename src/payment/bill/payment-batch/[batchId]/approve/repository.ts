@@ -401,6 +401,7 @@ export class PaymentBatchApproveRepository {
         },
         logger,
         locale,
+        { batchId: run.id, openCents },
       );
       if (!booked.success) {
         return fail({
