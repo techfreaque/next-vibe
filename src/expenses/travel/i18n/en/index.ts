@@ -318,6 +318,7 @@ export const translations = {
   },
   entry: {
     where: "Where are its kilometres counted so far?",
+    whereTo: "Where does this drive belong?",
     whyInside:
       "The logbook has no gap here, so these km are part of another drive. Choose which one. It becomes shorter by them and its old readings stay in the history.",
     placeInside: "In the drive on {{date}}",
@@ -527,7 +528,8 @@ export const translations = {
     receiptOf: "Receipt of {{day}}",
     companyPaid: "paid by the company, not in the sum",
     noFile: "No picture or file of this receipt yet. Open it and add one.",
-    fewerFiles: "{{receipts}} receipts, but only {{files}} with a picture or file. Open them and check which one is missing.",
+    fewerFiles:
+      "{{receipts}} receipts, but only {{files}} with a picture or file. Open them and check which one is missing.",
     advance: "Advance you already have",
     sum: "Money back",
     owed: "Goes back to the company",

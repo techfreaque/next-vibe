@@ -323,6 +323,7 @@ export const translations: typeof enTranslations = {
   },
   entry: {
     where: "¿En qué trayecto están ahora estos kilómetros?",
+    whereTo: "¿Dónde va este trayecto?",
     whyInside:
       "El libro no tiene ningún hueco aquí, así que estos km están dentro de otro trayecto. Elige cuál. Se acorta en esos km y sus lecturas anteriores quedan en el historial.",
     placeInside: "En el trayecto del {{date}}",
@@ -533,7 +534,8 @@ export const translations: typeof enTranslations = {
     receiptOf: "Recibo del {{day}}",
     companyPaid: "lo pagó la empresa, no suma",
     noFile: "Falta el justificante. Ábrelo y añade una foto o un PDF.",
-    fewerFiles: "Gastos: {{receipts}}, fotos o PDF: {{files}}. Ábrelos y mira cuál falta.",
+    fewerFiles:
+      "Gastos: {{receipts}}, fotos o PDF: {{files}}. Ábrelos y mira cuál falta.",
     advance: "Anticipo ya pagado",
     sum: "Total a devolver",
     owed: "Vuelve a la empresa",

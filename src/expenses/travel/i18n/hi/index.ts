@@ -316,6 +316,7 @@ export const translations: typeof enTranslations = {
   },
   entry: {
     where: "ये किलोमीटर अभी किस ट्रिप में गिने गए हैं?",
+    whereTo: "यह ट्रिप कहाँ आती है?",
     whyInside:
       "लॉगबुक में यहाँ कोई गैप नहीं है, इसलिए ये km किसी और ट्रिप का हिस्सा हैं। वह ट्रिप चुनें। वह इतने km छोटी हो जाएगी और उसकी पुरानी रीडिंग इतिहास में रहेगी।",
     placeInside: "{{date}} की ट्रिप में",
@@ -511,7 +512,8 @@ export const translations: typeof enTranslations = {
     receiptOf: "{{day}} की रसीद",
     companyPaid: "कंपनी ने दिया, जोड़ में नहीं",
     noFile: "रसीद की फ़ोटो या PDF अभी नहीं है। खोलकर जोड़ें।",
-    fewerFiles: "रसीदें: {{receipts}}, फ़ोटो या PDF: {{files}}। खोलकर देखें कौन-सी बाकी है।",
+    fewerFiles:
+      "रसीदें: {{receipts}}, फ़ोटो या PDF: {{files}}। खोलकर देखें कौन-सी बाकी है।",
     advance: "एडवांस, पहले मिल चुका",
     sum: "कुल वापसी",
     owed: "कंपनी को लौटाना है",

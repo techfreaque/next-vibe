@@ -323,6 +323,7 @@ export const translations: typeof enTranslations = {
   },
   entry: {
     where: "In welcher Fahrt stecken diese Kilometer bisher?",
+    whereTo: "Wohin gehört die Fahrt?",
     whyInside:
       "Das Fahrtenbuch hat hier keine Lücke, also stecken die km in einer anderen Fahrt. Wähle sie aus. Sie wird um diese km kürzer, ihre alten Stände bleiben im Verlauf.",
     placeInside: "In der Fahrt vom {{date}}",
@@ -541,8 +542,10 @@ export const translations: typeof enTranslations = {
     perKm: "{{km}} km zu je {{rate}}",
     receiptOf: "Beleg vom {{day}}",
     companyPaid: "von der Firma bezahlt, zählt nicht mit",
-    noFile: "Der Beleg selbst fehlt noch. Öffne ihn und füg ein Foto oder PDF hinzu.",
-    fewerFiles: "Belege: {{receipts}}, Fotos oder PDFs: {{files}}. Öffne sie und prüf, welches fehlt.",
+    noFile:
+      "Der Beleg selbst fehlt noch. Öffne ihn und füg ein Foto oder PDF hinzu.",
+    fewerFiles:
+      "Belege: {{receipts}}, Fotos oder PDFs: {{files}}. Öffne sie und prüf, welches fehlt.",
     advance: "Vorschuss, schon ausgezahlt",
     sum: "Kommt zurück",
     owed: "Geht an die Firma zurück",

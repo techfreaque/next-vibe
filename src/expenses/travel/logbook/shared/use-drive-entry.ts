@@ -43,7 +43,7 @@ export interface DriveEntryState {
   openedGap: BookGap<Drive> | undefined;
   /** What the odometer shows now and the drive that ended there. */
   lastReading: number | undefined;
-  lastDrive: Drive | undefined;
+  readBy: Drive | undefined;
   startShown: boolean;
   showStart: () => void;
   /** On the day of the last drive, for one that was before it. */
@@ -280,7 +280,10 @@ export function useDriveEntry(
     problem &&
     (isSubmitted ||
       (problem.kind !== "MISSING" &&
-        (problem.field === "tripDate" || touchedFields[problem.field])));
+        (problem.field === "tripDate" ||
+          touchedFields[problem.field] ||
+          // The old reading, which cannot be right in the new place.
+          (problem.field === "odometerEnd" && end === savedEnd))));
   const words = said ? entryProblemText(problem, locale) : undefined;
   return {
     shape,
@@ -289,7 +292,9 @@ export function useDriveEntry(
     choosePlace: setChoice,
     openedGap,
     lastReading: others.lastReading,
-    lastDrive,
+    readBy: [...others.line, ...others.misfits].findLast(
+      ({ odometerEnd }) => odometerEnd === others.lastReading,
+    ),
     startShown,
     showStart: () => {
       form.setValue("odometerStart", others.lastReading);

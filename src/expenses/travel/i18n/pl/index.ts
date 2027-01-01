@@ -319,6 +319,7 @@ export const translations: typeof enTranslations = {
   },
   entry: {
     where: "W którym przejeździe są teraz te kilometry?",
+    whereTo: "Gdzie jest miejsce tego przejazdu?",
     whyInside:
       "W ewidencji nie ma tu luki, więc te km są częścią innego przejazdu. Wybierz którego. Skróci się o nie, a stare stany licznika zostaną w historii.",
     placeInside: "W przejeździe z {{date}}",
@@ -531,7 +532,8 @@ export const translations: typeof enTranslations = {
     receiptOf: "Rachunek z {{day}}",
     companyPaid: "zapłaciła firma, nie wlicza się",
     noFile: "Brakuje jeszcze samego dowodu. Otwórz i dodaj zdjęcie lub PDF.",
-    fewerFiles: "Dowody: {{receipts}}, zdjęcia lub pliki PDF: {{files}}. Otwórz je i sprawdź, czego brakuje.",
+    fewerFiles:
+      "Dowody: {{receipts}}, zdjęcia lub pliki PDF: {{files}}. Otwórz je i sprawdź, czego brakuje.",
     advance: "Zaliczka już wypłacona",
     sum: "Razem do zwrotu",
     owed: "Wraca do firmy",

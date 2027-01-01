@@ -322,6 +322,7 @@ export const translations: typeof enTranslations = {
   },
   entry: {
     where: "Kilometer ini sekarang terhitung di perjalanan mana?",
+    whereTo: "Perjalanan ini masuk di mana?",
     whyInside:
       "Di sini buku tidak punya celah, jadi km ini bagian dari perjalanan lain. Pilih yang mana. Perjalanan itu berkurang sebanyak itu dan angka lamanya tetap ada di riwayat.",
     placeInside: "Di perjalanan {{date}}",
@@ -533,7 +534,8 @@ export const translations: typeof enTranslations = {
     receiptOf: "Bukti tanggal {{day}}",
     companyPaid: "dibayar perusahaan, tidak dihitung",
     noFile: "Foto atau PDF struk ini belum ada. Buka lalu tambahkan.",
-    fewerFiles: "Struk: {{receipts}}, foto atau PDF: {{files}}. Buka dan periksa mana yang belum ada.",
+    fewerFiles:
+      "Struk: {{receipts}}, foto atau PDF: {{files}}. Buka dan periksa mana yang belum ada.",
     advance: "Uang muka, sudah dibayar",
     sum: "Total uang kembali",
     owed: "Kembali ke perusahaan",

@@ -4,7 +4,15 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
 import { Div } from "next-vibe/ui/components/div";
+import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -20,6 +28,56 @@ import type update from "../[tripId]/update/definition";
 import { LONGEST_DRIVE_KM } from "./book";
 import type { driveRequestFields } from "./drive-fields";
 import type { DriveEntryState, PlaceOption } from "./use-drive-entry";
+
+type PlaceCard = { value: string; title: string; hint?: string };
+
+/** More places than this are a list to open, not a wall of cards. */
+const MOST_CARDS = 4;
+
+/** Where the drive goes: cards, or one box on a day with many drives. */
+function PlaceChoice({
+  label,
+  value,
+  cards,
+  onChange,
+}: {
+  label: string;
+  value: string | undefined;
+  cards: PlaceCard[];
+  onChange: (key: string) => void;
+}): JSX.Element {
+  if (cards.length <= MOST_CARDS) {
+    return (
+      <ChoiceCards
+        id="drive-place"
+        label={label}
+        value={value}
+        options={cards}
+        onChange={onChange}
+      />
+    );
+  }
+  return (
+    <Div className="flex min-w-0 flex-col gap-1.5">
+      <Label className="flex min-h-6 items-center">{label}</Label>
+      <Select value={value ?? ""} onValueChange={onChange}>
+        <SelectTrigger
+          aria-label={label}
+          className="h-10 min-w-0 [&>span]:truncate [&>svg]:shrink-0"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {cards.map((card) => (
+            <SelectItem key={card.value} value={card.value}>
+              {[card.title, card.hint].filter(Boolean).join(" · ")}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Div>
+  );
+}
 
 function SmallButton({
   text,
@@ -56,13 +114,13 @@ export function DriveReadings({
   const number = (value: number): string => format.format(value);
   const day = (drive: { tripDate: string }): string =>
     formatDocDate(drive.tripDate, locale);
-  const { shape, lastReading, lastDrive, openedGap, entry, gapsBeside } = state;
+  const { shape, lastReading, readBy, openedGap, entry, gapsBeside } = state;
   const noGap = !state.places.some(({ place }) => place?.kind === "GAP");
+  const onlyInside = state.places.every(
+    ({ place }) => place?.kind === "INSIDE",
+  );
 
-  const card = ({
-    key,
-    place,
-  }: PlaceOption): { value: string; title: string; hint?: string } => {
+  const card = ({ key, place }: PlaceOption): PlaceCard => {
     if (!place) {
       return {
         value: key,
@@ -144,10 +202,10 @@ export function DriveReadings({
   }
   const start =
     shape === "end" && !state.startShown && lastReading !== undefined
-      ? lastDrive?.odometerEnd === lastReading
+      ? readBy
         ? t("entry.startsAfter", {
             km: number(lastReading),
-            date: day(lastDrive),
+            date: day(readBy),
           })
         : t("entry.startsAt", { km: number(lastReading) })
       : undefined;
@@ -185,11 +243,10 @@ export function DriveReadings({
         />
         {state.places.length > 0 ? (
           <Div className="flex min-w-0 flex-col gap-2 @lg:col-span-2">
-            <ChoiceCards
-              id="drive-place"
-              label={t("entry.where")}
+            <PlaceChoice
+              label={t(onlyInside ? "entry.where" : "entry.whereTo")}
               value={state.place?.key}
-              options={state.places.map(card)}
+              cards={state.places.map(card)}
               onChange={state.choosePlace}
             />
             {noGap && state.place?.place?.kind === "INSIDE" ? (

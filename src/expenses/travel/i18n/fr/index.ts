@@ -325,6 +325,7 @@ export const translations: typeof enTranslations = {
   },
   entry: {
     where: "Dans quel trajet sont ces kilomètres pour l'instant ?",
+    whereTo: "Où se place ce trajet ?",
     whyInside:
       "Le carnet n'a pas de trou ici, ces km font donc partie d'un autre trajet. Choisis lequel. Il raccourcit d'autant et ses anciens relevés restent dans l'historique.",
     placeInside: "Dans le trajet du {{date}}",
@@ -541,8 +542,10 @@ export const translations: typeof enTranslations = {
     perKm: "{{km}} km à {{rate}} chacun",
     receiptOf: "Justificatif du {{day}}",
     companyPaid: "payé par l’entreprise, hors total",
-    noFile: "Le justificatif manque encore. Ouvrez et ajoutez une photo ou un PDF.",
-    fewerFiles: "Justificatifs : {{receipts}}, photos ou PDF : {{files}}. Ouvrez-les et voyez ce qui manque.",
+    noFile:
+      "Le justificatif manque encore. Ouvrez et ajoutez une photo ou un PDF.",
+    fewerFiles:
+      "Justificatifs : {{receipts}}, photos ou PDF : {{files}}. Ouvrez-les et voyez ce qui manque.",
     advance: "Avance déjà versée",
     sum: "Total à rembourser",
     owed: "Revient à l’entreprise",

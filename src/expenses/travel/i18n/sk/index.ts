@@ -320,6 +320,7 @@ export const translations: typeof enTranslations = {
   },
   entry: {
     where: "V ktorej jazde sú tieto kilometre teraz?",
+    whereTo: "Kam táto jazda patrí?",
     whyInside:
       "Kniha tu nemá medzeru, takže tieto km sú súčasťou inej jazdy. Vyber ktorej. Skráti sa o ne a jej staré stavy zostanú v histórii.",
     placeInside: "V jazde z {{date}}",
@@ -524,7 +525,8 @@ export const translations: typeof enTranslations = {
     receiptOf: "Doklad z {{day}}",
     companyPaid: "platila firma, neráta sa",
     noFile: "Samotný doklad ešte chýba. Otvorte ho a pridajte fotku alebo PDF.",
-    fewerFiles: "Doklady: {{receipts}}, fotky alebo PDF: {{files}}. Otvorte ich a pozrite, čo chýba.",
+    fewerFiles:
+      "Doklady: {{receipts}}, fotky alebo PDF: {{files}}. Otvorte ich a pozrite, čo chýba.",
     advance: "Preddavok, už vyplatený",
     sum: "Spolu na preplatenie",
     owed: "Vráti sa firme",
