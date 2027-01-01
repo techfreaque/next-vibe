@@ -35,9 +35,6 @@ const id = (n: number): string =>
 const macUa = (major: number): string =>
   `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 
-const windowsChromeUa = (major: number): string =>
-  `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
-
 const minute = (m: number): string =>
   `2027-02-10 12:${String(m).padStart(2, "0")}:00`;
 
@@ -1324,21 +1321,28 @@ test("primary browser languages last 30 days aggregate and regional tag filter",
   }
 });
 
-test("an automated signup wave is counted on its own line", async () => {
+test("accounts made without our app are counted on their own line", async () => {
   const signUp = async (
     n: number,
     at: string,
-    ua: string,
-    event = false,
+    { appRan }: { appRan: boolean },
   ): Promise<void> => {
     await pg.query(
       `INSERT INTO users (id, created_at) VALUES ($1, $2::timestamp)`,
       [id(n + 5000), at],
     );
     await pg.query(
-      `INSERT INTO leads (id, created_at, user_agent, accept_language, converted_user_id, signed_up_at, last_engagement_at)
-       VALUES ($1, $2::timestamp, $3, 'en', $4, $2::timestamp, $5::timestamp)`,
-      [id(n), at, ua, id(n + 5000), event ? at : null],
+      `INSERT INTO leads (id, created_at, accept_language, converted_user_id, signed_up_at, metadata)
+       VALUES ($1, $2::timestamp, 'en', $3, $2::timestamp, $4::jsonb)`,
+      [
+        id(n),
+        at,
+        id(n + 5000),
+        JSON.stringify({
+          signupBeforeAppAt: at,
+          ...(appRan ? { appSeenAt: at } : {}),
+        }),
+      ],
     );
     await pg.query(
       `INSERT INTO user_lead_links (lead_id, user_id, link_reason, created_at)
@@ -1346,26 +1350,12 @@ test("an automated signup wave is counted on its own line", async () => {
       [id(n), id(n + 5000), at],
     );
   };
-  // The week before: most people are on Chrome 160, one on a broken version.
+  // Twelve accounts our app never ran for, and one it ran for after the code.
   for (let i = 0; i < 12; i++) {
-    await signUp(
-      6000 + i,
-      `2027-02-08 ${10 + i}:00:00`,
-      windowsChromeUa(160),
-      true,
-    );
+    await signUp(6100 + i, minute(i * 4), { appRan: false });
   }
-  await signUp(
-    6012,
-    "2027-02-08 23:00:00",
-    windowsChromeUa(99_999_999_999),
-    true,
-  );
-  // The wave: 12 accounts on Chrome 141. One paid, one more used the page.
-  for (let i = 0; i < 12; i++) {
-    await signUp(6100 + i, minute(i * 4), windowsChromeUa(141));
-  }
-  await signUp(6112, minute(50), windowsChromeUa(141), true);
+  await signUp(6112, minute(50), { appRan: true });
+  // One of the twelve paid.
   await pg.query(
     `INSERT INTO payment_transactions (user_id, amount, currency, status, created_at)
      VALUES ($1, 8, 'USD', $2, $3::timestamp)`,
@@ -1377,13 +1367,6 @@ test("an automated signup wave is counted on its own line", async () => {
        ($1, '2027-02-10 13:00:00'), ($1, '2027-02-11 13:00:00'), ($2, '2027-02-10 13:00:00')`,
     [id(11_101), id(11_102)],
   );
-  // Strangers on the current version, and too few on another old one.
-  for (let i = 0; i < 12; i++) {
-    await signUp(6200 + i, minute(i * 4), windowsChromeUa(160));
-  }
-  for (let i = 0; i < 9; i++) {
-    await signUp(6300 + i, minute(i * 4), windowsChromeUa(150));
-  }
 
   const { computeAcquisitionCore } = await import("./acquisition/repository");
   const { kpis } = await computeAcquisitionCore(
@@ -1397,7 +1380,7 @@ test("an automated signup wave is counted on its own line", async () => {
     ),
     {},
   );
-  expect(kpis.signups.value).toBe(34);
+  expect(kpis.signups.value).toBe(13);
   expect(kpis.automatedSignups).toEqual({ value: 10, previous: 0 });
 });
 
