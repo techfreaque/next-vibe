@@ -12,6 +12,9 @@ import {
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import type { JSX } from "react";
 
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { OpenAlertCases } from "@/messenger/alert-cases/open-cases";
+
 import type definition from "./definition";
 
 export function V1RequestOutcomesWidget({
@@ -25,14 +28,17 @@ export function V1RequestOutcomesWidget({
   return (
     <SenseDashboardWidget
       filters={
-        <Div className="max-w-xs">
-          <NumberFieldWidget fieldName="hours" field={field.children.hours} />
-          {data && (
-            <Span className="text-sm text-muted-foreground">
-              {t("get.since")} {formatTimestamp(data.since, locale)}
-            </Span>
-          )}
-        </Div>
+        <>
+          <OpenAlertCases kinds={[AlertKind.MODEL]} />
+          <Div className="max-w-xs">
+            <NumberFieldWidget fieldName="hours" field={field.children.hours} />
+            {data && (
+              <Span className="text-sm text-muted-foreground">
+                {t("get.since")} {formatTimestamp(data.since, locale)}
+              </Span>
+            )}
+          </Div>
+        </>
       }
     />
   );

@@ -16,6 +16,9 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import type { JSX } from "react";
 
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { OpenAlertCases } from "@/messenger/alert-cases/open-cases";
+
 import type definition from "./definition";
 
 export function AntiFarmingReportWidget({
@@ -45,6 +48,7 @@ export function AntiFarmingReportWidget({
             </Button>
           </Div>
           <FormAlertWidget field={field.children.formAlert} />
+          <OpenAlertCases kinds={[AlertKind.SIGNUPS]} />
           {data && (
             <P className="text-xs text-muted-foreground">
               {t("widget.windowLine", {

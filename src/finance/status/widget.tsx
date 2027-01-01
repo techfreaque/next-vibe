@@ -28,6 +28,9 @@ import {
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { OpenAlertCases } from "@/messenger/alert-cases/open-cases";
+
 import { FINANCE_THRESHOLDS_SET_ALIAS } from "../constants";
 import type definition from "./definition";
 
@@ -116,6 +119,7 @@ export function FinanceStatusWidget(): JSX.Element {
           }
         />
         <FormAlertWidget field={{}} />
+        <OpenAlertCases kinds={[AlertKind.PROVIDER, AlertKind.FINANCE]} />
         {isInteractive && (
           <SectionGroup title={t("documents.heading")}>
             <Div className="flex flex-wrap gap-2">

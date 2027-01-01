@@ -37,6 +37,8 @@ import type { JSX } from "react";
 
 import { ApiVerificationStatus } from "@/api-keys/unlock/enum";
 import { scopedTranslation as apiUnlockTranslation } from "@/api-keys/unlock/i18n";
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { OpenAlertCases } from "@/messenger/alert-cases/open-cases";
 import { DisputeStatus } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import { SegmentGroup } from "@/payment/processor/list-controls";
@@ -248,6 +250,9 @@ export function PaymentRiskOversightWidget({
         </Div>
       )}
       <FormAlertWidget field={{}} />
+      {view === OversightView.PAYMENTS && (
+        <OpenAlertCases kinds={[AlertKind.PAYMENT]} />
+      )}
       {!data && response?.success !== false && <LoadingBlock />}
       {data?.dashboardView && <SenseDashboardWidget inline />}
       {empty && <EmptyBlock title={t("empty")} />}

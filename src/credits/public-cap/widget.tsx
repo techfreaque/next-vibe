@@ -47,6 +47,9 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { OpenAlertCases } from "@/messenger/alert-cases/open-cases";
+
 import {
   DEFAULT_ALERTS,
   DEFAULT_CAP_AMOUNT,
@@ -59,7 +62,11 @@ import definition from "./definition";
 import { hourlyBudgetShares } from "./pacing";
 
 export function PublicCapContainer(): JSX.Element {
-  return <SenseDashboardWidget />;
+  return (
+    <SenseDashboardWidget
+      filters={<OpenAlertCases kinds={[AlertKind.FREE_POOL]} />}
+    />
+  );
 }
 
 export function PublicCapUpdateContainer({

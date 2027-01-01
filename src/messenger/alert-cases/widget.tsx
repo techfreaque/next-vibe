@@ -36,7 +36,7 @@ import type definition from "./definition";
 import type { AlertCase } from "./definition";
 import { AlertCaseState } from "./enum";
 
-function CaseCard({ alert }: { alert: AlertCase }): JSX.Element {
+export function CaseCard({ alert }: { alert: AlertCase }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const close = async (): Promise<void> => {
