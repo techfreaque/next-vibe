@@ -134,7 +134,6 @@ describe("dev transform recovery", () => {
       env.moduleGraph.getModulesByFile(file),
     );
     expect(target?.importerFiles).toEqual([importerFile]);
-    expect(target?.reloadPage).toBe(true);
     expect(target?.modulePaths).toEqual(["/selections.ts"]);
     invalidateFiles(workerRunner, [brokenFile, ...(target?.importerFiles ?? [])]);
     expect(await readLabel(workerRunner, importerFile)).toBe("fixed");
@@ -147,24 +146,11 @@ describe("dev transform recovery", () => {
     ).toBeNull();
   });
 
-  it("only reloads the page for failures outside an HMR re-import", () => {
+  it("keeps the failures of each environment apart", () => {
     const recovery = createDevTransformRecovery();
     const noModules = (): undefined => undefined;
 
-    recovery.recordFailure("client", "/app/src/a.ts", "/src/a.ts?t=1700000000");
-    expect(recovery.take("client", "/app/src/a.ts", noModules)).toEqual({
-      importerFiles: [],
-      reloadPage: false,
-      modulePaths: [],
-    });
-
-    recovery.recordFailure("client", "/app/src/b.ts", "/src/b.ts");
-    expect(recovery.take("client", "/app/src/b.ts", noModules)?.reloadPage).toBe(
-      true,
-    );
-
-    // Failures are per environment.
-    recovery.recordFailure("ssr", "/app/src/c.ts", "/src/c.ts");
+    recovery.recordFailure("ssr", "/app/src/c.ts");
     expect(recovery.take("client", "/app/src/c.ts", noModules)).toBeNull();
     expect(recovery.take("ssr", "/app/src/c.ts", noModules)).not.toBeNull();
   });

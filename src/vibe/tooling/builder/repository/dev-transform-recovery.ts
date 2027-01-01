@@ -19,9 +19,6 @@
 
 import type { DevEnvironment, EnvironmentModuleNode } from "vite";
 
-/** Matches the `t=<timestamp>` query Vite adds to HMR re-imports. */
-export const HMR_TIMESTAMP_QUERY = /[?&]t=\d+/;
-
 /** HMR event announcing that a module which failed to compile compiles again. */
 export const FAILED_MODULE_FIXED_EVENT = "vibe:failed-module-fixed";
 
@@ -36,16 +33,9 @@ declare module "vite/types/customEvent.d.ts" {
   }
 }
 
-interface FailedTransform {
-  /** The failure happened outside an HMR re-import (page load, navigation). */
-  firstLoad: boolean;
-}
-
 export interface TransformRecoveryTarget {
   /** Files that import the recovered file and must be re-evaluated. */
   importerFiles: string[];
-  /** A browser page imported it outside HMR: its update would be dropped. */
-  reloadPage: boolean;
   /** URL paths (no query) of the file's modules, as a browser requests them. */
   modulePaths: string[];
 }
@@ -54,7 +44,7 @@ export interface DevTransformRecovery {
   /** Record failed transforms of this environment. Idempotent per environment. */
   track: (env: DevEnvironment) => void;
   /** Mark a transform failure for `file` (posix path) in `envName`. */
-  recordFailure: (envName: string, file: string, url: string) => void;
+  recordFailure: (envName: string, file: string) => void;
   /**
    * Called on a change of `file`. Returns null when its last transform did
    * not fail, otherwise what has to be reloaded and forgets the failure.
@@ -67,20 +57,16 @@ export interface DevTransformRecovery {
 }
 
 export function createDevTransformRecovery(): DevTransformRecovery {
-  const failures = new Map<string, Map<string, FailedTransform>>();
+  const failures = new Map<string, Set<string>>();
   const tracked = new WeakSet<DevEnvironment>();
 
-  const recordFailure = (envName: string, file: string, url: string): void => {
+  const recordFailure = (envName: string, file: string): void => {
     let envFailures = failures.get(envName);
     if (!envFailures) {
-      envFailures = new Map();
+      envFailures = new Set();
       failures.set(envName, envFailures);
     }
-    const firstLoad = !HMR_TIMESTAMP_QUERY.test(url);
-    const previous = envFailures.get(file);
-    envFailures.set(file, {
-      firstLoad: firstLoad || previous?.firstLoad === true,
-    });
+    envFailures.add(file);
   };
 
   return {
@@ -100,7 +86,7 @@ export function createDevTransformRecovery(): DevTransformRecovery {
           .getModuleByUrl(url)
           .catch(() => undefined);
         if (mod?.file) {
-          recordFailure(env.name, mod.file.replaceAll("\\", "/"), url);
+          recordFailure(env.name, mod.file.replaceAll("\\", "/"));
         }
       };
       env.transformRequest = (
@@ -116,11 +102,9 @@ export function createDevTransformRecovery(): DevTransformRecovery {
     },
     take(envName, file, getModulesByFile): TransformRecoveryTarget | null {
       const envFailures = failures.get(envName);
-      const failure = envFailures?.get(file);
-      if (!envFailures || !failure) {
+      if (!envFailures?.delete(file)) {
         return null;
       }
-      envFailures.delete(file);
       const importerFiles = new Set<string>();
       const modulePaths = new Set<string>();
       for (const mod of getModulesByFile(file) ?? []) {
@@ -134,7 +118,6 @@ export function createDevTransformRecovery(): DevTransformRecovery {
       }
       return {
         importerFiles: [...importerFiles],
-        reloadPage: failure.firstLoad,
         modulePaths: [...modulePaths],
       };
     },

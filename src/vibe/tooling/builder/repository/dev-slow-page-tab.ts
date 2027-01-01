@@ -7,7 +7,7 @@
 
 import { getCurrentPathname } from "next-vibe/ui/lib/location";
 
-import { HMR_TIMESTAMP_QUERY } from "./dev-transform-recovery";
+import { isHotUpdate } from "./dev-module-versions";
 
 export const SLOW_PAGE_EVENT = "vibe:slow-page";
 export const SLOW_PAGE_MS = 5000;
@@ -56,7 +56,7 @@ export function createPageLoad(answerMs: number): PageLoad {
     add({ kind, name, startTime, duration }): boolean {
       if (
         startTime > readyMs + SAME_LOAD_MS ||
-        (kind === "module" && HMR_TIMESTAMP_QUERY.test(name))
+        (kind === "module" && isHotUpdate(name))
       ) {
         return false;
       }

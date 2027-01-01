@@ -40,7 +40,7 @@ describe("slow page warning", () => {
     expect(
       load.add({
         kind: "module",
-        name: "/a.tsx?t=1767270000000",
+        name: `/a.tsx?t=${String(Date.now() + 1000)}`,
         startTime: 9100,
         duration: 3000,
       }),

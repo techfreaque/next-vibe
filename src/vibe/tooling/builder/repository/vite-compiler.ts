@@ -73,6 +73,7 @@ import {
   patchNitroWorkerStability,
   shouldSkipRedundantNitroReload,
 } from "./dev-hmr-stability";
+import { devModuleVersions } from "./dev-module-versions";
 import {
   blockPublicDevPulse,
   createDevPulseRenderer,
@@ -1958,7 +1959,7 @@ class ViteCompiler {
                       "Content-Type",
                       "application/javascript; charset=utf-8",
                     );
-                    res.setHeader("Cache-Control", "no-store");
+                    res.setHeader("Cache-Control", "no-cache");
                     res.statusCode = 200;
                     res.end(result.code);
                   } catch {
@@ -1975,6 +1976,7 @@ class ViteCompiler {
             },
           } as Plugin,
 
+          devModuleVersions(),
           // Resolve `server-only` with importer tracing: SSR gets the shim,
           // client gets a virtual module whose error message names the source file.
           serverOnlyTracePlugin(moduleAliases, ROOT_DIR),
@@ -2361,7 +2363,7 @@ class ViteCompiler {
                   // A page that hit the failure outside HMR never registered
                   // the importer, so the browser would drop this update. Only
                   // the tabs whose own page load failed on it reload.
-                  if (recovered?.reloadPage) {
+                  if (recovered) {
                     const fixedMsg = fmtVite(
                       `${displayFile} compiles again: tabs whose page load failed on it reload`,
                     );
