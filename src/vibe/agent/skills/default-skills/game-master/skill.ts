@@ -16,14 +16,12 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
 const media = {
   imageGenModelSelection: IMAGE_GEN.uncensoredSmart,
   musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
-  videoGenModelSelection: VIDEO_GEN.smart,
   voiceModelSelection: VOICE.narrator,
   sttModelSelection: STT.cheap,
   audioVisionModelSelection: AUDIO_VISION.cheap,

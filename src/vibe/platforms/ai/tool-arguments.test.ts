@@ -1933,7 +1933,7 @@ describe("model tool arguments", () => {
       "For a text-to-video request, omit input.frameReferences.",
     );
     expect(guestTools.systemPrompt).toContain(
-      'Omit model unless the user requested a specific video model. For a requested model, call models with modelType "video" and copy its exact id.',
+      'Omit model unless the user requested a specific video model or the note on the media models set now names one for the wish. For a requested model, call models with modelType "video" and copy its exact id.',
     );
     expect(privateTools.systemPrompt).toContain(
       "call thread-media-list and pass the returned url value into input.frameReferences[].url as is.",
@@ -2162,7 +2162,7 @@ describe("model tool arguments", () => {
       'The selected video model (Wan 2.2 Enhanced Uncensored) requires a first-frame image. Send input.prompt and input.frameReferences with the image URL and role "first".',
     );
     expect(imageOnlyVideoTools.systemPrompt).toContain(
-      "ask for a starting image or approval to use a model that supports text-to-video before calling",
+      "If the user gave only text, follow the note on the media models set now.",
     );
     expect(imageOnlyVideoTools.systemPrompt).toContain(
       "The selected video model (Wan 2.2 Enhanced Uncensored) supports these resolutions: 480p, 720p.",
@@ -2222,7 +2222,7 @@ describe("model tool arguments", () => {
           "Use the exact URL of a supplied image in frameReferences",
         );
         expect(missingFrame.error.message).toContain(
-          "If no starting image is available, ask for one or ask for approval to use a text-to-video model",
+          "Without a picture, follow the note on the media models set now.",
         );
       }
       const explicitModelWithoutFrame = await wrappedSchema.validate?.({
@@ -2239,7 +2239,7 @@ describe("model tool arguments", () => {
           "Use the exact URL of a supplied image in frameReferences",
         );
         expect(explicitModelWithoutFrame.error.message).toContain(
-          "ask for one or ask for approval to use a text-to-video model",
+          "Without a picture, follow the note on the media models set now.",
         );
       }
       const pluralResolution = await wrappedSchema.validate?.({

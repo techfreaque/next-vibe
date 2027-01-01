@@ -47,6 +47,7 @@ export function nameChatMedia({
     effectiveImageGenModel,
     effectiveMusicGenModel,
     effectiveVideoGenModel,
+    mediaChoices,
   } = mediaModels;
   // API clients bring their own tools; a relayed turn brings the caller's.
   const callable = resolvedToolConfig.availableTools;
@@ -76,6 +77,7 @@ export function nameChatMedia({
       ? mediaModelsNote({
           image: effectiveImageGenModel ?? undefined,
           video: effectiveVideoGenModel ?? undefined,
+          choices: mediaChoices,
           music: effectiveMusicGenModel ?? undefined,
           picked: pickedMediaModels,
           someoneToAsk: hasSomeoneToAsk(toolExecutionContext),

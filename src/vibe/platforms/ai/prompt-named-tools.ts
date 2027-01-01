@@ -63,7 +63,13 @@ export function toolsNamedInPrompt(prompt: string): Map<string, string> {
  */
 const LISTED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   [IMAGE_GEN_ALIAS]: ["model", "aspectRatio", "inputMediaUrl"],
-  [VIDEO_GEN_ALIAS]: ["model", "duration", "aspectRatio", "frameReferences"],
+  [VIDEO_GEN_ALIAS]: [
+    "model",
+    "duration",
+    "resolution",
+    "aspectRatio",
+    "frameReferences",
+  ],
   [MUSIC_GEN_ALIAS]: ["model", "duration"],
   [FETCH_URL_ALIAS]: ["query", "saveTo"],
   [DESCRIBE_IMAGE_ALIAS]: ["context"],

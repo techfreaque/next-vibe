@@ -14,7 +14,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -56,7 +55,6 @@ export const professionalSkill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.openCheap,
       musicGenModelSelection: MUSIC_GEN.openCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleAuthoritative,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
@@ -84,7 +82,6 @@ export const professionalSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.openCheap,
       musicGenModelSelection: MUSIC_GEN.openCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleAuthoritative,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,

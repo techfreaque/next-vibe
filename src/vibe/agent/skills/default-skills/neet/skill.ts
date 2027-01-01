@@ -14,7 +14,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -56,7 +55,6 @@ export const neetSkill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.uncensoredCheap,
       musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.femaleWarm,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
@@ -83,7 +81,6 @@ export const neetSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.uncensoredCheap,
       musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.femaleWarm,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,

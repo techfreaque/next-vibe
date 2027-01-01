@@ -366,7 +366,7 @@ export function explicitVideoModelId(
 }
 
 export const VIDEO_MODEL_CHOICE_HINT =
-  'Omit model unless the user requested a specific video model. For a requested model, call models with modelType "video" and copy its exact id.';
+  'Omit model unless the user requested a specific video model or the note on the media models set now names one for the wish. For a requested model, call models with modelType "video" and copy its exact id.';
 
 export function videoModelIssues(
   input: WidgetData,
@@ -461,7 +461,7 @@ export function videoModelIssues(
         field: "frameReferences",
         message:
           `${t("post.errors.imageRequiredForModel", { model: model.name })} ` +
-          'Use the exact URL of a supplied image in frameReferences, with role "first". If no starting image is available, ask for one or ask for approval to use a text-to-video model before generating.',
+          'Use the exact URL of a supplied image in frameReferences, with role "first". Without a picture, follow the note on the media models set now.',
       });
     }
   }

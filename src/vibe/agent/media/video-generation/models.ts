@@ -3637,6 +3637,8 @@ export const videoGenModelDefinitions: Record<
         generateAudio: true, // updated: 2026-12-18 from venice.ai
         supportedFrameImages: ["first_frame"], // updated: 2026-12-18 from venice.ai
         supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-12-18 from venice.ai
+        // Max 2027-01-01: "wan 3 uncensored 720p should be the default".
+        defaultResolution: "720p",
         supportedAspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4"], // updated: 2026-12-18 from venice.ai
         defaultDurationSeconds: 5,
         minDurationSeconds: 2, // updated: 2026-12-18 from venice.ai
@@ -3832,6 +3834,7 @@ function buildVideoGenOption(
     maxDurationSeconds: p.maxDurationSeconds,
     minDurationSeconds: p.minDurationSeconds,
     supportedResolutions: p.supportedResolutions,
+    defaultResolution: p.defaultResolution,
     supportedAspectRatios: p.supportedAspectRatios,
     pricingByResolution: p.pricingByResolution,
     supportedFrameImages: p.supportedFrameImages,
@@ -4222,6 +4225,10 @@ export interface VideoGenModelCapabilities {
   editsVideo: boolean;
   /** Takes an audio track (lip sync). */
   acceptsAudio: boolean;
+  /** Clips come with sound. */
+  makesSound: boolean;
+  /** What a clip of the default length costs in each size, cheapest first. */
+  clipPrices: Pick<ClipOffer, "credits" | "resolution" | "seconds">[];
   maxSeconds: number | null;
   resolutions: string[];
   /**
@@ -4271,6 +4278,8 @@ export function videoGenModelCapabilities(
     ),
     editsVideo: routes.some((route) => route.inputs.includes("video")),
     acceptsAudio: routes.some((route) => route.inputs.includes("audio")),
+    makesSound: routes.some((route) => route.generateAudio === true),
+    clipPrices: clipSizes(first),
     maxSeconds: durations.length > 0 ? Math.max(...durations) : null,
     resolutions: [
       ...new Set(routes.flatMap((route) => route.supportedResolutions ?? [])),
@@ -4340,7 +4349,8 @@ export function describeVideoGenModelCapabilities(
       ? modes.join(" + ")
       : "text only",
     caps.maxSeconds !== null ? `max ${String(caps.maxSeconds)}s` : null,
-    caps.resolutions.length > 0 ? caps.resolutions.join("/") : null,
+    caps.makesSound ? "with sound" : null,
+    `${String(caps.clipPrices[0]?.seconds)}s: ${caps.clipPrices.map(({ resolution, credits }) => `${resolution ? `${resolution} ` : ""}${String(Math.round(credits))}`).join(", ")} credits`,
     contentLevelWord(caps.content),
     // Studio shows the same note before submit (mediaRefusalQuote).
     caps.billedRefusal
@@ -4403,7 +4413,7 @@ export function resolveVideoClipSeconds(
 export function videoClipCredits(
   route: Pick<
     VideoGenModelOption,
-    "creditCostPerSecond" | "pricingByResolution"
+    "creditCostPerSecond" | "pricingByResolution" | "defaultResolution"
   > &
     Partial<Pick<VideoGenModelOption, "apiProvider" | "providerModel">>,
   durationSeconds: number,
@@ -4425,15 +4435,16 @@ interface VideoClipPrice {
 function priceVideoClip(
   route: Pick<
     VideoGenModelOption,
-    "creditCostPerSecond" | "pricingByResolution"
+    "creditCostPerSecond" | "pricingByResolution" | "defaultResolution"
   > &
     Partial<Pick<VideoGenModelOption, "apiProvider" | "providerModel">>,
   durationSeconds: number,
   resolution: string | undefined,
   referenceImageCount: number,
 ): VideoClipPrice {
+  const size = resolution ?? route.defaultResolution;
   const perSecond =
-    (resolution ? route.pricingByResolution?.[resolution] : undefined) ??
+    (size ? route.pricingByResolution?.[size] : undefined) ??
     route.creditCostPerSecond;
   // OpenRouter charges $0.01 for the Grok Lite first frame, in addition to
   // the output seconds. Provider prices here are in provider credits.
@@ -4497,6 +4508,7 @@ export function resolveVideoRequest(
   const resolution =
     request.resolution ??
     (request.saveToStudio ? cheapestVideoResolution(route) : undefined) ??
+    route.defaultResolution ??
     (route.providerModel === "x-ai/grok-imagine-video-1.5-lite"
       ? "480p"
       : route.apiProvider === ApiProvider.AIMLAPI
@@ -4510,4 +4522,46 @@ export function resolveVideoRequest(
     referenceImageCount,
     ...priceVideoClip(route, durationSeconds, resolution, referenceImageCount),
   };
+}
+
+export interface ClipOffer {
+  model: VideoGenModelOption;
+  /** Absent when the model names no sizes. */
+  resolution: string | undefined;
+  seconds: number;
+  credits: number;
+}
+
+/** A clip of the default length on this model, in one size. */
+export function clipOffer(
+  model: VideoGenModelOption,
+  resolution: string | undefined,
+): ClipOffer {
+  const quote = resolveVideoRequest(model, {
+    duration: DEFAULT_VIDEO_DURATION_SECONDS,
+    resolution,
+  });
+  return {
+    model,
+    resolution,
+    seconds: quote.durationSeconds,
+    credits: quote.creditCost,
+  };
+}
+
+/** Every size of a model with the price of its default clip, cheapest first. */
+export function clipSizes(model: VideoGenModelOption): ClipOffer[] {
+  const sizes = model.supportedResolutions ?? [];
+  return (sizes.length > 0 ? sizes : [undefined])
+    .map((resolution) => clipOffer(model, resolution))
+    .toSorted((a, b) => a.credits - b.credits);
+}
+
+/** The longest clip of a model in seconds. */
+export function longestClip(model: VideoGenModelOption): number {
+  return Math.max(
+    model.maxDurationSeconds ?? 0,
+    ...(model.supportedDurations ?? []).map(Number).filter(Number.isFinite),
+    model.defaultDurationSeconds,
+  );
 }

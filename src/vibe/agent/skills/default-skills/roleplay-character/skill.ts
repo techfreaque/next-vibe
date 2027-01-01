@@ -14,7 +14,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -56,7 +55,6 @@ export const roleplaySkillSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.uncensoredSmart,
       musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
-      videoGenModelSelection: VIDEO_GEN.smart,
       voiceModelSelection: VOICE.maleExpressive,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
@@ -83,7 +81,6 @@ export const roleplaySkillSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.uncensoredSmart,
       musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
-      videoGenModelSelection: VIDEO_GEN.smart,
       voiceModelSelection: VOICE.maleExpressive,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
@@ -112,7 +109,6 @@ export const roleplaySkillSkill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.uncensoredSmart,
       musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
-      videoGenModelSelection: VIDEO_GEN.smart,
       voiceModelSelection: VOICE.maleExpressive,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,

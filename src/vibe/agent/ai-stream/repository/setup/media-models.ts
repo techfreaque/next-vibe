@@ -7,19 +7,25 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { getEnvAvailability } from "../../../availability/env-availability";
 import {
+  filterImageGenModels,
   getBestImageGenModel,
+  type ImageGenModelOption,
   type ImageGenModelSelection,
 } from "../../../media/image-generation/models";
 import { imageGenReferenceSupport } from "../../../media/image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../media/image-generation/prompt-limits";
 import {
+  filterMusicGenModels,
   getBestMusicGenModel,
+  type MusicGenModelOption,
   type MusicGenModelSelection,
 } from "../../../media/music-generation/models";
 import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
 import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
 import {
+  filterVideoGenModels,
   getBestVideoGenModel,
+  type VideoGenModelOption,
   type VideoGenModelSelection,
 } from "../../../media/video-generation/models";
 import { videoGenModelRequiresImage } from "../../../media/video-generation/models";
@@ -28,6 +34,12 @@ import { getModelPrice } from "../../../models/models";
 import { mediaRefusalQuote } from "../../../models/pricing/media-refusal";
 import type { ChatModelOption } from "../../models";
 import type { MediaCapabilitiesParams } from "../../system-prompt/types";
+import {
+  imageChoices,
+  type MediaChoice,
+  musicChoices,
+  videoChoices,
+} from "../context/media-choices";
 import {
   type BridgeContext,
   ModalityResolver,
@@ -58,6 +70,12 @@ export function resolveBridgeModelSelections(params: {
   effectiveImageGenSelection: ImageGenModelSelection;
   effectiveMusicGenSelection: MusicGenModelSelection;
   effectiveVideoGenSelection: VideoGenModelSelection;
+  /** Other models to offer before credits are spent. */
+  mediaChoices: {
+    image: MediaChoice<ImageGenModelOption>[];
+    video: MediaChoice<VideoGenModelOption>[];
+    music: MediaChoice<MusicGenModelOption>[];
+  };
   mediaModelSources: MediaCapabilitiesParams["modelSources"];
 } {
   const { bridgeContext, mediaModelOverrides, user, availability, logger } =
@@ -132,6 +150,26 @@ export function resolveBridgeModelSelections(params: {
     effectiveImageGenSelection,
     effectiveMusicGenSelection,
     effectiveVideoGenSelection,
+    mediaChoices: {
+      image: effectiveImageGenModel
+        ? imageChoices(
+            effectiveImageGenModel,
+            filterImageGenModels(null, user, availability),
+          )
+        : [],
+      video: effectiveVideoGenModel
+        ? videoChoices(
+            effectiveVideoGenModel,
+            filterVideoGenModels(null, user, availability),
+          )
+        : [],
+      music: effectiveMusicGenModel
+        ? musicChoices(
+            effectiveMusicGenModel,
+            filterMusicGenModels(null, user, availability),
+          )
+        : [],
+    },
     mediaModelSources,
   };
 }

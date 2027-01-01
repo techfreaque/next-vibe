@@ -13,8 +13,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import * as envAvailability from "../../availability/env-availability";
+import { getModelPrice } from "../../models/models";
 import { ApiProvider } from "../../models/models";
-import { VIDEO_GEN } from "../../skills/default-skills/_shared/media-presets";
 import * as media from "../shared/media-generation";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "./constants";
 import definition from "./definition";
@@ -38,19 +38,21 @@ const MODELSLAB_IMAGE_TO_VIDEO = new Set([
   "grok-i2v",
 ]);
 
-it("uses the Venice Wan preset that matches each default's input requirements", () => {
-  const global = DEFAULT_VIDEO_GEN_MODEL_SELECTION.manualModelId;
-  const cheap = VIDEO_GEN.cheap.manualModelId;
-  expect(global).toBe(models.VideoGenModelId.WAN_3_0_UNCENSORED);
-  expect(cheap).toBe(models.VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED);
-  for (const id of [global, cheap]) {
-    expect(
-      models.videoGenModelOptions.find((option) => option.id === id)
-        ?.apiProvider,
-    ).toBe(ApiProvider.VENICE_AI);
+it("makes a video from text alone with the default model, at 720p when no size is named", () => {
+  const id = DEFAULT_VIDEO_GEN_MODEL_SELECTION.manualModelId;
+  expect(id).toBe(models.VideoGenModelId.WAN_3_0_UNCENSORED);
+  expect(models.videoGenModelRequiresImage(id ?? "")).toBe(false);
+  const route = models.videoGenModelOptions.find((option) => option.id === id);
+  expect(route?.apiProvider).toBe(ApiProvider.VENICE_AI);
+  if (!route) {
+    return;
   }
-  expect(models.videoGenModelRequiresImage(global ?? "")).toBe(false);
-  expect(models.videoGenModelRequiresImage(cheap)).toBe(true);
+  const unnamed = models.resolveVideoRequest(route, {});
+  expect(unnamed.resolution).toBe("720p");
+  expect(unnamed.creditCost).toBeCloseTo(getModelPrice(route), 5);
+  expect(
+    models.resolveVideoRequest(route, { resolution: "1080p" }).creditCost,
+  ).toBeGreaterThan(unnamed.creditCost);
 });
 
 describe("image-to-video only models", () => {

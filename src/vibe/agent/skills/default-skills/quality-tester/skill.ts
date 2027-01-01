@@ -17,7 +17,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -63,7 +62,6 @@ export const qualityTesterSkill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.neutral,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.mimoPro,
@@ -100,7 +98,6 @@ export const qualityTesterSkill: Skill = {
         sortDirection: ModelSortDirection.ASC,
       },
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.neutral,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.mimoPro,

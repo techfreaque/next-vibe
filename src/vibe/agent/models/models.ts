@@ -1064,6 +1064,8 @@ export interface ModelProviderConfigVideoBased {
   minDurationSeconds?: number;
   /** Which resolution options this model supports (e.g. ["720p","1080p"]) */
   supportedResolutions?: readonly string[];
+  /** The size a call that names none gets; without it the provider's own. */
+  defaultResolution?: string;
   /** Which aspect ratios this model supports (e.g. ["16:9","9:16"]) */
   supportedAspectRatios?: readonly string[];
   /** Override creditCostPerSecond per resolution (e.g. { "1080p": 15 }) */
@@ -1404,6 +1406,8 @@ export interface ModelOptionVideoBased extends ModelOptionBase {
   minDurationSeconds?: number;
   /** Which resolution options this model supports */
   supportedResolutions?: readonly string[];
+  /** The size a call that names none gets; without it the provider's own. */
+  defaultResolution?: string;
   /** Which aspect ratios this model supports */
   supportedAspectRatios?: readonly string[];
   /** Override creditCostPerSecond per resolution */
@@ -2032,6 +2036,8 @@ export interface CreditCostInput {
   creditCostPerClip?: number;
   creditCostPerSecond?: number;
   defaultDurationSeconds?: number;
+  defaultResolution?: string;
+  pricingByResolution?: Partial<Record<string, number>>;
   creditCostPerCharacter?: number;
   creditCost?: number | typeof calculateCreditCost;
   inputTokenCost?: number;
@@ -2134,10 +2140,12 @@ export function calculateCreditCost(
     modelOption.creditCostPerSecond !== undefined &&
     modelOption.defaultDurationSeconds !== undefined
   ) {
+    const perSecond =
+      (modelOption.defaultResolution
+        ? modelOption.pricingByResolution?.[modelOption.defaultResolution]
+        : undefined) ?? modelOption.creditCostPerSecond;
     return listedCostToCredits(
-      modelOption.creditCostPerSecond *
-        modelOption.defaultDurationSeconds *
-        CREDIT_VALUE_USD,
+      perSecond * modelOption.defaultDurationSeconds * CREDIT_VALUE_USD,
       modelOption,
     );
   }

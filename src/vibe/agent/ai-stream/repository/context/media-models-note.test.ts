@@ -1,4 +1,4 @@
-import { beforeAll, expect, it } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import {
   getImageGenModelById,
   ImageGenModelId,
@@ -8,10 +8,14 @@ import {
   musicModelTakesReference,
 } from "../../../media/music-generation/models";
 import {
+  getVideoGenModelById,
+  VideoGenModelId,
+  type VideoGenModelOption,
   videoGenModelOptions,
   videoGenModelRequiresImage,
 } from "../../../media/video-generation/models";
 import { getModelPrice } from "../../../models/models";
+import { videoChoices } from "./media-choices";
 import { mediaModelsNote } from "./media-models-note";
 
 const note = (
@@ -72,9 +76,9 @@ it("names no model whose tool the chat cannot call", () => {
 });
 
 it("names price and balance, and says when the balance is too low", () => {
-  const video = videoGenModelOptions.find((model) => getModelPrice(model) > 50);
+  const video = getVideoGenModelById(VideoGenModelId.WAN_3_0_UNCENSORED);
   if (!video) {
-    throw new Error("no video model above 50 credits");
+    throw new Error("the default video model is not sold");
   }
   const low = note({ video, balance: 20.76 });
   expect(low).toContain("more than the user has");
@@ -84,6 +88,38 @@ it("names price and balance, and says when the balance is too low", () => {
   expect(enough).not.toContain("more than the user has");
   // An owner's runs are never refused for credits: price only.
   const metered = note({ video });
-  expect(metered).toContain("Costs about");
+  expect(metered).toMatch(/seconds cost [\d.]+ credits/);
   expect(metered).not.toContain("The user had");
+});
+
+it("has a proposal made first, unless nobody is there to answer", () => {
+  const image = getImageGenModelById(ImageGenModelId.CHROMA);
+  expect(note({ image })).toContain("do not call its tool");
+  expect(note({ image })).not.toContain("needs no question");
+  const alone = note({ image, someoneToAsk: false });
+  expect(alone).toContain("propose nothing");
+  expect(alone).not.toContain("do not call its tool");
+});
+
+describe("the other choices beside the set video model", () => {
+  const model = (id: VideoGenModelId): VideoGenModelOption =>
+    getVideoGenModelById(id) ?? expect.unreachable(`${id} is not sold`);
+
+  it("offers something cheaper than the default, from the catalog", () => {
+    const set = model(VideoGenModelId.WAN_3_0_UNCENSORED);
+    const offered = videoChoices(set, videoGenModelOptions);
+    const cheaper = offered.find(({ wishes }) => wishes.includes("cheaper"));
+    expect(cheaper).toBeDefined();
+    const text = note({ video: set, choices: { video: offered } });
+    expect(text).toContain(`model "${String(cheaper?.model.id)}"`);
+  });
+
+  it("offers a model without a picture when the set one needs one", () => {
+    const set = model(VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED);
+    const fromText = videoChoices(set, videoGenModelOptions).find(
+      ({ wishes }) => wishes.includes("fromText"),
+    );
+    expect(fromText?.model.content).toBe(set.content);
+    expect(videoGenModelRequiresImage(fromText?.model.id ?? set.id)).toBe(false);
+  });
 });

@@ -13,11 +13,16 @@ import {
 import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
 import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
 import {
+  type ClipOffer,
+  clipSizes,
+  longestClip,
   type VideoGenModelOption,
   videoGenModelRequiresImage,
 } from "../../../media/video-generation/models";
 import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
 import { getModelPrice } from "../../../models/models";
+import { ContentLevel } from "../../../skills/enum";
+import type { MediaChoice, MediaWish } from "./media-choices";
 
 /** Credits as the model should repeat them: one decimal is enough. */
 function shortCredits(credits: number): string {
@@ -72,10 +77,49 @@ function imageLine(model: ImageGenModelOption, someoneToAsk: boolean): string {
     const edit = someoneToAsk
       ? IMAGE_EDIT_MODEL_CHOICE_GUIDANCE
       : "If asked for an edit, explain that this model cannot use an existing picture.";
-    return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and cannot use an existing one. Do not send inputMediaUrl with it. ${edit} A new picture from words alone needs no question. Prompt of at most ${String(created)} characters.`;
+    return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and cannot use an existing one. Do not send inputMediaUrl with it. ${edit} Prompt of at most ${String(created)} characters.`;
   }
   const edited = getImagePromptLimit(model.id, true);
   return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and changes one existing picture sent as inputMediaUrl. Prompt of at most ${String(created)} characters${edited === created ? "" : `, ${String(edited)} with a picture`}.`;
+}
+
+function offerPrice({ credits, resolution }: ClipOffer): string {
+  return `${shortCredits(credits)} credits${resolution ? ` at ${resolution}` : ""}`;
+}
+
+/** Sound, length and price of a model's clips, as one sentence each. */
+function clipFacts(model: VideoGenModelOption): string {
+  const sizes = clipSizes(model);
+  return `Clips ${model.generateAudio === true ? "with sound" : "without sound"}, up to ${String(longestClip(model))} seconds. ${String(sizes[0]?.seconds ?? model.defaultDurationSeconds)} seconds cost ${sizes.map(offerPrice).join(", ")}; other lengths in proportion.${model.defaultResolution ? ` Without a resolution it makes ${model.defaultResolution}.` : ""}`;
+}
+
+const WISH_WORDS: Record<MediaWish, string> = {
+  cheaper: "cheaper",
+  better: "better",
+  fromText: "a video without a picture",
+  withSound: "with sound",
+  longer: "longer",
+};
+
+/** One line per other model: what it is for, its id and what it costs. */
+function choiceLines<TModel extends { id: string; name: string }>(
+  choices: readonly MediaChoice<TModel>[],
+  facts: (model: TModel) => string,
+): string[] {
+  return choices.map(
+    ({ model, wishes }) =>
+      `  - Other choice (${wishes.map((wish) => WISH_WORDS[wish]).join(", ")}): model "${model.id}" (${model.name}). ${facts(model)}`,
+  );
+}
+
+function refusalNote(content: string): string {
+  return content === ContentLevel.UNCENSORED
+    ? ""
+    : " Its provider may refuse explicit content.";
+}
+
+function byPerson(picked: string | undefined): string {
+  return picked ? " The user picked it in their settings." : "";
 }
 
 function videoLine(model: VideoGenModelOption, otherModel: string): string {
@@ -89,7 +133,7 @@ function videoLine(model: VideoGenModelOption, otherModel: string): string {
     : model.inputs.includes("image")
       ? `works from text alone and also takes pictures in frameReferences${roles.length > 0 ? ` (role ${roles.join(" or ")})` : ""}`
       : `works from text alone and cannot use a picture. Do not send frameReferences with it. To animate a picture, ${otherModel}`;
-  return `- ${VIDEO_GEN_ALIAS}: ${model.name} (${model.id}) ${input}. Prompt of at most ${String(getVideoPromptLimit(model.id))} characters.`;
+  return `- ${VIDEO_GEN_ALIAS}: ${model.name} (${model.id}) ${input}. ${clipFacts(model)} Prompt of at most ${String(getVideoPromptLimit(model.id))} characters.`;
 }
 
 function musicLine(model: MusicGenModelOption, otherModel: string): string {
@@ -98,6 +142,23 @@ function musicLine(model: MusicGenModelOption, otherModel: string): string {
       ? "works from text and can take one recording in inputMediaUrl"
       : `works from text alone and cannot use a recording. Do not send inputMediaUrl with it. To build on a recording, ${otherModel}`
   }. Prompt of at most ${String(getMusicPromptLimit(model.id))} characters.`;
+}
+
+/**
+ * Credits are only spent on a choice the person saw (Max 2027-01-01: "the ai
+ * first always proposes a suggested model selection before ever wasting users
+ * credits"). The chat itself is the memory of what they agreed to.
+ */
+function proposalRule(someoneToAsk: boolean): string {
+  return someoneToAsk
+    ? [
+        "[One yes per kind before you spend credits on pictures, videos or music]",
+        "Look at this chat first. Did they already agree to this kind here, or did they get one made? Then make the next one in this answer without asking: a new subject or scene is no reason to ask again. Ask again only for another model or a price more than half higher.",
+        "Did they name the model themselves or tell you to just do it without asking? Then make it in this answer.",
+        "Otherwise it is the first of its kind: do not call its tool. End your answer with a short proposal in the person's language, two to four sentences, that one word can answer: the model you suggest and why in a few words, for video and music the length, for video also the size, the price in credits, and one or two of the other choices listed above. Suggest the model set now unless it cannot do the wish, above all one the user picked in their settings. This is no list of all models.",
+        "After their yes, call with exactly what you proposed: model, resolution and duration.",
+      ].join(" ")
+    : "Nobody can answer in this run: propose nothing and do not wait, call with the model set now.";
 }
 
 /**
@@ -112,37 +173,69 @@ export function mediaModelsNote(params: {
   image: ImageGenModelOption | undefined;
   video: VideoGenModelOption | undefined;
   music: MusicGenModelOption | undefined;
+  /** Other models to offer beside the set ones. */
+  choices?: {
+    image?: readonly MediaChoice<ImageGenModelOption>[];
+    video?: readonly MediaChoice<VideoGenModelOption>[];
+    music?: readonly MediaChoice<MusicGenModelOption>[];
+  };
   /** The models the person picked; a slot without one runs on a default. */
   picked: { image?: string; video?: string; music?: string };
   /** Credits in the wallet that pays, undefined when nothing is charged. */
   balance?: number;
-  /** Whether a person can answer the approval card in this run. */
+  /** Whether a person can answer in this run. */
   someoneToAsk: boolean;
   mayCall: (toolName: string) => boolean;
 }): string {
   const { image, video, music, picked, balance, mayCall, someoneToAsk } =
     params;
   const rule = (model: string | undefined): string =>
-    otherModelRule(model, params.someoneToAsk);
+    otherModelRule(model, someoneToAsk);
   const lines = [
-    image &&
-      mayCall(IMAGE_GEN_ALIAS) &&
-      imageLine(image, someoneToAsk) +
-        priceNote(getModelPrice(image), "per picture", balance),
-    video &&
-      mayCall(VIDEO_GEN_ALIAS) &&
-      videoLine(video, rule(picked.video)) +
-        priceNote(getModelPrice(video), "per default clip", balance),
-    music &&
-      mayCall(MUSIC_GEN_ALIAS) &&
-      musicLine(music, rule(picked.music)) +
-        priceNote(getModelPrice(music), "per clip", balance),
-  ].filter((line): line is string => typeof line === "string");
+    ...(image && mayCall(IMAGE_GEN_ALIAS)
+      ? [
+          imageLine(image, someoneToAsk) +
+            byPerson(picked.image) +
+            priceNote(getModelPrice(image), "per picture", balance),
+          ...choiceLines(
+            params.choices?.image ?? [],
+            (model) =>
+              `${shortCredits(getModelPrice(model))} credits per picture.${refusalNote(model.content)}`,
+          ),
+        ]
+      : []),
+    ...(video && mayCall(VIDEO_GEN_ALIAS)
+      ? [
+          videoLine(video, rule(picked.video)) +
+            byPerson(picked.video) +
+            (balance !== undefined && getModelPrice(video) > balance
+              ? ` ${shortCredits(getModelPrice(video))} credits for the usual clip is more than the user has.`
+              : ""),
+          ...choiceLines(
+            params.choices?.video ?? [],
+            (model) => `${clipFacts(model)}${refusalNote(model.content)}`,
+          ),
+        ]
+      : []),
+    ...(music && mayCall(MUSIC_GEN_ALIAS)
+      ? [
+          musicLine(music, rule(picked.music)) +
+            byPerson(picked.music) +
+            priceNote(getModelPrice(music), "per clip", balance),
+          ...choiceLines(
+            params.choices?.music ?? [],
+            (model) =>
+              `${shortCredits(getModelPrice(model))} credits per clip.${refusalNote(model.content)}`,
+          ),
+        ]
+      : []),
+  ];
   return lines.length === 0
     ? ""
     : [
         "[Media models set now. A call without a model id runs on them, whatever earlier calls in this chat used.]",
         ...lines,
+        proposalRule(someoneToAsk),
         ...(balance === undefined ? [] : [balanceRule(balance)]),
       ].join("\n");
 }

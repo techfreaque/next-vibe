@@ -14,7 +14,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -57,7 +56,6 @@ export const brainstormerSkill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.openCheap,
       musicGenModelSelection: MUSIC_GEN.openCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleExpressive,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
@@ -87,7 +85,6 @@ export const brainstormerSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.openCheap,
       musicGenModelSelection: MUSIC_GEN.openCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleExpressive,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,

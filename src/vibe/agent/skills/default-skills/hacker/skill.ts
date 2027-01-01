@@ -15,7 +15,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -59,7 +58,6 @@ export const hackerSkill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleDeep,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
@@ -86,7 +84,6 @@ export const hackerSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleDeep,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
@@ -114,7 +111,6 @@ export const hackerSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleDeep,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,

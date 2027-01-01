@@ -2803,13 +2803,13 @@ function buildToolCatalog(
           : undefined;
       if (!startFrameVideoModel) {
         lines.push(
-          `For a text-to-video request, omit ${fieldPrefix}frameReferences. If the user chose an image-only model and supplied no starting image, ask for a starting image or approval to use a text-to-video model before calling.`,
+          `For a text-to-video request, omit ${fieldPrefix}frameReferences. If the user chose an image-only model and supplied no starting image, follow the note on the media models set now.`,
         );
       }
       lines.push(
         VIDEO_MODEL_CHOICE_HINT,
         startFrameVideoModel
-          ? `The selected video model (${startFrameVideoModel.name}) requires a first-frame image. Send ${fieldPrefix}prompt and ${fieldPrefix}frameReferences with the image URL and role "first". If the user gave only text, ask for a starting image or approval to use a model that supports text-to-video before calling.`
+          ? `The selected video model (${startFrameVideoModel.name}) requires a first-frame image. Send ${fieldPrefix}prompt and ${fieldPrefix}frameReferences with the image URL and role "first". If the user gave only text, follow the note on the media models set now.`
           : e.native
             ? 'Call generate_video directly with {"prompt":"A goldfinch takes off from a garden fence."}. Send its fields at the top level and omit input.'
             : 'Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}.',

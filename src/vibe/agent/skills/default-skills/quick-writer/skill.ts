@@ -14,7 +14,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -56,7 +55,6 @@ export const quickWriterSkill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.mainstreamSmart,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
-      videoGenModelSelection: VIDEO_GEN.smart,
       voiceModelSelection: VOICE.femaleCalm,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
@@ -83,7 +81,6 @@ export const quickWriterSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.mainstreamSmart,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
-      videoGenModelSelection: VIDEO_GEN.smart,
       voiceModelSelection: VOICE.femaleCalm,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,

@@ -27,8 +27,6 @@ import type { SttModelSelection } from "../../../media/speech-to-text/models";
 import { SttModelId } from "../../../media/speech-to-text/models";
 import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
 import { TtsModelId } from "../../../media/text-to-speech/models";
-import type { VideoGenModelSelection } from "../../../media/video-generation/models";
-import { VideoGenModelId } from "../../../media/video-generation/models";
 import {
   ContentLevel,
   IntelligenceLevel,
@@ -154,30 +152,6 @@ export const MUSIC_GEN = {
     sortBy: ModelSortField.PRICE,
     sortDirection: ModelSortDirection.ASC,
   } satisfies MusicGenModelSelection,
-} as const;
-
-// ─── Video Generation ─────────────────────────────────────────────────────────
-// Note: all current video models are OPEN content, none MAINSTREAM.
-// Cheap/smart distinction is the main differentiator.
-
-export const VIDEO_GEN = {
-  /** Venice Wan 2.2 Enhanced Uncensored, which requires a first frame. */
-  cheap: {
-    selectionType: ModelSelectionType.MANUAL,
-    manualModelId: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
-    sortBy: ModelSortField.PRICE,
-    sortDirection: ModelSortDirection.ASC,
-  } satisfies VideoGenModelSelection,
-
-  /** Veo 3.1 - best-quality video model with intelligence/price fallback. */
-  smart: {
-    selectionType: ModelSelectionType.MANUAL,
-    manualModelId: VideoGenModelId.VEO_3_1,
-    sortBy: ModelSortField.INTELLIGENCE,
-    sortDirection: ModelSortDirection.DESC,
-    sortBy2: ModelSortField.PRICE,
-    sortDirection2: ModelSortDirection.ASC,
-  } satisfies VideoGenModelSelection,
 } as const;
 
 // ─── Voice (TTS) ─────────────────────────────────────────────────────────────

@@ -13,7 +13,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -51,7 +50,6 @@ export const taySkill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.femaleWarm,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,

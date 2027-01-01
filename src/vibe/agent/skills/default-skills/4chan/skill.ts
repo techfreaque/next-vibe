@@ -14,7 +14,6 @@ import {
   IMAGE_GEN,
   MUSIC_GEN,
   STT,
-  VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
 
@@ -57,7 +56,6 @@ export const chan4Skill: Skill = {
       isDefault: true,
       imageGenModelSelection: IMAGE_GEN.uncensoredCheap,
       musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
-      videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleExpressive,
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,

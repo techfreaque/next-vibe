@@ -262,7 +262,7 @@ function buildVideoStartFrameDetail(
   if (!caps?.requiresImage) {
     return 'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.';
   }
-  return `The configured video model${modelName ? ` (${modelName})` : ""} animates a start image and cannot generate from text alone. Send \`{"prompt":"a description of the video","frameReferences":[{"url":"<exact image URL>","role":"first"}]}\` in \`input\`. If no starting image is available, ask for one, or follow the note on the media models set now for a text-to-video model.`;
+  return `The configured video model${modelName ? ` (${modelName})` : ""} animates a start image and cannot generate from text alone. Send \`{"prompt":"a description of the video","frameReferences":[{"url":"<exact image URL>","role":"first"}]}\` in \`input\`. Without a picture, follow the note on the media models set now.`;
 }
 
 function buildVideoCapabilityDetail(
@@ -664,7 +664,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.videoGenModelName,
                 mc.videoGenCapabilities,
               ),
-              "Check supported `frameReferences` roles (`first`, `last`, `reference`) for the selected model in tool-help. Never change the model on your own.",
+              "Check supported `frameReferences` roles (`first`, `last`, `reference`) for the selected model in tool-help. The note on the media models set now names the models and prices, and when to propose before you call. Change the model only as it says.",
               buildVideoCapabilityDetail(mc.videoGenCapabilities),
               buildPromptLimitDetail(mc.videoGenPromptLimit),
             ]
