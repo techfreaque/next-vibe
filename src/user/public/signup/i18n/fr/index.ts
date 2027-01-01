@@ -207,12 +207,11 @@ export const translations: typeof enTranslations = {
       },
     },
     publicName: {
-      label: "Nom public",
-      description: "Affiché dans les chats partagés et les forums.",
+      label: "Nom public (facultatif)",
+      description:
+        "Affiché dans les chats partagés et les forums. Laissez vide et nous vous en donnons un.",
       placeholder: "ex. alex_builds",
       validation: {
-        required: "Le nom affiché est obligatoire",
-        minLength: "Le nom affiché doit contenir au moins 2 caractères",
         maxLength: "Le nom affiché doit contenir moins de 100 caractères",
       },
     },

@@ -203,12 +203,11 @@ export const translations: typeof enTranslations = {
       },
     },
     publicName: {
-      label: "Nombre público",
-      description: "Se muestra en chats compartidos y foros.",
+      label: "Nombre público (opcional)",
+      description:
+        "Se muestra en chats compartidos y foros. Si lo dejas vacío, te damos uno.",
       placeholder: "p. ej. alex_crea",
       validation: {
-        required: "El nombre público es obligatorio",
-        minLength: "El nombre público debe tener al menos 2 caracteres",
         maxLength: "El nombre público debe tener menos de 100 caracteres",
       },
     },

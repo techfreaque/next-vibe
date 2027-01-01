@@ -195,12 +195,11 @@ export const translations: typeof enTranslations = {
       },
     },
     publicName: {
-      label: "Nazwa publiczna",
-      description: "Widoczna we wspólnych czatach i na forum.",
+      label: "Nazwa publiczna (opcjonalnie)",
+      description:
+        "Widoczna we wspólnych czatach i na forum. Zostaw puste, a nadamy Ci nazwę.",
       placeholder: "np. ola_tworzy",
       validation: {
-        required: "Nazwa wyświetlana jest wymagana",
-        minLength: "Nazwa wyświetlana musi mieć co najmniej 2 znaki",
         maxLength: "Nazwa wyświetlana nie może być dłuższa niż 100 znaków",
       },
     },

@@ -96,6 +96,7 @@ import React, { useCallback, useEffect, useId, useState } from "react";
 
 import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
 import userLimitsDefinition from "@/credits/limits/user/[userId]/definition";
+import { PublicNameNotice } from "@/user/public/public-name/notice";
 
 import { AccountRoleBadge } from "../../account-role-badge";
 import {
@@ -1170,6 +1171,17 @@ export function UserEditContainer({
                     </Div>
                   ) : (
                     control
+                  )}
+                  {name === "publicName" && (
+                    <PublicNameNotice
+                      name={value}
+                      ownName={info.publicName}
+                      onPick={(picked) =>
+                        form.setValue("publicName", picked, {
+                          shouldDirty: true,
+                        })
+                      }
+                    />
                   )}
                   <FormMessage t={t} />
                 </FormItem>

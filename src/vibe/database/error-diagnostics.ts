@@ -30,22 +30,30 @@ export function databaseUnavailableEvidence(error: Error): {
   return {};
 }
 
-export function leadEmailUniqueViolation(
+/** The refused write, when this unique index or constraint refused it. */
+export function uniqueViolation<TConstraint extends string>(
   error: Error,
-): { databaseCode: "23505"; constraint: "leads_email_unique" } | undefined {
+  constraint: TConstraint,
+): { databaseCode: "23505"; constraint: TConstraint } | undefined {
   let cause: Error | undefined = error;
   for (let depth = 0; cause && depth < 8; depth++) {
     if (
       "code" in cause &&
       cause.code === "23505" &&
       "constraint" in cause &&
-      cause.constraint === "leads_email_unique"
+      cause.constraint === constraint
     ) {
-      return { databaseCode: "23505", constraint: "leads_email_unique" };
+      return { databaseCode: "23505", constraint };
     }
     cause = cause.cause instanceof Error ? cause.cause : undefined;
   }
   return undefined;
+}
+
+export function leadEmailUniqueViolation(
+  error: Error,
+): { databaseCode: "23505"; constraint: "leads_email_unique" } | undefined {
+  return uniqueViolation(error, "leads_email_unique");
 }
 
 /** Drizzle errors include bound values in their messages. Report only the

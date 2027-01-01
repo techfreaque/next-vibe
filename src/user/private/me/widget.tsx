@@ -160,6 +160,7 @@ import {
   ProfileBio,
   ProfileSocialPills,
 } from "@/user/public/creator/[userId]/profile/profile-content";
+import { PublicNameNotice } from "@/user/public/public-name/notice";
 import { suggestSignupEmail } from "@/user/public/signup/email-suggestion";
 import { scopedTranslation as signupScopedTranslation } from "@/user/public/signup/i18n";
 import verifyEmailDef from "@/user/public/verify-email/definition";
@@ -1242,6 +1243,10 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
     control: form.control,
     name: "basicInfo.email",
   });
+  const publicName = useWatch({
+    control: form.control,
+    name: "basicInfo.publicName",
+  });
   const suggestedEmail =
     typeof typedEmail === "string" ? suggestSignupEmail(typedEmail) : null;
   const signupT = signupScopedTranslation.scopedT(locale).t;
@@ -1681,10 +1686,22 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                     fieldName="basicInfo.privateName"
                     field={basicInfo.privateName}
                   />
-                  <TextFieldWidget
-                    fieldName="basicInfo.publicName"
-                    field={basicInfo.publicName}
-                  />
+                  <Div className="flex min-w-0 flex-col gap-2">
+                    <TextFieldWidget
+                      fieldName="basicInfo.publicName"
+                      field={basicInfo.publicName}
+                    />
+                    <PublicNameNotice
+                      name={publicName}
+                      ownName={profile?.publicName}
+                      onPick={(picked) =>
+                        form.setValue("basicInfo.publicName", picked, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }
+                    />
+                  </Div>
                 </Div>
                 <TextFieldWidget
                   fieldName="basicInfo.email"

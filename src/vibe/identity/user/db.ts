@@ -11,6 +11,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -19,6 +20,8 @@ import type { z } from "zod";
 import { type CountryLanguage } from "../../core/i18n/core/config";
 import { UserRoleDB } from "../roles/enum";
 import { UserNoteTypeDB } from "./enum";
+
+export const PUBLIC_NAME_KEY_INDEX = "users_public_name_key_unique";
 
 /**
  * Users table schema
@@ -32,6 +35,8 @@ export const users = pgTable(
     password: text("password").notNull(),
     privateName: text("private_name").notNull(),
     publicName: text("public_name").notNull(),
+    /** Compared form of the public name, written only through public-name.ts. */
+    publicNameKey: text("public_name_key"),
 
     locale: text("locale").$type<CountryLanguage>().notNull(),
     /** Original signup locale, independent of later profile locale changes. */
@@ -100,6 +105,7 @@ export const users = pgTable(
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex(PUBLIC_NAME_KEY_INDEX).on(table.publicNameKey),
     index("users_email_domain_created_idx").on(
       sql`lower(split_part(${table.email}, '@', 2))`,
       table.createdAt,

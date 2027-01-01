@@ -38,6 +38,10 @@ import type {
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
+import {
+  changedPublicName,
+  isPublicNameCollision,
+} from "next-vibe/identity/user/public-name";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { pseudonymiseUserInErrorLogs } from "next-vibe/logger/error-monitor/pseudonymise";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -65,6 +69,7 @@ import {
 } from "../../../subscription/enum";
 import { SubscriptionRepository } from "../../../subscription/repository";
 import { withTransaction } from "../../../vibe/database/utils/repository-helpers";
+import { publicNameTaken } from "../../public/public-name/repository";
 import { passwordResets } from "../../public/reset-password/db";
 import { isUndeliverableEmail } from "../../public/signup/disposable-mx";
 import { scopedTranslation as signupScopedTranslation } from "../../public/signup/i18n";
@@ -437,6 +442,7 @@ export class UserProfileRepository {
         updatedAt: new Date(),
         locale,
       };
+      let renamed: Awaited<ReturnType<typeof changedPublicName>> = null;
 
       // Flatten basicInfo fields
       if (data.basicInfo) {
@@ -444,7 +450,15 @@ export class UserProfileRepository {
           updateData.privateName = data.basicInfo.privateName;
         }
         if (data.basicInfo.publicName !== undefined) {
-          updateData.publicName = data.basicInfo.publicName;
+          renamed = await changedPublicName(
+            db,
+            userId,
+            data.basicInfo.publicName,
+          );
+          if (!renamed) {
+            return publicNameTaken(locale);
+          }
+          updateData.publicName = renamed.publicName;
         }
         if (requestedEmail) {
           // Saving again re-sends the link (route email template)
@@ -552,7 +566,10 @@ export class UserProfileRepository {
       }
 
       // Update user in database
-      await db.update(users).set(updateData).where(eq(users.id, userId));
+      await db
+        .update(users)
+        .set({ ...updateData, ...renamed })
+        .where(eq(users.id, userId));
 
       logger.debug("Successfully updated user profile", { userId });
 
@@ -601,8 +618,11 @@ export class UserProfileRepository {
         },
       });
     } catch (error) {
-      logger.error("Error updating user profile", parseError(error));
       const parsedError = parseError(error);
+      if (isPublicNameCollision(parsedError)) {
+        return publicNameTaken(locale);
+      }
+      logger.error("Error updating user profile", parsedError);
       return fail({
         message: t("update.errors.internal.detail", {
           error: parsedError.message,

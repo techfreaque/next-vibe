@@ -129,6 +129,49 @@ afterAll(async () => {
   if (leadIds.length) await db.delete(leads).where(inArray(leads.id, leadIds));
 });
 
+describe("public name of a new account", () => {
+  const signUp = async (publicName: string | undefined, privateName = "Same Private") => {
+    const { inbox, act, email } = await start({ publicName, privateName });
+    return {
+      email,
+      confirm: async () => {
+        const confirmed = await act({ code: inbox[0].code });
+        expect(confirmed.success, JSON.stringify(confirmed)).toBe(true);
+        const [account] = await db
+          .select({ id: users.id, publicName: users.publicName, privateName: users.privateName })
+          .from(users)
+          .where(eq(users.email, email));
+        accountIds.push(account.id);
+        return account;
+      },
+    };
+  };
+
+  it("keeps a free name, numbers a taken one and never refuses", async () => {
+    const wanted = `Näme ${randomUUID().slice(0, 8)}`;
+    const first = await (await signUp(wanted)).confirm();
+    expect(first.publicName).toBe(wanted);
+    const second = await (await signUp(`  ${wanted.toUpperCase().replace(" ", "  ")} `)).confirm();
+    expect(second.publicName).toMatch(new RegExp(`^${wanted} \\d{2,}$`, "i"));
+    expect(second.privateName).toBe(first.privateName);
+  });
+
+  it("makes a neutral name for an empty field, never from the private name", async () => {
+    for (const publicName of ["", undefined]) {
+      const account = await (await signUp(publicName)).confirm();
+      expect(account.publicName).toMatch(/^user_\d{5,}$/);
+    }
+  });
+
+  it("gives every account its own name when several confirm at the same moment", async () => {
+    const wanted = `race${randomUUID().slice(0, 8)}`;
+    const people = await Promise.all(Array.from({ length: 5 }, () => signUp(wanted)));
+    const names = (await Promise.all(people.map(({ confirm }) => confirm()))).map(({ publicName }) => publicName);
+    expect(new Set(names).size).toBe(people.length);
+    expect(names).toContain(wanted);
+  });
+});
+
 describe("pending signup", () => {
   it("keeps the code just sent when the same browser submits again", async () => {
     const { user, email, inbox, pendingId, act } = await start();

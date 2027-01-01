@@ -20,7 +20,10 @@ import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation } from "@/user/public/creator/[userId]/i18n";
-import { CreatorProfileRepository } from "@/user/public/creator/[userId]/repository";
+import {
+  CreatorProfileRepository,
+  resolveCreator,
+} from "@/user/public/creator/[userId]/repository";
 
 import { type CreatorPageData, CreatorProfilePage } from "./page-client";
 
@@ -28,59 +31,12 @@ interface Props {
   params: Promise<{ locale: CountryLanguage; userId: string }>;
 }
 
-interface CreatorIdentity {
-  id: string;
-  publicName: string;
-  creatorSlug: string | null;
-}
-
-/** Resolve the published slug and title for profile metadata. */
-async function resolveCreatorIdentity(
-  param: string,
-): Promise<CreatorIdentity | null> {
-  const uuidPattern =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (!uuidPattern.test(param)) {
-    const { eq, or, sql } = await import("drizzle-orm");
-    const { db } = await import("next-vibe/database");
-    const { users } = await import("next-vibe/identity/user/db");
-    const result = await db
-      .select({
-        id: users.id,
-        publicName: users.publicName,
-        creatorSlug: users.creatorSlug,
-      })
-      .from(users)
-      .where(
-        or(
-          eq(users.creatorSlug, param),
-          eq(sql`lower(replace(${users.publicName}, ' ', '-'))`, param),
-        ),
-      )
-      .limit(1);
-    return result[0] ?? null;
-  }
-  const { eq } = await import("drizzle-orm");
-  const { db } = await import("next-vibe/database");
-  const { users } = await import("next-vibe/identity/user/db");
-  const result = await db
-    .select({
-      id: users.id,
-      publicName: users.publicName,
-      creatorSlug: users.creatorSlug,
-    })
-    .from(users)
-    .where(eq(users.id, param))
-    .limit(1);
-  return result[0] ?? null;
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, userId: rawParam } = await params;
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t } = scopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const creator = await resolveCreatorIdentity(rawParam);
+  const creator = await resolveCreator(rawParam);
 
   if (!creator) {
     notFound();

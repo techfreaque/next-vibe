@@ -202,12 +202,11 @@ export const translations: typeof enTranslations = {
       },
     },
     publicName: {
-      label: "Nome público",
-      description: "Exibido em chats compartilhados e fóruns.",
+      label: "Nome público (opcional)",
+      description:
+        "Exibido em chats compartilhados e fóruns. Deixe em branco e nós damos um a você.",
       placeholder: "ex.: alex_dev",
       validation: {
-        required: "O nome público é obrigatório",
-        minLength: "O nome público precisa ter pelo menos 2 caracteres",
         maxLength: "O nome público deve ter menos de 100 caracteres",
       },
     },

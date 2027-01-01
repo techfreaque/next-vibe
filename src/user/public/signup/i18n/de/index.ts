@@ -199,12 +199,11 @@ export const translations: typeof enTranslations = {
       },
     },
     publicName: {
-      label: "Öffentlicher Name",
-      description: "Sichtbar in geteilten Chats und Foren.",
+      label: "Öffentlicher Name (optional)",
+      description:
+        "Sichtbar in geteilten Chats und Foren. Lässt du das Feld leer, bekommst du einen von uns.",
       placeholder: "z. B. alex_baut",
       validation: {
-        required: "Anzeigename ist erforderlich",
-        minLength: "Anzeigename muss mindestens 2 Zeichen lang sein",
         maxLength: "Anzeigename darf nicht länger als 100 Zeichen sein",
       },
     },

@@ -200,12 +200,11 @@ export const translations: typeof enTranslations = {
       },
     },
     publicName: {
-      label: "Verejné meno",
-      description: "Zobrazuje sa v zdieľaných četoch a na fórach.",
+      label: "Verejné meno (nepovinné)",
+      description:
+        "Zobrazuje sa v zdieľaných četoch a na fórach. Nechaj pole prázdne a meno ti dáme my.",
       placeholder: "napr. alex_builds",
       validation: {
-        required: "Zadaj zobrazované meno",
-        minLength: "Zobrazované meno musí mať aspoň 2 znaky",
         maxLength: "Zobrazované meno musí mať menej ako 100 znakov",
       },
     },

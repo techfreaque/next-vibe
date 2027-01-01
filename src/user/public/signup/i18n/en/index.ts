@@ -195,12 +195,11 @@ export const translations = {
       },
     },
     publicName: {
-      label: "Public name",
-      description: "Shown in shared chats and forums.",
+      label: "Public name (optional)",
+      description:
+        "Shown in shared chats and forums. Leave it empty and we give you one.",
       placeholder: "e.g. alex_builds",
       validation: {
-        required: "Display name is required",
-        minLength: "Display name must be at least 2 characters",
         maxLength: "Display name must be less than 100 characters",
       },
     },

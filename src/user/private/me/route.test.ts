@@ -1,11 +1,21 @@
+import { randomUUID } from "node:crypto";
+
+import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { users } from "next-vibe/identity/user/db";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { publicNameTaken } from "../../public/public-name/repository";
 import meEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -119,6 +129,50 @@ describe("POST /user/private/me — update profile", () => {
       },
       user: adminUser,
     });
+  });
+
+  it("refuses a name somebody else has and lets an old duplicate save", async () => {
+    const taken = `taken${Date.now()}`;
+    const [other, duplicate] = await Promise.all([
+      createTestUser(`${randomUUID()}@fixture.invalid`, taken),
+      createTestUser(`${randomUUID()}@fixture.invalid`, `${taken}b`),
+    ]);
+    if (!other.success || !duplicate.success) {
+      return expect.fail("test user creation failed");
+    }
+    const user = duplicate.data.user;
+    try {
+      const save = (
+        publicName: string,
+        privateName: string,
+      ): ReturnType<typeof sendTestRequest<typeof meEndpoints.POST>> =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: meEndpoints.POST,
+          data: { basicInfo: { publicName, privateName } },
+          user,
+        });
+      const refused = await save(taken.toUpperCase(), "Same Private");
+      expect(refused.success).toBe(false);
+      expect(refused.success === false && refused.message).toBe(
+        publicNameTaken(defaultLocale).message,
+      );
+
+      // As the migration leaves an account that shared its name.
+      await db
+        .update(users)
+        .set({ publicName: taken, publicNameKey: null })
+        .where(eq(users.id, user.id));
+      const kept = await save(taken, "Same Private");
+      expect(kept.success, JSON.stringify(kept)).toBe(true);
+      const freed = await save(`${taken} c`, "Same Private");
+      expect(freed.success && freed.data.response.publicName).toBe(
+        `${taken} c`,
+      );
+    } finally {
+      await deleteTestUser(other.data.user.id);
+      await deleteTestUser(user.id);
+    }
   });
 
   it("rejects invalid email format with VALIDATION_ERROR", async () => {

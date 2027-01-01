@@ -191,12 +191,10 @@ export const translations: typeof enTranslations = {
       },
     },
     publicName: {
-      label: "पब्लिक नाम",
-      description: "शेयर किए गए चैट और फ़ोरम में दिखता है।",
+      label: "पब्लिक नाम (ज़रूरी नहीं)",
+      description: "शेयर किए गए चैट और फ़ोरम में दिखता है। खाली छोड़ें, तो नाम हम दे देंगे।",
       placeholder: "जैसे, rahul_builds",
       validation: {
-        required: "डिस्प्ले नाम ज़रूरी है",
-        minLength: "डिस्प्ले नाम कम से कम 2 कैरेक्टर का होना चाहिए",
         maxLength: "डिस्प्ले नाम 100 कैरेक्टर से कम होना चाहिए",
       },
     },

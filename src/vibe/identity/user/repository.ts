@@ -40,6 +40,11 @@ import type { NewUser } from "./db";
 import { users } from "./db";
 import { UserDetailLevel } from "./enum";
 import { scopedTranslation as userScopedTranslation } from "./i18n";
+import {
+  freePublicName,
+  publicNameColumns,
+  retryPublicNameRace,
+} from "./public-name";
 import type {
   CompleteUserType,
   ExtendedUserDetailLevel,
@@ -432,14 +437,16 @@ export class UserRepository {
     try {
       const hashedPassword = await hashPassword(data.password);
 
-      const hashedData: NewUser = {
-        ...data,
-        password: hashedPassword,
-      };
-      const [inserted] = await db
-        .insert(users)
-        .values(hashedData)
-        .returning({ id: users.id });
+      const [inserted] = await retryPublicNameRace(async () =>
+        db
+          .insert(users)
+          .values({
+            ...data,
+            password: hashedPassword,
+            ...publicNameColumns(await freePublicName(db, data.publicName)),
+          })
+          .returning({ id: users.id }),
+      );
 
       if (!inserted) {
         const { t } = userScopedTranslation.scopedT(locale);

@@ -145,20 +145,16 @@ const { POST: signupPost } = createEndpoint({
         columns: 6,
         order: 5,
         theme: {
-          style: "asterisk",
+          style: "none",
           descriptionStyle: "inline",
         },
         schema: z
-          .string({
-            error: "fields.publicName.validation.required",
-          })
+          .string()
           .trim()
-          .min(1, {
-            message: "fields.publicName.validation.required",
-          })
           .max(100, {
             message: "fields.publicName.validation.maxLength",
-          }),
+          })
+          .optional(),
       }),
 
       email: requestField(scopedTranslation, {

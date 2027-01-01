@@ -64,6 +64,7 @@ import {
   CALLBACK_URL_PARAM,
 } from "@/user/public/login/callback-url";
 
+import { PublicNameNotice } from "../../public-name/notice";
 import type definition from "../definition";
 import { AcceptTermsField } from "./accept-terms-field";
 import { SignupEmailField } from "./email-field";
@@ -110,6 +111,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
     control: form.control,
     name: "supportedSkillId",
   });
+  const publicName = useWatch({ control: form.control, name: "publicName" });
   // Keep the return path: a partner sent here from "Get your partner link"
   // who already has an account must still land on the referral dashboard.
   const searchParams = useSearchParams();
@@ -230,7 +232,19 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
             fieldName="privateName"
             field={children.privateName}
           />
-          <TextFieldWidget fieldName="publicName" field={children.publicName} />
+          <Div className="flex flex-col gap-2">
+            <TextFieldWidget
+              fieldName="publicName"
+              field={children.publicName}
+            />
+            <PublicNameNotice
+              name={publicName}
+              numbered
+              onPick={(picked) =>
+                form.setValue("publicName", picked, { shouldDirty: true })
+              }
+            />
+          </Div>
         </Div>
 
         <SignupEmailField field={children.email} />

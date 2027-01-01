@@ -16,11 +16,19 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { withTransaction } from "next-vibe/database/utils/repository-helpers";
+import {
+  type DbTransaction,
+  withTransaction,
+} from "next-vibe/database/utils/repository-helpers";
 import { hashPassword } from "next-vibe/identity/auth/password";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { type NewUser, userRoles, users } from "next-vibe/identity/user/db";
+import {
+  freePublicName,
+  publicNameColumns,
+  retryPublicNameRace,
+} from "next-vibe/identity/user/public-name";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type {
@@ -77,10 +85,15 @@ export class UserCreateRepository {
         updatedBy: user.id,
       };
 
-      return await withTransaction(logger, async (tx) => {
+      const create = async (
+        tx: DbTransaction,
+      ): Promise<ResponseType<UserCreateResponseOutput>> => {
         const [createdUser] = await tx
           .insert(users)
-          .values(newUser)
+          .values({
+            ...newUser,
+            ...publicNameColumns(await freePublicName(tx, newUser.publicName)),
+          })
           .onConflictDoNothing({ target: users.email })
           .returning();
         if (!createdUser) {
@@ -132,7 +145,8 @@ export class UserCreateRepository {
         };
 
         return success(responseData);
-      });
+      };
+      return await retryPublicNameRace(() => withTransaction(logger, create));
     } catch (error) {
       logger.error("Could not create account", {
         errorName: parseError(error).name,

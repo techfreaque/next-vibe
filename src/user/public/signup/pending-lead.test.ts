@@ -64,7 +64,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
   await pg.exec(`
     CREATE TABLE users (
       id uuid PRIMARY KEY, email text UNIQUE, password text, private_name text,
-      public_name text, locale text, signup_locale text, email_verified bool,
+      public_name text, public_name_key text, locale text, signup_locale text, email_verified bool,
       email_verification_deferred_for text, marketing_consent bool,
       created_at timestamp DEFAULT now()
     );

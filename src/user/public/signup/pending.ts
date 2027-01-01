@@ -40,6 +40,11 @@ import { ipPoolKey, ipSubnetKey } from "next-vibe/identity/lead/ip-key";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import {
+  freePublicName,
+  publicNameColumns,
+  retryPublicNameRace,
+} from "next-vibe/identity/user/public-name";
+import {
   foreignScriptRejectionOutcome,
   refusalOccurrenceEvidence,
 } from "next-vibe/logger/http-refusal";
@@ -1211,6 +1216,8 @@ export async function consumeSignupChallenge(
     // racing click or correction can never create a second account. Reserving
     // converted_user_id also makes competing signups contend on the lead row.
     const userId = randomUUID();
+    // Somebody may have taken the name since the form was sent.
+    const publicName = await freePublicName(tx, row.publicName);
     const { country, language } = getLanguageAndCountryFromLocale(row.locale);
     const claimed = await tx.execute<{ lead_id: string }>(sql`
       WITH consumed AS (
@@ -1220,8 +1227,8 @@ export async function consumeSignupChallenge(
           AND NOT EXISTS (SELECT 1 FROM ${users} WHERE ${caseFoldedEmailSql()} = ${address})
         RETURNING *
       ), account AS (
-        INSERT INTO ${users} (id,email,password,private_name,public_name,locale,signup_locale,email_verified,email_verification_deferred_for,marketing_consent)
-        SELECT ${userId}::uuid,email,password_hash,private_name,public_name,locale,locale,${!deferVerification},CASE WHEN ${deferVerification} THEN lower(email) END,subscribe_to_newsletter
+        INSERT INTO ${users} (id,email,password,private_name,public_name,public_name_key,locale,signup_locale,email_verified,email_verification_deferred_for,marketing_consent)
+        SELECT ${userId}::uuid,email,password_hash,private_name,${publicName},${publicNameColumns(publicName).publicNameKey},locale,locale,${!deferVerification},CASE WHEN ${deferVerification} THEN lower(email) END,subscribe_to_newsletter
         FROM consumed RETURNING id
       ), role AS (
         INSERT INTO ${userRoles} (user_id,role) SELECT id,${UserRole.CUSTOMER} FROM account
@@ -1265,5 +1272,7 @@ export async function consumeSignupChallenge(
         })
       : invalid(SignupChallengeRejectReason.MISSING);
   };
-  return isPglite ? claim(db) : db.transaction(claim);
+  return retryPublicNameRace(() =>
+    isPglite ? claim(db) : db.transaction(claim),
+  );
 }

@@ -33,6 +33,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import { users } from "next-vibe/identity/user/db";
+import { freePublicName } from "next-vibe/identity/user/public-name";
 import {
   foreignScriptRejectionOutcome,
   refusalOccurrenceEvidence,
@@ -200,7 +201,6 @@ export class SignupRepository {
       const password = data.password;
       const confirmPassword = data.confirmPassword;
       const privateName = data.privateName;
-      const publicName = data.publicName;
       const subscribeToNewsletter =
         (data.subscribeToNewsletter ?? false) &&
         (await isModuleOn("newsletter"));
@@ -356,7 +356,8 @@ export class SignupRepository {
       const pendingInput = {
         email,
         privateName,
-        publicName,
+        // Taken or left empty is no reason to refuse a sign-up.
+        publicName: await freePublicName(db, data.publicName),
         passwordHash,
         subscribeToNewsletter,
         referralCode: trimmedReferralCode,

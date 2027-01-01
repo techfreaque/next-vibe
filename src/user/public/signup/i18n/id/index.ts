@@ -203,12 +203,11 @@ export const translations: typeof enTranslations = {
       },
     },
     publicName: {
-      label: "Nama publik",
-      description: "Ditampilkan di obrolan bersama dan forum.",
+      label: "Nama publik (opsional)",
+      description:
+        "Ditampilkan di obrolan bersama dan forum. Kosongkan saja, nanti kami beri satu.",
       placeholder: "mis. dimas_dev",
       validation: {
-        required: "Nama tampilan wajib diisi",
-        minLength: "Nama tampilan minimal 2 karakter",
         maxLength: "Nama tampilan maksimal 100 karakter",
       },
     },

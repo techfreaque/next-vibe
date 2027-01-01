@@ -15,6 +15,11 @@ import { hasShippedAdminPassword } from "./placeholder-admin";
 import { UserRole } from "./roles/enum";
 import { sessions } from "./session/db";
 import { userRoles, users } from "./user/db";
+import {
+  freePublicName,
+  publicNameColumns,
+  retryPublicNameRace,
+} from "./user/public-name";
 
 interface AdminLogin {
   id: string;
@@ -25,6 +30,7 @@ interface AdminLogin {
 export type FirstAdminResult = "created" | "emailTaken" | "closed";
 
 type Reader = Pick<typeof db, "select">;
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class FirstAdminRepository {
   /** True while nobody owns the installation: no administrator, or one the app made with a shipped password. */
@@ -40,7 +46,7 @@ export class FirstAdminRepository {
     locale: CountryLanguage;
   }): Promise<FirstAdminResult> {
     const password = await hashPassword(login.password);
-    return db.transaction(async (tx) => {
+    const create = async (tx: DbTransaction): Promise<FirstAdminResult> => {
       // Two people with the same code: the second one finds an owner.
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtext('vibe-first-admin'))`,
@@ -76,7 +82,7 @@ export class FirstAdminRepository {
             email: login.email,
             password,
             privateName: name,
-            publicName: name,
+            ...publicNameColumns(await freePublicName(tx, name)),
             locale: login.locale,
             emailVerified: true,
           })
@@ -86,7 +92,8 @@ export class FirstAdminRepository {
           .values({ userId: created.id, role: UserRole.ADMIN });
       }
       return "created";
-    });
+    };
+    return retryPublicNameRace(() => db.transaction(create));
   }
 
   /** Only the seeds made accounts with a shipped password: the placeholder, or the email from the settings. */

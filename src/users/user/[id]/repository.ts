@@ -22,6 +22,10 @@ import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { users } from "next-vibe/identity/user/db";
+import {
+  changedPublicName,
+  isPublicNameCollision,
+} from "next-vibe/identity/user/public-name";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
@@ -36,6 +40,7 @@ import { ReferralEarningStatus } from "@/referral/enum";
 import { subscriptions } from "@/subscription/db";
 import { scopedTranslation as meTranslation } from "@/user/private/me/i18n";
 import { UserProfileRepository } from "@/user/private/me/repository";
+import { publicNameTaken } from "@/user/public/public-name/repository";
 import { customSkills } from "@/vibe/agent/skills/db";
 import { chatFavorites } from "@/vibe/agent/skills/favorites/db";
 
@@ -396,13 +401,17 @@ export class UserByIdRepository {
         updatedBy: user.id,
         updatedAt: new Date(),
       };
+      let renamed: Awaited<ReturnType<typeof changedPublicName>> = null;
 
       // Handle flat field structure
       if (data.privateName !== undefined) {
         updateData.privateName = data.privateName;
       }
       if (data.publicName !== undefined) {
-        updateData.publicName = data.publicName;
+        renamed = await changedPublicName(db, existingUser.id, data.publicName);
+        if (!renamed) {
+          return publicNameTaken(locale);
+        }
       }
       if (data.email !== undefined) {
         updateData.email = data.email;
@@ -428,7 +437,7 @@ export class UserByIdRepository {
       const { updatedUser, revoked } = await db.transaction(async (tx) => {
         const [account] = await tx
           .update(users)
-          .set(updateData)
+          .set({ ...updateData, ...renamed })
           .where(eq(users.id, urlPathParams.id))
           .returning();
         const shouldRevoke =
@@ -483,8 +492,11 @@ export class UserByIdRepository {
         updatedAt: updatedUser.updatedAt,
       });
     } catch (error) {
-      logger.error("Error updating user", parseError(error));
       const parsedError = parseError(error);
+      if (isPublicNameCollision(parsedError)) {
+        return publicNameTaken(locale);
+      }
+      logger.error("Error updating user", parsedError);
       const { t } = scopedTranslation.scopedT(locale);
       return fail({
         message: t("id.put.errors.server.detail", {

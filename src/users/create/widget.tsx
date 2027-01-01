@@ -37,6 +37,9 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import React, { useEffect, useState } from "react";
+import { useWatch } from "react-hook-form";
+
+import { PublicNameNotice } from "@/user/public/public-name/notice";
 
 import { AccountRoleBadge } from "../account-role-badge";
 import type definition from "./definition";
@@ -57,6 +60,10 @@ export function UserCreateContainer({
 
   const [idCopied, setIdCopied] = useState(false);
   const form = useWidgetForm<typeof definition.POST>();
+  const publicNameInput = useWatch({
+    control: form.control,
+    name: "basicInfo.publicName",
+  });
   // The server creates active accounts unless told otherwise; show that.
   useEffect(() => {
     if (form && form.getValues("adminSettings.isActive") === undefined) {
@@ -266,10 +273,21 @@ export function UserCreateContainer({
           fieldName="basicInfo.privateName"
           field={children.basicInfo.children.privateName}
         />
-        <TextFieldWidget
-          fieldName="basicInfo.publicName"
-          field={children.basicInfo.children.publicName}
-        />
+        <Div className="flex min-w-0 flex-col gap-2">
+          <TextFieldWidget
+            fieldName="basicInfo.publicName"
+            field={children.basicInfo.children.publicName}
+          />
+          <PublicNameNotice
+            name={publicNameInput}
+            numbered
+            onPick={(picked) =>
+              form.setValue("basicInfo.publicName", picked, {
+                shouldDirty: true,
+              })
+            }
+          />
+        </Div>
         <SelectFieldWidget
           fieldName="basicInfo.country"
           field={children.basicInfo.children.country}

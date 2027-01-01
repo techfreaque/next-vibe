@@ -36,24 +36,41 @@ import { referralCodes } from "@/referral/db";
 import type { CreatorGetResponseOutput } from "./definition";
 import type { CreatorT } from "./i18n";
 
-/** Resolve creatorId param - accepts UUID or creatorSlug */
-async function resolveCreatorId(param: string): Promise<string | null> {
-  const uuidPattern =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (uuidPattern.test(param)) {
-    return param;
-  }
-  const result = await db
-    .select({ id: users.id })
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The creator behind an address: an id, a chosen handle, or the public name
+ * with hyphens. A handle wins over a name, and of old accounts that share a
+ * name the one that holds it wins.
+ */
+export async function resolveCreator(param: string): Promise<{
+  id: string;
+  publicName: string;
+  creatorSlug: string | null;
+} | null> {
+  const [creator] = await db
+    .select({
+      id: users.id,
+      publicName: users.publicName,
+      creatorSlug: users.creatorSlug,
+    })
     .from(users)
     .where(
-      or(
-        eq(users.creatorSlug, param),
-        eq(sql`lower(replace(${users.publicName}, ' ', '-'))`, param),
-      ),
+      UUID_PATTERN.test(param)
+        ? eq(users.id, param)
+        : or(
+            eq(users.creatorSlug, param),
+            eq(sql`lower(replace(${users.publicName}, ' ', '-'))`, param),
+          ),
+    )
+    .orderBy(
+      sql`${users.creatorSlug} IS NOT DISTINCT FROM ${param} DESC`,
+      sql`${users.publicNameKey} IS NULL`,
+      users.createdAt,
     )
     .limit(1);
-  return result[0]?.id ?? null;
+  return creator ?? null;
 }
 
 export class CreatorProfileRepository {
@@ -65,7 +82,7 @@ export class CreatorProfileRepository {
     viewer: JwtPayloadType,
   ): Promise<ResponseType<CreatorGetResponseOutput>> {
     try {
-      const resolvedId = await resolveCreatorId(urlPathParams.userId);
+      const resolvedId = (await resolveCreator(urlPathParams.userId))?.id;
 
       if (!resolvedId) {
         return fail({
