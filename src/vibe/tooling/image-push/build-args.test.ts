@@ -36,6 +36,8 @@ describe("dockerBuildArgs", () => {
       "org.opencontainers.image.source=https://github.com/techfreaque/next-vibe.git",
       "--label",
       "io.next-vibe.image-push.refs=next-vibe:0123456,next-vibe:latest",
+      "--label",
+      "io.next-vibe.image-push.site=unbottled",
       "--build-arg",
       `VIBE_IMAGE_REVISION=${revision}`,
       "--build-arg",
@@ -100,5 +102,11 @@ describe("dockerBuildArgs", () => {
     expect(
       productionImageTags(ServerFramework.TANSTACK, "0123456", "latest"),
     ).toEqual(["tanstack-latest", "tanstack-0123456"]);
+  });
+
+  it("keeps the image of another website away from the tags of the home site", () => {
+    expect(
+      productionImageTags(ServerFramework.NEXT, "0123456", undefined, "shop"),
+    ).toEqual(["shop-0123456"]);
   });
 });

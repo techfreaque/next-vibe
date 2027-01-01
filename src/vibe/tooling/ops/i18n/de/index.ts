@@ -86,6 +86,11 @@ export const translations: typeof enTranslations = {
     edge: "Antworten an Nutzer · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     pageLimit:
       "{{count}} der 503 kommen von der Grenze für viele Seitenaufrufe ohne Anmeldung auf einmal. Sie bekamen eine Seite, die sich selbst neu lädt.",
+    site: {
+      current: "{{site}}: unverändert, der Stand bleibt",
+      shipped: "{{site}}: neuer Stand läuft auf S2",
+      failed: "{{site}}: Release gescheitert, der alte Stand läuft weiter",
+    },
     configMissing: "Konfiguriere beide HA-Knoten sowie die Prüfkommandos.",
     locked: "Ein Release-Vorgang läuft bereits.",
     noCheckpoint:

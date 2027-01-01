@@ -88,6 +88,16 @@ export const releaseReportSchema = z.object({
     .optional(),
   browser: z.object({ s1: z.number().int(), s2: z.number().int() }).optional(),
   edge: edgeReportSchema.optional(),
+  /** The other websites on Server 2. One that failed keeps its old release. */
+  sites: z
+    .array(
+      z.object({
+        site: z.string(),
+        status: z.enum(["current", "shipped", "failed"]),
+        problem: z.string().optional(),
+      }),
+    )
+    .optional(),
   /** Nodes a rollback restored or still has to restore. */
   rollbackNodes: z.array(z.enum(["s1", "s2"])).optional(),
   /** Applied migrations the restored release does not know. Null = unknown. */

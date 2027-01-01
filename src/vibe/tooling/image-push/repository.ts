@@ -40,7 +40,7 @@ import { parseError } from "../../core/utils/parse-error";
 import { readJournaledMigrations } from "../../database/migrate/journal";
 import type { JournaledMigration } from "../../database/migrate/match";
 import { getRawEnv } from "../../env/env-source";
-import { DEFAULT_SITE, SITE_ENV_KEY } from "../../env/site";
+import { DEFAULT_SITE, sideSite, SITE_ENV_KEY } from "../../env/site";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";
 import {
@@ -58,7 +58,7 @@ import { smokeCandidate, smokeEdge, verifyBrowserRoll } from "./browser-smoke";
 import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
 import type { RemoteNode } from "./cleanup-selection";
-import { IMAGE_BUILD_BUILDER } from "./constants";
+import { IMAGE_BUILD_BUILDER, RELEASE_SITE_LABEL } from "./constants";
 import imagePushDefinition, {
   type ImagePushRequestOutput,
   type ImagePushResponseOutput,
@@ -118,6 +118,7 @@ import {
   planSecondaryRejoin,
   type PrimaryRejoinState,
 } from "./secondary-rejoin";
+import { sideSites, SITE_FILES } from "./side-sites";
 import {
   buildPrimaryLoadCmd,
   buildRemoteTransferProbeCmd,
@@ -329,7 +330,7 @@ export class ImagePushRepository {
     };
   }
 
-  /** True when the local docker store holds `ref` built from `sha`. */
+  /** True when the local docker store holds `ref`, this site built from `sha`. */
   static builtImageMatches(ref: string, sha: string): boolean {
     if (!ref) {
       return false;
@@ -340,12 +341,17 @@ export class ImagePushRepository {
         "image",
         "inspect",
         "--format",
-        '{{ index .Config.Labels "org.opencontainers.image.revision" }}',
+        `{{ index .Config.Labels "org.opencontainers.image.revision" }}|{{ index .Config.Labels "${RELEASE_SITE_LABEL}" }}`,
         ref,
       ],
       { encoding: "utf8" },
     );
-    return result.status === 0 && result.stdout.trim() === sha;
+    const [revision, site] = result.stdout.trim().split("|");
+    return (
+      result.status === 0 &&
+      revision === sha &&
+      (site || DEFAULT_SITE) === (process.env[SITE_ENV_KEY] || DEFAULT_SITE)
+    );
   }
 
   /** Gives every ref the local image of `sha`, when one of them holds it. */
@@ -829,10 +835,29 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): Promise<ResponseType<ImagePushResponseOutput>> {
     const startTime = Date.now();
+    const side = sideSite();
+    if (
+      side !== undefined &&
+      (data.framework !== ServerFramework.NEXT ||
+        data.sshTarget ||
+        data.tag ||
+        (data.push && !(imagePushEnv.SSH_SERVER2 && sideSites().has(side))))
+    ) {
+      return fail({
+        message: t("post.repository.messages.drainPreflightFailed", {
+          target: side,
+          error:
+            "A website beside the home site ships as a Next.js image to its folder in SSH_SERVER2_SITES, without --tag or --sshTarget",
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     // Build-only runs never push to a registry or transfer to an SSH target.
-    const transferTarget = data.push
-      ? (data.sshTarget ?? imagePushEnv.SSH_SERVER)
-      : undefined;
+    // A side site has its own way to Server 2 and never touches the home site's.
+    const transferTarget =
+      data.push && side === undefined
+        ? (data.sshTarget ?? imagePushEnv.SSH_SERVER)
+        : undefined;
     if (
       data.framework === ServerFramework.TANSTACK &&
       data.push &&
@@ -851,6 +876,7 @@ export class ImagePushRepository {
       !data.sshTarget &&
       imagePushEnv.SSH_DEPLOY_SCRIPT;
     const deploySecondary =
+      side === undefined &&
       (!data.primary ||
         (data.secondary && transferTarget && !data.sshTarget)) &&
       imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT;
@@ -923,7 +949,7 @@ export class ImagePushRepository {
     // Every real rollout leaves a release record, so `ops-deploy --mode=resume`
     // can continue it after a stop without rebuilding.
     const journalPath =
-      data.push && !data.checkOnly
+      data.push && !data.checkOnly && sideSite() === undefined
         ? releaseJournalPath(ImagePushRepository.buildPaths().repoRoot, sha)
         : undefined;
     if (journalPath) {
@@ -942,10 +968,15 @@ export class ImagePushRepository {
               },
             ]
           : [
-              { ...primaryNode, optional: !data.primary },
+              {
+                ...primaryNode,
+                optional: !data.primary || sideSite() !== undefined,
+              },
               { ...secondaryNode, optional: data.primary && !data.secondary },
             ].filter(
-              ({ target }) => target && (transferTarget || !data.primary),
+              ({ target }) =>
+                target &&
+                (transferTarget || !data.primary || sideSite() !== undefined),
             );
     const build: Parameters<typeof ImagePushRepository.buildAndDeploy>[1] = {
       sha,
@@ -978,7 +1009,10 @@ export class ImagePushRepository {
       ImagePushCleanup.afterPush(
         {
           image: result.data.resolvedImage,
-          currentTag: transferTarget ? shortSha : undefined,
+          currentTag:
+            transferTarget || sideSite() !== undefined
+              ? result.data.tags.at(0)
+              : undefined,
           buildRoot,
           repoRoot,
           currentSha: sha,
@@ -1058,7 +1092,8 @@ export class ImagePushRepository {
 
     // The first ref is the transfer tag. Keep candidate tags separate from
     // the production Next tags even when both are built from the same commit.
-    const tags = productionImageTags(data.framework, shortSha, data.tag);
+    const side = sideSite();
+    const tags = productionImageTags(data.framework, shortSha, data.tag, side);
 
     if (data.checkOnly) {
       return success({
@@ -1208,10 +1243,12 @@ export class ImagePushRepository {
         framework: data.framework,
         refs,
         retentionScope:
-          !data.sshTarget && (imagePushEnv.SSH_SERVER || !data.primary)
+          side ??
+          (!data.sshTarget && (imagePushEnv.SSH_SERVER || !data.primary)
             ? imagePushEnv.SSH_SERVER2_IMAGE_TAG
-            : undefined,
-        pushToRegistry: data.push && data.primary && !transferTarget,
+            : undefined),
+        pushToRegistry:
+          data.push && data.primary && !transferTarget && side === undefined,
         revision: sha,
         site: process.env[SITE_ENV_KEY] || DEFAULT_SITE,
         created: new Date(),
@@ -1220,8 +1257,8 @@ export class ImagePushRepository {
 
     // The image that was built and tested for this commit is the one that ships.
     const reuseBuilt =
-      journalPath !== undefined &&
-      (!data.primary || transferTarget !== undefined) &&
+      data.push &&
+      (!data.primary || transferTarget !== undefined || side !== undefined) &&
       ImagePushRepository.reuseBuiltImage(refs, sha);
     if (reuseBuilt) {
       logger.info("Shipping the image already built for this commit", {
@@ -1298,8 +1335,13 @@ export class ImagePushRepository {
 
     // A build without a push is the proof of a later roll: same check, now.
     const smokeTarget = data.push ? transferTarget : imagePushEnv.SSH_SERVER;
-    if (ha || (smokeTarget && imagePushEnv.SSH_DEPLOY_SCRIPT)) {
-      const [revisionTag] = productionImageTags(data.framework, shortSha);
+    if (ha || side || (smokeTarget && imagePushEnv.SSH_DEPLOY_SCRIPT)) {
+      const [revisionTag] = productionImageTags(
+        data.framework,
+        shortSha,
+        undefined,
+        side,
+      );
       const candidate = `${image}:${revisionTag}`;
       const report = join(
         repoRoot,
@@ -1312,7 +1354,6 @@ export class ImagePushRepository {
       const problem = await smokeCandidate(
         candidate,
         sha,
-        contextDir,
         report,
         logger,
         data.framework,
@@ -1346,6 +1387,22 @@ export class ImagePushRepository {
       if (journalPath) {
         retireRollback(journalPath);
       }
+    }
+
+    if (data.push && side !== undefined) {
+      return ImagePushRepository.deploySideSite(
+        side,
+        {
+          refs,
+          image,
+          tags,
+          contextDir,
+          startTime,
+          remoteCleanup: data.remoteCleanup,
+        },
+        logger,
+        t,
+      );
     }
 
     // Server 1 down (or fenced after a failover): --primary=false ships the
@@ -2099,6 +2156,103 @@ export class ImagePushRepository {
       durationSeconds: Math.round((Date.now() - relayStarted) / 1000),
     });
     return success(undefined);
+  }
+
+  /**
+   * Ships a website beside the home site to its own folder on Server 2. The
+   * script there migrates its database, replaces its container and puts the
+   * old one back when the new one does not answer.
+   */
+  private static async deploySideSite(
+    site: string,
+    build: {
+      refs: string[];
+      image: string;
+      tags: string[];
+      contextDir: string;
+      startTime: number;
+      remoteCleanup: boolean;
+    },
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<ImagePushResponseOutput>> {
+    const target = imagePushEnv.SSH_SERVER2;
+    const directory = sideSites().get(site);
+    if (!target || !directory) {
+      return fail({
+        message: t("post.repository.messages.secondaryOnlyMissing"),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+    const { refs, image, tags, contextDir } = build;
+    const password = imagePushEnv.SSH_SERVER2_PWD;
+    const box = ImagePushRepository.retentionBox("s2", target, password);
+    const retention = { image, secondaryTag: site };
+    await ImagePushRemoteRetention.beforeLoad(
+      box,
+      { ...retention, cleanup: build.remoteCleanup },
+      logger,
+      t,
+    );
+    const transfer = await ImagePushRepository.transferViaSsh(
+      refs,
+      target,
+      logger,
+      t,
+      password,
+      "secondary",
+    );
+    if (!transfer.success) {
+      return transfer;
+    }
+    const files = await ImagePushRepository.syncHaFiles(
+      target,
+      directory,
+      contextDir,
+      SITE_FILES,
+      password,
+      t,
+    );
+    if (!files.success) {
+      return files;
+    }
+    const deployed = await runRemote(
+      target,
+      `cd ${shellQuote(directory)} && SITE=${shellQuote(site)} SITE_NEW_IMAGE=${shellQuote(refs[0] ?? "")} bash deploy-site.sh < /dev/null`,
+      undefined,
+      password,
+    );
+    if (deployed.error !== undefined || deployed.exitCode !== 0) {
+      return fail({
+        message: t("post.repository.messages.deployScriptFailed", {
+          target,
+          error:
+            deployed.error ??
+            t("post.repository.messages.scriptRemoteExit", {
+              code: deployed.exitCode,
+            }),
+        }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    if (build.remoteCleanup) {
+      await ImagePushRemoteRetention.afterDeploy(
+        box,
+        { ...retention, currentTags: tags },
+        logger,
+        t,
+      );
+    }
+    return success({
+      success: true,
+      output: t("post.repository.messages.secondaryOnlySuccess", {
+        refs: refs.join(", "),
+        secondary: target,
+      }),
+      resolvedImage: image,
+      tags,
+      duration: Date.now() - build.startTime,
+    });
   }
 
   /**

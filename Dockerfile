@@ -66,6 +66,8 @@ ENV NEXT_DEPLOYMENT_ID=$VIBE_IMAGE_REVISION
 # The site in this image: src/env/sites/<id>.ts.
 ARG VIBE_SITE=unbottled
 ENV VIBE_SITE=$VIBE_SITE
+# What a site serves from its root in place of the home site's: robots.txt, favicon.ico.
+RUN if [ -d "src/env/sites/$VIBE_SITE/public" ]; then cp -R "src/env/sites/$VIBE_SITE/public/." public/; fi
 # Bound V8 old space and the native Tailwind/SWC worker pools separately;
 # the heap limit does not cover them.
 # Start with compact route-handler keys from the patched Next loader.

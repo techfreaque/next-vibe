@@ -19,7 +19,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import type { NewUser } from "next-vibe/identity/user/db";
-import { users } from "next-vibe/identity/user/db";
+import { userRoles, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { StandardUserType } from "next-vibe/identity/user/types";
@@ -62,11 +62,21 @@ async function retireDefaultAdminLogin(logger: EndpointLogger): Promise<void> {
 }
 
 /** Nobody gets an account with a password that everybody knows. */
-function hasOwnAdminPassword(logger: EndpointLogger): boolean {
+async function hasOwnAdminPassword(logger: EndpointLogger): Promise<boolean> {
   if (!isDefaultAdminPassword(identityEnv.VIBE_ADMIN_USER_PASSWORD)) {
     return true;
   }
   if (IS_IMAGE_LAYOUT) {
+    const [administrator] = await db
+      .select({ id: userRoles.userId })
+      .from(userRoles)
+      .where(eq(userRoles.role, UserRole.ADMIN))
+      .limit(1);
+    if (administrator) {
+      // The password was given once and is the administrator's own since then.
+      logger.debug("The administrator exists, nothing to seed");
+      return false;
+    }
     // No page can save it here. An error also makes the next start seed again.
     logger.error(
       "No administrator: set VIBE_ADMIN_USER_EMAIL and an own VIBE_ADMIN_USER_PASSWORD where you deploy, then restart",
@@ -84,7 +94,7 @@ export async function dev(
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<void> {
-  if (!hasOwnAdminPassword(logger)) {
+  if (!(await hasOwnAdminPassword(logger))) {
     return;
   }
   await retireDefaultAdminLogin(logger);
@@ -589,7 +599,7 @@ export async function prod(
   locale: CountryLanguage,
 ): Promise<void> {
   logger.debug("🌱 Seeding auth data for production environment");
-  if (!hasOwnAdminPassword(logger)) {
+  if (!(await hasOwnAdminPassword(logger))) {
     return;
   }
   await retireDefaultAdminLogin(logger);

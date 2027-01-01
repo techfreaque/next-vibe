@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /*/api/
+Disallow: /*/tools/
+Disallow: /*/tools$
+
+Sitemap: https://nextvibe.dev/sitemap.xml

@@ -49,6 +49,14 @@ A public site for a product people run elsewhere needs its pages, a contact form
 
 `src/env/sites/vibewerk.ts` is an example.
 
+## Serve own files from the root
+
+`robots.txt` and `favicon.ico` have a fixed address. What lies in `src/env/sites/<id>/public/` takes the place of the file of the same name in `public/` when the image is built. The dev server still shows the shared ones. Every site needs a `robots.txt`: the servers ask for it to see whether the app is ready.
+
+## Run a second site in production
+
+It gets an own image, container, database and accounts on Server 2, and ships with the normal release: `ha/README.md`, "A website of its own beside the home site".
+
 ## Tell search engines about the pages
 
 The sitemap lists the shared pages the site has. A site with other pages writes `src/_pages/(<id>)/sitemap-pages.ts` with `sitemapPages`, a function that returns their paths. Its list takes the place of the shared one. `src/_pages/(vibewerk)/sitemap-pages.ts` is an example.
@@ -67,7 +75,7 @@ Sign-in, account pages and mails are shared. A site that speaks differently, for
 
 ## Work on two sites at once
 
-`--site=<id>` runs a command for another site than the one in `.env`: `vibe dev --site=<id>`, `vibe gen --site=<id>`. `vibe check` needs no site. `vibe rebuild`, `vibe start`, `vibe image-push` and `vibe ops-deploy` work for the site in `.env` only: set `VIBE_SITE=<id>` there.
+`--site=<id>` runs a command for another site than the one in `.env`: `vibe dev --site=<id>`, `vibe gen --site=<id>`. `vibe check` needs no site. `vibe image-push --site=<id>` builds its image. `vibe rebuild`, `vibe start` and `vibe ops-deploy` work for the site in `.env` only: set `VIBE_SITE=<id>` there.
 
 - Each folder has one Atlas and one Hermes server per site. A new start replaces the running one of the same role and site, also with another `--port`. Where it cannot end that one, for example from a container, it refuses and names its PID.
 - Every site starts on port 3000 (Atlas) or 3002 (Hermes). If another site, folder or program uses it, the server takes 10 more: 3010, then 3020. The first line of its log names the address and what holds the default port.

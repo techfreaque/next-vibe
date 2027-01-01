@@ -4,6 +4,7 @@ import { ServerFramework } from "../../platforms/web/enum";
 import {
   RELEASE_REFS_LABEL,
   RELEASE_SCOPE_LABEL,
+  RELEASE_SITE_LABEL,
   RELEASE_SOURCE_URL,
 } from "./constants";
 
@@ -11,7 +12,12 @@ export function productionImageTags(
   framework: ServerFramework,
   revision: string,
   requestedTag?: string,
+  /** A site beside the home site. Its images never take a tag of that one. */
+  sideSite?: string,
 ): string[] {
+  if (sideSite !== undefined) {
+    return [`${sideSite}-${revision}`];
+  }
   if (framework === ServerFramework.TANSTACK) {
     return [
       ...new Set([
@@ -52,6 +58,8 @@ export function dockerBuildArgs(options: {
     `org.opencontainers.image.source=${RELEASE_SOURCE_URL}`,
     "--label",
     `${RELEASE_REFS_LABEL}=${options.refs.join(",")}`,
+    "--label",
+    `${RELEASE_SITE_LABEL}=${options.site}`,
     ...(options.retentionScope
       ? ["--label", `${RELEASE_SCOPE_LABEL}=${options.retentionScope}`]
       : []),

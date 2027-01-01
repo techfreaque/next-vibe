@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { dirname, join, relative } from "node:path";
 import { setTimeout } from "node:timers/promises";
@@ -17,6 +17,7 @@ import {
   toPosixPath,
 } from "../../core/generators/shared/utils";
 import { NEXT_APP_DIR } from "../../core/project-paths";
+import { PAGES_DIR, sideSite } from "../../env/site";
 import { smokeResultSchema } from "../ops/deploy/schema";
 
 const run = promisify(execFile);
@@ -252,6 +253,26 @@ async function closedGates(
   );
 }
 
+/**
+ * The routes inside the image: only the pages its site has. The exported
+ * commit holds the ones of the home site.
+ */
+async function copyRoutes(
+  container: string,
+  directory: string,
+): Promise<string> {
+  const source = join(directory, "routes");
+  for (const folder of [NEXT_APP_DIR, PAGES_DIR]) {
+    await mkdir(dirname(join(source, folder)), { recursive: true });
+    await run("docker", [
+      "cp",
+      `${container}:/app/${folder}`,
+      join(source, folder),
+    ]);
+  }
+  return source;
+}
+
 async function candidatePages(
   source: string,
   context: BrowserContext,
@@ -284,12 +305,8 @@ async function candidatePages(
     "/en-US/threads/incognito/new",
     "/en-US/media-studio/image",
   ];
-  const paths = new Map<string, PageExpectation>([
-    ["/fr-FR/story", "open"],
-    ["/fr-FR/subscription/buy", "open"],
-  ]);
+  const paths = new Map<string, PageExpectation>();
   const routes: { parts: string[]; gate: PageGate | null }[] = [];
-  // The generated routes: only the pages this image's site has.
   const pages = join(source, NEXT_APP_DIR, "[locale]");
   for (const file of findFilesRecursively(pages, (name) =>
     /^page\.tsx?$/.test(name),
@@ -349,6 +366,11 @@ async function candidatePages(
         ["", "en-US", ...missing].join("/"),
         isClosed ? "closed" : "missing",
       );
+    }
+  }
+  for (const page of ["story", "subscription/buy"]) {
+    if (paths.has(`/en-US/${page}`)) {
+      paths.set(`/fr-FR/${page}`, "open");
     }
   }
   return [...paths].toSorted(([a], [b]) => a.localeCompare(b));
@@ -461,7 +483,6 @@ interface CandidateSessionReport {
 export async function smokeCandidate(
   image: string,
   revision: string,
-  source: string,
   directory: string,
   logger: EndpointLogger,
   framework?: ServerFramework,
@@ -542,8 +563,13 @@ export async function smokeCandidate(
         });
         return "The candidate did not become ready";
       }
-      const paths = await candidatePages(source, guest, name);
-      if (!paths.some(([url]) => url === "/en-US/subscription/buy")) {
+      const routes = await copyRoutes(name, directory);
+      const paths = await candidatePages(routes, guest, name);
+      await rm(routes, { recursive: true, force: true });
+      if (
+        sideSite() === undefined &&
+        !paths.some(([url]) => url === "/en-US/subscription/buy")
+      ) {
         logger.error(
           "Candidate page discovery did not include subscription buy",
           { directory },

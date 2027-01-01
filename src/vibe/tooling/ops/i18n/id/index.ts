@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
     edge: "Respons ke pengguna · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     pageLimit:
       "{{count}} dari 503 berasal dari batas lonjakan kunjungan tanpa login. Mereka mendapat halaman yang memuat ulang sendiri.",
+    site: {
+      current: "{{site}}: tidak berubah, versinya tetap",
+      shipped: "{{site}}: versi baru berjalan di S2",
+      failed: "{{site}}: rilis gagal, versi lama tetap berjalan",
+    },
     configMissing: "Konfigurasikan kedua node HA dan perintah verifikasi.",
     locked: "Operasi rilis lain sedang berjalan.",
     noCheckpoint: "Tidak ada rilis atau rollback tersimpan untuk commit ini.",

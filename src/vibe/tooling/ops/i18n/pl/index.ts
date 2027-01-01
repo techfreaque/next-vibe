@@ -84,6 +84,11 @@ export const translations: typeof enTranslations = {
     edge: "Odpowiedzi dla użytkowników · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     pageLimit:
       "{{count}} z odpowiedzi 503 to limit nagłej fali wejść bez logowania. Dostały stronę, która sama się odświeża.",
+    site: {
+      current: "{{site}}: bez zmian, wersja zostaje",
+      shipped: "{{site}}: nowa wersja działa na S2",
+      failed: "{{site}}: wdrożenie się nie udało, działa poprzednia wersja",
+    },
     configMissing: "Skonfiguruj oba węzły HA oraz polecenia weryfikacji.",
     locked: "Trwa inna operacja wdrożeniowa.",
     noCheckpoint: "Brak zapisanego wdrożenia lub wycofania dla tego commita.",

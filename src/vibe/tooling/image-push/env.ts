@@ -145,6 +145,13 @@ export const {
       "Second HA node. When set, `vibe image-push` rolls it AFTER SSH_SERVER is live and healthy (image under SSH_SERVER2_IMAGE_TAG, Server 1's .env synced, recreate, health-check, auto-rollback). Skipped with --secondary=false or an explicit --sshTarget.",
     commented: true,
   },
+  SSH_SERVER2_SITES: {
+    schema: z.string().optional(),
+    example: "shop=/opt/shop",
+    comment:
+      "Other websites of this installation on SSH_SERVER2, as <site>=<folder there>, separated by commas. After the home site is out, ops-deploy ships each one that changed or whose image is 7 days old (ha/README.md).",
+    commented: true,
+  },
   SSH_SERVER2_PWD: {
     schema: z.string().optional(),
     example: "REPLACE_WITH_your_ssh_password",

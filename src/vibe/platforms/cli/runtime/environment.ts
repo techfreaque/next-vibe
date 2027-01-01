@@ -51,7 +51,7 @@ function applySideSite(root: string): void {
   if (isHomeSiteCommand) {
     // Next.js builds the one app folder of the project, the home site's.
     process.stderr.write(
-      `A production build, image or server works for the site in .env only. Set VIBE_SITE=${site} there, or run "vibe dev --site=${site}".\n`,
+      `A production build, server or release works for the site in .env only. Set VIBE_SITE=${site} there, or run "vibe dev --site=${site}" or "vibe image-push --site=${site}".\n`,
     );
     process.exit(1);
   }

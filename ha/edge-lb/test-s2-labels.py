@@ -1,6 +1,6 @@
 """Build S2's Caddy config from its labels with the real label proxy and check
 that a certificate token of the peer is relayed, not answered with 404, and
-that the forwarding domain redirects.
+that the second domain shows its website, and redirects while that is away.
 
 The label proxy writes sibling blocks sorted by their text. The number in
 `handle_0` only makes the label unique; it is no order.
@@ -25,7 +25,7 @@ CHALLENGE = "/.well-known/acme-challenge/"
 FIXTURE = {
     "HA_DOMAIN": "example.test", "HA_S1_PUBLIC": "192.0.2.1", "HA_S1_WG": f"{NAME}-peer",
     "HA_S2_EDGE": f"{NAME}-edge", "HA_REDIRECT_DOMAIN": "forward.test",
-    "HA_REDIRECT_TARGET": "https://target.test/repo",
+    "HA_REDIRECT_TARGET": "https://target.test/repo", "HA_REDIRECT_SITE": f"{NAME}-site:3000",
 }
 
 
@@ -103,11 +103,34 @@ def run(image, compose, work):
         assert found[0] == 404, f"{host}: relayed token looped: {found}"
         found = fetch(address, "/page?a=1", host)
         assert (found[0], found[2]) == (308, f"https://{host}/page?a=1"), f"{host}: redirect: {found}"
+
+    def page(host, post=False):
+        return docker("exec", f"{NAME}-caddy", "sh", "-c",
+                      f"wget --no-check-certificate -S -O - {'--post-data=a=1' if post else ''} "
+                      f"https://{host}/some/page 2>&1 | head -20", check=False)
+
+    def redirected(when):
+        for host in ("forward.test", "www.forward.test"):
+            answer = page(host)
+            assert "302" in answer and FIXTURE["HA_REDIRECT_TARGET"] in answer, f"{host} {when}: {answer}"
+        answer = page("forward.test", post=True)
+        assert "503" in answer and "target.test" not in answer, f"form {when}: {answer}"
+
+    redirected("without a website")
+    (work / "site").write_text(
+        ":3000 {\n @page path /some/page\n respond @page \"site {host} {header.X-Forwarded-Proto}\" 200\n}\n")
+    docker("run", "-d", "--name", f"{NAME}-site", "--network", NAME, "-v", f"{work}:/t:ro",
+           "--entrypoint", "caddy", image, "run", "--config", "/t/site", "--adapter", "caddyfile")
+    time.sleep(1)
     for host in ("forward.test", "www.forward.test"):
-        answer = docker("exec", f"{NAME}-caddy", "sh", "-c",
-                        f"wget --no-check-certificate -S -O /dev/null --header 'Host: {host}' "
-                        f"https://{host}/some/page 2>&1 | head -20", check=False)
-        assert "302" in answer and FIXTURE["HA_REDIRECT_TARGET"] in answer, f"{host}: {answer}"
+        answer = page(host)
+        assert f"site {host} https" in answer, f"{host}: {answer}"
+    docker("rm", "-f", f"{NAME}-site")
+    (work / "starting").write_text(":3000 {\n respond 503\n}\n")
+    docker("run", "-d", "--name", f"{NAME}-site", "--network", NAME, "-v", f"{work}:/t:ro",
+           "--entrypoint", "caddy", image, "run", "--config", "/t/starting", "--adapter", "caddyfile")
+    time.sleep(1)
+    redirected("while the website starts")
 
 
 if __name__ == "__main__":
@@ -116,6 +139,6 @@ if __name__ == "__main__":
         try:
             run(sys.argv[1], compose_file, Path(directory))
         finally:
-            docker("rm", "-f", *(f"{NAME}-{part}" for part in ("caddy", "edge", "peer")), check=False)
+            docker("rm", "-f", *(f"{NAME}-{part}" for part in ("caddy", "edge", "peer", "site")), check=False)
             docker("network", "rm", NAME, check=False)
-    print("S2 labels: peer tokens relayed once, redirect unchanged")
+    print("S2 labels: peer tokens relayed once, the second domain shows its site or redirects")

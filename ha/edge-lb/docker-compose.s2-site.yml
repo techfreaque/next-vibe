@@ -1,0 +1,64 @@
+# ============================================================================
+# A website beside the home site on Server 2: own image, own container, own
+# database, own accounts. scripts/deploy-site.sh runs it from the folder that
+# SSH_SERVER2_SITES names; do not call compose by hand.
+#
+# Nothing here is shared with the home site: no Redis, no object storage, no
+# .env. All settings come from .env.site in the same folder (ha/README.md).
+# ============================================================================
+services:
+  site:
+    image: ${SITE_IMAGE:?set by deploy-site.sh}
+    container_name: ${SITE:?set by deploy-site.sh}-app
+    restart: unless-stopped
+    init: true
+    env_file: .env.site
+    environment:
+      DATABASE_URL: "postgres://${SITE_DB_USER:?set SITE_DB_USER}:${SITE_DB_PASSWORD:?set SITE_DB_PASSWORD}@${SITE_DB_ADDRESS:?set by deploy-site.sh}/${SITE_DB_NAME:?set SITE_DB_NAME}"
+      # The role may hold 20 connections; a release runs beside the old app.
+      DATABASE_POOL_MAX: ${SITE_DB_POOL_MAX:-6}
+      NEXT_PUBLIC_APP_URL: "https://${SITE_DOMAIN:?set SITE_DOMAIN}"
+      NEXT_PUBLIC_PROJECT_URL: "https://${SITE_DOMAIN}"
+      # One container, so nobody else needs its events.
+      WS_PUBSUB_TYPE: local
+      CHAT_STORAGE_TYPE: filesystem
+      CHAT_STORAGE_PATH: /app/chat-data/files
+      VIBE_SETUP_STATE: complete
+      VIBE_DISABLE_PROXY: "false"
+    command:
+      [
+        "bun",
+        "src/vibe/platforms/cli/vibe-runtime.ts",
+        "start",
+        "--seed=false",
+        "--db-setup=false",
+        "--task-runner=true",
+        "--task-standby=false",
+      ]
+    # Under pressure this container dies, not the home site's.
+    mem_limit: ${SITE_MEMORY:-2560m}
+    memswap_limit: ${SITE_MEMORY:-2560m}
+    cpu_shares: 256
+    oom_score_adj: 500
+    stop_grace_period: 30s
+    # WireGuard only. Both edges reach the site here.
+    ports:
+      - "${SITE_BIND:?set SITE_BIND to <WireGuard address>:<port>}:3000"
+    labels:
+      health-path: "${SITE_HEALTH_PATH:-/robots.txt}"
+    volumes:
+      - files:/app/chat-data
+    networks:
+      - caddy_internal
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  files:
+
+networks:
+  caddy_internal:
+    external: true

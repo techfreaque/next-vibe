@@ -11,7 +11,7 @@ upstream during a drain.
 | -------------------------------------------- | ---------------------------------------------------------------- |
 | `s1-site.caddy.tmpl`                         | S1's next-vibe site section in its static Caddyfile              |
 | `docker-compose.s2-edge.yml`                 | S2's persistent next-vibe labels for Caddy Docker Proxy          |
-| `redirect-site.caddy.tmpl`                   | S1's section for a second domain that forwards                   |
+| `redirect-site.caddy.tmpl`                   | S1's section for a second domain                                 |
 | `docker-compose.s2-redirect.yml`             | The same domain as labels in an own carrier on S2                |
 | `routing/`                                   | Shared admission, retry, relay and log policies imported by both |
 | `caddy-http-only/`, `caddy-ws-close/`        | Patches and tests for the edge binaries                          |
@@ -46,10 +46,13 @@ The replica overlay and its site template belong to the optional fleet example
 in `scripts/ha-fleet.conf.example`. The two-node setup uses the site and carrier
 listed above.
 
-## A second domain that forwards
+## A second domain
 
-Set `HA_REDIRECT_DOMAIN` and `HA_REDIRECT_TARGET`. Both nodes answer the domain
-and its `www` with a 302 to the target, without an app.
+Set `HA_REDIRECT_DOMAIN`, `HA_REDIRECT_TARGET` and `HA_REDIRECT_SITE`. Both nodes
+pass the domain and its `www` to the website at `HA_REDIRECT_SITE`, an address on
+WireGuard. While that does not answer, a page view gets a 302 to the target and
+a form a 503. `127.0.0.1:1` means no website: the domain only forwards. Neither
+node writes an access log for the domain.
 
 1. Install the routing files on the node (above). They hold the redirect and
    the port 80 rules that hand a certificate token to the peer.
@@ -63,7 +66,9 @@ and its `www` with a 302 to the target, without an app.
 4. Ask both nodes by address for both names, then change the DNS records.
 5. Add the domain to `HA_HOSTTECH_ZONES` in `ha.env` on both nodes if its DNS
    stays at hosttech. Both then watch its certificates, and `ha-failover` on S2
-   keeps the apex on a node that answers: S1, or S2 while S1 is dead. Make
+   keeps the apex on a node that answers: S1, or S2 while S1 is dead. `@s2`
+   behind the zone id turns that order around, `@both` leaves two addresses in
+   the zone alone. Make
    `www` a CNAME to the main domain, whose own name servers drop a dead node
    within seconds. hosttech accepts a lifetime of 600 seconds or more.
 

@@ -38,7 +38,7 @@ class HostMailTest(unittest.TestCase):
     def test_runbook_is_clickable_before_diagnostics_in_every_language(self):
         for language in mail["LANGUAGES"]:
             locale = f"{language}-GLOBAL"
-            for event in mail["EVENT_COPY"].keys() - {"details", "daily"}:
+            for event in mail["EVENT_COPY"].keys() - {"details", "daily"} - mail["SITE_EVENTS"]:
                 with self.subTest(locale=locale, event=event):
                     subject, body = mail["render_event"](event, "Fixture <queue>", locale)
                     url = mail["EVENT_RUNBOOKS"].get(event, mail["FAILOVER_RUNBOOK"])
@@ -47,6 +47,11 @@ class HostMailTest(unittest.TestCase):
                     self.assertLess(body.index(url), body.index("Fixture"))
                     self.assertLess(html.index(f'href="{url}"'), html.index("Fixture"))
                     self.assertIn("Fixture &lt;queue&gt;", html)
+
+    def test_a_website_is_named_in_the_subject(self):
+        subject, body = mail["render_event"]("site-down", "Shop page\nhttps://shop.test", "de-DE")
+        self.assertEqual(subject, "[unbottled HA] Shop page: antwortet nicht. Besucher landen auf der Ausweichadresse")
+        self.assertIn("https://shop.test", body)
 
     def test_runbook_links_open_an_existing_heading(self):
         guides = Path(__file__).resolve().parents[1]

@@ -3,9 +3,11 @@
  * cleanup.ts and remote-retention.ts run the commands.
  */
 
+import { DEFAULT_SITE, sideSite, SITE_ENV_KEY } from "../../env/site";
 import {
   RELEASE_REFS_LABEL,
   RELEASE_SCOPE_LABEL,
+  RELEASE_SITE_LABEL,
   RELEASE_SOURCE_URL,
 } from "./constants";
 
@@ -61,23 +63,37 @@ export const DANGLING_RELEASE_FILTERS = [
   "dangling=true",
   `label=org.opencontainers.image.source=${RELEASE_SOURCE_URL}`,
 ] as const;
-export const RELEASE_INSPECT_FORMAT = `${INVENTORY_RELEASE}|{{.Id}}|{{index .Config.Labels "org.opencontainers.image.source"}}|{{index .Config.Labels "org.opencontainers.image.revision"}}|{{index .Config.Labels "${RELEASE_REFS_LABEL}"}}|{{index .Config.Labels "${RELEASE_SCOPE_LABEL}"}}`;
+export const RELEASE_INSPECT_FORMAT = `${INVENTORY_RELEASE}|{{.Id}}|{{index .Config.Labels "org.opencontainers.image.source"}}|{{index .Config.Labels "org.opencontainers.image.revision"}}|{{index .Config.Labels "${RELEASE_REFS_LABEL}"}}|{{index .Config.Labels "${RELEASE_SCOPE_LABEL}"}}|{{index .Config.Labels "${RELEASE_SITE_LABEL}"}}`;
 
-/** Image-push records the refs it owns. Earlier builds only prove their SHA tag. */
+/**
+ * Image-push records the refs it owns. Earlier builds only prove their SHA tag.
+ * A run manages the images of its own site, so the images of another site never
+ * take the place of its previous release. Images without a site are the home site's.
+ */
 export function markManagedImageTags(
   entries: LocalImageEntry[],
   stdout: string,
   scope?: string,
+  side: string | undefined = sideSite(),
 ): void {
+  const site = side ?? process.env[SITE_ENV_KEY] ?? DEFAULT_SITE;
   const releases = new Map<string, { revision: string; refs: string[] }>();
   for (const line of stdout.split("\n")) {
-    const [kind, id = "", source, revision = "", refs = "", recordedScope] =
-      line.trimEnd().split("|");
+    const [
+      kind,
+      id = "",
+      source,
+      revision = "",
+      refs = "",
+      recordedScope,
+      recordedSite,
+    ] = line.trimEnd().split("|");
     if (
       kind === INVENTORY_RELEASE &&
       IMAGE_ID.test(id) &&
       source === RELEASE_SOURCE_URL &&
       FULL_SHA.test(revision) &&
+      (recordedSite ? recordedSite === site : side === undefined) &&
       (scope === undefined || (scope !== "" && scope === recordedScope))
     ) {
       releases.set(id, { revision, refs: refs.split(",") });

@@ -39,7 +39,12 @@ export function siteIds(): string[] {
 
 /** Undefined when `VIBE_SITE` names no file. A changed file is read again. */
 export function activeSiteConfig(): SiteConfig | undefined {
-  const file = join(getProjectRoot(), siteDefinitionFile(getSiteId()));
+  return siteConfig(getSiteId());
+}
+
+/** The config of any site of this checkout. */
+export function siteConfig(id: string): SiteConfig | undefined {
+  const file = join(getProjectRoot(), siteDefinitionFile(id));
   if (!existsSync(file)) {
     return undefined;
   }

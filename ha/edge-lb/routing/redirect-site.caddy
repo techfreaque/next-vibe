@@ -1,3 +1,4 @@
 # A domain that only forwards. Args: {args[0]} = target address.
+# Replaced by site-or-redirect.caddy. Delete it once no node imports it.
 # 302: the domain gets its own site later, and browsers keep a 301.
 redir {args[0]} 302

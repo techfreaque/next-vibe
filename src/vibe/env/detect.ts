@@ -10,7 +10,6 @@ import {
 import { DEV_ALIASES, DEV_PORT_ENV } from "../platforms/web/dev/constants";
 import { REBUILD_ALIAS } from "../platforms/web/rebuild/constants";
 import { START_ALIASES } from "../platforms/web/start/constants";
-import { IMAGE_PUSH_ALIAS } from "../tooling/image-push/constants";
 import { OPS_DEPLOY_ALIAS } from "../tooling/ops/deploy/constants";
 
 /** CLI-wide options whose value is an argument of its own. */
@@ -117,9 +116,7 @@ export const isDevCommand = _isDevCommand;
 export const isHermesDev = _isHermesDev;
 export const isMcpCommand = _isMcpCommand;
 export const isStartCommand = _isStartCommand;
-/** Builds, runs or ships the one site of the installation: the one in `.env`. */
+/** Builds or runs the site in `.env` and no other. An image takes any site. */
 export const isHomeSiteCommand =
-  _isStartCommand ||
-  _command === IMAGE_PUSH_ALIAS ||
-  _command === OPS_DEPLOY_ALIAS;
+  _isStartCommand || _command === OPS_DEPLOY_ALIAS;
 export const cliArgs = _args;

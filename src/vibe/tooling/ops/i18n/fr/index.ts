@@ -85,6 +85,12 @@ export const translations: typeof enTranslations = {
     edge: "Réponses envoyées aux utilisateurs · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     pageLimit:
       "{{count}} des 503 viennent de la limite pour les rafales de visites sans connexion. Elles ont reçu une page qui se recharge toute seule.",
+    site: {
+      current: "{{site}} : rien n'a changé, la version reste",
+      shipped: "{{site}} : nouvelle version en ligne sur S2",
+      failed:
+        "{{site}} : échec de la mise en production, l'ancienne version tourne toujours",
+    },
     configMissing:
       "Configurez les deux nœuds HA et les commandes de vérification.",
     locked: "Une autre opération de déploiement est en cours.",

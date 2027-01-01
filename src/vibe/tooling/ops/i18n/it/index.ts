@@ -86,6 +86,11 @@ export const translations: typeof enTranslations = {
     edge: "Risposte agli utenti · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     pageLimit:
       "{{count}} dei 503 vengono dal limite per le raffiche di visite senza accesso. Hanno ricevuto una pagina che si ricarica da sola.",
+    site: {
+      current: "{{site}}: nessuna modifica, resta la versione attuale",
+      shipped: "{{site}}: nuova versione attiva su S2",
+      failed: "{{site}}: rilascio fallito, resta attiva la versione precedente",
+    },
     configMissing: "Configura entrambi i nodi HA e i comandi di verifica.",
     locked: "È in corso un’altra operazione di rilascio.",
     noCheckpoint: "Nessun rilascio o ripristino salvato per questo commit.",

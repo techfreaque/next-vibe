@@ -85,6 +85,11 @@ export const translations: typeof enTranslations = {
     edge: "Respostas aos usuários · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     pageLimit:
       "{{count}} dos 503 vêm do limite para rajadas de visitas sem login. Receberam uma página que recarrega sozinha.",
+    site: {
+      current: "{{site}}: sem alterações, a versão mantém-se",
+      shipped: "{{site}}: nova versão no ar no S2",
+      failed: "{{site}}: o lançamento falhou, a versão anterior continua no ar",
+    },
     configMissing: "Configure os dois nós HA e os comandos de verificação.",
     locked: "Já há outra operação de implantação em andamento.",
     noCheckpoint: "Nenhuma implantação ou reversão salva para esse commit.",

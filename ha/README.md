@@ -128,6 +128,58 @@ node. The installer validates the assembled settings, reloads and reads them
 back. It restores the prior snippets if a step fails. Check pinned public
 traffic, readiness, local DNS and streaming through the edge before undraining.
 
+## A website of its own beside the home site
+
+A second site of the checkout (`docs/guides/sites.md`) can run on S2 in its own
+container, with its own accounts and its own database inside the same Postgres
+server. The standby and a failover then cover it without a second database
+server. It shares no Redis, no object storage and no `.env` with the home site.
+
+`SSH_SERVER2_SITES="<site>=<folder on S2>"` in the `.env` of the build machine
+switches it on. After the home site is out and verified, `vibe ops-deploy`
+ships the site if its pages, its config or a migration changed, and at the
+latest every seven days. `vibe image-push --site=<site>` does it at once. The
+image is tagged `<site>-<commit>`, and every clean-up touches only the images of
+its own site. `scripts/deploy-site.sh` then migrates the database as the site's
+role, runs the seeds, recreates the container and asks its page. Red there: the
+old release stays or comes back, and the release report names the site. The
+home site's release stays green.
+
+Once per site:
+
+1. On the primary, as superuser. Members of `PUBLIC` may connect to every
+   database by default, so the home database has to be closed as well. Grant
+   every other role that uses it first, then revoke.
+
+   ```sql
+   CREATE ROLE shop_app LOGIN PASSWORD '...' NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 20;
+   ALTER ROLE shop_app SET idle_session_timeout = '5min';
+   CREATE DATABASE shop OWNER shop_app;
+   REVOKE CONNECT, TEMPORARY ON DATABASE shop FROM PUBLIC;
+   \c shop
+   CREATE EXTENSION vector;
+   CREATE EXTENSION plv8;
+   -- Close the home database: once per role that uses it, then for everybody else.
+   GRANT CONNECT ON DATABASE postgres TO home_app;
+   REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
+   ```
+
+2. On S2, `.env.site` (mode 600) in the folder: `SITE_NAME`, `SITE_DOMAIN`,
+   `SITE_HEALTH_PATH` (a page of the site), `SITE_BIND` (WireGuard address and a
+   free port), `SITE_DB_USER`, `SITE_DB_PASSWORD` (letters and digits),
+   `SITE_DB_NAME`, `JWT_SECRET_KEY`, `VIBE_ADMIN_USER_EMAIL` and the mail login.
+   Write the database address once: `echo <primary on WireGuard>:5432 > .database`.
+3. Ship it. Then create the administrator with a password that is given to one
+   run only. The seeds leave an existing administrator alone.
+4. `HA_REDIRECT_SITE=<WireGuard address>:<port>` for both edges
+   (`edge-lb/README.md`), and `HA_SITES="<site>=<folder>"` in `ha.env` on S2.
+
+After a promotion `ha-failover` points each site at the promoted database, as
+its very last step. If that fails it is a mail, the home site is not touched.
+For the way back run `SITE=<site> SITE_DB=<primary on WireGuard>:5432 bash
+deploy-site.sh` in the folder after the switchback. A page that is away for 15
+minutes is a mail in the daytime.
+
 ## Scheduled tasks on S2
 
 S1 runs the scheduled tasks. By default S2 looks every minute and runs tasks

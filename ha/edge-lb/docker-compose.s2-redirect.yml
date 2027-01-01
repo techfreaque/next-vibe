@@ -1,4 +1,4 @@
-# Server 2's labels for a domain that forwards, the mirror of
+# Server 2's labels for a second domain, the mirror of
 # redirect-site.caddy.tmpl. An own container: recreating the carrier of the
 # main domain would take that domain off this edge for a moment.
 #   docker compose -p next-vibe-redirect -f docker-compose.s2-redirect.yml up -d
@@ -17,7 +17,7 @@ services:
       caddy_internal_21: "https://${HA_REDIRECT_DOMAIN}, https://www.${HA_REDIRECT_DOMAIN}"
       caddy_internal_21.tls.issuer: "acme"
       caddy_internal_21.tls.issuer.disable_tlsalpn_challenge: ""
-      caddy_internal_21.import: "/data/ha-routing/redirect-site.caddy ${HA_REDIRECT_TARGET:?set HA_REDIRECT_TARGET}"
+      caddy_internal_21.import: "/data/ha-routing/site-or-redirect.caddy ${HA_REDIRECT_SITE:-127.0.0.1:1} ${HA_REDIRECT_TARGET:?set HA_REDIRECT_TARGET}"
 
 networks:
   caddy_internal:

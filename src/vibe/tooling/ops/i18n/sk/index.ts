@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
     edge: "Odpovede používateľom · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     pageLimit:
       "{{count}} z odpovedí 503 je limit pre nápor návštev bez prihlásenia. Dostali stránku, ktorá sa sama obnoví.",
+    site: {
+      current: "{{site}}: bez zmeny, verzia zostáva",
+      shipped: "{{site}}: nová verzia beží na S2",
+      failed: "{{site}}: nasadenie zlyhalo, beží predošlá verzia",
+    },
     configMissing: "Nakonfigurujte oba HA uzly a overovacie príkazy.",
     locked: "Prebieha iná operácia nasadenia.",
     noCheckpoint:

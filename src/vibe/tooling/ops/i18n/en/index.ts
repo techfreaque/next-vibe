@@ -79,6 +79,11 @@ export const translations = {
     edge: "User-facing responses · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
     pageLimit:
       "{{count}} of the 503 come from the limit for bursts of signed-out page views. They got a page that reloads itself.",
+    site: {
+      current: "{{site}}: unchanged, its release stays",
+      shipped: "{{site}}: new release live on S2",
+      failed: "{{site}}: the release failed, the old one still runs",
+    },
     configMissing:
       "Configure both HA nodes and the release verification commands.",
     locked: "Another release operation is running.",

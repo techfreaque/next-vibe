@@ -20,6 +20,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { siteConfig } from "next-vibe/core/site/site-config";
 import { runEndpoint } from "next-vibe/execute-tool/repository/run-endpoint";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -44,6 +45,7 @@ import { inspectPair, readRunningNode } from "../../image-push/remote";
 import { ImagePushRepository } from "../../image-push/repository";
 import { migrationsSince, planRollback } from "../../image-push/rollback";
 import { tools as imagePushTools } from "../../image-push/route";
+import { releaseSideSites } from "../../image-push/side-sites";
 import { scopedTranslation } from "../i18n";
 import { execOpsCommand } from "../source-reader";
 import type { ReleaseRequest, ReleaseResponse } from "./definition";
@@ -59,7 +61,11 @@ import {
   startRefusal,
   waitForMemory,
 } from "./preconditions";
-import { onlyToolDiffers, runWithReleaseCode } from "./release-code";
+import {
+  onlyToolDiffers,
+  releaseCodeRoot,
+  runWithReleaseCode,
+} from "./release-code";
 import {
   edgeReportSchema,
   releaseJournalSchema,
@@ -666,6 +672,19 @@ async function release(
         );
       }
 
+      const sites = rollback
+        ? []
+        : await releaseSideSites(
+            {
+              revision,
+              repoRoot: root,
+              codeRoot: releaseCodeRoot(root),
+              pagesOf: (site) => siteConfig(site)?.pages,
+            },
+            logger,
+            abortSignal,
+          );
+
       return success({
         report: {
           revision,
@@ -673,6 +692,7 @@ async function release(
           browser,
           edge,
           ...details,
+          ...(sites.length > 0 ? { sites } : {}),
           status: "complete",
         },
       });

@@ -721,3 +721,28 @@ describe("selectRemoteDeployedImageRefsToRemove", () => {
     ).toBeUndefined();
   });
 });
+
+describe("images of several websites", () => {
+  const managed = (side: string | undefined): (boolean | undefined)[] => {
+    const entries: LocalImageEntry[] = [1, 2, 3].map((n) => ({
+      repository: REPO,
+      tag: `release-${n}`,
+      id: id(n),
+      createdAt: "2026-11-16 12:23:14 +0000 UTC",
+    }));
+    const row = (n: number, site: string): string =>
+      `VIBE_RELEASE|${id(n)}|${RELEASE_SOURCE_URL}|${"a".repeat(40)}|${REPO}:release-${n}||${site}`;
+    markManagedImageTags(
+      entries,
+      [row(1, ""), row(2, process.env["VIBE_SITE"] ?? "unbottled"), row(3, "shop")].join("\n"),
+      undefined,
+      side,
+    );
+    return entries.map((entry) => entry.managed);
+  };
+
+  it("lets a run clean up the images of its own site only", () => {
+    expect(managed(undefined)).toEqual([true, true, undefined]);
+    expect(managed("shop")).toEqual([undefined, undefined, true]);
+  });
+});

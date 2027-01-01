@@ -87,6 +87,42 @@ EVENT_COPY = {
         'Domain tidak bisa diarahkan ke server yang aktif. Percobaan berikutnya berjalan sendiri',
         'Não foi possível apontar um domínio para o servidor que responde. A próxima tentativa acontece sozinha',
     ),
+    'site-down': (
+        'does not answer. Visitors are sent to its fallback address',
+        'antwortet nicht. Besucher landen auf der Ausweichadresse',
+        'nie odpowiada. Odwiedzający trafiają na adres zastępczy',
+        'no responde. Las visitas van a la dirección alternativa',
+        'ne répond pas. Les visiteurs arrivent sur l’adresse de secours',
+        'non risponde. I visitatori vanno all’indirizzo di riserva',
+        'neodpovedá. Návštevníci idú na náhradnú adresu',
+        'जवाब नहीं दे रहा। आगंतुक वैकल्पिक पते पर भेजे जा रहे हैं',
+        'tidak merespons. Pengunjung diarahkan ke alamat cadangan',
+        'não responde. Os visitantes vão para o endereço alternativo',
+    ),
+    'site-ok': (
+        'answers again',
+        'antwortet wieder',
+        'znów odpowiada',
+        'vuelve a responder',
+        'répond de nouveau',
+        'risponde di nuovo',
+        'opäť odpovedá',
+        'फिर जवाब दे रहा है',
+        'kembali merespons',
+        'voltou a responder',
+    ),
+    'site-database': (
+        'did not follow the database to Server 2',
+        'ist der Datenbank nicht auf Server 2 gefolgt',
+        'nie przeszło za bazą danych na serwer 2',
+        'no siguió a la base de datos al servidor 2',
+        'n’a pas suivi la base de données sur le serveur 2',
+        'non ha seguito il database sul server 2',
+        'neprešlo za databázou na server 2',
+        'डेटाबेस के साथ सर्वर 2 पर नहीं गया',
+        'tidak mengikuti basis data ke server 2',
+        'não acompanhou o banco de dados para o servidor 2',
+    ),
     'promoted': (
         'Failover complete: Server 2 is primary',
         'Failover abgeschlossen: Server 2 ist primär',
@@ -476,7 +512,7 @@ EVENT_COPY = {
 
 RECOVERY_EVENTS = {
     "reachable", "replication-ok", "ssh-ok", "wg-ok", "app-ok",
-    "connections-ok", "edge-ok", "backup-ok", "test", "daily",
+    "connections-ok", "edge-ok", "site-ok", "backup-ok", "test", "daily",
 }
 ACTION_COPY = (
     (
@@ -675,6 +711,30 @@ EVENT_ACTIONS = {
         "Verifique se o nó promovido está atendendo o tráfego e se o nó primário anterior continua isolado.",
     ),
 }
+EVENT_ACTIONS["site-down"] = (
+    "Read the container log named below. A restart of that container touches no other site.",
+    "Lies das unten genannte Container-Protokoll. Ein Neustart dieses Containers betrifft keine andere Seite.",
+    "Przeczytaj wskazany niżej dziennik kontenera. Restart tego kontenera nie dotyka innych stron.",
+    "Lee el registro del contenedor indicado abajo. Reiniciarlo no afecta a ningún otro sitio.",
+    "Lisez le journal du conteneur indiqué ci-dessous. Le redémarrer ne touche aucun autre site.",
+    "Leggi il registro del container indicato sotto. Riavviarlo non tocca altri siti.",
+    "Prečítaj si denník kontajnera uvedený nižšie. Jeho reštart sa netýka iných stránok.",
+    "नीचे दिए कंटेनर का लॉग देखें। उसे रीस्टार्ट करने से किसी और साइट पर असर नहीं पड़ता।",
+    "Baca log kontainer di bawah. Memulai ulang kontainer itu tidak menyentuh situs lain.",
+    "Leia o registro do contêiner indicado abaixo. Reiniciá-lo não afeta nenhum outro site.",
+)
+EVENT_ACTIONS["site-database"] = (
+    "Run the command below on Server 2. The main site already runs there.",
+    "Führe den Befehl unten auf Server 2 aus. Die Hauptseite läuft dort bereits.",
+    "Uruchom poniższe polecenie na serwerze 2. Główna strona już tam działa.",
+    "Ejecuta el comando de abajo en el servidor 2. El sitio principal ya funciona allí.",
+    "Lancez la commande ci-dessous sur le serveur 2. Le site principal y tourne déjà.",
+    "Esegui il comando qui sotto sul server 2. Il sito principale è già attivo lì.",
+    "Spusti príkaz nižšie na serveri 2. Hlavná stránka tam už beží.",
+    "नीचे दिया कमांड सर्वर 2 पर चलाएँ। मुख्य साइट वहाँ पहले से चल रही है।",
+    "Jalankan perintah di bawah di server 2. Situs utama sudah berjalan di sana.",
+    "Execute o comando abaixo no servidor 2. O site principal já roda lá.",
+)
 EVENT_ACTIONS["edge-remind"] = EVENT_ACTIONS["edge-failed"]
 EVENT_ACTIONS["backlog"] = EVENT_ACTIONS["edge-failed"]
 EVENT_ACTIONS["backup-failed"] = EVENT_ACTIONS["backup-stale"]
@@ -821,6 +881,7 @@ THREADS = {
     "reachable": ("primary", True),
     "app-blocked": ("app", False), "app-ok": ("app", True),
     "connections": ("connections", False), "connections-ok": ("connections", True),
+    "site-down": ("site", False), "site-ok": ("site", True),
     "edge-failed": ("edge", False), "edge-remind": ("edge", False), "edge-ok": ("edge", True),
     "backup-failed": ("backup", False), "backup-stale": ("backup", False), "backup-ok": ("backup", True),
 }
@@ -846,6 +907,8 @@ def thread_of(event, message_id, directory):
         print(f"ha-mail: no thread kept: {exc.strerror}", file=sys.stderr)
     return None
 
+# A website beside the home site: the first line of the diagnostics names it.
+SITE_EVENTS = {"site-down", "site-ok", "site-database"}
 RUNBOOK_ROOT = "https://github.com/techfreaque/next-vibe/blob/main/ha/"
 FAILOVER_RUNBOOK = RUNBOOK_ROOT + "README.md#failover-and-rejoin"
 MONITORING_RUNBOOK = RUNBOOK_ROOT + "monitoring/README.md"
@@ -930,6 +993,8 @@ def get_internal_mail_locale(env):
 def render_event(event, diagnostics, locale, drill=False, marker=None):
     index = LANGUAGES.index(locale.partition("-")[0])
     title = EVENT_COPY[event][index]
+    if event in SITE_EVENTS:
+        title = f"{diagnostics.strip().partition(chr(10))[0]}: {title}"
     marker = marker or ("[unbottled HA DRILL]" if drill else "[unbottled HA]")
     actions = EVENT_ACTIONS.get(event, ACTION_COPY[event in RECOVERY_EVENTS])
     body = f"{title}\n\n{NEXT_STEP[index]}\n{actions[index]}"

@@ -49,6 +49,7 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
+import { SIDE_SITE_ENV_KEY, sideSite, SITE_ENV_KEY } from "../../env/site";
 import type { EndpointLogger } from "../../logger/types";
 import { nodeModulesLinkRefusal } from "../check/repository/node-modules-guard";
 import { imagePushEnv } from "./env";
@@ -264,6 +265,11 @@ export function buildGateChildEnv(
 ): NodeJS.ProcessEnv {
   const childEnv: NodeJS.ProcessEnv = buildGateGitEnv(baseEnv);
   delete childEnv.PROJECT_ROOT;
+  // The commit is checked as the home site, whichever site ships.
+  if (sideSite(childEnv)) {
+    delete childEnv[SITE_ENV_KEY];
+    delete childEnv[SIDE_SITE_ENV_KEY];
+  }
   delete childEnv.VIBE_START_TIME;
   delete childEnv.IS_PREVIEW_MODE;
   delete childEnv.VIBE_BUILD_PLACEHOLDER_ENV;

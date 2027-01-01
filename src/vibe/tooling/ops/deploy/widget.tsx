@@ -44,6 +44,10 @@ export default function ReleaseWidget(): JSX.Element {
             report.edge && t("release.edge", report.edge),
             report.edge?.pageLimit503 &&
               t("release.pageLimit", { count: report.edge.pageLimit503 }),
+            ...(report.sites ?? []).flatMap(({ site, status, problem }) => [
+              t(`release.site.${status}`, { site }),
+              problem,
+            ]),
           ]
             .filter(Boolean)
             .join("\n")}

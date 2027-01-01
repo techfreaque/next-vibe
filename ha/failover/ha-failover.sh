@@ -274,9 +274,10 @@ print("hosttech: "+(", ".join(done) or "already pointing here"))
 PY
 )
 
-# Domains whose DNS stays at hosttech: HA_HOSTTECH_ZONES="<domain>=<zone id> ...".
-# Their apex names one node, S1 while its edge serves the domain and S2
-# otherwise. So a dead S2 is never in the answer and only S2, which survives a
+# Domains whose DNS stays at hosttech: HA_HOSTTECH_ZONES="<domain>=<zone id>[@s1|@s2|@both] ...".
+# Their apex names one node: the one after "@" (S1 without it) while its edge
+# serves the domain, the other one otherwise. "@both" stands for two addresses in
+# the zone: nothing is moved then, the nodes only watch the certificates. So a dead S2 is never in the answer and only S2, which survives a
 # dead S1, needs the DNS key. A wrong guess is harmless: both edges serve the
 # domain. Four rounds in a row decide, because hosttech publishes in minutes.
 edge_serves() { # edge_serves <domain> <address>
@@ -285,12 +286,17 @@ edge_serves() { # edge_serves <domain> <address>
   [[ "$code" == [23]* ]]
 }
 follow_hosttech_zones() {
-  local entry domain zone want seen rounds out
+  local entry domain zone first second want seen rounds out
   internet_ok || return 0
   for entry in $HA_HOSTTECH_ZONES; do
-    domain="${entry%%=*}"; zone="${entry#*=}"
-    if edge_serves "$domain" "$PEER_PUBLIC"; then want="$PEER_PUBLIC"
-    elif edge_serves "$domain" "$SELF_PUBLIC"; then want="$SELF_PUBLIC"
+    domain="${entry%%=*}"; zone="${entry#*=}"; first="$PEER_PUBLIC"; second="$SELF_PUBLIC"
+    case "$zone" in
+    *@both) continue ;;
+    *"@$NODE") first="$SELF_PUBLIC"; second="$PEER_PUBLIC" ;;
+    esac
+    zone="${zone%%@*}"
+    if edge_serves "$domain" "$first"; then want="$first"
+    elif edge_serves "$domain" "$second"; then want="$second"
     else continue; fi
     if [ "$(cat "$STATE_DIR/zone.$domain" 2>/dev/null)" = "$want" ]; then
       rm -f "$STATE_DIR/zone.$domain.next"; continue
@@ -309,6 +315,62 @@ follow_hosttech_zones() {
       alert_once "zone.$domain" zone "$domain → $want
 ${out##*$'\n'}"
     fi
+  done
+}
+
+# Websites beside the home site on this box: HA_SITES="<site>=<folder> ...", each
+# in the folder scripts/deploy-site.sh runs from (ha/README.md).
+site_setting() { # site_setting <folder> <name>
+  sed -n "s/^$2=//p" "$1/.env.site" 2>/dev/null | tail -1
+}
+
+# After a promotion every site follows its database. It comes last and runs on
+# its own: whatever happens here, the home site is already served.
+sites_follow_database() {
+  local entry site dir out
+  for entry in ${HA_SITES:-}; do
+    site="${entry%%=*}"; dir="${entry#*=}"
+    if out="$(SITE="$site" SITE_DB="${HA_LOCAL_DB_HOST:-pg-replica}:5432@${HA_APP_NETWORK:-${COMPOSE_PROJECT}_app-network}" \
+      timeout 900 bash "$dir/deploy-site.sh" </dev/null 2>&1)"; then
+      log "site $site runs on the promoted database"
+    else
+      log "site $site did not follow the database: ${out##*$'\n'}"
+      alert site-database "$site
+SITE=$site SITE_DB=${HA_LOCAL_DB_HOST:-pg-replica}:5432@${HA_APP_NETWORK:-${COMPOSE_PROJECT}_app-network} bash $dir/deploy-site.sh"
+    fi
+  done
+}
+
+# A page that is away for HA_SITE_ALERT_AFTER s (900) is one mail, sent between
+# HA_SITE_ALERT_HOURS (8-20) only: nobody gets up for it. The edge answers 302
+# for it meanwhile, so only a 200 means that the page itself is there.
+watch_sites() {
+  local entry site dir domain name path code now since hour from to
+  now=$(date +%s)
+  hour="$(TZ="${HA_SITE_ALERT_TZ:-UTC}" date +%-H)"
+  from="${HA_SITE_ALERT_HOURS:-8-20}"; to="${from#*-}"; from="${from%-*}"
+  for entry in ${HA_SITES:-}; do
+    site="${entry%%=*}"; dir="${entry#*=}"
+    domain="$(site_setting "$dir" SITE_DOMAIN)"; path="$(site_setting "$dir" SITE_HEALTH_PATH)"
+    name="$(site_setting "$dir" SITE_NAME)"
+    [ -n "$domain" ] || continue
+    code="$(curl -s --noproxy '*' --max-time 10 --resolve "$domain:443:$SELF_PUBLIC" -o /dev/null -w '%{http_code}' "https://$domain${path:-/robots.txt}" 2>/dev/null)" || code=000
+    if [ "$code" = 200 ]; then
+      rm -f "$STATE_DIR/site-bad-since.$site"
+      if was_alerted "site.$site"; then
+        alert site-ok "${name:-$site} page
+https://$domain"
+        clear_once "site.$site"
+      fi
+      continue
+    fi
+    [ -f "$STATE_DIR/site-bad-since.$site" ] || { echo "$now" > "$STATE_DIR/site-bad-since.$site"; log "site $site answers $code"; }
+    since=$(cat "$STATE_DIR/site-bad-since.$site")
+    [ $((now - since)) -ge "${HA_SITE_ALERT_AFTER:-900}" ] || continue
+    if [ "$hour" -lt "$from" ] || [ "$hour" -ge "$to" ]; then continue; fi
+    alert_once "site.$site" site-down "${name:-$site} page
+https://$domain · HTTP $code · $(((now - since) / 60)) min
+docker logs --tail 100 $site-app"
   done
 }
 
@@ -483,6 +545,8 @@ PostgreSQL: $(replication_line)
 HTTP: rc=$app_rc
 DNS: $dns
 ha/README.md"
+  # Without the promotion lock: a slow site must not hold it.
+  [ -z "${HA_SITES:-}" ] || sites_follow_database >/dev/null 2>&1 9>&- &
   return 0
 )
 
@@ -1012,7 +1076,7 @@ cmd_watch() {
 
 # Its standard input is the pipe of cmd_watch: nothing ever comes, and it ends with a stop.
 watch_rounds() {
-  local sample_after=0 sample_pid="" zones_pid="" path_pid=""
+  local sample_after=0 sample_pid="" zones_pid="" sites_pid="" path_pid=""
   exec 3<&0 </dev/null
   log "watchdog start: role=$(role) auto=$AUTO interval=${INTERVAL}s failover_after=${FAILOVER_AFTER}s app_heal=$APP_HEAL"
   while :; do
@@ -1029,6 +1093,10 @@ watch_rounds() {
       { [ -z "$zones_pid" ] || ! kill -0 "$zones_pid" 2>/dev/null; }; then
       follow_hosttech_zones &
       zones_pid=$!
+    fi
+    if [ -n "${HA_SITES:-}" ] && { [ -z "$sites_pid" ] || ! kill -0 "$sites_pid" 2>/dev/null; }; then
+      watch_sites &
+      sites_pid=$!
     fi
     # Its own loop: a round here takes up to a minute, a dead path is found in seconds.
     if [ -n "${HA_WG_ENDPOINTS:-}" ] && { [ -z "$path_pid" ] || ! kill -0 "$path_pid" 2>/dev/null; }; then

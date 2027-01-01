@@ -118,7 +118,9 @@ test("only the generators and checks read a site config, running code uses what 
     )
     .map((file) => file.slice(root.length + 1));
   expect(readers).toEqual([]);
-  expect(readdirSync(join(root, "src/env/sites")).length).toBe(
+  expect(readdirSync(join(root, "src/env/sites")).filter((name) =>
+      name.endsWith(".ts"),
+    ).length).toBe(
     siteIds().length,
   );
 });

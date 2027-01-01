@@ -403,7 +403,7 @@ alert() { echo "MAIL $1" >&3; }
 exec 3>&1 >/dev/null
 rounds() { local i; for i in $(seq 1 "$1"); do follow_hosttech_zones; done; }
 S1=192.0.2.1 S2=192.0.2.2
-HA_HOSTTECH_ZONES="a.example=7 b.example=8"
+HA_HOSTTECH_ZONES="a.example=7 b.example=8 c.example=9@both"
 serving="$S1 $S2"; rounds 6; echo "-- both up" >&3
 serving="$S1"; rounds 9; echo "-- s2 dead" >&3
 serving="$S2"; rounds 3; serving="$S1 $S2"; rounds 1; serving="$S2"; rounds 3; echo "-- s1 blinks" >&3
@@ -428,6 +428,61 @@ broken=""; rounds 1; echo "-- s1 back" >&3
             "MAIL zone", "MAIL zone", "-- key refused",
             "SET 7 192.0.2.1", "SET 8 192.0.2.1", "-- s1 back",
         ], result.stderr)
+
+    def run_functions(self, body, **settings):
+        script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "HA_NODE": "s2", "HA_PEER_WG": "192.0.2.5",
+                   "HA_PEER_PUBLIC": "192.0.2.1", "HA_SELF_PUBLIC": "192.0.2.2",
+                   "HA_STATE_DIR": tmp, "HA_NODE_ENV": "/dev/null", "SITES": tmp, **settings}
+            result = subprocess.run(
+                ["bash", "-c", script + body], capture_output=True, text=True, env=env, timeout=20
+            )
+        return result.stdout.splitlines(), result.stderr
+
+    def test_a_domain_can_prefer_server_2(self):
+        found, errors = self.run_functions(r'''
+internet_ok() { :; }
+edge_serves() { [[ " $serving " == *" $2 "* ]]; }
+hosttech_point() { echo "SET $1 $2" >&3; }
+exec 3>&1 >/dev/null
+rounds() { local i; for i in 1 2 3 4 5; do follow_hosttech_zones; done; }
+serving="$PEER_PUBLIC $SELF_PUBLIC"; rounds; echo "-- both up" >&3
+serving="$PEER_PUBLIC"; rounds; echo "-- s2 edge down" >&3
+serving="$PEER_PUBLIC $SELF_PUBLIC"; rounds
+''', HA_HOSTTECH_ZONES="a.example=7@s2")
+        self.assertEqual(found, ["SET 7 192.0.2.2", "-- both up", "SET 7 192.0.2.1",
+                                 "-- s2 edge down", "SET 7 192.0.2.2"], errors)
+
+    def test_a_missing_website_is_one_mail_in_the_daytime(self):
+        found, errors = self.run_functions(r'''
+mkdir "$SITES/shop"; printf 'SITE_DOMAIN=shop.test\nSITE_NAME=Shop\nSITE_HEALTH_PATH=/de-DE\n' > "$SITES/shop/.env.site"
+HA_SITES="shop=$SITES/shop"
+curl() { printf %s "$answer"; }
+date() { case "$*" in +%s) echo "$clock" ;; +%-H) echo "$oclock" ;; *) command date "$@" ;; esac; }
+alert() { echo "MAIL $1 ${2%%$'\n'*}" >&3; }
+exec 3>&1 >/dev/null
+clock=1000 oclock=9 answer=200; watch_sites
+answer=302; watch_sites; clock=1899; watch_sites; echo "-- 15 minutes" >&3
+clock=1900 oclock=3; watch_sites; oclock=20; watch_sites; echo "-- night" >&3
+oclock=8; watch_sites; watch_sites; echo "-- day" >&3
+answer=200; watch_sites; watch_sites
+''')
+        self.assertEqual(found, ["-- 15 minutes", "-- night", "MAIL site-down Shop page", "-- day",
+                                 "MAIL site-ok Shop page"], errors)
+
+    def test_websites_follow_the_promoted_database(self):
+        found, errors = self.run_functions(r'''
+for site in shop docs; do mkdir "$SITES/$site"; done
+echo 'echo "$SITE $SITE_DB" >> "$SITES/ran"' > "$SITES/shop/deploy-site.sh"
+echo 'echo broken; exit 1' > "$SITES/docs/deploy-site.sh"
+export SITES
+HA_SITES="docs=$SITES/docs shop=$SITES/shop"
+alert() { echo "MAIL $1 ${2%%$'\n'*}" >&3; }
+exec 3>&1 >/dev/null
+sites_follow_database; cat "$SITES/ran" >&3
+''', HA_APP_NETWORK="app-net")
+        self.assertEqual(found, ["MAIL site-database docs", "shop pg-replica:5432@app-net"], errors)
 
     def test_only_the_address_records_of_a_hosttech_zone_change(self):
         records = [
