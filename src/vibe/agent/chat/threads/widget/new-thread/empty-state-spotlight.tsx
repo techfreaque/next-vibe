@@ -105,6 +105,7 @@ type Use =
   | "general";
 
 const USE_BY_MODEL: Partial<Record<ChatModelId, Use>> = {
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214]: "everyday",
   [ChatModelId.KIMI_K3]: "everyday",
   // The one model that answers politics straight.
   [ChatModelId.UNCENSORED_LM_V1_2]: "politics",

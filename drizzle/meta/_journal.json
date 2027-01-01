@@ -3299,6 +3299,13 @@
       "when": 1798819278206,
       "tag": "20270101160118_unique_public_names",
       "breakpoints": true
+    },
+    {
+      "idx": 472,
+      "version": "7",
+      "when": 1798821352427,
+      "tag": "20270101163552_smart_cheap_mode",
+      "breakpoints": true
     }
   ]
 }

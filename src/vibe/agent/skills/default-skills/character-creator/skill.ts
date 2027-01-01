@@ -1,7 +1,6 @@
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
-import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import {
   CHAT_SETTINGS_GET_ALIAS,
@@ -89,7 +88,7 @@ export const skillCreatorSkill: Skill = {
         "skills.skillCreator.variantInfo.cheapAndSmart.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: DEFAULT_CHAT_MODEL_ID,
+        manualModelId: ChatModelId.KIMI_K3,
         sortBy: ModelSortField.INTELLIGENCE,
         sortDirection: ModelSortDirection.DESC,
         sortBy2: ModelSortField.PRICE,

@@ -1,4 +1,3 @@
-import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import type { Skill } from "../../config";
 import {
@@ -70,7 +69,7 @@ export const creativeSkill: Skill = {
       weakness: "skills.creative.variantInfo.deep.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: DEFAULT_CHAT_MODEL_ID,
+        manualModelId: ChatModelId.KIMI_K3,
         intelligenceRange: {
           min: IntelligenceLevel.BRILLIANT,
           max: IntelligenceLevel.BRILLIANT,

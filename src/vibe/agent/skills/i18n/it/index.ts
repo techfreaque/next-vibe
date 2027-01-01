@@ -1129,6 +1129,7 @@ export const translations: typeof enTranslations = {
         3: "Come ricostruisco la fiducia con la mia famiglia dopo una lite?",
       },
       variants: {
+        smartCheap: "Intelligente ed economico",
         openSmart: "Aperto e intelligente",
         brilliant: "Brillante",
         uncensored: "Senza censura",
@@ -1139,6 +1140,13 @@ export const translations: typeof enTranslations = {
         vision: "Vista a tutto campo",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Buone risposte per pochissimi soldi. Memoria lunga, vede le immagini, usa gli strumenti.",
+          strength: "Costa una frazione di Aperto e intelligente",
+          weakness:
+            "Meno profondo di Aperto e intelligente sui problemi difficili",
+        },
         brilliant: {
           description:
             "Ragiona con cura su piani complessi, codice e lavori in più passaggi con gli strumenti.",
@@ -1205,6 +1213,7 @@ export const translations: typeof enTranslations = {
         3: "Cosa distingue la vera forza dalla semplice testardaggine?",
       },
       variants: {
+        smartCheap: "Intelligente ed economico",
         openSmart: "Aperto e intelligente",
         brilliant: "Brillante",
         uncensored: "Senza censura",
@@ -1215,6 +1224,12 @@ export const translations: typeof enTranslations = {
         vision: "Vista a tutto campo",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "L'Hermes di tutti i giorni, a un prezzo piccolo. Memoria lunga, vede le immagini, usa gli strumenti.",
+          strength: "Costa una frazione di «Intelligente»",
+          weakness: "Meno profondo di «Intelligente» sui problemi difficili",
+        },
         brilliant: {
           description:
             "Hermes ragiona con calma sulle decisioni difficili e nelle conversazioni lunghe.",
@@ -1224,7 +1239,7 @@ export const translations: typeof enTranslations = {
         cheap: {
           description:
             "L'Hermes di tutti i giorni. Ragionamento brillante, memoria lunga, vede immagini e video.",
-          strength: "Intelligenza di prim'ordine a un prezzo da tutti i giorni",
+          strength: "Intelligenza di prim'ordine per i problemi difficili",
           weakness: "Questo modello svicola sulla politica",
         },
         hackerCheap: {

@@ -1133,6 +1133,7 @@ export const translations: typeof enTranslations = {
         3: "Ako si po hádke získať späť dôveru rodiny?",
       },
       variants: {
+        smartCheap: "Inteligentný a lacný",
         openSmart: "Otvorený a inteligentný",
         brilliant: "Pokročilý",
         uncensored: "Bez cenzúry",
@@ -1143,6 +1144,13 @@ export const translations: typeof enTranslations = {
         vision: "Vševidiaci",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Dobré odpovede za málo peňazí. Dlhý kontext, vidí obrázky, používa nástroje.",
+          strength: "Stojí zlomok ceny režimu Otvorený a inteligentný",
+          weakness:
+            "Pri ťažkých problémoch ide menej do hĺbky ako Otvorený a inteligentný",
+        },
         brilliant: {
           description:
             "Dôkladné uvažovanie pri zložitých plánoch, kóde a práci s nástrojmi vo viacerých krokoch.",
@@ -1209,6 +1217,7 @@ export const translations: typeof enTranslations = {
         3: "Čím sa skutočná sila líši od obyčajnej tvrdohlavosti?",
       },
       variants: {
+        smartCheap: "Inteligentný a lacný",
         openSmart: "Otvorený a inteligentný",
         brilliant: "Pokročilý",
         uncensored: "Bez cenzúry",
@@ -1219,6 +1228,13 @@ export const translations: typeof enTranslations = {
         vision: "Vševidiaci",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Hermes na každý deň za nízku cenu. Dlhý kontext, vidí obrázky, používa nástroje.",
+          strength: "Stojí zlomok ceny režimu „Inteligentný“",
+          weakness:
+            "Pri ťažkých problémoch ide menej do hĺbky ako „Inteligentný“",
+        },
         brilliant: {
           description:
             "Hermes dôkladne zvažuje ťažké rozhodnutia a udrží kontext pri dlhých rozhovoroch.",
@@ -1228,8 +1244,7 @@ export const translations: typeof enTranslations = {
         cheap: {
           description:
             "Hermes na každý deň. Výborné uvažovanie, dlhý kontext a analýza obrázkov aj videa.",
-          strength:
-            "Špičkové schopnosti za cenu vhodnú na každodenné používanie",
+          strength: "Špičkové schopnosti na ťažké problémy",
           weakness: "Pri politických témach volí opatrné formulácie.",
         },
         hackerCheap: {

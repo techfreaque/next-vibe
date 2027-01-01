@@ -1118,6 +1118,7 @@ export const translations: typeof enTranslations = {
         3: "Wie baue ich nach einem Streit wieder Vertrauen in meiner Familie auf?",
       },
       variants: {
+        smartCheap: "Smart & günstig",
         openSmart: "Offen & Smart",
         brilliant: "Brilliant",
         uncensored: "Unzensiert",
@@ -1128,6 +1129,12 @@ export const translations: typeof enTranslations = {
         vision: "Allsehend",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Gute Antworten für wenig Geld. Langes Gedächtnis, sieht Bilder, nutzt Tools.",
+          strength: "Kostet nur einen Bruchteil von Offen & Smart",
+          weakness: "Bei harten Problemen weniger Tiefgang als Offen & Smart",
+        },
         brilliant: {
           description:
             "Sorgfältiges Denken für komplexe Pläne, Code und mehrstufige Tool-Arbeit.",
@@ -1194,6 +1201,7 @@ export const translations: typeof enTranslations = {
         3: "Was unterscheidet echte Stärke von bloßer Sturheit?",
       },
       variants: {
+        smartCheap: "Smart & günstig",
         openSmart: "Offen & Smart",
         brilliant: "Brilliant",
         uncensored: "Unzensiert",
@@ -1204,6 +1212,12 @@ export const translations: typeof enTranslations = {
         vision: "Allsehend",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Hermes für jeden Tag, zum kleinen Preis. Langes Gedächtnis, sieht Bilder, nutzt Tools.",
+          strength: "Kostet nur einen Bruchteil von „Schlau“",
+          weakness: "Bei harten Problemen weniger Tiefgang als „Schlau“",
+        },
         brilliant: {
           description:
             "Hermes mit sorgfältigem Denken für schwere Entscheidungen und lange Gespräche.",
@@ -1213,7 +1227,7 @@ export const translations: typeof enTranslations = {
         cheap: {
           description:
             "Hermes für jeden Tag. Klares Denken, langes Gedächtnis, sieht Bild und Video.",
-          strength: "Spitzenintelligenz zum Alltagspreis",
+          strength: "Spitzenintelligenz für die harten Nüsse",
           weakness: "Dieses Modell weicht bei Politik aus",
         },
         hackerCheap: {

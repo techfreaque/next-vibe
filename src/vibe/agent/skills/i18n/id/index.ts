@@ -1144,6 +1144,7 @@ export const translations: typeof enTranslations = {
         3: "Bagaimana cara memulihkan kepercayaan keluarga setelah berselisih?",
       },
       variants: {
+        smartCheap: "Cerdas dan hemat",
         openSmart: "Terbuka dan cerdas",
         brilliant: "Cemerlang",
         uncensored: "Tanpa sensor",
@@ -1154,6 +1155,13 @@ export const translations: typeof enTranslations = {
         vision: "Serba tanggap",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Jawaban bagus dengan biaya sangat kecil. Ingatannya panjang, bisa membaca gambar, dan memakai alat.",
+          strength: "Jauh lebih murah daripada Terbuka dan cerdas.",
+          weakness:
+            "Tidak sedalam Terbuka dan cerdas untuk masalah yang sulit.",
+        },
         brilliant: {
           description:
             "Menalar dengan cermat untuk rencana rumit, kode, dan tugas bertahap yang perlu alat.",
@@ -1224,6 +1232,7 @@ export const translations: typeof enTranslations = {
         3: "Apa bedanya ketangguhan sejati dan sekadar keras kepala?",
       },
       variants: {
+        smartCheap: "Cerdas dan hemat",
         openSmart: "Terbuka dan cerdas",
         brilliant: "Cemerlang",
         uncensored: "Tanpa sensor",
@@ -1234,6 +1243,12 @@ export const translations: typeof enTranslations = {
         vision: "Serba tanggap",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Hermes untuk sehari-hari dengan biaya kecil. Ingatannya panjang, bisa membaca gambar, dan memakai alat.",
+          strength: "Jauh lebih murah daripada “Cerdas”.",
+          weakness: "Tidak sedalam “Cerdas” untuk masalah yang sulit.",
+        },
         brilliant: {
           description:
             "Hermes yang menimbang keputusan sulit dan obrolan panjang dengan cermat.",
@@ -1244,8 +1259,7 @@ export const translations: typeof enTranslations = {
         cheap: {
           description:
             "Hermes untuk sehari-hari. Penalarannya tajam, ingatannya panjang, dan bisa membaca gambar serta video.",
-          strength:
-            "Penalaran unggul dengan tarif yang cocok untuk pemakaian harian.",
+          strength: "Penalaran unggul untuk masalah yang sulit.",
           weakness: "Berhati-hati saat membahas politik.",
         },
         hackerCheap: {

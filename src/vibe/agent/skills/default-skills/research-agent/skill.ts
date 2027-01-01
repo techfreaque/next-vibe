@@ -1,7 +1,6 @@
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../tools/fetch-url-content/constants";
@@ -62,7 +61,7 @@ export const researchAgentSkill: Skill = {
       weakness: "skills.researchAgent.variantInfo.kimi.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: DEFAULT_CHAT_MODEL_ID,
+        manualModelId: ChatModelId.KIMI_K3,
         intelligenceRange: {
           min: IntelligenceLevel.SMART,
           max: IntelligenceLevel.SMART,

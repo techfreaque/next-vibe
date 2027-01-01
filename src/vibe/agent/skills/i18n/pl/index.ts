@@ -1110,6 +1110,7 @@ export const translations: typeof enTranslations = {
         3: "Jak odbudować zaufanie w rodzinie po kłótni?",
       },
       variants: {
+        smartCheap: "Sprytny i tani",
         openSmart: "Otwarty i Sprytny",
         brilliant: "Brilliant",
         uncensored: "Bez cenzury",
@@ -1120,6 +1121,12 @@ export const translations: typeof enTranslations = {
         vision: "Wszechwidzący",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Dobre odpowiedzi za grosze. Długa pamięć, widzi obrazy, korzysta z narzędzi.",
+          strength: "Kosztuje ułamek tego, co Otwarty i Sprytny",
+          weakness: "Przy trudnych problemach płytszy niż Otwarty i Sprytny",
+        },
         brilliant: {
           description:
             "Staranne rozumowanie do złożonych planów, kodu i pracy z narzędziami.",
@@ -1184,6 +1191,7 @@ export const translations: typeof enTranslations = {
         3: "Co odróżnia prawdziwą siłę od zwykłego uporu?",
       },
       variants: {
+        smartCheap: "Sprytny i tani",
         openSmart: "Otwarty i Sprytny",
         brilliant: "Brilliant",
         uncensored: "Bez cenzury",
@@ -1194,6 +1202,12 @@ export const translations: typeof enTranslations = {
         vision: "Wszechwidzący",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Hermes na co dzień, za małe pieniądze. Długa pamięć, widzi obrazy, korzysta z narzędzi.",
+          strength: "Kosztuje ułamek tego, co „Inteligentny”",
+          weakness: "Przy trudnych problemach płytszy niż „Inteligentny”",
+        },
         brilliant: {
           description:
             "Hermes z rozważnym myśleniem na trudne decyzje i długie rozmowy.",
@@ -1203,7 +1217,7 @@ export const translations: typeof enTranslations = {
         cheap: {
           description:
             "Hermes na co dzień. Mocne rozumowanie, długa pamięć, widzi zdjęcia i wideo.",
-          strength: "Najwyższa klasa w codziennej cenie",
+          strength: "Najwyższa klasa na trudne problemy",
           weakness: "Ten model unika polityki",
         },
         hackerCheap: {

@@ -1143,6 +1143,7 @@ export const translations: typeof enTranslations = {
         3: "Como reconquistar a confiança da minha família depois de uma briga?",
       },
       variants: {
+        smartCheap: "Inteligente e barato",
         openSmart: "Aberto e inteligente",
         brilliant: "Brilhante",
         uncensored: "Sem censura",
@@ -1153,6 +1154,13 @@ export const translations: typeof enTranslations = {
         vision: "Visão total",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Boas respostas gastando muito pouco. Memória longa, vê imagens, usa ferramentas.",
+          strength: "Custa uma fração do preço do Aberto e inteligente",
+          weakness:
+            "Menos profundidade que o Aberto e inteligente em problemas difíceis",
+        },
         brilliant: {
           description:
             "Raciocínio cuidadoso para planos complexos, código e tarefas com ferramentas em várias etapas.",
@@ -1223,6 +1231,7 @@ export const translations: typeof enTranslations = {
         3: "Como distinguir força de verdade de pura teimosia?",
       },
       variants: {
+        smartCheap: "Inteligente e barato",
         openSmart: "Aberto e inteligente",
         brilliant: "Brilhante",
         uncensored: "Sem censura",
@@ -1233,6 +1242,13 @@ export const translations: typeof enTranslations = {
         vision: "Visão total",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Hermes para o dia a dia, por um preço baixo. Memória longa, vê imagens, usa ferramentas.",
+          strength: "Custa uma fração do preço do “Inteligente”",
+          weakness:
+            "Menos profundidade que o “Inteligente” em problemas difíceis",
+        },
         brilliant: {
           description:
             "Hermes raciocina com cuidado em decisões difíceis e conversas longas.",
@@ -1243,7 +1259,7 @@ export const translations: typeof enTranslations = {
         cheap: {
           description:
             "Hermes para o dia a dia. Raciocínio de ponta, memória longa e análise de imagens e vídeos.",
-          strength: "Raciocínio de ponta a um preço que cabe no uso diário",
+          strength: "Raciocínio de ponta para os problemas difíceis",
           weakness: "Este modelo evita se comprometer em questões políticas.",
         },
         hackerCheap: {

@@ -23,7 +23,9 @@ import {
 } from "../../media/shared/speech-language";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { normalizeSelectedSkill } from "../../skills/constants";
+import { localDefaultModesReady } from "../../skills/favorites/local-default-mode";
 import { pickSkillVariant } from "../../skills/variants/pick-variant";
+import { STORAGE_KEYS } from "../constants";
 import { ViewMode } from "../enum";
 import { isSkillVariantId, parseSkillId } from "../slugify";
 import {
@@ -41,11 +43,6 @@ import {
   DREAM_DEFAULT_SCHEDULE,
   MAMA_DEFAULT_SCHEDULE,
 } from "./pulse/constants";
-
-/**
- * Storage key for chat settings
- */
-const STORAGE_KEY = "chat-settings-v5";
 
 const detailsDisplaySchema = z.enum(DetailsDisplayDB);
 
@@ -160,7 +157,8 @@ export class ChatSettingsRepositoryClient {
       return null;
     }
 
-    const stored = await storage.getItem(STORAGE_KEY, logger);
+    await localDefaultModesReady(logger);
+    const stored = await storage.getItem(STORAGE_KEYS.CHAT_SETTINGS, logger);
     if (!stored) {
       return null;
     }
@@ -176,7 +174,7 @@ export class ChatSettingsRepositoryClient {
         error: error instanceof Error ? error.message : String(error),
         component: "ChatSettingsRepositoryClient",
         operation: "loadLocalSettings",
-        storageKey: STORAGE_KEY,
+        storageKey: STORAGE_KEYS.CHAT_SETTINGS,
         storedLength: stored.length,
       });
       return null;
@@ -350,9 +348,13 @@ export class ChatSettingsRepositoryClient {
     }
 
     if (Object.keys(overrides).length === 0) {
-      await storage.removeItem(STORAGE_KEY, logger);
+      await storage.removeItem(STORAGE_KEYS.CHAT_SETTINGS, logger);
     } else {
-      await storage.setItem(STORAGE_KEY, JSON.stringify(overrides), logger);
+      await storage.setItem(
+        STORAGE_KEYS.CHAT_SETTINGS,
+        JSON.stringify(overrides),
+        logger,
+      );
     }
   }
 

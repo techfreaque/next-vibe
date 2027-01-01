@@ -1135,6 +1135,7 @@ export const translations: typeof enTranslations = {
         3: "Comment regagner la confiance de ma famille après une brouille ?",
       },
       variants: {
+        smartCheap: "Malin & pas cher",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
@@ -1145,6 +1146,13 @@ export const translations: typeof enTranslations = {
         vision: "All-Seeing",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "De bonnes réponses pour trois fois rien. Longue mémoire, voit les images, utilise des outils.",
+          strength: "Coûte une fraction du prix de Open & Smart",
+          weakness:
+            "Va moins loin que Open & Smart sur les problèmes difficiles",
+        },
         brilliant: {
           description:
             "Raisonnement soigné pour les plans complexes, le code et les tâches avec outils.",
@@ -1212,6 +1220,7 @@ export const translations: typeof enTranslations = {
         3: "Qu'est-ce qui distingue la vraie force du simple entêtement ?",
       },
       variants: {
+        smartCheap: "Malin & pas cher",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
@@ -1222,6 +1231,12 @@ export const translations: typeof enTranslations = {
         vision: "All-Seeing",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Hermes au quotidien, à petit prix. Longue mémoire, voit les images, utilise des outils.",
+          strength: "Coûte une fraction du prix de « Malin »",
+          weakness: "Va moins loin que « Malin » sur les problèmes difficiles",
+        },
         brilliant: {
           description:
             "Hermes au raisonnement soigné, pour les choix difficiles et les longs échanges.",
@@ -1232,7 +1247,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hermes au quotidien. Raisonnement vif, longue mémoire, voit images et vidéo.",
           strength:
-            "Une intelligence haut de gamme à un prix de tous les jours",
+            "Une intelligence haut de gamme pour les problèmes coriaces",
           weakness: "Ce modèle esquive la politique",
         },
         hackerCheap: {

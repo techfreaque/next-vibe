@@ -1111,6 +1111,7 @@ export const translations = {
         3: "How do I rebuild trust with my family after a falling-out?",
       },
       variants: {
+        smartCheap: "Smart & cheap",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
@@ -1121,6 +1122,12 @@ export const translations = {
         vision: "All-Seeing",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Good answers for very little money. Long memory, sees images, uses tools.",
+          strength: "Costs a fraction of Open & Smart",
+          weakness: "Less depth than Open & Smart on hard problems",
+        },
         brilliant: {
           description:
             "Careful reasoning for complex plans, code and multi-step tool work.",
@@ -1185,6 +1192,7 @@ export const translations = {
         3: "What separates real strength from plain stubbornness?",
       },
       variants: {
+        smartCheap: "Smart & cheap",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
@@ -1195,6 +1203,12 @@ export const translations = {
         vision: "All-Seeing",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Hermes for every day, at a small price. Long memory, sees images, uses tools.",
+          strength: "Costs a fraction of Smart mode",
+          weakness: "Less depth than Smart mode on hard problems",
+        },
         brilliant: {
           description:
             "Hermes with careful reasoning for hard decisions and long talks.",
@@ -1204,7 +1218,7 @@ export const translations = {
         cheap: {
           description:
             "Everyday Hermes. Brilliant reasoning, long memory, sees images and video.",
-          strength: "Top-tier smarts at an everyday price",
+          strength: "Top-tier smarts for the hard problems",
           weakness: "This model hedges on politics",
         },
         hackerCheap: {

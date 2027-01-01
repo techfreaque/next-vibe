@@ -65,6 +65,7 @@ import {
 import type { FavoriteCard, FavoritesListResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 import { favoriteSettingsKey, markIdenticalFavorites } from "./identical";
+import { localDefaultModesReady } from "./local-default-mode";
 import type { FavoritesReorderRequestOutput } from "./reorder/definition";
 
 /**
@@ -862,6 +863,7 @@ export class ChatFavoritesRepositoryClient {
   private static async loadAllLocalFavorites(
     logger: EndpointLogger,
   ): Promise<StoredLocalFavorite[]> {
+    await localDefaultModesReady(logger);
     const stored = await storage.getItem(
       STORAGE_KEYS.FAVORITE_CHARACTERS,
       logger,

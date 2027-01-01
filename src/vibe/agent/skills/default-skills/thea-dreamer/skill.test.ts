@@ -46,14 +46,14 @@ async function modelOf(
 }
 
 describe("the model of a nightly memory run", () => {
-  it("costs a fraction of the chat default when nobody picked one", async () => {
+  it("costs no more than the chat default when nobody picked one", async () => {
     const night = await modelOf(theaDreamerSkill.variants, null);
     const chat = await modelOf(THEA_VARIANTS, null);
     expect(chat.id).toBe(DEFAULT_CHAT_MODEL_ID);
     const price = (model: ChatModelOption): number =>
       calculateCreditCost(model, 30_000, 5_000);
     expect(price(night)).toBeGreaterThan(0);
-    expect(price(night)).toBeLessThan(price(chat) / 5);
+    expect(price(night)).toBeLessThanOrEqual(price(chat));
   });
 
   it("stays what a person picked", async () => {

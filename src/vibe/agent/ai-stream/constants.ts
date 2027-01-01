@@ -26,7 +26,7 @@ import {
  * The default chat model used across skills, fallbacks, and test fixtures.
  * Change this one constant to switch the platform default everywhere.
  */
-export const DEFAULT_CHAT_MODEL_ID = ChatModelId.KIMI_K3;
+export const DEFAULT_CHAT_MODEL_ID = ChatModelId.DEEPSEEK_V4_1_FLASH_1214;
 
 /**
  * What a chat runs on when nobody chose a model: the platform default above,

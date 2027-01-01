@@ -34,6 +34,9 @@ import {
 export const STORAGE_KEYS = {
   FAVORITE_CHARACTERS: "chat-favorites-v2",
   FAVORITE_MODELS: "chat-favorite-models",
+  CHAT_SETTINGS: "chat-settings-v5",
+  /** Default mode per companion a guest's favorites already got or had. */
+  OFFERED_DEFAULT_MODES: "chat-offered-default-modes",
   RECENT_SELECTIONS: "chat-recent-selections",
   DEFAULT_BUDGET: "chat-default-budget",
   /** The first-run selector onboarding auto-opened once on this device. */

@@ -24,6 +24,8 @@ const budgetNames: ReadonlySet<SkillsTranslationKey> = new Set([
   "skills.uncensoredAgent.variants.glm",
   "skills.uncensoredAgent.variants.flash",
   "skills.uncensoredCoder.variants.flash",
+  "skills.thea.variants.smartCheap",
+  "skills.hermes.variants.smartCheap",
 ]);
 
 export function getSkillVariantLabel(

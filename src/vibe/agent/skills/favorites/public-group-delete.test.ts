@@ -45,6 +45,7 @@ vi.mock("next-vibe/ui/lib/storage", () => ({
 
 const logger = createEndpointLogger(false, defaultLocale);
 const THEA_VARIANTS = [
+  "smart-cheap",
   "brilliant",
   "cheap",
   "hacker",

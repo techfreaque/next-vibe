@@ -24,6 +24,7 @@ import {
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
+import { DEFAULT_CHAT_MODEL_ID } from "../../../../ai-stream/constants";
 import { ChatModelId } from "../../../../ai-stream/models";
 import { TOUR_DATA_ATTRS } from "../../../../ai-stream/stream/widget/chat-ui/data-attrs";
 import { scopedTranslation as createT } from "../../../../skills/favorites/create/i18n";
@@ -47,6 +48,7 @@ const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const VARIANT_SHOTS_DIR = "scratchpad/codex/new-thread-variants-1202b";
 const THEA_FAVORITES = [
+  { variantId: "smart-cheap", name: "Smart & cheap" },
   { variantId: "brilliant", name: "Brilliant" },
   { variantId: "cheap", name: "Open & Smart" },
   { variantId: "oracle", name: "Classic" },
@@ -234,11 +236,11 @@ async function seedTheaFavorites(
   page: Page,
   account: JwtPrivatePayloadType | null,
 ): Promise<void> {
-  const activeFavoriteId = "thea-cheap";
+  const activeFavoriteId = "thea-smart-cheap";
   const settings = {
-    selectedSkill: "thea__cheap",
+    selectedSkill: "thea__smart-cheap",
     activeFavoriteId,
-    selectedModel: ChatModelId.KIMI_K3,
+    selectedModel: DEFAULT_CHAT_MODEL_ID,
   };
   if (account) {
     await db.insert(chatFavorites).values(
@@ -307,10 +309,12 @@ async function expectRemainingTheaModes(page: Page): Promise<void> {
       ({ name }) => name,
     ),
   );
-  expect(await modeRow(page, "Open & Smart").getAttribute("aria-current")).toBe(
+  expect(await modeRow(page, "Smart & cheap").getAttribute("aria-current")).toBe(
     "true",
   );
-  await page.getByText("Current mode: Open & Smart", { exact: true }).waitFor();
+  await page
+    .getByText("Current mode: Smart & cheap", { exact: true })
+    .waitFor();
   await addTile(page).waitFor();
 }
 

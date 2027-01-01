@@ -1131,6 +1131,7 @@ export const translations: typeof enTranslations = {
         3: "¿Cómo recupero la confianza con mi familia después de una pelea?",
       },
       variants: {
+        smartCheap: "Inteligente y barato",
         openSmart: "Abierto e inteligente",
         brilliant: "Brillante",
         uncensored: "Sin censura",
@@ -1141,6 +1142,13 @@ export const translations: typeof enTranslations = {
         vision: "Visión total",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "Buenas respuestas por muy poco dinero. Memoria larga, ve imágenes, usa herramientas.",
+          strength: "Cuesta una fracción de Abierto e inteligente",
+          weakness:
+            "Menos profundidad que Abierto e inteligente en problemas difíciles",
+        },
         brilliant: {
           description:
             "Razona con cuidado en planes complejos, código y tareas de varios pasos con herramientas.",
@@ -1209,6 +1217,7 @@ export const translations: typeof enTranslations = {
         3: "¿Qué diferencia la fuerza de verdad de la simple cabezonería?",
       },
       variants: {
+        smartCheap: "Inteligente y barato",
         openSmart: "Abierto e inteligente",
         brilliant: "Brillante",
         uncensored: "Sin censura",
@@ -1219,6 +1228,13 @@ export const translations: typeof enTranslations = {
         vision: "Visión total",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "El Hermes de cada día, a buen precio. Memoria larga, ve imágenes, usa herramientas.",
+          strength: "Cuesta una fracción de «Inteligente»",
+          weakness:
+            "Menos profundidad que «Inteligente» en problemas difíciles",
+        },
         brilliant: {
           description:
             "Hermes razona con calma para decisiones difíciles y charlas largas.",
@@ -1228,7 +1244,7 @@ export const translations: typeof enTranslations = {
         cheap: {
           description:
             "El Hermes de cada día. Razonamiento brillante, memoria larga, ve imágenes y vídeo.",
-          strength: "Inteligencia de primer nivel a precio de diario",
+          strength: "Inteligencia de primer nivel para los problemas difíciles",
           weakness: "Este modelo esquiva la política",
         },
         hackerCheap: {

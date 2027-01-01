@@ -1098,6 +1098,7 @@ export const translations: typeof enTranslations = {
         3: "झगड़े के बाद परिवार का भरोसा दोबारा कैसे जीतूँ?",
       },
       variants: {
+        smartCheap: "स्मार्ट और सस्ता",
         openSmart: "ओपन और स्मार्ट",
         brilliant: "बेहतरीन",
         uncensored: "अनसेंसर्ड",
@@ -1108,6 +1109,12 @@ export const translations: typeof enTranslations = {
         vision: "सब देखने वाला",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "बहुत कम खर्च में अच्छे जवाब। लंबी याददाश्त, इमेज देखता है, टूल इस्तेमाल करता है।",
+          strength: "ओपन और स्मार्ट से कहीं सस्ता",
+          weakness: "मुश्किल सवालों पर ओपन और स्मार्ट जितनी गहराई नहीं",
+        },
         brilliant: {
           description:
             "जटिल प्लान, कोड और कई चरणों वाले टूल काम के लिए सावधान रीज़निंग।",
@@ -1170,6 +1177,7 @@ export const translations: typeof enTranslations = {
         3: "असली ताक़त और सादी ज़िद में क्या फ़र्क है?",
       },
       variants: {
+        smartCheap: "स्मार्ट और सस्ता",
         openSmart: "ओपन और स्मार्ट",
         brilliant: "बेहतरीन",
         uncensored: "अनसेंसर्ड",
@@ -1180,6 +1188,12 @@ export const translations: typeof enTranslations = {
         vision: "सब देखने वाला",
       },
       variantInfo: {
+        smartCheap: {
+          description:
+            "रोज़ का Hermes, कम दाम में। लंबी याददाश्त, इमेज देखता है, टूल इस्तेमाल करता है।",
+          strength: "‘स्मार्ट’ से कहीं सस्ता",
+          weakness: "मुश्किल सवालों पर ‘स्मार्ट’ जितनी गहराई नहीं",
+        },
         brilliant: {
           description:
             "मुश्किल फ़ैसलों और लंबी बातचीत के लिए सावधान रीज़निंग वाला Hermes।",
@@ -1189,7 +1203,7 @@ export const translations: typeof enTranslations = {
         cheap: {
           description:
             "रोज़ का Hermes। शानदार रीज़निंग, लंबी याददाश्त, इमेज और वीडियो देखता है।",
-          strength: "रोज़ाना की कीमत पर टॉप-क्लास समझ",
+          strength: "मुश्किल सवालों के लिए टॉप-क्लास समझ",
           weakness: "यह मॉडल राजनीति पर घुमा देता है",
         },
         hackerCheap: {
