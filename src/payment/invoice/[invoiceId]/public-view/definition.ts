@@ -128,6 +128,11 @@ const { GET } = createEndpoint({
         schema: z.string().nullable(),
       }),
 
+      companyLogoUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable(),
+      }),
       companyEmail: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.companyEmail" as const,
@@ -286,6 +291,7 @@ const { GET } = createEndpoint({
         createdAt: "2024-01-01T00:00:00.000Z",
         companyName: "Acme Corp",
         companyEmail: "billing@acme.com",
+        companyLogoUrl: null,
         paymentUrl: null,
         bankIban: null,
         bankBic: null,

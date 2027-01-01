@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
     search: {
       label: "Hľadať",
       description: "Názov, číslo partnera, e-mail alebo IČ DPH.",
-      placeholder: "Hľadať v adresári",
+      placeholder: "Hľadať",
     },
     subscription: {
       label: "Predplatné",

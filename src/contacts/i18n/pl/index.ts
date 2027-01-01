@@ -252,7 +252,7 @@ export const translations: typeof enTranslations = {
     search: {
       label: "Szukaj",
       description: "Nazwa, symbol, e-mail lub NIP UE.",
-      placeholder: "Szukaj kontrahentów",
+      placeholder: "Szukaj",
     },
     subscription: {
       label: "Subskrypcja",

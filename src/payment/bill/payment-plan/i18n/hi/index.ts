@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
     overdue: "बकाया तारीख पार, ऊपर शामिल",
     openShort: "सप्लायरों को आपका बकाया: {{amount}}",
     blocked: "पहले कुछ ठीक करना है",
+    asOf: "{{date}} की स्थिति",
   },
   fields: {
     payingAccount: "इस खाते से",

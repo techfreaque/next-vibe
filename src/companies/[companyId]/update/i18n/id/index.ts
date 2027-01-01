@@ -19,6 +19,15 @@ export const translations: typeof enTranslations = {
     management: "Pengelolaan",
   },
   patch: {
+    logo: {
+      label: "Logo",
+      description:
+        "Tampil di faktur, nota kredit, dan penawaran Anda. PNG, JPG, WebP, atau SVG.",
+      remove: "Hapus logo",
+      removed: "Logo dihapus saat Anda menyimpan.",
+      notReadable:
+        "File ini tidak bisa dibaca sebagai gambar. Pilih PNG, JPG, WebP, atau SVG.",
+    },
     title: "Perbarui perusahaan",
     titleShort: "Perbarui perusahaan",
     description:

@@ -248,7 +248,7 @@ export const translations: typeof enTranslations = {
     search: {
       label: "खोजें",
       description: "नाम, रेफ़रेंस, ईमेल या VAT ID।",
-      placeholder: "संपर्क खोजें",
+      placeholder: "खोजें",
     },
     subscription: {
       label: "सब्सक्रिप्शन",

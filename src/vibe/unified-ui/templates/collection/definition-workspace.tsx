@@ -1325,7 +1325,8 @@ export function DefinitionWorkspace({
       className={cn(
         "flex gap-1 border-b px-3 @3xl:px-4",
         slots.groupTabs?.wrap
-          ? "flex-wrap gap-y-0"
+          ? // On a phone a second row would push the records down.
+            "gap-y-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] @2xl/rw:flex-wrap @2xl/rw:overflow-visible"
           : "overflow-x-auto overflow-y-hidden",
       )}
     >

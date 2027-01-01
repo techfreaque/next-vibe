@@ -208,6 +208,17 @@ const fields = customWidgetObject({
             label: "payDay.short" as const,
             schema: z.boolean(),
           }),
+          /** Bills that hold an open run back. */
+          toClear: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.number().int().nonnegative(),
+          }),
+          paidAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.coerce.date().nullable(),
+          }),
           itemCount: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "list.response.itemCount" as const,
@@ -435,6 +446,8 @@ const { GET } = createEndpoint({
             debtorIban: "DE89370400440532013000",
             requestedExecutionDate: "2026-12-10",
             isPayDayOver: false,
+            toClear: 0,
+            paidAt: null,
             itemCount: 2,
             controlSum: "350.50",
             preparedByUserId: "22222222-2222-4222-8222-222222222222",

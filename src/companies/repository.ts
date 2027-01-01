@@ -289,6 +289,7 @@ export class CompaniesRepository {
       email: string | null;
       phone: string | null;
       website: string | null;
+      logoUrl: string | null;
       isActive: boolean;
       createdAt: Date;
       updatedAt: Date;
@@ -360,6 +361,7 @@ export class CompaniesRepository {
         email: company.email ?? null,
         phone: company.phone ?? null,
         website: company.website ?? null,
+        logoUrl: company.logoUrl ?? null,
         isActive: company.isActive,
         createdAt: company.createdAt,
         updatedAt: company.updatedAt,

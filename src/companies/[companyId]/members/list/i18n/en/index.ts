@@ -72,7 +72,7 @@ export const translations = {
       email: "Email",
       name: "Name",
       role: "Role",
-      isActive: "Active",
+      isActive: "Access",
       joinedAt: "Joined",
     },
     widget: {
@@ -86,6 +86,7 @@ export const translations = {
         title: "No team members yet",
         hint: "Invite colleagues to collaborate on this company's accounting and operations.",
       },
+      you: "{{name}} (you)",
     },
   },
   personAccess: {

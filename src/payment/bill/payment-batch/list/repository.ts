@@ -12,6 +12,7 @@ import {
   exists,
   ilike,
   inArray,
+  max,
   or,
   sql,
 } from "drizzle-orm";
@@ -33,11 +34,13 @@ import {
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
+import { paymentBills } from "@/payment/db";
 
 import { todayIso } from "../../payment-plan/shared/load-plan";
+import { checkRun } from "../[batchId]/shared/check-run";
 import { loadPayingRuns } from "../check-payments";
 import { paymentBatches, paymentBatchItems } from "../db";
-import type { PaymentRunStage } from "../enum";
+import { isOpenPaymentRun, type PaymentRunStage } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { isPaidRun } from "../model";
 import { isPayDayOver } from "../problems";
@@ -149,28 +152,24 @@ export class PaymentBatchListRepository {
 
       const rows = await db
         .select({
-          id: paymentBatches.id,
-          companyId: paymentBatches.companyId,
-          batchNumber: paymentBatches.batchNumber,
-          status: stage,
-          currency: paymentBatches.currency,
-          debtorName: paymentBatches.debtorName,
-          debtorIban: paymentBatches.debtorIban,
+          run: paymentBatches,
+          stage,
           suppliers: sql<string>`coalesce((${db
             .select({
               names: sql`string_agg(DISTINCT ${paymentBatchItems.supplierName}, ', ')`,
             })
             .from(paymentBatchItems)
             .where(eq(paymentBatchItems.batchId, paymentBatches.id))}), '')`,
-          requestedExecutionDate: paymentBatches.requestedExecutionDate,
-          itemCount: paymentBatches.itemCount,
-          controlSum: paymentBatches.controlSum,
-          preparedByUserId: paymentBatches.preparedByUserId,
-          approvedByUserId: paymentBatches.approvedByUserId,
-          approvedAt: paymentBatches.approvedAt,
-          exportedAt: paymentBatches.exportedAt,
-          revision: paymentBatches.revision,
-          createdAt: paymentBatches.createdAt,
+          paidAt: sql<Date | null>`(${db
+            .select({ last: max(paymentBills.paidAt) })
+            .from(paymentBatchItems)
+            .innerJoin(
+              paymentBills,
+              eq(paymentBills.id, paymentBatchItems.billId),
+            )
+            .where(eq(paymentBatchItems.batchId, paymentBatches.id))})`.mapWith(
+            paymentBills.paidAt,
+          ),
         })
         .from(paymentBatches)
         .where(where)
@@ -178,16 +177,46 @@ export class PaymentBatchListRepository {
         .limit(data.pageSize)
         .offset(offset);
 
+      // The same check as on the run, so the list never calls a run fine that
+      // the run itself holds back.
+      const toClear = await db.transaction(async (tx) => {
+        const found = new Map<string, number>();
+        for (const { run, stage: runStage } of rows) {
+          if (isOpenPaymentRun(runStage)) {
+            found.set(run.id, (await checkRun(tx, run)).problems.size);
+          }
+        }
+        return found;
+      });
+
       return success({
         totalCount: total,
         ...pagination,
         selectedCompanyId: selectedCompanyId ?? null,
         selectedCompanyName,
         canPrepare,
-        batches: rows.map((row) => ({
-          ...row,
-          isPayDayOver: isPayDayOver(row, todayIso()),
-          companyName: companyNames.get(row.companyId) ?? null,
+        batches: rows.map(({ run, stage: runStage, suppliers, paidAt }) => ({
+          id: run.id,
+          companyId: run.companyId,
+          companyName: companyNames.get(run.companyId) ?? null,
+          batchNumber: run.batchNumber,
+          status: runStage,
+          currency: run.currency,
+          debtorName: run.debtorName,
+          debtorIban: run.debtorIban,
+          suppliers,
+          requestedExecutionDate: run.requestedExecutionDate,
+          isPayDayOver: isPayDayOver({ ...run, status: runStage }, todayIso()),
+          toClear: toClear.get(run.id) ?? 0,
+          paidAt: runStage === "PAID" ? paidAt : null,
+          itemCount: run.itemCount,
+          controlSum: run.controlSum,
+          preparedByUserId: run.preparedByUserId,
+          approvedByUserId: run.approvedByUserId,
+          approvedAt: run.approvedAt,
+          exportedAt: run.exportedAt,
+          revision: run.revision,
+          createdAt: run.createdAt,
         })),
       });
     } catch (error) {

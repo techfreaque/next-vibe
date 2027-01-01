@@ -6,6 +6,7 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
@@ -22,6 +23,7 @@ import {
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
+import { FileFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/file-field/widget";
 import { PhoneFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/phone-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -30,6 +32,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { useCompanyInvoiceAction } from "../../_shared/company-invoice-action";
+import { CompanyLogo } from "../../_shared/company-logo";
 import {
   CompanyCountrySelect,
   CompanyCurrencySelect,
@@ -52,6 +55,7 @@ export function CompanyUpdateWidget({
   const user = useWidgetUser();
   const saved = Boolean(data?.result?.id);
   const companyId = form?.watch("companyId");
+  const logo = form?.watch("fields.logo");
   const invoice = useCompanyInvoiceAction(data?.result?.id);
 
   const hydratedIdRef = useRef<string | undefined>(undefined);
@@ -229,6 +233,35 @@ export function CompanyUpdateWidget({
                 null,
               )}
             />
+            <Div className="flex flex-col gap-2">
+              <FileFieldWidget
+                fieldName="fields.logo"
+                field={withValue(
+                  field.children.fields.children.logo,
+                  undefined,
+                  null,
+                )}
+              />
+              {existing?.logoUrl && logo === undefined ? (
+                <Div className="flex items-center gap-3">
+                  <CompanyLogo src={existing.logoUrl} name={existing.name} />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      form?.setValue("fields.logo", null, { shouldDirty: true })
+                    }
+                  >
+                    {t("patch.logo.remove")}
+                  </Button>
+                </Div>
+              ) : existing?.logoUrl && logo === null ? (
+                <P className="m-0 text-sm text-muted-foreground">
+                  {t("patch.logo.removed")}
+                </P>
+              ) : null}
+            </Div>
           </AdminFormSection>
 
           <AdminFormSection title={t("patch.sections.address")} columns={2}>

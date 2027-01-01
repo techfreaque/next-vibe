@@ -20,6 +20,11 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { bankFeedMappings } from "@/finance/bank-connections/db";
 import { bankPrivacySettings } from "@/finance/bank-connections/privacy/db";
 import { paymentBills, paymentInvoices } from "@/payment/db";
+import {
+  FOLLOWED_RUN_TEST_DDL,
+  insertPayingRun,
+  readPayingRun,
+} from "@/payment/bill/payment-batch/tests/paying-run";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
 import {
@@ -252,6 +257,7 @@ beforeAll(async () => {
     );
     ${looseTable(bankFeedMappings)}
     ${looseTable(bankPrivacySettings)}
+    ${FOLLOWED_RUN_TEST_DDL}
 
     INSERT INTO users VALUES ('${userId}'), ('${viewerId}'), ('${inactiveAccountantId}');
     INSERT INTO companies (id, is_active, currency, name)
@@ -411,10 +417,21 @@ describe("partial bank-split allocations reduce document open balances", () => {
     expect(settled?.status).toBe(InvoiceStatus.PAID);
 
     // Bill 80.00: partial 30 counts as paid, remainder cap is 50, not 80.
+    // The bill waits in a run nobody sent yet; the bank was faster.
+    const runId = await insertPayingRun(
+      pg,
+      { companyId, billId: bill1Id, amount: 80 },
+      "APPROVED",
+    );
     expect(
       (await splitOne("tx-bill-d", "bill", bill1Id, "-30.0000")).success,
     ).toBe(true);
     expect(await billPaid(bill1Id)).toBe(30);
+    expect(await readPayingRun(pg, runId)).toEqual({
+      status: "PENDING_APPROVAL",
+      sum: 50,
+      line: 50,
+    });
     const [billPartial] = await testDb
       .select()
       .from(paymentBills)
@@ -432,6 +449,9 @@ describe("partial bank-split allocations reduce document open balances", () => {
       (await splitOne("tx-bill-rest-e", "bill", bill1Id, "-50.0000")).success,
     ).toBe(true);
     expect(await billPaid(bill1Id)).toBe(80);
+    expect(await readPayingRun(pg, runId)).toMatchObject({
+      status: "CANCELLED",
+    });
     const [billSettled] = await testDb
       .select()
       .from(paymentBills)

@@ -28,6 +28,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createElement } from "react";
 import { z } from "zod";
 
+import { readCompanyLogo } from "@/companies/_shared/logo";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -364,6 +365,7 @@ export class DocumentDeliveryService {
       };
       const buyer: PdfParty = {
         name: recipientName ?? "Customer",
+        recipient: legal?.customer?.recipient ?? null,
         addressLine1: legal?.customer?.addressLine1 ?? null,
         addressLine2: legal?.customer?.addressLine2 ?? null,
         city: legal?.customer?.city ?? null,
@@ -493,6 +495,7 @@ export class DocumentDeliveryService {
         buyerReference: meta?.buyerReference ?? null,
         currency: invoice.currency,
         seller,
+        logo: await readCompanyLogo(company?.logoUrl),
         buyer,
         lines: lines.map((l) => ({
           description: l.description,
@@ -617,6 +620,7 @@ export class DocumentDeliveryService {
         dueDate: estimate.validUntil ? isoDate(estimate.validUntil) : null,
         currency: estimate.currency,
         seller,
+        logo: await readCompanyLogo(company?.logoUrl),
         buyer,
         lines: lines.map((l) => ({
           description: l.description,

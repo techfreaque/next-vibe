@@ -256,7 +256,7 @@ export const translations: typeof enTranslations = {
       label: "Suche",
       description:
         "Name, Kunden-/Lieferantennummer, E-Mail oder EU-Umsatzsteuernummer",
-      placeholder: "Kontakte durchsuchen",
+      placeholder: "Suchen",
     },
     subscription: {
       label: "Abo",

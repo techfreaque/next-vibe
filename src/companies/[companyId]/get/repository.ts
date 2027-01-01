@@ -49,6 +49,7 @@ export class CompanyGetRepository {
       email: string | null;
       phone: string | null;
       website: string | null;
+      logoUrl: string | null;
       isActive: boolean;
       createdAt: Date;
       updatedAt: Date;

@@ -19,6 +19,15 @@ export const translations: typeof enTranslations = {
     management: "प्रबंधन",
   },
   patch: {
+    logo: {
+      label: "लोगो",
+      description:
+        "आपके इनवॉइस, क्रेडिट नोट और कोटेशन पर दिखता है। PNG, JPG, WebP या SVG।",
+      remove: "लोगो हटाएँ",
+      removed: "सेव करने पर लोगो हट जाएगा।",
+      notReadable:
+        "यह फ़ाइल तस्वीर के रूप में नहीं पढ़ी जा सकी। PNG, JPG, WebP या SVG चुनें।",
+    },
     title: "कंपनी अपडेट करें",
     titleShort: "कंपनी अपडेट करें",
     description: "कंपनी का ब्योरा एडिट करें। एडमिन या मालिक रोल ज़रूरी है।",

@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
     overdue: "Po terminie, już ujęte wyżej",
     openShort: "Jesteś winien dostawcom {{amount}}",
     blocked: "Z tego najpierw do wyjaśnienia",
+    asOf: "Stan na {{date}}",
   },
   fields: {
     payingAccount: "Z rachunku",

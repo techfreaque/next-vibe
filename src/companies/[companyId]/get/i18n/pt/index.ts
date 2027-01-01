@@ -70,8 +70,9 @@ export const translations: typeof enTranslations = {
     widget: {
       nextInvoiceSequence: "Próximo número de fatura previsto",
       address: "Endereço",
-      addressMissing: "Nenhum endereço comercial cadastrado",
-      taxNumberMissing: "Nenhum número fiscal salvo",
+      addressMissing: "Falta. Suas faturas precisam mostrá-lo.",
+      taxNumberMissing:
+        "Falta. Suas faturas precisam mostrar este número ou o de IVA.",
       addTaxNumber: "Adicionar número fiscal",
       addAddress: "Adicionar endereço",
       bankAccount: "Conta bancária",
@@ -140,6 +141,10 @@ export const translations: typeof enTranslations = {
           label: "Configurações de pagamento",
         },
       },
+      change: "Alterar",
+      changeAddress: "Alterar endereço",
+      changeTaxNumber: "Alterar número fiscal",
+      changeBankAccount: "Alterar conta bancária",
     },
   },
 };

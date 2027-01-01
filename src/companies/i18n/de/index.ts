@@ -21,15 +21,15 @@ export const translations: typeof enTranslations = {
     compare: "Alle Rollen vergleichen",
     owner: "Darf alles, ändert Rollen und ernennt weitere Inhaber.",
     admin:
-      "Leitet die Firma mit dir: Einstellungen, Zugänge und Freigaben, dazu alles, was die Rollen darunter dürfen.",
+      "Leitet das Unternehmen mit dir: Einstellungen, Zugänge und Freigaben, dazu alles, was die Rollen darunter dürfen.",
     accountant:
       "Führt die Bücher: Rechnungen, Eingangsrechnungen, Bank und Buchhaltung, dazu die tägliche Arbeit eines Mitglieds.",
     member:
       "Erledigt die tägliche Arbeit: Kontakte, Verkauf, Einkauf, Lager und Kasse. Darf auch die Bücher ansehen.",
     viewer:
-      "Sieht Bücher, Einkauf, Lager und Verkaufschancen und kann das Firmenprofil öffnen. Darf nichts ändern.",
+      "Sieht Bücher, Einkauf, Lager und Verkaufschancen und kann das Unternehmensprofil öffnen. Darf nichts ändern.",
     booksViewer:
-      "Sieht die Buchhaltung und Berichte wie Bilanz und Gewinn- und Verlustrechnung. Darf nichts ändern und das Firmenprofil nicht öffnen.",
+      "Sieht die Buchhaltung und Berichte wie Bilanz und Gewinn- und Verlustrechnung. Darf nichts ändern und das Unternehmensprofil nicht öffnen.",
   },
   enums: {
     companyType: {

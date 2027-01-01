@@ -17,6 +17,15 @@ export const translations = {
     management: "Management",
   },
   patch: {
+    logo: {
+      label: "Logo",
+      description:
+        "Shown on your invoices, credit notes and quotes. PNG, JPG, WebP or SVG.",
+      remove: "Remove logo",
+      removed: "The logo goes when you save.",
+      notReadable:
+        "This file is no picture we can read. Choose a PNG, JPG, WebP or SVG.",
+    },
     title: "Update company",
     titleShort: "Update company",
     description: "Edit company details. Requires Admin or Owner role.",

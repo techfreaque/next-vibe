@@ -86,7 +86,7 @@ export function AdminForm({
   const keepInView = stickyPrimaryAction || Boolean(selection);
   // On a phone they share a row, so the footer leaves room for the form.
   const besides = secondaryActions && (
-    <Div className="flex flex-wrap gap-2 [&>*]:flex-auto @md:contents">
+    <Div className="contents [&>*]:flex-auto @md:[&>*]:flex-none">
       {secondaryActions}
     </Div>
   );
@@ -94,7 +94,7 @@ export function AdminForm({
     <Div
       data-form-footer={keepInView ? "" : undefined}
       className={cn(
-        "flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center [&>*]:w-full @md:[&>*]:w-auto [&_button]:min-h-11 @md:[&_button]:min-h-0",
+        "flex flex-wrap items-center gap-2 [&>*]:flex-auto @md:[&>*]:flex-none [&_button]:min-h-11 @md:[&_button]:min-h-0",
         inTools
           ? "rounded-b-xl border-t bg-card px-4 py-3 @3xl/page:bg-muted/15 @3xl/page:px-6"
           : "@md:justify-end",
@@ -106,7 +106,7 @@ export function AdminForm({
       )}
     >
       {status === undefined ? null : (
-        <Div className="flex flex-col gap-2 empty:hidden @md:basis-full">
+        <Div className="flex basis-full flex-col gap-2 empty:hidden">
           <FormAlertWidget field={{}} />
           {status}
         </Div>
@@ -114,7 +114,7 @@ export function AdminForm({
       {selection ? (
         <Div
           className={cn(
-            "text-sm font-medium tabular-nums",
+            "basis-full text-sm font-medium tabular-nums @md:basis-auto",
             inTools ? "@md:order-last @md:ml-auto" : "@md:mr-auto",
           )}
         >

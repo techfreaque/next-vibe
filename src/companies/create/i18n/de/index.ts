@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
       placeholder: "",
     },
     sections: {
-      additional: "Weitere Firmenangaben",
-      identity: "Deine Firma",
+      additional: "Weitere Angaben",
+      identity: "Dein Unternehmen",
       address: "Geschäftsadresse",
       contact: "Kontaktdaten",
     },
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     },
     registrationNumber: {
       label: "Handelsregisternummer",
-      description: "Register- oder Firmennummer (z. B. HRB, IČO)",
+      description: "Registernummer (z. B. HRB, IČO)",
       placeholder: "HRB 12345",
     },
     fiscalYearStart: {
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "Postleitzahl",
-      description: "Postleitzahl des Firmensitzes",
+      description: "Postleitzahl des Unternehmens",
       placeholder: "10115",
     },
     city: {

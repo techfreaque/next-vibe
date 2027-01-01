@@ -23,6 +23,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { CompanyLogo } from "@/companies/_shared/company-logo";
 import { documentStatusVariant } from "@/finance/document-status";
 
 import { InvoiceStatus } from "../../../enum";
@@ -48,6 +49,12 @@ export function InvoicePublicViewWidget({
         <Div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
           <Div className="flex flex-wrap items-start justify-between gap-3">
             <Div className="flex min-w-0 flex-col gap-0.5">
+              {data.companyLogoUrl && data.companyName && (
+                <CompanyLogo
+                  src={data.companyLogoUrl}
+                  name={data.companyName}
+                />
+              )}
               {data.companyName && (
                 <Span className="text-sm text-muted-foreground">
                   {data.companyName}

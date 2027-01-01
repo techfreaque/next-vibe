@@ -19,6 +19,8 @@ export type PdfDocumentKind = "invoice" | "credit_note" | "estimate";
 
 export interface PdfParty {
   name: string;
+  /** Department or person below the legal name. */
+  recipient?: string | null;
   addressLine1?: string | null;
   addressLine2?: string | null;
   city?: string | null;
@@ -53,6 +55,8 @@ export interface DocumentPdfInput {
   buyerReference?: string | null;
   currency: string;
   seller: PdfParty;
+  /** Printed top left instead of the large seller name. */
+  logo?: { jpeg: Uint8Array; width: number; height: number } | null;
   buyer: PdfParty;
   lines: PdfLineItem[];
   subtotal: number;
@@ -370,6 +374,9 @@ function fmtAmount(amount: number, currency: string): string {
 
 function partyLegalLines(party: PdfParty, countryCode: string): string[] {
   const out: string[] = [];
+  if (party.recipient) {
+    out.push(party.recipient);
+  }
   if (party.addressLine1) {
     out.push(party.addressLine1);
   }
@@ -532,7 +539,14 @@ export function generateDocumentPdf(input: DocumentPdfInput): Uint8Array {
   drawRect(0, PAGE_H - 10, PAGE_W, 10, [0.14, 0.38, 0.92]);
 
   // ---- Header: Seller name left, Document title & number right ----
-  drawText(input.seller.name, MARGIN_L, y, 18, true, [0.08, 0.11, 0.18]);
+  if (input.logo) {
+    const scale = Math.min(160 / input.logo.width, 34 / input.logo.height);
+    currentOps().push(
+      `q ${(input.logo.width * scale).toFixed(2)} 0 0 ${(input.logo.height * scale).toFixed(2)} ${MARGIN_L} ${(y - 6).toFixed(2)} cm /Logo Do Q`,
+    );
+  } else {
+    drawText(input.seller.name, MARGIN_L, y, 18, true, [0.08, 0.11, 0.18]);
+  }
   drawTextRight(title, MARGIN_R, y, 18, true, [0.14, 0.38, 0.92]);
   y -= 20;
   drawTextRight(input.documentNumber, MARGIN_R, y, 12, true, [0.1, 0.12, 0.16]);
@@ -858,6 +872,18 @@ export function generateDocumentPdf(input: DocumentPdfInput): Uint8Array {
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
   );
 
+  const logoId = input.logo
+    ? addObj(
+        concatBytes([
+          encoder.encode(
+            `<< /Type /XObject /Subtype /Image /Width ${input.logo.width} /Height ${input.logo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${input.logo.jpeg.length} >>\nstream\n`,
+          ),
+          input.logo.jpeg,
+          encoder.encode("\nendstream"),
+        ]),
+      )
+    : null;
+
   // XMP Metadata stream (PDF/A-3B + Factur-X)
   const hasZugferd = Boolean(input.zugferdXml && input.zugferdXml.length > 0);
   const xmpBytes = encoder.encode(
@@ -919,7 +945,7 @@ export function generateDocumentPdf(input: DocumentPdfInput): Uint8Array {
         ? ` /Annots [${linkAnnotId} 0 R]`
         : "";
     const pageObjId = addObj(
-      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R${annotsEntry} >>`,
+      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >>${logoId ? ` /XObject << /Logo ${logoId} 0 R >>` : ""} >> /Contents ${contentId} 0 R${annotsEntry} >>`,
     );
     pageIds.push(pageObjId);
   }

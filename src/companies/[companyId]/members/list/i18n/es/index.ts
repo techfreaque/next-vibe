@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       email: "Correo electrónico",
       name: "Nombre",
       role: "Función",
-      isActive: "Activo",
+      isActive: "Acceso",
       joinedAt: "Fecha de incorporación",
     },
     widget: {
@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
         title: "Todavía no hay miembros del equipo",
         hint: "Invita a tu equipo a colaborar en la contabilidad y la gestión de la empresa.",
       },
+      you: "{{name}} (tú)",
     },
   },
   personAccess: {

@@ -1590,7 +1590,7 @@ export function ResourceWorkspace({
                   {column.label}
                 </TableHead>
               ))}
-              <TableHead className="sticky right-0 w-10 bg-muted px-1 text-end" />
+              <TableHead className="sticky right-0 w-10 bg-card px-1 before:absolute before:inset-0 before:bg-muted/50 text-end" />
             </TableRow>
           </TableHeader>
           <TableBody>

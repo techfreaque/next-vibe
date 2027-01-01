@@ -19,6 +19,15 @@ export const translations: typeof enTranslations = {
     management: "Gestion",
   },
   patch: {
+    logo: {
+      label: "Logo",
+      description:
+        "Affiché sur vos factures, avoirs et devis. PNG, JPG, WebP ou SVG.",
+      remove: "Retirer le logo",
+      removed: "Le logo sera retiré à l'enregistrement.",
+      notReadable:
+        "Ce fichier n'est pas une image lisible. Choisissez un PNG, JPG, WebP ou SVG.",
+    },
     title: "Modifier l'entreprise",
     titleShort: "Modifier l'entreprise",
     description:

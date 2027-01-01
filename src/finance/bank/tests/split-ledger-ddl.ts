@@ -57,6 +57,8 @@ export const BANK_SPLIT_LEDGER_TEST_DDL = `
     ADD COLUMN IF NOT EXISTS company_id uuid,
     ADD COLUMN IF NOT EXISTS name text,
     ADD COLUMN IF NOT EXISTS is_vendor boolean NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS iban text,
+    ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true,
     ADD COLUMN IF NOT EXISTS bank_counterparty_names jsonb NOT NULL DEFAULT '[]'::jsonb;
   CREATE TABLE IF NOT EXISTS vendor_credit_notes (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid()

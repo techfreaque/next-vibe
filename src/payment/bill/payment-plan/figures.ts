@@ -1,5 +1,4 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { collectionSummaryResult } from "next-vibe/dataflow/dashboard/collection-summary";
 import {
   moneyColumns,
   numberColumn,
@@ -35,41 +34,44 @@ export function paymentPlanFigures(
   };
   // The parts add up to the open amount; a part without money is not named.
   const kinds = [
-    "open" as const,
-    "due" as const,
-    ...(
-      [
-        "blocked",
-        "inBatch",
-        "held",
-        "awaitingBank",
-        "later",
-        "discounts",
-        "overdue",
-      ] as const
-    ).filter((kind) => totals.some((total) => Number(total[kind]) > 0)),
-  ];
-  return {
-    planTotals: {
-      ...collectionSummaryResult({
-        locale,
-        labels,
-        amounts: {
-          scope: "all",
-          cells: Object.fromEntries(
-            kinds.map((kind) => [
-              kind,
-              {
-                scope: "all",
-                sums: totals.map((total) => ({
-                  currency: total.currency,
-                  amount: total[kind],
-                })),
-              },
-            ]),
-          ),
+    "open",
+    "due",
+    "blocked",
+    "inBatch",
+    "held",
+    "awaitingBank",
+    "later",
+    "discounts",
+    "overdue",
+  ] as const;
+  const parts = totals.flatMap((total) =>
+    kinds
+      .filter(
+        (kind) => kind === "open" || kind === "due" || Number(total[kind]) > 0,
+      )
+      .map((kind) => ({
+        key: `${kind}-${total.currency}`,
+        cells: {
+          part: labels[kind],
+          amount: total[kind],
+          currency: total.currency,
         },
-      }),
+      })),
+  );
+  return {
+    // One sum per line, so the parts read as what the first line is made of.
+    planTotals: {
+      kind: "records",
+      columns: [
+        textColumn(
+          "part",
+          t("sums.asOf", { date: formatDocDate(today, locale) }),
+        ),
+        ...moneyColumns("amount", t("fields.amount")),
+      ],
+      rows: parts,
+      filteredTotal: parts.length,
+      nextCursor: null,
       link,
     },
     planDays: {

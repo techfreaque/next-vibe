@@ -252,7 +252,7 @@ export const translations: typeof enTranslations = {
     search: {
       label: "Cari",
       description: "Nama, kode, email, atau VAT ID.",
-      placeholder: "Cari kontak",
+      placeholder: "Cari",
     },
     subscription: {
       label: "Langganan",

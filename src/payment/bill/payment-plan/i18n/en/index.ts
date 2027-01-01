@@ -61,6 +61,7 @@ export const translations = {
     overdue: "Overdue, already included above",
     openShort: "You owe your suppliers {{amount}}",
     blocked: "Something to solve first",
+    asOf: "As of {{date}}",
   },
   fields: {
     payingAccount: "Paid from",

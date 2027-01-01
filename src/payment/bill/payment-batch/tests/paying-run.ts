@@ -1,6 +1,43 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+
+import { auditControlFindings } from "@/finance/audit-controls/db";
+import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
+import { companyPaymentSettings } from "@/payment/db";
 
 import type { PaymentBatchStatusValue } from "../db";
+
+/** What a run reads when it follows a bill that was settled another way. */
+export const FOLLOWED_RUN_TEST_DDL = [
+  supplierEvidenceRecords,
+  auditControlFindings,
+  companyPaymentSettings,
+]
+  .map((table) => looseTable(table))
+  .join("\n");
+
+/** What the run says now: its stage, its sum and the amount of its line. */
+export async function readPayingRun(
+  pg: PGlite,
+  batchId: string,
+): Promise<{ status: string; sum: number; line: number | null } | undefined> {
+  const { rows } = await pg.query<{
+    status: string;
+    sum: string;
+    line: string | null;
+  }>(
+    `SELECT r.status, r.control_sum AS sum, i.amount AS line
+     FROM payment_batches r LEFT JOIN payment_batch_items i ON i.batch_id = r.id
+     WHERE r.id = $1`,
+    [batchId],
+  );
+  const [row] = rows;
+  return row && {
+    status: row.status,
+    sum: Number(row.sum),
+    line: row.line === null ? null : Number(row.line),
+  };
+}
 
 /** Puts one bill into a payment run, for tests of the other ways to pay it. */
 export async function insertPayingRun(

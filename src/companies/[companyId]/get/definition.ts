@@ -148,6 +148,11 @@ const { GET } = createEndpoint({
         type: WidgetType.LINK,
         schema: z.string().nullable(),
       }),
+      logoUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable(),
+      }),
       isActive: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         schema: z.boolean(),
@@ -227,6 +232,7 @@ const { GET } = createEndpoint({
         email: "contact@acme.example.com",
         phone: "+49 30 1234567",
         website: "https://acme.example.com",
+        logoUrl: null,
         isActive: true,
         createdAt: new Date("2024-01-01T00:00:00.000Z"),
         updatedAt: new Date("2024-01-01T00:00:00.000Z"),

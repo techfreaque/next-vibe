@@ -14,6 +14,8 @@ export const category: CategoryDefinition = {
   searchTerms: {
     companies_companyId_get_GET: {
       en: [
+        "logo",
+        "letterhead",
         "company profile",
         "company address",
         "company details",
@@ -27,6 +29,8 @@ export const category: CategoryDefinition = {
         "company bank account",
       ],
       de: [
+        "logo",
+        "briefkopf",
         "unternehmensprofil",
         "firmenprofil",
         "firmenadresse",
@@ -43,6 +47,8 @@ export const category: CategoryDefinition = {
         "bankverbindung der firma",
       ],
       pl: [
+        "logo",
+        "papier firmowy",
         "profil firmy",
         "adres firmy",
         "dane firmy",
@@ -53,6 +59,8 @@ export const category: CategoryDefinition = {
         "konto firmowe",
       ],
       es: [
+        "logotipo",
+        "membrete",
         "perfil de la empresa",
         "dirección de la empresa",
         "datos de la empresa",
@@ -62,6 +70,8 @@ export const category: CategoryDefinition = {
         "cuenta de la empresa",
       ],
       fr: [
+        "logo",
+        "papier à en-tête",
         "profil de l'entreprise",
         "adresse de l'entreprise",
         "données de l'entreprise",
@@ -72,6 +82,8 @@ export const category: CategoryDefinition = {
         "compte de l'entreprise",
       ],
       it: [
+        "logo",
+        "carta intestata",
         "profilo aziendale",
         "indirizzo dell'azienda",
         "dati aziendali",
@@ -82,6 +94,8 @@ export const category: CategoryDefinition = {
         "conto aziendale",
       ],
       sk: [
+        "logo",
+        "hlavičkový papier",
         "profil firmy",
         "adresa firmy",
         "údaje o firme",
@@ -93,6 +107,8 @@ export const category: CategoryDefinition = {
         "firemný účet",
       ],
       hi: [
+        "लोगो",
+        "लेटरहेड",
         "कंपनी प्रोफ़ाइल",
         "कंपनी का पता",
         "कंपनी का ब्योरा",
@@ -102,6 +118,8 @@ export const category: CategoryDefinition = {
         "कंपनी का खाता",
       ],
       pt: [
+        "logotipo",
+        "papel timbrado",
         "perfil da empresa",
         "endereço da empresa",
         "dados da empresa",
@@ -111,6 +129,8 @@ export const category: CategoryDefinition = {
         "conta da empresa",
       ],
       id: [
+        "logo",
+        "kop surat",
         "profil perusahaan",
         "alamat perusahaan",
         "data perusahaan",
@@ -122,6 +142,8 @@ export const category: CategoryDefinition = {
     },
     "company-members-list": {
       en: [
+        "tax advisor",
+        "accountant",
         "team",
         "permissions",
         "roles",
@@ -136,6 +158,8 @@ export const category: CategoryDefinition = {
         "staff access",
       ],
       de: [
+        "briefpapier",
+        "steuerberater",
         "team",
         "berechtigungen",
         "rollen",
@@ -155,6 +179,8 @@ export const category: CategoryDefinition = {
         "mitarbeiter zugang",
       ],
       pl: [
+        "doradca podatkowy",
+        "księgowy",
         "zespół",
         "uprawnienia",
         "role",
@@ -167,6 +193,8 @@ export const category: CategoryDefinition = {
         "dostęp pracowników",
       ],
       es: [
+        "asesor fiscal",
+        "gestoría",
         "equipo",
         "permisos",
         "roles",
@@ -178,6 +206,8 @@ export const category: CategoryDefinition = {
         "acceso de empleados",
       ],
       fr: [
+        "expert-comptable",
+        "comptable",
         "équipe",
         "autorisations",
         "rôles",
@@ -189,6 +219,8 @@ export const category: CategoryDefinition = {
         "accès des employés",
       ],
       it: [
+        "commercialista",
+        "contabile",
         "team",
         "autorizzazioni",
         "ruoli",
@@ -200,6 +232,8 @@ export const category: CategoryDefinition = {
         "accesso dei dipendenti",
       ],
       sk: [
+        "daňový poradca",
+        "účtovník",
         "tím",
         "oprávnenia",
         "roly",
@@ -211,6 +245,8 @@ export const category: CategoryDefinition = {
         "prístup zamestnancov",
       ],
       hi: [
+        "टैक्स सलाहकार",
+        "अकाउंटेंट",
         "टीम",
         "अनुमतियाँ",
         "रोल",
@@ -222,6 +258,8 @@ export const category: CategoryDefinition = {
         "कर्मचारी एक्सेस",
       ],
       pt: [
+        "contador",
+        "contabilidade externa",
         "equipe",
         "permissões",
         "funções",
@@ -233,6 +271,8 @@ export const category: CategoryDefinition = {
         "acesso de funcionários",
       ],
       id: [
+        "konsultan pajak",
+        "akuntan",
         "tim",
         "izin",
         "peran",

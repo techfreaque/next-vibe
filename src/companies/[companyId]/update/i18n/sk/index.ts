@@ -19,6 +19,15 @@ export const translations: typeof enTranslations = {
     management: "Správa",
   },
   patch: {
+    logo: {
+      label: "Logo",
+      description:
+        "Zobrazí sa na faktúrach, dobropisoch a ponukách. PNG, JPG, WebP alebo SVG.",
+      remove: "Odstrániť logo",
+      removed: "Logo sa odstráni pri uložení.",
+      notReadable:
+        "Tento súbor sa nedá prečítať ako obrázok. Vyberte PNG, JPG, WebP alebo SVG.",
+    },
     title: "Aktualizovať spoločnosť",
     titleShort: "Aktualizovať spoločnosť",
     description:

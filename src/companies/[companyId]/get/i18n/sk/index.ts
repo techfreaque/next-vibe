@@ -70,8 +70,9 @@ export const translations: typeof enTranslations = {
     widget: {
       nextInvoiceSequence: "Predpokladané číslo nasledujúcej faktúry",
       address: "Adresa",
-      addressMissing: "Adresa firmy nie je uložená",
-      taxNumberMissing: "Daňové číslo chýba",
+      addressMissing: "Chýba. Na vašich faktúrach musí byť.",
+      taxNumberMissing:
+        "Chýba. Na vašich faktúrach musí byť toto číslo alebo IČ DPH.",
       addTaxNumber: "Doplniť daňové číslo",
       addAddress: "Pridať adresu",
       bankAccount: "Bankový účet",
@@ -140,6 +141,10 @@ export const translations: typeof enTranslations = {
           label: "Platobné nastavenia",
         },
       },
+      change: "Zmeniť",
+      changeAddress: "Zmeniť adresu",
+      changeTaxNumber: "Zmeniť daňové číslo",
+      changeBankAccount: "Zmeniť bankový účet",
     },
   },
 };

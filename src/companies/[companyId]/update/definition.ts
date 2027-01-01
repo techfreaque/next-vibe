@@ -30,6 +30,9 @@ const CompanyUpdateWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CompanyUpdateWidget })),
 );
 
+/** 5 MB as base64. */
+const LOGO_MAX_BASE64 = 7_000_000;
+
 const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
@@ -293,6 +296,14 @@ const { PATCH } = createEndpoint({
               .nullable()
               .optional()
               .transform((v) => (v === "" || v === null ? null : v)),
+          }),
+          logo: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.FILE,
+            label: "patch.logo.label",
+            description: "patch.logo.description",
+            accept: "image/png,image/jpeg,image/webp,image/svg+xml",
+            schema: z.string().max(LOGO_MAX_BASE64).nullable().optional(),
           }),
         },
       }),

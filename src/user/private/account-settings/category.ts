@@ -184,7 +184,7 @@ export const category: CategoryDefinition = {
           alias: "companies_companyId_get_GET",
           label: menuLabel({
             en: "Company profile",
-            de: "Firmenprofil",
+            de: "Unternehmensprofil",
             pl: "Profil firmy",
             fr: "Profil de l'entreprise",
             it: "Profilo aziendale",

@@ -70,8 +70,9 @@ export const translations: typeof enTranslations = {
     widget: {
       nextInvoiceSequence: "Perkiraan nomor faktur berikutnya",
       address: "Alamat",
-      addressMissing: "Alamat usaha belum tersimpan",
-      taxNumberMissing: "Nomor pajak belum diisi",
+      addressMissing: "Belum diisi. Faktur Anda wajib mencantumkannya.",
+      taxNumberMissing:
+        "Belum diisi. Faktur Anda wajib mencantumkan nomor ini atau nomor PPN.",
       addTaxNumber: "Isi nomor pajak",
       addAddress: "Tambah alamat",
       bankAccount: "Rekening bank",
@@ -140,6 +141,10 @@ export const translations: typeof enTranslations = {
           label: "Pengaturan pembayaran",
         },
       },
+      change: "Ubah",
+      changeAddress: "Ubah alamat",
+      changeTaxNumber: "Ubah nomor pajak",
+      changeBankAccount: "Ubah rekening bank",
     },
   },
 };

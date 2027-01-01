@@ -24,10 +24,10 @@ export const translations: typeof enTranslations = {
       genericPreview:
         "Deine allgemeinen Kategorien für Geld werden vorbereitet. Ergänze vor der ersten Rechnung die Steuersätze.",
       regionalPreview:
-        "Die Kategorien für dein Geld und die Steuersätze richten sich nach dem Land deiner Firma.",
+        "Die Kategorien für dein Geld und die Steuersätze richten sich nach dem Land deines Unternehmens.",
       label: "Land für deine Buchhaltung",
       description:
-        "Wähle das Land deiner Firma. Ist es hier nicht aufgeführt, wähle „Anderes Land“.",
+        "Wähle das Land deines Unternehmens. Ist es hier nicht aufgeführt, wähle „Anderes Land“.",
       placeholder: "Land auswählen",
     },
     period: {
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
           "Prüfe den bestehenden Kontenrahmen, bevor du die Vorlage wechselst.",
       },
       profileMismatch:
-        "Wähle das Land, das unter der Adresse deiner Firma steht. Fehlt es dort, ergänze es zuerst in den Firmenangaben.",
+        "Wähle das Land, das unter der Adresse deines Unternehmens steht. Fehlt es dort, ergänze es zuerst in den Unternehmensangaben.",
       server: {
         title: "Serverfehler",
         description: "Einrichtung konnte nicht abgeschlossen werden",

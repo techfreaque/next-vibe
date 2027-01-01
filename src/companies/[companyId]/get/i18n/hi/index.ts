@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
     widget: {
       nextInvoiceSequence: "अगली इनवॉइस का अनुमानित नंबर",
       address: "पता",
-      addressMissing: "कारोबार का पता दर्ज नहीं है",
-      taxNumberMissing: "कोई टैक्स नंबर सेव नहीं है",
+      addressMissing: "दर्ज नहीं है। आपके इनवॉइस पर यह होना ज़रूरी है।",
+      taxNumberMissing: "दर्ज नहीं है। आपके इनवॉइस पर यह या VAT नंबर होना ज़रूरी है।",
       addTaxNumber: "टैक्स नंबर जोड़ें",
       addAddress: "पता जोड़ें",
       bankAccount: "बैंक खाता",
@@ -140,6 +140,10 @@ export const translations: typeof enTranslations = {
           label: "पेमेंट सेटिंग्स",
         },
       },
+      change: "बदलें",
+      changeAddress: "पता बदलें",
+      changeTaxNumber: "टैक्स नंबर बदलें",
+      changeBankAccount: "बैंक खाता बदलें",
     },
   },
 };

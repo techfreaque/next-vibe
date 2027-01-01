@@ -246,7 +246,7 @@ export const translations = {
     search: {
       label: "Search",
       description: "Name, reference, email or VAT ID.",
-      placeholder: "Search contacts",
+      placeholder: "Search",
     },
     subscription: {
       label: "Subscription",

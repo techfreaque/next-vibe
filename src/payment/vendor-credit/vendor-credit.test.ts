@@ -31,7 +31,9 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import {
+  FOLLOWED_RUN_TEST_DDL,
   insertPayingRun,
+  readPayingRun,
   setRunStatus,
 } from "@/payment/bill/payment-batch/tests/paying-run";
 import { BillStatus } from "@/payment/enum";
@@ -89,6 +91,7 @@ beforeAll(async () => {
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
     ${looseTable(accountingPeriods)}
+    ${FOLLOWED_RUN_TEST_DDL}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,
       entry_number text, date timestamp, description text, memo text, status text,
@@ -449,6 +452,55 @@ describe("supplier credit notes", () => {
     await setRunStatus(pg, runId, "CANCELLED");
     expect(await allocate(id, billId, 59.5)).toMatchObject({ success: true });
   });
+
+  it.each([
+    ["DRAFT", "DRAFT"],
+    ["APPROVED", "PENDING_APPROVAL"],
+  ] as const)(
+    "sets the credit against a bill in a %s run, which then pays the rest",
+    async (before, after) => {
+      const { billId, lineId } = await insertApprovedBill();
+      const { open } = await billState(billId);
+      const runId = await insertPayingRun(
+        pg,
+        { companyId, billId, amount: open },
+        before,
+      );
+      const half = await noteId(
+        await create({
+          originalBillId: billId,
+          lines: [{ originalBillLineId: lineId, quantity: 1 }],
+        }),
+      );
+      // A draft credit note moves nothing yet.
+      expect(await readPayingRun(pg, runId)).toEqual({
+        status: before,
+        sum: open,
+        line: open,
+      });
+      expect(await post(half)).toMatchObject({
+        success: true,
+        data: { allocatedToBill: 59.5 },
+      });
+      expect(await readPayingRun(pg, runId)).toEqual({
+        status: after,
+        sum: open - 59.5,
+        line: open - 59.5,
+      });
+
+      // The rest is credited too: no money is left for the run to move.
+      const rest = await noteId(
+        await create({
+          originalBillId: billId,
+          lines: [{ originalBillLineId: lineId, quantity: 1 }],
+        }),
+      );
+      expect(await post(rest)).toMatchObject({ success: true });
+      expect(await readPayingRun(pg, runId)).toMatchObject({
+        status: "CANCELLED",
+      });
+    },
+  );
 
   it("refuses to credit more than is left on the bill line", async () => {
     expect(

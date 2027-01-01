@@ -70,16 +70,29 @@ export function PaymentBatchListControls({
             </Span>
           );
         }
+        if (
+          column === "requestedExecutionDate" &&
+          (typeof row.paidAt === "string" || row.paidAt instanceof Date)
+        ) {
+          return formatDocDate(row.paidAt, locale);
+        }
         if (column === "debtorIban" && typeof value === "string") {
           return groupedIban(value);
         }
         const status = PaymentRunStageDB.find((known) => known === value);
         return column === "status" && status ? (
-          <StatusPill
-            status={status}
-            label={t(paymentBatchStatusLabelKey(status))}
-            variant={paymentBatchStatusVariant(status)}
-          />
+          <Div className="flex min-w-0 flex-col items-start gap-1">
+            <StatusPill
+              status={status}
+              label={t(paymentBatchStatusLabelKey(status))}
+              variant={paymentBatchStatusVariant(status)}
+            />
+            {typeof row.toClear === "number" && row.toClear > 0 ? (
+              <Span className="text-xs text-warning">
+                {t("create.widget.solveFirst", { count: row.toClear })}
+              </Span>
+            ) : null}
+          </Div>
         ) : undefined;
       }}
     >

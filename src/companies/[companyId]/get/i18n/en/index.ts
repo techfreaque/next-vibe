@@ -68,8 +68,9 @@ export const translations = {
     widget: {
       nextInvoiceSequence: "Expected next invoice number",
       address: "Address",
-      addressMissing: "No business address saved",
-      taxNumberMissing: "No tax number saved",
+      addressMissing: "Missing. Your invoices have to show it.",
+      taxNumberMissing:
+        "Missing. Your invoices have to show it or your VAT ID.",
       addTaxNumber: "Add tax number",
       addAddress: "Add address",
       bankAccount: "Bank account",
@@ -138,6 +139,10 @@ export const translations = {
           label: "Payment settings",
         },
       },
+      change: "Change",
+      changeAddress: "Change address",
+      changeTaxNumber: "Change tax number",
+      changeBankAccount: "Change bank account",
     },
   },
 };

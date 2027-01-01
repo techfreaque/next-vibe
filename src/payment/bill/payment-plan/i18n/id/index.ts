@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
     overdue: "Lewat jatuh tempo, sudah termasuk di atas",
     openShort: "Utang Anda ke pemasok: {{amount}}",
     blocked: "Ada yang harus diselesaikan dulu",
+    asOf: "Per {{date}}",
   },
   fields: {
     payingAccount: "Dibayar dari rekening",

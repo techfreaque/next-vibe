@@ -79,6 +79,7 @@ export class InvoicePublicViewRepository {
       let companyName: string | null = null;
       let companyEmail: string | null = null;
       let companyCountry: string | null = null;
+      let companyLogoUrl: string | null = null;
       let bankIban: string | null = null;
       let bankBic: string | null = null;
       let qrKind: "EPC" | "PAY_BY_SQUARE" | null = null;
@@ -90,6 +91,7 @@ export class InvoicePublicViewRepository {
             name: companies.name,
             email: companies.email,
             country: companies.country,
+            logoUrl: companies.logoUrl,
           })
           .from(companies)
           .where(eq(companies.id, invoice.companyId))
@@ -99,6 +101,7 @@ export class InvoicePublicViewRepository {
           companyName = company.name;
           companyEmail = company.email ?? null;
           companyCountry = company.country ?? null;
+          companyLogoUrl = company.logoUrl ?? null;
         }
       }
 
@@ -170,6 +173,7 @@ export class InvoicePublicViewRepository {
         createdAt: new Date(`${invoice.invoiceDate}T00:00:00.000Z`),
         companyName,
         companyEmail,
+        companyLogoUrl,
         paymentUrl,
         bankIban,
         bankBic,

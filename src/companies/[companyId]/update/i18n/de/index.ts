@@ -19,6 +19,15 @@ export const translations: typeof enTranslations = {
     management: "Verwaltung",
   },
   patch: {
+    logo: {
+      label: "Logo",
+      description:
+        "Steht auf deinen Rechnungen, Gutschriften und Angeboten. PNG, JPG, WebP oder SVG.",
+      remove: "Logo entfernen",
+      removed: "Das Logo wird beim Speichern entfernt.",
+      notReadable:
+        "Diese Datei lässt sich nicht als Bild lesen. Wähle PNG, JPG, WebP oder SVG.",
+    },
     title: "Unternehmen bearbeiten",
     titleShort: "Bearbeiten",
     description:
@@ -43,8 +52,8 @@ export const translations: typeof enTranslations = {
       placeholder: "",
     },
     sections: {
-      additional: "Weitere Firmenangaben",
-      identity: "Deine Firma",
+      additional: "Weitere Angaben",
+      identity: "Dein Unternehmen",
       address: "Geschäftsadresse",
       contact: "Kontaktdaten",
     },
@@ -55,7 +64,7 @@ export const translations: typeof enTranslations = {
     },
     registrationNumber: {
       label: "Handelsregisternummer",
-      description: "Register- oder Firmennummer (z. B. HRB, IČO)",
+      description: "Registernummer (z. B. HRB, IČO)",
       placeholder: "HRB 12345",
     },
     fiscalYearStart: {
@@ -75,7 +84,7 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "Postleitzahl",
-      description: "Postleitzahl des Firmensitzes",
+      description: "Postleitzahl des Unternehmens",
       placeholder: "",
     },
     city: {

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     "Hier stehen die Personen, die Rundbriefe von deiner Firma bekommen möchten.",
   companyReaders: "Alle angemeldeten Leser",
   senderMissing:
-    "Trag die E-Mail-Adresse deiner Firma im Firmenprofil ein. Sie erscheint dann als Absender.",
+    "Trag die E-Mail-Adresse deines Unternehmens im Unternehmensprofil ein. Sie erscheint dann als Absender.",
   companySendUnavailable:
     "Du kannst die E-Mail ansehen und die Empfänger prüfen. Der Versand über deine Firma ist noch nicht verfügbar.",
   title: "Rundbrief schreiben",

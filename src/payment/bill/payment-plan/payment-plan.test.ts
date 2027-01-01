@@ -655,12 +655,15 @@ describe("payment plan", () => {
     }
     const { today, totals, days, planTotals, planDays } = figures.data;
     const { t } = scopedTranslation.scopedT(locale);
-    expect(planTotals?.rows.map(({ cells }) => cells)).toMatchObject(
-      totals.map(({ currency, open: all, due }) => ({
-        currency,
-        "sum.open": all,
-        "sum.due": due,
-      })),
+    expect(
+      planTotals?.rows
+        .map(({ key, cells }) => [key, cells.amount])
+        .filter(([key]) => /^(?:open|due)-/u.test(String(key))),
+    ).toEqual(
+      totals.flatMap(({ currency, open: all, due }) => [
+        [`open-${currency}`, all],
+        [`due-${currency}`, due],
+      ]),
     );
     for (const total of totals) {
       const parts = [
@@ -718,7 +721,9 @@ describe("payment plan", () => {
       locale,
     );
     expect(
-      planTotals?.rows.map(({ cells }) => [cells.currency, cells["sum.due"]]),
+      planTotals?.rows
+        .filter(({ key }) => key.startsWith("due-"))
+        .map(({ cells }) => [cells.currency, cells.amount]),
     ).toEqual([
       ["EUR", "10.00"],
       ["USD", "7.50"],
@@ -884,12 +889,13 @@ describe("payment plan", () => {
     expect(states.get(noDueDate)).toBe(PlanStatus.PLANNED);
     const [total] = all.data.totals;
     expect(total?.awaitingBank).toBe("40.00");
-    const cells = paymentPlanFigures(all.data, locale).planTotals?.rows[0]
-      ?.cells;
-    expect(cells).toMatchObject({
-      "sum.inBatch": total?.inBatch,
-      "sum.awaitingBank": "40.00",
-    });
-    expect(cells).not.toHaveProperty("sum.held");
+    const sums = new Map(
+      paymentPlanFigures(all.data, locale).planTotals?.rows.map(
+        ({ key, cells }) => [key, cells.amount],
+      ),
+    );
+    expect(sums.get("inBatch-EUR")).toBe(total?.inBatch);
+    expect(sums.get("awaitingBank-EUR")).toBe("40.00");
+    expect(sums.has("held-EUR")).toBe(false);
   });
 });

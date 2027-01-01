@@ -255,7 +255,7 @@ export const translations: typeof enTranslations = {
     search: {
       label: "Recherche",
       description: "Nom, référence, e-mail ou numéro de TVA.",
-      placeholder: "Rechercher un contact",
+      placeholder: "Rechercher",
     },
     subscription: {
       label: "Abonnement",

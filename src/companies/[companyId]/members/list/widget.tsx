@@ -10,6 +10,7 @@ import {
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
@@ -36,6 +37,7 @@ export function MembersListControls({
   const isSubmitting = useWidgetIsSubmitting();
   const t = useWidgetTranslation<typeof definition.GET>();
   const { push } = useWidgetNavigation();
+  const user = useWidgetUser();
   const companyId = form.watch("companyId");
   const pageSize = form.watch("pageSize");
 
@@ -58,9 +60,11 @@ export function MembersListControls({
     <CollectionButtons
       allowed={Boolean(data && companyId)}
       main={{ label: t("get.widget.invite"), onClick: invite }}
-      rowTitle={({ name, email, role }) => {
+      rowTitle={({ name, email, role, userId }) => {
         if (typeof name === "string" && name) {
-          return name;
+          return user.id && userId === user.id
+            ? t("get.widget.you", { name })
+            : name;
         }
         const parsed = roleSchema.safeParse(role);
         return typeof email === "string" && email
@@ -69,7 +73,12 @@ export function MembersListControls({
             ? t(parsed.data)
             : undefined;
       }}
-      renderCell={(column, value) => {
+      renderCell={(column, value, row) => {
+        if (column === "name" && user.id && row.userId === user.id) {
+          return typeof value === "string" && value
+            ? t("get.widget.you", { name: value })
+            : undefined;
+        }
         if (column === "role") {
           const parsed = roleSchema.safeParse(value);
           return parsed.success

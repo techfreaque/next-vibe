@@ -40,6 +40,7 @@ import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import paymentSettings from "@/payment/company-settings/definition";
 
 import { useCompanyInvoiceAction } from "../../_shared/company-invoice-action";
+import { CompanyLogo } from "../../_shared/company-logo";
 import { useWorkspaceCompany } from "../../_shared/workspace-company-context";
 import { scopedTranslation as customFieldsTranslation } from "../../custom-fields/i18n";
 import { scopedTranslation as companiesScopedTranslation } from "../../i18n";
@@ -308,6 +309,11 @@ export function CompanyGetWidget(_props: {
   return (
     <AdminRecordDetail
       title={data?.name ?? t("get.titleShort")}
+      titleAccessory={
+        data?.logoUrl ? (
+          <CompanyLogo src={data.logoUrl} name={data.name} />
+        ) : undefined
+      }
       subtitle={
         data?.id
           ? [tCompanies(data.type), country, data.currency]
@@ -375,6 +381,7 @@ export function CompanyGetWidget(_props: {
                 value: data.address?.trim(),
                 missing: t("get.widget.addressMissing"),
                 add: t("get.widget.addAddress"),
+                change: t("get.widget.changeAddress"),
                 run: edit,
               },
               // Invoices need it as much as the address.
@@ -384,6 +391,7 @@ export function CompanyGetWidget(_props: {
                 value: data.taxId?.trim() || data.vatNumber?.trim(),
                 missing: t("get.widget.taxNumberMissing"),
                 add: t("get.widget.addTaxNumber"),
+                change: t("get.widget.changeTaxNumber"),
                 run: edit,
               },
               ...(ownAccount
@@ -396,24 +404,26 @@ export function CompanyGetWidget(_props: {
                         .join(" · "),
                       missing: t("get.widget.bankAccountMissing"),
                       add: t("get.widget.addBankAccount"),
+                      change: t("get.widget.changeBankAccount"),
                       run: editAccount,
                     },
                   ]
                 : []),
-            ].map(({ key, label, value, missing, add, run }) => (
+            ].map(({ key, label, value, missing, add, change, run }) => (
               <Div
                 key={key}
                 className="flex flex-wrap items-center justify-between gap-3 py-4"
               >
                 <DetailField label={label} value={value || missing} />
-                {interactive && !value ? (
+                {interactive ? (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant={value ? "ghost" : "outline"}
                     size="sm"
+                    aria-label={value ? change : undefined}
                     onClick={run}
                   >
-                    {add}
+                    {value ? t("get.widget.change") : add}
                   </Button>
                 ) : null}
               </Div>

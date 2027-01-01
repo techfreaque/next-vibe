@@ -19,14 +19,14 @@ const variantClasses: Record<ResultBannerVariant, string> = {
   success: "border-success/30 bg-success/10",
   danger: "border-destructive/30 bg-destructive/10",
   warning: "border-warning/30 bg-warning/10",
-  info: "border-info/30 bg-info/10",
+  info: "border-border bg-muted",
 };
 
 const titleClasses: Record<ResultBannerVariant, string> = {
   success: "text-success",
   danger: "text-destructive",
   warning: "text-warning",
-  info: "text-info",
+  info: "text-foreground",
 };
 
 export function ResultBanner({
