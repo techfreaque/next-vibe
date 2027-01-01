@@ -152,7 +152,7 @@ const { POST } = createEndpoint({
   category: "payments",
   subCategory: "Providers",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   icon: "receipt",
   fields: customWidgetObject({
     render: reconcile,

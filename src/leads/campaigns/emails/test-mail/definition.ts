@@ -60,7 +60,7 @@ const { POST } = createEndpoint({
   category: "newsletter",
   subCategory: "emailCampaignsProcessing",
   tags: ["tags.campaigns", "tags.leads"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   icon: "send",
 
   fields: customWidgetObject({

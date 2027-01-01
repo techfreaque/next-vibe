@@ -33,7 +33,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["vibe", "agent", "refusal-index", "dataset", "publish"],
   aliases: [REFUSAL_DATASET_PUBLISH_ALIAS],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
 
   title: "dataset.publish.title" as const,
   titleShort: "dataset.publish.titleShort" as const,

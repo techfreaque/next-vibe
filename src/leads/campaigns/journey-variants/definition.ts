@@ -215,7 +215,7 @@ const { POST } = createEndpoint({
   subCategory: "emailCampaignsJourneys",
   icon: "plus",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,
@@ -404,7 +404,7 @@ const { PATCH } = createEndpoint({
   subCategory: "emailCampaignsJourneys",
   icon: "edit",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,

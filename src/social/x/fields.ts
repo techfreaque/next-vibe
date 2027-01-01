@@ -10,8 +10,8 @@ import { XPostState, XPostStateDB } from "./enum";
 
 export const xRoles = [UserRole.ADMIN] as const;
 
-/** A model reads text from outsiders: only a person posts, deletes or spends on X. */
-export const xChangeRoles = [...xRoles, UserRole.AI_TOOL_OFF] as const;
+/** A model reads text from outsiders: a person agrees before it posts, deletes or spends on X. */
+export const xChangeRoles = [...xRoles, UserRole.AI_ASKS_FIRST] as const;
 
 export const xErrorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {

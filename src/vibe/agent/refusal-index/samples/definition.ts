@@ -52,7 +52,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "refusal-index", "samples"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
 
   title: "samples.title" as const,
   titleShort: "samples.titleShort" as const,

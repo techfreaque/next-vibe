@@ -48,7 +48,7 @@ const { POST } = createEndpoint({
   subCategory: "Management",
   tags: ["tags.payment", "tags.admin"],
   aliases: [STRIPE_PRICES_ENSURE_ALIAS],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: customWidgetObject({
     render: StripePricesWidget,

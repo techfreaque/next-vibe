@@ -40,9 +40,9 @@ const { POST } = createEndpoint({
   subCategory: "Messages",
   icon: "send",
   tags: ["tag" as const],
-  // Never an AI tool: a prompt-injected model could mail any address from
-  // the system mailbox. People send via web, CLI or MCP.
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  // A prompt-injected model could mail any address from the system mailbox:
+  // a person sees recipient and text first.
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: customWidgetObject({
     render: SystemMailSendContainer,

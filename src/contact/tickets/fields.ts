@@ -199,10 +199,10 @@ export const ticketOwnerRoles = [
 
 export const ticketAdminRoles = [UserRole.ADMIN] as const;
 
-/** A model reads text from outsiders: only a person answers customers and sets rewards. */
+/** A model reads text from outsiders: a person agrees before it touches a ticket. */
 export const ticketAdminChangeRoles = [
   ...ticketAdminRoles,
-  UserRole.AI_TOOL_OFF,
+  UserRole.AI_ASKS_FIRST,
 ] as const;
 
 /** Example ids shared by the endpoint examples. */

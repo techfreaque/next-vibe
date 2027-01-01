@@ -127,6 +127,7 @@ const { POST } = createEndpoint({
   ...base,
   admin: { role: "record" },
   method: Methods.POST,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST, UserRole.MCP_OFF],
   aliases: ["bank-connection-sync"],
   title: "sync",
   options: {

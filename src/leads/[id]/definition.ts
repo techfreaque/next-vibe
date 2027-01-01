@@ -70,7 +70,7 @@ const { DELETE } = createEndpoint({
   scopedTranslation,
   method: Methods.DELETE,
   path: ["leads", "[id]"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   title: "delete.title",
   titleShort: "delete.titleShort",
@@ -181,7 +181,7 @@ const { PATCH } = createEndpoint({
   category: "leads",
   subCategory: "Management",
   tags: ["tags.leads", "tags.management"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   icon: "user",
 
   fields: customWidgetObject({

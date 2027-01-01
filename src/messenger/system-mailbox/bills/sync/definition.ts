@@ -36,7 +36,7 @@ const { POST } = createEndpoint({
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CRON_ALLOWED,
-    UserRole.AI_TOOL_OFF,
+    UserRole.AI_ASKS_FIRST,
     UserRole.MCP_OFF,
     UserRole.SKILL_OFF,
   ],

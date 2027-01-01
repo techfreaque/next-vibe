@@ -39,7 +39,7 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
     UserRole.ADMIN,
-    UserRole.AI_TOOL_OFF,
+    UserRole.AI_ASKS_FIRST,
   ],
 
   fields: objectField(scopedTranslation, {

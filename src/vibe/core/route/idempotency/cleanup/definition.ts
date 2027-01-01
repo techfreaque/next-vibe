@@ -39,7 +39,7 @@ const { POST } = createEndpoint({
   subCategory: "tasksCron",
   icon: "trash",
   tags: ["cleanup.tag" as const],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,

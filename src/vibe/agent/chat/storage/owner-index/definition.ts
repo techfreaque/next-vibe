@@ -41,7 +41,7 @@ const { POST } = createEndpoint({
   subCategory: "tasksCron",
   icon: "database",
   tags: ["tags.maintenance"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   // A full-storage scan; the caller's cancellation signal stops it.
   timeoutMs: 0,
 

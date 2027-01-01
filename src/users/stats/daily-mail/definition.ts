@@ -53,7 +53,7 @@ const { POST } = createEndpoint({
   subCategory: "userStats",
   icon: "mail",
   tags: ["titleShort"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   fields: customWidgetObject({
     render: SignupDailyMailWidget,
     usage: { request: "data", response: true },

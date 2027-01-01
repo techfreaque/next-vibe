@@ -75,7 +75,7 @@ const { POST } = createEndpoint({
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.PARTNER_ADMIN,
-    UserRole.AI_TOOL_OFF,
+    UserRole.AI_ASKS_FIRST,
   ] as const,
   options: {
     mutationOptions: {

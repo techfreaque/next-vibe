@@ -43,7 +43,7 @@ const { POST } = createEndpoint({
   subCategory: "tasksCron",
   icon: "trash",
   tags: ["tags.maintenance"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   // The cron runner owns the deadline and sends its cancellation signal.
   timeoutMs: 0,
 

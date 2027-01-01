@@ -23,7 +23,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["subscription", "admin", "end-now"],
   aliases: ["subscription-end-now"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   requiresConfirmation: true,
 
   title: "title",

@@ -41,7 +41,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["vibe", "agent", "chat", "guest-handover"],
   aliases: [GUEST_HANDOVER_ALIAS],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
   description: "post.description" as const,

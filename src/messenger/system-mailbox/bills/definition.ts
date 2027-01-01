@@ -148,7 +148,12 @@ const { POST } = createEndpoint({
   subCategory: "Finance: Suppliers",
   icon: "file-text",
   tags: ["tag"],
-  allowedRoles: adminRoles,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.AI_ASKS_FIRST,
+    UserRole.MCP_OFF,
+    UserRole.SKILL_OFF,
+  ],
   fields: customWidgetObject({
     usage: { request: "data", response: true },
     render: ReviewApproval,

@@ -49,7 +49,7 @@ const { POST } = createEndpoint({
   subCategory: "Management",
   icon: "mail",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   aliases: ["subscription-provider-switch-notify"],
 
   fields: customWidgetObject({

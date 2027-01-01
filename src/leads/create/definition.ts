@@ -57,7 +57,7 @@ const { POST } = createEndpoint({
   category: "leads",
   subCategory: "Management",
   tags: ["tags.leads", "tags.create"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   icon: "user-plus",
 
   fields: customWidgetObject({

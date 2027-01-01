@@ -48,7 +48,7 @@ const { POST } = createEndpoint({
     "tags.invoice" as const,
     "tags.transactions" as const,
   ],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: customWidgetObject({
     render: PaymentInvoiceWidgetLazy,

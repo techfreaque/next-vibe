@@ -40,7 +40,7 @@ const { POST } = createEndpoint({
   subCategory: "Messages",
   icon: "check",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   fields: customWidgetObject({
     render: MarkSeenWidget,
     usage: { request: "data", response: true } as const,

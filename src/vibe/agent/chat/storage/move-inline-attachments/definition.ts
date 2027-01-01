@@ -19,7 +19,7 @@ const { POST } = createEndpoint({
   subCategory: "tasksCron",
   icon: "paperclip",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   timeoutMs: 0,
   fields: moveInlineAttachmentFields,
   errorTypes: {

@@ -35,7 +35,7 @@ const { POST } = createEndpoint({
   tags: ["quotaAlertTitle"],
   allowedRoles: [
     UserRole.ADMIN,
-    UserRole.AI_TOOL_OFF,
+    UserRole.AI_ASKS_FIRST,
     UserRole.MCP_OFF,
     UserRole.SKILL_OFF,
   ],

@@ -45,7 +45,7 @@ const { POST } = createEndpoint({
   subCategory: "emailCampaignsProcessing",
   icon: "mail",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: customWidgetObject({
     render: BounceProcessorConfigWidget,

@@ -46,7 +46,7 @@ const { POST } = createEndpoint({
   subCategory: "Messages",
   tags: ["preview.sendTest.post.title" as const],
   icon: "send",
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
 
   fields: customWidgetObject({
     render: EmailPreviewSendTestContainer,

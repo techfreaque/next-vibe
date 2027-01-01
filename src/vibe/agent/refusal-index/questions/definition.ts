@@ -164,7 +164,7 @@ const { PATCH } = createEndpoint({
   method: Methods.PATCH,
   path: ["vibe", "agent", "refusal-index", "questions"],
   aliases: [REFUSAL_INDEX_SWITCH_ALIAS],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
 
   title: "questions.switch.title" as const,
   titleShort: "questions.switch.titleShort" as const,
@@ -477,7 +477,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "refusal-index", "questions"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
 
   title: "questions.post.title" as const,
   titleShort: "questions.post.titleShort" as const,

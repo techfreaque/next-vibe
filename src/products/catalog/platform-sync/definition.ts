@@ -38,7 +38,7 @@ const { POST } = createEndpoint({
   subCategory: "Catalog Management",
   tags: ["tags.products", "tags.admin"],
   aliases: ["products-platform-sync"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: customWidgetObject({
     render: PlatformCatalogSyncWidget,

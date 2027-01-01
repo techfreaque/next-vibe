@@ -58,7 +58,7 @@ const { POST } = createEndpoint({
   category: "leads",
   subCategory: "Import",
   tags: ["tags.import", "tags.csv", "tags.leads"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
   icon: "arrow-up",
   aliases: ["leads-import", "import-leads"] as const,
 

@@ -1,10 +1,14 @@
 /**
- * Every write that only an admin may do is closed to AI tools, unless it is on
- * the list below with its reason. A model reads text from outsiders (tickets,
- * mails, pages) and can be talked into a call, and a run nobody watches skips
- * the confirmation question. Web, CLI and MCP stay open.
+ * Every write that only an admin may do is in one of three states for an AI:
  *
- * A new admin write fails here until it gets `UserRole.AI_TOOL_OFF` or a reason.
+ * - asks first: `UserRole.AI_ASKS_FIRST`. A person says yes in the chat, and
+ *   where nobody can answer the call is refused. The state of a normal write.
+ * - closed: `UserRole.AI_TOOL_OFF`, and its area is named in CLOSED_AREAS.
+ * - free: no marker, and the list OPEN_TO_AI gives the reason.
+ *
+ * A model reads text from outsiders (tickets, mails, pages) and can be talked
+ * into a call. Web, CLI and MCP stay open. A new admin write without a marker
+ * or a reason fails here.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 
@@ -18,6 +22,7 @@ import {
   PlatformMarker,
   UserPermissionRole,
 } from "../../identity/roles/enum";
+import { generateInputSchema } from "../../platforms/ai/tool-input-schema";
 import { Platform } from "../../platforms/platforms";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
@@ -58,14 +63,10 @@ const OPEN_TO_AI: Readonly<Record<string, string>> = {
 
   // Sorting that is easy to take back and that no outsider sees
   "PATCH social/x/replies/[replyId]": "marks a reply as done",
-  "POST leads/create": "adds a contact, sends nothing",
   "POST leads/growth/links": "builds a link with campaign tags",
-  "POST leads/outreach/contact": "keeps a contact, sends nothing",
-  "POST leads/outreach/import": "reads a sent log into contacts",
   "POST messenger/inbox/link-customer": "sorts a conversation",
   "POST messenger/inbox/mark-read": "sorts the inbox",
   "POST messenger/inbox/move": "sorts the inbox",
-  "POST messenger/system-mailbox/mark-seen": "sorts the inbox",
   "POST messenger/system-mailbox/reply-draft":
     "saves a draft, a person sends it",
   "POST vibe/agent/chat/threads/[threadId]/messages/[messageId]/restore":
@@ -77,8 +78,6 @@ const OPEN_TO_AI: Readonly<Record<string, string>> = {
 
   // What agents work with
   "POST vibe/execute-tool/complete": "an agent reports its own task",
-  "POST vibe/tasks/watchdog/cancel": "stops a run",
-  "POST vibe/tasks/watchdog/sweep": "stops runs that hang",
   "POST vibe/tasks/cron/tasks":
     "plans reminders and runs, only of tools an AI may call (ai-target.ts)",
   "PUT vibe/tasks/cron/[id]": "same limit as planning",
@@ -90,6 +89,48 @@ const OPEN_TO_AI: Readonly<Record<string, string>> = {
   "PATCH ssh/connections/[id]/mounts/[mountId]": "renames such a shortcut",
   "DELETE ssh/connections/[id]/mounts/[mountId]": "removes such a shortcut",
 };
+
+/** What stays with a person even after a yes, and why. */
+const CLOSED_AREAS: readonly { path: RegExp; why: string }[] = [
+  { path: /^payment\/(refund$|risk\/)/, why: "refunds and payment risk" },
+  {
+    path: /^(referral\/(admin\/(code|page|payouts)|earnings)|subscription\/admin\/referrals)/,
+    why: "moves money to somebody",
+  },
+  {
+    path: /^(credits\/(?!data-sources\/|public-cap\/)|subscription\/yearly-credits)/,
+    why: "credit limits and grants",
+  },
+  { path: /^api-keys\/unlock\//, why: "decides ID checks" },
+  {
+    path: /^(users\/(create|user\/\[id\]\/roles)$|PUT users\/user)/,
+    why: "accounts, roles and bans",
+  },
+  {
+    path: /^vibe\/agent\/(chat\/moderation|skills\/moderation|text-to-speech\/voices\/\[id\]\/block)/,
+    why: "moderation",
+  },
+  {
+    path: /^(vibe\/agent\/(ai-providers|models\/access|usage-policy)|messenger\/accounts\/|social\/x\/connect$|vibe\/remote-connection\/)/,
+    why: "keys, sign-ins, AI providers and their limits",
+  },
+  {
+    path: /^(vibe\/env\/|vibe\/core\/installation-modules|vibe\/tasks\/watchdog\/budget-caps|vibe\/tooling\/infra\/|ssh\/)/,
+    why: "server settings, infrastructure and system users",
+  },
+  {
+    path: /^vibe\/execute-tool\/approval-rules$/,
+    why: "says which tools ask",
+  },
+  {
+    path: /^(finance\/bank-connections\/privacy|vibe\/agent\/media-studio\/owner-files)$/,
+    why: "decides who sees private data",
+  },
+  {
+    path: /^vibe\/(dataflow\/(graphs$|graphs\/\[id\]\/(backtest|edit|promote|trigger)|run-config)|tasks\/pulse\/execute|agent\/ai-stream\/run\/scheduling)/,
+    why: "starts other tools past their question",
+  },
+];
 
 const isAdminWrite = (
   endpoint: Pick<CreateApiEndpointAny, "method" | "allowedRoles">,
@@ -103,9 +144,19 @@ const isAdminWrite = (
   );
 };
 
-const isOpenToAi = (endpoint: CreateApiEndpointAny): boolean =>
-  permissionsRegistry.checkPlatformAccess(endpoint.allowedRoles, Platform.AI)
-    .allowed;
+type AiState = "free" | "asks" | "closed";
+
+const stateOf = ({ allowedRoles }: CreateApiEndpointAny): AiState =>
+  !permissionsRegistry.checkPlatformAccess(allowedRoles, Platform.AI).allowed
+    ? "closed"
+    : allowedRoles.includes(PlatformMarker.AI_ASKS_FIRST)
+      ? "asks"
+      : "free";
+
+const isInClosedArea = (name: string, { path }: CreateApiEndpointAny): boolean =>
+  CLOSED_AREAS.some(
+    (area) => area.path.test(path.join("/")) || area.path.test(name),
+  );
 
 /** The definitions themselves: the generated list can be older than they are. */
 const writes = new Map<string, CreateApiEndpointAny>();
@@ -132,11 +183,11 @@ describe("admin writes and AI tools", () => {
     expect(writes.size).toBeGreaterThan(200);
   });
 
-  it("are closed to AI unless a reason is given", () => {
+  it("ask first unless a reason is given", () => {
     const open = [...writes]
       .filter(
         ([name, endpoint]) =>
-          isOpenToAi(endpoint) &&
+          stateOf(endpoint) === "free" &&
           !Object.hasOwn(OPEN_TO_AI, name) &&
           !OPEN_AREAS.some((area) => area.path.test(endpoint.path.join("/"))),
       )
@@ -144,10 +195,50 @@ describe("admin writes and AI tools", () => {
     expect(open).toEqual([]);
   });
 
+  it("are closed exactly in the named areas and on the command line", () => {
+    const wrong = [...writes]
+      .filter(([name, endpoint]) => {
+        const isCommand = endpoint.allowedRoles.includes(PlatformMarker.WEB_OFF);
+        const isClosed = stateOf(endpoint) === "closed";
+        return isInClosedArea(name, endpoint)
+          ? !isClosed && !Object.hasOwn(OPEN_TO_AI, name)
+          : isClosed && !isCommand;
+      })
+      .map(([name, endpoint]) => `${name}: ${stateOf(endpoint)}`);
+    expect(wrong).toEqual([]);
+  });
+
+  it("carry one marker at most", () => {
+    const both = [...writes]
+      .filter(
+        ([, { allowedRoles }]) =>
+          allowedRoles.includes(PlatformMarker.AI_ASKS_FIRST) &&
+          allowedRoles.includes(PlatformMarker.AI_TOOL_OFF),
+      )
+      .map(([name]) => name);
+    expect(both).toEqual([]);
+  });
+
+  it("never let an AI set the reward of a ticket", () => {
+    const update = writes.get("PATCH contact/tickets/admin/[ticketId]");
+    if (!update) {
+      expect.unreachable("no such endpoint");
+    }
+    const { shape } = generateInputSchema(update, [UserPermissionRole.ADMIN]);
+    expect(Object.keys(shape).toSorted()).toEqual([
+      "assignedToUserId",
+      "category",
+      "feedbackSummary",
+      "priority",
+      "status",
+      "ticketId",
+    ]);
+  });
+
   it("have no reason left over", () => {
     const stale = Object.keys(OPEN_TO_AI).filter((name) => {
       const endpoint = writes.get(name);
-      return !endpoint || !isOpenToAi(endpoint);
+      return !endpoint || stateOf(endpoint) !== "free";
     });
     expect(stale).toEqual([]);
   });

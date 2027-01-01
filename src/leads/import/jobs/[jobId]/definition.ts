@@ -322,7 +322,7 @@ const { PATCH } = createEndpoint({
   category: "leads",
   subCategory: "Import",
   tags: ["tags.leads", "tags.management"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   icon: "upload",
 
   fields: customWidgetObject({
@@ -614,7 +614,7 @@ const { DELETE } = createEndpoint({
   category: "leads",
   subCategory: "Import",
   tags: ["tags.leads", "tags.management"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   icon: "upload",
 
   fields: customWidgetObject({

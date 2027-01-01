@@ -38,7 +38,7 @@ const { POST } = createEndpoint({
   subCategory: "Subscriptions",
   icon: "bell-off",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   cli: { firstCliArgKey: "subscriptionId" },
   fields: customWidgetObject({
     render,

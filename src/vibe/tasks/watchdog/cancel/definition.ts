@@ -36,7 +36,7 @@ const { POST } = createEndpoint({
   category: "devTools",
   subCategory: "tasksCron",
   tags: ["tags.taskWatchdog"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,

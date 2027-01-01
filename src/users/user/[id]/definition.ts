@@ -867,7 +867,7 @@ const { DELETE } = createEndpoint({
   category: "account",
   subCategory: "manageUsers",
   tags: ["tag" as const],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
 
   options: {
     mutationOptions: {

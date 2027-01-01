@@ -32,7 +32,7 @@ const { POST } = createEndpoint({
   subCategory: "Import",
   icon: "upload",
   tags: ["import.process.tag"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,

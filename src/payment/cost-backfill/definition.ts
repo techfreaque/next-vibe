@@ -33,7 +33,7 @@ const { POST } = createEndpoint({
   subCategory: "Providers",
   icon: "receipt",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
   fields: customWidgetObject({
     render,
     usage: { request: "data", response: true },

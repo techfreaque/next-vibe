@@ -49,7 +49,7 @@ const { POST } = createEndpoint({
   subCategory: "outreach",
   tags: ["tags.outreach", "tags.deals"],
   aliases: [OUTREACH_DEAL_UPSERT_ALIAS],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST],
 
   options: {
     mutationOptions: {

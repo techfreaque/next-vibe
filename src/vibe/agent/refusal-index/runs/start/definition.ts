@@ -36,7 +36,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["vibe", "agent", "refusal-index", "runs", "start"],
   aliases: [REFUSAL_INDEX_RUN_ALIAS],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
   timeoutMs: 0,
 
   title: "start.title" as const,

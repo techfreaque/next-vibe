@@ -226,7 +226,7 @@ const { POST } = createEndpoint({
   subCategory: "tasksMonitoring",
   icon: "bell",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.AI_TOOL_OFF],
+  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.AI_ASKS_FIRST],
   ui: { kind: "action", scope: "platform" },
   options: { formOptions: { persistForm: false } },
   fields: customWidgetObject({

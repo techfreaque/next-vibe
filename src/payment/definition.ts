@@ -200,7 +200,7 @@ const { POST } = createEndpoint({
     "tags.stripe" as const,
     "tags.checkout" as const,
   ],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_ASKS_FIRST] as const,
 
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,
