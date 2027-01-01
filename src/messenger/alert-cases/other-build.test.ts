@@ -57,11 +57,18 @@ it("leaves a case of a newer build's kind open and unsent", async () => {
       t,
     );
     expect(list.success && list.data.cases).toEqual([]);
-    expect(errors).not.toHaveBeenCalled();
+    // A check also works on what others left waiting: only this case counts.
+    expect(
+      errors.mock.calls.filter((call) => JSON.stringify(call).includes(id)),
+    ).toEqual([]);
   } finally {
     errors.mockRestore();
   }
-  expect(send).not.toHaveBeenCalled();
+  expect(
+    send.mock.calls.filter(
+      ([mail]) => mail.templateId === "alert-enums.kind.ofNewerBuild",
+    ),
+  ).toEqual([]);
   const { rows } = await db.execute<{ open: boolean; unsent: boolean }>(
     sql`SELECT c.solved_at IS NULL AS open, e.mailed_at IS NULL AS unsent
         FROM alert_cases c JOIN alert_case_events e ON e.case_id = c.id WHERE c.id = ${id}`,

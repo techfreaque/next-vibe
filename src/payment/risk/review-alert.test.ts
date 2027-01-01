@@ -40,6 +40,13 @@ const send = mock(
   }),
 );
 let userId = "";
+let otherUserId = "";
+
+/** The mails about this account: a check also sends what others left waiting. */
+const mails = (): PlatformMailInput[] =>
+  send.mock.calls
+    .map(([mail]) => mail)
+    .filter(({ text }) => text?.includes(userId));
 
 const pay = async (
   amount: string,
@@ -77,18 +84,37 @@ beforeEach(async () => {
   const created = await createTestUser(
     `review-${crypto.randomUUID()}@example-test.invalid`,
   );
-  userId = created.success ? created.data.user.id : "";
+  const ownUserId = created.success ? created.data.user.id : "";
   send.mockClear();
   AlertCasesRepository.deps = { mails: () => true, send };
+
+  // The database is shared: another account's alert waits for the same check.
+  const other = await createTestUser(
+    `review-other-${crypto.randomUUID()}@example-test.invalid`,
+  );
+  otherUserId = other.success ? other.data.user.id : "";
+  userId = otherUserId;
+  await sendRiskReviewAlert(
+    {
+      paymentId: await pay("5.00", PaymentStatus.PENDING),
+      userId,
+      reason: "methodVelocity",
+      paymentIds: [],
+    },
+    logger,
+  );
+  userId = ownUserId;
 });
 
 afterEach(async () => {
   AlertCasesRepository.deps = realDeps;
-  await db.delete(alertCases).where(eq(alertCases.caseKey, userId));
-  await db
-    .delete(paymentTransactions)
-    .where(eq(paymentTransactions.userId, userId));
-  await deleteTestUser(userId);
+  for (const id of [userId, otherUserId]) {
+    await db.delete(alertCases).where(eq(alertCases.caseKey, id));
+    await db
+      .delete(paymentTransactions)
+      .where(eq(paymentTransactions.userId, id));
+    await deleteTestUser(id);
+  }
 });
 
 it("asks once for a decision, with the finished refund and keep commands", async () => {
@@ -100,12 +126,12 @@ it("asks once for a decision, with the finished refund and keep commands", async
     );
   expect(await ask()).toBe(true);
   expect(await ask()).toBe(false);
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(mails()).toHaveLength(1);
   await AlertCasesRepository.check(logger, t);
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(mails()).toHaveLength(1);
 
   const open = await readCase();
-  const mail = send.mock.calls[0]?.[0];
+  const mail = mails()[0];
   const [to, ccEmail] = conversionMailRecipients();
   expect(mail).toMatchObject({ to, ccEmail });
   expect(mail?.subject).toContain("[risk review] Decide on $20.00");
@@ -123,7 +149,7 @@ it("asks once for a decision, with the finished refund and keep commands", async
   const note = "One real person";
   await AlertCasesRepository.close({ id: open?.id ?? "", note }, logger, t);
   expect((await readCase())?.state).toBe(AlertCaseState.SOLVED);
-  expect(send.mock.calls[1]?.[0]).toMatchObject({
+  expect(mails()[1]).toMatchObject({
     reply: { messageId: "<first@test>" },
     text: expect.stringContaining(note),
   });
@@ -148,7 +174,7 @@ it("says that nothing is left to decide when every flagged payment goes back", a
     },
     logger,
   );
-  expect(send.mock.calls[0]?.[0].subject).toContain("nothing to decide");
+  expect(mails()[0].subject).toContain("nothing to decide");
   expect((await readCase())?.state).toBe(AlertCaseState.SOLVED);
 }, 30_000);
 
@@ -181,8 +207,8 @@ it("closes the decision by itself once the money went back", async () => {
     logger,
   );
   await AlertCasesRepository.check(logger, t);
-  expect(send).toHaveBeenCalledTimes(2);
-  expect(send.mock.calls[1]?.[0]).toMatchObject({
+  expect(mails()).toHaveLength(2);
+  expect(mails()[1]).toMatchObject({
     subject: expect.stringContaining("$20.00 refunded"),
     reply: { messageId: "<first@test>" },
   });
@@ -203,10 +229,10 @@ it("reports many payment methods once per account, when the attempt is stored", 
     ),
   );
   expect(results.filter(Boolean)).toHaveLength(1);
-  expect(send).toHaveBeenCalledTimes(0);
+  expect(mails()).toHaveLength(0);
   await AlertCasesRepository.check(logger, t);
-  expect(send).toHaveBeenCalledTimes(1);
-  const mail = send.mock.calls[0]?.[0];
+  expect(mails()).toHaveLength(1);
+  const mail = mails()[0];
   expect(mail?.subject).toContain("nothing was charged");
   expect(mail?.text).toContain(
     `set-card-payments-blocked --userId=${userId} --blocked=true`,

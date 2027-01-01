@@ -11,6 +11,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { alertCaseEvents, alertCases } from "@/messenger/alert-cases/db";
 import { AlertKind } from "@/messenger/alert-cases/enum";
 import { scopedTranslation } from "@/messenger/alert-cases/i18n";
+import type { PlatformMailInput } from "@/messenger/system-mailbox/platform-send";
 import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 
 import { ApiUnlockHold, ApiUnlockSource } from "./enum";
@@ -36,7 +37,15 @@ const decision = {
   trustedCreditsLeft: 0,
 } satisfies Parameters<typeof reportLockedCapReached>[1];
 const realDeps = AlertCasesRepository.deps;
-const send = mock(async () => ({ ok: true, detail: "sent" }));
+const send = mock(async (mail: PlatformMailInput) => ({
+  ok: mail.subject !== "",
+  detail: "sent",
+}));
+/** The mails about this account: a check also sends what others left waiting. */
+const mails = (): PlatformMailInput[] =>
+  send.mock.calls
+    .map(([mail]) => mail)
+    .filter(({ text }) => text?.includes(user.id.slice(0, 8)));
 const events = async (): Promise<number> =>
   (
     await db
@@ -78,7 +87,7 @@ it("shows a used-up allowance in the app once a day and mails nobody", async () 
   await reportLockedCapReached(user, decision, logger, now);
   await AlertCasesRepository.check(logger, t, now);
 
-  expect(send).not.toHaveBeenCalled();
+  expect(mails()).toEqual([]);
   expect(await events()).toBe(1);
   expect(
     info.mock.calls.filter(
@@ -155,5 +164,5 @@ it("reports a refund lock once per lock, not as a used-up allowance", async () =
     logger,
   );
   expect(refusals()).toBe(2);
-  expect(send).not.toHaveBeenCalled();
+  expect(mails()).toEqual([]);
 });
