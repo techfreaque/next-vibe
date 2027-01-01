@@ -11,14 +11,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { fixedAssets } from "@/assets/db";
-
 import { fleetVehicles } from "../db";
-import { VehicleFuel } from "../enum";
+import { VehicleFuel, VehicleOwnership } from "../enum";
 import {
   computeMotorTax,
   type MotorTaxVehicleInput,
 } from "../shared/calculator";
+import { carName } from "../shared/car-name";
 import { loadTravelCompany, toCents, travelFail } from "../shared/company";
 import type { FuelKey } from "../shared/country-rules";
 import type { MotorTaxRequest, MotorTaxResponse } from "./definition";
@@ -62,22 +61,24 @@ export class MotorTaxRepository {
         );
       }
       const rows = await db
-        .select({ vehicle: fleetVehicles, name: fixedAssets.name })
+        .select()
         .from(fleetVehicles)
-        .innerJoin(fixedAssets, eq(fixedAssets.id, fleetVehicles.assetId))
         .where(eq(fleetVehicles.companyId, data.companyId));
-      const vehicles: MotorTaxVehicleInput[] = rows.map(
-        ({ vehicle, name }) => ({
-          assetId: vehicle.assetId,
-          name,
-          plate: vehicle.plate,
-          fuel: FUEL_KEYS[vehicle.fuel],
-          firstRegistration: vehicle.firstRegistration,
-          businessUseFrom: vehicle.businessUseFrom,
-          businessUseTo: vehicle.businessUseTo,
-          annualTaxBaseCents: vehicle.annualTaxBaseCents,
-        }),
-      );
+      const vehicles: MotorTaxVehicleInput[] = [];
+      const incomplete: string[] = [];
+      for (const car of rows) {
+        const { fuel, firstRegistration, businessUseFrom } = car;
+        if (fuel && firstRegistration && businessUseFrom) {
+          vehicles.push({
+            ...car,
+            fuel: FUEL_KEYS[fuel],
+            firstRegistration,
+            businessUseFrom,
+          });
+        } else if (car.ownership !== VehicleOwnership.PRIVATE) {
+          incomplete.push(carName(car));
+        }
+      }
       const result = computeMotorTax(rules, data.taxYear, vehicles);
       const advancesPaidCents = toCents(data.advancesPaid);
       return success({
@@ -85,6 +86,7 @@ export class MotorTaxRepository {
         legalBasis: rules.legalBasis,
         currency: company.data.currency,
         rows: result.rows,
+        incomplete,
         totalCents: result.totalCents,
         advancesPaidCents,
         balanceCents: result.totalCents - advancesPaidCents,

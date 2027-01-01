@@ -1,17 +1,13 @@
 "use client";
 
-import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetNavigation,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
-import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -22,7 +18,9 @@ import { scopedTranslation } from "../../i18n";
 import { FleetVehiclePicker } from "../../vehicles/picker";
 import type update from "../[orderId]/update/definition";
 import { TravelDateTime } from "./travel-date-time";
+import { TripDistance } from "./trip-distance";
 import { useHomeCountry } from "./trip-estimate";
+import { TripMeals } from "./trip-meals";
 import type { tripRequestFields } from "./trip-request-fields";
 
 /** Where, when and how: the same questions for a new and a changed trip. */
@@ -33,8 +31,6 @@ export function TripFields({
   fields: typeof tripRequestFields;
   companyId: string | undefined;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(useWidgetLocale());
-  const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof update.POST>();
   const [transport, destinationCountry] = form.watch([
@@ -45,7 +41,6 @@ export function TripFields({
   const abroad = Boolean(
     homeCountry && destinationCountry && destinationCountry !== homeCountry,
   );
-  const companyCar = transport === TravelTransport.COMPANY_VEHICLE;
   // Most trips stay in the company's own country.
   useEffect(() => {
     if (homeCountry && !form.getValues("destinationCountry")) {
@@ -64,33 +59,14 @@ export function TripFields({
       <TravelDateTime fieldName="departAt" field={c.departAt} />
       <TravelDateTime fieldName="returnAt" field={c.returnAt} />
       <SelectFieldWidget fieldName="transport" field={c.transport} />
-      {companyCar && interactive ? (
-        <Div className="flex flex-col gap-2">
-          <FleetVehiclePicker companyId={companyId} />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="self-start"
-            onClick={() => {
-              void import("../../vehicles/definition").then(
-                ({ default: def }) =>
-                  push(def.POST, {
-                    data: { companyId },
-                    popNavigationOnSuccess: 1,
-                  }),
-              );
-            }}
-          >
-            {t("vehicle.title")}
-          </Button>
-        </Div>
+      {interactive && transport === TravelTransport.COMPANY_VEHICLE ? (
+        <FleetVehiclePicker companyId={companyId} owner="company" canAdd />
       ) : null}
       {!interactive || transport === TravelTransport.PRIVATE_CAR ? (
-        <IntFieldWidget
-          fieldName="distanceKm"
-          field={withValue(c.distanceKm, undefined, null)}
-        />
+        <>
+          <TripDistance fields={c} />
+          <FleetVehiclePicker companyId={companyId} owner="private" optional />
+        </>
       ) : null}
       {!interactive || abroad ? (
         <NumberFieldWidget
@@ -112,18 +88,7 @@ export function TripExtras({
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   return (
     <AdminFormMore title={t("create.more")}>
-      <IntFieldWidget
-        fieldName="breakfasts"
-        field={withValue(c.breakfasts, undefined, null)}
-      />
-      <IntFieldWidget
-        fieldName="lunches"
-        field={withValue(c.lunches, undefined, null)}
-      />
-      <IntFieldWidget
-        fieldName="dinners"
-        field={withValue(c.dinners, undefined, null)}
-      />
+      <TripMeals />
       <NumberFieldWidget
         fieldName="advance"
         presentation="money"

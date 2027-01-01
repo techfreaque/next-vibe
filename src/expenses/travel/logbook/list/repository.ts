@@ -9,8 +9,8 @@ import {
   gte,
   isNull,
   lte,
-  max,
   type SQL,
+  sql,
 } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -29,9 +29,10 @@ import { hrEmployees } from "@/hr/db";
 import { fleetVehicles, vehicleTripChanges, vehicleTrips } from "../../db";
 import { TripChangeKind, TripPurpose } from "../../enum";
 import {
-  companyAssetExists,
+  isTravelFinance,
   loadTravelCompany,
   ownEmployeeId,
+  readVehicle,
   travelFail,
 } from "../../shared/company";
 import { logbookFindings, readCarDrives } from "../shared/drive";
@@ -61,49 +62,46 @@ export class VehicleLogbookRepository {
       if (!company.success) {
         return company;
       }
-      const vehicles = data.vehicleAssetId
+      const vehicles = data.vehicleId
         ? []
         : await db
             .select({
-              id: fleetVehicles.assetId,
-              name: fixedAssets.name,
+              id: fleetVehicles.id,
+              name: fleetVehicles.name,
               plate: fleetVehicles.plate,
+              ownership: fleetVehicles.ownership,
               tripCount: count(vehicleTrips.id),
-              lastOdometer: max(vehicleTrips.odometerEnd),
+              lastOdometer:
+                sql`greatest(max(${vehicleTrips.odometerEnd}), ${fleetVehicles.firstOdometer})`.mapWith(
+                  vehicleTrips.odometerEnd,
+                ),
             })
             .from(fleetVehicles)
             .leftJoin(
               vehicleTrips,
               and(
-                eq(vehicleTrips.vehicleAssetId, fleetVehicles.assetId),
+                eq(vehicleTrips.vehicleId, fleetVehicles.id),
                 isNull(vehicleTrips.cancelledAt),
               ),
             )
-            .innerJoin(
-              fixedAssets,
-              and(
-                eq(fixedAssets.id, fleetVehicles.assetId),
-                eq(fixedAssets.companyId, fleetVehicles.companyId),
-              ),
-            )
             .where(eq(fleetVehicles.companyId, data.companyId))
-            .groupBy(fleetVehicles.assetId, fixedAssets.name)
-            .orderBy(asc(fixedAssets.name), asc(fleetVehicles.plate));
-      const asset = data.vehicleAssetId
-        ? await companyAssetExists(db, data.companyId, data.vehicleAssetId)
+            .groupBy(fleetVehicles.id)
+            .orderBy(asc(fleetVehicles.name), asc(fleetVehicles.plate));
+      const car = data.vehicleId
+        ? await readVehicle(db, data.companyId, data.vehicleId)
         : null;
-      if (data.vehicleAssetId && !asset) {
+      if (data.vehicleId && !car) {
         return travelFail(
           locale,
           "errors.vehicleInvalid",
           ErrorResponseTypes.NOT_FOUND,
         );
       }
-      const [vehicle] = asset
+      const [asset] = car?.assetId
         ? await db
-            .select({ plate: fleetVehicles.plate })
-            .from(fleetVehicles)
-            .where(eq(fleetVehicles.assetId, asset.id))
+            .select({ name: fixedAssets.name })
+            .from(fixedAssets)
+            .where(eq(fixedAssets.id, car.assetId))
         : [];
       const filters: SQL[] = [eq(vehicleTrips.companyId, data.companyId)];
       if (data.from) {
@@ -112,7 +110,7 @@ export class VehicleLogbookRepository {
       if (data.to) {
         filters.push(lte(vehicleTrips.tripDate, isoDay(data.to)));
       }
-      const rows = asset
+      const rows = car
         ? await db
             .select({ trip: vehicleTrips, driverName: hrEmployees.name })
             .from(vehicleTrips)
@@ -120,7 +118,7 @@ export class VehicleLogbookRepository {
               hrEmployees,
               eq(hrEmployees.id, vehicleTrips.driverEmployeeId),
             )
-            .where(and(eq(vehicleTrips.vehicleAssetId, asset.id), ...filters))
+            .where(and(eq(vehicleTrips.vehicleId, car.id), ...filters))
             .orderBy(
               desc(vehicleTrips.tripDate),
               desc(vehicleTrips.odometerStart),
@@ -128,7 +126,7 @@ export class VehicleLogbookRepository {
             .limit(TRIP_LIMIT)
         : [];
       const corrected = new Set(
-        asset
+        car
           ? (
               await db
                 .selectDistinct({ tripId: vehicleTripChanges.tripId })
@@ -139,7 +137,7 @@ export class VehicleLogbookRepository {
                 )
                 .where(
                   and(
-                    eq(vehicleTrips.vehicleAssetId, asset.id),
+                    eq(vehicleTrips.vehicleId, car.id),
                     eq(vehicleTripChanges.kind, TripChangeKind.CORRECTED),
                   ),
                 )
@@ -148,7 +146,7 @@ export class VehicleLogbookRepository {
       );
       // The chosen period only hides trips: what is next on the odometer is
       // decided among all trips of the car.
-      const drives = asset ? await readCarDrives(db, asset.id) : [];
+      const drives = car ? await readCarDrives(db, car) : [];
       const employeeId = await ownEmployeeId(db, data.companyId, userId);
       const [ownEmployee] = employeeId
         ? await db
@@ -172,8 +170,8 @@ export class VehicleLogbookRepository {
       return success({
         vehicles,
         ownEmployee: ownEmployee ?? null,
-        vehicleName: asset?.name ?? "",
-        plate: vehicle?.plate ?? null,
+        car: car && { ...car, assetName: asset?.name ?? null },
+        canManageCars: isTravelFinance(company.data.member.role),
         currency: company.data.currency,
         trips: rows.map(({ trip, driverName }) => ({
           id: trip.id,

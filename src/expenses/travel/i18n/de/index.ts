@@ -45,6 +45,16 @@ export const translations: typeof enTranslations = {
       corrected: "Korrigiert",
       cancelled: "Storniert",
     },
+    ownership: {
+      bought: "Gekauft",
+      leased: "Geleast",
+      rented: "Gemietet",
+      private: "Privat",
+    },
+    distanceWay: {
+      both: "Hin und zurück",
+      oneWay: "Nur hin, zählt doppelt",
+    },
   },
   fields: {
     companyId: "Unternehmen",
@@ -59,8 +69,8 @@ export const translations: typeof enTranslations = {
     departAt: "Abreise",
     returnAt: "Rückkehr",
     transport: "Verkehrsmittel",
-    vehicleAssetId: "Firmenwagen",
-    distanceKm: "Strecke (km)",
+    vehicleId: "Wagen",
+    distanceKm: "Gefahrene Kilometer",
     breakfasts: "Gestellte Frühstücke",
     lunches: "Gestellte Mittagessen",
     dinners: "Gestellte Abendessen",
@@ -92,7 +102,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Rechtsgrundlage",
     currency: "Währung",
     orders: "Reisen",
-    assetId: "Auto aus der Liste der Firmengegenstände",
+    assetId: "Anlage in der Buchhaltung",
     plate: "Kennzeichen",
     fuel: "Kraftstoff",
     powerKw: "Leistung (kW)",
@@ -139,6 +149,13 @@ export const translations: typeof enTranslations = {
     savedAt: "Gespeichert",
     odometer: "Kilometerstand",
     occasion: "Kunde oder Anlass",
+    name: "Marke und Modell",
+    ownership: "Besitz",
+    firstOdometer: "Kilometerstand",
+    firstOdometerHelp: "Ab hier beginnt das Fahrtenbuch.",
+    firstOdometerOn: "Abgelesen am",
+    assetIdHelp: "Nur für einen gekauften Wagen. Das geht auch später.",
+    distanceWay: "Die Kilometer gelten für",
   },
   frequency: {
     NONE: "Keine Vorauszahlungen",
@@ -183,6 +200,9 @@ export const translations: typeof enTranslations = {
     mealCounts:
       "Frühstück: {{breakfasts}}, Mittagessen: {{lunches}}, Abendessen: {{dinners}}",
     onTheWay: "Unterwegs",
+    howPaidLater:
+      "Sobald die Reise genehmigt ist, rechnest du sie auf dieser Seite ab. Pauschalen und Belege werden dann zusammen ausgezahlt.",
+    driveRecorded: "{{km}} km stehen im Fahrtenbuch",
   },
   create: {
     time: "Uhrzeit",
@@ -197,8 +217,10 @@ export const translations: typeof enTranslations = {
       "Sag, wohin und wann. Darunter siehst du sofort, was es zurück gibt.",
     success: "Reise beantragt",
     submit: "Genehmigung anfordern",
-    more: "Gestellte Mahlzeiten und Vorschuss",
+    more: "Bezahltes Essen, Vorschuss",
     forMe: "Ich selbst",
+    tooManyMeals: "Mehr als die Reise Tage hat ({{days}}).",
+    noCar: "Ohne Fahrtenbuch",
   },
   update: {
     title: "Dienstreise ändern",
@@ -238,12 +260,14 @@ export const translations: typeof enTranslations = {
     accounts: "Konten für die Buchhaltung",
   },
   vehicle: {
-    title: "Firmenwagen erfassen",
-    titleShort: "Firmenwagen",
+    title: "Wagen hinzufügen",
+    titleShort: "Wagen",
     description:
-      "Ergänze Kennzeichen, Motor und Erstzulassung im Anlagenverzeichnis. Fahrtenbuch und Kfz-Steuer verwenden diese Angaben.",
-    success: "Fahrzeug gespeichert",
-    submit: "Fahrzeug speichern",
+      "Modell, Kennzeichen und Kilometerstand genügen. Danach trägst du die erste Fahrt ein.",
+    success: "Wagen gespeichert",
+    submit: "Wagen speichern",
+    editTitle: "Wagen bearbeiten",
+    more: "Kfz-Steuer und Buchhaltung",
   },
   logbook: {
     check: "Hier passt etwas noch nicht",
@@ -252,14 +276,14 @@ export const translations: typeof enTranslations = {
     overlapText:
       "Die Fahrten vom {{first}} und vom {{second}} enthalten beide die km von {{from}} bis {{to}}.",
     showMore: "{{count}} weitere anzeigen",
-    chooseVehicle: "Firmenwagen auswählen",
-    noVehicles: "Erfasse zuerst einen Firmenwagen.",
+    chooseVehicle: "Wagen auswählen",
+    noVehicles: "Noch kein Wagen eingetragen",
     periodFrom: "Zeitraum ab",
     periodTo: "Zeitraum bis",
     title: "Fahrtenbuch",
     titleShort: "Fahrtenbuch",
     description:
-      "Jede Fahrt eines Firmenwagens mit ihren Kilometerständen. Wähle einen Wagen, trag eine Fahrt ein oder öffne eine, um sie zu korrigieren.",
+      "Jede Fahrt mit ihren Kilometerständen. Wähle einen Wagen, trag eine Fahrt ein oder öffne eine, um sie zu korrigieren.",
     success: "Fahrtenbuch geladen",
     show: "Fahrtenbuch anzeigen",
     emptyCar: "Für diesen Wagen ist noch keine Fahrt eingetragen.",
@@ -282,6 +306,10 @@ export const translations: typeof enTranslations = {
     copyCsv: "Als Tabelle kopieren",
     copiedCsv: "Kopiert",
     copyFailed: "Das Kopieren hat nicht geklappt. Versuch es noch einmal.",
+    firstReading: "erster Kilometerstand",
+    gapFirst:
+      "Zwischen dem ersten Kilometerstand ({{from}} km am {{first}}) und der Fahrt vom {{second}} fehlen {{km}} km.",
+    askForCar: "Das können Inhaber, Admins und die Buchhaltung.",
   },
   trip: {
     routeHelp: "Von wo nach wo, zum Beispiel Berlin - München - Berlin.",
@@ -296,7 +324,7 @@ export const translations: typeof enTranslations = {
     title: "Fahrt eintragen",
     titleShort: "Fahrt eintragen",
     description:
-      "Gib zuerst das Datum ein. Dann steht der passende Kilometerstand schon da, auch für eine Fahrt von letzter Woche.",
+      "Gib zuerst das Datum ein. Kennt das Fahrtenbuch den Kilometerstand für diesen Tag, steht er schon da.",
     success: "Fahrt gespeichert",
     submit: "Fahrt speichern",
     fuel: "Auf dieser Fahrt getankt",
@@ -320,6 +348,9 @@ export const translations: typeof enTranslations = {
     saveAnyway: "Die Stände stimmen, so speichern",
     saveAnywayHelp:
       "Richtig zum Beispiel nach einem Tachotausch. Das Fahrtenbuch zeigt den Widerspruch weiter an.",
+    openCar: "Wagen öffnen",
+    endBelowStart: "Das liegt unter dem Beginn ({{km}} km). Prüf die Ziffern.",
+    longDrive: "Das wären {{km}} km an einem Stück. Prüf die Ziffern.",
   },
   motorTax: {
     title: "Kfz-Steuer",
@@ -331,6 +362,8 @@ export const translations: typeof enTranslations = {
     noVehicles: "In diesem Jahr wurde kein Firmenwagen dienstlich genutzt.",
     missingBase:
       "Bei einigen Fahrzeugen fehlt der Jahresbetrag aus der Tariftabelle. Trag ihn beim jeweiligen Fahrzeug ein, bevor du die Erklärung abgibst.",
+    incomplete:
+      "Nicht mitgerechnet: {{names}}. Trag beim Wagen Kraftstoff, Erstzulassung und Beginn der dienstlichen Nutzung ein.",
   },
   draft: {
     title: "Entwurf zur Prüfung",
@@ -397,7 +430,7 @@ export const translations: typeof enTranslations = {
       "Für diese Auslandsreise fehlt das Tagegeld. Trag den Satz für einen vollen Tag in {{country}} aus der amtlichen Tabelle ein.",
     vehicleRequired: "Wähle den Firmenwagen für diese Reise.",
     vehicleInvalid:
-      "Dieses Fahrzeug steht nicht im Anlagenverzeichnis des Unternehmens.",
+      "Dieser Wagen gehört nicht zur Firma oder passt nicht zur Reise.",
     wrongStatus:
       "Diese Reise hat den Status {{status}} und lässt sich so nicht ändern.",
     ownTrip: "Eigene Reisen genehmigt niemand selbst.",
@@ -406,8 +439,6 @@ export const translations: typeof enTranslations = {
     accountInvalid:
       "Dieses Konto gibt es im Kontenplan des Unternehmens nicht.",
     odometerOrder: "Der Endstand darf nicht unter dem Anfangsstand liegen.",
-    vehicleNotRegistered:
-      "Erfasse zuerst Kennzeichen, Motor und Erstzulassung des Fahrzeugs.",
     orderInvalid: "Diese Dienstreise gehört nicht zum Unternehmen.",
     driveCancelled: "Diese Fahrt ist schon storniert.",
     notYourDrive:
@@ -417,6 +448,11 @@ export const translations: typeof enTranslations = {
       "Am {{date}} stand der Wagen schon bei {{km}} km. Prüf Datum und Anfangsstand oder bestätige, dass die Stände stimmen.",
     driveAfter:
       "Am {{date}} stand der Wagen erst bei {{km}} km. Prüf Datum und Endstand oder bestätige, dass die Stände stimmen.",
+    firstOdometerRequired: "Trag ein, was der Tacho zeigt.",
+    assetInvalid: "Diese Anlage gehört nicht zur Firma.",
+    assetTaken: "Diese Anlage gehört schon zu einem anderen Wagen.",
+    distanceRequired:
+      "Gib die gefahrenen Kilometer ein. Davon hängt das Kilometergeld ab.",
   },
   drive: {
     title: "Fahrt",
@@ -485,6 +521,8 @@ export const translations: typeof enTranslations = {
       "Hotel, Fahrkarte oder Taxi bezahlt? Füg den Beleg hinzu, dann zählt er mit.",
     basis:
       "Berechnet nach: {{basis}}. Lass die Sätze von deiner Buchhaltung prüfen, bevor ihr auszahlt.",
+    distanceMissing:
+      "Gib die Kilometer ein, dann kommt das Kilometergeld hier dazu.",
   },
   next: {
     draftTitle: "Ein Schritt fehlt noch: einreichen",

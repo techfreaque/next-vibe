@@ -45,6 +45,16 @@ export const translations: typeof enTranslations = {
       corrected: "Corretto",
       cancelled: "Annullato",
     },
+    ownership: {
+      bought: "Comprata",
+      leased: "In leasing",
+      rented: "A noleggio",
+      private: "Privata",
+    },
+    distanceWay: {
+      both: "Andata e ritorno",
+      oneWay: "Solo andata, conta doppio",
+    },
   },
   fields: {
     companyId: "Azienda",
@@ -58,8 +68,8 @@ export const translations: typeof enTranslations = {
     departAt: "Partenza",
     returnAt: "Rientro",
     transport: "Mezzo di trasporto",
-    vehicleAssetId: "Auto aziendale",
-    distanceKm: "Distanza (km)",
+    vehicleId: "Auto",
+    distanceKm: "Chilometri percorsi",
     breakfasts: "Colazioni offerte",
     lunches: "Pranzi offerti",
     dinners: "Cene offerte",
@@ -90,7 +100,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base normativa",
     currency: "Valuta",
     orders: "Trasferte",
-    assetId: "Auto dall'elenco dei beni aziendali",
+    assetId: "Cespite in contabilità",
     plate: "Targa",
     fuel: "Alimentazione",
     powerKw: "Potenza (kW)",
@@ -137,6 +147,13 @@ export const translations: typeof enTranslations = {
     savedAt: "Salvato",
     odometer: "Contachilometri",
     occasion: "Cliente o motivo",
+    name: "Marca e modello",
+    ownership: "Titolo",
+    firstOdometer: "Contachilometri",
+    firstOdometerHelp: "Il libro di bordo parte da qui.",
+    firstOdometerOn: "Letto il",
+    assetIdHelp: "Solo per un’auto comprata. Puoi collegarla anche dopo.",
+    distanceWay: "I chilometri sono per",
   },
   frequency: {
     NONE: "Nessun acconto",
@@ -181,6 +198,9 @@ export const translations: typeof enTranslations = {
     mealCounts:
       "Colazioni: {{breakfasts}}, pranzi: {{lunches}}, cene: {{dinners}}",
     onTheWay: "In viaggio",
+    howPaidLater:
+      "Quando la trasferta è approvata, la liquidi da questa pagina. Diaria e ricevute vengono rimborsate insieme.",
+    driveRecorded: "{{km}} km registrati nel libro di bordo",
   },
   create: {
     time: "Ora",
@@ -194,8 +214,10 @@ export const translations: typeof enTranslations = {
     description: "Indica dove e quando. Sotto vedi subito il rimborso.",
     success: "Trasferta richiesta",
     submit: "Chiedi l'approvazione",
-    more: "Pasti forniti e anticipo",
+    more: "Pasti già pagati, anticipo",
     forMe: "Io",
+    tooManyMeals: "Più dei giorni di trasferta ({{days}}).",
+    noCar: "Senza libro di bordo",
   },
   update: {
     title: "Modifica la trasferta",
@@ -234,12 +256,14 @@ export const translations: typeof enTranslations = {
     accounts: "Conti per la contabilità",
   },
   vehicle: {
-    title: "Registra un'auto aziendale",
-    titleShort: "Auto aziendale",
+    title: "Aggiungi un’auto",
+    titleShort: "Auto",
     description:
-      "Aggiungi targa, motore e prima immatricolazione a un'auto del registro cespiti. Libro di bordo e bollo usano questi dati.",
+      "Bastano modello, targa e chilometri. Poi inserisci il primo viaggio.",
     success: "Auto salvata",
-    submit: "Salva l'auto",
+    submit: "Salva l’auto",
+    editTitle: "Modifica l’auto",
+    more: "Bollo e contabilità",
   },
   logbook: {
     check: "Qui qualcosa non torna ancora",
@@ -248,14 +272,14 @@ export const translations: typeof enTranslations = {
     overlapText:
       "I viaggi del {{first}} e del {{second}} contano entrambi i km da {{from}} a {{to}}.",
     showMore: "Mostra altri {{count}}",
-    chooseVehicle: "Scegli un’auto aziendale",
-    noVehicles: "Prima registra un’auto aziendale.",
+    chooseVehicle: "Scegli un’auto",
+    noVehicles: "Ancora nessuna auto",
     periodFrom: "Inizio del periodo",
     periodTo: "Fine del periodo",
     title: "Libro di bordo",
     titleShort: "Libro di bordo",
     description:
-      "Ogni viaggio di un'auto aziendale con i suoi km. Scegli un'auto, registra un viaggio o aprine uno per correggerlo.",
+      "Ogni viaggio con i suoi chilometri. Scegli un’auto, inserisci un viaggio o aprine uno per correggerlo.",
     success: "Libro di bordo caricato",
     show: "Mostra libro di bordo",
     emptyCar: "Per quest'auto non c'è ancora nessun viaggio.",
@@ -278,6 +302,11 @@ export const translations: typeof enTranslations = {
     copyCsv: "Copia come tabella",
     copiedCsv: "Copiato",
     copyFailed: "Copia non riuscita. Riprova.",
+    firstReading: "prima lettura",
+    gapFirst:
+      "Tra la prima lettura ({{from}} km il {{first}}) e il viaggio del {{second}} mancano {{km}} km.",
+    askForCar:
+      "Chiedi al titolare, a un amministratore o alla contabilità di aggiungerla.",
   },
   trip: {
     routeHelp: "Da dove a dove, per esempio Milano - Torino - Milano.",
@@ -292,7 +321,7 @@ export const translations: typeof enTranslations = {
     title: "Registra un viaggio",
     titleShort: "Nuovo viaggio",
     description:
-      "Parti dalla data. I km giusti per quel giorno compaiono da soli, anche per un viaggio della settimana scorsa.",
+      "Parti dalla data. Se il libro conosce i chilometri di quel giorno, li trovi già inseriti.",
     success: "Viaggio salvato",
     submit: "Salva il viaggio",
     fuel: "Rifornimento durante questo viaggio",
@@ -316,6 +345,9 @@ export const translations: typeof enTranslations = {
     saveAnyway: "I km sono giusti, salva così",
     saveAnywayHelp:
       "Va bene per esempio se il contachilometri è stato cambiato. Il libro continua a segnalare la differenza.",
+    openCar: "Apri l’auto",
+    endBelowStart: "È meno che alla partenza ({{km}} km). Controlla le cifre.",
+    longDrive: "Sarebbero {{km}} km in un solo viaggio. Controlla le cifre.",
   },
   motorTax: {
     title: "Tassa automobilistica",
@@ -327,6 +359,8 @@ export const translations: typeof enTranslations = {
     noVehicles: "Quest'anno nessuna auto aziendale è stata usata per lavoro.",
     missingBase:
       "Ad alcune auto manca ancora l'importo annuo dalla tabella. Inseriscilo sull'auto prima della dichiarazione.",
+    incomplete:
+      "Non incluse: {{names}}. Indica nell’auto carburante, prima immatricolazione e inizio dell’uso aziendale.",
   },
   draft: {
     title: "Bozza da verificare",
@@ -389,7 +423,8 @@ export const translations: typeof enTranslations = {
     foreignRateMissing:
       "È una trasferta all'estero. Inserisci la diaria giornaliera intera per {{country}} dalla tabella ufficiale.",
     vehicleRequired: "Scegli l'auto aziendale per questa trasferta.",
-    vehicleInvalid: "Quest'auto non è nel registro cespiti dell'azienda.",
+    vehicleInvalid:
+      "Quest’auto non è dell’azienda o non va bene per la trasferta.",
     wrongStatus:
       "Questa trasferta è nello stato {{status}} e non si può modificare così.",
     ownTrip: "Nessuno approva la propria trasferta.",
@@ -398,8 +433,6 @@ export const translations: typeof enTranslations = {
     accountInvalid: "Questo conto non esiste nel piano dei conti dell'azienda.",
     odometerOrder:
       "I km finali non possono essere inferiori a quelli iniziali.",
-    vehicleNotRegistered:
-      "Registra prima quest'auto (targa, motore, prima immatricolazione).",
     orderInvalid: "Questa trasferta non appartiene all'azienda.",
     driveCancelled: "Questo viaggio è già annullato.",
     notYourDrive:
@@ -409,6 +442,11 @@ export const translations: typeof enTranslations = {
       "Il {{date}} l'auto segnava già {{km}} km. Controlla data e km iniziali, oppure conferma che i km sono giusti.",
     driveAfter:
       "Il {{date}} l'auto segnava solo {{km}} km. Controlla data e km finali, oppure conferma che i km sono giusti.",
+    firstOdometerRequired: "Inserisci i chilometri segnati.",
+    assetInvalid: "Questo cespite non è dell’azienda.",
+    assetTaken: "Questo cespite è già collegato a un’altra auto.",
+    distanceRequired:
+      "Inserisci i chilometri percorsi. Da questi dipende il rimborso.",
   },
   drive: {
     title: "Viaggio",
@@ -476,6 +514,8 @@ export const translations: typeof enTranslations = {
       "Hai pagato hotel, biglietto o taxi? Aggiungi la ricevuta e rientra nel totale.",
     basis:
       "Calcolato secondo: {{basis}}. Fai controllare gli importi al commercialista prima di pagare.",
+    distanceMissing:
+      "Inserisci i chilometri e il rimborso chilometrico si aggiunge qui.",
   },
   next: {
     draftTitle: "Manca un passo: invia la nota spese",

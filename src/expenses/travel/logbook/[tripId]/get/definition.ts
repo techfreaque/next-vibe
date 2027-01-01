@@ -15,9 +15,9 @@ import { z } from "zod";
 import { TripChangeKindDB, TripFields, TripPurposeDB } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
-  EXAMPLE_ASSET_ID,
   EXAMPLE_COMPANY_ID,
   EXAMPLE_DRIVE_ID,
+  EXAMPLE_VEHICLE_ID,
   travelAllowedRoles,
   travelErrorTypes,
 } from "../../../shared/endpoint-basics";
@@ -63,7 +63,7 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.uuid(),
       }),
-      vehicleAssetId: responseField(scopedTranslation, {
+      vehicleId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
         schema: z.uuid(),
@@ -197,7 +197,7 @@ const { GET } = createEndpoint({
       default: {
         id: EXAMPLE_DRIVE_ID,
         companyId: EXAMPLE_COMPANY_ID,
-        vehicleAssetId: EXAMPLE_ASSET_ID,
+        vehicleId: EXAMPLE_VEHICLE_ID,
         vehicleName: "Škoda Octavia (BA-123AB)",
         tripDate: "2026-03-10",
         route: "Bratislava - Vienna - Bratislava",

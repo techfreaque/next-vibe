@@ -45,6 +45,16 @@ export const translations: typeof enTranslations = {
       corrected: "Corrigé",
       cancelled: "Annulé",
     },
+    ownership: {
+      bought: "Acheté",
+      leased: "En leasing",
+      rented: "Loué",
+      private: "Personnel",
+    },
+    distanceWay: {
+      both: "Aller-retour",
+      oneWay: "Aller simple, compté deux fois",
+    },
   },
   fields: {
     companyId: "Société",
@@ -58,8 +68,8 @@ export const translations: typeof enTranslations = {
     departAt: "Départ",
     returnAt: "Retour",
     transport: "Moyen de transport",
-    vehicleAssetId: "Véhicule de société",
-    distanceKm: "Distance (km)",
+    vehicleId: "Voiture",
+    distanceKm: "Kilomètres parcourus",
     breakfasts: "Petits-déjeuners fournis",
     lunches: "Déjeuners fournis",
     dinners: "Dîners fournis",
@@ -91,7 +101,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base légale",
     currency: "Devise",
     orders: "Déplacements",
-    assetId: "Voiture de la liste des biens de l'entreprise",
+    assetId: "Immobilisation en comptabilité",
     plate: "Immatriculation",
     fuel: "Carburant",
     powerKw: "Puissance (kW)",
@@ -138,6 +148,14 @@ export const translations: typeof enTranslations = {
     savedAt: "Enregistré",
     odometer: "Compteur",
     occasion: "Client ou motif",
+    name: "Marque et modèle",
+    ownership: "Mode de détention",
+    firstOdometer: "Relevé du compteur",
+    firstOdometerHelp: "Le carnet de bord commence ici.",
+    firstOdometerOn: "Relevé le",
+    assetIdHelp:
+      "Uniquement pour une voiture achetée. Tu peux la relier plus tard.",
+    distanceWay: "Ces kilomètres couvrent",
   },
   frequency: {
     NONE: "Pas d'acompte",
@@ -183,6 +201,9 @@ export const translations: typeof enTranslations = {
     mealCounts:
       "Petits-déjeuners : {{breakfasts}}, déjeuners : {{lunches}}, dîners : {{dinners}}",
     onTheWay: "En route",
+    howPaidLater:
+      "Une fois le déplacement approuvé, tu le soldes sur cette page. Indemnités et justificatifs sont remboursés ensemble.",
+    driveRecorded: "{{km}} km notés dans le carnet de bord",
   },
   create: {
     time: "Heure",
@@ -197,8 +218,10 @@ export const translations: typeof enTranslations = {
       "Indiquez où et quand. Le montant remboursé s’affiche aussitôt en dessous.",
     success: "Demande envoyée",
     submit: "Demander la validation",
-    more: "Repas fournis et avance versée",
+    more: "Repas offerts, avance",
     forMe: "Moi",
+    tooManyMeals: "Plus que de jours de déplacement ({{days}}).",
+    noCar: "Sans carnet de bord",
   },
   update: {
     title: "Modifier le déplacement",
@@ -238,12 +261,14 @@ export const translations: typeof enTranslations = {
     accounts: "Comptes pour la comptabilité",
   },
   vehicle: {
-    title: "Enregistrer un véhicule de société",
-    titleShort: "Véhicule",
+    title: "Ajouter une voiture",
+    titleShort: "Voiture",
     description:
-      "Complétez l'immatriculation, le moteur et la première mise en circulation d'un véhicule du registre des immobilisations. Le carnet de bord et la taxe s'appuient sur ces données.",
-    success: "Véhicule enregistré",
-    submit: "Enregistrer le véhicule",
+      "Le modèle, l’immatriculation et le compteur suffisent. Ensuite, note le premier trajet.",
+    success: "Voiture enregistrée",
+    submit: "Enregistrer la voiture",
+    editTitle: "Modifier la voiture",
+    more: "Taxe sur le véhicule et comptabilité",
   },
   logbook: {
     check: "Quelque chose ne colle pas encore",
@@ -252,14 +277,14 @@ export const translations: typeof enTranslations = {
     overlapText:
       "Les trajets du {{first}} et du {{second}} comptent tous les deux les km de {{from}} à {{to}}.",
     showMore: "Afficher {{count}} de plus",
-    chooseVehicle: "Choisir un véhicule de société",
-    noVehicles: "Enregistre d’abord un véhicule de société.",
+    chooseVehicle: "Choisir une voiture",
+    noVehicles: "Aucune voiture pour l’instant",
     periodFrom: "Début de la période",
     periodTo: "Fin de la période",
     title: "Carnet de bord",
     titleShort: "Carnet de bord",
     description:
-      "Chaque trajet d'une voiture de société avec ses relevés. Choisis une voiture, saisis un trajet ou ouvres-en un pour le corriger.",
+      "Chaque trajet avec ses relevés de compteur. Choisis une voiture, note un trajet ou ouvre-en un pour le corriger.",
     success: "Carnet de bord chargé",
     show: "Afficher le carnet de bord",
     emptyCar: "Aucun trajet saisi pour cette voiture.",
@@ -282,6 +307,11 @@ export const translations: typeof enTranslations = {
     copyCsv: "Copier comme tableau",
     copiedCsv: "Copié",
     copyFailed: "La copie a échoué. Réessaie.",
+    firstReading: "premier relevé",
+    gapFirst:
+      "Il manque {{km}} km entre le premier relevé ({{from}} km le {{first}}) et le trajet du {{second}}.",
+    askForCar:
+      "Demande à un propriétaire, un administrateur ou à la comptabilité d’en ajouter une.",
   },
   trip: {
     routeHelp: "D'où à où, par exemple Paris - Lyon - Paris.",
@@ -296,7 +326,7 @@ export const translations: typeof enTranslations = {
     title: "Saisir un trajet",
     titleShort: "Nouveau trajet",
     description:
-      "Commence par la date. Le relevé qui correspond à ce jour s'affiche tout seul, même pour un trajet de la semaine dernière.",
+      "Commence par la date. Si le carnet connaît le relevé de ce jour, il est déjà rempli.",
     success: "Trajet enregistré",
     submit: "Enregistrer le trajet",
     fuel: "Plein fait pendant ce trajet",
@@ -320,6 +350,10 @@ export const translations: typeof enTranslations = {
     saveAnyway: "Les relevés sont justes, enregistrer tel quel",
     saveAnywayHelp:
       "Valable par exemple si le compteur a été changé. Le carnet continue de signaler l'écart.",
+    openCar: "Ouvrir la voiture",
+    endBelowStart:
+      "C’est moins qu’au départ ({{km}} km). Vérifie les chiffres.",
+    longDrive: "Cela ferait {{km}} km en un seul trajet. Vérifie les chiffres.",
   },
   motorTax: {
     title: "Taxe sur les véhicules",
@@ -332,6 +366,8 @@ export const translations: typeof enTranslations = {
       "Aucun véhicule de société n'a servi à titre professionnel cette année.",
     missingBase:
       "Certains véhicules n'ont pas encore de montant annuel issu du barème. Ajoutez-le sur le véhicule avant la déclaration.",
+    incomplete:
+      "Non compris : {{names}}. Indique sur la voiture le carburant, la première mise en circulation et le début de l’usage professionnel.",
   },
   draft: {
     title: "Brouillon à vérifier",
@@ -396,7 +432,7 @@ export const translations: typeof enTranslations = {
       "Ce déplacement est à l'étranger. Saisissez le taux journée complète pour {{country}} selon le barème officiel.",
     vehicleRequired: "Choisissez le véhicule de société pour ce déplacement.",
     vehicleInvalid:
-      "Ce véhicule ne figure pas au registre des immobilisations de la société.",
+      "Cette voiture n’appartient pas à l’entreprise ou ne convient pas au déplacement.",
     wrongStatus:
       "Ce déplacement est au statut {{status}} et ne peut pas être modifié ainsi.",
     ownTrip: "Personne ne valide son propre déplacement.",
@@ -406,8 +442,6 @@ export const translations: typeof enTranslations = {
       "Ce compte n'existe pas dans le plan comptable de la société.",
     odometerOrder:
       "Le relevé d'arrivée ne peut pas être inférieur au relevé de départ.",
-    vehicleNotRegistered:
-      "Enregistrez d'abord ce véhicule (immatriculation, moteur, première mise en circulation).",
     orderInvalid: "Ce déplacement n'appartient pas à l'entreprise.",
     driveCancelled: "Ce trajet est déjà annulé.",
     notYourDrive:
@@ -417,6 +451,11 @@ export const translations: typeof enTranslations = {
       "Le {{date}}, la voiture était déjà à {{km}} km. Vérifie la date et le relevé de départ, ou confirme que les relevés sont justes.",
     driveAfter:
       "Le {{date}}, la voiture n'était qu'à {{km}} km. Vérifie la date et le relevé d'arrivée, ou confirme que les relevés sont justes.",
+    firstOdometerRequired: "Indique ce qu’affiche le compteur.",
+    assetInvalid: "Cette immobilisation n’appartient pas à l’entreprise.",
+    assetTaken: "Cette immobilisation est déjà reliée à une autre voiture.",
+    distanceRequired:
+      "Indique les kilomètres parcourus. L’indemnité en dépend.",
   },
   drive: {
     title: "Trajet",
@@ -484,6 +523,8 @@ export const translations: typeof enTranslations = {
       "Hôtel, billet ou taxi payé ? Ajoutez le justificatif, il entre dans le total.",
     basis:
       "Calculé selon : {{basis}}. Faites vérifier les taux par votre comptable avant de payer.",
+    distanceMissing:
+      "Indique les kilomètres : l’indemnité kilométrique s’ajoute ici.",
   },
   next: {
     draftTitle: "Dernière étape : soumettre",

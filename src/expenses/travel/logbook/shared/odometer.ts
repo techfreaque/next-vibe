@@ -11,6 +11,50 @@ export interface OdometerReading {
   odometerEnd: number;
 }
 
+/**
+ * What the odometer showed when the logbook of a car began, as a drive of
+ * 0 km: the drives after it have to line up with it like with any other.
+ */
+export function firstReading(car: {
+  id: string;
+  firstOdometer: number | null;
+  firstOdometerOn: string | null;
+}): OdometerReading[] {
+  return car.firstOdometer === null || car.firstOdometerOn === null
+    ? []
+    : [
+        {
+          id: car.id,
+          tripDate: car.firstOdometerOn,
+          odometerStart: car.firstOdometer,
+          odometerEnd: car.firstOdometer,
+        },
+      ];
+}
+
+/** More km than anybody drives in one go. */
+const LONGEST_DRIVE_KM = 2000;
+
+/**
+ * What cannot be right about the two readings by themselves. While the end is
+ * still being typed it has fewer digits than the start, which is no mistake.
+ */
+export function readingProblem(
+  start: number | undefined,
+  end: number | undefined,
+  typing: boolean,
+): "below" | "long" | undefined {
+  if (start === undefined || end === undefined) {
+    return undefined;
+  }
+  if (end < start) {
+    return typing && String(end).length < String(start).length
+      ? undefined
+      : "below";
+  }
+  return end - start > LONGEST_DRIVE_KM ? "long" : undefined;
+}
+
 export interface LogbookTrip extends Omit<OdometerReading, "tripDate"> {
   business: boolean;
   fuelLitresMilli: number;
@@ -209,10 +253,24 @@ export function fitToDate(
       }
     );
   };
+  // With a start entered, the drives of the day that begin later come after it.
+  const later =
+    start === undefined
+      ? []
+      : sameDay.filter(({ odometerStart }) => odometerStart >= start);
   return {
     before,
     after,
     ...placeOnDay(before, sameDay, after),
+    ...(later.length > 0
+      ? {
+          previous: highestEnd([
+            ...(before ? [before] : []),
+            ...sameDay.filter((other) => !later.includes(other)),
+          ]),
+          next: later.toSorted((a, b) => a.odometerStart - b.odometerStart)[0],
+        }
+      : {}),
     conflict: conflict(),
   };
 }

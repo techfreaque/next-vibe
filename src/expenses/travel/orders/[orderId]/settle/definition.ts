@@ -26,6 +26,7 @@ import {
   perDiemDaySchema,
   travelOrderViewSchema,
 } from "../../shared/order-fields";
+import { distanceFields } from "../../shared/trip-request-fields";
 
 const TravelOrderSettleWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TravelOrderSettleWidget })),
@@ -76,12 +77,7 @@ const { POST } = createEndpoint({
         label: "fields.returnAt" as const,
         schema: dateSchema.optional(),
       }),
-      distanceKm: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.INT,
-        label: "fields.distanceKm" as const,
-        schema: z.coerce.number().int().min(0).max(100_000).optional(),
-      }),
+      ...distanceFields,
       breakfasts: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.INT,

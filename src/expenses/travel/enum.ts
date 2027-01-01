@@ -76,6 +76,32 @@ export const VehicleFuelDB = [
   VehicleFuel.GAS,
 ] as const;
 
+/** How the company has the car. A private one belongs to the driver. */
+export const { enum: VehicleOwnership, options: VehicleOwnershipOptions } =
+  createEnumOptions(scopedTranslation, {
+    BOUGHT: "enums.ownership.bought",
+    LEASED: "enums.ownership.leased",
+    RENTED: "enums.ownership.rented",
+    PRIVATE: "enums.ownership.private",
+  });
+export const VehicleOwnershipDB = [
+  VehicleOwnership.BOUGHT,
+  VehicleOwnership.LEASED,
+  VehicleOwnership.RENTED,
+  VehicleOwnership.PRIVATE,
+] as const;
+
+/** What the entered kilometres of a trip cover. Stored is always the whole way. */
+export const { enum: TripDistanceWay, options: TripDistanceWayOptions } =
+  createEnumOptions(scopedTranslation, {
+    BOTH: "enums.distanceWay.both",
+    ONE_WAY: "enums.distanceWay.oneWay",
+  });
+export const TripDistanceWayDB = [
+  TripDistanceWay.BOTH,
+  TripDistanceWay.ONE_WAY,
+] as const;
+
 /** Logbook findings. */
 export const { enum: LogbookIssue, options: LogbookIssueOptions } =
   createEnumOptions(scopedTranslation, {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   checkOdometer,
+  firstReading,
   fitToDate,
   movedToFit,
   summarizeLogbook,
@@ -143,6 +144,41 @@ describe("where a drive belongs by its day", () => {
     );
     expect(fit.expectedStart).toBe(1085);
     expect(fit.previous?.id).toBe("back");
+  });
+
+  it("names the neighbours of the entered start, not the last drive of the day", () => {
+    const day = [
+      drive("yesterday", "2026-12-27", 900, 950),
+      drive("noon", "2026-12-28", 1000, 1050),
+    ];
+    const entered = { tripDate: "2026-12-28", odometerStart: 950 };
+    expect(fitToDate(day, entered)).toMatchObject({
+      previous: { id: "yesterday" },
+      next: { id: "noon" },
+    });
+    expect(
+      fitToDate(day, { ...entered, odometerStart: 1050 }).previous?.id,
+    ).toBe("noon");
+  });
+
+  it("starts a new car at the reading it was added with", () => {
+    const start = firstReading({
+      id: "car",
+      firstOdometer: 12_000,
+      firstOdometerOn: "2026-12-20",
+    });
+    expect(fitToDate(start, { tripDate: "2026-12-20" }).expectedStart).toBe(
+      12_000,
+    );
+    expect(
+      checkOdometer([...start, drive("first", "2026-12-21", 12_000, 12_080)]),
+    ).toEqual([]);
+    expect(
+      checkOdometer([...start, drive("first", "2026-12-21", 12_030, 12_080)]),
+    ).toMatchObject([{ kind: "GAP", otherTripId: "car", fromKm: 12_000 }]);
+    expect(
+      firstReading({ id: "old", firstOdometer: null, firstOdometerOn: null }),
+    ).toEqual([]);
   });
 
   it("ends a drive before all others where the first one starts", () => {

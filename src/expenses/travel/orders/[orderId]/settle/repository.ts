@@ -35,7 +35,7 @@ import { TravelOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { travelFail, type TravelReader } from "../../../shared/company";
 import { loadOrderAccess, toOrderView } from "../../shared/order";
-import { calculateOrder } from "../../shared/price";
+import { calculateOrder, wholeDistance } from "../../shared/price";
 import { allowanceLineTexts, openTripReport } from "../../shared/trip-report";
 import type {
   TravelOrderSettleRequest,
@@ -152,7 +152,10 @@ export class TravelOrderSettleRepository {
         }
 
         const returnAt = data.returnAt ?? order.returnAt;
-        const distanceKm = data.distanceKm ?? order.distanceKm;
+        const distanceKm =
+          data.distanceKm === undefined
+            ? order.distanceKm
+            : wholeDistance(data.distanceKm, data.distanceWay);
         const breakfasts = data.breakfasts ?? order.breakfasts;
         const lunches = data.lunches ?? order.lunches;
         const dinners = data.dinners ?? order.dinners;

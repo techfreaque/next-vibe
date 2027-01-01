@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -14,7 +14,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { fleetVehicles, vehicleTrips } from "../../db";
-import { loadTravelCompany, travelFail } from "../../shared/company";
+import {
+  loadTravelCompany,
+  readVehicle,
+  travelFail,
+} from "../../shared/company";
 import { logbookFindings, planDrive, readCarDrives } from "../shared/drive";
 import type {
   VehicleTripAddRequest,
@@ -40,26 +44,23 @@ export class VehicleTripAddRepository {
         return company;
       }
       return await db.transaction(async (tx) => {
-        const [vehicle] = await tx
-          .select({ assetId: fleetVehicles.assetId })
+        // Two drives entered at once are checked against each other.
+        await tx
+          .select({ id: fleetVehicles.id })
           .from(fleetVehicles)
-          .where(
-            and(
-              eq(fleetVehicles.assetId, data.vehicleAssetId),
-              eq(fleetVehicles.companyId, data.companyId),
-            ),
-          )
+          .where(eq(fleetVehicles.id, data.vehicleId))
           .for("update");
+        const vehicle = await readVehicle(tx, data.companyId, data.vehicleId);
         if (!vehicle) {
           return travelFail(
             locale,
-            "errors.vehicleNotRegistered",
+            "errors.vehicleInvalid",
             ErrorResponseTypes.VALIDATION_ERROR,
           );
         }
         const plan = await planDrive(
           tx,
-          data.companyId,
+          vehicle,
           data,
           undefined,
           userId,
@@ -73,7 +74,7 @@ export class VehicleTripAddRepository {
           .insert(vehicleTrips)
           .values({
             companyId: data.companyId,
-            vehicleAssetId: vehicle.assetId,
+            vehicleId: vehicle.id,
             ...plan.data.values,
             createdByUserId: userId,
           })
@@ -86,12 +87,12 @@ export class VehicleTripAddRepository {
           );
         }
         // Km claimed twice count wherever this drive meets another one.
-        const finding = logbookFindings(
-          await readCarDrives(tx, vehicle.assetId),
-        ).find(({ trip, other }) => [trip.id, other.id].includes(created.id));
+        const finding = logbookFindings(await readCarDrives(tx, vehicle)).find(
+          ({ trip, other }) => [trip.id, other.id].includes(created.id),
+        );
         logger.info("Vehicle trip logged", {
           tripId: created.id,
-          assetId: vehicle.assetId,
+          vehicleId: vehicle.id,
         });
         return success({
           tripId: created.id,

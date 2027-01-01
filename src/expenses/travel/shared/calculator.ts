@@ -167,7 +167,7 @@ export function computeMileageCents(
 // ---------------------------------------------------------------------------
 
 export interface MotorTaxVehicleInput {
-  assetId: string;
+  id: string;
   name: string;
   plate: string;
   fuel: FuelKey;
@@ -178,7 +178,7 @@ export interface MotorTaxVehicleInput {
 }
 
 export interface MotorTaxVehicleRow {
-  assetId: string;
+  id: string;
   name: string;
   plate: string;
   months: number;
@@ -253,7 +253,7 @@ export function computeMotorTax(
       );
       const taxCents = exempt ? 0 : Math.round((adjusted * months) / 12);
       return {
-        assetId: vehicle.assetId,
+        id: vehicle.id,
         name: vehicle.name,
         plate: vehicle.plate,
         months,

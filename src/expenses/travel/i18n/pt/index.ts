@@ -45,6 +45,16 @@ export const translations: typeof enTranslations = {
       corrected: "Corrigido",
       cancelled: "Cancelado",
     },
+    ownership: {
+      bought: "Comprado",
+      leased: "Em leasing",
+      rented: "Alugado",
+      private: "Particular",
+    },
+    distanceWay: {
+      both: "Ida e volta",
+      oneWay: "Só ida, conta em dobro",
+    },
   },
   fields: {
     companyId: "Empresa",
@@ -58,8 +68,8 @@ export const translations: typeof enTranslations = {
     departAt: "Saída",
     returnAt: "Retorno",
     transport: "Meio de transporte",
-    vehicleAssetId: "Carro da empresa",
-    distanceKm: "Distância (km)",
+    vehicleId: "Carro",
+    distanceKm: "Quilômetros rodados",
     breakfasts: "Cafés da manhã fornecidos",
     lunches: "Almoços fornecidos",
     dinners: "Jantares fornecidos",
@@ -90,7 +100,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base legal",
     currency: "Moeda",
     orders: "Viagens",
-    assetId: "Carro da lista de bens da empresa",
+    assetId: "Ativo na contabilidade",
     plate: "Placa",
     fuel: "Combustível",
     powerKw: "Potência (kW)",
@@ -137,6 +147,13 @@ export const translations: typeof enTranslations = {
     savedAt: "Salvo",
     odometer: "Conta-quilómetros",
     occasion: "Cliente ou motivo",
+    name: "Marca e modelo",
+    ownership: "Forma de posse",
+    firstOdometer: "Hodômetro",
+    firstOdometerHelp: "O diário de bordo começa aqui.",
+    firstOdometerOn: "Lido em",
+    assetIdHelp: "Só para carro comprado. Dá para vincular depois.",
+    distanceWay: "Os quilômetros são de",
   },
   frequency: {
     NONE: "Sem antecipações",
@@ -182,6 +199,9 @@ export const translations: typeof enTranslations = {
     mealCounts:
       "Café da manhã: {{breakfasts}}, almoço: {{lunches}}, jantar: {{dinners}}",
     onTheWay: "No caminho",
+    howPaidLater:
+      "Assim que a viagem for aprovada, você faz o acerto nesta página. Diárias e recibos são pagos juntos.",
+    driveRecorded: "{{km}} km registrados no diário de bordo",
   },
   create: {
     time: "Hora",
@@ -195,8 +215,10 @@ export const translations: typeof enTranslations = {
     description: "Diga para onde e quando. Logo abaixo você vê quanto volta.",
     success: "Viagem solicitada",
     submit: "Pedir aprovação",
-    more: "Refeições incluídas e adiantamento",
+    more: "Refeições pagas, adiantamento",
     forMe: "Eu",
+    tooManyMeals: "Mais do que os dias da viagem ({{days}}).",
+    noCar: "Sem diário de bordo",
   },
   update: {
     title: "Alterar a viagem a trabalho",
@@ -236,12 +258,14 @@ export const translations: typeof enTranslations = {
     accounts: "Contas para a contabilidade",
   },
   vehicle: {
-    title: "Cadastrar carro da empresa",
-    titleShort: "Carro da empresa",
+    title: "Adicionar um carro",
+    titleShort: "Carro",
     description:
-      "Informe placa, motor e primeiro emplacamento de um carro do cadastro de ativos. O diário de bordo e o imposto veicular usam esses dados.",
+      "Bastam modelo, placa e hodômetro. Depois registre o primeiro trajeto.",
     success: "Carro salvo",
-    submit: "Salvar carro",
+    submit: "Salvar o carro",
+    editTitle: "Editar o carro",
+    more: "Imposto veicular e contabilidade",
   },
   logbook: {
     check: "Algo aqui ainda não bate",
@@ -250,14 +274,14 @@ export const translations: typeof enTranslations = {
     overlapText:
       "Os trajetos de {{first}} e {{second}} contam os mesmos km, de {{from}} a {{to}}.",
     showMore: "Mostrar mais {{count}}",
-    chooseVehicle: "Escolha um carro da empresa",
-    noVehicles: "Cadastre primeiro um carro da empresa.",
+    chooseVehicle: "Escolha um carro",
+    noVehicles: "Ainda não há nenhum carro",
     periodFrom: "Início do período",
     periodTo: "Fim do período",
     title: "Diário de bordo",
     titleShort: "Diário de bordo",
     description:
-      "Cada trajeto de um carro da empresa com as leituras. Escolha um carro, registre um trajeto ou abra um para corrigir.",
+      "Cada trajeto com as leituras do hodômetro. Escolha um carro, registre um trajeto ou abra um para corrigir.",
     success: "Diário de bordo carregado",
     show: "Ver diário de bordo",
     emptyCar: "Ainda não há trajetos deste carro.",
@@ -280,6 +304,11 @@ export const translations: typeof enTranslations = {
     copyCsv: "Copiar como tabela",
     copiedCsv: "Copiado",
     copyFailed: "Não foi possível copiar. Tente de novo.",
+    firstReading: "primeira leitura",
+    gapFirst:
+      "Faltam {{km}} km entre a primeira leitura ({{from}} km em {{first}}) e o trajeto de {{second}}.",
+    askForCar:
+      "Peça ao proprietário, a um administrador ou à contabilidade para adicionar.",
   },
   trip: {
     routeHelp: "De onde para onde, por exemplo São Paulo - Santos - São Paulo.",
@@ -294,7 +323,7 @@ export const translations: typeof enTranslations = {
     title: "Registrar trajeto",
     titleShort: "Novo trajeto",
     description:
-      "Comece pela data. A leitura certa para esse dia aparece sozinha, também para um trajeto da semana passada.",
+      "Comece pela data. Se o diário souber a leitura desse dia, ela já aparece preenchida.",
     success: "Trajeto salvo",
     submit: "Salvar trajeto",
     fuel: "Abastecimento neste trajeto",
@@ -318,6 +347,9 @@ export const translations: typeof enTranslations = {
     saveAnyway: "As leituras estão certas, salvar assim",
     saveAnywayHelp:
       "Vale, por exemplo, se o hodômetro foi trocado. O diário continua mostrando a diferença.",
+    openCar: "Abrir o carro",
+    endBelowStart: "É menos que no início ({{km}} km). Confira os números.",
+    longDrive: "Seriam {{km}} km em um único trajeto. Confira os números.",
   },
   motorTax: {
     title: "Imposto sobre veículos",
@@ -329,6 +361,8 @@ export const translations: typeof enTranslations = {
     noVehicles: "Nenhum carro da empresa foi usado a trabalho neste ano.",
     missingBase:
       "Alguns carros ainda estão sem o valor anual da tabela de faixas. Informe no cadastro do carro antes de declarar.",
+    incomplete:
+      "Não incluídos: {{names}}. Informe no carro o combustível, o primeiro emplacamento e o início do uso profissional.",
   },
   draft: {
     title: "Rascunho para revisão",
@@ -390,7 +424,7 @@ export const translations: typeof enTranslations = {
     foreignRateMissing:
       "Esta é uma viagem ao exterior. Informe a diária de um dia inteiro para {{country}} conforme a tabela oficial.",
     vehicleRequired: "Escolha o carro da empresa para esta viagem.",
-    vehicleInvalid: "Este carro não está no cadastro de ativos da empresa.",
+    vehicleInvalid: "Este carro não é da empresa ou não combina com a viagem.",
     wrongStatus:
       "Esta viagem está com status {{status}} e não pode ser alterada assim.",
     ownTrip: "Ninguém aprova a própria viagem.",
@@ -398,8 +432,6 @@ export const translations: typeof enTranslations = {
       "Só o gestor do colaborador, um sócio ou um administrador decide sobre uma viagem.",
     accountInvalid: "Esta conta não existe no plano de contas da empresa.",
     odometerOrder: "A leitura final não pode ser menor que a inicial.",
-    vehicleNotRegistered:
-      "Cadastre este carro primeiro (placa, motor, primeiro emplacamento).",
     orderInvalid: "Esta viagem a trabalho não é da empresa.",
     driveCancelled: "Este trajeto já está cancelado.",
     notYourDrive:
@@ -409,6 +441,11 @@ export const translations: typeof enTranslations = {
       "Em {{date}} o carro já estava com {{km}} km. Confira a data e a leitura inicial, ou confirme que as leituras estão certas.",
     driveAfter:
       "Em {{date}} o carro estava só com {{km}} km. Confira a data e a leitura final, ou confirme que as leituras estão certas.",
+    firstOdometerRequired: "Informe o que o hodômetro mostra.",
+    assetInvalid: "Este ativo não é da empresa.",
+    assetTaken: "Este ativo já está vinculado a outro carro.",
+    distanceRequired:
+      "Informe os quilômetros rodados. O reembolso depende deles.",
   },
   drive: {
     title: "Trajeto",
@@ -476,6 +513,7 @@ export const translations: typeof enTranslations = {
       "Pagou hotel, passagem ou táxi? Adicione o recibo e ele entra na soma.",
     basis:
       "Calculado conforme: {{basis}}. Peça ao contador para conferir os valores antes de pagar.",
+    distanceMissing: "Informe os quilômetros e o reembolso por km entra aqui.",
   },
   next: {
     draftTitle: "Falta um passo: enviar",

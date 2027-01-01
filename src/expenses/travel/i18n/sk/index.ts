@@ -45,6 +45,16 @@ export const translations: typeof enTranslations = {
       corrected: "Opravené",
       cancelled: "Stornované",
     },
+    ownership: {
+      bought: "Kúpené",
+      leased: "Na lízing",
+      rented: "Prenajaté",
+      private: "Súkromné",
+    },
+    distanceWay: {
+      both: "Tam aj späť",
+      oneWay: "Len tam, ráta sa dvakrát",
+    },
   },
   fields: {
     companyId: "Spoločnosť",
@@ -58,8 +68,8 @@ export const translations: typeof enTranslations = {
     departAt: "Začiatok cesty",
     returnAt: "Návrat",
     transport: "Dopravný prostriedok",
-    vehicleAssetId: "Služobné auto",
-    distanceKm: "Vzdialenosť (km)",
+    vehicleId: "Auto",
+    distanceKm: "Prejdené kilometre",
     breakfasts: "Poskytnuté raňajky",
     lunches: "Poskytnuté obedy",
     dinners: "Poskytnuté večere",
@@ -90,7 +100,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Právny základ",
     currency: "Mena",
     orders: "Cesty",
-    assetId: "Auto zo zoznamu firemného majetku",
+    assetId: "Majetok v účtovníctve",
     plate: "Evidenčné číslo",
     fuel: "Palivo",
     powerKw: "Výkon motora (kW)",
@@ -137,6 +147,13 @@ export const translations: typeof enTranslations = {
     savedAt: "Uložené",
     odometer: "Stav tachometra",
     occasion: "Zákazník alebo dôvod",
+    name: "Značka a model",
+    ownership: "Forma vlastníctva",
+    firstOdometer: "Stav tachometra",
+    firstOdometerHelp: "Odtiaľto sa začína kniha jázd.",
+    firstOdometerOn: "Odčítané dňa",
+    assetIdHelp: "Len pre kúpené auto. Prepojiť ho môžeš aj neskôr.",
+    distanceWay: "Kilometre platia pre",
   },
   frequency: {
     NONE: "Bez preddavkov",
@@ -181,6 +198,9 @@ export const translations: typeof enTranslations = {
     mealCounts:
       "Raňajky: {{breakfasts}}, obedy: {{lunches}}, večere: {{dinners}}",
     onTheWay: "Doprava",
+    howPaidLater:
+      "Po schválení cestu vyúčtuješ na tejto stránke. Stravné a doklady sa vyplatia spolu.",
+    driveRecorded: "{{km}} km zapísaných v knihe jázd",
   },
   create: {
     time: "Čas",
@@ -194,8 +214,10 @@ export const translations: typeof enTranslations = {
     description: "Zadajte kam a kedy. Nižšie hneď vidíte, koľko sa preplatí.",
     success: "Žiadosť odoslaná",
     submit: "Požiadať o schválenie",
-    more: "Poskytnuté jedlá a preddavok",
+    more: "Zaplatené jedlo, preddavok",
     forMe: "Ja",
+    tooManyMeals: "Viac, ako má cesta dní ({{days}}).",
+    noCar: "Bez knihy jázd",
   },
   update: {
     title: "Zmeniť pracovnú cestu",
@@ -234,12 +256,14 @@ export const translations: typeof enTranslations = {
     accounts: "Účty pre účtovníctvo",
   },
   vehicle: {
-    title: "Evidencia služobného auta",
-    titleShort: "Služobné auto",
+    title: "Pridať auto",
+    titleShort: "Auto",
     description:
-      "Doplňte k autu z evidencie majetku evidenčné číslo, motor a dátum prvej evidencie. Kniha jázd a daň z motorových vozidiel z nich vychádzajú.",
+      "Stačí model, evidenčné číslo a stav tachometra. Potom zapíš prvú jazdu.",
     success: "Auto uložené",
     submit: "Uložiť auto",
+    editTitle: "Upraviť auto",
+    more: "Daň z vozidla a účtovníctvo",
   },
   logbook: {
     check: "Tu ešte niečo nesedí",
@@ -248,14 +272,14 @@ export const translations: typeof enTranslations = {
     overlapText:
       "Jazdy z {{first}} a {{second}} obsahujú tie isté km od {{from}} do {{to}}.",
     showMore: "Zobraziť ďalšie ({{count}})",
-    chooseVehicle: "Vyber firemné auto",
-    noVehicles: "Najprv zaeviduj firemné auto.",
+    chooseVehicle: "Vyber auto",
+    noVehicles: "Zatiaľ žiadne auto",
     periodFrom: "Začiatok obdobia",
     periodTo: "Koniec obdobia",
     title: "Kniha jázd",
     titleShort: "Kniha jázd",
     description:
-      "Každá jazda služobného auta so stavom tachometra. Vyber auto, zapíš jazdu alebo ju otvor a oprav.",
+      "Každá jazda so stavom tachometra. Vyber auto, zapíš jazdu alebo otvor niektorú a oprav ju.",
     success: "Kniha jázd načítaná",
     show: "Zobraziť knihu jázd",
     emptyCar: "Toto auto zatiaľ nemá zadanú žiadnu jazdu.",
@@ -278,6 +302,11 @@ export const translations: typeof enTranslations = {
     copyCsv: "Kopírovať ako tabuľku",
     copiedCsv: "Skopírované",
     copyFailed: "Kopírovanie sa nepodarilo. Skús to znova.",
+    firstReading: "prvý stav tachometra",
+    gapFirst:
+      "Medzi prvým stavom tachometra ({{from}} km, {{first}}) a jazdou z {{second}} chýba {{km}} km.",
+    askForCar:
+      "Požiadaj majiteľa, administrátora alebo účtovníka, aby ho pridal.",
   },
   trip: {
     routeHelp: "Odkiaľ a kam, napríklad Bratislava - Žilina - Bratislava.",
@@ -292,7 +321,7 @@ export const translations: typeof enTranslations = {
     title: "Zapísať jazdu",
     titleShort: "Nová jazda",
     description:
-      "Začni dátumom. Stav tachometra k tomu dňu sa doplní sám, aj pri jazde z minulého týždňa.",
+      "Začni dátumom. Ak kniha jázd pozná stav tachometra k tomu dňu, vyplní ho sama.",
     success: "Jazda uložená",
     submit: "Uložiť jazdu",
     fuel: "Tankovanie počas tejto jazdy",
@@ -316,6 +345,10 @@ export const translations: typeof enTranslations = {
     saveAnyway: "Stavy sú správne, uložiť takto",
     saveAnywayHelp:
       "Správne napríklad po výmene tachometra. Kniha jázd bude nezrovnalosť ďalej ukazovať.",
+    openCar: "Otvoriť auto",
+    endBelowStart:
+      "Je to menej ako na začiatku ({{km}} km). Skontroluj číslice.",
+    longDrive: "To by bolo {{km}} km v jednej jazde. Skontroluj číslice.",
   },
   motorTax: {
     title: "Daň z motorových vozidiel",
@@ -327,6 +360,8 @@ export const translations: typeof enTranslations = {
     noVehicles: "V tomto roku sa na podnikanie nepoužilo žiadne služobné auto.",
     missingBase:
       "Pri niektorých autách ešte chýba ročná sadzba z tabuľky. Doplňte ju pri aute pred podaním priznania.",
+    incomplete:
+      "Nezapočítané: {{names}}. Doplň pri aute palivo, prvú evidenciu a začiatok používania na podnikanie.",
   },
   draft: {
     title: "Návrh na kontrolu",
@@ -389,15 +424,13 @@ export const translations: typeof enTranslations = {
     foreignRateMissing:
       "Ide o zahraničnú cestu. Zadajte sadzbu stravného za celý deň pre {{country}} podľa úradnej tabuľky.",
     vehicleRequired: "Vyberte služobné auto pre túto cestu.",
-    vehicleInvalid: "Toto auto nie je v evidencii majetku spoločnosti.",
+    vehicleInvalid: "Toto auto nepatrí firme alebo sa nehodí k ceste.",
     wrongStatus: "Táto cesta je v stave {{status}} a takto sa nedá zmeniť.",
     ownTrip: "Vlastnú cestu si nikto neschvaľuje sám.",
     notApprover:
       "O ceste rozhoduje len nadriadený zamestnanca, vlastník alebo administrátor.",
     accountInvalid: "Tento účet v účtovom rozvrhu spoločnosti neexistuje.",
     odometerOrder: "Konečný stav nesmie byť nižší ako počiatočný.",
-    vehicleNotRegistered:
-      "Najprv zaevidujte toto auto (evidenčné číslo, motor, prvá evidencia).",
     orderInvalid: "Táto pracovná cesta nepatrí k firme.",
     driveCancelled: "Táto jazda je už stornovaná.",
     notYourDrive: "Jazdu môže zmeniť len vodič, kto ju zapísal, a účtovníctvo.",
@@ -406,6 +439,10 @@ export const translations: typeof enTranslations = {
       "Dňa {{date}} malo auto už {{km}} km. Skontroluj dátum a začiatočný stav alebo potvrď, že stavy sú správne.",
     driveAfter:
       "Dňa {{date}} malo auto len {{km}} km. Skontroluj dátum a konečný stav alebo potvrď, že stavy sú správne.",
+    firstOdometerRequired: "Zadaj, čo ukazuje tachometer.",
+    assetInvalid: "Tento majetok nepatrí firme.",
+    assetTaken: "Tento majetok je už prepojený s iným autom.",
+    distanceRequired: "Zadaj prejdené kilometre. Závisí od nich kilometrovné.",
   },
   drive: {
     title: "Jazda",
@@ -473,6 +510,7 @@ export const translations: typeof enTranslations = {
       "Platili ste hotel, lístok alebo taxík? Pridajte doklad a započíta sa.",
     basis:
       "Vypočítané podľa: {{basis}}. Pred vyplatením dajte sadzby skontrolovať účtovníkovi.",
+    distanceMissing: "Zadaj kilometre a kilometrovné sa pripočíta tu.",
   },
   next: {
     draftTitle: "Zostáva jeden krok: odoslať",

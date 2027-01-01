@@ -43,6 +43,16 @@ export const translations = {
       corrected: "Corrected",
       cancelled: "Cancelled",
     },
+    ownership: {
+      bought: "Bought",
+      leased: "Leased",
+      rented: "Rented",
+      private: "Private",
+    },
+    distanceWay: {
+      both: "There and back",
+      oneWay: "One way, counted twice",
+    },
   },
   fields: {
     companyId: "Company",
@@ -56,8 +66,8 @@ export const translations = {
     departAt: "Departure",
     returnAt: "Return",
     transport: "Travelling by",
-    vehicleAssetId: "Company car",
-    distanceKm: "Distance (km)",
+    vehicleId: "Car",
+    distanceKm: "Kilometres driven",
     breakfasts: "Breakfasts provided",
     lunches: "Lunches provided",
     dinners: "Dinners provided",
@@ -88,7 +98,7 @@ export const translations = {
     legalBasis: "Legal basis",
     currency: "Currency",
     orders: "Trips",
-    assetId: "Car from your list of company assets",
+    assetId: "Asset in the bookkeeping",
     plate: "Number plate",
     fuel: "Fuel",
     powerKw: "Engine power (kW)",
@@ -135,6 +145,13 @@ export const translations = {
     savedAt: "Saved",
     odometer: "Odometer",
     occasion: "Customer or reason",
+    name: "Make and model",
+    ownership: "How you have it",
+    firstOdometer: "Odometer reading",
+    firstOdometerHelp: "The logbook starts from here.",
+    firstOdometerOn: "Read on",
+    assetIdHelp: "Only for a car the company bought. You can link it later.",
+    distanceWay: "The kilometres are for",
   },
   frequency: {
     NONE: "No advances",
@@ -179,6 +196,9 @@ export const translations = {
     mealCounts:
       "Breakfasts: {{breakfasts}}, lunches: {{lunches}}, dinners: {{dinners}}",
     onTheWay: "Getting there",
+    howPaidLater:
+      "Once the trip is approved, you settle it on this page. Allowance and receipts are then paid out together.",
+    driveRecorded: "{{km}} km recorded in the logbook",
   },
   create: {
     time: "Time",
@@ -192,8 +212,10 @@ export const translations = {
     description: "Say where and when. Below you see at once what comes back.",
     success: "Trip requested",
     submit: "Request approval",
-    more: "Meals provided and advance paid",
+    more: "Meals paid for you, advance",
     forMe: "Me",
+    tooManyMeals: "More than the days of the trip ({{days}}).",
+    noCar: "Without a logbook",
   },
   update: {
     title: "Change the business trip",
@@ -233,12 +255,14 @@ export const translations = {
     accounts: "Accounts for the bookkeeping",
   },
   vehicle: {
-    title: "Register a company car",
-    titleShort: "Company car",
+    title: "Add a car",
+    titleShort: "Car",
     description:
-      "Add plate, engine and first registration to a car in the asset register. The logbook and motor tax use these facts.",
+      "Name, plate and odometer reading are enough. Then enter the first drive.",
     success: "Car saved",
-    submit: "Save car",
+    submit: "Save the car",
+    editTitle: "Edit the car",
+    more: "Motor tax and bookkeeping",
   },
   logbook: {
     check: "This does not add up yet",
@@ -247,14 +271,14 @@ export const translations = {
     overlapText:
       "The drives on {{first}} and {{second}} both claim the km from {{from}} to {{to}}.",
     showMore: "Show {{count}} more",
-    chooseVehicle: "Choose a company car",
-    noVehicles: "Register a company car first.",
+    chooseVehicle: "Choose a car",
+    noVehicles: "No car yet",
     periodFrom: "Period start",
     periodTo: "Period end",
     title: "Vehicle logbook",
     titleShort: "Logbook",
     description:
-      "Every drive of a company car with its odometer readings. Choose a car, enter a drive or open one to correct it.",
+      "Every drive with its odometer readings. Choose a car, enter a drive or open one to correct it.",
     success: "Logbook loaded",
     show: "Show logbook",
     emptyCar: "No drives entered for this car yet.",
@@ -277,6 +301,10 @@ export const translations = {
     copyCsv: "Copy as a table",
     copiedCsv: "Copied",
     copyFailed: "Copying did not work. Try again.",
+    firstReading: "first reading",
+    gapFirst:
+      "{{km}} km are missing between the first reading ({{from}} km on {{first}}) and the drive on {{second}}.",
+    askForCar: "Owners, admins and accountants can add one.",
   },
   trip: {
     routeHelp: "From where to where, for example Berlin - Munich - Berlin.",
@@ -291,7 +319,7 @@ export const translations = {
     title: "Enter a drive",
     titleShort: "Enter a drive",
     description:
-      "Enter the date first. The odometer reading that fits this day is then filled in, also for a drive from last week.",
+      "Enter the date first. If the logbook knows the reading for that day, it is already filled in.",
     success: "Drive saved",
     submit: "Save the drive",
     fuel: "Refuelled on this drive",
@@ -315,6 +343,9 @@ export const translations = {
     saveAnyway: "The readings are right, save it like this",
     saveAnywayHelp:
       "Right when the odometer was replaced, for example. The logbook keeps showing the contradiction.",
+    openCar: "Open the car",
+    endBelowStart: "The end is below the start ({{km}} km). Check the digits.",
+    longDrive: "That is {{km}} km in one drive. Check the digits.",
   },
   motorTax: {
     title: "Motor vehicle tax",
@@ -326,6 +357,8 @@ export const translations = {
     noVehicles: "No company car was used for business in this year.",
     missingBase:
       "Some cars have no yearly amount from the band table yet. Add it on the car before you file.",
+    incomplete:
+      "Not included: {{names}}. Enter fuel, first registration and start of business use on the car.",
   },
   draft: {
     title: "Draft for review",
@@ -386,15 +419,14 @@ export const translations = {
     foreignRateMissing:
       "This is a trip abroad. Enter the full-day rate for {{country}} from the official table.",
     vehicleRequired: "Pick the company car for this trip.",
-    vehicleInvalid: "This car is not in the company's asset register.",
+    vehicleInvalid:
+      "This car does not belong to the company or does not fit the trip.",
     wrongStatus: "This trip is {{status}} and cannot be changed this way.",
     ownTrip: "Nobody approves their own trip.",
     notApprover:
       "Only the traveller's manager, an owner or an admin decides on a trip.",
     accountInvalid: "This account does not exist in the company's chart.",
     odometerOrder: "The end reading must not be below the start reading.",
-    vehicleNotRegistered:
-      "Register this car first (plate, engine, first registration).",
     orderInvalid: "This business trip does not belong to the company.",
     driveCancelled: "This drive is already cancelled.",
     notYourDrive:
@@ -404,6 +436,11 @@ export const translations = {
       "The car already stood at {{km}} km on {{date}}. Check the date and the start reading, or confirm that the readings are right.",
     driveAfter:
       "The car was only at {{km}} km on {{date}}. Check the date and the end reading, or confirm that the readings are right.",
+    firstOdometerRequired: "Enter what the odometer shows.",
+    assetInvalid: "This asset does not belong to the company.",
+    assetTaken: "This asset is already linked to another car.",
+    distanceRequired:
+      "Enter the kilometres you drove. The mileage allowance depends on them.",
   },
   drive: {
     title: "Drive",
@@ -471,6 +508,8 @@ export const translations = {
       "Paid for a hotel, ticket or taxi? Add the receipt and it joins the sum.",
     basis:
       "Calculated by: {{basis}}. Have your accountant check the rates before you pay.",
+    distanceMissing:
+      "Enter the kilometres and the mileage allowance is added here.",
   },
   next: {
     draftTitle: "One step left: send it in",

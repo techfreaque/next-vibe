@@ -13,7 +13,7 @@ import { LogbookIssueDB, TripPurposeDB, TripPurposeOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { REQUIRED_MARK } from "../../shared/endpoint-basics";
 
-const readingSchema = z.coerce.number().int().min(0).max(5_000_000);
+export const readingSchema = z.coerce.number().int().min(0).max(5_000_000);
 
 export const driveRequestFields = {
   tripDate: requestField(scopedTranslation, {
@@ -79,7 +79,7 @@ export const driveRequestFields = {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.NUMBER,
     label: "fields.fuelLitres" as const,
-    schema: z.coerce.number().min(0).max(5_000).optional(),
+    schema: z.coerce.number().min(0).max(1500).optional(),
   }),
   fuelCost: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -101,6 +101,8 @@ const namedDriveSchema = z.object({
   id: z.uuid(),
   tripDate: z.string(),
   route: z.string(),
+  /** The first reading of the car: `id` is the car, no drive. */
+  isReading: z.boolean(),
 });
 
 export const logbookFindingSchema = z.object({

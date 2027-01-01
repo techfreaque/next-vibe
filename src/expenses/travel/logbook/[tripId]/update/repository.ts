@@ -18,7 +18,7 @@ import {
   vehicleTrips,
 } from "../../../db";
 import { TripChangeKind, type TripField, TripFields } from "../../../enum";
-import { travelFail } from "../../../shared/company";
+import { readVehicle, travelFail } from "../../../shared/company";
 import { loadDriveForChange, planDrive } from "../../shared/drive";
 import type {
   VehicleTripUpdateRequest,
@@ -78,10 +78,18 @@ export class VehicleTripUpdateRepository {
           return access;
         }
         const { trip, driverName, orderNumber } = access.data;
+        const car = await readVehicle(tx, trip.companyId, trip.vehicleId);
+        if (!car) {
+          return travelFail(
+            locale,
+            "errors.vehicleInvalid",
+            ErrorResponseTypes.NOT_FOUND,
+          );
+        }
         const plan = await planDrive(
           tx,
-          trip.companyId,
-          { ...data, vehicleAssetId: trip.vehicleAssetId },
+          car,
+          data,
           tripId,
           userId,
           logger,

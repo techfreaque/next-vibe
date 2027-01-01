@@ -45,6 +45,16 @@ export const translations: typeof enTranslations = {
       corrected: "Poprawiono",
       cancelled: "Anulowano",
     },
+    ownership: {
+      bought: "Kupiony",
+      leased: "W leasingu",
+      rented: "Wynajęty",
+      private: "Prywatny",
+    },
+    distanceWay: {
+      both: "Tam i z powrotem",
+      oneWay: "W jedną stronę, liczone podwójnie",
+    },
   },
   fields: {
     companyId: "Firma",
@@ -58,8 +68,8 @@ export const translations: typeof enTranslations = {
     departAt: "Wyjazd",
     returnAt: "Powrót",
     transport: "Środek transportu",
-    vehicleAssetId: "Samochód służbowy",
-    distanceKm: "Dystans (km)",
+    vehicleId: "Samochód",
+    distanceKm: "Przejechane kilometry",
     breakfasts: "Zapewnione śniadania",
     lunches: "Zapewnione obiady",
     dinners: "Zapewnione kolacje",
@@ -90,7 +100,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Podstawa prawna",
     currency: "Waluta",
     orders: "Delegacje",
-    assetId: "Samochód z listy majątku firmy",
+    assetId: "Środek trwały w księgowości",
     plate: "Numer rejestracyjny",
     fuel: "Paliwo",
     powerKw: "Moc silnika (kW)",
@@ -137,6 +147,13 @@ export const translations: typeof enTranslations = {
     savedAt: "Zapisano",
     odometer: "Stan licznika",
     occasion: "Klient lub powód",
+    name: "Marka i model",
+    ownership: "Forma posiadania",
+    firstOdometer: "Stan licznika",
+    firstOdometerHelp: "Od tego stanu zaczyna się ewidencja przebiegu.",
+    firstOdometerOn: "Odczytano dnia",
+    assetIdHelp: "Tylko dla kupionego samochodu. Możesz to zrobić później.",
+    distanceWay: "Kilometry obejmują",
   },
   frequency: {
     NONE: "Bez zaliczek",
@@ -181,6 +198,9 @@ export const translations: typeof enTranslations = {
     mealCounts:
       "Śniadania: {{breakfasts}}, obiady: {{lunches}}, kolacje: {{dinners}}",
     onTheWay: "W drodze",
+    howPaidLater:
+      "Gdy delegacja zostanie zatwierdzona, rozliczysz ją na tej stronie. Dieta i rachunki zostaną wypłacone razem.",
+    driveRecorded: "{{km}} km wpisane do ewidencji przebiegu",
   },
   create: {
     time: "Godzina",
@@ -194,8 +214,10 @@ export const translations: typeof enTranslations = {
     description: "Podaj dokąd i kiedy. Niżej od razu widać kwotę zwrotu.",
     success: "Delegacja zgłoszona",
     submit: "Wyślij do akceptacji",
-    more: "Zapewnione posiłki i zaliczka",
+    more: "Opłacone posiłki, zaliczka",
     forMe: "Ja",
+    tooManyMeals: "Więcej niż dni podróży ({{days}}).",
+    noCar: "Bez ewidencji przebiegu",
   },
   update: {
     title: "Zmień delegację",
@@ -234,12 +256,14 @@ export const translations: typeof enTranslations = {
     accounts: "Konta księgowe",
   },
   vehicle: {
-    title: "Rejestracja samochodu służbowego",
-    titleShort: "Samochód służbowy",
+    title: "Dodaj samochód",
+    titleShort: "Samochód",
     description:
-      "Uzupełnij numer rejestracyjny, silnik i datę pierwszej rejestracji samochodu z ewidencji środków trwałych. Korzystają z nich ewidencja przebiegu i podatek od środków transportowych.",
+      "Wystarczą model, numer rejestracyjny i stan licznika. Potem wpisz pierwszy przejazd.",
     success: "Samochód zapisany",
     submit: "Zapisz samochód",
+    editTitle: "Edytuj samochód",
+    more: "Podatek od pojazdu i księgowość",
   },
   logbook: {
     check: "Tu jeszcze coś się nie zgadza",
@@ -248,14 +272,14 @@ export const translations: typeof enTranslations = {
     overlapText:
       "Przejazdy z {{first}} i {{second}} obejmują te same km od {{from}} do {{to}}.",
     showMore: "Pokaż jeszcze {{count}}",
-    chooseVehicle: "Wybierz samochód firmowy",
-    noVehicles: "Najpierw zarejestruj samochód firmowy.",
+    chooseVehicle: "Wybierz samochód",
+    noVehicles: "Nie ma jeszcze żadnego samochodu",
     periodFrom: "Początek okresu",
     periodTo: "Koniec okresu",
     title: "Ewidencja przebiegu pojazdu",
     titleShort: "Ewidencja przebiegu",
     description:
-      "Każdy przejazd samochodu służbowego ze stanem licznika. Wybierz auto, dodaj przejazd albo otwórz go, aby poprawić.",
+      "Każdy przejazd ze stanem licznika. Wybierz samochód, wpisz przejazd albo otwórz istniejący, żeby go poprawić.",
     success: "Ewidencja wczytana",
     show: "Pokaż ewidencję",
     emptyCar: "Dla tego samochodu nie ma jeszcze żadnego przejazdu.",
@@ -278,6 +302,10 @@ export const translations: typeof enTranslations = {
     copyCsv: "Kopiuj jako tabelę",
     copiedCsv: "Skopiowano",
     copyFailed: "Nie udało się skopiować. Spróbuj ponownie.",
+    firstReading: "pierwszy stan licznika",
+    gapFirst:
+      "Między pierwszym stanem licznika ({{from}} km, {{first}}) a przejazdem z {{second}} brakuje {{km}} km.",
+    askForCar: "Poproś właściciela, administratora lub księgowość o dodanie.",
   },
   trip: {
     routeHelp: "Skąd i dokąd, na przykład Warszawa - Kraków - Warszawa.",
@@ -292,7 +320,7 @@ export const translations: typeof enTranslations = {
     title: "Dodaj przejazd",
     titleShort: "Dodaj przejazd",
     description:
-      "Zacznij od daty. Pasujący stan licznika wpisze się sam, także dla przejazdu z zeszłego tygodnia.",
+      "Zacznij od daty. Jeśli ewidencja zna stan licznika z tego dnia, wpisze go sama.",
     success: "Przejazd zapisany",
     submit: "Zapisz przejazd",
     fuel: "Tankowanie podczas tego przejazdu",
@@ -316,6 +344,9 @@ export const translations: typeof enTranslations = {
     saveAnyway: "Stany są poprawne, zapisz tak",
     saveAnywayHelp:
       "Dobre na przykład po wymianie licznika. Ewidencja nadal będzie pokazywać tę niezgodność.",
+    openCar: "Otwórz samochód",
+    endBelowStart: "To mniej niż na początku ({{km}} km). Sprawdź cyfry.",
+    longDrive: "To {{km}} km w jednym przejeździe. Sprawdź cyfry.",
   },
   motorTax: {
     title: "Podatek od środków transportowych",
@@ -327,6 +358,8 @@ export const translations: typeof enTranslations = {
     noVehicles: "W tym roku żaden samochód służbowy nie był używany w firmie.",
     missingBase:
       "Części samochodów brakuje kwoty rocznej z tabeli stawek. Uzupełnij ją przed złożeniem deklaracji.",
+    incomplete:
+      "Nie uwzględniono: {{names}}. Uzupełnij przy samochodzie paliwo, pierwszą rejestrację i początek użytku firmowego.",
   },
   draft: {
     title: "Projekt do weryfikacji",
@@ -389,7 +422,8 @@ export const translations: typeof enTranslations = {
     foreignRateMissing:
       "To delegacja zagraniczna. Wpisz stawkę za pełną dobę dla {{country}} z oficjalnej tabeli.",
     vehicleRequired: "Wybierz samochód służbowy dla tej delegacji.",
-    vehicleInvalid: "Tego samochodu nie ma w ewidencji środków trwałych firmy.",
+    vehicleInvalid:
+      "Ten samochód nie należy do firmy albo nie pasuje do delegacji.",
     wrongStatus:
       "Ta delegacja ma status {{status}} i nie można jej tak zmienić.",
     ownTrip: "Nikt nie akceptuje własnej delegacji.",
@@ -397,8 +431,6 @@ export const translations: typeof enTranslations = {
       "O delegacji decyduje tylko przełożony, właściciel lub administrator.",
     accountInvalid: "Tego konta nie ma w planie kont firmy.",
     odometerOrder: "Stan końcowy nie może być niższy od początkowego.",
-    vehicleNotRegistered:
-      "Najpierw zarejestruj samochód (numer rejestracyjny, silnik, pierwsza rejestracja).",
     orderInvalid: "Ta podróż służbowa nie należy do tej firmy.",
     driveCancelled: "Ten przejazd jest już anulowany.",
     notYourDrive:
@@ -409,6 +441,11 @@ export const translations: typeof enTranslations = {
       "{{date}} licznik pokazywał już {{km}} km. Sprawdź datę i stan początkowy albo potwierdź, że stany są poprawne.",
     driveAfter:
       "{{date}} licznik pokazywał dopiero {{km}} km. Sprawdź datę i stan końcowy albo potwierdź, że stany są poprawne.",
+    firstOdometerRequired: "Wpisz, co pokazuje licznik.",
+    assetInvalid: "Ten środek trwały nie należy do firmy.",
+    assetTaken: "Ten środek trwały jest już powiązany z innym samochodem.",
+    distanceRequired:
+      "Wpisz przejechane kilometry. Od nich zależy kilometrówka.",
   },
   drive: {
     title: "Przejazd",
@@ -476,6 +513,7 @@ export const translations: typeof enTranslations = {
       "Płacisz za hotel, bilet lub taksówkę? Dodaj rachunek, a wejdzie do sumy.",
     basis:
       "Podstawa: {{basis}}. Przed wypłatą poproś księgowość o sprawdzenie stawek.",
+    distanceMissing: "Wpisz kilometry, a kilometrówka doliczy się tutaj.",
   },
   next: {
     draftTitle: "Został jeden krok: wyślij rozliczenie",

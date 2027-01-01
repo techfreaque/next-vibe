@@ -16,7 +16,8 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { DriveFields, useCarBook } from "../../shared/drive-form";
+import { DriveFields, useReadingProblem } from "../../shared/drive-form";
+import { useCarBook } from "../../shared/use-car-book";
 import { useDrive } from "../../shared/use-drive";
 import type definition from "./definition";
 
@@ -31,7 +32,8 @@ export function VehicleTripUpdateWidget({
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.POST>();
   const { drive, problem } = useDrive(form.watch("tripId"));
-  const book = useCarBook(drive?.companyId, drive?.vehicleAssetId);
+  const book = useCarBook(drive?.companyId, drive?.vehicleId);
+  const { blocks } = useReadingProblem();
   const c = field.children;
   useFillFromSaved(form, drive, (fill, saved) => {
     fill("tripDate", new Date(saved.tripDate));
@@ -71,6 +73,7 @@ export function VehicleTripUpdateWidget({
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "driveUpdate.submit" }}
+          disabled={blocks}
         />
       }
       status={null}
@@ -84,7 +87,7 @@ export function VehicleTripUpdateWidget({
       <DriveFields
         fields={c}
         companyId={drive?.companyId}
-        vehicleAssetId={drive?.vehicleAssetId}
+        vehicleId={drive?.vehicleId}
         tripId={drive?.id}
         book={book}
         driver={

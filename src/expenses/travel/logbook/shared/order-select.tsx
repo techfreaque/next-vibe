@@ -39,10 +39,10 @@ const NO_ORDER = "standalone";
 /** Which business trip a drive belongs to; only matching trips are offered. */
 export function TravelOrderSelect({
   companyId,
-  vehicleAssetId,
+  vehicleId,
 }: {
   companyId: string | undefined;
-  vehicleAssetId: string | undefined;
+  vehicleId: string | undefined;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const disabled = useWidgetDisabled();
@@ -55,8 +55,7 @@ export function TravelOrderSelect({
   ]);
   const day = formatAccountingDateInput(tripDate);
   const lookUp =
-    Boolean(companyId && vehicleAssetId && day) &&
-    purpose === TripPurpose.BUSINESS;
+    Boolean(companyId && vehicleId && day) && purpose === TripPurpose.BUSINESS;
   const orders = useApiQuery({
     endpoint: travelOrdersDefinition.GET,
     requestData: { companyId: companyId ?? "" },
@@ -69,7 +68,7 @@ export function TravelOrderSelect({
     lookUp && !loading
       ? (orders.data?.orders.filter((candidate) =>
           matchesTravelDrive(candidate, {
-            vehicleAssetId,
+            vehicleId,
             driverEmployeeId,
             purpose,
             tripDate: day,

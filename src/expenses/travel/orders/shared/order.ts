@@ -19,23 +19,32 @@ import { expenseReports } from "@/expenses/db";
 import { hrEmployees } from "@/hr/db";
 
 import { type TravelOrder, travelOrders } from "../../db";
-import { TravelOrderStatus, TravelTransport } from "../../enum";
+import {
+  TravelOrderStatus,
+  TravelTransport,
+  type TripDistanceWayDB,
+  VehicleOwnership,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type { PerDiemResult } from "../../shared/calculator";
 import {
-  companyAssetExists,
   isTravelApprover,
   isTravelFinance,
   loadTravelCompany,
   managesEmployee,
   ownEmployeeId,
+  readVehicle,
   toCents,
   type TravelCompany,
   travelFail,
   type TravelReader,
 } from "../../shared/company";
 import type { TravelOrderRow, TravelOrderView } from "./order-fields";
-import { calculateOrder, type OrderCalculationInput } from "./price";
+import {
+  calculateOrder,
+  type OrderCalculationInput,
+  wholeDistance,
+} from "./price";
 import {
   takesReceipts,
   TRIP_REPORT_COLUMNS,
@@ -174,7 +183,7 @@ export function toOrderView(
 
 export type TripRequest = Pick<
   OrderCalculationInput,
-  "destinationCountry" | "departAt" | "returnAt" | "distanceKm"
+  "destinationCountry" | "departAt" | "returnAt"
 > &
   Pick<
     TravelOrder,
@@ -185,7 +194,9 @@ export type TripRequest = Pick<
     | "lunches"
     | "dinners"
   > & {
-    vehicleAssetId?: string;
+    vehicleId?: string;
+    distanceKm?: number;
+    distanceWay?: (typeof TripDistanceWayDB)[number];
     foreignDailyRate?: number;
     advance: number;
   };
@@ -207,7 +218,7 @@ export async function planTrip(
       | "departAt"
       | "returnAt"
       | "transport"
-      | "vehicleAssetId"
+      | "vehicleId"
       | "distanceKm"
       | "breakfasts"
       | "lunches"
@@ -222,17 +233,25 @@ export async function planTrip(
 > {
   const foreignDailyRateCents =
     data.foreignDailyRate === undefined ? null : toCents(data.foreignDailyRate);
+  const byOwnCar = data.transport === TravelTransport.PRIVATE_CAR;
   const facts = {
     destinationCountry: data.destinationCountry,
     departAt: data.departAt,
     returnAt: data.returnAt,
     transport: data.transport,
-    distanceKm: data.distanceKm,
+    distanceKm: byOwnCar ? wholeDistance(data.distanceKm, data.distanceWay) : 0,
     breakfasts: data.breakfasts,
     lunches: data.lunches,
     dinners: data.dinners,
     foreignDailyRateCents,
   };
+  if (byOwnCar && facts.distanceKm === 0) {
+    return travelFail(
+      locale,
+      "errors.distanceRequired",
+      ErrorResponseTypes.VALIDATION_ERROR,
+    );
+  }
   const calculation = calculateOrder(company, facts);
   if (!calculation.ok) {
     return travelFail(
@@ -242,35 +261,33 @@ export async function planTrip(
       calculation.params,
     );
   }
-  let vehicleAssetId: string | null = null;
-  if (data.transport === TravelTransport.COMPANY_VEHICLE) {
-    if (!data.vehicleAssetId) {
-      return travelFail(
-        locale,
-        "errors.vehicleRequired",
-        ErrorResponseTypes.VALIDATION_ERROR,
-      );
-    }
-    const asset = await companyAssetExists(
-      reader,
-      companyId,
-      data.vehicleAssetId,
+  const byCompanyCar = data.transport === TravelTransport.COMPANY_VEHICLE;
+  if (byCompanyCar && !data.vehicleId) {
+    return travelFail(
+      locale,
+      "errors.vehicleRequired",
+      ErrorResponseTypes.VALIDATION_ERROR,
     );
-    if (!asset) {
+  }
+  let vehicleId: string | null = null;
+  // Naming the own car is a choice: only its logbook needs to know it.
+  if (data.vehicleId && (byCompanyCar || byOwnCar)) {
+    const car = await readVehicle(reader, companyId, data.vehicleId);
+    if (!car || (car.ownership === VehicleOwnership.PRIVATE) !== byOwnCar) {
       return travelFail(
         locale,
         "errors.vehicleInvalid",
         ErrorResponseTypes.VALIDATION_ERROR,
       );
     }
-    vehicleAssetId = asset.id;
+    vehicleId = car.id;
   }
   return success({
     values: {
       ...facts,
       purpose: data.purpose,
       destination: data.destination,
-      vehicleAssetId,
+      vehicleId,
       advanceCents: toCents(data.advance),
       perDiemCents: calculation.perDiem.totalCents,
       mileageCents: calculation.mileageCents,
@@ -372,7 +389,7 @@ export function toOrderRow(
 ): TravelOrderRow {
   return {
     ...toOrderView(order, employeeName, companyCountry),
-    vehicleAssetId: order.vehicleAssetId,
+    vehicleId: order.vehicleId,
     total: backCents(order, report) / 100,
     canDecide: caller.canDecide && order.status === TravelOrderStatus.REQUESTED,
     canSettle:

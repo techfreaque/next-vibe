@@ -17,7 +17,12 @@ import { TravelTransport } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { getTravelProfile } from "../../shared/country-rules";
 import type update from "../[orderId]/update/definition";
-import { calculateOrder, paybackOf, type TripReceipt } from "./price";
+import {
+  calculateOrder,
+  paybackOf,
+  type TripReceipt,
+  wholeDistance,
+} from "./price";
 import { TripPaybackView } from "./trip-payback";
 
 /** The country whose rules pay the trip: the one of the company. */
@@ -95,7 +100,10 @@ export function TripEstimate({
   }
   const rate = typedNumber(values.foreignDailyRate);
   const advance = typedNumber(values.advance);
-  const distanceKm = typedNumber(values.distanceKm) ?? 0;
+  const byOwnCar = transport === TravelTransport.PRIVATE_CAR;
+  const distanceKm = byOwnCar
+    ? wholeDistance(typedNumber(values.distanceKm), values.distanceWay)
+    : 0;
   const calculation = calculateOrder(
     { country: homeCountry, profile },
     {
@@ -137,6 +145,9 @@ export function TripEstimate({
       person={person}
       companyCar={transport === TravelTransport.COMPANY_VEHICLE}
     >
+      {byOwnCar && distanceKm === 0 ? (
+        <Div className="text-sm">{t("payback.distanceMissing")}</Div>
+      ) : null}
       {saved?.receipts.length ? null : (
         <Div className="text-xs text-muted-foreground">
           {t("payback.receiptsLater")}

@@ -11,3 +11,16 @@ export function useOpenDrive(): (tripId: string) => void {
     );
   };
 }
+
+/** Opens the form of a car, for example to correct its first reading. */
+export function useOpenCar(): (car: {
+  companyId: string | undefined;
+  vehicleId: string | undefined;
+}) => void {
+  const { push } = useWidgetNavigation();
+  return (car) => {
+    void import("../../vehicles/definition").then(({ default: def }) =>
+      push(def.POST, { data: car, popNavigationOnSuccess: 1 }),
+    );
+  };
+}

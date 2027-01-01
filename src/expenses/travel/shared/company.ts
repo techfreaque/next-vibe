@@ -17,12 +17,12 @@ import {
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { fixedAssets } from "@/assets/db";
 import { companies, type CompanyMember } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { hrEmployees } from "@/hr/db";
 
+import { type FleetVehicle, fleetVehicles } from "../db";
 import { scopedTranslation, type TravelTranslationKey } from "../i18n";
 import { getTravelProfile, type TravelProfile } from "./country-rules";
 
@@ -158,19 +158,21 @@ export async function managesEmployee(
   return row !== undefined && row.managerUserId === userId;
 }
 
-/** The asset exists in the company's register. */
-export async function companyAssetExists(
+/** A car of this company. */
+export async function readVehicle(
   reader: TravelReader,
   companyId: string,
-  assetId: string,
-): Promise<{ id: string; name: string } | null> {
+  vehicleId: string,
+): Promise<FleetVehicle | null> {
   const [row] = await reader
-    .select({ id: fixedAssets.id, name: fixedAssets.name })
-    .from(fixedAssets)
+    .select()
+    .from(fleetVehicles)
     .where(
-      and(eq(fixedAssets.id, assetId), eq(fixedAssets.companyId, companyId)),
-    )
-    .limit(1);
+      and(
+        eq(fleetVehicles.id, vehicleId),
+        eq(fleetVehicles.companyId, companyId),
+      ),
+    );
   return row ?? null;
 }
 

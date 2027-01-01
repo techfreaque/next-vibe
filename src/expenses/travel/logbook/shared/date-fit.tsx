@@ -18,12 +18,12 @@ import { scopedTranslation } from "../../i18n";
 import type update from "../[tripId]/update/definition";
 import type { VehicleLogbookResponse } from "../list/definition";
 import type { driveRequestFields } from "./drive-fields";
-import { fitToDate, movedToFit } from "./odometer";
-import { useOpenDrive } from "./open-drive";
+import { firstReading, fitToDate, movedToFit } from "./odometer";
+import { useOpenCar, useOpenDrive } from "./open-drive";
 import { useBookReadings } from "./use-book-readings";
 
 /** An empty or half typed number box holds no reading. */
-function reading(value: number | undefined): number | undefined {
+export function reading(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isFinite(value)
     ? value
     : undefined;
@@ -34,11 +34,13 @@ function reading(value: number | undefined): number | undefined {
  * after, and a warning with a way out when the readings do not fit there.
  */
 export function DriveDateFit({
-  drives,
+  book,
+  companyId,
   tripId,
   saveAnywayField,
 }: {
-  drives: VehicleLogbookResponse["trips"] | undefined;
+  book: VehicleLogbookResponse | undefined;
+  companyId: string | undefined;
   /** The drive being corrected. A new one starts from the suggested reading. */
   tripId?: string;
   saveAnywayField: (typeof driveRequestFields)["saveAnyway"];
@@ -48,6 +50,8 @@ export function DriveDateFit({
   const form = useWidgetForm<typeof update.POST>();
   const readingsForm = useWidgetForm();
   const openDrive = useOpenDrive();
+  const openCar = useOpenCar();
+  const car = book?.car;
   const [tripDate, odometerStart, odometerEnd, saveAnyway] = form.watch([
     "tripDate",
     "odometerStart",
@@ -58,9 +62,12 @@ export function DriveDateFit({
   const start = reading(odometerStart);
   const end = reading(odometerEnd);
   const fit =
-    drives && day
+    book && car && day
       ? fitToDate(
-          drives.filter(({ cancelled }) => !cancelled),
+          [
+            ...firstReading(car),
+            ...book.trips.filter(({ cancelled }) => !cancelled),
+          ],
           {
             id: tripId,
             tripDate: day,
@@ -176,9 +183,15 @@ export function DriveDateFit({
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => openDrive(conflict.with.id)}
+            onClick={() =>
+              conflict.with.id === car?.id
+                ? openCar({ companyId, vehicleId: car.id })
+                : openDrive(conflict.with.id)
+            }
           >
-            {t("drive.openOn", { date: date(conflict.with.tripDate) })}
+            {conflict.with.id === car?.id
+              ? t("trip.openCar")
+              : t("drive.openOn", { date: date(conflict.with.tripDate) })}
           </Button>
           <Div className="w-full">
             <BooleanFieldWidget

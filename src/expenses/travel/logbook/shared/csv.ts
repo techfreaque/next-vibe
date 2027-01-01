@@ -11,10 +11,7 @@ import type { VehicleLogbookResponse } from "../list/definition";
 
 /** The book as a table for the tax advisor, cancelled drives included. */
 export function logbookCsv(
-  book: Pick<
-    VehicleLogbookResponse,
-    "vehicleName" | "plate" | "trips" | "currency"
-  >,
+  book: Pick<VehicleLogbookResponse, "car" | "trips" | "currency">,
   locale: CountryLanguage,
 ): { filename: string; content: string } | null {
   const { t } = scopedTranslation.scopedT(locale);
@@ -56,7 +53,7 @@ export function logbookCsv(
   return content === null
     ? null
     : {
-        filename: `${slugifyReportCompany(t("logbook.titleShort"))}-${slugifyReportCompany(book.plate ?? book.vehicleName)}.csv`,
+        filename: `${slugifyReportCompany(t("logbook.titleShort"))}-${slugifyReportCompany(book.car?.plate ?? "")}.csv`,
         content,
       };
 }

@@ -1,11 +1,11 @@
 /**
  * Travel orders and the vehicle logbook.
  *
- * Reuses the existing sources: the traveller is an hr_employees row, a
- * company car is a fixed_assets row (fleet_vehicles only adds the vehicle
- * facts the asset register does not hold) and the settlement is an ordinary
- * expense report (expense_reports), so approval, posting and payback run
- * through the Expenses app. Money is stored as integer cents.
+ * Reuses the existing sources: the traveller is an hr_employees row and the
+ * settlement is an ordinary expense report (expense_reports), so approval,
+ * posting and payback run through the Expenses app. A car is a record of its
+ * own, because a leased, rented or private one is no asset of the company.
+ * Money is stored as integer cents.
  */
 
 import { sql } from "drizzle-orm";
@@ -37,7 +37,56 @@ import {
   type TripField,
   TripPurposeDB,
   VehicleFuelDB,
+  VehicleOwnership,
+  VehicleOwnershipDB,
 } from "./enum";
+
+/** A car that is driven for the company, whoever owns it. */
+export const fleetVehicles = pgTable(
+  "fleet_vehicles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    plate: text("plate").notNull(),
+    ownership: text("ownership", { enum: VehicleOwnershipDB })
+      .notNull()
+      .default(VehicleOwnership.BOUGHT),
+    /** What the odometer showed when the logbook began; cars from before have none. */
+    firstOdometer: integer("first_odometer"),
+    firstOdometerOn: date("first_odometer_on", { mode: "string" }),
+    /** Where the books depreciate the car. A link, never a condition. */
+    assetId: uuid("asset_id")
+      .unique("fleet_vehicles_asset_unique")
+      .references(() => fixedAssets.id, { onDelete: "set null" }),
+    fuel: text("fuel", { enum: VehicleFuelDB }),
+    powerKw: integer("power_kw"),
+    engineCc: integer("engine_cc"),
+    firstRegistration: date("first_registration", { mode: "string" }),
+    /** Yearly motor tax from the official band table, before age and fuel adjustments, in cents. */
+    annualTaxBaseCents: bigint("annual_tax_base_cents", { mode: "number" }),
+    businessUseFrom: date("business_use_from", { mode: "string" }),
+    businessUseTo: date("business_use_to", { mode: "string" }),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (row) => [
+    index("fleet_vehicles_company_idx").on(row.companyId),
+    check("fleet_vehicles_power", sql`${row.powerKw} > 0`),
+    check(
+      "fleet_vehicles_use",
+      sql`${row.businessUseTo} is null or ${row.businessUseTo} >= ${row.businessUseFrom}`,
+    ),
+    check(
+      "fleet_vehicles_reading",
+      sql`(${row.firstOdometer} is null) = (${row.firstOdometerOn} is null) and ${row.firstOdometer} >= 0`,
+    ),
+  ],
+);
 
 export const travelOrders = pgTable(
   "travel_orders",
@@ -58,7 +107,7 @@ export const travelOrders = pgTable(
     departAt: timestamp("depart_at").notNull(),
     returnAt: timestamp("return_at").notNull(),
     transport: text("transport", { enum: TravelTransportDB }).notNull(),
-    vehicleAssetId: uuid("vehicle_asset_id").references(() => fixedAssets.id, {
+    vehicleId: uuid("vehicle_id").references(() => fleetVehicles.id, {
       onDelete: "restrict",
     }),
     distanceKm: integer("distance_km").notNull().default(0),
@@ -119,40 +168,6 @@ export const travelOrders = pgTable(
   ],
 );
 
-/** Vehicle facts for a company car that lives in the asset register. */
-export const fleetVehicles = pgTable(
-  "fleet_vehicles",
-  {
-    assetId: uuid("asset_id")
-      .primaryKey()
-      .references(() => fixedAssets.id, { onDelete: "cascade" }),
-    companyId: uuid("company_id")
-      .notNull()
-      .references(() => companies.id, { onDelete: "restrict" }),
-    plate: text("plate").notNull(),
-    fuel: text("fuel", { enum: VehicleFuelDB }).notNull(),
-    powerKw: integer("power_kw").notNull(),
-    engineCc: integer("engine_cc"),
-    firstRegistration: date("first_registration", { mode: "string" }).notNull(),
-    /** Yearly motor tax from the official band table, before age and fuel adjustments, in cents. */
-    annualTaxBaseCents: bigint("annual_tax_base_cents", { mode: "number" }),
-    businessUseFrom: date("business_use_from", { mode: "string" }).notNull(),
-    businessUseTo: date("business_use_to", { mode: "string" }),
-    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (row) => [
-    index("fleet_vehicles_company_idx").on(row.companyId),
-    check("fleet_vehicles_power", sql`${row.powerKw} > 0`),
-    check(
-      "fleet_vehicles_use",
-      sql`${row.businessUseTo} is null or ${row.businessUseTo} >= ${row.businessUseFrom}`,
-    ),
-  ],
-);
-
 /** One logbook line: a drive with odometer readings and optional fuel. */
 export const vehicleTrips = pgTable(
   "vehicle_trips",
@@ -161,9 +176,9 @@ export const vehicleTrips = pgTable(
     companyId: uuid("company_id")
       .notNull()
       .references(() => companies.id, { onDelete: "restrict" }),
-    vehicleAssetId: uuid("vehicle_asset_id")
+    vehicleId: uuid("vehicle_id")
       .notNull()
-      .references(() => fixedAssets.id, { onDelete: "restrict" }),
+      .references(() => fleetVehicles.id, { onDelete: "restrict" }),
     driverEmployeeId: uuid("driver_employee_id").references(
       () => hrEmployees.id,
       { onDelete: "set null" },
@@ -191,7 +206,7 @@ export const vehicleTrips = pgTable(
   },
   (row) => [
     index("vehicle_trips_vehicle_idx").on(
-      row.vehicleAssetId,
+      row.vehicleId,
       row.tripDate,
       row.odometerStart,
     ),

@@ -166,7 +166,7 @@ export function TravelOrderGetWidget({
       push(def.GET, {
         data: {
           companyId: trip.companyId,
-          vehicleAssetId: trip.vehicleAssetId ?? undefined,
+          vehicleId: trip.vehicleId ?? undefined,
           from: new Date(trip.departAt.slice(0, 10)),
           to: new Date(trip.returnAt.slice(0, 10)),
         },
@@ -179,7 +179,7 @@ export function TravelOrderGetWidget({
         data: {
           companyId: trip.companyId,
           travelOrderId: trip.id,
-          vehicleAssetId: trip.vehicleAssetId ?? undefined,
+          vehicleId: trip.vehicleId ?? undefined,
           tripDate: new Date(trip.departAt.slice(0, 10)),
           purpose: TripPurpose.BUSINESS,
           route: driveRoute(trip),
@@ -216,7 +216,7 @@ export function TravelOrderGetWidget({
           {t("settle.titleShort")}
         </Button>
       )}
-      {companyCar && trip.vehicleAssetId && !cancelled && (
+      {trip.vehicleId && !cancelled && (
         <Button
           type="button"
           size="sm"
@@ -264,10 +264,10 @@ export function TravelOrderGetWidget({
           },
         )
       : undefined;
-  const logged =
-    typeof trip.loggedDistanceKm === "number"
-      ? `${new Intl.NumberFormat(toIntlLocale(locale)).format(trip.loggedDistanceKm)} km`
-      : undefined;
+  const loggedKm = new Intl.NumberFormat(toIntlLocale(locale)).format(
+    trip.loggedDistanceKm ?? 0,
+  );
+  const logged = trip.loggedDistanceKm === null ? undefined : `${loggedKm} km`;
   const link = (text: string, open: () => void): JSX.Element | string =>
     interactive ? (
       <Button
@@ -302,6 +302,24 @@ export function TravelOrderGetWidget({
         title={title}
         subtitle={`${trip.employeeName} · ${trip.orderNumber}`}
       />
+      {logged && !cancelled ? (
+        <ResultBanner
+          variant="success"
+          title={t("get.driveRecorded", { km: loggedKm })}
+          message={trip.vehicleName ?? undefined}
+        >
+          {interactive ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={openLogbook}
+            >
+              {t("logbook.show")}
+            </Button>
+          ) : null}
+        </ResultBanner>
+      ) : null}
       <TripPaybackView
         payback={trip.payback}
         currency={trip.currency}
@@ -352,7 +370,7 @@ export function TravelOrderGetWidget({
                 })
               : t("get.noApprover")
           }
-          message={t("get.howPaid")}
+          message={t("get.howPaidLater")}
         />
       ) : decided ? (
         <ResultBanner
@@ -409,12 +427,12 @@ export function TravelOrderGetWidget({
                   ? `${t(trip.transport)}, ${trip.distanceKm} km`
                   : t(trip.transport),
             },
-            ...(companyCar
+            ...(companyCar || trip.vehicleId
               ? [
                   {
                     id: "vehicleName",
                     label: t("fields.vehicleName"),
-                    value: trip.vehicleAssetId
+                    value: trip.vehicleId
                       ? link(trip.vehicleName ?? "-", openLogbook)
                       : "-",
                   },

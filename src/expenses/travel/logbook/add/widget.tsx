@@ -10,6 +10,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -17,13 +18,15 @@ import { type JSX, useEffect } from "react";
 
 import { billDateToday } from "@/payment/bill/create/dates";
 
-import { TripPurpose } from "../../enum";
+import { TravelTransport, TripPurpose } from "../../enum";
 import { useTravelOrder } from "../../orders/shared/order-summary";
+import { carName } from "../../shared/car-name";
 import { FleetVehiclePicker } from "../../vehicles/picker";
 import logbookDefinition from "../list/definition";
-import { DriveFields, useCarBook } from "../shared/drive-form";
+import { DriveFields, useReadingProblem } from "../shared/drive-form";
 import { LogbookFindings } from "../shared/findings";
 import { clearReadings } from "../shared/use-book-readings";
+import { useCarBook } from "../shared/use-car-book";
 import type definition from "./definition";
 
 export function VehicleTripAddWidget({
@@ -34,18 +37,18 @@ export function VehicleTripAddWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
-  const { push } = useWidgetNavigation();
+  const { push, replace } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.POST>();
   const readingsForm = useWidgetForm();
-  const [companyId, vehicleAssetId, travelOrderId] = form.watch([
+  const [companyId, vehicleId, travelOrderId] = form.watch([
     "companyId",
-    "vehicleAssetId",
+    "vehicleId",
     "travelOrderId",
   ]);
   const fromTravelOrder = Boolean(form.formState.defaultValues?.travelOrderId);
   const { order } = useTravelOrder(fromTravelOrder ? travelOrderId : undefined);
-  const book = useCarBook(companyId, vehicleAssetId);
+  const book = useCarBook(companyId, vehicleId);
   const own = book?.ownEmployee ?? undefined;
   // Whoever travels or enters the drive usually drove. It can be changed.
   const driver = fromTravelOrder
@@ -66,14 +69,7 @@ export function VehicleTripAddWidget({
       form.setValue("driverEmployeeId", driverId);
     }
   }, [data, driverId, form, interactive]);
-  const openCar = (): void => {
-    void import("../../vehicles/definition").then(({ default: def }) =>
-      push(def.POST, {
-        data: { companyId, assetId: vehicleAssetId },
-        popNavigationOnSuccess: 1,
-      }),
-    );
-  };
+  const { blocks } = useReadingProblem();
   const openSaved = (): void => {
     if (travelOrderId) {
       void import("../../orders/[orderId]/get/definition").then(
@@ -81,9 +77,20 @@ export function VehicleTripAddWidget({
           push(def.GET, { urlPathParams: { orderId: travelOrderId } }),
       );
     } else {
-      push(logbookDefinition.GET, { data: { companyId, vehicleAssetId } });
+      push(logbookDefinition.GET, { data: { companyId, vehicleId } });
     }
   };
+  // Opened by its address, the form still ends in the book or in the trip.
+  useOpenSaved(data && !data.finding ? data.tripId : undefined, () => {
+    if (travelOrderId) {
+      void import("../../orders/[orderId]/get/definition").then(
+        ({ default: def }) =>
+          replace(def.GET, { urlPathParams: { orderId: travelOrderId } }),
+      );
+    } else {
+      replace(logbookDefinition.GET, { data: { companyId, vehicleId } });
+    }
+  });
   return (
     <AdminForm
       about={order ? `${order.destination} · ${order.orderNumber}` : undefined}
@@ -92,6 +99,7 @@ export function VehicleTripAddWidget({
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "trip.submit" }}
+          disabled={blocks}
         />
       }
       // A refusal stands right above the button, beside its way out.
@@ -105,7 +113,9 @@ export function VehicleTripAddWidget({
               title={`${t("trip.success")}: ${data.km} km`}
               message={
                 travelOrderId
-                  ? t("get.companyCarHelp")
+                  ? order?.transport === TravelTransport.PRIVATE_CAR
+                    ? undefined
+                    : t("get.companyCarHelp")
                   : t("trip.savedWithoutOrder")
               }
             >
@@ -118,33 +128,23 @@ export function VehicleTripAddWidget({
             {data.finding ? (
               <LogbookFindings
                 findings={[data.finding]}
-                car={{ companyId, vehicleAssetId }}
+                car={{ companyId, vehicleId }}
               />
             ) : null}
           </>
         ) : undefined
       }
     >
-      {interactive && book && vehicleAssetId && book.plate === null ? (
-        <ResultBanner
-          variant="warning"
-          title={t("errors.vehicleNotRegistered")}
-        >
-          <Button type="button" size="sm" onClick={openCar}>
-            {t("vehicle.title")}
-          </Button>
-        </ResultBanner>
-      ) : null}
-      {fromTravelOrder && book?.vehicleName ? (
+      {fromTravelOrder && book?.car ? (
         <Div className="text-sm">
-          {t("fields.vehicleAssetId")}: {book.vehicleName}
-          {book.plate ? ` (${book.plate})` : ""}
+          {t("fields.vehicleId")}: {carName(book.car)}
         </Div>
       ) : (
         <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
           <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
           <FleetVehiclePicker
             companyId={companyId}
+            canAdd
             onVehicleChange={() => clearReadings(readingsForm)}
           />
         </Div>
@@ -152,7 +152,7 @@ export function VehicleTripAddWidget({
       <DriveFields
         fields={c}
         companyId={companyId}
-        vehicleAssetId={vehicleAssetId}
+        vehicleId={vehicleId}
         book={book}
         driver={driver}
         fixedOrder={fromTravelOrder}

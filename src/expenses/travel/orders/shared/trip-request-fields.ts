@@ -7,7 +7,12 @@ import { FieldDataType, WidgetType } from "next-vibe/core/definition/enums";
 import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { TravelTransportDB, TravelTransportOptions } from "../../enum";
+import {
+  TravelTransportDB,
+  TravelTransportOptions,
+  TripDistanceWayDB,
+  TripDistanceWayOptions,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { REQUIRED_MARK } from "../../shared/endpoint-basics";
 
@@ -16,6 +21,24 @@ const countrySchema = z
   .trim()
   .regex(/^[A-Za-z]{2}$/)
   .transform((value) => value.toUpperCase());
+
+/** How far an own car went. It decides the money, so nothing is assumed. */
+export const distanceFields = {
+  distanceKm: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
+    fieldType: FieldDataType.INT,
+    label: "fields.distanceKm" as const,
+    schema: z.coerce.number().int().min(1).max(100_000).optional(),
+  }),
+  distanceWay: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "fields.distanceWay" as const,
+    options: TripDistanceWayOptions,
+    schema: z.enum(TripDistanceWayDB).optional(),
+  }),
+};
 
 export const tripRequestFields = {
   purpose: requestField(scopedTranslation, {
@@ -62,18 +85,13 @@ export const tripRequestFields = {
     options: TravelTransportOptions,
     schema: z.enum(TravelTransportDB),
   }),
-  vehicleAssetId: requestField(scopedTranslation, {
+  vehicleId: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.UUID,
-    label: "fields.vehicleAssetId" as const,
+    label: "fields.vehicleId" as const,
     schema: z.uuid().optional(),
   }),
-  distanceKm: requestField(scopedTranslation, {
-    type: WidgetType.FORM_FIELD,
-    fieldType: FieldDataType.INT,
-    label: "fields.distanceKm" as const,
-    schema: z.coerce.number().int().min(0).max(100_000).default(0),
-  }),
+  ...distanceFields,
   breakfasts: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.INT,

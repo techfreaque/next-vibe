@@ -3,7 +3,12 @@
  * for it. Client-safe: the form shows the same numbers the server stores.
  */
 
-import { TravelTransport, type TravelTransportDB } from "../../enum";
+import {
+  TravelTransport,
+  type TravelTransportDB,
+  TripDistanceWay,
+  type TripDistanceWayDB,
+} from "../../enum";
 import type { TravelTranslationKey } from "../../i18n";
 import {
   computeMileageCents,
@@ -36,6 +41,29 @@ export type OrderCalculation =
       key: TravelTranslationKey;
       params?: Record<string, string>;
     };
+
+/** The km of the whole trip, from what was entered for it or for one way. */
+export function wholeDistance(
+  km: number | undefined,
+  way: (typeof TripDistanceWayDB)[number] | undefined,
+): number {
+  return (km ?? 0) * (way === TripDistanceWay.ONE_WAY ? 2 : 1);
+}
+
+/** The calendar days a trip touches, or nothing while a date is missing. */
+export function tripDays(
+  departAt: Date | string | undefined,
+  returnAt: Date | string | undefined,
+): number | undefined {
+  if (!departAt || !returnAt) {
+    return undefined;
+  }
+  const [first = 0, last = 0] = [departAt, returnAt].map((at) =>
+    Math.floor(new Date(at).getTime() / 86_400_000),
+  );
+  const days = last - first + 1;
+  return days > 0 ? days : undefined;
+}
 
 /** Validates the trip facts and prices them with the country rules. */
 export function calculateOrder(

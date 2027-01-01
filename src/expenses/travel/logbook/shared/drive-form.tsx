@@ -1,15 +1,13 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetLogger,
-  useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -21,36 +19,43 @@ import type { JSX } from "react";
 
 import { scopedTranslation } from "../../i18n";
 import type update from "../[tripId]/update/definition";
-import logbookDefinition, {
-  type VehicleLogbookResponse,
-} from "../list/definition";
-import { DriveDateFit } from "./date-fit";
+import type { VehicleLogbookResponse } from "../list/definition";
+import { DriveDateFit, reading } from "./date-fit";
 import type { driveRequestFields } from "./drive-fields";
+import { readingProblem } from "./odometer";
 import { TravelOrderSelect } from "./order-select";
 
-/** The whole book of a car: what is next on the odometer is decided in it. */
-export function useCarBook(
-  companyId: string | undefined,
-  vehicleAssetId: string | undefined,
-): VehicleLogbookResponse | undefined {
-  const interactive = useWidgetIsInteractive();
-  return useApiQuery({
-    endpoint: logbookDefinition.GET,
-    requestData: {
-      companyId: companyId ?? "",
-      vehicleAssetId: vehicleAssetId ?? "",
-    },
-    options: { enabled: interactive && Boolean(companyId && vehicleAssetId) },
-    logger: useWidgetLogger(),
-    user: useWidgetUser(),
-  }).data;
+/** What the end box says about the two readings, and whether it stops saving. */
+export function useReadingProblem(): {
+  text: string | undefined;
+  blocks: boolean;
+} {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const form = useWidgetForm<typeof update.POST>();
+  const [first, last] = form.watch(["odometerStart", "odometerEnd"]);
+  const start = reading(first);
+  const end = reading(last);
+  const left = Boolean(form.formState.touchedFields.odometerEnd);
+  const problem = readingProblem(start, end, !left);
+  const km = (value: number): string =>
+    new Intl.NumberFormat(toIntlLocale(locale)).format(value);
+  return {
+    text:
+      start === undefined || end === undefined || !problem
+        ? undefined
+        : problem === "below"
+          ? t("trip.endBelowStart", { km: km(start) })
+          : t("trip.longDrive", { km: km(end - start) }),
+    blocks: start !== undefined && end !== undefined && end < start,
+  };
 }
 
 /** The questions about a drive: the same for a new and a corrected one. */
 export function DriveFields({
   fields: c,
   companyId,
-  vehicleAssetId,
+  vehicleId,
   tripId,
   book,
   driver,
@@ -58,7 +63,7 @@ export function DriveFields({
 }: {
   fields: typeof driveRequestFields;
   companyId: string | undefined;
-  vehicleAssetId: string | undefined;
+  vehicleId: string | undefined;
   tripId?: string;
   book: VehicleLogbookResponse | undefined;
   /** The driver the form starts with. */
@@ -70,6 +75,7 @@ export function DriveFields({
   const interactive = useWidgetIsInteractive();
   const driverEmployeeId =
     useWidgetForm<typeof update.POST>().watch("driverEmployeeId");
+  const { text: problem } = useReadingProblem();
   return (
     <>
       <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
@@ -92,10 +98,7 @@ export function DriveFields({
         <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
           <SelectFieldWidget fieldName="purpose" field={c.purpose} />
           {interactive && (
-            <TravelOrderSelect
-              companyId={companyId}
-              vehicleAssetId={vehicleAssetId}
-            />
+            <TravelOrderSelect companyId={companyId} vehicleId={vehicleId} />
           )}
         </Div>
       )}
@@ -120,11 +123,13 @@ export function DriveFields({
         <IntFieldWidget
           fieldName="odometerEnd"
           field={withValue(c.odometerEnd, undefined, null)}
+          problem={problem}
         />
       </Div>
       {interactive && (
         <DriveDateFit
-          drives={book?.trips}
+          book={book}
+          companyId={companyId}
           tripId={tripId}
           saveAnywayField={c.saveAnyway}
         />

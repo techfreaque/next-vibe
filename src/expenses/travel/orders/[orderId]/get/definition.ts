@@ -91,7 +91,7 @@ const { GET } = createEndpoint({
       }),
       vehicleName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "fields.vehicleAssetId" as const,
+        label: "fields.vehicleId" as const,
         schema: z.string().nullable(),
       }),
       companyCity: responseField(scopedTranslation, {

@@ -3,7 +3,6 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
   useWidgetNavigation,
@@ -16,7 +15,6 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -26,7 +24,9 @@ import { TravelTransport } from "../../../enum";
 import { useTravelOrder } from "../../shared/order-summary";
 import { paybackOf } from "../../shared/price";
 import { TravelDateTime } from "../../shared/travel-date-time";
+import { TripDistance } from "../../shared/trip-distance";
 import { TripEstimate } from "../../shared/trip-estimate";
+import { TripMeals } from "../../shared/trip-meals";
 import { TripPaybackView } from "../../shared/trip-payback";
 import type definition from "./definition";
 
@@ -44,7 +44,7 @@ export function TravelOrderSettleWidget({
   // Start from what was planned: only what turned out different is changed.
   useFillFromSaved(form, order, (fill, record) => {
     fill("returnAt", new Date(record.returnAt));
-    fill("distanceKm", record.distanceKm);
+    fill("distanceKm", record.distanceKm || undefined);
     fill("breakfasts", record.meals.breakfasts);
     fill("lunches", record.meals.lunches);
     fill("dinners", record.meals.dinners);
@@ -107,26 +107,12 @@ export function TravelOrderSettleWidget({
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <TravelDateTime fieldName="returnAt" field={c.returnAt} />
         {!order || order.transport === TravelTransport.PRIVATE_CAR ? (
-          <IntFieldWidget
-            fieldName="distanceKm"
-            field={withValue(c.distanceKm, undefined, null)}
-          />
+          <TripDistance fields={c} />
         ) : null}
       </Div>
       <AdminFormSection title={t("settle.meals")}>
         <Div className="grid min-w-0 gap-4 @lg:grid-cols-3">
-          <IntFieldWidget
-            fieldName="breakfasts"
-            field={withValue(c.breakfasts, undefined, null)}
-          />
-          <IntFieldWidget
-            fieldName="lunches"
-            field={withValue(c.lunches, undefined, null)}
-          />
-          <IntFieldWidget
-            fieldName="dinners"
-            field={withValue(c.dinners, undefined, null)}
-          />
+          <TripMeals departAt={order?.departAt} />
         </Div>
       </AdminFormSection>
       {order && data === undefined ? (

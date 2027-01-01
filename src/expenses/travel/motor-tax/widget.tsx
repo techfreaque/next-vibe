@@ -21,6 +21,7 @@ import type { JSX } from "react";
 
 import { useCurrentYear } from "@/tax/advanced/use-current-year";
 
+import { carName } from "../shared/car-name";
 import { money } from "../shared/format";
 import type definition from "./definition";
 
@@ -77,18 +78,25 @@ export function MotorTaxWidget({
           {data.rows.some((row) => row.missingBase) ? (
             <ResultBanner variant="warning" title={t("motorTax.missingBase")} />
           ) : null}
+          {data.incomplete.length > 0 ? (
+            <ResultBanner
+              variant="warning"
+              title={t("motorTax.incomplete", {
+                names: data.incomplete.join(", "),
+              })}
+            />
+          ) : null}
           <RecordTable
             label={t("fields.vehicleName")}
             empty={{
               title: t("motorTax.noVehicles"),
-              message: t("vehicle.description"),
             }}
             compact={
               <DetailGrid columns={1}>
                 {data.rows.map((row) => (
                   <DetailField
-                    key={row.assetId}
-                    label={`${row.name} (${row.plate})`}
+                    key={row.id}
+                    label={carName(row)}
                     value={money(row.taxCents, data.currency, intlLocale)}
                   />
                 ))}
@@ -103,9 +111,9 @@ export function MotorTaxWidget({
               { id: "tax", label: t("fields.tax"), numeric: true },
             ]}
             rows={data.rows.map((row) => ({
-              id: row.assetId,
+              id: row.id,
               cells: {
-                vehicle: `${row.name} (${row.plate})`,
+                vehicle: carName(row),
                 months: String(row.months),
                 base: row.missingBase
                   ? t("fields.missingBase")

@@ -37,8 +37,8 @@ export function TravelOrderUpdateWidget({
     fill("departAt", new Date(record.departAt));
     fill("returnAt", new Date(record.returnAt));
     fill("transport", record.transport);
-    fill("vehicleAssetId", record.vehicleAssetId ?? undefined);
-    fill("distanceKm", record.distanceKm);
+    fill("vehicleId", record.vehicleId ?? undefined);
+    fill("distanceKm", record.distanceKm || undefined);
     fill("breakfasts", record.meals.breakfasts);
     fill("lunches", record.meals.lunches);
     fill("dinners", record.meals.dinners);

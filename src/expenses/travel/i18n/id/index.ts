@@ -45,6 +45,16 @@ export const translations: typeof enTranslations = {
       corrected: "Dikoreksi",
       cancelled: "Dibatalkan",
     },
+    ownership: {
+      bought: "Dibeli",
+      leased: "Leasing",
+      rented: "Disewa",
+      private: "Pribadi",
+    },
+    distanceWay: {
+      both: "Pulang pergi",
+      oneWay: "Sekali jalan, dihitung dua kali",
+    },
   },
   fields: {
     companyId: "Perusahaan",
@@ -58,8 +68,8 @@ export const translations: typeof enTranslations = {
     departAt: "Berangkat",
     returnAt: "Kembali",
     transport: "Transportasi",
-    vehicleAssetId: "Mobil dinas",
-    distanceKm: "Jarak (km)",
+    vehicleId: "Mobil",
+    distanceKm: "Kilometer yang ditempuh",
     breakfasts: "Sarapan yang disediakan",
     lunches: "Makan siang yang disediakan",
     dinners: "Makan malam yang disediakan",
@@ -90,7 +100,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Dasar hukum",
     currency: "Mata uang",
     orders: "Perjalanan",
-    assetId: "Mobil dari daftar aset perusahaan",
+    assetId: "Aset di pembukuan",
     plate: "Nomor polisi",
     fuel: "Bahan bakar",
     powerKw: "Tenaga mesin (kW)",
@@ -137,6 +147,13 @@ export const translations: typeof enTranslations = {
     savedAt: "Disimpan",
     odometer: "Odometer",
     occasion: "Pelanggan atau alasan",
+    name: "Merek dan model",
+    ownership: "Kepemilikan",
+    firstOdometer: "Angka odometer",
+    firstOdometerHelp: "Buku perjalanan dimulai dari angka ini.",
+    firstOdometerOn: "Dibaca pada",
+    assetIdHelp: "Hanya untuk mobil yang dibeli. Bisa dihubungkan nanti.",
+    distanceWay: "Kilometer ini untuk",
   },
   frequency: {
     NONE: "Tanpa angsuran",
@@ -182,6 +199,9 @@ export const translations: typeof enTranslations = {
     mealCounts:
       "Sarapan: {{breakfasts}}, makan siang: {{lunches}}, makan malam: {{dinners}}",
     onTheWay: "Di perjalanan",
+    howPaidLater:
+      "Setelah disetujui, perjalanan ini kamu selesaikan di halaman ini. Uang harian dan bukti dibayar bersama.",
+    driveRecorded: "{{km}} km tercatat di buku perjalanan",
   },
   create: {
     time: "Jam",
@@ -196,8 +216,10 @@ export const translations: typeof enTranslations = {
       "Isi tujuan dan waktunya. Di bawah langsung terlihat uang yang kembali.",
     success: "Perjalanan diajukan",
     submit: "Minta persetujuan",
-    more: "Makan yang disediakan dan uang muka",
+    more: "Makan yang sudah dibayar, uang muka",
     forMe: "Saya sendiri",
+    tooManyMeals: "Lebih banyak dari jumlah hari perjalanan ({{days}}).",
+    noCar: "Tanpa buku perjalanan",
   },
   update: {
     title: "Ubah perjalanan dinas",
@@ -237,12 +259,14 @@ export const translations: typeof enTranslations = {
     accounts: "Akun untuk pembukuan",
   },
   vehicle: {
-    title: "Daftarkan mobil dinas",
-    titleShort: "Mobil dinas",
+    title: "Tambah mobil",
+    titleShort: "Mobil",
     description:
-      "Lengkapi nomor polisi, mesin, dan registrasi pertama untuk mobil di daftar aset. Buku perjalanan dan pajak kendaraan memakai data ini.",
+      "Cukup model, nomor polisi, dan angka odometer. Setelah itu catat perjalanan pertama.",
     success: "Mobil disimpan",
     submit: "Simpan mobil",
+    editTitle: "Ubah data mobil",
+    more: "Pajak kendaraan dan pembukuan",
   },
   logbook: {
     check: "Masih ada yang belum cocok",
@@ -251,14 +275,14 @@ export const translations: typeof enTranslations = {
     overlapText:
       "Perjalanan {{first}} dan {{second}} sama-sama mencatat km {{from}} sampai {{to}}.",
     showMore: "Tampilkan {{count}} lagi",
-    chooseVehicle: "Pilih mobil perusahaan",
-    noVehicles: "Daftarkan mobil perusahaan terlebih dahulu.",
+    chooseVehicle: "Pilih mobil",
+    noVehicles: "Belum ada mobil",
     periodFrom: "Awal periode",
     periodTo: "Akhir periode",
     title: "Buku perjalanan kendaraan",
     titleShort: "Buku perjalanan",
     description:
-      "Setiap perjalanan mobil dinas dengan angka odometernya. Pilih mobil, catat perjalanan, atau buka untuk mengoreksinya.",
+      "Setiap perjalanan dengan angka odometernya. Pilih mobil, catat perjalanan, atau buka satu untuk memperbaikinya.",
     success: "Buku perjalanan dimuat",
     show: "Tampilkan buku perjalanan",
     emptyCar: "Belum ada perjalanan untuk mobil ini.",
@@ -281,6 +305,10 @@ export const translations: typeof enTranslations = {
     copyCsv: "Salin sebagai tabel",
     copiedCsv: "Tersalin",
     copyFailed: "Gagal menyalin. Coba lagi.",
+    firstReading: "angka pertama",
+    gapFirst:
+      "Ada {{km}} km yang hilang antara angka pertama ({{from}} km pada {{first}}) dan perjalanan {{second}}.",
+    askForCar: "Minta pemilik, admin, atau akuntan untuk menambahkannya.",
   },
   trip: {
     routeHelp: "Dari mana ke mana, misalnya Jakarta - Bandung - Jakarta.",
@@ -295,7 +323,7 @@ export const translations: typeof enTranslations = {
     title: "Catat perjalanan",
     titleShort: "Catat perjalanan",
     description:
-      "Isi tanggalnya dulu. Angka odometer untuk hari itu terisi sendiri, juga untuk perjalanan minggu lalu.",
+      "Isi tanggalnya dulu. Kalau buku perjalanan tahu angka odometer hari itu, angkanya sudah terisi.",
     success: "Perjalanan tersimpan",
     submit: "Simpan perjalanan",
     fuel: "Isi BBM di perjalanan ini",
@@ -319,6 +347,10 @@ export const translations: typeof enTranslations = {
     saveAnyway: "Angkanya benar, simpan begini",
     saveAnywayHelp:
       "Benar misalnya kalau odometer pernah diganti. Buku perjalanan tetap menampilkan selisihnya.",
+    openCar: "Buka data mobil",
+    endBelowStart:
+      "Ini lebih kecil dari angka awal ({{km}} km). Periksa angkanya.",
+    longDrive: "Itu {{km}} km dalam satu perjalanan. Periksa angkanya.",
   },
   motorTax: {
     title: "Pajak kendaraan bermotor",
@@ -330,6 +362,8 @@ export const translations: typeof enTranslations = {
     noVehicles: "Tahun ini tidak ada mobil dinas yang dipakai untuk usaha.",
     missingBase:
       "Beberapa mobil belum punya jumlah tahunan dari tabel tarif. Isi di data mobil sebelum melapor.",
+    incomplete:
+      "Belum dihitung: {{names}}. Isi bahan bakar, registrasi pertama, dan awal pemakaian dinas di data mobil.",
   },
   draft: {
     title: "Draf untuk diperiksa",
@@ -391,7 +425,8 @@ export const translations: typeof enTranslations = {
     foreignRateMissing:
       "Ini perjalanan ke luar negeri. Isi tarif satu hari penuh untuk {{country}} sesuai tabel resmi.",
     vehicleRequired: "Pilih mobil dinas untuk perjalanan ini.",
-    vehicleInvalid: "Mobil ini tidak ada di daftar aset perusahaan.",
+    vehicleInvalid:
+      "Mobil ini bukan milik perusahaan atau tidak cocok dengan perjalanan.",
     wrongStatus:
       "Perjalanan ini berstatus {{status}} dan tidak bisa diubah dengan cara ini.",
     ownTrip: "Tidak ada yang menyetujui perjalanannya sendiri.",
@@ -399,8 +434,6 @@ export const translations: typeof enTranslations = {
       "Hanya atasan pegawai, pemilik, atau admin yang memutuskan perjalanan.",
     accountInvalid: "Akun ini tidak ada di bagan akun perusahaan.",
     odometerOrder: "Angka akhir tidak boleh lebih kecil dari angka awal.",
-    vehicleNotRegistered:
-      "Daftarkan mobil ini dulu (nomor polisi, mesin, registrasi pertama).",
     orderInvalid: "Perjalanan dinas ini bukan milik perusahaan.",
     driveCancelled: "Perjalanan ini sudah dibatalkan.",
     notYourDrive:
@@ -410,6 +443,11 @@ export const translations: typeof enTranslations = {
       "Pada {{date}} mobil sudah di angka {{km}} km. Periksa tanggal dan odometer awal, atau pastikan angkanya benar.",
     driveAfter:
       "Pada {{date}} mobil baru di angka {{km}} km. Periksa tanggal dan odometer akhir, atau pastikan angkanya benar.",
+    firstOdometerRequired: "Isi angka yang tampil di odometer.",
+    assetInvalid: "Aset ini bukan milik perusahaan.",
+    assetTaken: "Aset ini sudah terhubung ke mobil lain.",
+    distanceRequired:
+      "Isi kilometer yang ditempuh. Penggantian per kilometer bergantung padanya.",
   },
   drive: {
     title: "Perjalanan",
@@ -478,6 +516,8 @@ export const translations: typeof enTranslations = {
       "Sudah bayar hotel, tiket, atau taksi? Tambahkan buktinya agar ikut dihitung.",
     basis:
       "Dihitung menurut: {{basis}}. Minta akuntan memeriksa tarifnya sebelum membayar.",
+    distanceMissing:
+      "Isi kilometernya, lalu penggantian per kilometer ditambahkan di sini.",
   },
   next: {
     draftTitle: "Tinggal satu langkah: ajukan",

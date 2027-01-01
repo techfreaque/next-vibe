@@ -90,7 +90,7 @@ export function VehicleTripGetWidget(): JSX.Element | null {
       push(def.GET, {
         data: {
           companyId: drive.companyId,
-          vehicleAssetId: drive.vehicleAssetId,
+          vehicleId: drive.vehicleId,
         },
       }),
     );
@@ -194,7 +194,7 @@ export function VehicleTripGetWidget(): JSX.Element | null {
           findings={drive.findings}
           car={{
             companyId: drive.companyId,
-            vehicleAssetId: drive.vehicleAssetId,
+            vehicleId: drive.vehicleId,
           }}
           openedTripId={drive.id}
         />
@@ -230,7 +230,7 @@ export function VehicleTripGetWidget(): JSX.Element | null {
           ]}
         />
         <RecordFieldGroup
-          title={t("fields.vehicleAssetId")}
+          title={t("fields.vehicleId")}
           fields={[
             {
               id: "vehicleName",

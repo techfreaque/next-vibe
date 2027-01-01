@@ -45,6 +45,16 @@ export const translations: typeof enTranslations = {
       corrected: "सुधारा गया",
       cancelled: "रद्द",
     },
+    ownership: {
+      bought: "खरीदी हुई",
+      leased: "लीज़ पर",
+      rented: "किराये पर",
+      private: "निजी",
+    },
+    distanceWay: {
+      both: "आना-जाना",
+      oneWay: "सिर्फ़ जाना, दोगुना गिना जाएगा",
+    },
   },
   fields: {
     companyId: "कंपनी",
@@ -58,8 +68,8 @@ export const translations: typeof enTranslations = {
     departAt: "रवानगी",
     returnAt: "वापसी",
     transport: "यात्रा का साधन",
-    vehicleAssetId: "कंपनी की कार",
-    distanceKm: "दूरी (km)",
+    vehicleId: "कार",
+    distanceKm: "तय किलोमीटर",
     breakfasts: "दिया गया नाश्ता",
     lunches: "दिया गया दोपहर का भोजन",
     dinners: "दिया गया रात का भोजन",
@@ -89,7 +99,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "कानूनी आधार",
     currency: "मुद्रा",
     orders: "यात्राएँ",
-    assetId: "कंपनी की संपत्ति सूची से कार",
+    assetId: "बहीखाते में एसेट",
     plate: "नंबर प्लेट",
     fuel: "ईंधन",
     powerKw: "इंजन पावर (kW)",
@@ -136,6 +146,13 @@ export const translations: typeof enTranslations = {
     savedAt: "सेव किया",
     odometer: "ओडोमीटर",
     occasion: "ग्राहक या कारण",
+    name: "ब्रांड और मॉडल",
+    ownership: "कार किसकी है",
+    firstOdometer: "ओडोमीटर रीडिंग",
+    firstOdometerHelp: "लॉगबुक यहीं से शुरू होती है।",
+    firstOdometerOn: "रीडिंग की तारीख",
+    assetIdHelp: "सिर्फ़ खरीदी हुई कार के लिए। बाद में भी जोड़ सकते हैं।",
+    distanceWay: "ये किलोमीटर हैं",
   },
   frequency: {
     NONE: "कोई अग्रिम किस्त नहीं",
@@ -180,6 +197,9 @@ export const translations: typeof enTranslations = {
     mealCounts:
       "नाश्ता: {{breakfasts}}, दोपहर का खाना: {{lunches}}, रात का खाना: {{dinners}}",
     onTheWay: "रास्ते में",
+    howPaidLater:
+      "यात्रा मंज़ूर होते ही इसी पेज पर निपटान करें। भत्ता और रसीदों का पैसा साथ में मिलेगा।",
+    driveRecorded: "लॉगबुक में {{km}} km दर्ज हैं",
   },
   create: {
     time: "समय",
@@ -193,8 +213,10 @@ export const translations: typeof enTranslations = {
     description: "बताएँ कहाँ और कब जाना है। नीचे तुरंत दिखेगा कि कितना वापस मिलेगा।",
     success: "अनुरोध भेजा गया",
     submit: "मंज़ूरी माँगें",
-    more: "दिया गया भोजन और अग्रिम",
+    more: "मुफ़्त मिला खाना, अग्रिम",
     forMe: "मैं खुद",
+    tooManyMeals: "यात्रा के दिनों ({{days}}) से ज़्यादा है।",
+    noCar: "लॉगबुक के बिना",
   },
   update: {
     title: "व्यावसायिक यात्रा बदलें",
@@ -233,12 +255,14 @@ export const translations: typeof enTranslations = {
     accounts: "लेखा के खाते",
   },
   vehicle: {
-    title: "कंपनी की कार दर्ज करें",
-    titleShort: "कंपनी की कार",
+    title: "कार जोड़ें",
+    titleShort: "कार",
     description:
-      "एसेट रजिस्टर की किसी कार में नंबर प्लेट, इंजन और पहला रजिस्ट्रेशन जोड़ें। लॉगबुक और वाहन टैक्स इन्हीं जानकारियों से चलते हैं।",
+      "मॉडल, नंबर प्लेट और ओडोमीटर रीडिंग काफ़ी है। फिर पहली ड्राइव दर्ज करें।",
     success: "कार सेव हुई",
     submit: "कार सेव करें",
+    editTitle: "कार के विवरण बदलें",
+    more: "वाहन टैक्स और बहीखाता",
   },
   logbook: {
     check: "यहाँ कुछ मेल नहीं खाता",
@@ -247,14 +271,14 @@ export const translations: typeof enTranslations = {
     overlapText:
       "{{first}} और {{second}} की ट्रिप, दोनों में {{from}} से {{to}} km गिने गए हैं।",
     showMore: "{{count}} और दिखाएँ",
-    chooseVehicle: "कंपनी की कार चुनें",
-    noVehicles: "पहले कंपनी की कार पंजीकृत करें।",
+    chooseVehicle: "कार चुनें",
+    noVehicles: "अभी कोई कार नहीं है",
     periodFrom: "अवधि की शुरुआत",
     periodTo: "अवधि का अंत",
     title: "वाहन लॉगबुक",
     titleShort: "लॉगबुक",
     description:
-      "कंपनी की कार की हर ट्रिप, ओडोमीटर रीडिंग के साथ। कार चुनें, ट्रिप दर्ज करें या सुधारने के लिए खोलें।",
+      "हर ड्राइव अपनी ओडोमीटर रीडिंग के साथ। कार चुनें, ड्राइव दर्ज करें या किसी को खोलकर सुधारें।",
     success: "लॉगबुक लोड हुई",
     show: "लॉगबुक दिखाएँ",
     emptyCar: "इस कार की अभी कोई ट्रिप दर्ज नहीं है।",
@@ -277,6 +301,10 @@ export const translations: typeof enTranslations = {
     copyCsv: "तालिका के रूप में कॉपी करें",
     copiedCsv: "कॉपी हो गया",
     copyFailed: "कॉपी नहीं हुआ। फिर से कोशिश करें।",
+    firstReading: "पहली रीडिंग",
+    gapFirst:
+      "पहली रीडिंग ({{first}} को {{from}} km) और {{second}} की ड्राइव के बीच {{km}} km गायब हैं।",
+    askForCar: "मालिक, एडमिन या अकाउंटेंट से कार जोड़ने को कहें।",
   },
   trip: {
     routeHelp: "कहाँ से कहाँ तक, जैसे दिल्ली - जयपुर - दिल्ली।",
@@ -291,7 +319,7 @@ export const translations: typeof enTranslations = {
     title: "ट्रिप दर्ज करें",
     titleShort: "ट्रिप दर्ज करें",
     description:
-      "पहले तारीख डालें। उस दिन की सही ओडोमीटर रीडिंग अपने आप भर जाएगी, पिछले हफ्ते की ट्रिप के लिए भी।",
+      "पहले तारीख डालें। लॉगबुक को उस दिन की रीडिंग पता हो तो वह पहले से भरी मिलेगी।",
     success: "ट्रिप सहेजी गई",
     submit: "ट्रिप सहेजें",
     fuel: "इस ट्रिप में भरा ईंधन",
@@ -313,6 +341,9 @@ export const translations: typeof enTranslations = {
     saveAnyway: "रीडिंग सही है, ऐसे ही सहेजें",
     saveAnywayHelp:
       "जैसे ओडोमीटर बदला गया हो तो यह सही है। लॉगबुक यह अंतर दिखाती रहेगी।",
+    openCar: "कार खोलें",
+    endBelowStart: "यह शुरुआत ({{km}} km) से कम है। अंक जाँचें।",
+    longDrive: "एक ही ड्राइव में {{km}} km बनते हैं। अंक जाँचें।",
   },
   motorTax: {
     title: "मोटर वाहन टैक्स",
@@ -324,6 +355,8 @@ export const translations: typeof enTranslations = {
     noVehicles: "इस साल कोई कंपनी कार व्यावसायिक काम में नहीं लगी।",
     missingBase:
       "कुछ कारों में स्लैब तालिका की सालाना राशि अभी नहीं भरी है। रिटर्न भरने से पहले कार में जोड़ें।",
+    incomplete:
+      "शामिल नहीं: {{names}}। कार में ईंधन, पहला रजिस्ट्रेशन और बिज़नेस इस्तेमाल की शुरुआत भरें।",
   },
   draft: {
     title: "जाँच के लिए ड्राफ़्ट",
@@ -383,13 +416,12 @@ export const translations: typeof enTranslations = {
     foreignRateMissing:
       "यह विदेश यात्रा है। आधिकारिक तालिका से {{country}} की पूरे दिन की दर भरें।",
     vehicleRequired: "इस यात्रा के लिए कंपनी की कार चुनें।",
-    vehicleInvalid: "यह कार कंपनी के एसेट रजिस्टर में नहीं है।",
+    vehicleInvalid: "यह कार कंपनी की नहीं है या इस यात्रा से मेल नहीं खाती।",
     wrongStatus: "यह यात्रा {{status}} स्थिति में है, इसे इस तरह नहीं बदला जा सकता।",
     ownTrip: "अपनी यात्रा कोई खुद मंज़ूर नहीं करता।",
     notApprover: "यात्रा पर फ़ैसला केवल यात्री के मैनेजर, मालिक या एडमिन करते हैं।",
     accountInvalid: "यह खाता कंपनी के चार्ट ऑफ़ अकाउंट्स में नहीं है।",
     odometerOrder: "आखिरी रीडिंग शुरुआती रीडिंग से कम नहीं हो सकती।",
-    vehicleNotRegistered: "पहले यह कार दर्ज करें (नंबर प्लेट, इंजन, पहला रजिस्ट्रेशन)।",
     orderInvalid: "यह कार्य यात्रा इस कंपनी की नहीं है।",
     driveCancelled: "यह ट्रिप पहले ही रद्द है।",
     notYourDrive: "इसे केवल ड्राइवर, दर्ज करने वाला और लेखा विभाग बदल सकता है।",
@@ -398,6 +430,10 @@ export const translations: typeof enTranslations = {
       "{{date}} को कार पहले ही {{km}} km पर थी। तारीख और शुरुआती रीडिंग जाँचें, या पुष्टि करें कि रीडिंग सही है।",
     driveAfter:
       "{{date}} को कार केवल {{km}} km पर थी। तारीख और अंतिम रीडिंग जाँचें, या पुष्टि करें कि रीडिंग सही है।",
+    firstOdometerRequired: "ओडोमीटर में जो दिख रहा है वह भरें।",
+    assetInvalid: "यह एसेट कंपनी का नहीं है।",
+    assetTaken: "यह एसेट पहले से दूसरी कार से जुड़ा है।",
+    distanceRequired: "तय किए किलोमीटर भरें। किलोमीटर भत्ता इन्हीं पर निर्भर है।",
   },
   drive: {
     title: "ट्रिप",
@@ -461,6 +497,7 @@ export const translations: typeof enTranslations = {
       "होटल, टिकट और टैक्सी अलग से जुड़ते हैं। रसीदें आप यात्रा के पेज पर जोड़ते हैं।",
     receiptHint: "होटल, टिकट या टैक्सी का पैसा दिया? रसीद जोड़ें, वह जोड़ में आ जाएगी।",
     basis: "हिसाब का आधार: {{basis}}। भुगतान से पहले अपने अकाउंटेंट से दरें जँचवा लें।",
+    distanceMissing: "किलोमीटर भरें, फिर किलोमीटर भत्ता यहाँ जुड़ जाएगा।",
   },
   next: {
     draftTitle: "एक कदम बाकी है: जमा करें",

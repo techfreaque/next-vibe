@@ -48,17 +48,14 @@ export class TravelOrderUpdateRepository {
         if (!plan.success) {
           return plan;
         }
-        if (
-          order.vehicleAssetId &&
-          plan.data.values.vehicleAssetId !== order.vehicleAssetId
-        ) {
+        if (order.vehicleId && plan.data.values.vehicleId !== order.vehicleId) {
           const [logged] = await tx
             .select({ value: count() })
             .from(vehicleTrips)
             .where(
               and(
                 eq(vehicleTrips.travelOrderId, orderId),
-                eq(vehicleTrips.vehicleAssetId, order.vehicleAssetId),
+                eq(vehicleTrips.vehicleId, order.vehicleId),
                 isNull(vehicleTrips.cancelledAt),
               ),
             );

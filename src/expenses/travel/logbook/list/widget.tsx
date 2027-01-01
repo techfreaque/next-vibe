@@ -7,7 +7,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
 import { RecordTable } from "next-vibe/ui/components/record-table";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
@@ -31,11 +30,12 @@ import { type JSX, useEffect, useState } from "react";
 
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
+import { carName } from "../../shared/car-name";
 import { money } from "../../shared/format";
 import { FleetVehiclePicker } from "../../vehicles/picker";
 import { logbookCsv } from "../shared/csv";
 import { LogbookFindings } from "../shared/findings";
-import { useOpenDrive } from "../shared/open-drive";
+import { useOpenCar, useOpenDrive } from "../shared/open-drive";
 import type definition from "./definition";
 
 function RouteCell({
@@ -69,9 +69,9 @@ export function VehicleLogbookWidget({
   const c = field.children;
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.GET>();
-  const [companyId, vehicleAssetId, from, to] = form.watch([
+  const [companyId, vehicleId, from, to] = form.watch([
     "companyId",
-    "vehicleAssetId",
+    "vehicleId",
     "from",
     "to",
   ]);
@@ -85,15 +85,18 @@ export function VehicleLogbookWidget({
   // A company with one car has nothing to choose.
   const onlyCar = vehicles.length === 1 ? vehicles[0]?.id : undefined;
   useEffect(() => {
-    if (interactive && onlyCar && !form.getValues("vehicleAssetId")) {
-      form.setValue("vehicleAssetId", onlyCar);
+    if (interactive && onlyCar && !form.getValues("vehicleId")) {
+      form.setValue("vehicleId", onlyCar);
     }
   }, [form, interactive, onlyCar]);
 
-  const book = vehicleAssetId ? data : undefined;
+  const book = vehicleId ? data : undefined;
   const savedId = useJustSaved();
   const savedIsHidden = Boolean(
-    savedId && book && !book.trips.some(({ id }) => id === savedId),
+    savedId &&
+    savedId !== vehicleId &&
+    book &&
+    !book.trips.some(({ id }) => id === savedId),
   );
   // A drive just entered is never hidden by the period chosen before.
   useEffect(() => {
@@ -119,40 +122,41 @@ export function VehicleLogbookWidget({
     setSearch("");
     void import("../add/definition").then(({ default: def }) =>
       push(def.POST, {
-        data: { companyId, vehicleAssetId },
-        popNavigationOnSuccess: vehicleAssetId ? 1 : undefined,
+        data: { companyId, vehicleId },
+        popNavigationOnSuccess: vehicleId ? 1 : undefined,
       }),
     );
   };
-  const openCar = (assetId?: string): void => {
-    void import("../../vehicles/definition").then(({ default: def }) =>
-      push(def.POST, { data: { companyId, assetId } }),
-    );
-  };
+  const openCar = useOpenCar();
+  const canManageCars = data?.canManageCars ?? false;
 
   return (
     <AdminReport
       title={t("logbook.title")}
-      description={t("logbook.description")}
+      description={vehicleId ? undefined : t("logbook.description")}
       runFor={
         companyId
-          ? [companyId, vehicleAssetId, from, to].map(String).join("|")
+          ? [companyId, vehicleId, from, to].map(String).join("|")
           : undefined
       }
       submit={null}
       actions={
         interactive ? (
           <>
-            <Button type="button" onClick={openAdd}>
-              {t("trip.titleShort")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => openCar(vehicleAssetId)}
-            >
-              {vehicleAssetId ? t("vehicle.titleShort") : t("vehicle.title")}
-            </Button>
+            {vehicleId || vehicles.length > 0 ? (
+              <Button type="button" onClick={openAdd}>
+                {t("trip.titleShort")}
+              </Button>
+            ) : null}
+            {canManageCars ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openCar({ companyId, vehicleId })}
+              >
+                {vehicleId ? t("vehicle.editTitle") : t("vehicle.title")}
+              </Button>
+            ) : null}
             {csv ? (
               <DocumentTextExportButton
                 variant="outline"
@@ -195,12 +199,21 @@ export function VehicleLogbookWidget({
         </>
       }
     >
-      {interactive && data && !vehicleAssetId ? (
+      {interactive && data && !vehicleId ? (
         vehicles.length === 0 ? (
           <EmptyBlock
             title={t("logbook.noVehicles")}
-            message={t("vehicle.description")}
-            action={{ label: t("vehicle.title"), onClick: () => openCar() }}
+            message={t(
+              canManageCars ? "vehicle.description" : "logbook.askForCar",
+            )}
+            action={
+              canManageCars
+                ? {
+                    label: t("vehicle.title"),
+                    onClick: () => openCar({ companyId, vehicleId: undefined }),
+                  }
+                : undefined
+            }
           />
         ) : (
           <RecordTable
@@ -210,7 +223,8 @@ export function VehicleLogbookWidget({
                 {vehicles.map((car) => (
                   <RecordCompactRow
                     key={car.id}
-                    title={`${car.name} (${car.plate})`}
+                    title={carName(car)}
+                    saved={car.id === savedId}
                     amount={
                       car.lastOdometer === null
                         ? undefined
@@ -219,13 +233,13 @@ export function VehicleLogbookWidget({
                     details={t("logbook.driveCount", {
                       count: number(car.tripCount, 0),
                     })}
-                    onOpen={() => form.setValue("vehicleAssetId", car.id)}
+                    onOpen={() => form.setValue("vehicleId", car.id)}
                   />
                 ))}
               </Div>
             }
             columns={[
-              { id: "car", label: t("fields.vehicleAssetId") },
+              { id: "car", label: t("fields.name") },
               { id: "plate", label: t("fields.plate") },
               { id: "drives", label: t("fields.trips"), numeric: true },
               {
@@ -236,7 +250,8 @@ export function VehicleLogbookWidget({
             ]}
             rows={vehicles.map((car) => ({
               id: car.id,
-              onOpen: () => form.setValue("vehicleAssetId", car.id),
+              saved: car.id === savedId,
+              onOpen: () => form.setValue("vehicleId", car.id),
               cells: {
                 car: car.name,
                 plate: car.plate,
@@ -252,28 +267,14 @@ export function VehicleLogbookWidget({
       ) : null}
       {book ? (
         <Div className="flex min-w-0 flex-col gap-4">
-          {book.plate === null ? (
-            <ResultBanner
-              variant="warning"
-              title={t("errors.vehicleNotRegistered")}
-            >
-              {interactive ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => openCar(vehicleAssetId)}
-                >
-                  {t("vehicle.title")}
-                </Button>
-              ) : null}
-            </ResultBanner>
-          ) : null}
           {book.trips.length === 0 ? null : book.findings.length === 0 ? (
-            <ResultBanner variant="success" title={t("logbook.noFindings")} />
+            <Div className="text-sm text-muted-foreground">
+              {t("logbook.noFindings")}
+            </Div>
           ) : (
             <LogbookFindings
               findings={book.findings}
-              car={{ companyId, vehicleAssetId }}
+              car={{ companyId, vehicleId }}
             />
           )}
           {/* On a phone the drives come first, the figures below them. */}

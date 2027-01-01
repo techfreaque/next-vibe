@@ -3250,6 +3250,13 @@
       "when": 1798796572987,
       "tag": "20270101094252_person_names_and_open_cash_books",
       "breakpoints": true
+    },
+    {
+      "idx": 465,
+      "version": "7",
+      "when": 1798797839716,
+      "tag": "20270101100359_fleet_vehicle_of_its_own",
+      "breakpoints": true
     }
   ]
 }

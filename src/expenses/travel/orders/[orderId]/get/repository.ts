@@ -13,14 +13,18 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { fixedAssets } from "@/assets/db";
 import { companies, companyMembers } from "@/companies/db";
 import { ExpenseReportStatus } from "@/expenses/enum";
 import { hrEmployees } from "@/hr/db";
 
-import { fleetVehicles, type TravelOrder, vehicleTrips } from "../../../db";
-import { TravelOrderStatus, TravelTransport, TripPurpose } from "../../../enum";
-import { TRAVEL_APPROVER_ROLES, travelFail } from "../../../shared/company";
+import { type TravelOrder, vehicleTrips } from "../../../db";
+import { TravelOrderStatus, TripPurpose } from "../../../enum";
+import { carName } from "../../../shared/car-name";
+import {
+  readVehicle,
+  TRAVEL_APPROVER_ROLES,
+  travelFail,
+} from "../../../shared/company";
 import { loadOrderAccess, orderRights, toOrderRow } from "../../shared/order";
 import { calculateOrder, paybackOf } from "../../shared/price";
 import { readTripReceipts } from "../../shared/trip-report";
@@ -87,35 +91,29 @@ export class TravelOrderGetRepository {
         return access;
       }
       const { order, employeeName, company, report, own } = access.data;
-      const [logged] =
-        order.transport === TravelTransport.COMPANY_VEHICLE &&
-        order.vehicleAssetId
-          ? await db
-              .select({
-                km: sql<
-                  number | null
-                >`sum(${vehicleTrips.odometerEnd} - ${vehicleTrips.odometerStart})`.mapWith(
-                  Number,
-                ),
-              })
-              .from(vehicleTrips)
-              .where(
-                and(
-                  eq(vehicleTrips.travelOrderId, order.id),
-                  eq(vehicleTrips.companyId, order.companyId),
-                  eq(vehicleTrips.vehicleAssetId, order.vehicleAssetId),
-                  eq(vehicleTrips.purpose, TripPurpose.BUSINESS),
-                  isNull(vehicleTrips.cancelledAt),
-                ),
-              )
-          : [];
-      const [vehicle] = order.vehicleAssetId
+      const [logged] = order.vehicleId
         ? await db
-            .select({ name: fixedAssets.name, plate: fleetVehicles.plate })
-            .from(fixedAssets)
-            .leftJoin(fleetVehicles, eq(fleetVehicles.assetId, fixedAssets.id))
-            .where(eq(fixedAssets.id, order.vehicleAssetId))
+            .select({
+              km: sql<
+                number | null
+              >`sum(${vehicleTrips.odometerEnd} - ${vehicleTrips.odometerStart})`.mapWith(
+                Number,
+              ),
+            })
+            .from(vehicleTrips)
+            .where(
+              and(
+                eq(vehicleTrips.travelOrderId, order.id),
+                eq(vehicleTrips.companyId, order.companyId),
+                eq(vehicleTrips.vehicleId, order.vehicleId),
+                eq(vehicleTrips.purpose, TripPurpose.BUSINESS),
+                isNull(vehicleTrips.cancelledAt),
+              ),
+            )
         : [];
+      const vehicle = order.vehicleId
+        ? await readVehicle(db, order.companyId, order.vehicleId)
+        : null;
       const [home] = await db
         .select({ city: companies.city })
         .from(companies)
@@ -157,11 +155,7 @@ export class TravelOrderGetRepository {
           : null,
         legalBasis: company.profile.travel.legalBasis,
         companyId: order.companyId,
-        vehicleName: vehicle
-          ? [vehicle.name, vehicle.plate && `(${vehicle.plate})`]
-              .filter(Boolean)
-              .join(" ")
-          : null,
+        vehicleName: vehicle ? carName(vehicle) : null,
         companyCity: home?.city ?? null,
         meals: {
           breakfasts: order.breakfasts,

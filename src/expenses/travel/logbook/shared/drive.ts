@@ -20,7 +20,12 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { isoDay } from "@/expenses/shared/endpoint-basics";
 import { hrEmployees } from "@/hr/db";
 
-import { travelOrders, type VehicleTrip, vehicleTrips } from "../../db";
+import {
+  type FleetVehicle,
+  travelOrders,
+  type VehicleTrip,
+  vehicleTrips,
+} from "../../db";
 import { LogbookIssue } from "../../enum";
 import { loadOrderAccess } from "../../orders/shared/order";
 import {
@@ -34,23 +39,27 @@ import {
 } from "../../shared/company";
 import type { VehicleTripAddRequest } from "../add/definition";
 import type { LogbookFindingView } from "./drive-fields";
-import { checkOdometer, fitToDate } from "./odometer";
+import {
+  checkOdometer,
+  firstReading,
+  fitToDate,
+  type OdometerReading,
+} from "./odometer";
 import { matchesTravelDrive } from "./trip-order";
 
-/** The drives of a car that count, with what a sentence needs to name one. */
+/** What a sentence needs to name a drive. */
+export type NamedReading = OdometerReading & {
+  route: string;
+  /** The first reading of the car, no drive. */
+  isReading: boolean;
+};
+
+/** The drives of a car that count, after the reading its book began with. */
 export async function readCarDrives(
   reader: TravelReader,
-  vehicleAssetId: string,
-): Promise<
-  {
-    id: string;
-    tripDate: string;
-    route: string;
-    odometerStart: number;
-    odometerEnd: number;
-  }[]
-> {
-  return reader
+  car: Parameters<typeof firstReading>[0],
+): Promise<NamedReading[]> {
+  const drives = await reader
     .select({
       id: vehicleTrips.id,
       tripDate: vehicleTrips.tripDate,
@@ -60,19 +69,27 @@ export async function readCarDrives(
     })
     .from(vehicleTrips)
     .where(
-      and(
-        eq(vehicleTrips.vehicleAssetId, vehicleAssetId),
-        isNull(vehicleTrips.cancelledAt),
-      ),
+      and(eq(vehicleTrips.vehicleId, car.id), isNull(vehicleTrips.cancelledAt)),
     );
+  return [
+    ...firstReading(car).map((reading) => ({
+      ...reading,
+      route: "",
+      isReading: true,
+    })),
+    ...drives.map((drive) => ({ ...drive, isReading: false })),
+  ];
 }
 
 /** What does not line up in a car's book, naming both drives. */
 export function logbookFindings(
-  drives: Awaited<ReturnType<typeof readCarDrives>>,
+  drives: readonly NamedReading[],
 ): LogbookFindingView[] {
   const byId = new Map(
-    drives.map(({ id, tripDate, route }) => [id, { id, tripDate, route }]),
+    drives.map(({ id, tripDate, route, isReading }) => [
+      id,
+      { id, tripDate, route, isReading },
+    ]),
   );
   return checkOdometer(drives).flatMap((finding) => {
     const trip = byId.get(finding.tripId);
@@ -178,12 +195,15 @@ export async function loadDriveForChange(
     : travelFail(locale, "errors.notYourDrive", ErrorResponseTypes.FORBIDDEN);
 }
 
-export type DriveRequest = Omit<VehicleTripAddRequest, "companyId">;
+export type DriveRequest = Omit<
+  VehicleTripAddRequest,
+  "companyId" | "vehicleId"
+>;
 
 /** Checks what was entered about a drive: the values to store. */
 export async function planDrive(
   reader: TravelReader,
-  companyId: string,
+  car: FleetVehicle,
   data: DriveRequest,
   tripId: string | undefined,
   userId: string,
@@ -208,6 +228,7 @@ export async function planDrive(
     orderNumber: string | null;
   }>
 > {
+  const { companyId } = car;
   if (data.odometerEnd < data.odometerStart) {
     return travelFail(
       locale,
@@ -256,7 +277,7 @@ export async function planDrive(
           departAt: isoDay(order.departAt),
           returnAt: isoDay(order.returnAt),
         },
-        { ...data, tripDate },
+        { ...data, vehicleId: car.id, tripDate },
       )
     ) {
       return travelFail(
@@ -267,10 +288,11 @@ export async function planDrive(
     }
     ({ orderNumber } = order);
   }
-  const { conflict } = fitToDate(
-    await readCarDrives(reader, data.vehicleAssetId),
-    { ...data, id: tripId, tripDate },
-  );
+  const { conflict } = fitToDate(await readCarDrives(reader, car), {
+    ...data,
+    id: tripId,
+    tripDate,
+  });
   if (conflict && !data.saveAnyway) {
     const before = conflict.kind === "BEFORE";
     return travelFail(

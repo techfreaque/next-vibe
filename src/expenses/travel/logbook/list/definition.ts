@@ -14,11 +14,16 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
-import { TripPurposeDB } from "../../enum";
+import {
+  TripPurposeDB,
+  VehicleFuelDB,
+  VehicleOwnership,
+  VehicleOwnershipDB,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
-  EXAMPLE_ASSET_ID,
   EXAMPLE_COMPANY_ID,
+  EXAMPLE_VEHICLE_ID,
   travelAllowedRoles,
   travelErrorTypes,
   VEHICLE_LOGBOOK_ALIAS,
@@ -57,10 +62,10 @@ const { GET } = createEndpoint({
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
-      vehicleAssetId: requestField(scopedTranslation, {
+      vehicleId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.UUID,
-        label: "fields.vehicleAssetId" as const,
+        label: "fields.vehicleId" as const,
         schema: z.uuid().optional(),
         includeInCacheKey: true,
       }),
@@ -81,12 +86,13 @@ const { GET } = createEndpoint({
 
       vehicles: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "fields.vehicleAssetId",
+        label: "fields.vehicleId",
         schema: z.array(
           z.object({
             id: z.uuid(),
             name: z.string(),
             plate: z.string(),
+            ownership: z.enum(VehicleOwnershipDB),
             tripCount: z.number().int(),
             lastOdometer: z.number().int().nullable(),
           }),
@@ -98,15 +104,34 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.object({ id: z.uuid(), name: z.string() }).nullable(),
       }),
-      vehicleName: responseField(scopedTranslation, {
+      /** The chosen car with everything its form asks. */
+      car: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "fields.vehicleName" as const,
-        schema: z.string(),
+        label: "fields.vehicleId" as const,
+        schema: z
+          .object({
+            id: z.uuid(),
+            name: z.string(),
+            plate: z.string(),
+            ownership: z.enum(VehicleOwnershipDB),
+            firstOdometer: z.number().int().nullable(),
+            firstOdometerOn: z.string().nullable(),
+            assetId: z.uuid().nullable(),
+            assetName: z.string().nullable(),
+            fuel: z.enum(VehicleFuelDB).nullable(),
+            powerKw: z.number().int().nullable(),
+            engineCc: z.number().int().nullable(),
+            firstRegistration: z.string().nullable(),
+            annualTaxBaseCents: z.number().int().nullable(),
+            businessUseFrom: z.string().nullable(),
+            businessUseTo: z.string().nullable(),
+          })
+          .nullable(),
       }),
-      plate: responseField(scopedTranslation, {
+      canManageCars: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "fields.plate" as const,
-        schema: z.string().nullable(),
+        hidden: true,
+        schema: z.boolean(),
       }),
       currency: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -182,23 +207,40 @@ const { GET } = createEndpoint({
     requests: {
       default: {
         companyId: EXAMPLE_COMPANY_ID,
-        vehicleAssetId: EXAMPLE_ASSET_ID,
+        vehicleId: EXAMPLE_VEHICLE_ID,
       },
     },
     responses: {
       default: {
         vehicles: [
           {
-            id: EXAMPLE_ASSET_ID,
+            id: EXAMPLE_VEHICLE_ID,
             name: "Škoda Octavia",
             plate: "BA-123AB",
+            ownership: VehicleOwnership.LEASED,
             tripCount: 1,
             lastOdometer: 41362,
           },
         ],
         ownEmployee: null,
-        vehicleName: "Škoda Octavia",
-        plate: "BA-123AB",
+        car: {
+          id: EXAMPLE_VEHICLE_ID,
+          name: "Škoda Octavia",
+          plate: "BA-123AB",
+          ownership: VehicleOwnership.LEASED,
+          firstOdometer: 41200,
+          firstOdometerOn: "2026-03-01",
+          assetId: null,
+          assetName: null,
+          fuel: null,
+          powerKw: null,
+          engineCc: null,
+          firstRegistration: null,
+          annualTaxBaseCents: null,
+          businessUseFrom: null,
+          businessUseTo: null,
+        },
+        canManageCars: true,
         currency: "EUR",
         trips: [
           {

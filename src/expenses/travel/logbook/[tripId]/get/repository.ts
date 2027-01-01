@@ -12,10 +12,9 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { fixedAssets } from "@/assets/db";
-
-import { fleetVehicles, travelOrders, vehicleTripChanges } from "../../../db";
-import { travelFail } from "../../../shared/company";
+import { travelOrders, vehicleTripChanges } from "../../../db";
+import { carName } from "../../../shared/car-name";
+import { readVehicle, travelFail } from "../../../shared/company";
 import { loadDrive, logbookFindings, readCarDrives } from "../../shared/drive";
 import type {
   VehicleTripGetResponse,
@@ -35,47 +34,39 @@ export class VehicleTripGetRepository {
         return access;
       }
       const { trip, driverName, company, canChange } = access.data;
-      const [[vehicle], [travelOrder], [enteredBy], history, drives] =
-        await Promise.all([
-          db
-            .select({ name: fixedAssets.name, plate: fleetVehicles.plate })
-            .from(fixedAssets)
-            .leftJoin(fleetVehicles, eq(fleetVehicles.assetId, fixedAssets.id))
-            .where(eq(fixedAssets.id, trip.vehicleAssetId)),
-          trip.travelOrderId
-            ? db
-                .select({
-                  id: travelOrders.id,
-                  orderNumber: travelOrders.orderNumber,
-                  destination: travelOrders.destination,
-                })
-                .from(travelOrders)
-                .where(eq(travelOrders.id, trip.travelOrderId))
-            : [],
-          trip.createdByUserId
-            ? db
-                .select({ name: users.privateName })
-                .from(users)
-                .where(eq(users.id, trip.createdByUserId))
-            : [],
-          db
-            .select({
-              change: vehicleTripChanges,
-              byName: users.privateName,
-            })
-            .from(vehicleTripChanges)
-            .leftJoin(users, eq(users.id, vehicleTripChanges.changedByUserId))
-            .where(eq(vehicleTripChanges.tripId, trip.id))
-            .orderBy(asc(vehicleTripChanges.changedAt)),
-          readCarDrives(db, trip.vehicleAssetId),
-        ]);
+      const [vehicle, [travelOrder], [enteredBy], history] = await Promise.all([
+        readVehicle(db, trip.companyId, trip.vehicleId),
+        trip.travelOrderId
+          ? db
+              .select({
+                id: travelOrders.id,
+                orderNumber: travelOrders.orderNumber,
+                destination: travelOrders.destination,
+              })
+              .from(travelOrders)
+              .where(eq(travelOrders.id, trip.travelOrderId))
+          : [],
+        trip.createdByUserId
+          ? db
+              .select({ name: users.privateName })
+              .from(users)
+              .where(eq(users.id, trip.createdByUserId))
+          : [],
+        db
+          .select({
+            change: vehicleTripChanges,
+            byName: users.privateName,
+          })
+          .from(vehicleTripChanges)
+          .leftJoin(users, eq(users.id, vehicleTripChanges.changedByUserId))
+          .where(eq(vehicleTripChanges.tripId, trip.id))
+          .orderBy(asc(vehicleTripChanges.changedAt)),
+      ]);
       return success({
         id: trip.id,
         companyId: trip.companyId,
-        vehicleAssetId: trip.vehicleAssetId,
-        vehicleName: [vehicle?.name, vehicle?.plate && `(${vehicle.plate})`]
-          .filter(Boolean)
-          .join(" "),
+        vehicleId: trip.vehicleId,
+        vehicleName: vehicle ? carName(vehicle) : "",
         tripDate: trip.tripDate,
         route: trip.route,
         occasion: trip.occasion,
@@ -90,7 +81,9 @@ export class VehicleTripGetRepository {
         currency: company.currency,
         cancelled: trip.cancelledAt !== null,
         canChange,
-        findings: logbookFindings(drives).filter((finding) =>
+        findings: logbookFindings(
+          vehicle ? await readCarDrives(db, vehicle) : [],
+        ).filter((finding) =>
           [finding.trip.id, finding.other.id].includes(trip.id),
         ),
         enteredByName: enteredBy?.name ?? null,

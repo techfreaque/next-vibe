@@ -14,8 +14,8 @@ import { z } from "zod";
 
 import { scopedTranslation } from "../../i18n";
 import {
-  EXAMPLE_ASSET_ID,
   EXAMPLE_COMPANY_ID,
+  EXAMPLE_VEHICLE_ID,
   travelAllowedRoles,
   travelErrorTypes,
 } from "../../shared/endpoint-basics";
@@ -70,10 +70,10 @@ const { POST } = createEndpoint({
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
-      vehicleAssetId: requestField(scopedTranslation, {
+      vehicleId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.UUID,
-        label: "fields.vehicleAssetId" as const,
+        label: "fields.vehicleId" as const,
         schema: z.uuid(),
       }),
       ...driveRequestFields,
@@ -104,7 +104,7 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         companyId: EXAMPLE_COMPANY_ID,
-        vehicleAssetId: EXAMPLE_ASSET_ID,
+        vehicleId: EXAMPLE_VEHICLE_ID,
         tripDate: new Date("2026-03-10"),
         route: "Bratislava - Vienna - Bratislava",
         occasion: "Customer visit",

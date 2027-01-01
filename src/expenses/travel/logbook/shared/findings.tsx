@@ -18,7 +18,7 @@ import type { JSX } from "react";
 import { LogbookIssue } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type { LogbookFindingView } from "./drive-fields";
-import { useOpenDrive } from "./open-drive";
+import { useOpenCar, useOpenDrive } from "./open-drive";
 
 /** One thing to solve at a time: the drives stay in sight. */
 const SHOWN_FINDINGS = 1;
@@ -30,6 +30,10 @@ function driveName(
   locale: CountryLanguage,
 ): string {
   const day = formatDocDate(drive.tripDate, locale);
+  if (drive.isReading) {
+    const { t } = scopedTranslation.scopedT(locale);
+    return `${day} (${t("logbook.firstReading")})`;
+  }
   return trip.tripDate === other.tripDate ? `${day} (${drive.route})` : day;
 }
 
@@ -41,18 +45,23 @@ function findingText(
   const { kind, fromKm, toKm, trip, other } = finding;
   const { t } = scopedTranslation.scopedT(locale);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
+  const gapFromStart = kind === LogbookIssue.GAP && other.isReading;
   const words = {
     from: number.format(fromKm),
     to: number.format(toKm),
     km: number.format(toKm - fromKm),
-    first: driveName(other, finding, locale),
+    first: gapFromStart
+      ? formatDocDate(other.tripDate, locale)
+      : driveName(other, finding, locale),
     second: driveName(trip, finding, locale),
   };
-  return kind === LogbookIssue.GAP
-    ? t("logbook.gapText", words)
-    : kind === LogbookIssue.OVERLAP
-      ? t("logbook.overlapText", words)
-      : t("logbook.orderText", words);
+  return gapFromStart
+    ? t("logbook.gapFirst", words)
+    : kind === LogbookIssue.GAP
+      ? t("logbook.gapText", words)
+      : kind === LogbookIssue.OVERLAP
+        ? t("logbook.overlapText", words)
+        : t("logbook.orderText", words);
 }
 
 /** What to check in the book, each with the drives it is about. */
@@ -62,7 +71,7 @@ export function LogbookFindings({
   openedTripId,
 }: {
   findings: readonly LogbookFindingView[];
-  car: { companyId: string | undefined; vehicleAssetId: string | undefined };
+  car: { companyId: string | undefined; vehicleId: string | undefined };
   /** The drive whose page this is: it needs no button. */
   openedTripId?: string;
 }): JSX.Element | null {
@@ -71,6 +80,7 @@ export function LogbookFindings({
   const interactive = useWidgetIsInteractive();
   const { push } = useWidgetNavigation();
   const openDrive = useOpenDrive();
+  const openCar = useOpenCar();
   if (findings.length === 0) {
     return null;
   }
@@ -113,11 +123,15 @@ export function LogbookFindings({
                 size="sm"
                 variant="outline"
                 className="h-auto min-h-8 whitespace-normal"
-                onClick={() => openDrive(drive.id)}
+                onClick={() =>
+                  drive.isReading ? openCar(car) : openDrive(drive.id)
+                }
               >
-                {t("drive.openOn", {
-                  date: driveName(drive, finding, locale),
-                })}
+                {drive.isReading
+                  ? t("trip.openCar")
+                  : t("drive.openOn", {
+                      date: driveName(drive, finding, locale),
+                    })}
               </Button>
             ),
           )}

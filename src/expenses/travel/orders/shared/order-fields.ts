@@ -44,7 +44,7 @@ export type TravelOrderView = z.infer<typeof travelOrderViewSchema>;
 
 /** A list or record row: the order, its total and the caller's next step. */
 export interface TravelOrderRow extends TravelOrderView {
-  vehicleAssetId: string | null;
+  vehicleId: string | null;
   total: number;
   canDecide: boolean;
   canSettle: boolean;
@@ -140,7 +140,7 @@ export const travelOrderRowFields = {
     hidden: true,
     schema: z.enum(TravelTransportDB),
   }),
-  vehicleAssetId: responseField(scopedTranslation, {
+  vehicleId: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
     hidden: true,
     schema: z.uuid().nullable(),
@@ -226,7 +226,7 @@ export const EXAMPLE_ORDER_VIEW: TravelOrderView = {
 
 export const EXAMPLE_ORDER_ROW: TravelOrderRow = {
   ...EXAMPLE_ORDER_VIEW,
-  vehicleAssetId: null,
+  vehicleId: null,
   total: 77.4,
   canDecide: true,
   canSettle: false,

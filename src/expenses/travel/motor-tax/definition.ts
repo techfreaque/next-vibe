@@ -14,8 +14,8 @@ import { z } from "zod";
 
 import { scopedTranslation } from "../i18n";
 import {
-  EXAMPLE_ASSET_ID,
   EXAMPLE_COMPANY_ID,
+  EXAMPLE_VEHICLE_ID,
   travelAllowedRoles,
   travelErrorTypes,
 } from "../shared/endpoint-basics";
@@ -88,7 +88,7 @@ const { POST } = createEndpoint({
         label: "fields.vehicleName" as const,
         schema: z.array(
           z.object({
-            assetId: z.uuid(),
+            id: z.uuid(),
             name: z.string(),
             plate: z.string(),
             months: z.number().int(),
@@ -101,6 +101,12 @@ const { POST } = createEndpoint({
             taxCents: z.number().int(),
           }),
         ),
+      }),
+      /** Cars without the facts the tax needs: named, not counted. */
+      incomplete: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.vehicleName" as const,
+        schema: z.array(z.string()),
       }),
       totalCents: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -160,7 +166,7 @@ const { POST } = createEndpoint({
         currency: "EUR",
         rows: [
           {
-            assetId: EXAMPLE_ASSET_ID,
+            id: EXAMPLE_VEHICLE_ID,
             name: "Škoda Octavia",
             plate: "BA-123AB",
             months: 12,
@@ -173,6 +179,7 @@ const { POST } = createEndpoint({
             taxCents: 17440,
           },
         ],
+        incomplete: [],
         totalCents: 17440,
         advancesPaidCents: 0,
         balanceCents: 17440,
