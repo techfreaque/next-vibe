@@ -3,6 +3,7 @@ import "server-only";
 import {
   and,
   asc,
+  desc,
   eq,
   gte,
   inArray,
@@ -22,6 +23,7 @@ import { accountingPeriods, accountNodes, journalEntries } from "../db";
 import { PeriodStatus } from "../enum";
 import type { ChartOfAccountsTranslationKey } from "../i18n";
 import { accountingDay, nextAccountingDay } from "./journal-validation";
+import { periodsToOpen } from "./period-succession";
 
 export type LedgerTransaction = Parameters<
   Parameters<typeof db.transaction>[0]
@@ -73,17 +75,32 @@ export async function lockLedgerCompany(
   return company;
 }
 
+type OpenPeriod = Pick<
+  typeof accountingPeriods.$inferSelect,
+  "id" | "name" | "startDate" | "endDate"
+>;
+
+/**
+ * The open period of a date. The first look past the end of the books opens the
+ * following period, so a new fiscal year needs nobody to remember it.
+ */
 export async function findOpenPeriod(
+  tx: Pick<LedgerTransaction, "select" | "transaction">,
+  companyId: string,
+  date: Date,
+): Promise<OpenPeriod | undefined> {
+  const period = await selectOpenPeriod(tx, companyId, date);
+  if (period || !(await openFollowingPeriods(tx, companyId, date))) {
+    return period;
+  }
+  return selectOpenPeriod(tx, companyId, date);
+}
+
+async function selectOpenPeriod(
   tx: Pick<LedgerTransaction, "select">,
   companyId: string,
   date: Date,
-): Promise<
-  | Pick<
-      typeof accountingPeriods.$inferSelect,
-      "id" | "name" | "startDate" | "endDate"
-    >
-  | undefined
-> {
+): Promise<OpenPeriod | undefined> {
   const [period] = await tx
     .select({
       id: accountingPeriods.id,
@@ -105,13 +122,43 @@ export async function findOpenPeriod(
   return period;
 }
 
+/** True when the books were extended so that they cover the date. */
+async function openFollowingPeriods(
+  tx: Pick<LedgerTransaction, "transaction">,
+  companyId: string,
+  date: Date,
+): Promise<boolean> {
+  // A transaction of its own, or a savepoint inside the caller's.
+  return tx.transaction(async (inner) => {
+    await lockLedgerCompany(inner, companyId);
+    const [latest, previous] = await inner
+      .select({
+        name: accountingPeriods.name,
+        startDate: accountingPeriods.startDate,
+        endDate: accountingPeriods.endDate,
+      })
+      .from(accountingPeriods)
+      .where(eq(accountingPeriods.companyId, companyId))
+      .orderBy(desc(accountingPeriods.endDate))
+      .limit(2);
+    const due = latest ? periodsToOpen(latest, previous, date, new Date()) : [];
+    if (due.length === 0) {
+      return false;
+    }
+    await inner
+      .insert(accountingPeriods)
+      .values(due.map((period) => ({ companyId, ...period })));
+    return true;
+  });
+}
+
 /**
  * "open" when an open period covers the date, "closed" when only a closed or
  * locked period does, "missing" when the company keeps periods but none
  * covers the date, "none" when the company has no period at all.
  */
 export async function ledgerPeriodState(
-  tx: Pick<LedgerTransaction, "select">,
+  tx: Pick<LedgerTransaction, "select" | "transaction">,
   companyId: string,
   date: Date,
 ): Promise<"open" | "closed" | "missing" | "none"> {

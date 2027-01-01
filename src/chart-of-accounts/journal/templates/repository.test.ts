@@ -402,7 +402,10 @@ test("rejects foreign, inactive, non-postable and missing accounts and invalid d
     success: true,
     data: {
       canWrite: true,
-      periods: [{ id: periodId }],
+      // The periods up to today open on the way, newest first.
+      periods: expect.arrayContaining([
+        expect.objectContaining({ id: periodId }),
+      ]),
       accounts: [{ id: creditId }, { id: debitId }],
     },
   });

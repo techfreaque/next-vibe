@@ -18,6 +18,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { TECHNICAL_ACCOUNT_CODES } from "../../../account/technical-accounts";
 import { accountingPeriods, accountNodes } from "../../../db";
 import { PeriodStatus } from "../../../enum";
+import { findOpenPeriod } from "../../../shared/ledger-write";
 import { templateAccountLabel } from "../../../templates/labels";
 import {
   canWriteJournal,
@@ -61,6 +62,8 @@ export class JournalDraftContextRepository {
         });
       }
 
+      // The form offers existing periods only: a new year has to be one first.
+      await findOpenPeriod(db, companyId, new Date());
       const [accounts, periods] = await Promise.all([
         db
           .select({

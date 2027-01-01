@@ -20,7 +20,9 @@ import { PaymentProvider, PaymentStatus } from "../../enum";
 import type { WebhookEvent } from "../../providers/types";
 import * as whopApi from "../../providers/whop/api";
 import * as whopConfig from "../../providers/whop/config";
+import * as accountingCapture from "../capture";
 import { deferWhopSaleLedgerCapture } from "../capture";
+import { SalesAccountingRepository } from "../repository";
 import { paymentAccountingCaptureRetries } from "./db";
 import { scopedTranslation } from "./i18n";
 import { isAccountingCaptureEvent } from "./policy";
@@ -362,6 +364,35 @@ describe("payment accounting capture retry rows", () => {
       }]);
     } finally {
       credentials.mockRestore();
+    }
+  });
+
+  it("reports a payment without a period as an error on the first try", async () => {
+    const capture = vi
+      .spyOn(accountingCapture, "captureVerifiedAccountingEvidence")
+      .mockResolvedValue(crypto.randomUUID());
+    const post = vi
+      .spyOn(SalesAccountingRepository, "postConfigured")
+      .mockResolvedValue({ status: "periodMissing" });
+    const logger = createEndpointLogger(false, defaultLocale);
+    const error = vi.spyOn(logger, "error");
+    try {
+      const result = await PaymentAccountingCaptureRepository.attempt(
+        PaymentProvider.WHOP,
+        "{}",
+        event(),
+        logger,
+        defaultLocale,
+      );
+      expect(result).toMatchObject({
+        kind: "postPending",
+        status: "periodMissing",
+      });
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0]?.[0]).toContain("no accounting period");
+    } finally {
+      capture.mockRestore();
+      post.mockRestore();
     }
   });
 

@@ -184,7 +184,8 @@ it("posts approval and payment exactly once into the period covering each date",
   const noPeriod = await BillPayRepository.payBill(
     userId,
     { billId },
-    { paidAt: new Date("2026-12-01") },
+    // Before the books begin: a later date would open the following period.
+    { paidAt: new Date("2026-09-30") },
     logger,
   );
   expect(noPeriod.success).toBe(false);
