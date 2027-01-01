@@ -587,6 +587,8 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Só um admin do suporte pode ser responsável por um ticket.",
     ticketNotFound: "Nenhum chamado {{ticketId}} encontrado nesta conta.",
+    noSuchTicket:
+      "O chamado {{ticketId}} não existe. O mais recente é {{newest}}.",
     attachmentNotForTools:
       "As ferramentas não abrem arquivos de um chamado. Abra o chamado {{ticketId}} no navegador para baixá-los.",
     attachmentNotFound: "O chamado {{ticketId}} não tem esse arquivo.",

@@ -386,6 +386,31 @@ function notFound(
   );
 }
 
+/** Support sees every ticket, so a miss means the number was never given out. */
+async function noSuchTicket(
+  t: SupportTicketsT,
+  ticketId: string,
+): Promise<ResponseType<never>> {
+  const [newest] = await db
+    .select({ number: contacts.ticketNumber })
+    .from(contacts)
+    .orderBy(desc(contacts.ticketNumber))
+    .limit(1);
+  return withRouteFailureSource(
+    fail({
+      message: newest
+        ? t("errors.noSuchTicket", {
+            ticketId,
+            newest: formatTicketRef(newest.number),
+          })
+        : t("errors.ticketNotFound", { ticketId }),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    }),
+    "handler-result",
+    "support-ticket-never-existed",
+  );
+}
+
 function dbFailure(
   t: SupportTicketsT,
   logger: EndpointLogger,
@@ -1276,7 +1301,7 @@ export class SupportTicketRepository {
         urlPathParams.ticketId,
       );
       if (!contact) {
-        return notFound(t, urlPathParams.ticketId);
+        return await noSuchTicket(t, urlPathParams.ticketId);
       }
       const [
         messages,
@@ -1403,7 +1428,7 @@ export class SupportTicketRepository {
         urlPathParams.ticketId,
       );
       if (!contact) {
-        return notFound(t, urlPathParams.ticketId);
+        return await noSuchTicket(t, urlPathParams.ticketId);
       }
       const assigneeId = data.assignedToUserId;
       if (assigneeId) {
@@ -1475,7 +1500,7 @@ export class SupportTicketRepository {
         .where(eq(contacts.id, contact.id))
         .returning();
       if (!updated) {
-        return notFound(t, urlPathParams.ticketId);
+        return await noSuchTicket(t, urlPathParams.ticketId);
       }
       publishSupportTicketChanges([updated], logger);
       logger.info("Support ticket updated", {
@@ -1526,7 +1551,7 @@ export class SupportTicketRepository {
         urlPathParams.ticketId,
       );
       if (!contact) {
-        return notFound(t, urlPathParams.ticketId);
+        return await noSuchTicket(t, urlPathParams.ticketId);
       }
       const kind = data.kind;
       const files = await resolveMailAttachments(data.attachments, {

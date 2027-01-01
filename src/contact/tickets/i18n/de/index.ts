@@ -592,6 +592,8 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "Nur Admins im Support können ein Ticket übernehmen.",
     ticketNotFound: "Kein Ticket {{ticketId}} für dieses Konto gefunden.",
+    noSuchTicket:
+      "Ticket {{ticketId}} gibt es nicht. Das neueste ist {{newest}}.",
     attachmentNotForTools:
       "Tools können Dateien an Tickets nicht öffnen. Öffne Ticket {{ticketId}} im Browser und lade sie dort herunter.",
     attachmentNotFound: "Diese Datei gibt es in Ticket {{ticketId}} nicht.",

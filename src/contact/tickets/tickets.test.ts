@@ -21,7 +21,7 @@ import { simpleParser } from "mailparser";
 import { CliInputParser } from "next-vibe/platforms/cli/runtime/parsing";
 import "server-only";
 
-import { eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
@@ -1386,6 +1386,20 @@ describe("support tickets", () => {
     }, { ticketId }, owner.user, defaultLocale, logger, t);
     expect(web.success).toBe(true);
     const view = await SupportTicketRepository.getAdmin({ ticketId }, logger, t);
+    const [newest] = await db
+      .select({ number: contacts.ticketNumber })
+      .from(contacts)
+      .orderBy(desc(contacts.ticketNumber))
+      .limit(1);
+    const unknown = await SupportTicketRepository.getAdmin(
+      { ticketId: formatTicketRef((newest?.number ?? 0) + 3) },
+      logger,
+      t,
+    );
+    expect(unknown.success).toBe(false);
+    expect(unknown.success ? "" : unknown.message).toContain(
+      `The newest one is ${formatTicketRef(newest?.number ?? 0)}.`,
+    );
     expect(view.success && view.data.messages.at(-1)?.attachments).toMatchObject([{ filename: "ok.txt" }]);
   });
 

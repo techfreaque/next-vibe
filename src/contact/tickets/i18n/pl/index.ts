@@ -584,6 +584,7 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Zgłoszenie może prowadzić tylko administrator wsparcia.",
     ticketNotFound: "Brak zgłoszenia {{ticketId}} na tym koncie.",
+    noSuchTicket: "Nie ma zgłoszenia {{ticketId}}. Najnowsze to {{newest}}.",
     attachmentNotForTools:
       "Narzędzia nie otwierają plików dołączonych do zgłoszeń. Otwórz zgłoszenie {{ticketId}} w przeglądarce i pobierz je tam.",
     attachmentNotFound: "W zgłoszeniu {{ticketId}} nie ma takiego pliku.",

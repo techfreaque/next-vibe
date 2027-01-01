@@ -15,11 +15,7 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
-import {
-  ChatMessageRole,
-  ThreadStatus,
-  ThreadStreamingState,
-} from "../../../chat/enum";
+import { ThreadStatus, ThreadStreamingState } from "../../../chat/enum";
 import folderContentsDefinition from "../../../chat/folder-contents/[rootFolderId]/definition";
 import { useChatStore } from "../../../chat/hooks/store";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
@@ -40,11 +36,7 @@ import {
   forgetEmptyIncognitoThread,
   neverTookSend,
 } from "./incognito-refused-send";
-import {
-  isClientOnly,
-  isParentOfAnotherChat,
-  resolveSendParentId,
-} from "./send-parent";
+import { isParentOfAnotherChat, resolveSendParentId } from "./send-parent";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
 import { selectIncognitoBranchHistory } from "./upload-limit";
