@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Check repository-copy commands in a coding agent's PATH."""
 
-import os
 from pathlib import Path
-import shutil
 import sys
+
+from next_command import GUARD_DIR, run_real
 
 
 def includes_repository(value, root):
@@ -50,21 +50,14 @@ def refusal(tool, args, root):
 def main():
     tool = Path(sys.argv[0]).name
     args = sys.argv[1:]
-    guard_dir = Path(__file__).resolve().parent
-    blocked = refusal(tool, args, guard_dir.parent.parent)
+    blocked = refusal(tool, args, GUARD_DIR.parent.parent)
     if blocked:
         sys.exit(
             f"Refused repository copy via {blocked}. Work in the shared checkout. "
             "Use vibe check <files>, "
             "vibe gen --commit for committed codegen, or the release build for an image."
         )
-    path = os.pathsep.join(
-        part for part in os.get_exec_path() if Path(part).resolve() != guard_dir
-    )
-    binary = shutil.which(tool, path=path)
-    if not binary:
-        sys.exit(f"Cannot find {tool} on PATH")
-    os.execv(binary, [tool, *args])
+    run_real(tool, args)
 
 
 if __name__ == "__main__":
