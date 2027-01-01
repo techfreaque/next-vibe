@@ -32,6 +32,7 @@ import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -142,9 +143,15 @@ export class PublicCapRepository {
     return BigInt(Math.max(0, value).toFixed(6).replace(".", ""));
   }
 
-  /** Lead/IP identifiers shown in admin; IPs are never stored raw */
+  /**
+   * Lead/IP identifiers shown in admin; IPs are never stored raw. One guest per
+   * IPv6 /64, as in the free pools: a client picks any address inside it.
+   */
   static hashIp(ip: string): string {
-    return createHash("sha256").update(ip).digest("hex").slice(0, 16);
+    return createHash("sha256")
+      .update(ipPoolKey(ip) ?? ip)
+      .digest("hex")
+      .slice(0, 16);
   }
 
   /** Midnight UTC of today - rows last reset before this are stale */

@@ -274,6 +274,12 @@ afterAll(async () => {
   }
 });
 
+it("counts every address of an IPv6 /64 as one guest", () => {
+  const first = PublicCapRepository.hashIp("2001:db8:1:2::1");
+  expect(PublicCapRepository.hashIp("2001:db8:1:2:ffff::9")).toBe(first);
+  expect(PublicCapRepository.hashIp("2001:db8:1:3::1")).not.toBe(first);
+});
+
 describe("PublicCapRepository", () => {
   // One fixed clock for every case: 12:59:30 UTC of today, the last release
   // step of a midday hour. The hourly stage then neither refuses early in an
