@@ -82,10 +82,29 @@ it("collects again after the page got the address of a new chat", async () => {
   await pass(1_000);
   expect(collect).toHaveBeenCalledTimes(2);
 
+  // The person leaves before the run and comes back to the same page.
+  const show = (state: "hidden" | "visible"): void => {
+    Object.defineProperty(dom.window.document, "visibilityState", {
+      configurable: true,
+      value: state,
+    });
+    dom.window.document.dispatchEvent(
+      new dom.window.Event("visibilitychange"),
+    );
+  };
+  silentReplaceState(`/en-US/threads/incognito/${crypto.randomUUID()}`);
+  show("hidden");
+  await pass(20_000);
+  expect(collect).toHaveBeenCalledTimes(2);
+  show("visible");
+  await pass(10_000);
+  expect(collect).toHaveBeenCalledTimes(3);
+
   await act(async () => {
     root.unmount();
   });
   silentReplaceState("/en-US/threads/incognito/new");
+  show("visible");
   await pass(20_000);
-  expect(collect).toHaveBeenCalledTimes(2);
+  expect(collect).toHaveBeenCalledTimes(3);
 });

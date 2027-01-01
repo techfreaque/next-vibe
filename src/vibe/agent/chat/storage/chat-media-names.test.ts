@@ -166,6 +166,14 @@ describe("chat media names", () => {
         "chat-history-media:tool-result",
         "chat-history-media:text",
       ]);
+      lookup.mockClear();
+      const here = new ChatMediaNames(viewer, "en-GLOBAL", logger, true, "", origin);
+      await here.modelText(pathOf());
+      await here.modelText(buildStorageFilePath(crypto.randomUUID(), `${crypto.randomUUID()}.png`));
+      expect(lookup.mock.calls.map((call) => call[5])).toEqual([
+        "chat-history-media:text:this-chat",
+        "chat-history-media:text:other-chat",
+      ]);
     } finally {
       lookup.mockRestore();
     }

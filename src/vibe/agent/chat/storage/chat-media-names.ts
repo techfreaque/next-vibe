@@ -303,6 +303,7 @@ export class ChatMediaNames {
     readonly offersMediaTools: boolean,
     /** What the media models set for this turn take (mediaModelsNote). */
     private readonly mediaModels = "",
+    private readonly chatId?: string,
   ) {}
 
   /** Attached and made files newest first, then files a listing only named. */
@@ -543,7 +544,15 @@ export class ChatMediaNames {
       this.logger,
       this.locale,
       undefined,
-      `chat-history-media:${foundIn}`,
+      // A refused file of this chat belongs to a guest id the browser lost, one
+      // of another chat is a link somebody pasted (prod 8OMJ1bLo47pgPtrQ).
+      `chat-history-media:${foundIn}${
+        !this.chatId
+          ? ""
+          : ref.threadId.toLowerCase() === this.chatId.toLowerCase()
+            ? ":this-chat"
+            : ":other-chat"
+      }`,
     );
     if (result.source) {
       return buildStorageFilePath(
@@ -787,7 +796,14 @@ export function startChatMediaNames(
 ): void {
   turnNames.set(
     context,
-    new ChatMediaNames(user, locale, logger, offersMediaTools, mediaModels),
+    new ChatMediaNames(
+      user,
+      locale,
+      logger,
+      offersMediaTools,
+      mediaModels,
+      context.threadId,
+    ),
   );
 }
 

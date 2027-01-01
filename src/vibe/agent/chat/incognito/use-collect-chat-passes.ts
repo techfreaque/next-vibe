@@ -10,7 +10,7 @@ import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { getVisibilityState } from "next-vibe/ui/lib/dom";
+import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
 import { subscribeToBrowserHistory } from "next-vibe/ui/lib/location";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEffect, useRef } from "react";
@@ -36,7 +36,7 @@ function startCollecting(
   const wait = (ms: number): Promise<boolean> =>
     new Promise((resolve) => {
       timer = setTimeout(() => {
-        // A hidden tab loses its requests; the next page load goes on.
+        // A hidden tab loses its requests; coming back starts a new run.
         resolve(!stopped && getVisibilityState() === "visible");
       }, ms);
     });
@@ -81,8 +81,9 @@ function startCollecting(
 }
 
 /**
- * Collect now and again after each change of address: a chat started on this
- * page gets its own. Without another run it has no pass until it is opened
+ * Collect now, after each change of address and when the person comes back to
+ * the tab: a chat started on this page gets its own, also when the person left
+ * while the picture was being made. Without another run it has no pass until it is opened
  * again, and a guest id that changes before that (sign-up, sign-in, sign-out)
  * closes its media for good. Returns how to stop.
  */
@@ -91,12 +92,19 @@ function collectOnEachAddress(
   current: () => Caller,
 ): () => void {
   let stop = startCollecting(leadId, current);
-  const unsubscribe = subscribeToBrowserHistory(() => {
+  const restart = (): void => {
     stop();
     stop = startCollecting(leadId, current);
+  };
+  const unsubscribe = subscribeToBrowserHistory(restart);
+  const unwatch = addDocumentListener("visibilitychange", () => {
+    if (getVisibilityState() === "visible") {
+      restart();
+    }
   });
   return (): void => {
     unsubscribe();
+    unwatch();
     stop();
   };
 }
