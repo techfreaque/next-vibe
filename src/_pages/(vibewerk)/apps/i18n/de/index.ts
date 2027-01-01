@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Dem Steuerbüro alles geben",
-          text: "Hauptbuch, Saldenliste und Umsatzsteuer kommen aus denselben Buchungen.",
+          text: "Ein Download im DATEV-Format, mit Buchungen und Belegen. Was noch fehlt, sehen Sie vorher.",
         },
       },
     },

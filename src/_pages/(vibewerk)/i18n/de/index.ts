@@ -236,8 +236,8 @@ export const translations: typeof enTranslations = {
       },
       datev: {
         title: "DATEV",
-        state: "In Arbeit",
-        text: "Die Konten nach SKR03 oder SKR04 sind da. An der DATEV-Schnittstelle arbeiten wir. Bis dahin bekommt Ihr Steuerbüro das Buchungsjournal als CSV-Datei.",
+        state: "Ja",
+        text: "Die Konten nach SKR03 oder SKR04 sind da. Ihr Steuerbüro bekommt Buchungen, Kunden, Lieferanten und Belege als Dateien im DATEV-Format. Seine Abschlussbuchungen lesen Sie wieder ein. Testen Sie die erste Übergabe gemeinsam.",
       },
       elster: {
         title: "ELSTER",
@@ -247,7 +247,7 @@ export const translations: typeof enTranslations = {
       gobd: {
         title: "GoBD",
         state: "Zum Teil",
-        text: "Rechnungsnummern laufen fortlaufend. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. An der Verfahrensdokumentation und der Datenausgabe für die Betriebsprüfung arbeiten wir. Ein Prüfzertifikat haben wir nicht.",
+        text: "Rechnungsnummern laufen fortlaufend. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für die Betriebsprüfung geben Sie ein ganzes Jahr als Dateien heraus, dazu gibt es einen Entwurf der Verfahrensdokumentation. Ein Prüfzertifikat haben wir nicht.",
       },
       move: {
         title: "Umzug Ihrer Daten",

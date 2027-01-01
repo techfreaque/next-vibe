@@ -1,3 +1,4 @@
+import type { translations as datev } from "@/chart-of-accounts/datev/i18n/en";
 import type { translations as chartOfAccounts } from "@/chart-of-accounts/i18n/en";
 import type { translations as contact } from "@/contact/i18n/en";
 import type { translations as tickets } from "@/contact/tickets/i18n/en";
@@ -30,6 +31,7 @@ import type { translations as formErrors } from "@/vibe/unified-ui/hooks/i18n/en
 export interface SharedScopes {
   env: typeof env;
   "chart-of-accounts": typeof chartOfAccounts;
+  "chart-of-accounts/datev": typeof datev;
   contact: typeof contact;
   "contact/tickets": typeof tickets;
   contacts: typeof contacts;

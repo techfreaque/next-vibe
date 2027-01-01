@@ -236,8 +236,8 @@ export const translations = {
       },
       datev: {
         title: "DATEV",
-        state: "In progress",
-        text: "The SKR03 and SKR04 charts of accounts are in. We are working on the DATEV interface. Until then your accountant gets the journal as a CSV file.",
+        state: "Yes",
+        text: "The SKR03 and SKR04 charts of accounts are in. Your accountant gets entries, customers, suppliers and documents as files in DATEV format. You read their closing entries back in. Test the first handover together.",
       },
       elster: {
         title: "ELSTER",
@@ -247,7 +247,7 @@ export const translations = {
       gobd: {
         title: "GoBD",
         state: "In part",
-        text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. We are working on the procedure documentation and the data export for a tax audit. We have no audit certificate.",
+        text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. For a tax audit you hand over a whole year as files, with a draft of the procedure documentation. We have no audit certificate.",
       },
       move: {
         title: "Moving your data",

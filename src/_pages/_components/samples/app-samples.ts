@@ -1,3 +1,4 @@
+import type { DatevResponseOutput } from "@/chart-of-accounts/datev/definition";
 import type { ProfitLossResponseOutput } from "@/chart-of-accounts/reports/profit-loss/definition";
 import type { CompanyGetResponseOutput } from "@/companies/[companyId]/get/definition";
 import type { SupportTicketsListResponseOutput } from "@/contact/tickets/list/definition";
@@ -52,5 +53,6 @@ export interface AppSamples {
   newsletter?: NewsletterRecipientsOutput;
   timesheets?: TimesheetListResponseOutput;
   timeOff?: TimeOffRequestListResponseOutput;
+  taxAdviser?: DatevResponseOutput;
   replenishment?: ReplenishmentResponseOutput;
 }

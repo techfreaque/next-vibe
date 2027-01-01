@@ -30,6 +30,34 @@ export const translations = {
         "Versuchen Sie es noch einmal oder schreiben Sie uns, wenn es weiter hakt.",
     },
   },
+  "chart-of-accounts/datev": {
+    unsupported:
+      "DATEV arbeitet mit den Kontenrahmen SKR03 und SKR04. Diese Firma nutzt einen anderen, geben Sie deshalb den Journal-Export weiter.",
+    numbersTitle: "Nummern Ihrer Steuerberatung",
+    numbersHint:
+      "Fragen Sie Ihre Steuerberatung nach beiden Nummern. Sie tragen sie nur einmal ein.",
+    accountLengthHint:
+      "Üblich sind 4. Wählen Sie mehr nur, wenn Ihre Steuerberatung das sagt.",
+    accountsTitle: "Konten, die Ihre Steuerberatung nicht kennt",
+    accountsHint:
+      "Ihre Buchhaltung nutzt einige eigene Konten. Sagen Sie einmal, auf welches DATEV-Konto jedes gehört. Wenn Sie unsicher sind, fragen Sie Ihre Steuerberatung.",
+    missingTitle: "Bevor Sie es schicken",
+    missingNumbers: "Die beiden Nummern Ihrer Steuerberatung fehlen.",
+    missingEuro:
+      "Buchungen ohne Betrag in Euro: {{count}}. Tragen Sie zuerst den Wechselkurs ein.",
+    missingTooMany:
+      "Das sind zu viele Buchungen für eine Datei. Wählen Sie einen kürzeren Zeitraum.",
+    billsWithoutFile:
+      "Eingangsrechnungen ohne Beleg: {{count}}. Ihre Steuerberatung wird danach fragen.",
+    separateTax:
+      "Buchungen, deren Steuer nicht zu den Beträgen passt: {{count}}. Sie werden Zeile für Zeile übergeben. Sagen Sie Ihrer Steuerberatung Bescheid.",
+    ready:
+      "Die Datei ist fertig. Speichern Sie sie und schicken Sie sie Ihrer Steuerberatung.",
+    blocked: "Ergänzen Sie zuerst oben, was fehlt.",
+    importSection: "Buchungen von Ihrer Steuerberatung",
+    importSectionHint:
+      "Haben Sie eine DATEV-Datei mit Abschlussbuchungen oder Löhnen bekommen? Prüfen Sie sie hier und tragen Sie sie ein.",
+  },
   "messenger/providers/email/smtp-client": {
     components: {
       email: {

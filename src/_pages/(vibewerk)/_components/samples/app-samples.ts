@@ -229,6 +229,7 @@ function bank(
 }
 
 const REVENUE = [18_400, 6250, 1980] as const;
+/** Material first: it alone comes off the gross profit. */
 const COSTS = [7120, 9300, 640, 410] as const;
 
 /** The month before this one, as a span of days. */
@@ -265,9 +266,41 @@ function reports(t: SamplesT, calendar: SampleCalendar): AppSamples["reports"] {
     expenses,
     totalRevenue,
     totalExpenses,
-    grossProfit: profit,
+    grossProfit: totalRevenue - COSTS[0],
     operatingProfit: profit,
     netProfit: profit,
+  };
+}
+
+/** What goes to the tax adviser each month, with two earlier months below. */
+function taxAdviser(calendar: SampleCalendar): AppSamples["taxAdviser"] {
+  const { from, to } = lastMonth(calendar);
+  const handovers = (
+    [
+      [-2, 61, 38],
+      [-3, 54, 35],
+    ] as const
+  ).map(([month, bookingCount, documentCount], index) => ({
+    id: id(4300 + index),
+    dateFrom: daysAfter(calendar.monthEnd(month - 1), 1),
+    dateTo: calendar.monthEnd(month),
+    filename: "DATEV.zip",
+    bookingCount,
+    documentCount,
+    createdAt: noon(daysAfter(calendar.monthEnd(month), 4)).toISOString(),
+  }));
+  return {
+    companyName: company.companyName,
+    fromOut: from,
+    toOut: to,
+    supported: true,
+    settings: { consultantNumber: 1001, clientNumber: 1, accountLength: 4 },
+    findings: [{ kind: "billsWithoutFile", blocking: false, count: 1 }],
+    accounts: [],
+    bookingCount: 58,
+    partnerCount: 23,
+    documentCount: 41,
+    handovers,
   };
 }
 
@@ -1180,6 +1213,7 @@ export function appSamples(
     notifications: notifications(t, calendar, locale),
     timesheets: timesheets(t, calendar, rows),
     timeOff: timeOff(t, calendar, rows),
+    taxAdviser: taxAdviser(calendar),
     replenishment: replenishment(t, calendar),
     settings: settings(calendar),
   };

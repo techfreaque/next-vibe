@@ -5,6 +5,8 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX } from "react";
 
+import taxAdviser from "@/chart-of-accounts/datev/definition";
+import { DatevHandoverWidget } from "@/chart-of-accounts/datev/widget";
 import reports from "@/chart-of-accounts/reports/profit-loss/definition";
 import { ProfitLossWidget } from "@/chart-of-accounts/reports/profit-loss/widget";
 import company from "@/companies/[companyId]/get/definition";
@@ -326,6 +328,20 @@ export function AppSample({
               locale={locale}
             >
               <ReplenishmentWidget />
+            </DemoContext>
+          )}
+        </>
+      );
+    case "taxAdviser":
+      return (
+        <>
+          {samples.taxAdviser && (
+            <DemoContext
+              endpoint={taxAdviser.GET}
+              data={samples.taxAdviser}
+              locale={locale}
+            >
+              <DatevHandoverWidget />
             </DemoContext>
           )}
         </>

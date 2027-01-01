@@ -11,6 +11,7 @@ export const SCREENS = {
   bills: "bills",
   bank: "bank",
   reports: "accounting",
+  taxAdviser: "accounting",
   tax: "tax",
   expenses: "expenses",
   salesOrders: "sales",
@@ -75,7 +76,7 @@ export const APP_FACTS = {
     duties: ["move"],
   },
   accounting: {
-    screens: ["reports", "bank", "tax"],
+    screens: ["reports", "bank", "taxAdviser"],
     worksWith: ["businessDocuments", "bills", "bank", "tax"],
     duties: ["datev", "gobd"],
   },

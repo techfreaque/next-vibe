@@ -83,7 +83,7 @@ export const translations = {
         },
         third: {
           title: "Give your accountant everything",
-          text: "Ledger, trial balance and VAT come from the same entries.",
+          text: "One download in DATEV format, with entries and documents. You see beforehand what is still missing.",
         },
       },
     },

@@ -21,7 +21,7 @@ export function AppLinks({
   return (
     <Div
       className={cn(
-        "grid grid-cols-2 gap-x-6 gap-y-1 lg:grid-cols-4",
+        "grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-4",
         className,
       )}
     >
