@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     yes: "Tak",
     no: "Nie",
     footnote:
-      "Za wiadomość to jedna referencyjna wymiana na najtańszej trasie. API rozlicza tokeny, a każda odpowiedź podaje dokładny koszt w usage.credits_charged. GET /v1/models zwraca tę samą listę z cenami za token.",
+      "Za wiadomość to typowa odpowiedź na najtańszej trasie. API rozlicza tokeny, a każda odpowiedź podaje dokładny koszt w usage.credits_charged. GET /v1/models zwraca tę samą listę z cenami za token.",
   },
   code: {
     title: "Jedno zapytanie",

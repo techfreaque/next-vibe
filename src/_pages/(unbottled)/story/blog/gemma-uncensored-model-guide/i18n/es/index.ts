@@ -85,13 +85,13 @@ export const translations: typeof enTranslations = {
     yes: "Sí",
     no: "No",
     footnote:
-      "Precio de un mensaje de referencia con nuestro margen del {{markup}} % incluido. La etiqueta bajo cada nombre indica cómo se quitó la censura, cuando lo sabemos.",
+      "Precio de una respuesta típica con nuestro margen del {{markup}} % incluido. La etiqueta bajo cada nombre indica cómo se quitó la censura, cuando lo sabemos.",
     gemma:
-      "Gemma 4 26B A4B sin negativas, servida por Venice. Lee imágenes, llama herramientas, contexto largo. Barata y rápida para el día a día: {{gemmaPrice}} por mensaje de referencia.",
+      "Gemma 4 26B A4B sin negativas, servida por Venice. Lee imágenes, llama herramientas, contexto largo. Barata y rápida para el día a día: {{gemmaPrice}} por respuesta.",
     gemmaStatus:
       "Estado: Venice ya no incluye este ID en su lista pública de modelos, pero sigue respondiendo por nuestra ruta. Cuando deje de hacerlo, lo retiraremos y enviaremos sus chats a {{stepUpName}}. Venice lista ahora una E2EE Gemma 4 26B A4B Uncensored con 64K de contexto, que no ofrecemos.",
     story:
-      "La versión de Gemma 4 26B de RouterHub para ficción, rol e historias que necesitan espacio para crecer. Por nuestra ruta, solo texto y sin llamadas a herramientas. {{storyPrice}} por mensaje de referencia.",
+      "La versión de Gemma 4 26B de RouterHub para ficción, rol e historias que necesitan espacio para crecer. Por nuestra ruta, solo texto y sin llamadas a herramientas. {{storyPrice}} por respuesta.",
   },
   task: {
     title: "Ejemplo práctico: una tarea por versión",

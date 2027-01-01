@@ -171,7 +171,6 @@ export function priceBasis(
     price.basis.includesImage
       ? "model.perMessageWithImageHint"
       : "model.perMessageHint",
-    { input: price.basis.input, output: price.basis.output },
   );
 }
 

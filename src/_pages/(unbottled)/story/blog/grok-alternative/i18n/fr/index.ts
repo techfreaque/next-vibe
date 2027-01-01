@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
   alternatives: {
     title: "{{count}} alternatives à Grok, selon ce que vous voulez",
     intro:
-      "Toutes tournent dans le même chat que Grok. Prix par message de référence, en direct depuis notre catalogue.",
+      "Toutes tournent dans le même chat que Grok. Prix par réponse, en direct depuis notre catalogue.",
     edge: {
       title: "Plus de mordant, même intelligence : {{model}}",
       body: "Un modèle grand public légèrement modifié pour ne plus esquiver les questions : ablitéré. Fort en raisonnement et en code, il répond là où Grok refuse. {{price}} le message.",
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     colChat: "Essayer",
     chatLink: "Discuter avec {{model}}",
     footnote:
-      "Prix d'un message de référence, notre marge de {{markup}} % comprise.",
+      "Prix d'une réponse habituelle, notre marge de {{markup}} % comprise.",
   },
   keep: {
     title: "Gardez Grok. Ajoutez le reste.",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
     },
     price: {
       q: "Combien coûte Grok ici ?",
-      a: "Pas d'abonnement à part. Vous payez au message depuis un seul solde de crédits. Un message de référence avec {{grokName}} coûte {{grokPrice}}.",
+      a: "Pas d'abonnement à part. Vous payez au message depuis un seul solde de crédits. Une réponse habituelle avec {{grokName}} coûte {{grokPrice}}.",
     },
     api: {
       q: "Puis-je utiliser Grok et des modèles non censurés via une seule API ?",

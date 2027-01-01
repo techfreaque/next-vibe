@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Os dois modelos de texto mais baratos de cada nível, lidos do nosso registro. Barato não quer dizer fraco: são os que fazem {{guestCredits}} créditos renderem mais.",
     footnote:
-      "Os preços são para uma resposta curta sem histórico no provedor mais barato. Conversas mais longas podem custar mais.",
+      "Quanto uma resposta costuma custar. Chats longos, arquivos e busca na web custam mais.",
   },
   table: {
     model: "Modelo",

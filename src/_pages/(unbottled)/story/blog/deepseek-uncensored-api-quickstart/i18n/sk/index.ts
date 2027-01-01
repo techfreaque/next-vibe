@@ -69,8 +69,8 @@ export const translations: typeof enTranslations = {
     intro:
       "Oba sú abliterované verzie DeepSeek V4.1 Flash, z dvoch rôznych vydaní. Líšia sa tým, ako vznikli a čo prijímajú.",
     venice:
-      "ID {{id}}. Obsluhuje ho viac poskytovateľov upstream, s volaním nástrojov. Niektoré jeho trasy prijímajú obrázky, iné len text. {{price}} za referenčnú správu.",
-    csf: "ID {{id}}. Abliterovaný build DeepSeek V4.1 Flash 1017 od vývojára jcartu: podľa karty modelu sú smery odmietania odstránené z váh, bez akéhokoľvek dotrénovania. Len text, s volaním nástrojov. {{price}} za referenčnú správu.",
+      "ID {{id}}. Obsluhuje ho viac poskytovateľov upstream, s volaním nástrojov. Niektoré jeho trasy prijímajú obrázky, iné len text. {{price}} za odpoveď.",
+    csf: "ID {{id}}. Abliterovaný build DeepSeek V4.1 Flash 1017 od vývojára jcartu: podľa karty modelu sú smery odmietania odstránené z váh, bez akéhokoľvek dotrénovania. Len text, s volaním nástrojov. {{price}} za odpoveď.",
     ruleDefault: "Na začiatok: prvé ID v tabuľke. Má najviac trás upstream.",
     ruleText:
       "Čisto textové pipeline: hodia sa oba. Pred výberom ich porovnajte na dvadsiatich skutočných promptoch.",
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     title: "Ako sa API účtuje",
     intro: "Jeden zostatok kreditov na chat, médiá a každé volanie /v1.",
     tokens:
-      "Volania sa účtujú za tokeny vstupu aj výstupu z vašich kreditov. Cena v tabuľke je jedna referenčná správa na porovnanie.",
+      "Volania sa účtujú za tokeny vstupu aj výstupu z vašich kreditov. Cena v tabuľke je jedna bežná odpoveď na porovnanie.",
     usage: "Každá odpoveď uvádza presnú sumu v poli",
     cap: "Každý kľúč môže mať mesačný limit výdavkov. Keď sa minie, kľúč dostáva 402 do ďalšieho mesiaca alebo kým limit nezvýšite.",
     free: "Bezplatné a bonusové kredity za volania API neplatia. Bezplatný účet môže vytvoriť kľúč, no volania vracajú 402 paid_plan_required až do prvého nákupu (plány od {{subPrice}} mesačne).",

@@ -144,9 +144,9 @@ export const translations = {
     priceValue: "~{{credits}} credits ({{money}})",
     priceFree: "Free",
     referenceTurn:
-      "Reference message with {{input}} input tokens and {{output}} output tokens.",
+      "What an answer usually costs. Long chats, files and web search cost more.",
     referenceImageTurn:
-      "Reference message with {{input}} input tokens, {{output}} text output tokens and one generated image.",
+      "What an answer with one generated image usually costs. Long chats cost more.",
     priceProvider: "{{provider}} answers at this price.",
     priceProviderFallback:
       "{{provider}} answers first, at this price. If it fails, another provider answers and you still pay no more than this.",
@@ -261,7 +261,7 @@ export const translations = {
     skipItems: {
       noTools: "Agent workflows: it has no tool calling",
       noImages: "Tasks that require image input",
-      pricey: "Bulk jobs at {{credits}} credits per reference message",
+      pricey: "Bulk jobs at {{credits}} credits per answer",
       smallContext: "Very long documents: context ends at {{tokens}} tokens",
       filtered: "Topics {{lab}} filters: use an uncensored model for those",
       legacy: "New projects: {{successor}} replaces it",
@@ -337,11 +337,11 @@ export const translations = {
   plans: {
     heading: "What {{model}} costs on each plan",
     intro:
-      "A short reply without history on {{model}} costs about {{credits}} credits ({{money}}).",
+      "A usual answer on {{model}} costs about {{credits}} credits ({{money}}).",
     averagePrice: "Members spend an average of {{credits}} credits per answer.",
     averageModelPrice:
       "With {{model}}, members spend an average of {{credits}} credits per answer.",
-    shortReply: "Short reply without history",
+    shortReply: "Usual price of an answer",
     membersAverage: "Members’ average",
     averageAllowance:
       "At the members’ average, {{credits}} credits cover about {{count}} answers with {{model}}.",
@@ -357,7 +357,6 @@ export const translations = {
     account: "Free account",
     free: "Free",
     about: "about {{count}}",
-    underOne: "under 1",
     footnote:
       "Long prompts, files and tool calls use more credits per message. The same credits work on every model.",
     mediaFootnote:
@@ -377,7 +376,7 @@ export const translations = {
     price: {
       q: "How much does {{model}} cost?",
       aTokens:
-        "About {{credits}} credits ({{money}}) for a reference message via {{provider}}. Per million tokens, {{input}} for input and {{output}} for text output.",
+        "About {{credits}} credits ({{money}}) for a usual answer via {{provider}}. Per million tokens, {{input}} for input and {{output}} for text output.",
       aFlat: "{{credits}} credits ({{money}}) per message via {{provider}}.",
       aFree: "{{model}} costs no credits per message.",
     },
@@ -418,15 +417,15 @@ export const translations = {
     },
     cheaper: {
       q: "Is there a cheaper alternative to {{model}}?",
-      a: "{{other}}: same tier, the same or a higher intelligence level, and about {{otherCredits}} credits per reference message instead of {{credits}}.",
+      a: "{{other}}: same tier, the same or a higher intelligence level, and about {{otherCredits}} credits per answer instead of {{credits}}.",
     },
     free: {
       q: "Is {{model}} free to use?",
-      a: "Guests get {{guest}} credits a month and a free account gets {{account}}. A short reply without history on {{model}} costs about {{credits}} credits. Plans start at {{planPrice}} a month for {{planCredits}} credits.",
+      a: "Guests get {{guest}} credits a month and a free account gets {{account}}. A usual answer on {{model}} costs about {{credits}} credits. Plans start at {{planPrice}} a month for {{planCredits}} credits.",
     },
     versus: {
       q: "{{model}} or {{other}}: which one should I pick?",
-      a: "{{model}} costs about {{credits}} credits per reference message, has a {{context}} token context window and sits in the {{tier}} tier. {{other}} costs about {{otherCredits}} credits, has {{otherContext}} tokens of context and sits in the {{otherTier}} tier. Both run in the same chat, so you can switch mid conversation and judge the answers yourself.",
+      a: "{{model}} costs about {{credits}} credits per answer, has a {{context}} token context window and sits in the {{tier}} tier. {{other}} costs about {{otherCredits}} credits, has {{otherContext}} tokens of context and sits in the {{otherTier}} tier. Both run in the same chat, so you can switch mid conversation and judge the answers yourself.",
     },
     try: {
       q: "How can I try {{model}}?",
@@ -501,7 +500,7 @@ export const translations = {
     membersAverage: "members’ average",
     withPicture: "from a picture",
     unit: {
-      text: "Credits per short reply",
+      text: "Credits per answer",
       tts: "Credits per 1,000 characters",
       stt: "Credits per minute of audio",
       image: "Credits per image",
@@ -626,7 +625,7 @@ export const translations = {
       diffFree:
         "{{cheap}}. It costs no credits per message, {{dear}} ~{{dearCredits}} credits ({{dearMoney}}).",
       reference:
-        "Estimates assume a reference message with {{input}} input and {{output}} output tokens. You pay for the tokens you actually use.",
+        "What an answer usually costs. Long chats, files and web search cost more.",
       rates:
         "{{model}} via {{provider}}: {{input}} per 1M input tokens, {{output}} per 1M output tokens.",
       fixed: "{{model}} via {{provider}}: fixed price per message.",
@@ -733,7 +732,7 @@ export const translations = {
       },
       cost: {
         q: "How much do uncensored models cost per message?",
-        a: "Live uncensored chat models range from {{minCredits}} ({{minMoney}}) to {{maxCredits}} ({{maxMoney}}) credits per reference message. Guests get {{guestCredits}} free credits a month with no account.",
+        a: "Live uncensored chat models range from {{minCredits}} ({{minMoney}}) to {{maxCredits}} ({{maxMoney}}) credits per answer. Guests get {{guestCredits}} free credits a month with no account.",
       },
       api: {
         q: "Are these models available over an API?",

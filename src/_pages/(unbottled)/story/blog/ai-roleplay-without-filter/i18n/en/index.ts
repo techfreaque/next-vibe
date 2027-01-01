@@ -52,7 +52,7 @@ export const translations = {
     no: "No",
     credits: "{{credits}} credits",
     footnote:
-      "The table uses the cheapest provider for a short reply without history. Members’ averages include conversation history and tools.",
+      "The price is what an answer usually costs. A few very long chats raise the members’ average.",
   },
   models: {
     uncensoredLm: "Dark and taboo, its own worldview",
@@ -165,7 +165,7 @@ export const translations = {
     },
     free: {
       q: "Is uncensored AI roleplay free?",
-      a: "Start with {{guestCredits}} credits a month as a guest, {{freeCredits}} with a free account, or {{maxCredits}} with the newsletter. A short reply without history on {{uncensoredName}} costs about {{uncensoredCredits}} credits. Plans start at {{subPrice}} a month.",
+      a: "Start with {{guestCredits}} credits a month as a guest, {{freeCredits}} with a free account, or {{maxCredits}} with the newsletter. A usual answer on {{uncensoredName}} costs about {{uncensoredCredits}} credits. Plans start at {{subPrice}} a month.",
     },
     nsfw: {
       q: "Can I do NSFW roleplay?",

@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     yes: "Áno",
     no: "Nie",
     footnote:
-      "Cena jednej referenčnej správy vrátane našej prirážky {{markup}} %. Štítok pod názvom ukazuje, ako model prišiel o cenzúru. Tretí riadok je model, na ktorý prejdeš, keď úloha chce kód alebo analýzu.",
+      "Cena bežnej odpovede vrátane našej prirážky {{markup}} %. Štítok pod názvom ukazuje, ako model prišiel o cenzúru. Tretí riadok je model, na ktorý prejdeš, keď úloha chce kód alebo analýzu.",
     veniceTitle: "Čo zverejňuje Venice",
     output:
       "Dĺžka odpovede: Venice uvádza až 8K výstupných tokenov pre Venice Uncensored 1.2 a 4K pre variant Role Play. Oba čítajú kontext 128K.",
@@ -64,9 +64,9 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2, alebo variant Role Play?",
     intro: "Rozhodnú štyri otázky.",
     general:
-      "Bežný čet, koncepty, priame názory, otázky, ktoré bežné modely odmietnu: {{generalName}}. Stojí {{generalPrice}} za referenčnú správu.",
+      "Bežný čet, koncepty, priame názory, otázky, ktoré bežné modely odmietnu: {{generalName}}. Stojí {{generalPrice}} za odpoveď.",
     roleplay:
-      "Dlhé scény v role, temná fikcia, rolové hry pre dospelých: {{roleplayName}}. Je trénovaný držať sa role a stojí {{roleplayPrice}} za referenčnú správu.",
+      "Dlhé scény v role, temná fikcia, rolové hry pre dospelých: {{roleplayName}}. Je trénovaný držať sa role a stojí {{roleplayPrice}} za odpoveď.",
     length:
       "Dlhé odpovede naraz: 1.2. Venice obmedzuje variant Role Play na polovičný výstup, takže dlhé kapitoly sa utnú skôr.",
     code: "Kód, dáta alebo viacstupňová analýza: ani jeden. Náš katalóg ich v tom vedie ako slabé. Vezmi {{stepUpName}}, tiež bez cenzúry a stavaný práve na to.",

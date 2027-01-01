@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     colContext: "Kontext",
     colPrice: "Za správu",
     footnote:
-      "Cena jednej referenčnej správy zahŕňa našu prirážku {{markup}} %. Pod názvom modelu nájdeš spôsob jeho úpravy alebo tréningu.",
+      "Cena bežnej odpovede zahŕňa našu prirážku {{markup}} %. Pod názvom modelu nájdeš spôsob jeho úpravy alebo tréningu.",
   },
   list: {
     title: "Aplikácie s API bez cenzúry, jedna po druhej",

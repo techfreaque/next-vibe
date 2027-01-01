@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     tokensValue:
       "{{input}} en entrée / {{output}} en sortie par million de tokens",
     footnote:
-      "Par message signifie un message de référence sur la route la moins chère que nous servons. Les questions courtes coûtent moins, les longs documents davantage.",
+      "Par message signifie une réponse habituelle sur la route la moins chère que nous servons. Les questions courtes coûtent moins, les longs documents davantage.",
     rows: {
       base: {
         label: "Modèle de base",

@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     yes: "Sim",
     no: "Não",
     footnote:
-      "Os nomes dos modelos levam à página completa de especificações. Por mensagem significa uma mensagem de referência na rota mais barata que servimos.",
+      "Os nomes dos modelos levam à página completa de especificações. Por mensagem significa uma resposta típica na rota mais barata que servimos.",
   },
   switch: {
     title: "Para qual trocar",

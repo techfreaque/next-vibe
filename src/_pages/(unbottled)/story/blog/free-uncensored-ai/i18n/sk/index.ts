@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Na koľko vystačia bezplatné kredity",
     intro:
-      "Modely bez cenzúry s najnižšou cenou za krátku odpoveď bez histórie četu. Ak je dosť údajov, počet odpovedí vychádza z priemeru používateľov.",
+      "Modely bez cenzúry s najnižšou cenou za bežnú odpoveď. Ak je dosť údajov, počet odpovedí vychádza z priemeru používateľov.",
     colModel: "Model",
     colGuest: "S {{guestCredits}} kreditmi hosťa",
     colAccount: "S {{freeCredits}} kreditmi účtu",

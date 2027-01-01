@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
   models: {
     title: "Die Modelle mit Live-Preisen",
     intro:
-      "Live aus unserem Modellkatalog, sobald die Seite lädt. Preise gelten pro Referenznachricht; eine kurze Frage kostet weniger.",
+      "Live aus unserem Modellkatalog, sobald die Seite lädt. Preise gelten pro Antwort; eine kurze Frage kostet weniger.",
     colModel: "Modell",
     colStrengths: "Stark bei",
     colContext: "Kontext",

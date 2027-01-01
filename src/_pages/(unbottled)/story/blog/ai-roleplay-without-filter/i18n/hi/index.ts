@@ -53,8 +53,7 @@ export const translations: typeof enTranslations = {
     yes: "हाँ",
     no: "नहीं",
     credits: "{{credits}} क्रेडिट",
-    footnote:
-      "टेबल में सबसे सस्ते प्रदाता पर पिछली चैट के बिना एक छोटे जवाब की कीमत है। सदस्यों के औसत में पिछली चैट और टूल का इस्तेमाल शामिल है।",
+    footnote: "यह एक जवाब की आम कीमत है। कुछ बहुत लंबी चैट सदस्यों का औसत बढ़ा देती हैं।",
   },
   models: {
     uncensoredLm: "डार्क और टैबू, अपना नज़रिया",
@@ -167,7 +166,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "क्या अनसेंसर्ड AI रोलप्ले फ़्री है?",
-      a: "हर महीने मेहमान को {{guestCredits}} क्रेडिट, मुफ़्त खाते को {{freeCredits}} और न्यूज़लेटर के साथ {{maxCredits}} मिलते हैं। {{uncensoredName}} में पिछली चैट के बिना एक छोटे जवाब पर करीब {{uncensoredCredits}} क्रेडिट लगते हैं। प्लान {{subPrice}} प्रति माह से शुरू होते हैं।",
+      a: "हर महीने मेहमान को {{guestCredits}} क्रेडिट, मुफ़्त खाते को {{freeCredits}} और न्यूज़लेटर के साथ {{maxCredits}} मिलते हैं। {{uncensoredName}} में एक आम जवाब पर करीब {{uncensoredCredits}} क्रेडिट लगते हैं। प्लान {{subPrice}} प्रति माह से शुरू होते हैं।",
     },
     nsfw: {
       q: "क्या मैं NSFW रोलप्ले कर सकता हूँ?",

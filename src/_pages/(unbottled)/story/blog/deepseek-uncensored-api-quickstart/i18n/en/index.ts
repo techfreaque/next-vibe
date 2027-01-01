@@ -67,8 +67,8 @@ export const translations = {
     intro:
       "Both are abliterated builds of DeepSeek V4.1 Flash, from two different releases. They differ in how they were made and what they accept.",
     venice:
-      "Id {{id}}. Served by several upstream hosts, with tool calls. Some of its routes accept images, others take text only. {{price}} per reference message.",
-    csf: "Id {{id}}. An abliterated build of DeepSeek V4.1 Flash 1017 by the developer jcartu: per its model card, refusal directions removed from the weights, nothing fine-tuned. Text only, with tool calls. {{price}} per reference message.",
+      "Id {{id}}. Served by several upstream hosts, with tool calls. Some of its routes accept images, others take text only. {{price}} per answer.",
+    csf: "Id {{id}}. An abliterated build of DeepSeek V4.1 Flash 1017 by the developer jcartu: per its model card, refusal directions removed from the weights, nothing fine-tuned. Text only, with tool calls. {{price}} per answer.",
     ruleDefault:
       "Default: start with the first id in the table. It has the most upstream routes.",
     ruleText:
@@ -80,7 +80,7 @@ export const translations = {
     title: "How billing works on the API",
     intro: "One credit balance for chat, media and every /v1 call.",
     tokens:
-      "Calls are billed per token, input and output, from your credits. The table price is one reference message for comparison.",
+      "Calls are billed per token, input and output, from your credits. The table price is a usual answer for comparison.",
     usage: "Every response reports the exact charge in",
     cap: "Each key can carry a monthly spend cap. Once it is used up, that key gets 402 until the next month or a higher cap.",
     free: "Free and bonus credits never pay for API calls. A free account may create a key, but calls return 402 paid_plan_required until the first purchase (plans from {{subPrice}} a month).",

@@ -85,13 +85,13 @@ export const translations: typeof enTranslations = {
     yes: "Ya",
     no: "Tidak",
     footnote:
-      "Harga satu pesan acuan, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara build itu dibuat tanpa sensor, jika kami tahu.",
+      "Harga satu jawaban biasa, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara build itu dibuat tanpa sensor, jika kami tahu.",
     gemma:
-      "Gemma 4 26B A4B dengan penolakan dihapus, disajikan oleh Venice. Bisa membaca gambar, memanggil tool, konteks panjang. Murah dan cepat untuk pertanyaan sehari-hari: {{gemmaPrice}} per pesan acuan.",
+      "Gemma 4 26B A4B dengan penolakan dihapus, disajikan oleh Venice. Bisa membaca gambar, memanggil tool, konteks panjang. Murah dan cepat untuk pertanyaan sehari-hari: {{gemmaPrice}} per jawaban.",
     gemmaStatus:
       "Status: Venice sudah tidak mencantumkan ID model ini di daftar model publiknya, tetapi model ini masih menjawab di rute kami. Begitu berhenti, kami pensiunkan dan chat-nya kami alihkan ke {{stepUpName}}. Venice kini mencantumkan E2EE Gemma 4 26B A4B Uncensored dengan konteks 64K, yang tidak kami sajikan.",
     story:
-      "Build Gemma 4 26B dari RouterHub untuk fiksi, roleplay, dan cerita yang butuh ruang untuk berkembang. Di rute kami hanya teks, tanpa tool call. {{storyPrice}} per pesan acuan.",
+      "Build Gemma 4 26B dari RouterHub untuk fiksi, roleplay, dan cerita yang butuh ruang untuk berkembang. Di rute kami hanya teks, tanpa tool call. {{storyPrice}} per jawaban.",
   },
   task: {
     title: "Contoh tugas: satu per build",

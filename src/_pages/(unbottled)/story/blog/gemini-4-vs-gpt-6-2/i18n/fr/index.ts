@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   models: {
     title: "Les cinq, avec les prix en direct",
     intro:
-      "Lus dans notre catalogue de modèles au chargement de la page. Les prix au token incluent notre marge ; par message signifie un message de référence.",
+      "Lus dans notre catalogue de modèles au chargement de la page. Les prix au token incluent notre marge ; par message signifie une réponse habituelle.",
     colModel: "Modèle",
     colInputs: "Lit",
     colContext: "Contexte",
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     },
     price: {
       q: "Combien coûte Gemini 4 Argon ?",
-      a: "Environ {{argonPrice}} par message de référence ici ; les prix au token sont dans le tableau ci-dessus. Vous payez avec les mêmes crédits que pour tous les autres modèles.",
+      a: "Environ {{argonPrice}} par réponse ici ; les prix au token sont dans le tableau ci-dessus. Vous payez avec les mêmes crédits que pour tous les autres modèles.",
     },
     video: {
       q: "Quel modèle peut regarder une vidéo ?",

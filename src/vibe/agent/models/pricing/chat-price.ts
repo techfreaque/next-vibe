@@ -1,8 +1,5 @@
-import {
-  calculateCreditCost,
-  type CreditCostInput,
-  getEstimatedImageOutputTokens,
-} from "../models";
+import { calculateCreditCost, type CreditCostInput } from "../models";
+import { ANSWER_TOKENS, answerPrice, listedAnswerPrice } from "./answer-price";
 
 /** What one finished turn of a chat used and cost, all its requests together. */
 export interface ChargedTurn {
@@ -30,19 +27,6 @@ export interface ChatPriceEstimate {
   outputTokens: number;
 }
 
-/**
- * The first message of a chat: instructions and tools are most of the prompt,
- * and tool steps read it again, partly from the cache. Sizes that put the
- * estimate next to the charge for the most used models (production ledger,
- * 890 first turns, 7 days until 2026-12-28: median estimate / charge 1.05; the
- * listed price of a short request, 5,000 + 1,500 tokens, was at 0.68).
- */
-const FIRST_TURN = {
-  promptTokens: 14_000,
-  inputTokens: 20_000,
-  cachedInputTokens: 6_000,
-  outputTokens: 1_100,
-};
 /** More turns than this did not come closer to the charge (7,000 turns). */
 const TURNS_READ = 3;
 
@@ -94,21 +78,15 @@ export function estimateChatCredits(
       outputTokens: median(read.map((turn) => turn.outputTokens)),
     };
   }
-  // A longer prompt than usual (a chat without any charge yet) costs more.
-  const growth = Math.max(1, (promptTokens ?? 0) / FIRST_TURN.promptTokens);
-  const inputTokens = Math.round(FIRST_TURN.inputTokens * growth);
-  const cachedInputTokens = Math.round(FIRST_TURN.cachedInputTokens * growth);
-  const imageTokens = getEstimatedImageOutputTokens(route);
+  // No charge to go by: a usual answer, dearer with a longer prompt.
+  const usual = ANSWER_TOKENS.usual;
+  const growth = Math.max(1, (promptTokens ?? 0) / usual.inputTokens);
   return {
-    credits: calculateCreditCost(
-      route,
-      inputTokens,
-      FIRST_TURN.outputTokens + imageTokens,
-      cachedInputTokens,
-      0,
-      imageTokens,
-    ),
-    inputTokens,
-    outputTokens: FIRST_TURN.outputTokens + imageTokens,
+    credits:
+      answerPrice(route) *
+      (listedAnswerPrice(route, "usual", growth) /
+        (listedAnswerPrice(route) || 1)),
+    inputTokens: Math.round(usual.inputTokens * growth),
+    outputTokens: usual.outputTokens,
   };
 }

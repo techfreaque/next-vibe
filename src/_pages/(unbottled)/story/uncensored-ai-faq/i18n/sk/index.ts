@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     colContext: "Kontext",
     colCredits: "Kredity za správu",
     footnote:
-      "Kredity za správu zahŕňajú {{input}} vstupných a {{output}} výstupných tokenov na najlacnejšej trase. 1 kredit = {{creditValue}}.",
+      "Cena ukazuje, koľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac. 1 kredit = {{creditValue}}.",
     link: "Všetky modely bez cenzúry so živým četom",
   },
   free: {

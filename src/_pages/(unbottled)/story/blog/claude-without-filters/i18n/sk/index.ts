@@ -75,8 +75,7 @@ export const translations: typeof enTranslations = {
     colPrice: "Cena za správu",
     colChat: "Vyskúšať",
     chatLink: "Otvoriť čet s modelom {{model}}",
-    footnote:
-      "Cena jednej referenčnej správy zahŕňa našu prirážku {{markup}} %.",
+    footnote: "Cena bežnej odpovede zahŕňa našu prirážku {{markup}} %.",
   },
   picks: {
     title: "Ktorý model bez cenzúry sa hodí na ktorú úlohu",

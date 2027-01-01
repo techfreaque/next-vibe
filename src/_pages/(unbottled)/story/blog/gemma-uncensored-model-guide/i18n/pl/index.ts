@@ -84,13 +84,13 @@ export const translations: typeof enTranslations = {
     yes: "Tak",
     no: "Nie",
     footnote:
-      "Cena jednej wiadomości referencyjnej z naszą marżą {{markup}}%. Etykieta pod nazwą pokazuje, jak build pozbawiono cenzury, o ile to wiemy.",
+      "Cena typowej odpowiedzi z naszą marżą {{markup}}%. Etykieta pod nazwą pokazuje, jak build pozbawiono cenzury, o ile to wiemy.",
     gemma:
-      "Gemma 4 26B A4B bez odmów, udostępniana przez Venice. Czyta obrazy, wywołuje narzędzia, długi kontekst. Tania i szybka do codziennych pytań: {{gemmaPrice}} za wiadomość referencyjną.",
+      "Gemma 4 26B A4B bez odmów, udostępniana przez Venice. Czyta obrazy, wywołuje narzędzia, długi kontekst. Tania i szybka do codziennych pytań: {{gemmaPrice}} za odpowiedź.",
     gemmaStatus:
       "Status: Venice nie wymienia już tego ID w publicznej liście modeli, ale przez nasze połączenie model nadal odpowiada. Gdy przestanie, wycofamy go i przekierujemy jego czaty do {{stepUpName}}. Venice wymienia teraz E2EE Gemma 4 26B A4B Uncensored z kontekstem 64K, którego nie oferujemy.",
     story:
-      "Wersja Gemmy 4 26B od RouterHub do fikcji, roleplayu i historii, które potrzebują miejsca, żeby się rozwinąć. U nas tylko tekst, bez wywołań narzędzi. {{storyPrice}} za wiadomość referencyjną.",
+      "Wersja Gemmy 4 26B od RouterHub do fikcji, roleplayu i historii, które potrzebują miejsca, żeby się rozwinąć. U nas tylko tekst, bez wywołań narzędzi. {{storyPrice}} za odpowiedź.",
   },
   task: {
     title: "Przykład: jedno zadanie na build",

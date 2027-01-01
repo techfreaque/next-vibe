@@ -408,7 +408,8 @@ const { GET } = createEndpoint({
             intelligence: "brilliant",
             content: "mainstream",
             price: 12,
-            priceUnit: "per message (~5,000 input + 1,500 output tokens)",
+            priceUnit:
+              "per answer, the usual price (long chats and tool use cost more)",
             supportsTools: true,
             utilities: ["chat", "coding", "analysis", "reasoning"],
             inputs: ["text", "image"],

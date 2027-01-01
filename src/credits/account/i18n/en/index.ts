@@ -43,7 +43,7 @@ export const translations = {
   prices: "Prices",
   pricesTitle: "What each model costs",
   pricesNote: {
-    text: "In credits. A short reply is the first answer in a new chat. Long chats cost more, see the members’ average.",
+    text: "In credits. Each price is what an answer usually costs. Long chats cost more, see the members’ average.",
     tts: "In credits per 1,000 characters that are read aloud.",
     stt: "In credits per minute of audio that is turned into text.",
     image:

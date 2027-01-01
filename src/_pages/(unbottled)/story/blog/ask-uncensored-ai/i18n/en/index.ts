@@ -70,7 +70,7 @@ export const translations = {
   models: {
     title: "The models, with live prices",
     intro:
-      "Read from our model registry when this page loads. Prices are per reference message; a short question costs less.",
+      "Read from our model registry when this page loads. Prices are per answer; a short question costs less.",
     colModel: "Model",
     colStrengths: "Good at",
     colContext: "Context",

@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     "Otwórz czat z wybranym modelem. Gdy pojawi się prośba, potwierdź, że masz co najmniej 18 lat, i zaakceptuj warunki. Potem wpisz własne pytanie w miejsce przykładowego.",
   models: "Modele AI bez cenzury",
   order:
-    "Na początku listy są modele o najniższym szacowanym koszcie. Wyliczenie obejmuje {{input}} tokenów wejściowych i {{output}} wyjściowych według najniższej dostępnej stawki. Dłuższa rozmowa może kosztować więcej.",
+    "Od najtańszego. Cena pokazuje, ile zwykle kosztuje odpowiedź. Długie czaty, pliki i szukanie w sieci kosztują więcej.",
   empty:
     "W tej instancji nie ma obecnie dostępnych modeli do czatu bez cenzury.",
   context: "Okno kontekstowe: {{tokens}} tokenów",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Ile kosztuje czat AI bez cenzury?",
       a: "Najpierw darmowe kredyty, co miesiąc od nowa. Potem plany kosztują {{planList}} miesięcznie, od {{subCredits}} kredytów. Pakiety kredytów ({{packPrice}} za {{packCredits}} kredytów) doładowują aktywny plan i nigdy nie wygasają.",
       cheapest:
-        "Krótka odpowiedź bez historii rozmowy w modelu {{model}} kosztuje około {{credits}} kredytów.",
+        "Typowa odpowiedź w modelu {{model}} kosztuje około {{credits}} kredytów.",
     },
     models: {
       q: "Z jakich modeli AI bez cenzury mogę korzystać?",

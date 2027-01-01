@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "GLM 5.3 je model s uvažovaním od Z.ai a jeho necenzurované buildy odpovedajú na to, čo pôvodný model odmietne. Sú dva a riešia odlišné problémy.",
-    p2: "GLM 5.3 Flash Uncensored je voľba na každý deň: {{flashPrice}} za referenčnú správu a číta obrázky. GLM 5.3 Uncensored je plný model za {{fullPrice}}: iba text, pomalší, silnejší pri náročnej práci. Nižšie nájdeš živé čísla, rozhodovaciu tabuľku, praktický príklad a identifikátory, ktoré naozaj fungujú na Z.ai, Hugging Face a {{appName}}.",
+    p2: "GLM 5.3 Flash Uncensored je voľba na každý deň: {{flashPrice}} za odpoveď a číta obrázky. GLM 5.3 Uncensored je plný model za {{fullPrice}}: iba text, pomalší, silnejší pri náročnej práci. Nižšie nájdeš živé čísla, rozhodovaciu tabuľku, praktický príklad a identifikátory, ktoré naozaj fungujú na Z.ai, Hugging Face a {{appName}}.",
   },
   models: {
     title: "Modely GLM 5.3 na {{appName}}",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     unknown: "Nie je v katalógu",
     paramsValue: "{{count}} mld.",
     footnote:
-      "Cena jednej referenčnej správy vrátane našej prirážky {{markup}} %. Štítok pod názvom ukazuje, ako build prišiel o cenzúru. Parametre sú celkové váhy; Flash z nich na token používa iba časť.",
+      "Cena bežnej odpovede vrátane našej prirážky {{markup}} %. Štítok pod názvom ukazuje, ako build prišiel o cenzúru. Parametre sú celkové váhy; Flash z nich na token používa iba časť.",
   },
   decide: {
     title: "Ktorý: rýchlosť, cena, kontext",
@@ -52,8 +52,8 @@ export const translations: typeof enTranslations = {
     },
     cost: {
       label: "Cena",
-      flash: "{{flashPrice}} za referenčnú správu.",
-      full: "{{fullPrice}} za referenčnú správu.",
+      flash: "{{flashPrice}} za odpoveď.",
+      full: "{{fullPrice}} za odpoveď.",
     },
     context: {
       label: "Kontext",
@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     flashTask:
       "Ukážkový vstup: snímka chybového hlásenia a vložený docker-compose.yml s otázkou „Ktorý riadok spôsobuje túto chybu a ako ju opravím?“",
     flashWhy:
-      "Úloha potrebuje obrázok na vstupe a plný model číta iba text. Flash navyše odpovie skôr a stojí {{flashPrice}} za referenčnú správu.",
+      "Úloha potrebuje obrázok na vstupe a plný model číta iba text. Flash navyše odpovie skôr a stojí {{flashPrice}} za odpoveď.",
     fullTitle: "Tri dlhé zmluvy: {{fullName}}",
     fullTask:
       "Ukážkový vstup: tri vložené dodávateľské zmluvy, spolu asi 150 strán, s pokynom „Vypíš každú klauzulu, v ktorej si tieto zmluvy odporujú, aj s číslami článkov.“",

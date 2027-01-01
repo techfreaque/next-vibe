@@ -29,12 +29,25 @@ import {
   inArray,
   isNotNull,
   lt,
+  lte,
   notExists,
+  notInArray,
   or,
   type SQL,
   sql,
 } from "drizzle-orm";
+import { chatModelOptionsPool } from "next-vibe/agent/ai-stream/models";
 import { ApiProvider } from "next-vibe/agent/models/models";
+import {
+  ANSWER_KINDS,
+  type AnswerKind,
+  listedAnswerPrice,
+  LONG_PROMPT_TOKENS,
+  type MeasuredAnswer,
+  type MeasuredAnswers,
+  setMeasuredAnswers,
+  SHORT_PROMPT_TOKENS,
+} from "next-vibe/agent/models/pricing/answer-price";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
@@ -188,10 +201,187 @@ export async function measureAnswerAverages(
   );
 }
 
+/** Enough for the middle of all answers, and for one kind of them. */
+export const MIN_USUAL_ANSWERS = 50;
+export const MIN_KIND_ANSWERS = 30;
+/** Nobody's own chats may be read from a price. */
+export const MIN_ANSWER_PEOPLE = 10;
+/** Fewer measured models say nothing about the others. */
+const MIN_SCALE_MODELS = 5;
+const MAX_SCALE = 2.5;
+
+function middle(values: readonly number[]): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  const half = sorted.length >> 1;
+  return sorted.length % 2 === 1
+    ? (sorted[half] ?? 0)
+    : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
+}
+
+/** How far the listed estimate is from the charge, for models without data. */
+function scaleOf(models: MeasuredAnswers["models"]): MeasuredAnswers["scale"] {
+  const routes = new Map<string, (typeof chatModelOptionsPool)[number]>(
+    chatModelOptionsPool
+      .filter((route) => route.adminOnly !== true)
+      .toReversed()
+      .map((route) => [route.id, route]),
+  );
+  return Object.fromEntries(
+    ANSWER_KINDS.flatMap((kind) => {
+      const ratios = Object.entries(models).flatMap(([id, answer]) => {
+        const route = routes.get(id);
+        const charged = answer[kind];
+        if (!route || charged === undefined) {
+          return [];
+        }
+        const listed = listedAnswerPrice(route, kind);
+        return listed > 0 && typeof route.creditCost !== "number"
+          ? [charged / listed]
+          : [];
+      });
+      return ratios.length < MIN_SCALE_MODELS
+        ? []
+        : [
+            [
+              kind,
+              Math.min(MAX_SCALE, Math.max(1 / MAX_SCALE, middle(ratios))),
+            ],
+          ];
+    }),
+  );
+}
+
+/** Three digits: more would only make every page longer. */
+const shortNumber = (value: number): number => Number(value.toPrecision(3));
+
+/**
+ * The middle answer of everybody, guests too, at the price of paid credits
+ * (`metadata.cost`; free credits are charged a little less). An answer whose
+ * charge two wallets share counts once.
+ */
+export async function measureUsualAnswers(
+  now = new Date(),
+): Promise<MeasuredAnswers> {
+  const daysAgo = (days: number): Date =>
+    new Date(now.getTime() - days * DAY_MS);
+  const timing = sql`${metadata}->'turnTiming'`;
+  const answers = db.$with("answers").as(
+    db
+      .select({
+        modelId,
+        walletId: creditTransactions.walletId,
+        createdAt,
+        credits:
+          sql<number>`(coalesce((${metadata}->>'cost')::numeric, -${amount}) * case when ${metadata}->>'apiProvider' = ${ApiProvider.OPENROUTER} then ${atTodaysMarkup("openrouterMarkup", OPENROUTER_MARKUP_PERCENTAGE)} else ${atTodaysMarkup("standardMarkup", STANDARD_MARKUP_PERCENTAGE)} end)::double precision`.as(
+            "credits",
+          ),
+        step: sql<number>`(${timing}->'attempts'->-1->>'step')::int`.as("step"),
+        promptTokens:
+          sql<number>`(${timing}->'promptEstimate'->>'tokens')::double precision`.as(
+            "prompt_tokens",
+          ),
+        share:
+          sql<number>`row_number() over (partition by coalesce(${metadata}->>'messageId', ${creditTransactions.id}::text) order by ${createdAt})`.as(
+            "share",
+          ),
+        newer:
+          sql<number>`row_number() over (partition by ${modelId} order by ${createdAt} desc)`.as(
+            "newer",
+          ),
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          gte(createdAt, daysAgo(OLDEST_DAYS)),
+          lt(amount, 0),
+          isNotNull(modelId),
+          sql`${metadata} ? 'turnTiming'`,
+          inArray(sql`${metadata}->>'channel'`, [
+            CreditUsageChannel.WEB,
+            CreditUsageChannel.INCOGNITO,
+          ]),
+          notInArray(
+            creditTransactions.walletId,
+            db
+              .select({ id: creditWallets.id })
+              .from(creditWallets)
+              .innerJoin(userRoles, eq(userRoles.userId, creditWallets.userId))
+              .where(eq(userRoles.role, UserPermissionRole.ADMIN)),
+          ),
+        ),
+      ),
+  );
+  const kinds = db.$with("kinds").as(
+    db
+      .select({
+        modelId: answers.modelId,
+        walletId: answers.walletId,
+        credits: answers.credits,
+        kind: sql<
+          Exclude<AnswerKind, "usual"> | "other"
+        >`case when ${answers.step} > 0 then 'tools' when ${answers.promptTokens} < ${SHORT_PROMPT_TOKENS} then 'short' when ${answers.promptTokens} >= ${LONG_PROMPT_TOKENS} then 'long' else 'other' end`.as(
+          "kind",
+        ),
+      })
+      .from(answers)
+      .where(
+        and(
+          eq(answers.share, 1),
+          or(
+            gte(answers.createdAt, daysAgo(RECENT_DAYS)),
+            lte(answers.newer, ENOUGH_ANSWERS),
+          ),
+        ),
+      ),
+  );
+  const people = sql<number>`count(distinct ${kinds.walletId})::int`;
+  const rows = await db
+    .with(answers, kinds)
+    .select({
+      modelId: kinds.modelId,
+      kind: sql<
+        AnswerKind | "other"
+      >`case when grouping(${kinds.kind}) = 1 then 'usual' else ${kinds.kind} end`,
+      answers: sql<number>`count(*)::int`,
+      credits: sql<number>`percentile_cont(0.5) within group (order by ${kinds.credits})::double precision`,
+    })
+    .from(kinds)
+    .groupBy(
+      sql`grouping sets ((${kinds.modelId}), (${kinds.modelId}, ${kinds.kind}))`,
+    )
+    .having(
+      and(gte(sql`count(*)`, MIN_KIND_ANSWERS), gte(people, MIN_ANSWER_PEOPLE)),
+    );
+  const models: Record<string, MeasuredAnswer> = {};
+  for (const row of rows) {
+    if (
+      row.modelId !== null &&
+      row.kind === "usual" &&
+      row.answers >= MIN_USUAL_ANSWERS
+    ) {
+      models[row.modelId] = { usual: shortNumber(row.credits) };
+    }
+  }
+  for (const { modelId: id, kind, credits } of rows) {
+    const model = id === null ? undefined : models[id];
+    if (model && kind !== "usual" && kind !== "other") {
+      model[kind] = shortNumber(credits);
+    }
+  }
+  return { models, scale: scaleOf(models) };
+}
+
 /**
  * Credits one answer costs on average, by model id, at most a day old. Null
- * when it can't be read: then a page names no number of answers at all.
+ * when it can't be read: then a page names no number of answers at all. The
+ * same measurement sets the price of one answer (answer-price.ts).
  */
-export const readAnswerAverages = createAnswerAverageReader(
-  measureAnswerAverages,
-);
+export const readAnswerAverages = createAnswerAverageReader(async () => {
+  const [averages, usual] = await Promise.all([
+    measureAnswerAverages(),
+    measureUsualAnswers(),
+  ]);
+  setMeasuredAnswers(usual);
+  return averages;
+});

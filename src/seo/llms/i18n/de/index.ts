@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
   full: {
     chatHeading: "Chat-Modelle",
     chatIntro:
-      "Die kurze Antwort ohne Chatverlauf verwendet beim günstigsten Anbieter {{inputTokens}} Eingabe- und {{outputTokens}} Ausgabetoken.",
+      "So viel kostet eine Antwort meistens. Lange Chats, Dateien und Websuche kosten mehr.",
     chatLine: "{{lab}}, {{tier}}, {{context}} Tokens Kontext, {{replyPrice}}",
     legacyHeading: "Ältere Chat-Modelle, weiterhin verfügbar",
     legacySuccessor: "Nachfolger: {{successor}}",

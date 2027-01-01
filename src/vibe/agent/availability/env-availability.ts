@@ -15,6 +15,10 @@ import {
 import { agentPublicFlags, resolveWalletProviderApiKey } from "../env";
 import { applyInstallationModels } from "../models/access/installation-store";
 import type { InstallationModels } from "../models/access/rules";
+import {
+  getMeasuredAnswers,
+  type MeasuredAnswers,
+} from "../models/pricing/answer-price";
 import { agentAvailabilityStore } from "./env-availability-state";
 import type { EndedRoute, HeldRoute } from "./route-availability";
 
@@ -80,6 +84,8 @@ export interface AgentEnvAvailability {
    * the installation decided nothing: every model that runs here is approved.
    */
   installationModels?: InstallationModels;
+  /** What answers cost here; absent until enough of them are measured. */
+  measuredAnswers?: MeasuredAnswers;
 }
 
 // Read directly from agentPublicFlags (derived from server API keys in env.ts)
@@ -347,9 +353,12 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
         }),
       ),
     ];
-    return heldRoutes.length === 0
-      ? availability
-      : { ...availability, heldRoutes };
+    const measuredAnswers = getMeasuredAnswers();
+    return {
+      ...availability,
+      ...(heldRoutes.length > 0 && { heldRoutes }),
+      ...(measuredAnswers && { measuredAnswers }),
+    };
   };
   if (await isDegradedPublicDocument()) {
     return withHeldRoutes(envAvailability);

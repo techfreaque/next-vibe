@@ -1,6 +1,6 @@
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
-import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   canonicalComparisonPath,
@@ -42,7 +42,6 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
-import { formatCreditPrice } from "@/products/credit-money";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
@@ -259,7 +258,7 @@ export function TanstackPage({
             question: t("faq.firstPick.q"),
             answer: t("faq.firstPick.a", {
               model: cheapest.name,
-              credits: formatCreditPrice(cheapest.creditsPerMessage, locale),
+              credits: formatAnswerCredits(cheapest.creditsPerMessage, locale),
             }),
           },
         ]
@@ -329,20 +328,7 @@ export function TanstackPage({
       <PageSection
         id="abliterated-models"
         title={t("models")}
-        intro={
-          tableRows.length > 0
-            ? t("estimate", {
-                input: formatNumber(
-                  CHAT_MESSAGE_PRICE_REFERENCE.inputTokens,
-                  locale,
-                ),
-                output: formatNumber(
-                  CHAT_MESSAGE_PRICE_REFERENCE.outputTokens,
-                  locale,
-                ),
-              })
-            : t("empty")
-        }
+        intro={tableRows.length > 0 ? t("estimate") : t("empty")}
       >
         {tableRows.length > 0 && (
           <ArticleScroll>
@@ -392,7 +378,7 @@ export function TanstackPage({
                         </Span>
                         <Span className="block text-xs text-muted-foreground">
                           {t("price", {
-                            credits: formatCreditPrice(
+                            credits: formatAnswerCredits(
                               model.creditsPerMessage,
                               locale,
                             ),

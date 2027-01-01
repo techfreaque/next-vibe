@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     yes: "Sim",
     no: "Não",
     footnote:
-      "Preço de uma mensagem de referência, com a nossa margem de {{markup}}% incluída. A etiqueta abaixo de cada nome mostra como o modelo ficou sem censura. A terceira linha é o próximo passo quando a tarefa pede código ou análise.",
+      "Preço de uma resposta típica, com a nossa margem de {{markup}}% incluída. A etiqueta abaixo de cada nome mostra como o modelo ficou sem censura. A terceira linha é o próximo passo quando a tarefa pede código ou análise.",
     veniceTitle: "O que a Venice publica",
     output:
       "Tamanho da resposta: a Venice informa até 8K tokens de saída para o Venice Uncensored 1.2 e 4K para a variante Role Play. Os dois leem um contexto de 128K.",
@@ -65,9 +65,9 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2 ou a variante Role Play?",
     intro: "Quatro perguntas resolvem.",
     general:
-      "Conversa do dia a dia, rascunhos, opiniões diretas, perguntas que os modelos mainstream recusam: {{generalName}}. Custa {{generalPrice}} por mensagem de referência.",
+      "Conversa do dia a dia, rascunhos, opiniões diretas, perguntas que os modelos mainstream recusam: {{generalName}}. Custa {{generalPrice}} por resposta.",
     roleplay:
-      "Cenas longas dentro do personagem, ficção sombria, roleplay adulto: {{roleplayName}}. É ajustado para não sair do personagem e custa {{roleplayPrice}} por mensagem de referência.",
+      "Cenas longas dentro do personagem, ficção sombria, roleplay adulto: {{roleplayName}}. É ajustado para não sair do personagem e custa {{roleplayPrice}} por resposta.",
     length:
       "Respostas longas de uma vez só: 1.2. A Venice limita a variante Role Play à metade do tamanho de saída, então capítulos longos são cortados antes.",
     code: "Código, dados ou análise em várias etapas: nenhum dos dois. O nosso catálogo marca ambos como fracos nisso. Use o {{stepUpName}}, que é sem censura e feito para esse trabalho.",

@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     "Otvor čet s vybraným modelom. Keď sa zobrazí výzva, potvrď, že máš aspoň 18 rokov, a prijmi podmienky. Ukážkové zadanie potom nahraď vlastnou otázkou.",
   models: "Vyber četovací model",
   order:
-    "Modely sú zoradené od najnižšej odhadovanej ceny. Odhad počíta s najlacnejšou dostupnou trasou a počtom tokenov {{input}} na vstupe a {{output}} na výstupe. Dlhšia konverzácia môže stáť viac.",
+    "Od najlacnejšieho. Cena ukazuje, koľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac.",
   empty:
     "V tejto inštancii momentálne nie sú dostupné žiadne četovacie modely bez cenzúry.",
   context: "Veľkosť kontextového okna v tokenoch: {{tokens}}",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Koľko stojí AI chat bez cenzúry?",
       a: "Najprv bezplatné kredity, každý mesiac nanovo. Potom stoja predplatné {{planList}} mesačne, od {{subCredits}} kreditov. Balíky kreditov ({{packPrice}} za {{packCredits}} kreditov) dobijú aktívne predplatné a nikdy nepropadnú.",
       cheapest:
-        "Krátka odpoveď bez histórie četu s modelom {{model}} stojí približne {{credits}} kreditov.",
+        "Bežná odpoveď s modelom {{model}} stojí približne {{credits}} kreditov.",
     },
     models: {
       q: "Aké AI modely bez cenzúry môžem používať?",

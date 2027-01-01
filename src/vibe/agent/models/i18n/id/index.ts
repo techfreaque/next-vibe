@@ -237,13 +237,12 @@ export const translations: typeof enTranslations = {
     badge: {
       variablePrice: "Harga bervariasi",
       approxPerMsg: "Sekitar {{cost}} kredit/pesan",
-      shortReplyEstimate: "~{{cost}} kredit · jawaban singkat",
       chatReplyEstimate: "~{{cost}} kredit · chat ini",
       perAnswer: {
         one: "~{{count}} kredit per jawaban",
         few: "~{{count}} kredit per jawaban",
+        many: "~{{count}} kredit per jawaban",
         other: "~{{count}} kredit per jawaban",
-        underOne: "kurang dari 1 kredit",
       },
       exactPerMsg: "{{cost}} kredit/permintaan",
       perImg: "{{cost}} kredit/gambar",
@@ -256,15 +255,13 @@ export const translations: typeof enTranslations = {
     },
     tokenBased: {
       comparison:
-        "Perkiraan kredit untuk jawaban singkat: sekitar {{input}} token masukan dan {{output}} token keluaran. Konteks dan alat yang digunakan dapat menambah biaya.",
+        "Biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
       comparisonInChat:
         "Perkiraan kredit untuk jawaban berikutnya di chat ini. Pesan yang lebih panjang dan penggunaan alat dapat menambah biaya.",
       listedRates:
         "Tarif per {{tokens}} token: {{input}} kredit untuk input dan {{output}} untuk output teks.",
       chatBasis:
         "Satu jawaban di sini biasanya memakai sekitar {{input}} token input dan {{output}} token output, termasuk penggunaan alat. Diskon cache sudah dihitung.",
-      estimateBasis:
-        "Perkiraan untuk satu permintaan dengan sekitar {{input}} token input dan {{output}} token output, sebelum diskon cache.",
       header: "Perkiraan biaya per pesan",
       costRangeLabel: "Kisaran umum:",
       costRangeValue: "{{min}} - {{max}} kredit",

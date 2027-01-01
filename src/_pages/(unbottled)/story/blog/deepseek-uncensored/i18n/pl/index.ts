@@ -73,14 +73,14 @@ export const translations: typeof enTranslations = {
     colChat: "Wypróbuj",
     chatLink: "Czat z {{model}}",
     footnote:
-      "Cena jednej wiadomości referencyjnej z naszą marżą {{markup}}%. Etykieta pod nazwą mówi, jak powstał dany build.",
+      "Cena typowej odpowiedzi z naszą marżą {{markup}}%. Etykieta pod nazwą mówi, jak powstał dany build.",
   },
   builds: {
     title: "{{count}} buildy DeepSeeka bez cenzury",
     intro: "Ta sama rodzina, różne ręce.",
     flash:
-      "Serwowany przez kilku dostawców, odmowy usunięte, wywołania narzędzi działają. Mocne strony: {{strengths}}. Jedna wiadomość referencyjna kosztuje {{price}}.",
-    csf: "Abliterowany build niezależnego dewelopera jcartu, z rozumowaniem i wywołaniami narzędzi. Mocne strony: {{strengths}}. Jedna wiadomość referencyjna kosztuje {{price}}.",
+      "Serwowany przez kilku dostawców, odmowy usunięte, wywołania narzędzi działają. Mocne strony: {{strengths}}. Typowa odpowiedź kosztuje {{price}}.",
+    csf: "Abliterowany build niezależnego dewelopera jcartu, z rozumowaniem i wywołaniami narzędzi. Mocne strony: {{strengths}}. Typowa odpowiedź kosztuje {{price}}.",
     chatLink: "Czat z {{model}}",
     abliteration:
       "Abliteracja znajduje w aktywacjach modelu kierunek, który wywołuje odmowę, i usuwa go z wag. Reszta tego, czego model się nauczył, zostaje na miejscu. Dlatego abliterowany DeepSeek nadal programuje jak DeepSeek.",

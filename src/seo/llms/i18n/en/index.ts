@@ -128,7 +128,7 @@ export const translations = {
   full: {
     chatHeading: "Chat models",
     chatIntro:
-      "The short reply without history uses {{inputTokens}} input tokens and {{outputTokens}} output tokens on the cheapest provider.",
+      "What an answer usually costs. Long chats, files and web search cost more.",
     chatLine: "{{lab}}, {{tier}}, {{context}} tokens context, {{replyPrice}}",
     legacyHeading: "Older chat models, still available",
     legacySuccessor: "replaced by {{successor}}",

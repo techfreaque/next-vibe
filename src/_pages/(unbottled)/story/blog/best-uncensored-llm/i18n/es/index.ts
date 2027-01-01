@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     context:
       "¿Cuánto recuerda? El contexto decide si aguanta un documento largo o se olvida de la primera página.",
     price:
-      "¿Cuánto cuesta? Precio por mensaje de referencia, por la ruta pública más barata, margen incluido.",
+      "¿Cuánto cuesta? Precio por respuesta, por la ruta pública más barata, margen incluido.",
     callout:
       "¿Quieres pruebas de que un modelo responde? Nuestro índice de negativas hace las mismas preguntas a todos los modelos y cuenta quién se niega.",
     refusalLink: "El índice de negativas: qué IA responde de verdad",

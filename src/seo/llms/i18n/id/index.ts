@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
   full: {
     chatHeading: "Model chat",
     chatIntro:
-      "Jawaban singkat tanpa riwayat dari penyedia termurah memakai {{inputTokens}} token masukan dan {{outputTokens}} token keluaran.",
+      "Biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
     chatLine: "{{lab}}, {{tier}}, context {{context}} token, {{replyPrice}}",
     legacyHeading: "Model chat lama, masih tersedia",
     legacySuccessor: "digantikan oleh {{successor}}",

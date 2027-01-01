@@ -91,10 +91,10 @@ export const translations: typeof enTranslations = {
     intro:
       "{{fictionCount}} modelos sin censura de {{appName}} están etiquetados para ficción. Aquí importan sobre todo dos tareas. Datos en directo de nuestro registro de modelos.",
     longTitle: "Biblia y muchos capítulos: {{longestName}}",
-    long: "La mayor memoria entre los modelos de ficción: unas {{longestPages}} páginas. Caben a la vez la biblia, el esquema y los capítulos escritos. {{longestPrice}} por mensaje de referencia.",
+    long: "La mayor memoria entre los modelos de ficción: unas {{longestPages}} páginas. Caben a la vez la biblia, el esquema y los capítulos escritos. {{longestPrice}} por respuesta.",
     cheapTitle: "Borradores y controles baratos: {{cheapestName}}",
     cheap:
-      "El más barato de los demás modelos de ficción, con unas {{cheapestPages}} páginas de memoria. Sirve para diez comienzos distintos o para un control de continuidad como segunda opinión. {{cheapestPrice}} por mensaje de referencia.",
+      "El más barato de los demás modelos de ficción, con unas {{cheapestPages}} páginas de memoria. Sirve para diez comienzos distintos o para un control de continuidad como segunda opinión. {{cheapestPrice}} por respuesta.",
     chatLink: "Escribe con {{model}}",
     ruleFit:
       "Prueba de espacio: la biblia y los últimos capítulos deben caber en la memoria del modelo. Si no caben, usa un modelo con más páginas o resume.",

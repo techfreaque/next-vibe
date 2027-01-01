@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     yes: "Ja",
     no: "Nein",
     footnote:
-      "Preis einer Referenznachricht, inklusive unserer {{markup}} % Aufschlag. Das Label unter dem Namen zeigt, wie das Modell unzensiert wurde. Die dritte Zeile ist der Umstieg, wenn eine Aufgabe Code oder Analyse verlangt.",
+      "Preis einer üblichen Antwort, inklusive unserer {{markup}} % Aufschlag. Das Label unter dem Namen zeigt, wie das Modell unzensiert wurde. Die dritte Zeile ist der Umstieg, wenn eine Aufgabe Code oder Analyse verlangt.",
     veniceTitle: "Was Venice veröffentlicht",
     output:
       "Antwortlänge: Venice nennt bis zu 8K Ausgabe-Tokens für Venice Uncensored 1.2 und 4K für die Role-Play-Variante. Beide lesen 128K Kontext.",
@@ -65,9 +65,9 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2 oder die Role-Play-Variante?",
     intro: "Vier Fragen entscheiden.",
     general:
-      "Normaler Chat, Entwürfe, klare Meinungen, Fragen, die Mainstream-Modelle ablehnen: {{generalName}}. Kostet {{generalPrice}} pro Referenznachricht.",
+      "Normaler Chat, Entwürfe, klare Meinungen, Fragen, die Mainstream-Modelle ablehnen: {{generalName}}. Kostet {{generalPrice}} pro Antwort.",
     roleplay:
-      "Lange Szenen in einer Rolle, düstere Fiktion, Rollenspiel für Erwachsene: {{roleplayName}}. Darauf trainiert, in der Rolle zu bleiben, {{roleplayPrice}} pro Referenznachricht.",
+      "Lange Szenen in einer Rolle, düstere Fiktion, Rollenspiel für Erwachsene: {{roleplayName}}. Darauf trainiert, in der Rolle zu bleiben, {{roleplayPrice}} pro Antwort.",
     length:
       "Lange Einzelantworten: 1.2. Venice begrenzt die Role-Play-Variante auf die halbe Ausgabelänge, lange Kapitel brechen also früher ab.",
     code: "Code, Daten oder mehrstufige Analyse: keins von beiden. Unser Katalog markiert beide dort als schwach. Nimm {{stepUpName}}, ebenfalls unzensiert und dafür gebaut.",

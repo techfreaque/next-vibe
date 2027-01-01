@@ -144,9 +144,9 @@ export const translations: typeof enTranslations = {
     priceValue: "~{{credits}} kredit ({{money}})",
     priceFree: "Gratis",
     referenceTurn:
-      "Pesan acuan dengan {{input}} token input dan {{output}} token output.",
+      "Biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
     referenceImageTurn:
-      "Pesan acuan dengan {{input}} token input, {{output}} token output teks, dan satu gambar yang dihasilkan.",
+      "Biaya jawaban dengan satu gambar pada umumnya. Chat panjang lebih mahal.",
     priceProvider: "{{provider}} menjawab dengan harga ini.",
     priceProviderFallback:
       "{{provider}} menjawab lebih dulu dengan harga ini. Kalau gagal, penyedia lain menjawab dan Anda tetap tidak membayar lebih.",
@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
     skipItems: {
       noTools: "Alur kerja agen: tidak ada pemanggilan tool",
       noImages: "Tugas yang butuh input gambar",
-      pricey: "Pekerjaan massal dengan {{credits}} kredit per pesan acuan",
+      pricey: "Pekerjaan massal dengan {{credits}} kredit per jawaban",
       smallContext:
         "Dokumen sangat panjang: context berhenti di {{tokens}} token",
       filtered:
@@ -341,11 +341,11 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "Biaya {{model}} di setiap langganan",
     intro:
-      "Jawaban singkat tanpa riwayat dengan {{model}} menghabiskan sekitar {{credits}} kredit ({{money}}).",
+      "Jawaban biasa dengan {{model}} menghabiskan sekitar {{credits}} kredit ({{money}}).",
     averagePrice: "Pengguna rata-rata memakai {{credits}} kredit per jawaban.",
     averageModelPrice:
       "Dengan {{model}}, pengguna rata-rata memakai {{credits}} kredit per jawaban.",
-    shortReply: "Jawaban singkat tanpa riwayat",
+    shortReply: "Harga jawaban pada umumnya",
     membersAverage: "Rata-rata pengguna",
     averageAllowance:
       "Dengan pemakaian rata-rata pengguna, {{credits}} kredit cukup untuk sekitar {{count}} jawaban dari {{model}}.",
@@ -361,7 +361,6 @@ export const translations: typeof enTranslations = {
     account: "Akun gratis",
     free: "Gratis",
     about: "sekitar {{count}}",
-    underOne: "kurang dari 1",
     footnote:
       "Prompt panjang, file, dan pemanggilan tool memakai lebih banyak kredit per pesan. Kredit yang sama berlaku di semua model.",
     mediaFootnote:
@@ -381,7 +380,7 @@ export const translations: typeof enTranslations = {
     price: {
       q: "Berapa biaya {{model}}?",
       aTokens:
-        "Sekitar {{credits}} kredit ({{money}}) untuk satu pesan acuan lewat {{provider}}. Per satu juta token, {{input}} untuk input dan {{output}} untuk output teks.",
+        "Sekitar {{credits}} kredit ({{money}}) untuk satu jawaban biasa lewat {{provider}}. Per satu juta token, {{input}} untuk input dan {{output}} untuk output teks.",
       aFlat: "{{credits}} kredit ({{money}}) per pesan lewat {{provider}}.",
       aFree: "{{model}} tidak memakai kredit per pesan.",
     },
@@ -423,15 +422,15 @@ export const translations: typeof enTranslations = {
     },
     cheaper: {
       q: "Adakah alternatif yang lebih murah dari {{model}}?",
-      a: "{{other}}: tier sama, tingkat kecerdasan sama atau lebih tinggi, dan sekitar {{otherCredits}} kredit per pesan acuan, bukan {{credits}}.",
+      a: "{{other}}: tier sama, tingkat kecerdasan sama atau lebih tinggi, dan sekitar {{otherCredits}} kredit per jawaban, bukan {{credits}}.",
     },
     free: {
       q: "Apakah {{model}} gratis?",
-      a: "Tamu mendapat {{guest}} kredit per bulan dan akun gratis mendapat {{account}}. Jawaban singkat tanpa riwayat dengan {{model}} menghabiskan sekitar {{credits}} kredit. Paket mulai dari {{planPrice}} per bulan untuk {{planCredits}} kredit.",
+      a: "Tamu mendapat {{guest}} kredit per bulan dan akun gratis mendapat {{account}}. Jawaban biasa dengan {{model}} menghabiskan sekitar {{credits}} kredit. Paket mulai dari {{planPrice}} per bulan untuk {{planCredits}} kredit.",
     },
     versus: {
       q: "{{model}} atau {{other}}: mana yang sebaiknya dipilih?",
-      a: "{{model}} sekitar {{credits}} kredit per pesan acuan, punya context window {{context}} token, dan ada di tier {{tier}}. {{other}} sekitar {{otherCredits}} kredit, punya context {{otherContext}} token, dan ada di tier {{otherTier}}. Keduanya berjalan di chat yang sama, jadi Anda bisa ganti di tengah percakapan dan menilai jawabannya sendiri.",
+      a: "{{model}} sekitar {{credits}} kredit per jawaban, punya context window {{context}} token, dan ada di tier {{tier}}. {{other}} sekitar {{otherCredits}} kredit, punya context {{otherContext}} token, dan ada di tier {{otherTier}}. Keduanya berjalan di chat yang sama, jadi Anda bisa ganti di tengah percakapan dan menilai jawabannya sendiri.",
     },
     try: {
       q: "Bagaimana cara mencoba {{model}}?",
@@ -509,7 +508,7 @@ export const translations: typeof enTranslations = {
     membersAverage: "rata-rata pelanggan",
     withPicture: "dari gambar",
     unit: {
-      text: "Kredit per jawaban singkat",
+      text: "Kredit per jawaban",
       tts: "Kredit per 1.000 karakter",
       stt: "Kredit per menit audio",
       image: "Kredit per gambar",
@@ -635,7 +634,7 @@ export const translations: typeof enTranslations = {
       diffFree:
         "{{cheap}}. Tidak memakai kredit per pesan, {{dear}} ~{{dearCredits}} kredit ({{dearMoney}}).",
       reference:
-        "Perkiraan memakai pesan acuan dengan {{input}} token input dan {{output}} token output. Anda membayar token yang benar-benar terpakai.",
+        "Biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
       rates:
         "{{model}} lewat {{provider}}: {{input}} per 1 juta token input, {{output}} per 1 juta token output.",
       fixed: "{{model}} lewat {{provider}}: harga tetap per pesan.",
@@ -742,7 +741,7 @@ export const translations: typeof enTranslations = {
       },
       cost: {
         q: "Berapa biaya model tanpa sensor per pesan?",
-        a: "Model chat tanpa sensor yang aktif berkisar dari {{minCredits}} ({{minMoney}}) hingga {{maxCredits}} ({{maxMoney}}) kredit per pesan acuan. Tamu tanpa akun mendapat {{guestCredits}} kredit gratis per bulan.",
+        a: "Model chat tanpa sensor yang aktif berkisar dari {{minCredits}} ({{minMoney}}) hingga {{maxCredits}} ({{maxMoney}}) kredit per jawaban. Tamu tanpa akun mendapat {{guestCredits}} kredit gratis per bulan.",
       },
       api: {
         q: "Apakah model-model ini tersedia lewat API?",

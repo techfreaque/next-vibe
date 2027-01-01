@@ -5,6 +5,7 @@ import {
   chatModelOptionsPool,
   routeLacksImageInput,
 } from "../../ai-stream/models";
+import { answerPrice } from "./answer-price";
 import { type ChargedTurn, estimateChatCredits } from "./chat-price";
 import { calculateCreditCost } from "../models";
 
@@ -67,14 +68,12 @@ describe("price of the next message in a chat", () => {
     ).toBeCloseTo(0.3);
   });
 
-  it("prices a first message by a usual first turn, more for a long prompt", () => {
+  it("prices a first message like a usual answer, more for a long prompt", () => {
     const first = estimateChatCredits(textOnly, {
       turns: [],
       promptTokens: undefined,
     });
-    expect(first.credits).toBeCloseTo(
-      calculateCreditCost(textOnly, 20_000, 1_100, 6_000),
-    );
+    expect(first.credits).toBeCloseTo(answerPrice(textOnly));
     expect(
       estimateChatCredits(textOnly, { turns: [], promptTokens: 60_000 })
         .credits,

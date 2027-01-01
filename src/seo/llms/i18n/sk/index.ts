@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
   full: {
     chatHeading: "Četové modely",
     chatIntro:
-      "Krátka odpoveď bez histórie četu u najlacnejšieho poskytovateľa zahŕňa {{inputTokens}} vstupných a {{outputTokens}} výstupných tokenov.",
+      "Toľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac.",
     chatLine: "{{lab}}, {{replyPrice}}",
     legacyHeading: "Staršie četové modely, ktoré sú stále k dispozícii",
     legacySuccessor: "nástupnícky model: {{successor}}",

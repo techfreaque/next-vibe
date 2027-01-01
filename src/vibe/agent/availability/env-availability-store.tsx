@@ -34,6 +34,7 @@ import {
 import { useStore } from "zustand";
 
 import { applyInstallationModels } from "../models/access/installation-store";
+import { setMeasuredAnswers } from "../models/pricing/answer-price";
 import type { AgentEnvAvailability } from "./env-availability";
 import { agentAvailabilityStore } from "./env-availability-state";
 
@@ -72,6 +73,7 @@ export function AgentAvailabilityProvider({
   // alone would take the decisions back for everybody.
   if (typeof window !== "undefined") {
     applyInstallationModels(availability);
+    setMeasuredAnswers(availability.measuredAnswers ?? null);
   }
   if (agentAvailabilityStore.getState().availability === null) {
     agentAvailabilityStore.setState({ availability });

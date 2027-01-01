@@ -124,7 +124,8 @@ export const translations = {
       clip: "per clip",
       clipSeconds: "per {{seconds}}-second clip",
       request: "per request",
-      message: "per message (~{{input}} input + {{output}} output tokens)",
+      message:
+        "per answer, the usual price (long chats and tool use cost more)",
     },
     errors: {
       server: {

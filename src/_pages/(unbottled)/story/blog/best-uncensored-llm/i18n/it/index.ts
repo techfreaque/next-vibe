@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     context:
       "Quanto ricorda? Il contesto decide se regge un documento lungo o dimentica la prima pagina.",
     price:
-      "Quanto costa? Prezzo per messaggio di riferimento, sulla rotta pubblica più economica, ricarico incluso.",
+      "Quanto costa? Prezzo a risposta, sulla rotta pubblica più economica, ricarico incluso.",
     callout:
       "Vuoi la prova che un modello risponde? Il nostro indice dei rifiuti fa le stesse domande a ogni modello e conta chi rifiuta.",
     refusalLink: "L'indice dei rifiuti: quale IA risponde davvero",

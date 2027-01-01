@@ -146,9 +146,9 @@ export const translations: typeof enTranslations = {
     priceValue: "~{{credits}} créditos ({{money}})",
     priceFree: "Grátis",
     referenceTurn:
-      "Mensagem de referência com {{input}} tokens de entrada e {{output}} tokens de saída.",
+      "Quanto uma resposta costuma custar. Chats longos, arquivos e busca na web custam mais.",
     referenceImageTurn:
-      "Mensagem de referência com {{input}} tokens de entrada, {{output}} tokens de texto na saída e uma imagem gerada.",
+      "Quanto uma resposta com uma imagem gerada costuma custar. Chats longos custam mais.",
     priceProvider: "{{provider}} responde por este preço.",
     priceProviderFallback:
       "{{provider}} responde primeiro, por este preço. Se falhar, outro provedor responde e você não paga mais que isso.",
@@ -265,8 +265,7 @@ export const translations: typeof enTranslations = {
     skipItems: {
       noTools: "Fluxos de agente: ele não chama ferramentas",
       noImages: "Tarefas que exigem imagem na entrada",
-      pricey:
-        "Tarefas em massa a {{credits}} créditos por mensagem de referência",
+      pricey: "Tarefas em massa a {{credits}} créditos por resposta",
       smallContext:
         "Documentos muito longos: o contexto acaba em {{tokens}} tokens",
       filtered:
@@ -345,12 +344,12 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "Quanto custa o {{model}} em cada plano",
     intro:
-      "Uma resposta curta sem histórico no {{model}} custa cerca de {{credits}} créditos ({{money}}).",
+      "Uma resposta típica no {{model}} custa cerca de {{credits}} créditos ({{money}}).",
     averagePrice:
       "Os usuários gastam em média {{credits}} créditos por resposta.",
     averageModelPrice:
       "No {{model}}, os usuários gastam em média {{credits}} créditos por resposta.",
-    shortReply: "Resposta curta sem histórico",
+    shortReply: "Preço comum de uma resposta",
     membersAverage: "Média dos usuários",
     averageAllowance:
       "Pela média dos usuários, {{credits}} créditos rendem cerca de {{count}} respostas no {{model}}.",
@@ -366,7 +365,6 @@ export const translations: typeof enTranslations = {
     account: "Conta gratuita",
     free: "Grátis",
     about: "cerca de {{count}}",
-    underOne: "menos de 1",
     footnote:
       "Prompts longos, arquivos e chamadas de ferramentas gastam mais créditos por mensagem. Os mesmos créditos valem para todos os modelos.",
     mediaFootnote:
@@ -386,7 +384,7 @@ export const translations: typeof enTranslations = {
     price: {
       q: "Quanto custa o {{model}}?",
       aTokens:
-        "Cerca de {{credits}} créditos ({{money}}) por mensagem de referência via {{provider}}. Por milhão de tokens, {{input}} na entrada e {{output}} na saída de texto.",
+        "Cerca de {{credits}} créditos ({{money}}) por resposta via {{provider}}. Por milhão de tokens, {{input}} na entrada e {{output}} na saída de texto.",
       aFlat: "{{credits}} créditos ({{money}}) por mensagem via {{provider}}.",
       aFree: "O {{model}} não gasta créditos por mensagem.",
     },
@@ -429,15 +427,15 @@ export const translations: typeof enTranslations = {
     },
     cheaper: {
       q: "Existe uma alternativa mais barata ao {{model}}?",
-      a: "{{other}}: mesmo nível, inteligência igual ou maior e cerca de {{otherCredits}} créditos por mensagem de referência, em vez de {{credits}}.",
+      a: "{{other}}: mesmo nível, inteligência igual ou maior e cerca de {{otherCredits}} créditos por resposta, em vez de {{credits}}.",
     },
     free: {
       q: "O {{model}} é grátis?",
-      a: "Visitantes recebem {{guest}} créditos por mês e contas gratuitas recebem {{account}}. Uma resposta curta sem histórico no {{model}} custa cerca de {{credits}} créditos. Os planos começam em {{planPrice}} por mês com {{planCredits}} créditos.",
+      a: "Visitantes recebem {{guest}} créditos por mês e contas gratuitas recebem {{account}}. Uma resposta típica no {{model}} custa cerca de {{credits}} créditos. Os planos começam em {{planPrice}} por mês com {{planCredits}} créditos.",
     },
     versus: {
       q: "{{model}} ou {{other}}: qual escolher?",
-      a: "O {{model}} custa cerca de {{credits}} créditos por mensagem de referência, tem janela de contexto de {{context}} tokens e está no nível {{tier}}. O {{other}} custa cerca de {{otherCredits}} créditos, tem {{otherContext}} tokens de contexto e está no nível {{otherTier}}. Os dois rodam no mesmo chat, então você pode trocar no meio da conversa e julgar as respostas por conta própria.",
+      a: "O {{model}} custa cerca de {{credits}} créditos por resposta, tem janela de contexto de {{context}} tokens e está no nível {{tier}}. O {{other}} custa cerca de {{otherCredits}} créditos, tem {{otherContext}} tokens de contexto e está no nível {{otherTier}}. Os dois rodam no mesmo chat, então você pode trocar no meio da conversa e julgar as respostas por conta própria.",
     },
     try: {
       q: "Como testar o {{model}}?",
@@ -515,7 +513,7 @@ export const translations: typeof enTranslations = {
     membersAverage: "média dos assinantes",
     withPicture: "a partir de uma imagem",
     unit: {
-      text: "Créditos por resposta curta",
+      text: "Créditos por resposta",
       tts: "Créditos por 1.000 caracteres",
       stt: "Créditos por minuto de áudio",
       image: "Créditos por imagem",
@@ -644,7 +642,7 @@ export const translations: typeof enTranslations = {
       diffFree:
         "{{cheap}}. Não gasta créditos por mensagem, o {{dear}} ~{{dearCredits}} créditos ({{dearMoney}}).",
       reference:
-        "As estimativas consideram uma mensagem de referência com {{input}} tokens de entrada e {{output}} de saída. Você paga pelos tokens que realmente usar.",
+        "Quanto uma resposta costuma custar. Chats longos, arquivos e busca na web custam mais.",
       rates:
         "{{model}} via {{provider}}: {{input}} por 1M tokens de entrada, {{output}} por 1M tokens de saída.",
       fixed: "{{model}} via {{provider}}: preço fixo por mensagem.",
@@ -751,7 +749,7 @@ export const translations: typeof enTranslations = {
       },
       cost: {
         q: "Quanto custam os modelos sem censura por mensagem?",
-        a: "Os modelos de chat sem censura no ar custam de {{minCredits}} ({{minMoney}}) a {{maxCredits}} ({{maxMoney}}) créditos por mensagem de referência. Visitantes sem conta ganham {{guestCredits}} créditos grátis por mês.",
+        a: "Os modelos de chat sem censura no ar custam de {{minCredits}} ({{minMoney}}) a {{maxCredits}} ({{maxMoney}}) créditos por resposta. Visitantes sem conta ganham {{guestCredits}} créditos grátis por mês.",
       },
       api: {
         q: "Esses modelos estão disponíveis via API?",

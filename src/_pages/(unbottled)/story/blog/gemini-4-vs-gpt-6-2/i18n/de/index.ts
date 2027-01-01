@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
   models: {
     title: "Alle fünf mit Live-Preisen",
     intro:
-      "Live aus unserem Modellkatalog, sobald die Seite lädt. Token-Preise inklusive unseres Aufschlags; pro Nachricht heißt eine Referenznachricht.",
+      "Live aus unserem Modellkatalog, sobald die Seite lädt. Token-Preise inklusive unseres Aufschlags; pro Nachricht heißt eine übliche Antwort.",
     colModel: "Modell",
     colInputs: "Liest",
     colContext: "Kontext",
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     },
     price: {
       q: "Was kostet Gemini 4 Argon?",
-      a: "Hier etwa {{argonPrice}} pro Referenznachricht, die Token-Preise stehen in der Tabelle oben. Du bezahlst aus denselben Credits wie jedes andere Modell.",
+      a: "Hier etwa {{argonPrice}} pro Antwort, die Token-Preise stehen in der Tabelle oben. Du bezahlst aus denselben Credits wie jedes andere Modell.",
     },
     video: {
       q: "Welches Modell kann ein Video anschauen?",

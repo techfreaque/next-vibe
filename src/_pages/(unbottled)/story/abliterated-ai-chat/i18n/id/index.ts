@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
   compareTableCta: "Bandingkan model dan harga",
   models: "Model AI abliterated untuk chat online, dibandingkan",
   estimate:
-    "Setiap baris diambil dari katalog model kami yang aktif, termurah di atas, dengan UncensoredLM di bawah sebagai pembanding. Perkiraan memakai {{input}} token input dan {{output}} token output di rute termurah.",
+    "Setiap baris diambil dari katalog model kami yang aktif, termurah di atas, dengan UncensoredLM di bawah sebagai pembanding. Harga ini biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
   empty: "Saat ini belum ada model chat abliterated yang tersedia di sini.",
   table: {
     colModel: "Model",

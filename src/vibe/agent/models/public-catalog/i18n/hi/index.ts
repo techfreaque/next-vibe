@@ -142,9 +142,10 @@ export const translations: typeof enTranslations = {
     price: "हर मैसेज की अनुमानित कीमत",
     priceValue: "~{{credits}} क्रेडिट ({{money}})",
     priceFree: "फ़्री",
-    referenceTurn: "रेफ़रेंस मैसेज: {{input}} इनपुट टोकन और {{output}} आउटपुट टोकन।",
+    referenceTurn:
+      "एक जवाब पर आम तौर पर इतना खर्च होता है। लंबी चैट, फ़ाइल और वेब सर्च में ज़्यादा लगता है।",
     referenceImageTurn:
-      "रेफ़रेंस मैसेज: {{input}} इनपुट टोकन, {{output}} टेक्स्ट आउटपुट टोकन और एक बनाई गई इमेज।",
+      "एक बनाई गई इमेज वाले जवाब पर आम तौर पर इतना खर्च होता है। लंबी चैट में ज़्यादा लगता है।",
     priceProvider: "{{provider}} इसी कीमत पर जवाब देता है।",
     priceProviderFallback:
       "पहले {{provider}} इसी कीमत पर जवाब देता है। वह न चले तो दूसरा प्रोवाइडर जवाब देता है, और आप इससे ज़्यादा नहीं देते।",
@@ -258,7 +259,7 @@ export const translations: typeof enTranslations = {
     skipItems: {
       noTools: "एजेंट वर्कफ़्लो: इसमें टूल कॉल नहीं है",
       noImages: "ऐसे काम जिनमें इमेज इनपुट चाहिए",
-      pricey: "बल्क काम: हर रेफ़रेंस मैसेज {{credits}} क्रेडिट",
+      pricey: "बल्क काम: हर जवाब {{credits}} क्रेडिट",
       smallContext: "बहुत लंबे डॉक्यूमेंट: कॉन्टेक्स्ट {{tokens}} टोकन पर खत्म",
       filtered: "वो टॉपिक जिन्हें {{lab}} फ़िल्टर करता है: उनके लिए अनसेंसर्ड मॉडल लें",
       legacy: "नए प्रोजेक्ट: इसकी जगह {{successor}} है",
@@ -334,11 +335,11 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "हर प्लान पर {{model}} का खर्च",
     intro:
-      "{{model}} में पिछली चैट के बिना एक छोटे जवाब पर करीब {{credits}} क्रेडिट ({{money}}) लगते हैं।",
+      "{{model}} में एक आम जवाब पर करीब {{credits}} क्रेडिट ({{money}}) लगते हैं।",
     averagePrice: "सदस्य एक जवाब पर औसतन {{credits}} क्रेडिट खर्च करते हैं।",
     averageModelPrice:
       "{{model}} में सदस्य एक जवाब पर औसतन {{credits}} क्रेडिट खर्च करते हैं।",
-    shortReply: "पिछली चैट के बिना छोटा जवाब",
+    shortReply: "एक जवाब की आम कीमत",
     membersAverage: "सदस्यों का औसत",
     averageAllowance:
       "सदस्यों के औसत खर्च पर {{credits}} क्रेडिट में {{model}} से करीब {{count}} जवाब मिलते हैं।",
@@ -354,7 +355,6 @@ export const translations: typeof enTranslations = {
     account: "फ़्री अकाउंट",
     free: "फ़्री",
     about: "करीब {{count}}",
-    underOne: "1 से कम",
     footnote:
       "लंबे प्रॉम्प्ट, फ़ाइलें और टूल कॉल हर मैसेज में ज़्यादा क्रेडिट लेते हैं। वही क्रेडिट हर मॉडल पर चलते हैं।",
     mediaFootnote:
@@ -373,7 +373,7 @@ export const translations: typeof enTranslations = {
     price: {
       q: "{{model}} की कीमत कितनी है?",
       aTokens:
-        "{{provider}} के ज़रिए एक रेफ़रेंस मैसेज करीब {{credits}} क्रेडिट ({{money}})। हर 10 लाख टोकन पर इनपुट {{input}} और टेक्स्ट आउटपुट {{output}}।",
+        "{{provider}} के ज़रिए एक आम जवाब करीब {{credits}} क्रेडिट ({{money}})। हर 10 लाख टोकन पर इनपुट {{input}} और टेक्स्ट आउटपुट {{output}}।",
       aFlat: "{{provider}} के ज़रिए हर मैसेज {{credits}} क्रेडिट ({{money}})।",
       aFree: "{{model}} के मैसेज पर कोई क्रेडिट नहीं लगता।",
     },
@@ -414,15 +414,15 @@ export const translations: typeof enTranslations = {
     },
     cheaper: {
       q: "क्या {{model}} का कोई सस्ता विकल्प है?",
-      a: "{{other}}: वही टियर, उतना या उससे ऊँचा इंटेलिजेंस लेवल, और हर रेफ़रेंस मैसेज {{credits}} की जगह करीब {{otherCredits}} क्रेडिट।",
+      a: "{{other}}: वही टियर, उतना या उससे ऊँचा इंटेलिजेंस लेवल, और हर जवाब {{credits}} की जगह करीब {{otherCredits}} क्रेडिट।",
     },
     free: {
       q: "क्या {{model}} फ़्री है?",
-      a: "मेहमानों को हर महीने {{guest}} क्रेडिट मिलते हैं और मुफ़्त खाते को {{account}}। {{model}} में पिछली चैट के बिना एक छोटे जवाब पर करीब {{credits}} क्रेडिट लगते हैं। शुरुआती प्लान में {{planPrice}} प्रति माह पर {{planCredits}} क्रेडिट मिलते हैं।",
+      a: "मेहमानों को हर महीने {{guest}} क्रेडिट मिलते हैं और मुफ़्त खाते को {{account}}। {{model}} में एक आम जवाब पर करीब {{credits}} क्रेडिट लगते हैं। शुरुआती प्लान में {{planPrice}} प्रति माह पर {{planCredits}} क्रेडिट मिलते हैं।",
     },
     versus: {
       q: "{{model}} या {{other}}: कौन सा चुनूँ?",
-      a: "{{model}} हर रेफ़रेंस मैसेज करीब {{credits}} क्रेडिट लेता है, इसकी कॉन्टेक्स्ट विंडो {{context}} टोकन है और यह {{tier}} टियर में है। {{other}} करीब {{otherCredits}} क्रेडिट लेता है, इसमें {{otherContext}} टोकन कॉन्टेक्स्ट है और यह {{otherTier}} टियर में है। दोनों एक ही चैट में चलते हैं, तो बातचीत के बीच स्विच करें और जवाब खुद परखें।",
+      a: "{{model}} हर जवाब करीब {{credits}} क्रेडिट लेता है, इसकी कॉन्टेक्स्ट विंडो {{context}} टोकन है और यह {{tier}} टियर में है। {{other}} करीब {{otherCredits}} क्रेडिट लेता है, इसमें {{otherContext}} टोकन कॉन्टेक्स्ट है और यह {{otherTier}} टियर में है। दोनों एक ही चैट में चलते हैं, तो बातचीत के बीच स्विच करें और जवाब खुद परखें।",
     },
     try: {
       q: "मैं {{model}} कैसे आज़माऊँ?",
@@ -496,7 +496,7 @@ export const translations: typeof enTranslations = {
     membersAverage: "सदस्यों का औसत",
     withPicture: "तस्वीर से",
     unit: {
-      text: "एक छोटे जवाब के क्रेडिट",
+      text: "एक जवाब के क्रेडिट",
       tts: "1,000 अक्षरों के क्रेडिट",
       stt: "एक मिनट ऑडियो के क्रेडिट",
       image: "एक तस्वीर के क्रेडिट",
@@ -616,7 +616,7 @@ export const translations: typeof enTranslations = {
       diffFree:
         "{{cheap}}। इसके मैसेज पर कोई क्रेडिट नहीं, {{dear}} ~{{dearCredits}} क्रेडिट ({{dearMoney}})।",
       reference:
-        "अनुमान एक रेफ़रेंस मैसेज पर है: {{input}} इनपुट और {{output}} आउटपुट टोकन। आप उतने ही टोकन का पैसा देते हैं जितने असल में इस्तेमाल हुए।",
+        "एक जवाब पर आम तौर पर इतना खर्च होता है। लंबी चैट, फ़ाइल और वेब सर्च में ज़्यादा लगता है।",
       rates:
         "{{provider}} के ज़रिए {{model}}: हर 1M इनपुट टोकन {{input}}, हर 1M आउटपुट टोकन {{output}}।",
       fixed: "{{provider}} के ज़रिए {{model}}: हर मैसेज की तय कीमत।",
@@ -720,7 +720,7 @@ export const translations: typeof enTranslations = {
       },
       cost: {
         q: "अनसेंसर्ड मॉडल का खर्च प्रति मैसेज कितना है?",
-        a: "लाइव अनसेंसर्ड चैट मॉडल का खर्च {{minCredits}} ({{minMoney}}) से {{maxCredits}} ({{maxMoney}}) क्रेडिट प्रति रेफ़रेंस मैसेज तक है। गेस्ट को बिना अकाउंट हर महीने {{guestCredits}} फ़्री क्रेडिट मिलते हैं।",
+        a: "लाइव अनसेंसर्ड चैट मॉडल का खर्च {{minCredits}} ({{minMoney}}) से {{maxCredits}} ({{maxMoney}}) क्रेडिट प्रति जवाब तक है। गेस्ट को बिना अकाउंट हर महीने {{guestCredits}} फ़्री क्रेडिट मिलते हैं।",
       },
       api: {
         q: "क्या ये मॉडल API के ज़रिए उपलब्ध हैं?",

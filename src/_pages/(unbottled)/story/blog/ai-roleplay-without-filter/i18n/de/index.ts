@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     no: "Nein",
     credits: "{{credits}} Credits",
     footnote:
-      "Die Tabelle zeigt, was eine kurze Antwort ohne Chatverlauf beim günstigsten Anbieter kostet. Der Nutzerdurchschnitt umfasst den Verlauf und den Einsatz von Tools.",
+      "Der Preis zeigt, was eine Antwort meistens kostet. Einige sehr lange Chats heben den Nutzerdurchschnitt.",
   },
   models: {
     uncensoredLm: "Düster und tabu, eigenes Weltbild",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Ist unzensiertes KI-Rollenspiel kostenlos?",
-      a: "Pro Monat gibt es {{guestCredits}} Credits als Gast, {{freeCredits}} mit kostenlosem Konto oder {{maxCredits}} mit Newsletter. Eine kurze Antwort ohne Chatverlauf kostet mit {{uncensoredName}} rund {{uncensoredCredits}} Credits. Tarife gibt es ab {{subPrice}} im Monat.",
+      a: "Pro Monat gibt es {{guestCredits}} Credits als Gast, {{freeCredits}} mit kostenlosem Konto oder {{maxCredits}} mit Newsletter. Eine übliche Antwort kostet mit {{uncensoredName}} rund {{uncensoredCredits}} Credits. Tarife gibt es ab {{subPrice}} im Monat.",
     },
     nsfw: {
       q: "Geht NSFW-Rollenspiel?",

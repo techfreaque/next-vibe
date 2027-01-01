@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
     colPrice: "प्रति मैसेज",
     colChat: "आज़माएँ",
     chatLink: "{{model}} से चैट करें",
-    footnote: "एक रेफ़रेंस मैसेज की कीमत, हमारा {{markup}}% मार्कअप शामिल।",
+    footnote: "एक आम जवाब की कीमत, हमारा {{markup}}% मार्कअप शामिल।",
   },
   picks: {
     title: "किस काम के लिए कौन सा अनसेंसर्ड मॉडल",

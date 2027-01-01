@@ -71,14 +71,14 @@ export const translations = {
     colChat: "Try it",
     chatLink: "Chat with {{model}}",
     footnote:
-      "Price of one reference message, our {{markup}}% markup included. The label under each name shows how a build was made.",
+      "Price of a usual answer, our {{markup}}% markup included. The label under each name shows how a build was made.",
   },
   builds: {
     title: "The {{count}} uncensored DeepSeek builds",
     intro: "Same base family, different hands.",
     flash:
-      "Served by several upstream hosts, with the refusals removed and tool calls intact. Tagged for {{strengths}}. One reference message costs {{price}}.",
-    csf: "An abliterated build by the independent developer jcartu, with reasoning and tool calls. Tagged for {{strengths}}. One reference message costs {{price}}.",
+      "Served by several upstream hosts, with the refusals removed and tool calls intact. Tagged for {{strengths}}. A usual answer costs {{price}}.",
+    csf: "An abliterated build by the independent developer jcartu, with reasoning and tool calls. Tagged for {{strengths}}. A usual answer costs {{price}}.",
     chatLink: "Chat with {{model}}",
     abliteration:
       "Abliteration finds the direction in the model's activations that triggers a refusal and removes it from the weights. The rest of what the model learned stays where it was. That is why an abliterated DeepSeek still codes like DeepSeek.",

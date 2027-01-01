@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     "Buka chat sebuah model, konfirmasi bahwa Anda berusia 18 tahun ke atas dan setujui ketentuannya saat diminta, lalu ganti contoh prompt dengan pertanyaan Anda sendiri.",
   models: "Pilih model chat",
   order:
-    "Perkiraan biaya terendah lebih dulu. Setiap perkiraan mencakup {{input}} token input dan {{output}} token output di rute termurah yang tersedia. Percakapan yang lebih panjang bisa lebih mahal.",
+    "Termurah lebih dulu. Harga ini biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
   empty:
     "Saat ini tidak ada model chat tanpa sensor yang tersedia di instance ini.",
   context: "Context window: {{tokens}} token",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Berapa biaya chat AI tanpa sensor?",
       a: "Pertama, kredit gratis setiap bulan. Setelah itu, paket langganan seharga {{planList}} per bulan, mulai dari {{subCredits}} kredit. Paket kredit ({{packPrice}} untuk {{packCredits}} kredit) menambah saldo langganan aktif dan tidak pernah hangus.",
       cheapest:
-        "Jawaban singkat tanpa riwayat dengan {{model}} menghabiskan sekitar {{credits}} kredit.",
+        "Jawaban biasa dengan {{model}} menghabiskan sekitar {{credits}} kredit.",
     },
     models: {
       q: "Model AI tanpa sensor apa saja yang bisa saya pakai?",

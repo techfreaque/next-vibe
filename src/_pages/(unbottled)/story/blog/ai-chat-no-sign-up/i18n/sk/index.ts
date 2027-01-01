@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Z nášho katalógu sme vybrali dva najlacnejšie textové modely z každej kategórie. S prídelom {{guestCredits}} kred. pri nich napíšeš najviac správ.",
     footnote:
-      "Ceny platia za krátku odpoveď bez histórie četu u najlacnejšieho poskytovateľa. Dlhšie čety môžu stáť viac.",
+      "Toľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac.",
   },
   table: {
     model: "Model",

@@ -205,9 +205,7 @@ export function TanstackPage({
     const count = averageUses(credits, average);
     return count > 0
       ? modelsT("plans.averageCount", { count: formatNumber(count, locale) })
-      : credits < average
-        ? modelsT("plans.underOne")
-        : null;
+      : null;
   };
   const rows = [
     usRow(locale, compareT, us),

@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
     colContext: "Contexto",
     colPrice: "Por mensagem",
     footnote:
-      "Preço de uma mensagem de referência, com nossa margem de {{markup}}% inclusa. O rótulo abaixo de cada nome mostra como o modelo foi feito.",
+      "Preço de uma resposta típica, com nossa margem de {{markup}}% inclusa. O rótulo abaixo de cada nome mostra como o modelo foi feito.",
   },
   list: {
     title: "Apps com API sem censura, um a um",

@@ -169,7 +169,6 @@ export async function tanstackLoader({
     : null;
   const theme: ThemePreference =
     themeCookie === "light" || themeCookie === "system" ? themeCookie : "dark";
-  const availability = await getEnvAvailability();
   const verifiedCrawler = await isVerifiedCrawlerDocument();
   // Static pages have no request and are built without a database.
   const closedToGuests =
@@ -181,6 +180,13 @@ export async function tanstackLoader({
     closedToGuests ||
     token !== undefined ||
     jar.get(LEAD_ID_COOKIE_NAME) !== undefined;
+  if (visitor && !plainDocument) {
+    // Before the availability snapshot, which hands the prices to the browser.
+    const { readAnswerAverages } =
+      await import("@/credits/answer-averages-repository");
+    await readAnswerAverages(createEndpointLogger(false, locale));
+  }
+  const availability = await getEnvAvailability();
   const disabledModules =
     visitor && !plainDocument
       ? await readDisabledModulesForScreens(createEndpointLogger(false, locale))

@@ -36,6 +36,7 @@ import { type Modality, ModelUtility } from "../enum";
 import { scopedTranslation as modelsScopedTranslation } from "../i18n";
 import type { AnyModelOption, ModelDefinition } from "../models";
 import { getModelPrice, getModelPriceBasis, modelProviders } from "../models";
+import { answerPrice, roundAnswerPrice } from "../pricing/answer-price";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
 import { type ModelListT, scopedTranslation } from "./i18n";
 
@@ -140,10 +141,7 @@ function describePriceUnit(
     case "request":
       return t("get.priceUnit.request");
     case "message":
-      return t("get.priceUnit.message", {
-        input: formatCreditAmount(basis.inputTokens, locale),
-        output: formatCreditAmount(basis.outputTokens, locale),
-      });
+      return t("get.priceUnit.message");
     default: {
       const exhaustive: never = basis;
       return exhaustive;
@@ -178,7 +176,10 @@ function mapDefinitionToItem(
     parameterCount: def.parameterCount ?? null,
     intelligence: keyToLabel(def.intelligence),
     content: keyToLabel(def.content),
-    price: getModelPrice(option),
+    price:
+      getModelPriceBasis(option).unit === "message"
+        ? roundAnswerPrice(answerPrice(option))
+        : getModelPrice(option),
     priceUnit: describePriceUnit(option, listT, locale),
     supportsTools: def.supportsTools,
     utilities: def.utilities.map(keyToLabel),

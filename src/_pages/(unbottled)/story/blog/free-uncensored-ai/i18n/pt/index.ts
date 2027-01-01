@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Até onde vão os créditos grátis",
     intro:
-      "Os modelos sem censura mais baratos para uma resposta curta sem histórico. Quando há dados suficientes, o número de respostas é calculado pela média dos usuários.",
+      "Os modelos sem censura mais baratos para uma resposta típica. Quando há dados suficientes, o número de respostas é calculado pela média dos usuários.",
     colModel: "Modelo",
     colGuest: "Com {{guestCredits}} créditos de visitante",
     colAccount: "Com {{freeCredits}} créditos da conta",

@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     no: "Nie",
     credits: "{{credits}} kred.",
     footnote:
-      "Tabuľka ukazuje cenu krátkej odpovede bez histórie četu u najlacnejšieho poskytovateľa. Priemer používateľov zahŕňa históriu četu aj používanie nástrojov.",
+      "Cena ukazuje, koľko zvyčajne stojí odpoveď. Priemer používateľov zvyšuje niekoľko veľmi dlhých četov.",
   },
   models: {
     uncensoredLm: "Temné a tabuizované témy, vlastný pohľad na svet",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Dá sa hrať roly bez cenzúry aj zadarmo?",
-      a: "Mesačne dostaneš {{guestCredits}} kreditov ako hosť, {{freeCredits}} s bezplatným účtom alebo {{maxCredits}} s odberom noviniek. Krátka odpoveď bez histórie četu s modelom {{uncensoredName}} stojí asi {{uncensoredCredits}} kreditov. Ceny plánov začínajú od {{subPrice}} mesačne.",
+      a: "Mesačne dostaneš {{guestCredits}} kreditov ako hosť, {{freeCredits}} s bezplatným účtom alebo {{maxCredits}} s odberom noviniek. Bežná odpoveď s modelom {{uncensoredName}} stojí asi {{uncensoredCredits}} kreditov. Ceny plánov začínajú od {{subPrice}} mesačne.",
     },
     nsfw: {
       q: "Môžem hrať aj scény pre dospelých?",

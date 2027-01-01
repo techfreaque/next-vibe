@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     yes: "Sì",
     no: "No",
     footnote:
-      "Prezzo di un messaggio di riferimento, incluso il nostro ricarico del {{markup}}%. L'etichetta sotto ogni nome indica come è stata tolta la censura. La terza riga è il modello a cui passare quando il lavoro richiede codice o analisi.",
+      "Prezzo di una risposta tipica, incluso il nostro ricarico del {{markup}}%. L'etichetta sotto ogni nome indica come è stata tolta la censura. La terza riga è il modello a cui passare quando il lavoro richiede codice o analisi.",
     veniceTitle: "Cosa pubblica Venice",
     output:
       "Lunghezza delle risposte: Venice indica fino a 8K token in uscita per Venice Uncensored 1.2 e 4K per la variante Role Play. Entrambi leggono 128K di contesto.",
@@ -65,9 +65,9 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2 o la variante Role Play?",
     intro: "Decidono quattro domande.",
     general:
-      "Chat normale, bozze, opinioni nette, domande che i modelli mainstream rifiutano: {{generalName}}. Costa {{generalPrice}} per messaggio di riferimento.",
+      "Chat normale, bozze, opinioni nette, domande che i modelli mainstream rifiutano: {{generalName}}. Costa {{generalPrice}} a risposta.",
     roleplay:
-      "Lunghe scene nel personaggio, narrativa cupa, gioco di ruolo per adulti: {{roleplayName}}. Addestrato a non uscire dal ruolo, {{roleplayPrice}} per messaggio di riferimento.",
+      "Lunghe scene nel personaggio, narrativa cupa, gioco di ruolo per adulti: {{roleplayName}}. Addestrato a non uscire dal ruolo, {{roleplayPrice}} a risposta.",
     length:
       "Risposte lunghe in un colpo solo: la 1.2. Venice limita la variante Role Play a metà dell'output, quindi i capitoli lunghi si interrompono prima.",
     code: "Codice, dati o analisi in più passaggi: nessuno dei due. Il nostro catalogo li segna come deboli. Usa {{stepUpName}}, anch'esso senza censura e fatto per questo.",

@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     yes: "Ja",
     no: "Nein",
     footnote:
-      "Die Modellnamen führen zur vollständigen Datenseite. Pro Nachricht heißt: eine Referenznachricht über die günstigste Route, die wir anbieten.",
+      "Die Modellnamen führen zur vollständigen Datenseite. Pro Nachricht heißt: eine übliche Antwort über die günstigste Route, die wir anbieten.",
   },
   switch: {
     title: "Worauf du wechselst",

@@ -237,13 +237,12 @@ export const translations: typeof enTranslations = {
     badge: {
       variablePrice: "Cena zmienna",
       approxPerMsg: "Ok. {{cost}} kred. za wiadomość",
-      shortReplyEstimate: "Ok. {{cost}} kred. · krótka odpowiedź",
       chatReplyEstimate: "Ok. {{cost}} kred. · ten czat",
       perAnswer: {
         one: "ok. {{count}} kredyt za odpowiedź",
         few: "ok. {{count}} kredyty za odpowiedź",
-        other: "ok. {{count}} kredytów za odpowiedź",
-        underOne: "poniżej 1 kredytu",
+        many: "ok. {{count}} kredytów za odpowiedź",
+        other: "ok. {{count}} kredytu za odpowiedź",
       },
       exactPerMsg: "{{cost}} kredytów/zapytanie",
       perImg: "{{cost}} kredytów/obraz",
@@ -256,15 +255,13 @@ export const translations: typeof enTranslations = {
     },
     tokenBased: {
       comparison:
-        "Szacunkowy koszt krótkiej odpowiedzi w kredytach: około {{input}} tokenów wejściowych i {{output}} wyjściowych. Kontekst i narzędzia mogą zwiększyć koszt.",
+        "Tyle zwykle kosztuje odpowiedź. Długie czaty, pliki i szukanie w sieci kosztują więcej.",
       comparisonInChat:
         "Szacunkowy koszt kolejnej odpowiedzi w tym czacie, w kredytach. Dłuższe wiadomości i użycie narzędzi mogą zwiększyć koszt.",
       listedRates:
         "Stawki za {{tokens}} tokenów: {{input}} kred. za wejście i {{output}} kred. za tekst odpowiedzi.",
       chatBasis:
         "Odpowiedź zużywa tu zwykle około {{input}} tokenów wejściowych i {{output}} wyjściowych, razem z użyciem narzędzi. Zniżka za pamięć podręczną jest już wliczona.",
-      estimateBasis:
-        "Szacunek za jedno zapytanie: ok. {{input}} tokenów wejścia i {{output}} tokenów wyjścia, bez zniżek za pamięć podręczną.",
       header: "Szacowany koszt za wiadomość",
       costRangeLabel: "Typowy zakres:",
       costRangeValue: "{{min}} - {{max}} kredytów",

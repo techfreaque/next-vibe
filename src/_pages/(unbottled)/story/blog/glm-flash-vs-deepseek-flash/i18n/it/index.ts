@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     contextValue: "{{tokens}} token, circa {{pages}} pagine",
     tokensValue: "{{input}} in ingresso / {{output}} in uscita per 1M di token",
     footnote:
-      "Per messaggio significa un messaggio di riferimento sulla rotta più economica che serviamo. Le domande brevi costano meno, i documenti lunghi di più.",
+      "Per messaggio significa una risposta tipica sulla rotta più economica che serviamo. Le domande brevi costano meno, i documenti lunghi di più.",
     rows: {
       base: {
         label: "Modello base",

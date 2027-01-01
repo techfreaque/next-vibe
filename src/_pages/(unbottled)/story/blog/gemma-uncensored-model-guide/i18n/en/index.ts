@@ -82,13 +82,13 @@ export const translations = {
     yes: "Yes",
     no: "No",
     footnote:
-      "Price of one reference message, our {{markup}}% markup included. The label under each name shows how a build was made uncensored, where we know it.",
+      "Price of a usual answer, our {{markup}}% markup included. The label under each name shows how a build was made uncensored, where we know it.",
     gemma:
-      "Gemma 4 26B A4B with refusals removed, served by Venice. Reads images, calls tools, long context. Cheap and fast for everyday questions: {{gemmaPrice}} per reference message.",
+      "Gemma 4 26B A4B with refusals removed, served by Venice. Reads images, calls tools, long context. Cheap and fast for everyday questions: {{gemmaPrice}} per answer.",
     gemmaStatus:
       "Status: Venice no longer lists this model ID in its public model list, but it still answers on our route. When it stops, we retire it and send its chats to {{stepUpName}}. Venice now lists an E2EE Gemma 4 26B A4B Uncensored with a 64K context, which we do not serve.",
     story:
-      "RouterHub's Gemma 4 26B build for fiction, roleplay and stories that need room to grow. Text only, no tool calls on our route. {{storyPrice}} per reference message.",
+      "RouterHub's Gemma 4 26B build for fiction, roleplay and stories that need room to grow. Text only, no tool calls on our route. {{storyPrice}} per answer.",
   },
   task: {
     title: "Worked task: one per build",

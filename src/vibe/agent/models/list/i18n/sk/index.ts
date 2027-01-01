@@ -125,8 +125,7 @@ export const translations: typeof enTranslations = {
       clip: "za klip",
       clipSeconds: "za {{seconds}}-sekundový klip",
       request: "za požiadavku",
-      message:
-        "za správu (cca {{input}} vstupných + {{output}} výstupných tokenov)",
+      message: "za odpoveď, zvyčajná cena (dlhé čety a nástroje stoja viac)",
     },
     errors: {
       server: {

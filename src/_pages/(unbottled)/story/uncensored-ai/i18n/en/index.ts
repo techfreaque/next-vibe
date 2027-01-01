@@ -15,7 +15,7 @@ export const translations = {
     "Open a model’s chat, confirm you’re 18 or older and accept the terms when prompted, then replace the sample prompt with your own question.",
   models: "Choose a chat model",
   order:
-    "Lowest estimated cost first. Each estimate covers {{input}} input tokens and {{output}} output tokens on the cheapest available route. Longer conversations can cost more.",
+    "Cheapest first. The price is what an answer usually costs. Long chats, files and web search cost more.",
   empty:
     "There are currently no uncensored chat models available on this instance.",
   context: "Context window: {{tokens}} tokens",
@@ -34,8 +34,7 @@ export const translations = {
     cost: {
       q: "How much does uncensored AI chat cost?",
       a: "Free credits come first, every month. After that, plans cost {{planList}} a month, from {{subCredits}} credits. Credit packs ({{packPrice}} for {{packCredits}} credits) top up an active plan and never expire.",
-      cheapest:
-        "A short reply without history on {{model}} costs about {{credits}} credits.",
+      cheapest: "A usual answer on {{model}} costs about {{credits}} credits.",
     },
     models: {
       q: "Which uncensored AI models can I use?",

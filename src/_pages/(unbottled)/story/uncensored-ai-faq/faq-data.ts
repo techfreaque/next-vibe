@@ -4,14 +4,9 @@
  * UncensoredFaqData lives in ./faq-loader.ts. Pure data, no JSX.
  */
 
-import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
-import {
-  formatNumber,
-  type UncensoredKind,
-} from "next-vibe/agent/models/public-catalog/model-format";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
+import { type UncensoredKind } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-
-import { formatCreditPrice } from "@/products/credit-money";
 
 import { formatCompareDate } from "../compare/_shared/compare-data";
 import { PLATFORM_KEYS } from "../compare/_shared/platforms";
@@ -105,13 +100,11 @@ export function faqVars(data: UncensoredFaqData): UsParams {
     date: formatCompareDate(FAQ_UPDATED_DATE, locale),
     count: models.length,
     platformCount: PLATFORM_KEYS.length,
-    cheapestCredits: formatCreditPrice(
+    cheapestCredits: formatAnswerCredits(
       models[0]?.creditsPerMessage ?? 0,
       locale,
     ),
     apiBaseUrl: data.apiBaseUrl,
-    input: formatNumber(CHAT_MESSAGE_PRICE_REFERENCE.inputTokens, locale),
-    output: formatNumber(CHAT_MESSAGE_PRICE_REFERENCE.outputTokens, locale),
   };
 }
 

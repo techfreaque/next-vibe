@@ -12,7 +12,7 @@
 
 import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { ModelUtility } from "next-vibe/agent/models/enum";
-import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -24,7 +24,6 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
-import { formatCreditPrice } from "@/products/credit-money";
 import type { BlogPostSlug } from "@/seo/blog-posts";
 import type { FaqItem } from "@/seo/faq-structured-data";
 
@@ -353,15 +352,15 @@ function cheaperAnswer(
   const vars = {
     a: left.name,
     b: right.name,
-    creditsA: formatCreditPrice(left.creditsPerMessage, locale),
+    creditsA: formatAnswerCredits(left.creditsPerMessage, locale),
     moneyA: formatMoney(left.creditsPerMessage, locale),
-    creditsB: formatCreditPrice(right.creditsPerMessage, locale),
+    creditsB: formatAnswerCredits(right.creditsPerMessage, locale),
     moneyB: formatMoney(right.creditsPerMessage, locale),
     cheap: cheap.name,
     dear: dear.name,
-    cheapCredits: formatCreditPrice(cheap.creditsPerMessage, locale),
+    cheapCredits: formatAnswerCredits(cheap.creditsPerMessage, locale),
     cheapMoney: formatMoney(cheap.creditsPerMessage, locale),
-    dearCredits: formatCreditPrice(dear.creditsPerMessage, locale),
+    dearCredits: formatAnswerCredits(dear.creditsPerMessage, locale),
     dearMoney: formatMoney(dear.creditsPerMessage, locale),
     times: Number.isFinite(price) ? oneDecimal(price, locale) : "",
   };
@@ -372,12 +371,7 @@ function cheaperAnswer(
         ? t("compareFaq.cheaper.diff", vars)
         : t("compareFaq.cheaper.diffFree", vars);
   const usesTokens = left.tokenPrice !== null || right.tokenPrice !== null;
-  const reference = usesTokens
-    ? t("compareFaq.cheaper.reference", {
-        input: formatNumber(CHAT_MESSAGE_PRICE_REFERENCE.inputTokens, locale),
-        output: formatNumber(CHAT_MESSAGE_PRICE_REFERENCE.outputTokens, locale),
-      })
-    : "";
+  const reference = usesTokens ? t("compareFaq.cheaper.reference") : "";
   return [
     lead,
     reference,

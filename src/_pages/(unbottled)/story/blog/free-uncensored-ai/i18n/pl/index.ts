@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Na ile starczą darmowe kredyty",
     intro:
-      "Modele bez cenzury z najniższą ceną krótkiej odpowiedzi bez historii rozmowy. Gdy mamy dość danych, podajemy liczbę odpowiedzi według średniej użytkowników.",
+      "Modele bez cenzury z najniższą ceną typowej odpowiedzi. Gdy mamy dość danych, podajemy liczbę odpowiedzi według średniej użytkowników.",
     colModel: "Model",
     colGuest: "Z {{guestCredits}} kredytami gościa",
     colAccount: "Z {{freeCredits}} kredytami z konta",

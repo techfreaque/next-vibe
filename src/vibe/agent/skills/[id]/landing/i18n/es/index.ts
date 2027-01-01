@@ -87,9 +87,9 @@ export const translations: typeof enTranslations = {
     subscription: "Incluido en tu suscripción de {{subscription}}",
     noCredits: "Sin gastar créditos",
     perMessageHint:
-      "Mensaje típico: {{input}} tokens de entrada, {{output}} de salida. Varía según la longitud.",
+      "Lo que suele costar una respuesta. Los chats largos, los archivos y la búsqueda web cuestan más.",
     perMessageWithImageHint:
-      "Mensaje típico: {{input}} tokens de entrada, {{output}} de salida, una imagen. Varía según la longitud.",
+      "Lo que suele costar una respuesta con una imagen generada. Los chats largos cuestan más.",
   },
   actions: {
     shareEarn: "Comparte y gana",

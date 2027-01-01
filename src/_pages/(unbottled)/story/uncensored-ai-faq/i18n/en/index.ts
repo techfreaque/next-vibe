@@ -104,7 +104,7 @@ export const translations = {
     colContext: "Context",
     colCredits: "Credits per message",
     footnote:
-      "Credits per message cover {{input}} input and {{output}} output tokens on the cheapest route. 1 credit = {{creditValue}}.",
+      "The price is what an answer usually costs. Long chats, files and web search cost more. 1 credit = {{creditValue}}.",
     link: "Every uncensored model with live chat",
   },
   free: {

@@ -45,7 +45,7 @@ export const translations = {
   alternatives: {
     title: "{{count}} Grok alternatives, by what you want",
     intro:
-      "Each one runs in the same chat as Grok. Prices are per reference message, live from our catalog.",
+      "Each one runs in the same chat as Grok. Prices are per answer, live from our catalog.",
     edge: {
       title: "Harder edge, same brains: {{model}}",
       body: "A mainstream model, slightly changed so it stops dodging questions: abliterated. Strong at reasoning and code, takes what Grok refuses. {{price}} a message.",
@@ -78,8 +78,7 @@ export const translations = {
     colPrice: "Per message",
     colChat: "Try it",
     chatLink: "Chat with {{model}}",
-    footnote:
-      "Price of one reference message, our {{markup}}% markup included.",
+    footnote: "Price of a usual answer, our {{markup}}% markup included.",
   },
   keep: {
     title: "Keep Grok. Add the rest.",
@@ -123,7 +122,7 @@ export const translations = {
     },
     price: {
       q: "How much does Grok cost here?",
-      a: "No separate subscription. You pay per message from one credit balance. One reference message on {{grokName}} costs {{grokPrice}}.",
+      a: "No separate subscription. You pay per message from one credit balance. A usual answer on {{grokName}} costs {{grokPrice}}.",
     },
     api: {
       q: "Can I use Grok and uncensored models over one API?",

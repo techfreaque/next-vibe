@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     colChat: "Provalo",
     chatLink: "Chatta con {{model}}",
     footnote:
-      "Prezzo di un messaggio di riferimento, incluso il nostro ricarico del {{markup}}%.",
+      "Prezzo di una risposta tipica, incluso il nostro ricarico del {{markup}}%.",
   },
   picks: {
     title: "Quale modello senza censura per quale lavoro",

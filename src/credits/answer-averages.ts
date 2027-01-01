@@ -13,6 +13,18 @@ export type AnswerAverages = Readonly<Record<string, number>>;
 /** Rounded down to a number a person would say; never promises more. */
 export function averageUses(budget: number, creditsPerUse: number): number {
   const uses = budget / creditsPerUse;
-  const step = uses < 100 ? 5 : uses < 1000 ? 10 : uses < 10_000 ? 100 : 1000;
+  if (uses < 1) {
+    return Math.floor(uses * 10) / 10;
+  }
+  const step =
+    uses < 10
+      ? 1
+      : uses < 100
+        ? 5
+        : uses < 1000
+          ? 10
+          : uses < 10_000
+            ? 100
+            : 1000;
   return Math.floor(uses / step) * step;
 }

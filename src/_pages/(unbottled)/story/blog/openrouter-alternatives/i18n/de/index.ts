@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
     colContext: "Kontext",
     colPrice: "Pro Nachricht",
     footnote:
-      "Preis einer Referenznachricht inklusive unseres Aufschlags von {{markup}} %. Unter jedem Namen steht, wie ein Modell entstanden ist.",
+      "Preis einer üblichen Antwort inklusive unseres Aufschlags von {{markup}} %. Unter jedem Namen steht, wie ein Modell entstanden ist.",
   },
   list: {
     title: "Apps mit unzensierter API im Einzelnen",

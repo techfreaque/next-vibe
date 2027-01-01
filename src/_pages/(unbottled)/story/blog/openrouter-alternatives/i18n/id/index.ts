@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     colContext: "Konteks",
     colPrice: "Per pesan",
     footnote:
-      "Harga satu pesan acuan, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara model itu dibuat.",
+      "Harga satu jawaban biasa, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara model itu dibuat.",
   },
   list: {
     title: "Aplikasi dengan API tanpa sensor, satu per satu",

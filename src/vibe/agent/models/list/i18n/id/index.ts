@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       clipSeconds: "per klip {{seconds}} detik",
       request: "per permintaan",
       message:
-        "per pesan (~{{input}} token masukan + {{output}} token keluaran)",
+        "per jawaban, harga pada umumnya (chat panjang dan alat lebih mahal)",
     },
     errors: {
       server: {

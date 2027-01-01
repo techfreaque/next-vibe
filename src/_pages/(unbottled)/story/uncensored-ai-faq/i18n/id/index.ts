@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     colContext: "Konteks",
     colCredits: "Kredit per pesan",
     footnote:
-      "Kredit per pesan mencakup {{input}} token input dan {{output}} token output lewat jalur termurah. 1 kredit = {{creditValue}}.",
+      "Harga ini biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal. 1 kredit = {{creditValue}}.",
     link: "Semua model tanpa sensor dengan chat langsung",
   },
   free: {

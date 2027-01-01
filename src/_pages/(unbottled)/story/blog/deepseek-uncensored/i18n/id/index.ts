@@ -73,14 +73,14 @@ export const translations: typeof enTranslations = {
     colChat: "Coba",
     chatLink: "Chat dengan {{model}}",
     footnote:
-      "Harga satu pesan acuan, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara build itu dibuat.",
+      "Harga satu jawaban biasa, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara build itu dibuat.",
   },
   builds: {
     title: "{{count}} build DeepSeek tanpa sensor",
     intro: "Keluarga basis yang sama, pembuat yang berbeda.",
     flash:
-      "Disajikan oleh beberapa host, dengan penolakan dihapus dan tool call tetap utuh. Ditandai untuk {{strengths}}. Satu pesan acuan seharga {{price}}.",
-    csf: "Build abliterated dari pengembang independen jcartu, dengan penalaran dan tool call. Ditandai untuk {{strengths}}. Satu pesan acuan seharga {{price}}.",
+      "Disajikan oleh beberapa host, dengan penolakan dihapus dan tool call tetap utuh. Ditandai untuk {{strengths}}. Satu jawaban biasa seharga {{price}}.",
+    csf: "Build abliterated dari pengembang independen jcartu, dengan penalaran dan tool call. Ditandai untuk {{strengths}}. Satu jawaban biasa seharga {{price}}.",
     chatLink: "Chat dengan {{model}}",
     abliteration:
       "Abliteration mencari arah di aktivasi model yang memicu penolakan, lalu menghapusnya dari bobot. Sisa yang dipelajari model tetap di tempatnya. Karena itu DeepSeek yang di-abliterate tetap coding seperti DeepSeek.",

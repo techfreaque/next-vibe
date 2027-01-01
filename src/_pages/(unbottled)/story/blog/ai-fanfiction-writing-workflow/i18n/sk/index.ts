@@ -90,10 +90,10 @@ export const translations: typeof enTranslations = {
     intro:
       "{{fictionCount}} necenzurovaných modelov na {{appName}} je označených na fikciu. Tu sú dôležité hlavne dve úlohy. Živé údaje z nášho registra modelov.",
     longTitle: "Biblia a veľa kapitol: {{longestName}}",
-    long: "Najväčšia pamäť spomedzi modelov na fikciu: približne {{longestPages}} strán. Biblia, osnova a doterajšie kapitoly sa zmestia naraz. {{longestPrice}} za referenčnú správu.",
+    long: "Najväčšia pamäť spomedzi modelov na fikciu: približne {{longestPages}} strán. Biblia, osnova a doterajšie kapitoly sa zmestia naraz. {{longestPrice}} za odpoveď.",
     cheapTitle: "Lacné koncepty a kontroly: {{cheapestName}}",
     cheap:
-      "Najlacnejší zo zvyšných modelov na fikciu, približne {{cheapestPages}} strán pamäte. Dobrý na desať rôznych začiatkov alebo kontrolu kontinuity ako druhý názor. {{cheapestPrice}} za referenčnú správu.",
+      "Najlacnejší zo zvyšných modelov na fikciu, približne {{cheapestPages}} strán pamäte. Dobrý na desať rôznych začiatkov alebo kontrolu kontinuity ako druhý názor. {{cheapestPrice}} za odpoveď.",
     chatLink: "Písať s {{model}}",
     ruleFit:
       "Skúška miesta: biblia a posledné kapitoly sa musia zmestiť do pamäte modelu. Ak nie, vezmite model s viac stranami alebo zhrňte.",

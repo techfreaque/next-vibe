@@ -72,8 +72,8 @@ export const translations: typeof enTranslations = {
     intro:
       "As duas são versões abliteradas do DeepSeek V4.1 Flash, de dois lançamentos diferentes. Mudam na forma como foram feitas e no que aceitam.",
     venice:
-      "ID {{id}}. Servido por vários provedores upstream, com chamadas de ferramentas. Algumas das suas rotas aceitam imagens, outras só texto. {{price}} por mensagem de referência.",
-    csf: "ID {{id}}. Uma versão abliterada do DeepSeek V4.1 Flash 1017 feita pelo desenvolvedor jcartu: segundo o model card, as direções de recusa foram removidas dos pesos, sem nenhum fine-tune. Só texto, com chamadas de ferramentas. {{price}} por mensagem de referência.",
+      "ID {{id}}. Servido por vários provedores upstream, com chamadas de ferramentas. Algumas das suas rotas aceitam imagens, outras só texto. {{price}} por resposta.",
+    csf: "ID {{id}}. Uma versão abliterada do DeepSeek V4.1 Flash 1017 feita pelo desenvolvedor jcartu: segundo o model card, as direções de recusa foram removidas dos pesos, sem nenhum fine-tune. Só texto, com chamadas de ferramentas. {{price}} por resposta.",
     ruleDefault:
       "Padrão: comece pelo primeiro ID da tabela. É o que tem mais rotas upstream.",
     ruleText:
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Um único saldo de créditos para chat, mídia e todas as chamadas /v1.",
     tokens:
-      "As chamadas são cobradas por token, de entrada e de saída, dos seus créditos. O preço da tabela é uma mensagem de referência, para comparação.",
+      "As chamadas são cobradas por token, de entrada e de saída, dos seus créditos. O preço da tabela é uma resposta típica, para comparação.",
     usage: "Toda resposta informa o valor exato cobrado em",
     cap: "Cada chave pode ter um limite de gasto mensal. Quando ele acaba, essa chave recebe 402 até o mês seguinte ou até você aumentar o limite.",
     free: "Créditos grátis e de bônus nunca pagam chamadas de API. Uma conta gratuita pode criar uma chave, mas as chamadas retornam 402 paid_plan_required até a primeira compra (planos a partir de {{subPrice}} por mês).",

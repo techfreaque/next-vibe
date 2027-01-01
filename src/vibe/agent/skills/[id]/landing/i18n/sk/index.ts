@@ -86,9 +86,9 @@ export const translations: typeof enTranslations = {
     subscription: "V rámci vášho predplatného {{subscription}}",
     noCredits: "Kredity sa neodpočítavajú",
     perMessageHint:
-      "Bežná správa má {{input}} vstupných a {{output}} výstupných tokenov. Cena závisí od dĺžky.",
+      "Toľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac.",
     perMessageWithImageHint:
-      "Bežná správa s jedným obrázkom má {{input}} vstupných a {{output}} výstupných tokenov. Cena závisí od dĺžky.",
+      "Toľko zvyčajne stojí odpoveď s jedným vygenerovaným obrázkom. Dlhé čety stoja viac.",
   },
   actions: {
     shareEarn: "Zdieľať a získať odmenu",

@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
   alternatives: {
     title: "{{count}} alternatif Grok, menurut kebutuhan Anda",
     intro:
-      "Semuanya berjalan di chat yang sama dengan Grok. Harga per pesan acuan, langsung dari katalog kami.",
+      "Semuanya berjalan di chat yang sama dengan Grok. Harga per jawaban, langsung dari katalog kami.",
     edge: {
       title: "Lebih tajam, otak sama: {{model}}",
       body: "Model mainstream yang sedikit diubah agar berhenti mengelak: abliterated. Kuat di penalaran dan kode, mau mengerjakan yang ditolak Grok. {{price}} per pesan.",
@@ -80,7 +80,8 @@ export const translations: typeof enTranslations = {
     colPrice: "Per pesan",
     colChat: "Coba",
     chatLink: "Chat dengan {{model}}",
-    footnote: "Harga satu pesan acuan, sudah termasuk markup {{markup}}% kami.",
+    footnote:
+      "Harga satu jawaban biasa, sudah termasuk markup {{markup}}% kami.",
   },
   keep: {
     title: "Tetap pakai Grok. Tambahkan sisanya.",
@@ -124,7 +125,7 @@ export const translations: typeof enTranslations = {
     },
     price: {
       q: "Berapa biaya Grok di sini?",
-      a: "Tanpa langganan terpisah. Anda bayar per pesan dari satu saldo kredit. Satu pesan acuan di {{grokName}} seharga {{grokPrice}}.",
+      a: "Tanpa langganan terpisah. Anda bayar per pesan dari satu saldo kredit. Satu jawaban biasa di {{grokName}} seharga {{grokPrice}}.",
     },
     api: {
       q: "Bisakah saya memakai Grok dan model tanpa sensor lewat satu API?",

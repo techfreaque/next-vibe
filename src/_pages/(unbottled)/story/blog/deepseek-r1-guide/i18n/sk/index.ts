@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     yes: "Áno",
     no: "Nie",
     footnote:
-      "Názvy modelov vedú na stránku s úplnými parametrami. Za správu znamená jednu referenčnú správu na najlacnejšej trase, ktorú obsluhujeme.",
+      "Názvy modelov vedú na stránku s úplnými parametrami. Za správu znamená jednu bežnú odpoveď na najlacnejšej trase, ktorú obsluhujeme.",
   },
   switch: {
     title: "Na čo prejsť",

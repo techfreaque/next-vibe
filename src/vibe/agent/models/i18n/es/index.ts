@@ -239,13 +239,12 @@ export const translations: typeof enTranslations = {
     badge: {
       variablePrice: "Precio variable",
       approxPerMsg: "Aprox. {{cost}} créditos/mensaje",
-      shortReplyEstimate: "~{{cost}} créditos · respuesta breve",
       chatReplyEstimate: "~{{cost}} créditos · este chat",
       perAnswer: {
         one: "~{{count}} crédito por respuesta",
         few: "~{{count}} créditos por respuesta",
+        many: "~{{count}} créditos por respuesta",
         other: "~{{count}} créditos por respuesta",
-        underOne: "menos de 1 crédito",
       },
       exactPerMsg: "{{cost}} créditos/solicitud",
       perImg: "{{cost}} créditos/imagen",
@@ -258,15 +257,13 @@ export const translations: typeof enTranslations = {
     },
     tokenBased: {
       comparison:
-        "Créditos estimados para una respuesta breve: unos {{input}} tokens de entrada y {{output}} de salida. El contexto y las herramientas pueden aumentar el coste.",
+        "Lo que suele costar una respuesta. Los chats largos, los archivos y la búsqueda web cuestan más.",
       comparisonInChat:
         "Créditos estimados para la próxima respuesta en este chat. Los mensajes más largos y el uso de herramientas pueden aumentar el coste.",
       listedRates:
         "Tarifas por cada {{tokens}} tokens: {{input}} créditos de entrada y {{output}} de salida de texto.",
       chatBasis:
         "Una respuesta suele gastar aquí unos {{input}} tokens de entrada y {{output}} de salida, contando el uso de herramientas. El descuento por caché ya está aplicado.",
-      estimateBasis:
-        "Cálculo para una solicitud con unos {{input}} tokens de entrada y {{output}} de salida, sin descuentos por caché.",
       header: "Costo estimado por mensaje",
       costRangeLabel: "Rango habitual:",
       costRangeValue: "De {{min}} a {{max}} créditos",

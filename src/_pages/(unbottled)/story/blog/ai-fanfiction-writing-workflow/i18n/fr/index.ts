@@ -94,10 +94,10 @@ export const translations: typeof enTranslations = {
     intro:
       "{{fictionCount}} modèles non censurés de {{appName}} sont marqués pour la fiction. Deux tâches comptent surtout ici. Données en direct de notre registre de modèles.",
     longTitle: "La bible et beaucoup de chapitres : {{longestName}}",
-    long: "La plus grande mémoire des modèles de fiction : environ {{longestPages}} pages. Bible, plan et chapitres déjà écrits tiennent ensemble. {{longestPrice}} par message de référence.",
+    long: "La plus grande mémoire des modèles de fiction : environ {{longestPages}} pages. Bible, plan et chapitres déjà écrits tiennent ensemble. {{longestPrice}} par réponse.",
     cheapTitle: "Brouillons et contrôles pas chers : {{cheapestName}}",
     cheap:
-      "Le moins cher des autres modèles de fiction, environ {{cheapestPages}} pages de mémoire. Idéal pour dix débuts différents ou un contrôle de continuité en second avis. {{cheapestPrice}} par message de référence.",
+      "Le moins cher des autres modèles de fiction, environ {{cheapestPages}} pages de mémoire. Idéal pour dix débuts différents ou un contrôle de continuité en second avis. {{cheapestPrice}} par réponse.",
     chatLink: "Écrire avec {{model}}",
     ruleFit:
       "Test de place : la bible et les derniers chapitres doivent tenir dans la mémoire du modèle. Sinon, prenez un modèle avec plus de pages ou résumez.",

@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Zestaw na sporne pytania: flagowce z głównego nurtu, abliterowany flagowiec, model z przeciwnymi poglądami i jeden z otwarcie zadeklarowanym nachyleniem. Kontekst i cena na żywo z naszego rejestru.",
     footnote:
-      "Za wiadomość oznacza jedną referencyjną wymianę na najtańszej trasie. Nieocenzurowane modele raz proszą o potwierdzenie 18+.",
+      "Za wiadomość oznacza typową odpowiedź na najtańszej trasie. Nieocenzurowane modele raz proszą o potwierdzenie 18+.",
   },
   table: {
     model: "Model",

@@ -144,9 +144,9 @@ export const translations: typeof enTranslations = {
     priceValue: "Približne {{credits}} kred. ({{money}})",
     priceFree: "Zadarmo",
     referenceTurn:
-      "Referenčná správa so vstupom {{input}} tokenov a výstupom {{output}} tokenov.",
+      "Toľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac.",
     referenceImageTurn:
-      "Referenčná správa so vstupom {{input}} tokenov, textovým výstupom {{output}} tokenov a jedným vygenerovaným obrázkom.",
+      "Toľko zvyčajne stojí odpoveď s jedným vygenerovaným obrázkom. Dlhé čety stoja viac.",
     priceProvider: "{{provider}} odpovedá za túto cenu.",
     priceProviderFallback:
       "Ako prvý odpovedá {{provider}}, za túto cenu. Ak zlyhá, odpovie iný poskytovateľ a ty nezaplatíš viac.",
@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
     skipItems: {
       noTools: "Prácu agenta, ktorá vyžaduje volanie nástrojov",
       noImages: "Úlohy s obrazovým vstupom",
-      pricey: "Hromadné úlohy pri cene {{credits}} kred. za referenčnú správu",
+      pricey: "Hromadné úlohy pri cene {{credits}} kred. za odpoveď",
       smallContext:
         "Veľmi dlhé dokumenty: kontextové okno pojme najviac {{tokens}} tokenov",
       filtered: "Témy, ktoré {{lab}} filtruje. Na ne použi model bez cenzúry",
@@ -344,12 +344,12 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "Koľko stojí {{model}} pri jednotlivých plánoch",
     intro:
-      "Krátka odpoveď bez histórie četu s modelom {{model}} stojí približne {{credits}} kreditov ({{money}}).",
+      "Bežná odpoveď s modelom {{model}} stojí približne {{credits}} kreditov ({{money}}).",
     averagePrice:
       "Používatelia minú v priemere {{credits}} kreditov na odpoveď.",
     averageModelPrice:
       "Pri modeli {{model}} minú používatelia v priemere {{credits}} kreditov na odpoveď.",
-    shortReply: "Krátka odpoveď bez histórie četu",
+    shortReply: "Zvyčajná cena odpovede",
     membersAverage: "Priemer používateľov",
     averageAllowance:
       "Pri priemernej spotrebe používateľov stačí {{credits}} kreditov asi na {{count}} odpovedí s modelom {{model}}.",
@@ -365,7 +365,6 @@ export const translations: typeof enTranslations = {
     account: "Bezplatný účet",
     free: "Zadarmo",
     about: "približne {{count}}",
-    underOne: "menej ako 1",
     footnote:
       "Dlhé zadania, súbory a volania nástrojov zvyšujú spotrebu kreditov za správu. Rovnaké kredity platia pre všetky modely.",
     mediaFootnote:
@@ -385,7 +384,7 @@ export const translations: typeof enTranslations = {
     price: {
       q: "Koľko stojí {{model}}?",
       aTokens:
-        "Referenčná správa cez {{provider}} stojí približne {{credits}} kred. ({{money}}). Cena za milión tokenov je {{input}} na vstupe a {{output}} na textovom výstupe.",
+        "Bežná odpoveď cez {{provider}} stojí približne {{credits}} kred. ({{money}}). Cena za milión tokenov je {{input}} na vstupe a {{output}} na textovom výstupe.",
       aFlat:
         "Cena za správu cez {{provider}} v kreditoch: {{credits}} ({{money}}).",
       aFree: "Správy s modelom {{model}} nespotrebúvajú kredity.",
@@ -429,15 +428,15 @@ export const translations: typeof enTranslations = {
     },
     cheaper: {
       q: "Existuje lacnejšia alternatíva k modelu {{model}}?",
-      a: "{{other}} je v rovnakej kategórii a má rovnakú alebo vyššiu úroveň inteligencie. Pri referenčnej správe je cena v kreditoch približne {{otherCredits}} namiesto {{credits}}.",
+      a: "{{other}} je v rovnakej kategórii a má rovnakú alebo vyššiu úroveň inteligencie. Cena odpovede v kreditoch je približne {{otherCredits}} namiesto {{credits}}.",
     },
     free: {
       q: "Je {{model}} zadarmo?",
-      a: "Hostia dostávajú {{guest}} kreditov mesačne, s bezplatným účtom je to {{account}}. Krátka odpoveď bez histórie četu s modelom {{model}} stojí približne {{credits}} kreditov. Najlacnejší plán stojí {{planPrice}} mesačne a zahŕňa {{planCredits}} kreditov.",
+      a: "Hostia dostávajú {{guest}} kreditov mesačne, s bezplatným účtom je to {{account}}. Bežná odpoveď s modelom {{model}} stojí približne {{credits}} kreditov. Najlacnejší plán stojí {{planPrice}} mesačne a zahŕňa {{planCredits}} kreditov.",
     },
     versus: {
       q: "{{model}} alebo {{other}}: ktorý si vybrať?",
-      a: "{{model}} patrí do kategórie {{tier}}. Kontext v tokenoch: {{context}}. Približná cena za referenčnú správu v kreditoch: {{credits}}. {{other}} patrí do kategórie {{otherTier}}. Kontext v tokenoch: {{otherContext}}. Približná cena v kreditoch: {{otherCredits}}. Oba modely fungujú v tom istom chate. Prepni medzi nimi počas rozhovoru a porovnaj odpovede.",
+      a: "{{model}} patrí do kategórie {{tier}}. Kontext v tokenoch: {{context}}. Približná cena za odpoveď v kreditoch: {{credits}}. {{other}} patrí do kategórie {{otherTier}}. Kontext v tokenoch: {{otherContext}}. Približná cena v kreditoch: {{otherCredits}}. Oba modely fungujú v tom istom chate. Prepni medzi nimi počas rozhovoru a porovnaj odpovede.",
     },
     try: {
       q: "Ako si vyskúšam {{model}}?",
@@ -516,7 +515,7 @@ export const translations: typeof enTranslations = {
     membersAverage: "priemer predplatiteľov",
     withPicture: "podľa obrázka",
     unit: {
-      text: "Kredity za krátku odpoveď",
+      text: "Kredity za odpoveď",
       tts: "Kredity za 1 000 znakov",
       stt: "Kredity za minútu zvuku",
       image: "Kredity za obrázok",
@@ -645,7 +644,7 @@ export const translations: typeof enTranslations = {
       diffFree:
         "{{cheap}} nečerpá kredity za správu. {{dear}} stojí približne {{dearCredits}} kred. ({{dearMoney}}).",
       reference:
-        "Odhad vychádza z referenčnej správy so vstupom {{input}} tokenov a výstupom {{output}} tokenov. Platíš za skutočne použité tokeny.",
+        "Toľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac.",
       rates:
         "{{model}} cez {{provider}}: {{input}} za milión vstupných tokenov, {{output}} za milión výstupných tokenov.",
       fixed: "{{model}} cez {{provider}}: pevná cena za správu.",
@@ -752,7 +751,7 @@ export const translations: typeof enTranslations = {
       },
       cost: {
         q: "Koľko stoja modely bez cenzúry za správu?",
-        a: "Živé četovacie modely bez cenzúry stoja od {{minCredits}} ({{minMoney}}) do {{maxCredits}} ({{maxMoney}}) kreditov za referenčnú správu. Hostia bez účtu dostanú {{guestCredits}} kreditov mesačne zadarmo.",
+        a: "Živé četovacie modely bez cenzúry stoja od {{minCredits}} ({{minMoney}}) do {{maxCredits}} ({{maxMoney}}) kreditov za odpoveď. Hostia bez účtu dostanú {{guestCredits}} kreditov mesačne zadarmo.",
       },
       api: {
         q: "Sú tieto modely dostupné cez API?",

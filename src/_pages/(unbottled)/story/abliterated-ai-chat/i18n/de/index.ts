@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
   compareTableCta: "Modelle und Preise vergleichen",
   models: "Abliterierte KI-Modelle für den Online-Chat im Vergleich",
   estimate:
-    "Jede Zeile kommt live aus unserem Modellkatalog, die günstigste zuerst, darunter UncensoredLM zum Vergleich. Die Schätzung rechnet mit {{input}} Eingabe- und {{output}} Ausgabetokens auf der günstigsten Route.",
+    "Jede Zeile kommt live aus unserem Modellkatalog, die günstigste zuerst, darunter UncensoredLM zum Vergleich. Der Preis zeigt, was eine Antwort meistens kostet. Lange Chats, Dateien und Websuche kosten mehr.",
   empty: "Hier sind derzeit keine abliterierten Chatmodelle verfügbar.",
   table: {
     colModel: "Modell",

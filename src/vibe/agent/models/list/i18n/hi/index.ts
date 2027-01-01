@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       clip: "प्रति क्लिप",
       clipSeconds: "प्रति {{seconds}} सेकंड की क्लिप",
       request: "प्रति अनुरोध",
-      message: "प्रति मैसेज (~{{input}} इनपुट + {{output}} आउटपुट टोकन)",
+      message: "प्रति जवाब, आम कीमत (लंबी चैट और टूल में ज़्यादा लगता है)",
     },
     errors: {
       server: {

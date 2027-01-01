@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     context:
       "Seberapa banyak yang ia ingat? Konteks menentukan apakah ia sanggup memegang dokumen panjang atau lupa halaman pertama.",
     price:
-      "Berapa biayanya? Harga per pesan acuan, lewat jalur publik termurah, sudah termasuk markup.",
+      "Berapa biayanya? Harga per jawaban, lewat jalur publik termurah, sudah termasuk markup.",
     callout:
       "Mau bukti bahwa sebuah model menjawab? Indeks penolakan kami mengajukan pertanyaan yang sama ke setiap model dan menghitung siapa yang menolak.",
     refusalLink: "Indeks penolakan: AI mana yang benar-benar menjawab",

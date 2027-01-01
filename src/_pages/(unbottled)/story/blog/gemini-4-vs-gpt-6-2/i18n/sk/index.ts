@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   models: {
     title: "Všetkých päť so živými cenami",
     intro:
-      "Načítané z nášho registra modelov pri otvorení stránky. Ceny za tokeny zahŕňajú našu prirážku, za správu znamená jednu referenčnú správu.",
+      "Načítané z nášho registra modelov pri otvorení stránky. Ceny za tokeny zahŕňajú našu prirážku, za správu znamená jednu bežnú odpoveď.",
     colModel: "Model",
     colInputs: "Číta",
     colContext: "Kontext",
@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     },
     price: {
       q: "Koľko stojí Gemini 4 Argon?",
-      a: "U nás asi {{argonPrice}} za referenčnú správu, ceny za tokeny sú v tabuľke vyššie. Platíš z tých istých kreditov ako za každý iný model.",
+      a: "U nás asi {{argonPrice}} za odpoveď, ceny za tokeny sú v tabuľke vyššie. Platíš z tých istých kreditov ako za každý iný model.",
     },
     video: {
       q: "Ktorý model si pozrie video?",

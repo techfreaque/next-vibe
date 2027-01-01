@@ -73,14 +73,14 @@ export const translations: typeof enTranslations = {
     colChat: "Ausprobieren",
     chatLink: "Mit {{model}} chatten",
     footnote:
-      "Preis einer Referenznachricht inklusive unseres Aufschlags von {{markup}} %. Unter jedem Namen steht, wie ein Build entstanden ist.",
+      "Preis einer üblichen Antwort inklusive unseres Aufschlags von {{markup}} %. Unter jedem Namen steht, wie ein Build entstanden ist.",
   },
   builds: {
     title: "Die {{count}} unzensierten DeepSeek-Builds",
     intro: "Gleiche Modellfamilie, andere Handschrift.",
     flash:
-      "Läuft bei mehreren Hosts, Verweigerungen entfernt, Tool-Aufrufe intakt. Stark bei: {{strengths}}. Eine Referenznachricht kostet {{price}}.",
-    csf: "Ein abliterierter Build des unabhängigen Entwicklers jcartu, mit Reasoning und Tool-Aufrufen. Stark bei: {{strengths}}. Eine Referenznachricht kostet {{price}}.",
+      "Läuft bei mehreren Hosts, Verweigerungen entfernt, Tool-Aufrufe intakt. Stark bei: {{strengths}}. Eine übliche Antwort kostet {{price}}.",
+    csf: "Ein abliterierter Build des unabhängigen Entwicklers jcartu, mit Reasoning und Tool-Aufrufen. Stark bei: {{strengths}}. Eine übliche Antwort kostet {{price}}.",
     chatLink: "Mit {{model}} chatten",
     abliteration:
       "Abliteration findet die Richtung in den Aktivierungen des Modells, die eine Verweigerung auslöst, und entfernt sie aus den Gewichten. Alles andere, was das Modell gelernt hat, bleibt, wo es war. Deshalb programmiert ein abliteriertes DeepSeek weiter wie DeepSeek.",

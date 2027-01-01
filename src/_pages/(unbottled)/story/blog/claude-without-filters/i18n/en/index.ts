@@ -73,8 +73,7 @@ export const translations = {
     colPrice: "Per message",
     colChat: "Try it",
     chatLink: "Chat with {{model}}",
-    footnote:
-      "Price of one reference message, our {{markup}}% markup included.",
+    footnote: "Price of a usual answer, our {{markup}}% markup included.",
   },
   picks: {
     title: "Which uncensored model for which job",

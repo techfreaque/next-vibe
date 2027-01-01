@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     yes: "Sí",
     no: "No",
     footnote:
-      "Precio de un mensaje de referencia con nuestro margen del {{markup}} % incluido. La etiqueta bajo cada nombre indica cómo se quitó la censura. La tercera fila es el modelo al que subir cuando la tarea pide código o análisis.",
+      "Precio de una respuesta típica con nuestro margen del {{markup}} % incluido. La etiqueta bajo cada nombre indica cómo se quitó la censura. La tercera fila es el modelo al que subir cuando la tarea pide código o análisis.",
     veniceTitle: "Lo que publica Venice",
     output:
       "Longitud de respuesta: Venice indica hasta 8K tokens de salida para Venice Uncensored 1.2 y 4K para la variante Role Play. Ambos leen un contexto de 128K.",
@@ -65,9 +65,9 @@ export const translations: typeof enTranslations = {
     title: "¿Venice Uncensored 1.2 o la variante Role Play?",
     intro: "Lo deciden cuatro preguntas.",
     general:
-      "Chat normal, borradores, opiniones directas, preguntas que los modelos convencionales rechazan: {{generalName}}. Cuesta {{generalPrice}} por mensaje de referencia.",
+      "Chat normal, borradores, opiniones directas, preguntas que los modelos convencionales rechazan: {{generalName}}. Cuesta {{generalPrice}} por respuesta.",
     roleplay:
-      "Escenas largas en personaje, ficción oscura, rol para adultos: {{roleplayName}}. Está entrenado para no salirse del personaje y cuesta {{roleplayPrice}} por mensaje de referencia.",
+      "Escenas largas en personaje, ficción oscura, rol para adultos: {{roleplayName}}. Está entrenado para no salirse del personaje y cuesta {{roleplayPrice}} por respuesta.",
     length:
       "Respuestas largas de una sola vez: la 1.2. Venice limita la variante Role Play a la mitad de salida, así que los capítulos largos se cortan antes.",
     code: "Código, datos o análisis en varios pasos: ninguno de los dos. Nuestro catálogo los marca como flojos ahí. Usa {{stepUpName}}, también sin censura y pensado para eso.",

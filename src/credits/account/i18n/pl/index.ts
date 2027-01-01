@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
   prices: "Ceny",
   pricesTitle: "Ile kosztuje każdy model",
   pricesNote: {
-    text: "W kredytach. Krótka odpowiedź to pierwsza w nowym czacie. Długie czaty kosztują więcej, co pokazuje średnia użytkowników.",
+    text: "W kredytach. Cena pokazuje, ile zwykle kosztuje odpowiedź. Długie czaty kosztują więcej, co pokazuje średnia użytkowników.",
     tts: "W kredytach za 1000 znaków czytanych na głos.",
     stt: "W kredytach za minutę nagrania zamienioną na tekst.",
     image:

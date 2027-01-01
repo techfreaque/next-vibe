@@ -86,9 +86,9 @@ export const translations: typeof enTranslations = {
     subscription: "Inclus dans votre abonnement {{subscription}}",
     noCredits: "Aucun crédit débité",
     perMessageHint:
-      "Message typique : {{input}} jetons en entrée, {{output}} en sortie. Varie selon la longueur.",
+      "Le prix habituel d’une réponse. Les longs chats, les fichiers et la recherche web coûtent plus.",
     perMessageWithImageHint:
-      "Message typique : {{input}} jetons en entrée, {{output}} en sortie, une image. Varie selon la longueur.",
+      "Le prix habituel d’une réponse avec une image générée. Les longs chats coûtent plus.",
   },
   actions: {
     shareEarn: "Partager et gagner",

@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     yes: "Ya",
     no: "Tidak",
     footnote:
-      "Harga satu pesan acuan, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara model itu dibuat tanpa sensor. Baris ketiga adalah pilihan naik kelas saat tugasnya butuh kode atau analisis.",
+      "Harga satu jawaban biasa, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara model itu dibuat tanpa sensor. Baris ketiga adalah pilihan naik kelas saat tugasnya butuh kode atau analisis.",
     veniceTitle: "Yang dipublikasikan Venice",
     output:
       "Panjang jawaban: Venice mencantumkan maksimal 8K token output untuk Venice Uncensored 1.2 dan 4K untuk varian Role Play. Keduanya membaca konteks 128K.",
@@ -65,9 +65,9 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2 atau varian Role Play?",
     intro: "Empat pertanyaan yang menentukan.",
     general:
-      "Chat biasa, draf, opini blak-blakan, pertanyaan yang ditolak model mainstream: {{generalName}}. Harganya {{generalPrice}} per pesan acuan.",
+      "Chat biasa, draf, opini blak-blakan, pertanyaan yang ditolak model mainstream: {{generalName}}. Harganya {{generalPrice}} per jawaban.",
     roleplay:
-      "Adegan panjang dalam karakter, fiksi gelap, roleplay dewasa: {{roleplayName}}. Model ini disetel agar tetap dalam karakter, dengan harga {{roleplayPrice}} per pesan acuan.",
+      "Adegan panjang dalam karakter, fiksi gelap, roleplay dewasa: {{roleplayName}}. Model ini disetel agar tetap dalam karakter, dengan harga {{roleplayPrice}} per jawaban.",
     length:
       "Jawaban panjang sekali jalan: 1.2. Venice membatasi output varian Role Play hanya separuhnya, jadi bab yang panjang lebih cepat terpotong.",
     code: "Kode, data, atau analisis bertahap: bukan keduanya. Katalog kami menandai keduanya lemah di situ. Pakai {{stepUpName}}, yang juga tanpa sensor dan memang dibuat untuk itu.",

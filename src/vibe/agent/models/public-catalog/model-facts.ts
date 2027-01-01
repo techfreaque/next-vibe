@@ -31,13 +31,16 @@ import {
 import {
   ApiProvider,
   apiProviderDisplayNames,
-  estimateReferenceChatTurnCredits,
   isApiProviderAvailable,
   listedTokenRateToCredits,
   modelProviders,
   type PricedRoute,
   type UncensoredModelMethod,
 } from "next-vibe/agent/models/models";
+import {
+  answerPrice,
+  roundAnswerPrice,
+} from "next-vibe/agent/models/pricing/answer-price";
 import {
   type TokenTariff,
   tokenTariffs,
@@ -49,8 +52,6 @@ import {
 } from "next-vibe/agent/skills/enum";
 import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-
-import { roundPrice } from "@/credits/precision";
 
 import { canonicalComparisonPathForSlugs } from "./compare-canonical";
 import { holdsSearchPlace } from "./comparison-search";
@@ -92,7 +93,7 @@ export interface ModelFacts extends ModelRef {
   /** Route behind the displayed price (decides its failed-job factor). */
   priceProviderModel: string;
   supportsTools: boolean;
-  /** Credits for one reference message on the cheapest public provider. */
+  /** What an answer usually costs (answer-price.ts). */
   creditsPerMessage: number;
   /**
    * Credits per 1M tokens on the provider behind creditsPerMessage, markup
@@ -307,9 +308,7 @@ function buildModelFacts(
     return null;
   }
 
-  const creditsPerMessage = roundPrice(
-    estimateReferenceChatTurnCredits(serving),
-  );
+  const creditsPerMessage = roundAnswerPrice(answerPrice(serving));
   const tokenPrice =
     "inputTokenCost" in serving &&
     typeof serving.inputTokenCost === "number" &&

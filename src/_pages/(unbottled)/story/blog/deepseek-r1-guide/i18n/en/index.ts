@@ -54,7 +54,7 @@ export const translations = {
     yes: "Yes",
     no: "No",
     footnote:
-      "Model names link to the full spec page. Per message means one reference message on the cheapest route we serve.",
+      "Model names link to the full spec page. Per message means a usual answer on the cheapest route we serve.",
   },
   switch: {
     title: "What to switch to",

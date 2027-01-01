@@ -71,8 +71,8 @@ export const translations: typeof enTranslations = {
     intro:
       "Keduanya build abliterated dari DeepSeek V4.1 Flash, dari dua rilis yang berbeda. Bedanya ada di cara pembuatan dan input yang diterima.",
     venice:
-      "ID {{id}}. Dilayani beberapa host upstream, dengan tool call. Sebagian rutenya menerima gambar, sebagian hanya teks. {{price}} per pesan acuan.",
-    csf: "ID {{id}}. Build abliterated dari DeepSeek V4.1 Flash 1017 oleh developer jcartu: menurut model card-nya, arah penolakan dihapus dari bobot, tanpa fine-tune sama sekali. Hanya teks, dengan tool call. {{price}} per pesan acuan.",
+      "ID {{id}}. Dilayani beberapa host upstream, dengan tool call. Sebagian rutenya menerima gambar, sebagian hanya teks. {{price}} per jawaban.",
+    csf: "ID {{id}}. Build abliterated dari DeepSeek V4.1 Flash 1017 oleh developer jcartu: menurut model card-nya, arah penolakan dihapus dari bobot, tanpa fine-tune sama sekali. Hanya teks, dengan tool call. {{price}} per jawaban.",
     ruleDefault:
       "Default: mulai dengan ID pertama di tabel. ID itu punya rute upstream paling banyak.",
     ruleText:
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     title: "Cara kerja tagihan di API",
     intro: "Satu saldo kredit untuk chat, media, dan setiap panggilan /v1.",
     tokens:
-      "Panggilan ditagih per token, input dan output, dari kredit Anda. Harga di tabel adalah satu pesan acuan sebagai pembanding.",
+      "Panggilan ditagih per token, input dan output, dari kredit Anda. Harga di tabel adalah satu jawaban biasa sebagai pembanding.",
     usage: "Setiap respons melaporkan biaya persisnya di",
     cap: "Setiap key bisa diberi batas belanja bulanan. Begitu habis, key itu menerima 402 sampai bulan berikutnya atau sampai batasnya dinaikkan.",
     free: "Kredit gratis dan bonus tidak pernah bisa membayar panggilan API. Akun gratis boleh membuat key, tetapi panggilan mengembalikan 402 paid_plan_required sampai pembelian pertama (paket mulai {{subPrice}} per bulan).",

@@ -38,7 +38,7 @@ export const translations = {
     contextValue: "{{tokens}} tokens, about {{pages}} pages",
     tokensValue: "{{input}} in / {{output}} out per 1M tokens",
     footnote:
-      "Per message means one reference message on the cheapest route we serve. Short questions cost less, long documents more.",
+      "Per message means a usual answer on the cheapest route we serve. Short questions cost less, long documents more.",
     rows: {
       base: {
         label: "Base model",

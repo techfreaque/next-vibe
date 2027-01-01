@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     colChat: "Wypróbuj",
     chatLink: "Rozmawiaj z {{model}}",
     footnote:
-      "Za wiadomość oznacza jedną referencyjną wymianę na najtańszej trasie. Długie rozmowy i długie odpowiedzi kosztują więcej. Wszystkie działają na serwerach, laptop potrzebuje tylko przeglądarki.",
+      "Za wiadomość oznacza typową odpowiedź na najtańszej trasie. Długie rozmowy i długie odpowiedzi kosztują więcej. Wszystkie działają na serwerach, laptop potrzebuje tylko przeglądarki.",
     directoryLink: "Wszystkie abliterowane modele z kontekstem i ceną",
   },
   steps: {

@@ -71,8 +71,8 @@ export const translations: typeof enTranslations = {
     intro:
       "Sono entrambe versioni abliterate di DeepSeek V4.1 Flash, da due release diverse. Cambiano per come sono state fatte e per cosa accettano.",
     venice:
-      "ID {{id}}. Servita da più provider upstream, con chiamate a strumenti. Alcune sue rotte accettano immagini, altre solo testo. {{price}} per messaggio di riferimento.",
-    csf: "ID {{id}}. Una build abliterata di DeepSeek V4.1 Flash 1017 dello sviluppatore jcartu: secondo la scheda del modello, le direzioni di rifiuto sono state tolte dai pesi, senza alcun riaddestramento. Solo testo, con chiamate a strumenti. {{price}} per messaggio di riferimento.",
+      "ID {{id}}. Servita da più provider upstream, con chiamate a strumenti. Alcune sue rotte accettano immagini, altre solo testo. {{price}} a risposta.",
+    csf: "ID {{id}}. Una build abliterata di DeepSeek V4.1 Flash 1017 dello sviluppatore jcartu: secondo la scheda del modello, le direzioni di rifiuto sono state tolte dai pesi, senza alcun riaddestramento. Solo testo, con chiamate a strumenti. {{price}} a risposta.",
     ruleDefault:
       "Di base: parti dal primo ID della tabella. Ha più rotte upstream.",
     ruleText:
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     title: "Come si paga l'API",
     intro: "Un solo saldo di crediti per chat, media e ogni chiamata /v1.",
     tokens:
-      "Le chiamate si pagano a token, in entrata e in uscita, dai tuoi crediti. Il prezzo in tabella è un messaggio di riferimento per confrontare.",
+      "Le chiamate si pagano a token, in entrata e in uscita, dai tuoi crediti. Il prezzo in tabella è una risposta tipica per confrontare.",
     usage: "Ogni risposta riporta l'addebito esatto in",
     cap: "Ogni chiave può avere un tetto di spesa mensile. Esaurito quello, la chiave riceve 402 fino al mese successivo o finché non alzi il tetto.",
     free: "I crediti gratuiti e bonus non pagano le chiamate API. Un account gratuito può creare una chiave, ma le chiamate restituiscono 402 paid_plan_required fino al primo acquisto (piani da {{subPrice}} al mese).",

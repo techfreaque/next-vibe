@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "GLM 5.3 adalah model reasoning dari Z.ai, dan versi tanpa sensornya menjawab hal yang ditolak model aslinya. Ada dua versi, dan masing-masing menyelesaikan masalah yang berbeda.",
-    p2: "GLM 5.3 Flash Uncensored adalah pilihan harian: {{flashPrice}} per pesan acuan, dan bisa membaca gambar. GLM 5.3 Uncensored adalah model penuh seharga {{fullPrice}}: hanya teks, lebih lambat, lebih kuat untuk pekerjaan berat. Di bawah ini: angka live, tabel keputusan, contoh kerja, dan ID yang benar-benar berfungsi di Z.ai, Hugging Face, dan {{appName}}.",
+    p2: "GLM 5.3 Flash Uncensored adalah pilihan harian: {{flashPrice}} per jawaban, dan bisa membaca gambar. GLM 5.3 Uncensored adalah model penuh seharga {{fullPrice}}: hanya teks, lebih lambat, lebih kuat untuk pekerjaan berat. Di bawah ini: angka live, tabel keputusan, contoh kerja, dan ID yang benar-benar berfungsi di Z.ai, Hugging Face, dan {{appName}}.",
   },
   models: {
     title: "Model GLM 5.3 di {{appName}}",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     unknown: "Tidak ada di katalog",
     paramsValue: "{{count}}B",
     footnote:
-      "Harga satu pesan acuan, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara versi itu dibuat tanpa sensor. Parameter adalah total bobot; Flash hanya memakai sebagian kecilnya per token.",
+      "Harga satu jawaban biasa, sudah termasuk markup {{markup}}% kami. Label di bawah tiap nama menunjukkan cara versi itu dibuat tanpa sensor. Parameter adalah total bobot; Flash hanya memakai sebagian kecilnya per token.",
   },
   decide: {
     title: "Pilih yang mana: kecepatan, biaya, konteks",
@@ -53,8 +53,8 @@ export const translations: typeof enTranslations = {
     },
     cost: {
       label: "Biaya",
-      flash: "{{flashPrice}} per pesan acuan.",
-      full: "{{fullPrice}} per pesan acuan.",
+      flash: "{{flashPrice}} per jawaban.",
+      full: "{{fullPrice}} per jawaban.",
     },
     context: {
       label: "Konteks",
@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     flashTask:
       'Contoh input: screenshot dialog error dan isi docker-compose.yml yang ditempel, dengan pertanyaan "Baris mana yang menyebabkan error ini, dan bagaimana cara memperbaikinya?"',
     flashWhy:
-      "Tugas ini butuh input gambar, sedangkan model penuh hanya menerima teks. Flash juga menjawab lebih cepat dan harganya {{flashPrice}} per pesan acuan.",
+      "Tugas ini butuh input gambar, sedangkan model penuh hanya menerima teks. Flash juga menjawab lebih cepat dan harganya {{flashPrice}} per jawaban.",
     fullTitle: "Tiga kontrak panjang: {{fullName}}",
     fullTask:
       'Contoh input: tiga kontrak pemasok yang ditempel, total sekitar 150 halaman, dengan instruksi "Sebutkan setiap klausul yang saling bertentangan antar kontrak ini, lengkap dengan nomor pasalnya."',

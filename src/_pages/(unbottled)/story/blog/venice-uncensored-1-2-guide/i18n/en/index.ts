@@ -48,7 +48,7 @@ export const translations = {
     yes: "Yes",
     no: "No",
     footnote:
-      "Price of one reference message, our {{markup}}% markup included. The label under each name shows how the model was made uncensored. The third row is the step up when a job needs code or analysis.",
+      "Price of a usual answer, our {{markup}}% markup included. The label under each name shows how the model was made uncensored. The third row is the step up when a job needs code or analysis.",
     veniceTitle: "What Venice publishes",
     output:
       "Answer length: Venice lists up to 8K output tokens for Venice Uncensored 1.2 and 4K for the Role Play variant. Both read a 128K context.",
@@ -63,9 +63,9 @@ export const translations = {
     title: "Venice Uncensored 1.2 or the Role Play variant?",
     intro: "Four questions decide it.",
     general:
-      "Normal chat, drafts, blunt opinions, questions mainstream models refuse: {{generalName}}. It costs {{generalPrice}} per reference message.",
+      "Normal chat, drafts, blunt opinions, questions mainstream models refuse: {{generalName}}. It costs {{generalPrice}} per answer.",
     roleplay:
-      "Long in-character scenes, dark fiction, adult roleplay: {{roleplayName}}. It is tuned for staying in character and costs {{roleplayPrice}} per reference message.",
+      "Long in-character scenes, dark fiction, adult roleplay: {{roleplayName}}. It is tuned for staying in character and costs {{roleplayPrice}} per answer.",
     length:
       "Long single answers: 1.2. Venice caps the Role Play variant at half the output length, so long chapters get cut sooner.",
     code: "Code, data or multi-step analysis: neither. Our catalog flags both as weak there. Use {{stepUpName}}, which is uncensored and built for it.",

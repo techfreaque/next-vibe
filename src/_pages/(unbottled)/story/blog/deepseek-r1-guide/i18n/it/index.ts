@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     yes: "Sì",
     no: "No",
     footnote:
-      "Ogni nome porta alla scheda completa del modello. Per messaggio significa un messaggio di riferimento sulla rotta più economica che serviamo.",
+      "Ogni nome porta alla scheda completa del modello. Per messaggio significa una risposta tipica sulla rotta più economica che serviamo.",
   },
   switch: {
     title: "A cosa passare",

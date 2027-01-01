@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     no: "Não",
     credits: "{{credits}} créditos",
     footnote:
-      "A tabela mostra o preço de uma resposta curta sem histórico no provedor mais barato. A média dos usuários inclui o histórico e o uso de ferramentas.",
+      "O preço é quanto uma resposta costuma custar. Alguns chats muito longos elevam a média dos usuários.",
   },
   models: {
     uncensoredLm: "Sombrio e tabu, visão de mundo própria",
@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Roleplay com IA sem censura é grátis?",
-      a: "Por mês, você recebe {{guestCredits}} créditos como visitante, {{freeCredits}} com conta grátis ou {{maxCredits}} com a newsletter. Uma resposta curta sem histórico no {{uncensoredName}} custa cerca de {{uncensoredCredits}} créditos. Os planos começam em {{subPrice}} por mês.",
+      a: "Por mês, você recebe {{guestCredits}} créditos como visitante, {{freeCredits}} com conta grátis ou {{maxCredits}} com a newsletter. Uma resposta típica no {{uncensoredName}} custa cerca de {{uncensoredCredits}} créditos. Os planos começam em {{subPrice}} por mês.",
     },
     nsfw: {
       q: "Posso fazer roleplay NSFW?",

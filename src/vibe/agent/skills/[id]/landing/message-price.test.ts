@@ -7,18 +7,15 @@ import {
 import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   calculateCreditCost,
-  CHAT_MESSAGE_PRICE_REFERENCE,
   getEstimatedImageOutputTokens,
   ownerSubscriptionName,
 } from "next-vibe/agent/models/models";
+import { answerPrice } from "next-vibe/agent/models/pricing/answer-price";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { formatCreditEstimate } from "@/products/credit-money";
-
 import { getSkillMessagePrice } from "./message-price";
-
-const { inputTokens, outputTokens } = CHAT_MESSAGE_PRICE_REFERENCE;
 
 describe("skill message price", () => {
   test("UncensoredLM shows the marked-up fixed charge used by billing", () => {
@@ -31,16 +28,16 @@ describe("skill message price", () => {
     const credits = calculateCreditCost(model, 0, 0);
     expect(getSkillMessagePrice(model, "en-US")).toEqual({
       credits,
-      creditLabel: formatCreditEstimate(credits, "en-US"),
+      creditLabel: formatAnswerCredits(credits, "en-US"),
       basis: null,
     });
     expect(getSkillMessagePrice(model, "de-DE").creditLabel).toBe(
-      formatCreditEstimate(credits, "de-DE"),
+      formatAnswerCredits(credits, "de-DE"),
     );
   });
 
   test.each([ChatModelId.KIMI_K3, ChatModelId.GPT_6_1_TERRA])(
-    "%s estimates the model page's reference turn using the billing formula",
+    "%s costs what the model page says for a usual answer",
     (id) => {
       const model = getChatModelById(id);
       expect(model).not.toBeNull();
@@ -49,14 +46,8 @@ describe("skill message price", () => {
       }
 
       const price = getSkillMessagePrice(model, "en-US");
-      expect(price.credits).toBe(
-        calculateCreditCost(model, inputTokens, outputTokens),
-      );
-      expect(price.basis).toEqual({
-        input: inputTokens.toLocaleString("en-US"),
-        output: outputTokens.toLocaleString("en-US"),
-        includesImage: false,
-      });
+      expect(price.credits).toBe(answerPrice(model));
+      expect(price.basis).toEqual({ includesImage: false });
     },
   );
 
@@ -69,15 +60,8 @@ describe("skill message price", () => {
 
     const price = getSkillMessagePrice(model, "en-US");
     const imageTokens = getEstimatedImageOutputTokens(model);
-    expect(price.credits).toBe(
-      calculateCreditCost(
-        model,
-        inputTokens,
-        outputTokens + imageTokens,
-        0,
-        0,
-        imageTokens,
-      ),
+    expect(price.credits).toBeGreaterThan(
+      calculateCreditCost(model, 0, imageTokens, 0, 0, imageTokens),
     );
     expect(price.basis?.includesImage).toBe(true);
   });

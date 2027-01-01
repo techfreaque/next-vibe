@@ -84,13 +84,13 @@ export const translations: typeof enTranslations = {
     yes: "Ja",
     no: "Nein",
     footnote:
-      "Preis einer Referenznachricht, inklusive unserer {{markup}} % Aufschlag. Das Label unter dem Namen zeigt, wie ein Build unzensiert wurde, soweit wir es wissen.",
+      "Preis einer üblichen Antwort, inklusive unserer {{markup}} % Aufschlag. Das Label unter dem Namen zeigt, wie ein Build unzensiert wurde, soweit wir es wissen.",
     gemma:
-      "Gemma 4 26B A4B ohne Ablehnungen, bereitgestellt von Venice. Liest Bilder, ruft Tools auf, langer Kontext. Günstig und schnell für Alltagsfragen: {{gemmaPrice}} pro Referenznachricht.",
+      "Gemma 4 26B A4B ohne Ablehnungen, bereitgestellt von Venice. Liest Bilder, ruft Tools auf, langer Kontext. Günstig und schnell für Alltagsfragen: {{gemmaPrice}} pro Antwort.",
     gemmaStatus:
       "Status: Venice führt diese Modell-ID nicht mehr in seiner öffentlichen Modellliste, über unseren Zugang antwortet sie aber weiter. Wenn das endet, nehmen wir sie aus dem Angebot und leiten ihre Chats an {{stepUpName}} weiter. Venice listet jetzt ein E2EE Gemma 4 26B A4B Uncensored mit 64K Kontext, das wir nicht anbieten.",
     story:
-      "RouterHubs Gemma-4-26B-Variante für Fiktion, Rollenspiel und Geschichten, die Raum zum Wachsen brauchen. Über unseren Zugang nur Text, keine Tool-Aufrufe. {{storyPrice}} pro Referenznachricht.",
+      "RouterHubs Gemma-4-26B-Variante für Fiktion, Rollenspiel und Geschichten, die Raum zum Wachsen brauchen. Über unseren Zugang nur Text, keine Tool-Aufrufe. {{storyPrice}} pro Antwort.",
   },
   task: {
     title: "Durchgerechnet: je eine Aufgabe pro Build",

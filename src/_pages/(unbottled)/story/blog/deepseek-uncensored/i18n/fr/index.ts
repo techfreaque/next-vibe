@@ -73,14 +73,14 @@ export const translations: typeof enTranslations = {
     colChat: "Essayer",
     chatLink: "Discuter avec {{model}}",
     footnote:
-      "Prix d'un message de référence, notre marge de {{markup}} % comprise. L'étiquette sous chaque nom indique comment la version a été obtenue.",
+      "Prix d'une réponse habituelle, notre marge de {{markup}} % comprise. L'étiquette sous chaque nom indique comment la version a été obtenue.",
   },
   builds: {
     title: "Les {{count}} versions non censurées de DeepSeek",
     intro: "Même famille, d'autres mains.",
     flash:
-      "Servie par plusieurs hébergeurs, refus retirés, appels d'outils intacts. Points forts : {{strengths}}. Un message de référence coûte {{price}}.",
-    csf: "Une version ablitérée du développeur indépendant jcartu, avec raisonnement et appels d'outils. Points forts : {{strengths}}. Un message de référence coûte {{price}}.",
+      "Servie par plusieurs hébergeurs, refus retirés, appels d'outils intacts. Points forts : {{strengths}}. Une réponse habituelle coûte {{price}}.",
+    csf: "Une version ablitérée du développeur indépendant jcartu, avec raisonnement et appels d'outils. Points forts : {{strengths}}. Une réponse habituelle coûte {{price}}.",
     chatLink: "Discuter avec {{model}}",
     abliteration:
       "L'ablitération repère dans les activations du modèle la direction qui déclenche un refus et la retire des poids. Le reste de ce que le modèle a appris ne bouge pas. C'est pourquoi un DeepSeek ablitéré code toujours comme DeepSeek.",

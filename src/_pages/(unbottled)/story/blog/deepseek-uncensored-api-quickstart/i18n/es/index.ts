@@ -69,8 +69,8 @@ export const translations: typeof enTranslations = {
     intro:
       "Los dos son versiones abliteradas de DeepSeek V4.1 Flash, de dos lanzamientos distintos. Cambia cómo se hicieron y qué aceptan.",
     venice:
-      "ID {{id}}. Lo sirven varios proveedores upstream, con llamadas a herramientas. Algunas de sus rutas aceptan imágenes y otras solo texto. {{price}} por mensaje de referencia.",
-    csf: "ID {{id}}. Un build abliterado de DeepSeek V4.1 Flash 1017 del desarrollador jcartu: según su ficha de modelo, se eliminaron de los pesos las direcciones de rechazo, sin reentrenar nada. Solo texto, con llamadas a herramientas. {{price}} por mensaje de referencia.",
+      "ID {{id}}. Lo sirven varios proveedores upstream, con llamadas a herramientas. Algunas de sus rutas aceptan imágenes y otras solo texto. {{price}} por respuesta.",
+    csf: "ID {{id}}. Un build abliterado de DeepSeek V4.1 Flash 1017 del desarrollador jcartu: según su ficha de modelo, se eliminaron de los pesos las direcciones de rechazo, sin reentrenar nada. Solo texto, con llamadas a herramientas. {{price}} por respuesta.",
     ruleDefault:
       "Para empezar: el primer ID de la tabla. Es el que tiene más rutas upstream.",
     ruleText:
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     title: "Cómo se factura la API",
     intro: "Un solo saldo de créditos para chat, medios y cada llamada a /v1.",
     tokens:
-      "Las llamadas se cobran por token, de entrada y de salida, de tus créditos. El precio de la tabla es un mensaje de referencia para comparar.",
+      "Las llamadas se cobran por token, de entrada y de salida, de tus créditos. El precio de la tabla es una respuesta típica para comparar.",
     usage: "Cada respuesta indica el cargo exacto en",
     cap: "Cada clave puede llevar un límite de gasto mensual. Cuando se agota, esa clave recibe 402 hasta el mes siguiente o hasta que subas el límite.",
     free: "Los créditos gratis y de bonificación no pagan llamadas a la API. Una cuenta gratis puede crear una clave, pero las llamadas devuelven 402 paid_plan_required hasta la primera compra (planes desde {{subPrice}} al mes).",

@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     yes: "Oui",
     no: "Non",
     footnote:
-      "Prix d'un message de référence, notre marge de {{markup}} % comprise. L'étiquette sous chaque nom indique comment la censure a été retirée. La troisième ligne est le modèle vers lequel monter quand la tâche demande du code ou de l'analyse.",
+      "Prix d'une réponse habituelle, notre marge de {{markup}} % comprise. L'étiquette sous chaque nom indique comment la censure a été retirée. La troisième ligne est le modèle vers lequel monter quand la tâche demande du code ou de l'analyse.",
     veniceTitle: "Ce que publie Venice",
     output:
       "Longueur des réponses : Venice annonce jusqu'à 8K tokens de sortie pour Venice Uncensored 1.2 et 4K pour la variante Role Play. Les deux lisent un contexte de 128K.",
@@ -65,9 +65,9 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2 ou la variante Role Play ?",
     intro: "Quatre questions tranchent.",
     general:
-      "Chat courant, brouillons, avis tranchés, questions que les modèles grand public refusent : {{generalName}}. {{generalPrice}} par message de référence.",
+      "Chat courant, brouillons, avis tranchés, questions que les modèles grand public refusent : {{generalName}}. {{generalPrice}} par réponse.",
     roleplay:
-      "Longues scènes en personnage, fiction sombre, jeu de rôle pour adultes : {{roleplayName}}. Entraîné pour rester dans le rôle, {{roleplayPrice}} par message de référence.",
+      "Longues scènes en personnage, fiction sombre, jeu de rôle pour adultes : {{roleplayName}}. Entraîné pour rester dans le rôle, {{roleplayPrice}} par réponse.",
     length:
       "Longues réponses d'un seul tenant : la 1.2. Venice limite la variante Role Play à la moitié de la sortie, les longs chapitres s'arrêtent donc plus tôt.",
     code: "Code, données ou analyse en plusieurs étapes : ni l'un ni l'autre. Notre catalogue les juge faibles sur ce terrain. Prenez {{stepUpName}}, lui aussi non censuré et conçu pour ça.",

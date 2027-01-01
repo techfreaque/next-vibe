@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       clipSeconds: "za klip {{seconds}}-sekundowy",
       request: "za zapytanie",
       message:
-        "za wiadomość (ok. {{input}} tokenów wejścia + {{output}} wyjścia)",
+        "za odpowiedź, zwykła cena (długie czaty i narzędzia kosztują więcej)",
     },
     errors: {
       server: {

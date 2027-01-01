@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     yes: "Tak",
     no: "Nie",
     footnote:
-      "Nazwy modeli prowadzą do pełnej strony z parametrami. Za wiadomość to jedna wiadomość referencyjna na najtańszej trasie, jaką obsługujemy.",
+      "Nazwy modeli prowadzą do pełnej strony z parametrami. Za wiadomość to typowa odpowiedź na najtańszej trasie, jaką obsługujemy.",
   },
   switch: {
     title: "Na co się przesiąść",

@@ -74,14 +74,14 @@ export const translations: typeof enTranslations = {
     colChat: "Provalo",
     chatLink: "Chatta con {{model}}",
     footnote:
-      "Prezzo di un messaggio di riferimento, incluso il nostro ricarico del {{markup}}%. L'etichetta sotto ogni nome dice come è nata la build.",
+      "Prezzo di una risposta tipica, incluso il nostro ricarico del {{markup}}%. L'etichetta sotto ogni nome dice come è nata la build.",
   },
   builds: {
     title: "Le {{count}} build senza censura di DeepSeek",
     intro: "Stessa famiglia, mani diverse.",
     flash:
-      "Servita da più provider, rifiuti rimossi, chiamate agli strumenti intatte. Punti forti: {{strengths}}. Un messaggio di riferimento costa {{price}}.",
-    csf: "Una build abliterata dello sviluppatore indipendente jcartu, con ragionamento e chiamate agli strumenti. Punti forti: {{strengths}}. Un messaggio di riferimento costa {{price}}.",
+      "Servita da più provider, rifiuti rimossi, chiamate agli strumenti intatte. Punti forti: {{strengths}}. Una risposta tipica costa {{price}}.",
+    csf: "Una build abliterata dello sviluppatore indipendente jcartu, con ragionamento e chiamate agli strumenti. Punti forti: {{strengths}}. Una risposta tipica costa {{price}}.",
     chatLink: "Chatta con {{model}}",
     abliteration:
       "L'abliterazione individua nelle attivazioni del modello la direzione che fa scattare un rifiuto e la rimuove dai pesi. Il resto di ciò che il modello ha imparato resta dov'era. Per questo un DeepSeek abliterato programma ancora come DeepSeek.",

@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Każdy aktualny nieocenzurowany model na {{appName}} oznaczony do pisania kreatywnego albo mrocznego roleplayu, od najtańszego. Strony pokazują, ile tekstu mieści się naraz w pamięci modelu: twoje notatki, dotychczasowe rozdziały i nowa scena.",
     footnote:
-      "Strony to okno kontekstu przeliczone na drukowane strony prozy. Za wiadomość oznacza jedną referencyjną wymianę najtańszą trasą. Długie sceny i długie czaty kosztują więcej.",
+      "Strony to okno kontekstu przeliczone na drukowane strony prozy. Za wiadomość oznacza typową odpowiedź najtańszą trasą. Długie sceny i długie czaty kosztują więcej.",
   },
   table: {
     model: "Model",

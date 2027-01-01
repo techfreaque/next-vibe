@@ -2291,6 +2291,7 @@ export function estimateTurnCredits(
   model: CreditCostInput,
   inputTokens: number,
   textOutputTokens: number,
+  cachedInputTokens = 0,
 ): number {
   const imageTokens = getEstimatedImageOutputTokens(model);
   if (
@@ -2302,7 +2303,7 @@ export function estimateTurnCredits(
         model,
         inputTokens,
         textOutputTokens + imageTokens,
-        0,
+        cachedInputTokens,
         0,
         imageTokens,
       ),
@@ -2313,7 +2314,7 @@ export function estimateTurnCredits(
     model,
     inputTokens,
     textOutputTokens + imageTokens,
-    0,
+    cachedInputTokens,
     0,
     imageTokens,
   );

@@ -75,7 +75,8 @@ export const translations: typeof enTranslations = {
     colPrice: "Per pesan",
     colChat: "Coba",
     chatLink: "Chat dengan {{model}}",
-    footnote: "Harga satu pesan acuan, sudah termasuk markup {{markup}}% kami.",
+    footnote:
+      "Harga satu jawaban biasa, sudah termasuk markup {{markup}}% kami.",
   },
   picks: {
     title: "Model tanpa sensor mana untuk tugas apa",

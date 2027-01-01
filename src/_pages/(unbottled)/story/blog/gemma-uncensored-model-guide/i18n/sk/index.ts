@@ -84,13 +84,13 @@ export const translations: typeof enTranslations = {
     yes: "Áno",
     no: "Nie",
     footnote:
-      "Cena jednej referenčnej správy vrátane našej prirážky {{markup}} %. Štítok pod názvom ukazuje, ako build prišiel o cenzúru, ak to vieme.",
+      "Cena bežnej odpovede vrátane našej prirážky {{markup}} %. Štítok pod názvom ukazuje, ako build prišiel o cenzúru, ak to vieme.",
     gemma:
-      "Gemma 4 26B A4B bez odmietania, poskytovaná cez Venice. Číta obrázky, volá nástroje, dlhý kontext. Lacná a rýchla na bežné otázky: {{gemmaPrice}} za referenčnú správu.",
+      "Gemma 4 26B A4B bez odmietania, poskytovaná cez Venice. Číta obrázky, volá nástroje, dlhý kontext. Lacná a rýchla na bežné otázky: {{gemmaPrice}} za odpoveď.",
     gemmaStatus:
       "Stav: Venice toto ID už nevedie vo verejnom zozname modelov, cez náš prístup však stále odpovedá. Keď prestane, stiahneme ho a jeho čety presmerujeme na {{stepUpName}}. Venice teraz uvádza E2EE Gemma 4 26B A4B Uncensored s kontextom 64K, ktorý neponúkame.",
     story:
-      "Verzia Gemma 4 26B od RouterHub na fikciu, rolové hry a príbehy, ktoré potrebujú priestor. Cez náš prístup iba text, bez volania nástrojov. {{storyPrice}} za referenčnú správu.",
+      "Verzia Gemma 4 26B od RouterHub na fikciu, rolové hry a príbehy, ktoré potrebujú priestor. Cez náš prístup iba text, bez volania nástrojov. {{storyPrice}} za odpoveď.",
   },
   task: {
     title: "Príklad: jedna úloha na build",

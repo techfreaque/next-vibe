@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
   prices: "Precios",
   pricesTitle: "Lo que cuesta cada modelo",
   pricesNote: {
-    text: "En créditos. Una respuesta corta es la primera de un chat nuevo. Los chats largos cuestan más: mira la media de los miembros.",
+    text: "En créditos. El precio es lo que suele costar una respuesta. Los chats largos cuestan más: mira la media de los miembros.",
     tts: "En créditos por cada 1.000 caracteres leídos en voz alta.",
     stt: "En créditos por minuto de audio pasado a texto.",
     image:

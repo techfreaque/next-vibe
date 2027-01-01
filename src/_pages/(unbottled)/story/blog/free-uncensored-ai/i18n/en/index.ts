@@ -47,7 +47,7 @@ export const translations = {
   budget: {
     title: "How far the free credits go",
     intro:
-      "Uncensored models with the lowest prices for a short reply without history. Where there is enough data, the answer counts use the members’ average.",
+      "Uncensored models with the lowest prices for a usual answer. Where there is enough data, the answer counts use the members’ average.",
     colModel: "Model",
     colGuest: "With {{guestCredits}} guest credits",
     colAccount: "With {{freeCredits}} account credits",

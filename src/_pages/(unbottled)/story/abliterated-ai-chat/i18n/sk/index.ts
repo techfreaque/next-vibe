@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
   compareTableCta: "Porovnať modely a ceny",
   models: "Abliterované AI modely na online čet v porovnaní",
   estimate:
-    "Každý riadok sa načítava naživo z nášho katalógu modelov, najlacnejšie hore, pod nimi UncensoredLM na porovnanie. Odhady počítajú s {{input}} vstupnými a {{output}} výstupnými tokenmi u najlacnejšieho poskytovateľa.",
+    "Každý riadok sa načítava naživo z nášho katalógu modelov, najlacnejšie hore, pod nimi UncensoredLM na porovnanie. Cena ukazuje, koľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac.",
   empty:
     "Momentálne tu nie je k dispozícii žiadny abliterovaný četovací model.",
   table: {

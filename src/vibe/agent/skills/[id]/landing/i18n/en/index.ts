@@ -84,9 +84,9 @@ export const translations = {
     subscription: "Included in your {{subscription}} subscription",
     noCredits: "No credits charged",
     perMessageHint:
-      "Typical message: {{input}} tokens in, {{output}} out. Varies with length.",
+      "What an answer usually costs. Long chats, files and web search cost more.",
     perMessageWithImageHint:
-      "Typical message: {{input}} tokens in, {{output}} out, one image. Varies with length.",
+      "What an answer with one generated image usually costs. Long chats cost more.",
   },
   actions: {
     shareEarn: "Share & earn",

@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     yes: "Tak",
     no: "Nie",
     footnote:
-      "Za wiadomość to jedna wymiana referencyjna na najtańszej trasie. API rozlicza za tokeny. Uwaga: {{stockId}} to zwykły DeepSeek w tym samym API, z wytrenowanymi odmowami.",
+      "Za wiadomość to typowa odpowiedź na najtańszej trasie. API rozlicza za tokeny. Uwaga: {{stockId}} to zwykły DeepSeek w tym samym API, z wytrenowanymi odmowami.",
   },
   code: {
     title: "Jedno zapytanie: curl i Python",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
     intro:
       "Oba to wersje DeepSeek V4.1 Flash po abliteracji, z dwóch różnych wydań. Różnią się sposobem powstania i tym, co przyjmują.",
     venice:
-      "ID {{id}}. Obsługiwany przez kilku dostawców upstream, z wywołaniami narzędzi. Część jego tras przyjmuje obrazy, część tylko tekst. {{price}} za wiadomość referencyjną.",
-    csf: "ID {{id}}. Build DeepSeek V4.1 Flash 1017 po abliteracji, autorstwa dewelopera jcartu: według karty modelu kierunki odmowy usunięto z wag, bez dotrenowania. Tylko tekst, z wywołaniami narzędzi. {{price}} za wiadomość referencyjną.",
+      "ID {{id}}. Obsługiwany przez kilku dostawców upstream, z wywołaniami narzędzi. Część jego tras przyjmuje obrazy, część tylko tekst. {{price}} za odpowiedź.",
+    csf: "ID {{id}}. Build DeepSeek V4.1 Flash 1017 po abliteracji, autorstwa dewelopera jcartu: według karty modelu kierunki odmowy usunięto z wag, bez dotrenowania. Tylko tekst, z wywołaniami narzędzi. {{price}} za odpowiedź.",
     ruleDefault: "Na start: pierwsze ID z tabeli. Ma najwięcej tras upstream.",
     ruleText:
       "Pipeline tylko tekstowy: pasują oba. Porównaj je na dwudziestu prawdziwych promptach, zanim wybierzesz.",
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     title: "Jak rozlicza się API",
     intro: "Jedno saldo kredytów na czat, media i każde wywołanie /v1.",
     tokens:
-      "Wywołania są rozliczane za tokeny wejścia i wyjścia, z twoich kredytów. Cena w tabeli to jedna wiadomość referencyjna do porównań.",
+      "Wywołania są rozliczane za tokeny wejścia i wyjścia, z twoich kredytów. Cena w tabeli to typowa odpowiedź do porównań.",
     usage: "Każda odpowiedź podaje dokładny koszt w polu",
     cap: "Każdy klucz może mieć miesięczny limit wydatków. Gdy się wyczerpie, ten klucz dostaje 402 do nowego miesiąca albo do podniesienia limitu.",
     free: "Darmowe i bonusowe kredyty nie płacą za wywołania API. Darmowe konto może utworzyć klucz, ale wywołania zwracają 402 paid_plan_required aż do pierwszego zakupu (plany od {{subPrice}} miesięcznie).",

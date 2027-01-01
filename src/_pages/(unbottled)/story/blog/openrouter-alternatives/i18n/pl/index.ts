@@ -153,7 +153,7 @@ export const translations: typeof enTranslations = {
     colContext: "Kontekst",
     colPrice: "Za wiadomość",
     footnote:
-      "Cena jednej wiadomości referencyjnej z naszą marżą {{markup}}%. Etykieta pod nazwą mówi, jak powstał dany model.",
+      "Cena typowej odpowiedzi z naszą marżą {{markup}}%. Etykieta pod nazwą mówi, jak powstał dany model.",
   },
   list: {
     title: "Aplikacje z API bez cenzury, jedna po drugiej",

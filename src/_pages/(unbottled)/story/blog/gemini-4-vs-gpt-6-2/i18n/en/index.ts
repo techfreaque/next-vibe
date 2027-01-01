@@ -31,7 +31,7 @@ export const translations = {
   models: {
     title: "All five, with live prices",
     intro:
-      "Read from our model registry when this page loads. Token prices include our markup; per message means one reference message.",
+      "Read from our model registry when this page loads. Token prices include our markup; per message means a usual answer.",
     colModel: "Model",
     colInputs: "Reads",
     colContext: "Context",
@@ -143,7 +143,7 @@ export const translations = {
     },
     price: {
       q: "How much does Gemini 4 Argon cost?",
-      a: "About {{argonPrice}} per reference message here, with per-token prices in the table above. You pay from the same credits as every other model.",
+      a: "About {{argonPrice}} per answer here, with per-token prices in the table above. You pay from the same credits as every other model.",
     },
     video: {
       q: "Which model can watch a video?",

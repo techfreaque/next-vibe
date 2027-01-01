@@ -12,6 +12,7 @@
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
@@ -36,7 +37,6 @@ import type { JSX, ReactNode } from "react";
 
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
-import { formatCreditPrice } from "@/products/credit-money";
 import type { BlogPostSlug } from "@/seo/blog-posts";
 import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
@@ -407,7 +407,7 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
                   model.name,
                   modelsT(`uncensoredKind.${model.kind}.name`),
                   formatContextWindow(model.contextWindow, locale),
-                  formatCreditPrice(model.creditsPerMessage, locale),
+                  formatAnswerCredits(model.creditsPerMessage, locale),
                 ],
               }))}
             />

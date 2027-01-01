@@ -14,6 +14,7 @@ import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-avai
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
 import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import {
   ContentLevel,
   IntelligenceLevel,
@@ -191,7 +192,7 @@ export function chatModelMeta(
     lab: facts.labName,
     tier: tierName(facts.content, locale),
     context: formatContextWindow(facts.contextWindow, locale),
-    credits: formatCreditPrice(facts.creditsPerMessage, locale),
+    credits: formatAnswerCredits(facts.creditsPerMessage, locale),
     money: formatMoney(facts.creditsPerMessage, locale),
     input:
       facts.tokenPrice === null
@@ -669,7 +670,7 @@ export function bestForContent(
         lab: facts.labName,
         successor: facts.successor?.name ?? "",
         tokens: formatContextWindow(facts.contextWindow, locale),
-        credits: formatCreditPrice(facts.creditsPerMessage, locale),
+        credits: formatAnswerCredits(facts.creditsPerMessage, locale),
       }),
     ),
   };
@@ -890,7 +891,7 @@ export function chatPlanPricing(
     intro: [
       t("plans.intro", {
         model: facts.name,
-        credits: formatCreditPrice(facts.creditsPerMessage, locale),
+        credits: formatAnswerCredits(facts.creditsPerMessage, locale),
         money: formatMoney(facts.creditsPerMessage, locale),
       }),
       average === undefined
@@ -907,9 +908,7 @@ export function chatPlanPricing(
       const count = averageUses(credits, average);
       return count > 0
         ? t("plans.about", { count: formatNumber(count, locale) })
-        : credits < average
-          ? t("plans.underOne")
-          : null;
+        : null;
     }, locale),
     footnote: [
       referenceTurnText(facts, locale, t),
@@ -943,10 +942,9 @@ export function mediaPlanPricing(
     }),
     usesLabel: t("plans.uses"),
     rows: planRows((credits) => {
-      const count = Math.floor(credits / perUse);
-      return count < 1
-        ? t("plans.underOne")
-        : t("plans.about", { count: formatNumber(count, locale) });
+      const uses = credits / perUse;
+      const count = uses < 1 ? Math.floor(uses * 10) / 10 : Math.floor(uses);
+      return t("plans.about", { count: formatNumber(count, locale) });
     }, locale),
     footnote: t("plans.mediaFootnote"),
     cta: null,
@@ -986,7 +984,7 @@ export function nearestRows(
     price:
       model.creditsPerMessage > 0
         ? t("related.perMessage", {
-            credits: formatCreditPrice(model.creditsPerMessage, locale),
+            credits: formatAnswerCredits(model.creditsPerMessage, locale),
           })
         : t("facts.priceFree"),
     compare: isSelf
@@ -1063,7 +1061,7 @@ function freeFaqItem(
     average === undefined ? 0 : averageUses(starter.credits, average);
   const vars = {
     model: facts.name,
-    credits: formatCreditPrice(facts.creditsPerMessage, locale),
+    credits: formatAnswerCredits(facts.creditsPerMessage, locale),
     guest: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
     account: formatNumber(FREE_CREDIT_SIGNED_IN_TOTAL, locale),
     planPrice: starter.priceLabel,
@@ -1100,8 +1098,8 @@ function versusFaqItem(
       answer: t("faq.versus.a", {
         model: facts.name,
         other: other.name,
-        credits: formatCreditPrice(facts.creditsPerMessage, locale),
-        otherCredits: formatCreditPrice(other.creditsPerMessage, locale),
+        credits: formatAnswerCredits(facts.creditsPerMessage, locale),
+        otherCredits: formatAnswerCredits(other.creditsPerMessage, locale),
         context: formatContextWindow(facts.contextWindow, locale),
         otherContext: formatContextWindow(other.contextWindow, locale),
         tier: tierName(facts.content, locale),
@@ -1121,7 +1119,7 @@ export function chatModelFaq(
 ): FaqItem[] {
   const { t } = scopedTranslation.scopedT(locale);
   const model = facts.name;
-  const credits = formatCreditPrice(facts.creditsPerMessage, locale);
+  const credits = formatAnswerCredits(facts.creditsPerMessage, locale);
   const money = formatMoney(facts.creditsPerMessage, locale);
   const freeItem = freeFaqItem(facts, locale, average);
   const versusItem = versusFaqItem(facts, nearest[0], locale);

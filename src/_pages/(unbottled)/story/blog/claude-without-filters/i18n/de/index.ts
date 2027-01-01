@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     colChat: "Ausprobieren",
     chatLink: "Mit {{model}} chatten",
     footnote:
-      "Preis einer Referenznachricht inklusive unseres Aufschlags von {{markup}} %.",
+      "Preis einer üblichen Antwort inklusive unseres Aufschlags von {{markup}} %.",
   },
   picks: {
     title: "Welches unzensierte Modell für welche Aufgabe",

@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     colContext: "Kontekst",
     colCredits: "Kredyty za wiadomość",
     footnote:
-      "Kredyty za wiadomość obejmują {{input}} tokenów wejścia i {{output}} tokenów wyjścia na najtańszej trasie. 1 kredyt = {{creditValue}}.",
+      "Cena pokazuje, ile zwykle kosztuje odpowiedź. Długie czaty, pliki i szukanie w sieci kosztują więcej. 1 kredyt = {{creditValue}}.",
     link: "Wszystkie modele bez cenzury z czatem na żywo",
   },
   free: {

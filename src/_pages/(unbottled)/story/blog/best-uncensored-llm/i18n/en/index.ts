@@ -40,7 +40,7 @@ export const translations = {
     context:
       "How much does it remember? Context decides whether it holds a long document or forgets page one.",
     price:
-      "What does it cost? Price per reference message, cheapest public route, markup included.",
+      "What does it cost? Price per answer, cheapest public route, markup included.",
     callout:
       "Want proof that a model answers? Our refusal index puts the same questions to every model and counts who refuses.",
     refusalLink: "The refusal index: which AI actually answers",

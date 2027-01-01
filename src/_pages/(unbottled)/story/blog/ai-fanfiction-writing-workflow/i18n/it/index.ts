@@ -91,10 +91,10 @@ export const translations: typeof enTranslations = {
     intro:
       "{{fictionCount}} modelli senza censura di {{appName}} sono indicati per la narrativa. Qui contano soprattutto due compiti. Dati in tempo reale dal nostro registro dei modelli.",
     longTitle: "Bibbia e tanti capitoli: {{longestName}}",
-    long: "La memoria più ampia tra i modelli di narrativa: circa {{longestPages}} pagine. Bibbia, scaletta e capitoli già scritti ci stanno insieme. {{longestPrice}} per messaggio di riferimento.",
+    long: "La memoria più ampia tra i modelli di narrativa: circa {{longestPages}} pagine. Bibbia, scaletta e capitoli già scritti ci stanno insieme. {{longestPrice}} a risposta.",
     cheapTitle: "Bozze e controlli economici: {{cheapestName}}",
     cheap:
-      "Il più economico degli altri modelli di narrativa, circa {{cheapestPages}} pagine di memoria. Va bene per dieci incipit diversi o per un controllo di continuità come secondo parere. {{cheapestPrice}} per messaggio di riferimento.",
+      "Il più economico degli altri modelli di narrativa, circa {{cheapestPages}} pagine di memoria. Va bene per dieci incipit diversi o per un controllo di continuità come secondo parere. {{cheapestPrice}} a risposta.",
     chatLink: "Scrivi con {{model}}",
     ruleFit:
       "Prova di spazio: bibbia e ultimi capitoli devono stare nella memoria del modello. Se non ci stanno, passa a un modello con più pagine o riassumi.",

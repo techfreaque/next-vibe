@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     colContext: "कॉन्टेक्स्ट",
     colCredits: "हर मैसेज के क्रेडिट",
     footnote:
-      "हर मैसेज के क्रेडिट में सबसे सस्ते रूट पर {{input}} इनपुट और {{output}} आउटपुट टोकन शामिल हैं। 1 क्रेडिट = {{creditValue}}।",
+      "यह एक जवाब की आम कीमत है। लंबी चैट, फ़ाइल और वेब सर्च में ज़्यादा लगता है। 1 क्रेडिट = {{creditValue}}।",
     link: "लाइव चैट वाले सभी अनसेंसर्ड मॉडल",
   },
   free: {

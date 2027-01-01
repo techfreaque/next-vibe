@@ -144,9 +144,9 @@ export const translations: typeof enTranslations = {
     priceValue: "~{{credits}} kredytów ({{money}})",
     priceFree: "Za darmo",
     referenceTurn:
-      "Przykładowa wiadomość obejmuje {{input}} tokenów wejścia i {{output}} tokenów wyjścia.",
+      "Tyle zwykle kosztuje odpowiedź. Długie czaty, pliki i szukanie w sieci kosztują więcej.",
     referenceImageTurn:
-      "Przykładowa wiadomość obejmuje {{input}} tokenów wejścia, {{output}} tokenów tekstu na wyjściu i jeden wygenerowany obraz.",
+      "Tyle zwykle kosztuje odpowiedź z jednym wygenerowanym obrazem. Długie czaty kosztują więcej.",
     priceProvider: "{{provider}} odpowiada w tej cenie.",
     priceProviderFallback:
       "Najpierw odpowiada {{provider}}, w tej cenie. Jeśli zawiedzie, odpowiada inny dostawca, a Ty i tak nie zapłacisz więcej.",
@@ -263,8 +263,7 @@ export const translations: typeof enTranslations = {
     skipItems: {
       noTools: "Workflowy agentowe: nie obsługuje narzędzi",
       noImages: "Zadania wymagające obrazu na wejściu",
-      pricey:
-        "Zadania masowe przy stawce {{credits}} kred. za przykładową wiadomość",
+      pricey: "Zadania masowe przy stawce {{credits}} kred. za odpowiedź",
       smallContext:
         "Bardzo długie dokumenty: kontekst kończy się na {{tokens}} tokenów",
       filtered:
@@ -344,12 +343,12 @@ export const translations: typeof enTranslations = {
   plans: {
     heading: "{{model}}: na ile starcza każdy plan",
     intro:
-      "Krótka odpowiedź bez historii rozmowy w modelu {{model}} kosztuje około {{credits}} kredytów ({{money}}).",
+      "Typowa odpowiedź w modelu {{model}} kosztuje około {{credits}} kredytów ({{money}}).",
     averagePrice:
       "Średnio użytkownicy płacą {{credits}} kredytów za odpowiedź.",
     averageModelPrice:
       "W modelu {{model}} użytkownicy płacą średnio {{credits}} kredytów za odpowiedź.",
-    shortReply: "Krótka odpowiedź bez historii rozmowy",
+    shortReply: "Zwykła cena odpowiedzi",
     membersAverage: "Średnia użytkowników",
     averageAllowance:
       "Przy średnim zużyciu użytkowników {{credits}} kredytów wystarcza na około {{count}} odpowiedzi w modelu {{model}}.",
@@ -365,7 +364,6 @@ export const translations: typeof enTranslations = {
     account: "Darmowe konto",
     free: "Za darmo",
     about: "około {{count}}",
-    underOne: "poniżej 1",
     footnote:
       "Długie prompty, pliki i wywołania narzędzi zużywają więcej kredytów na wiadomość. Te same kredyty działają z każdym modelem.",
     mediaFootnote:
@@ -385,7 +383,7 @@ export const translations: typeof enTranslations = {
     price: {
       q: "Ile kosztuje {{model}}?",
       aTokens:
-        "Przykładowa wiadomość przez {{provider}} kosztuje około {{credits}} kred. ({{money}}). Stawki za milion tokenów to {{input}} na wejściu i {{output}} za tekst na wyjściu.",
+        "Typowa odpowiedź przez {{provider}} kosztuje około {{credits}} kred. ({{money}}). Stawki za milion tokenów to {{input}} na wejściu i {{output}} za tekst na wyjściu.",
       aFlat:
         "Wiadomość przez {{provider}} kosztuje {{credits}} kred. ({{money}}).",
       aFree: "{{model}} nie kosztuje żadnych kredytów za wiadomość.",
@@ -428,15 +426,15 @@ export const translations: typeof enTranslations = {
     },
     cheaper: {
       q: "Czy jest tańsza alternatywa dla {{model}}?",
-      a: "{{other}}: ta sama kategoria, ten sam lub wyższy poziom inteligencji i około {{otherCredits}} kred. zamiast {{credits}} za przykładową wiadomość.",
+      a: "{{other}}: ta sama kategoria, ten sam lub wyższy poziom inteligencji i około {{otherCredits}} kred. zamiast {{credits}} za odpowiedź.",
     },
     free: {
       q: "Czy {{model}} jest za darmo?",
-      a: "Goście dostają miesięcznie {{guest}} kredytów, a posiadacze darmowego konta {{account}}. Krótka odpowiedź bez historii rozmowy w modelu {{model}} kosztuje około {{credits}} kredytów. Plany zaczynają się od {{planPrice}} miesięcznie za {{planCredits}} kredytów.",
+      a: "Goście dostają miesięcznie {{guest}} kredytów, a posiadacze darmowego konta {{account}}. Typowa odpowiedź w modelu {{model}} kosztuje około {{credits}} kredytów. Plany zaczynają się od {{planPrice}} miesięcznie za {{planCredits}} kredytów.",
     },
     versus: {
       q: "{{model}} czy {{other}}: który wybrać?",
-      a: "{{model}} kosztuje około {{credits}} kredytów za wiadomość referencyjną, ma okno kontekstu {{context}} tokenów i należy do poziomu {{tier}}. {{other}} kosztuje około {{otherCredits}} kredytów, mieści {{otherContext}} tokenów kontekstu i należy do poziomu {{otherTier}}. Oba działają w tym samym czacie, więc przełączysz je w trakcie rozmowy i ocenisz sam.",
+      a: "{{model}} kosztuje około {{credits}} kredytów za odpowiedź, ma okno kontekstu {{context}} tokenów i należy do poziomu {{tier}}. {{other}} kosztuje około {{otherCredits}} kredytów, mieści {{otherContext}} tokenów kontekstu i należy do poziomu {{otherTier}}. Oba działają w tym samym czacie, więc przełączysz je w trakcie rozmowy i ocenisz sam.",
     },
     try: {
       q: "Jak wypróbować {{model}}?",
@@ -514,7 +512,7 @@ export const translations: typeof enTranslations = {
     membersAverage: "średnia użytkowników",
     withPicture: "na podstawie obrazu",
     unit: {
-      text: "Kredyty za krótką odpowiedź",
+      text: "Kredyty za odpowiedź",
       tts: "Kredyty za 1000 znaków",
       stt: "Kredyty za minutę audio",
       image: "Kredyty za obraz",
@@ -642,7 +640,7 @@ export const translations: typeof enTranslations = {
       diffFree:
         "{{cheap}}. Nie pobiera kredytów za wiadomość, {{dear}} ok. {{dearCredits}} kredytów ({{dearMoney}}).",
       reference:
-        "Szacunek dotyczy przykładowej wiadomości z {{input}} tokenami wejścia i {{output}} tokenami wyjścia. Płacisz za tokeny, których faktycznie używasz.",
+        "Tyle zwykle kosztuje odpowiedź. Długie czaty, pliki i szukanie w sieci kosztują więcej.",
       rates:
         "{{model}} przez {{provider}}: {{input}} za 1 mln tokenów wejścia, {{output}} za 1 mln tokenów wyjścia.",
       fixed: "{{model}} przez {{provider}}: stała cena za wiadomość.",
@@ -749,7 +747,7 @@ export const translations: typeof enTranslations = {
       },
       cost: {
         q: "Ile kosztują modele bez cenzury za wiadomość?",
-        a: "Działające modele czatu bez cenzury kosztują od {{minCredits}} ({{minMoney}}) do {{maxCredits}} ({{maxMoney}}) kredytów za przykładową wiadomość. Goście bez konta dostają {{guestCredits}} darmowych kredytów miesięcznie.",
+        a: "Działające modele czatu bez cenzury kosztują od {{minCredits}} ({{minMoney}}) do {{maxCredits}} ({{maxMoney}}) kredytów za odpowiedź. Goście bez konta dostają {{guestCredits}} darmowych kredytów miesięcznie.",
       },
       api: {
         q: "Czy te modele są dostępne przez API?",

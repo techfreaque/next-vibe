@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
   models: {
     title: "Los modelos, con precios en vivo",
     intro:
-      "Datos de nuestro registro de modelos al cargar la página. Precios por mensaje de referencia; una pregunta corta cuesta menos.",
+      "Datos de nuestro registro de modelos al cargar la página. Precios por respuesta; una pregunta corta cuesta menos.",
     colModel: "Modelo",
     colStrengths: "Destaca en",
     colContext: "Contexto",

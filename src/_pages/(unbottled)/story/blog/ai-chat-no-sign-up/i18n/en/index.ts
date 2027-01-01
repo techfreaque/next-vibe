@@ -58,7 +58,7 @@ export const translations = {
     intro:
       "The two cheapest text models in each tier, read from our registry. Cheap does not mean weak: these are the ones that stretch {{guestCredits}} credits furthest.",
     footnote:
-      "Prices show a short reply without history on the cheapest provider. Longer chats can cost more.",
+      "What an answer usually costs. Long chats, files and web search cost more.",
   },
   table: {
     model: "Model",

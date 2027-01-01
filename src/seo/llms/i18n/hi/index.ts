@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
   full: {
     chatHeading: "चैट मॉडल",
     chatIntro:
-      "सबसे सस्ते प्रदाता पर पिछली चैट के बिना एक छोटे जवाब में {{inputTokens}} इनपुट टोकन और {{outputTokens}} आउटपुट टोकन हैं।",
+      "एक जवाब पर आम तौर पर इतना खर्च होता है। लंबी चैट, फ़ाइल और वेब सर्च में ज़्यादा लगता है।",
     chatLine: "{{lab}}, {{tier}}, {{context}} टोकन कॉन्टेक्स्ट, {{replyPrice}}",
     legacyHeading: "पुराने चैट मॉडल, अभी भी उपलब्ध",
     legacySuccessor: "इसकी जगह {{successor}}",

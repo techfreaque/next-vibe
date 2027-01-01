@@ -15,6 +15,7 @@ import { AgentAvailabilityProvider } from "../../availability/env-availability-s
 import { imageGenModelOptions } from "../../media/image-generation/models";
 import { SttModelId, sttModelOptions } from "../../media/speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
+import { setMeasuredAnswers } from "../pricing/answer-price";
 import { formatAnswerPriceLabel } from "../pricing/price-label";
 import {
   ChatPriceComparisonNote,
@@ -75,7 +76,7 @@ test("token-priced chat badges identify the message price as an estimate", () =>
       showMoney={false}
     />,
   );
-  expect(html).toMatch(/~[\d.,]+ credits · short reply/);
+  expect(html).toMatch(/~[\d.,]+ credits? per answer/);
   const contextual = renderToStaticMarkup(
     <ChatPriceContext.Provider
       value={{
@@ -106,7 +107,7 @@ test("token-priced chat badges identify the message price as an estimate", () =>
   expect(contextual).toContain("~3.8 credits");
 });
 
-test("chat picker shows whole credits per answer under the shared basis", () => {
+test("chat picker shows the price per answer under the shared basis", () => {
   const model = chatModelOptionsPool.find(
     (option) => typeof option.creditCost === "function",
   );
@@ -126,19 +127,24 @@ test("chat picker shows whole credits per answer under the shared basis", () => 
       />
     </>,
   );
-  expect(html.match(/short reply/g)).toHaveLength(1);
-  expect(html).toMatch(/>(?:~\d+ credits? per answer|under 1 credit)<\/span>$/);
+  expect(html.match(/usually costs/g)).toHaveLength(1);
+  expect(html).toMatch(/>~[\d.]+ credits? per answer<\/span>$/);
 });
 
-test("the estimate beside a model name is whole credits with the right plural", () => {
+test("the price beside a model name has two digits and the right plural", () => {
   expect(formatAnswerPriceLabel(0, "en-US")).toBe("Free");
-  expect(formatAnswerPriceLabel(0.18, "en-US")).toBe("under 1 credit");
-  expect(formatAnswerPriceLabel(0.99, "de-DE")).toBe("unter 1 Credit");
-  expect(formatAnswerPriceLabel(1.2, "en-US")).toBe("~1 credit per answer");
-  expect(formatAnswerPriceLabel(5.05, "en-US")).toBe("~5 credits per answer");
-  expect(formatAnswerPriceLabel(9.5, "de-DE")).toBe("ca. 10 Credits pro Antwort");
+  expect(formatAnswerPriceLabel(0.3142, "en-US")).toBe("~0.31 credits per answer");
+  expect(formatAnswerPriceLabel(0.3142, "de-DE")).toBe("ca. 0,31 Credits pro Antwort");
+  expect(formatAnswerPriceLabel(0.0059, "en-US")).toBe("~0.0059 credits per answer");
+  expect(formatAnswerPriceLabel(1, "en-US")).toBe("~1 credit per answer");
+  expect(formatAnswerPriceLabel(2.43, "en-US")).toBe("~2.4 credits per answer");
+  expect(formatAnswerPriceLabel(9.97, "en-US")).toBe("~10 credits per answer");
+  expect(formatAnswerPriceLabel(26.4, "de-DE")).toBe("ca. 26 Credits pro Antwort");
   expect(formatAnswerPriceLabel(3, "pl-PL")).toBe("ok. 3 kredyty za odpowiedź");
   expect(formatAnswerPriceLabel(5, "pl-PL")).toBe("ok. 5 kredytów za odpowiedź");
+  expect(formatAnswerPriceLabel(2.4, "pl-PL")).toBe("ok. 2,4 kredytu za odpowiedź");
+  expect(formatAnswerPriceLabel(2.4, "sk-SK")).toBe("asi 2,4 kreditu za odpoveď");
+  expect(formatAnswerPriceLabel(5, "sk-SK")).toBe("asi 5 kreditov za odpoveď");
   expect(formatAnswerPriceLabel(12, "hi-IN")).toBe("लगभग 12 क्रेडिट प्रति जवाब");
 });
 
@@ -223,7 +229,7 @@ test("the owner sees their subscription instead of a credit price on subscriptio
       viewerIsOwner
     />,
   );
-  expect(paidHtml).toContain("credits · short reply");
+  expect(paidHtml).toMatch(/~[\d.,]+ credits? per answer/);
 });
 
 test("the open chat's route sets the price, also for a listed cheaper route", () => {
@@ -274,7 +280,10 @@ test("a listed price is one this instance can charge", async () => {
         />
       </AgentAvailabilityProvider>,
     ).match(/~[\d.,]+/)?.[0];
+  // Two digits hide a small difference between two routes: count in thousands.
+  setMeasuredAnswers({ models: {}, scale: { usual: 1000 } });
   const [cheaper, served] = [await listed(true), await listed(false)];
+  setMeasuredAnswers(null);
   expect(cheaper).toBeDefined();
   expect(served).toBeDefined();
   expect(served).not.toBe(cheaper);

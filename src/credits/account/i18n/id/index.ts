@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
   prices: "Harga",
   pricesTitle: "Biaya setiap model",
   pricesNote: {
-    text: "Dalam kredit. Jawaban singkat adalah jawaban pertama di chat baru. Chat panjang lebih mahal, lihat rata-rata pelanggan.",
+    text: "Dalam kredit. Harga ini biaya jawaban pada umumnya. Chat panjang lebih mahal, lihat rata-rata pelanggan.",
     tts: "Dalam kredit per 1.000 karakter yang dibacakan.",
     stt: "Dalam kredit per menit audio yang diubah jadi teks.",
     image:

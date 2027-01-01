@@ -17,7 +17,7 @@ export const translations = {
   },
   intro: {
     lead: "GLM 5.3 is Z.ai's reasoning model, and its uncensored builds answer what the stock model refuses. There are two of them, and they solve different problems.",
-    p2: "GLM 5.3 Flash Uncensored is the everyday pick: {{flashPrice}} per reference message and it reads images. GLM 5.3 Uncensored is the full model at {{fullPrice}}: text only, slower, stronger on hard work. Below: the live numbers, a decision table, a worked example and the identifiers that actually work on Z.ai, Hugging Face and {{appName}}.",
+    p2: "GLM 5.3 Flash Uncensored is the everyday pick: {{flashPrice}} per answer and it reads images. GLM 5.3 Uncensored is the full model at {{fullPrice}}: text only, slower, stronger on hard work. Below: the live numbers, a decision table, a worked example and the identifiers that actually work on Z.ai, Hugging Face and {{appName}}.",
   },
   models: {
     title: "GLM 5.3 models on {{appName}}",
@@ -36,7 +36,7 @@ export const translations = {
     unknown: "Not in catalog",
     paramsValue: "{{count}}B",
     footnote:
-      "Price of one reference message, our {{markup}}% markup included. The label under each name shows how a build was made uncensored. Parameters are total weights; Flash uses only a fraction of them per token.",
+      "Price of a usual answer, our {{markup}}% markup included. The label under each name shows how a build was made uncensored. Parameters are total weights; Flash uses only a fraction of them per token.",
   },
   decide: {
     title: "Which one: speed, cost, context",
@@ -51,8 +51,8 @@ export const translations = {
     },
     cost: {
       label: "Cost",
-      flash: "{{flashPrice}} per reference message.",
-      full: "{{fullPrice}} per reference message.",
+      flash: "{{flashPrice}} per answer.",
+      full: "{{fullPrice}} per answer.",
     },
     context: {
       label: "Context",
@@ -87,7 +87,7 @@ export const translations = {
     flashTask:
       'Example input: a screenshot of an error dialog plus a pasted docker-compose.yml, with the question "Which line causes this error, and what is the fix?"',
     flashWhy:
-      "The task needs image input, and the full model is text only. Flash also answers sooner and costs {{flashPrice}} per reference message.",
+      "The task needs image input, and the full model is text only. Flash also answers sooner and costs {{flashPrice}} per answer.",
     fullTitle: "Three long contracts: {{fullName}}",
     fullTask:
       'Example input: three pasted supplier contracts, about 150 pages in total, with the instruction "List every clause where these contracts contradict each other, with section numbers."',

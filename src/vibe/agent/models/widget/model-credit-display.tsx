@@ -33,7 +33,6 @@ import { AnswerAveragesContext } from "@/credits/answer-averages-context";
 import { usePriceLocale } from "@/products/account-currency";
 import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 import {
-  formatCreditColumn,
   formatCreditEstimate,
   formatCreditPrice,
   formatCreditsAsMoney,
@@ -64,9 +63,6 @@ import {
   type AnyModelOption,
   calculateSttCreditCost,
   calculateTtsCreditCost,
-  CHAT_MESSAGE_PRICE_REFERENCE,
-  estimateTurnCredits,
-  getEstimatedImageOutputTokens,
   getModelPrice,
   getModelPriceBasis,
   isOwnerViewer,
@@ -83,6 +79,7 @@ import {
 } from "../pricing/chat-price";
 import { mediaRefusalQuote } from "../pricing/media-refusal";
 import {
+  formatAnswerCredits,
   formatAnswerPriceLabel,
   formatChatPriceLabel,
 } from "../pricing/price-label";
@@ -129,11 +126,9 @@ export interface ModelCreditDisplayProps {
    * instead of a credit price: the owner pays no credits there.
    */
   viewerIsOwner?: boolean;
-  /** Beside a model name, for choosing a model: whole credits per answer. */
+  /** Beside a model name, for choosing a model: what an answer usually costs. */
   perAnswer?: boolean;
 
-  /** Lists for people: always 2 decimals. The model page has the rest. */
-  rounded?: boolean;
   /** The list names the unit in its heading: show the figure alone. */
   numberOnly?: boolean;
 }
@@ -192,16 +187,11 @@ export function ChatPriceComparisonNote({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const chatPrice = useContext(ChatPriceContext);
-  const format = creditNumberFormat(locale);
-  const { inputTokens, outputTokens } = CHAT_MESSAGE_PRICE_REFERENCE;
   return (
     <Span className="block text-xs leading-snug text-muted-foreground">
       {chatPrice?.turns.length
         ? t("creditDisplay.tokenBased.comparisonInChat")
-        : t("creditDisplay.tokenBased.comparison", {
-            input: format.format(inputTokens),
-            output: format.format(outputTokens),
-          })}
+        : t("creditDisplay.tokenBased.comparison")}
     </Span>
   );
 }
@@ -235,7 +225,6 @@ export function ModelCreditDisplay({
   moneyClassName,
   viewerIsOwner = false,
   perAnswer = false,
-  rounded = false,
   numberOnly = false,
 }: ModelCreditDisplayProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -583,19 +572,10 @@ export function ModelCreditDisplay({
       </Div>
     );
   } else if (typeof model.creditCost === "function") {
-    const reference = CHAT_MESSAGE_PRICE_REFERENCE;
-    const { credits, inputTokens, outputTokens } = chatPrice
-      ? estimateChatCredits(model, chatPrice)
-      : {
-          credits: estimateTurnCredits(
-            model,
-            reference.inputTokens,
-            reference.outputTokens,
-          ),
-          inputTokens: reference.inputTokens,
-          outputTokens:
-            reference.outputTokens + getEstimatedImageOutputTokens(model),
-        };
+    const { credits, inputTokens, outputTokens } = estimateChatCredits(
+      model,
+      chatPrice ?? { turns: [], promptTokens: undefined },
+    );
     costCredits = credits;
     const rates = activeTokenRates(model, inputTokens);
     const rate = (usd: number): string =>
@@ -604,7 +584,6 @@ export function ModelCreditDisplay({
       costCredits,
       chatPrice?.turns.length ? "chat" : "short",
       locale,
-      rounded ? formatCreditColumn : undefined,
     );
     perMessage = true;
 
@@ -612,15 +591,12 @@ export function ModelCreditDisplay({
       <Div className="space-y-2">
         <Span className="font-semibold text-sm block">{model.name}</Span>
         <Span className="text-xs text-muted-foreground block">
-          {t(
-            chatPrice
-              ? "creditDisplay.tokenBased.chatBasis"
-              : "creditDisplay.tokenBased.estimateBasis",
-            {
-              input: formatNumber(inputTokens),
-              output: formatNumber(outputTokens),
-            },
-          )}
+          {chatPrice?.turns.length
+            ? t("creditDisplay.tokenBased.chatBasis", {
+                input: formatNumber(inputTokens),
+                output: formatNumber(outputTokens),
+              })
+            : t("creditDisplay.tokenBased.comparison")}
         </Span>
         {rates.inputTokenCost !== undefined &&
           rates.outputTokenCost !== undefined && (
@@ -646,12 +622,7 @@ export function ModelCreditDisplay({
     if (isTrulyFree) {
       costText = t("selector.free");
     } else {
-      costText = formatChatPriceLabel(
-        creditCostRaw,
-        "fixed",
-        locale,
-        rounded ? formatCreditColumn : undefined,
-      );
+      costText = formatChatPriceLabel(creditCostRaw, "fixed", locale);
       costCredits = creditCostRaw;
       perMessage = true;
     }
@@ -710,7 +681,9 @@ export function ModelCreditDisplay({
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   if (numberOnly && subscription === null && costCredits > 0) {
-    costText = shown(costCredits);
+    costText = perMessage
+      ? formatAnswerCredits(costCredits, locale)
+      : shown(costCredits);
   }
 
   if (perAnswer && perMessage) {

@@ -92,10 +92,10 @@ export const translations: typeof enTranslations = {
     intro:
       "{{fictionCount}} modelos sem censura do {{appName}} têm a marcação de ficção. Duas tarefas pesam mais aqui. Dados ao vivo do nosso registro de modelos.",
     longTitle: "Bíblia mais muitos capítulos: {{longestName}}",
-    long: "A maior memória entre os modelos de ficção: cerca de {{longestPages}} páginas. Bíblia, roteiro e os capítulos escritos até agora cabem de uma vez. {{longestPrice}} por mensagem de referência.",
+    long: "A maior memória entre os modelos de ficção: cerca de {{longestPages}} páginas. Bíblia, roteiro e os capítulos escritos até agora cabem de uma vez. {{longestPrice}} por resposta.",
     cheapTitle: "Rascunhos e checagens baratos: {{cheapestName}}",
     cheap:
-      "O mais barato entre os outros modelos de ficção, com cerca de {{cheapestPages}} páginas de memória. Bom para dez aberturas diferentes ou para uma segunda opinião na checagem de continuidade. {{cheapestPrice}} por mensagem de referência.",
+      "O mais barato entre os outros modelos de ficção, com cerca de {{cheapestPages}} páginas de memória. Bom para dez aberturas diferentes ou para uma segunda opinião na checagem de continuidade. {{cheapestPrice}} por resposta.",
     chatLink: "Escrever com {{model}}",
     ruleFit:
       "Teste de encaixe: a bíblia mais os últimos capítulos precisam caber na memória do modelo. Se não couberem, troque por um modelo com mais páginas ou resuma.",

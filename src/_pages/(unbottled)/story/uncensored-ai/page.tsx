@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
-import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   modelCopy,
@@ -39,7 +39,6 @@ import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
-import { formatCreditPrice } from "@/products/credit-money";
 import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 import { SearchTopicLinks } from "@/seo/search-topics/content";
@@ -225,7 +224,7 @@ export function TanstackPage({
       ? [
           t("faq.cost.cheapest", {
             model: firstModel.name,
-            credits: formatCreditPrice(firstModel.creditsPerMessage, locale),
+            credits: formatAnswerCredits(firstModel.creditsPerMessage, locale),
           }),
         ]
       : []),
@@ -395,18 +394,7 @@ export function TanstackPage({
         {models.length > 0 && (
           <Div className="mb-6 flex max-w-3xl flex-col gap-3">
             <P className="text-sm text-muted-foreground">{t("start")}</P>
-            <P className="text-sm text-muted-foreground">
-              {t("order", {
-                input: formatNumber(
-                  CHAT_MESSAGE_PRICE_REFERENCE.inputTokens,
-                  locale,
-                ),
-                output: formatNumber(
-                  CHAT_MESSAGE_PRICE_REFERENCE.outputTokens,
-                  locale,
-                ),
-              })}
-            </P>
+            <P className="text-sm text-muted-foreground">{t("order")}</P>
           </Div>
         )}
         <Div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -433,7 +421,7 @@ export function TanstackPage({
               </P>
               <P className="text-sm text-muted-foreground">
                 {t("price", {
-                  credits: formatCreditPrice(model.creditsPerMessage, locale),
+                  credits: formatAnswerCredits(model.creditsPerMessage, locale),
                 })}
               </P>
               <Cta

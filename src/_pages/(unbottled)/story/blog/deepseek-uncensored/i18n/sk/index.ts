@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
     colChat: "Vyskúšať",
     chatLink: "Četovať s {{model}}",
     footnote:
-      "Cena jednej referenčnej správy už zahŕňa našu prirážku {{markup}} %. Pod názvom modelu nájdeš označenie, ako jeho verzia vznikla.",
+      "Cena bežnej odpovede už zahŕňa našu prirážku {{markup}} %. Pod názvom modelu nájdeš označenie, ako jeho verzia vznikla.",
   },
   builds: {
     title: "Necenzurované verzie DeepSeek: {{count}}",

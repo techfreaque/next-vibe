@@ -71,8 +71,8 @@ export const translations: typeof enTranslations = {
     intro:
       "Les deux sont des versions abliterées de DeepSeek V4.1 Flash, issues de deux publications différentes. Ils diffèrent par leur fabrication et par ce qu'ils acceptent.",
     venice:
-      "ID {{id}}. Servi par plusieurs hébergeurs en amont, avec appels d'outils. Certaines de ses routes acceptent les images, d'autres seulement le texte. {{price}} par message de référence.",
-    csf: "ID {{id}}. Un build ablitéré de DeepSeek V4.1 Flash 1017 par le développeur jcartu : selon sa fiche modèle, les directions de refus ont été retirées des poids, sans aucun réentraînement. Texte seulement, avec appels d'outils. {{price}} par message de référence.",
+      "ID {{id}}. Servi par plusieurs hébergeurs en amont, avec appels d'outils. Certaines de ses routes acceptent les images, d'autres seulement le texte. {{price}} par réponse.",
+    csf: "ID {{id}}. Un build ablitéré de DeepSeek V4.1 Flash 1017 par le développeur jcartu : selon sa fiche modèle, les directions de refus ont été retirées des poids, sans aucun réentraînement. Texte seulement, avec appels d'outils. {{price}} par réponse.",
     ruleDefault:
       "Par défaut : commencez par le premier ID du tableau. C'est lui qui a le plus de routes en amont.",
     ruleText:
@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Un seul solde de crédits pour le chat, les médias et chaque appel /v1.",
     tokens:
-      "Les appels sont facturés au token, en entrée et en sortie, sur vos crédits. Le prix du tableau est un message de référence pour comparer.",
+      "Les appels sont facturés au token, en entrée et en sortie, sur vos crédits. Le prix du tableau est une réponse habituelle pour comparer.",
     usage: "Chaque réponse indique le montant exact dans",
     cap: "Chaque clé peut avoir un plafond de dépense mensuel. Une fois atteint, cette clé reçoit 402 jusqu'au mois suivant ou jusqu'à ce que vous releviez le plafond.",
     free: "Les crédits gratuits et bonus ne paient pas les appels API. Un compte gratuit peut créer une clé, mais les appels renvoient 402 paid_plan_required jusqu'au premier achat (abonnements à partir de {{subPrice}} par mois).",

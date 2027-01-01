@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     yes: "Oui",
     no: "Non",
     footnote:
-      "Chaque nom renvoie à sa fiche complète. Par message signifie un message de référence sur la route la moins chère que nous servons.",
+      "Chaque nom renvoie à sa fiche complète. Par message signifie une réponse habituelle sur la route la moins chère que nous servons.",
   },
   switch: {
     title: "Par quoi le remplacer",

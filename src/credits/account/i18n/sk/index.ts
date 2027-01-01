@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
   prices: "Ceny",
   pricesTitle: "Koľko stojí každý model",
   pricesNote: {
-    text: "V kreditoch. Krátka odpoveď je prvá v novom čete. Dlhé čety stoja viac, ukazuje to priemer predplatiteľov.",
+    text: "V kreditoch. Cena ukazuje, koľko zvyčajne stojí odpoveď. Dlhé čety stoja viac, ukazuje to priemer predplatiteľov.",
     tts: "V kreditoch za 1 000 znakov prečítaných nahlas.",
     stt: "V kreditoch za minútu zvuku prepísanú na text.",
     image:

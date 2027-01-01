@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
   alternatives: {
     title: "Alternatívy ku Grok podľa využitia: {{count}} možností",
     intro:
-      "Všetky môžeš použiť v tom istom čete ako Grok. Cena za referenčnú správu pochádza z aktuálneho katalógu.",
+      "Všetky môžeš použiť v tom istom čete ako Grok. Cena za odpoveď pochádza z aktuálneho katalógu.",
     edge: {
       title: "Priamejší štýl a silné uvažovanie: {{model}}",
       body: "Abliterovaná verzia bežného modelu, ktorá odpovedá aj na niektoré otázky odmietané modelom Grok. Silná v uvažovaní a programovaní. {{price}} za správu.",
@@ -81,8 +81,7 @@ export const translations: typeof enTranslations = {
     colPrice: "Za správu",
     colChat: "Vyskúšať",
     chatLink: "Četovať s {{model}}",
-    footnote:
-      "Cena jednej referenčnej správy vrátane našej prirážky {{markup}} %.",
+    footnote: "Cena bežnej odpovede vrátane našej prirážky {{markup}} %.",
   },
   keep: {
     title: "Ponechaj si Grok a pridaj ďalšie modely",

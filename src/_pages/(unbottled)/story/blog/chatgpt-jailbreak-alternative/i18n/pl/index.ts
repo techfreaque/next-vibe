@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     colChat: "Wypróbuj",
     chatLink: "Rozmawiaj z {{model}}",
     footnote:
-      "Za wiadomość oznacza jedną referencyjną wymianę na najtańszej trasie. Długie rozmowy i długie odpowiedzi kosztują więcej.",
+      "Za wiadomość oznacza typową odpowiedź na najtańszej trasie. Długie rozmowy i długie odpowiedzi kosztują więcej.",
   },
   test: {
     title: "Zrób test sam: to samo pytanie, dwa modele",

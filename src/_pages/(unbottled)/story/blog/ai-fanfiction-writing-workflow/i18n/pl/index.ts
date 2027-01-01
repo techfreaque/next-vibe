@@ -89,10 +89,10 @@ export const translations: typeof enTranslations = {
     intro:
       "{{fictionCount}} niecenzurowanych modeli na {{appName}} ma oznaczenie do fikcji. Tu liczą się głównie dwa zadania. Dane na żywo z naszego rejestru modeli.",
     longTitle: "Biblia i wiele rozdziałów: {{longestName}}",
-    long: "Największa pamięć wśród modeli do fikcji: około {{longestPages}} stron. Biblia, plan i dotychczasowe rozdziały mieszczą się naraz. {{longestPrice}} za wiadomość referencyjną.",
+    long: "Największa pamięć wśród modeli do fikcji: około {{longestPages}} stron. Biblia, plan i dotychczasowe rozdziały mieszczą się naraz. {{longestPrice}} za odpowiedź.",
     cheapTitle: "Tanie szkice i kontrole: {{cheapestName}}",
     cheap:
-      "Najtańszy z pozostałych modeli do fikcji, około {{cheapestPages}} stron pamięci. Dobry na dziesięć wersji otwarcia albo kontrolę ciągłości jako drugą opinię. {{cheapestPrice}} za wiadomość referencyjną.",
+      "Najtańszy z pozostałych modeli do fikcji, około {{cheapestPages}} stron pamięci. Dobry na dziesięć wersji otwarcia albo kontrolę ciągłości jako drugą opinię. {{cheapestPrice}} za odpowiedź.",
     chatLink: "Pisz z {{model}}",
     ruleFit:
       "Test pojemności: biblia i ostatnie rozdziały muszą zmieścić się w pamięci modelu. Jeśli nie, weź model z większą liczbą stron albo streszczaj.",

@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     context:
       "Ile pamięta? Kontekst decyduje, czy utrzyma długi dokument, czy zapomni pierwszą stronę.",
     price:
-      "Ile kosztuje? Cena za referencyjną wiadomość, najtańszą publiczną trasą, z marżą.",
+      "Ile kosztuje? Cena typowej odpowiedzi, najtańszą publiczną trasą, z marżą.",
     callout:
       "Chcesz dowodu, że model odpowiada? Nasz indeks odmów zadaje każdemu modelowi te same pytania i liczy, kto odmawia.",
     refusalLink: "Indeks odmów: która AI naprawdę odpowiada",
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Cały poziom bez cenzury na {{appName}} w tej chwili. Kliknij model, żeby zobaczyć jego stronę, albo od razu zacznij z nim czat.",
     footnote:
-      "Za wiadomość oznacza jedną referencyjną wymianę najtańszą trasą. Długie czaty i długie odpowiedzi kosztują więcej. Mocne strony to tagi z rejestru.",
+      "Za wiadomość oznacza typową odpowiedź najtańszą trasą. Długie czaty i długie odpowiedzi kosztują więcej. Mocne strony to tagi z rejestru.",
   },
   table: {
     model: "Model",

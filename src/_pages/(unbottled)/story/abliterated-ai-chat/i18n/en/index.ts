@@ -15,7 +15,7 @@ export const translations = {
   compareTableCta: "Compare models and prices",
   models: "Abliterated AI models you can chat with online",
   estimate:
-    "Every row comes from our live model registry, cheapest first, with UncensoredLM below for contrast. Estimates use {{input}} input and {{output}} output tokens on the cheapest route.",
+    "Every row comes from our live model registry, cheapest first, with UncensoredLM below for contrast. The price is what an answer usually costs. Long chats, files and web search cost more.",
   empty: "No abliterated chat models are currently available here.",
   table: {
     colModel: "Model",

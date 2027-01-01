@@ -151,7 +151,7 @@ export const translations = {
     colContext: "Context",
     colPrice: "Per message",
     footnote:
-      "Price of one reference message, our {{markup}}% markup included. The label under each name shows how a model was made.",
+      "Price of a usual answer, our {{markup}}% markup included. The label under each name shows how a model was made.",
   },
   list: {
     title: "Apps with an uncensored API, one by one",

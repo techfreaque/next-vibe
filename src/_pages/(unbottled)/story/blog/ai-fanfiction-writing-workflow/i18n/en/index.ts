@@ -89,10 +89,10 @@ export const translations = {
     intro:
       "{{fictionCount}} uncensored models on {{appName}} are tagged for fiction. Two jobs matter most here. Live from our model registry.",
     longTitle: "Bible plus many chapters: {{longestName}}",
-    long: "The largest memory of the fiction models: about {{longestPages}} pages. Bible, outline and the chapters so far fit at once. {{longestPrice}} per reference message.",
+    long: "The largest memory of the fiction models: about {{longestPages}} pages. Bible, outline and the chapters so far fit at once. {{longestPrice}} per answer.",
     cheapTitle: "Cheap drafts and checks: {{cheapestName}}",
     cheap:
-      "The cheapest of the remaining fiction models, about {{cheapestPages}} pages of memory. Good for ten openings or a second-opinion continuity check. {{cheapestPrice}} per reference message.",
+      "The cheapest of the remaining fiction models, about {{cheapestPages}} pages of memory. Good for ten openings or a second-opinion continuity check. {{cheapestPrice}} per answer.",
     chatLink: "Write with {{model}}",
     ruleFit:
       "Fit test: bible plus the last chapters must fit in the model's memory. If not, switch to a model with more pages or summarize.",

@@ -131,7 +131,6 @@ function PlainPrice({
           variant="text"
           interactive={false}
           locale={locale}
-          rounded
           numberOnly
           moneyClassName="text-[15px] text-muted-foreground"
         />

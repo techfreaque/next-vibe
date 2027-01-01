@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     contextValue: "{{tokens}} tokenów, około {{pages}} stron",
     tokensValue: "{{input}} wejście / {{output}} wyjście za 1M tokenów",
     footnote:
-      "Za wiadomość to jedna wiadomość referencyjna na najtańszej trasie, jaką obsługujemy. Krótkie pytania kosztują mniej, długie dokumenty więcej.",
+      "Za wiadomość to typowa odpowiedź na najtańszej trasie, jaką obsługujemy. Krótkie pytania kosztują mniej, długie dokumenty więcej.",
     rows: {
       base: {
         label: "Model bazowy",

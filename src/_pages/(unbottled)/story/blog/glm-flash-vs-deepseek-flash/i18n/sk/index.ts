@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     contextValue: "{{tokens}} tokenov, asi {{pages}} strán",
     tokensValue: "{{input}} vstup / {{output}} výstup za 1M tokenov",
     footnote:
-      "Za správu znamená jednu referenčnú správu na najlacnejšej trase, ktorú obsluhujeme. Krátke otázky stoja menej, dlhé dokumenty viac.",
+      "Za správu znamená jednu bežnú odpoveď na najlacnejšej trase, ktorú obsluhujeme. Krátke otázky stoja menej, dlhé dokumenty viac.",
     rows: {
       base: {
         label: "Základný model",

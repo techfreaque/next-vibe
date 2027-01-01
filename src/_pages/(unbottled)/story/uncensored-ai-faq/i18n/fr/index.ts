@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     colContext: "Contexte",
     colCredits: "Crédits par message",
     footnote:
-      "Les crédits par message couvrent {{input}} tokens d'entrée et {{output}} tokens de sortie sur la route la moins chère. 1 crédit = {{creditValue}}.",
+      "Le prix indique ce que coûte d’habitude une réponse. Les longs chats, les fichiers et la recherche web coûtent plus. 1 crédit = {{creditValue}}.",
     link: "Tous les modèles sans censure, avec chat en direct",
   },
   free: {

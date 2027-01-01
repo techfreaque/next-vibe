@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Seberapa jauh kredit gratisnya cukup",
     intro:
-      "Model tanpa sensor dengan harga terendah untuk jawaban singkat tanpa riwayat. Jika datanya cukup, jumlah jawaban dihitung dari pemakaian rata-rata pengguna.",
+      "Model tanpa sensor dengan harga terendah untuk jawaban biasa. Jika datanya cukup, jumlah jawaban dihitung dari pemakaian rata-rata pengguna.",
     colModel: "Model",
     colGuest: "Dengan {{guestCredits}} kredit tamu",
     colAccount: "Dengan {{freeCredits}} kredit akun",

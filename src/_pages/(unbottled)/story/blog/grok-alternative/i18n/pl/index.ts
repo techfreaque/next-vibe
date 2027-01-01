@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
   alternatives: {
     title: "{{count}} alternatyw dla Groka, według potrzeb",
     intro:
-      "Każda działa w tym samym czacie co Grok. Ceny za wiadomość referencyjną, na żywo z naszego katalogu.",
+      "Każda działa w tym samym czacie co Grok. Ceny za odpowiedź, na żywo z naszego katalogu.",
     edge: {
       title: "Ostrzej, ten sam intelekt: {{model}}",
       body: "Model z głównego nurtu, lekko zmieniony, żeby nie uciekał od pytań: abliterowany. Mocny w rozumowaniu i kodzie, odpowiada tam, gdzie Grok odmawia. {{price}} za wiadomość.",
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     colPrice: "Za wiadomość",
     colChat: "Wypróbuj",
     chatLink: "Czat z {{model}}",
-    footnote: "Cena jednej wiadomości referencyjnej z naszą marżą {{markup}}%.",
+    footnote: "Cena typowej odpowiedzi z naszą marżą {{markup}}%.",
   },
   keep: {
     title: "Zostaw Groka. Dołóż resztę.",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
     },
     price: {
       q: "Ile kosztuje tu Grok?",
-      a: "Bez osobnej subskrypcji. Płacisz za wiadomość z jednego salda kredytów. Jedna wiadomość referencyjna z {{grokName}} kosztuje {{grokPrice}}.",
+      a: "Bez osobnej subskrypcji. Płacisz za wiadomość z jednego salda kredytów. Typowa odpowiedź z {{grokName}} kosztuje {{grokPrice}}.",
     },
     api: {
       q: "Czy mogę używać Groka i modeli bez cenzury przez jedno API?",

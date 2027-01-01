@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     context:
       "Combien retient-il ? Le contexte décide s'il garde un long document en tête ou oublie la première page.",
     price:
-      "Combien ça coûte ? Prix par message de référence, sur la route publique la moins chère, marge comprise.",
+      "Combien ça coûte ? Prix par réponse, sur la route publique la moins chère, marge comprise.",
     callout:
       "Vous voulez la preuve qu'un modèle répond ? Notre indice de refus pose les mêmes questions à chaque modèle et compte qui refuse.",
     refusalLink: "L'indice de refus : quelle IA répond vraiment",

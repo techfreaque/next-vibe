@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "O GLM 5.3 é o modelo de raciocínio da Z.ai, e as versões sem censura respondem o que o modelo original recusa. São duas, e cada uma resolve um problema diferente.",
-    p2: "O GLM 5.3 Flash Uncensored é a escolha do dia a dia: {{flashPrice}} por mensagem de referência, e lê imagens. O GLM 5.3 Uncensored é o modelo completo, por {{fullPrice}}: só texto, mais lento e mais forte em trabalho pesado. A seguir: os números ao vivo, uma tabela de decisão, um exemplo prático e os identificadores que funcionam de verdade na Z.ai, no Hugging Face e no {{appName}}.",
+    p2: "O GLM 5.3 Flash Uncensored é a escolha do dia a dia: {{flashPrice}} por resposta, e lê imagens. O GLM 5.3 Uncensored é o modelo completo, por {{fullPrice}}: só texto, mais lento e mais forte em trabalho pesado. A seguir: os números ao vivo, uma tabela de decisão, um exemplo prático e os identificadores que funcionam de verdade na Z.ai, no Hugging Face e no {{appName}}.",
   },
   models: {
     title: "Modelos GLM 5.3 no {{appName}}",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     unknown: "Fora do catálogo",
     paramsValue: "{{count}}B",
     footnote:
-      "Preço de uma mensagem de referência, com a nossa margem de {{markup}}% incluída. A etiqueta abaixo de cada nome mostra como a versão ficou sem censura. Parâmetros são o total de pesos; o Flash usa só uma fração deles por token.",
+      "Preço de uma resposta típica, com a nossa margem de {{markup}}% incluída. A etiqueta abaixo de cada nome mostra como a versão ficou sem censura. Parâmetros são o total de pesos; o Flash usa só uma fração deles por token.",
   },
   decide: {
     title: "Qual escolher: velocidade, custo, contexto",
@@ -53,8 +53,8 @@ export const translations: typeof enTranslations = {
     },
     cost: {
       label: "Custo",
-      flash: "{{flashPrice}} por mensagem de referência.",
-      full: "{{fullPrice}} por mensagem de referência.",
+      flash: "{{flashPrice}} por resposta.",
+      full: "{{fullPrice}} por resposta.",
     },
     context: {
       label: "Contexto",
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     flashTask:
       'Entrada de exemplo: uma captura de tela de uma janela de erro e um docker-compose.yml colado, com a pergunta "Qual linha causa esse erro e como eu corrijo?"',
     flashWhy:
-      "A tarefa precisa de entrada de imagem, e o modelo completo é só texto. O Flash ainda responde mais rápido e custa {{flashPrice}} por mensagem de referência.",
+      "A tarefa precisa de entrada de imagem, e o modelo completo é só texto. O Flash ainda responde mais rápido e custa {{flashPrice}} por resposta.",
     fullTitle: "Três contratos longos: {{fullName}}",
     fullTask:
       'Entrada de exemplo: três contratos de fornecedores colados, cerca de 150 páginas no total, com a instrução "Liste todas as cláusulas em que esses contratos se contradizem, com os números das seções."',

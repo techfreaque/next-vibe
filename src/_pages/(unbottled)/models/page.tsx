@@ -9,6 +9,7 @@ import type { CreateKind } from "next-vibe/agent/media/media-studio/create-kinds
 import type { CommercialUseRow } from "next-vibe/agent/media/media-studio/studio-types";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   buildModelDirectory,
@@ -46,7 +47,6 @@ import { CommercialUseOverview } from "@/_pages/(ai)/media-studio/_shared/commer
 import { getApiAccessPrices } from "@/api-keys/access";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
-import { formatCreditPrice } from "@/products/credit-money";
 import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
@@ -220,9 +220,9 @@ function UncensoredModelsAnswerSection({
     chatCount: rows.length,
     imageCount: uncensoredImageCount,
     sample,
-    minCredits: formatCreditPrice(cheapest?.creditsPerMessage ?? 0, locale),
+    minCredits: formatAnswerCredits(cheapest?.creditsPerMessage ?? 0, locale),
     minMoney: cheapest?.messagePrice ?? "",
-    maxCredits: formatCreditPrice(priciest?.creditsPerMessage ?? 0, locale),
+    maxCredits: formatAnswerCredits(priciest?.creditsPerMessage ?? 0, locale),
     maxMoney: priciest?.messagePrice ?? "",
     guestCredits: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
     apiCount,
@@ -324,7 +324,7 @@ function UncensoredModelsAnswerSection({
                     </TableCell>
                     <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
                       {t("uncensoredList.creditsValue", {
-                        credits: formatCreditPrice(
+                        credits: formatAnswerCredits(
                           row.creditsPerMessage,
                           locale,
                         ),

@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     contextValue: "{{tokens}} Tokens, etwa {{pages}} Seiten",
     tokensValue: "{{input}} Eingabe / {{output}} Ausgabe pro 1M Tokens",
     footnote:
-      "Pro Nachricht heißt: eine Referenznachricht über die günstigste Route, die wir anbieten. Kurze Fragen kosten weniger, lange Dokumente mehr.",
+      "Pro Nachricht heißt: eine übliche Antwort über die günstigste Route, die wir anbieten. Kurze Fragen kosten weniger, lange Dokumente mehr.",
     rows: {
       base: {
         label: "Basismodell",

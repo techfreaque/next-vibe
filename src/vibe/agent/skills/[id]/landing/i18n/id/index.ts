@@ -88,9 +88,9 @@ export const translations: typeof enTranslations = {
     subscription: "Sudah termasuk langganan {{subscription}} Anda",
     noCredits: "Tidak memotong kredit",
     perMessageHint:
-      "Pesan biasa: {{input}} token masuk, {{output}} keluar. Tergantung panjangnya.",
+      "Biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
     perMessageWithImageHint:
-      "Pesan biasa: {{input}} token masuk, {{output}} keluar, satu gambar. Tergantung panjangnya.",
+      "Biaya jawaban dengan satu gambar pada umumnya. Chat panjang lebih mahal.",
   },
   actions: {
     shareEarn: "Bagikan & dapatkan",

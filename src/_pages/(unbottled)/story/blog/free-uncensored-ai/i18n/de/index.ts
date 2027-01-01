@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Wie weit die Gratis-Credits reichen",
     intro:
-      "Unzensierte Modelle mit den niedrigsten Preisen für eine kurze Antwort ohne Chatverlauf. Bei ausreichender Datenlage zeigt die Tabelle die Anzahl der Antworten im Nutzerdurchschnitt.",
+      "Unzensierte Modelle mit den niedrigsten Preisen für eine übliche Antwort. Bei ausreichender Datenlage zeigt die Tabelle die Anzahl der Antworten im Nutzerdurchschnitt.",
     colModel: "Modell",
     colGuest: "Mit {{guestCredits}} Gast-Credits",
     colAccount: "Mit {{freeCredits}} Konto-Credits",

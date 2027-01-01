@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     no: "Non",
     credits: "{{credits}} crédits",
     footnote:
-      "Le tableau indique le prix d’une réponse courte sans historique chez le fournisseur le moins cher. La moyenne des membres inclut l’historique et l’usage des outils.",
+      "Le prix indique ce que coûte d’habitude une réponse. Quelques très longs chats font monter la moyenne des membres.",
   },
   models: {
     uncensoredLm: "Sombre et tabou, sa propre vision du monde",
@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Le jeu de rôle IA sans censure est-il gratuit ?",
-      a: "Vous recevez chaque mois {{guestCredits}} crédits en tant qu’invité, {{freeCredits}} avec un compte gratuit ou {{maxCredits}} avec la newsletter. Une réponse courte sans historique avec {{uncensoredName}} coûte environ {{uncensoredCredits}} crédits. Les offres commencent à {{subPrice}} par mois.",
+      a: "Vous recevez chaque mois {{guestCredits}} crédits en tant qu’invité, {{freeCredits}} avec un compte gratuit ou {{maxCredits}} avec la newsletter. Une réponse habituelle avec {{uncensoredName}} coûte environ {{uncensoredCredits}} crédits. Les offres commencent à {{subPrice}} par mois.",
     },
     nsfw: {
       q: "Le roleplay NSFW est-il possible ?",

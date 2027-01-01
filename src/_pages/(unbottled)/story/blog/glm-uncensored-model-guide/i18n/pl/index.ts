@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "GLM 5.3 to model rozumujący od Z.ai, a jego nieocenzurowane buildy odpowiadają na to, czego oryginał odmawia. Są dwa i rozwiązują różne problemy.",
-    p2: "GLM 5.3 Flash Uncensored to wybór na co dzień: {{flashPrice}} za wiadomość referencyjną i czyta obrazy. GLM 5.3 Uncensored to pełny model za {{fullPrice}}: tylko tekst, wolniejszy, mocniejszy w trudnej pracy. Poniżej liczby na żywo, tabela decyzyjna, przykład krok po kroku i identyfikatory, które naprawdę działają w Z.ai, na Hugging Face i w {{appName}}.",
+    p2: "GLM 5.3 Flash Uncensored to wybór na co dzień: {{flashPrice}} za odpowiedź i czyta obrazy. GLM 5.3 Uncensored to pełny model za {{fullPrice}}: tylko tekst, wolniejszy, mocniejszy w trudnej pracy. Poniżej liczby na żywo, tabela decyzyjna, przykład krok po kroku i identyfikatory, które naprawdę działają w Z.ai, na Hugging Face i w {{appName}}.",
   },
   models: {
     title: "Modele GLM 5.3 w {{appName}}",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     unknown: "Brak w katalogu",
     paramsValue: "{{count}} mld",
     footnote:
-      "Cena jednej wiadomości referencyjnej z naszą marżą {{markup}}%. Etykieta pod nazwą pokazuje, jak build pozbawiono cenzury. Parametry to wszystkie wagi; Flash używa na token tylko ich części.",
+      "Cena typowej odpowiedzi z naszą marżą {{markup}}%. Etykieta pod nazwą pokazuje, jak build pozbawiono cenzury. Parametry to wszystkie wagi; Flash używa na token tylko ich części.",
   },
   decide: {
     title: "Który: szybkość, koszt, kontekst",
@@ -53,8 +53,8 @@ export const translations: typeof enTranslations = {
     },
     cost: {
       label: "Koszt",
-      flash: "{{flashPrice}} za wiadomość referencyjną.",
-      full: "{{fullPrice}} za wiadomość referencyjną.",
+      flash: "{{flashPrice}} za odpowiedź.",
+      full: "{{fullPrice}} za odpowiedź.",
     },
     context: {
       label: "Kontekst",
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     flashTask:
       "Przykładowe wejście: zrzut ekranu z komunikatem błędu i wklejony docker-compose.yml z pytaniem „Która linia powoduje ten błąd i jak go naprawić?”",
     flashWhy:
-      "Zadanie wymaga obrazu na wejściu, a pełny model czyta tylko tekst. Flash odpowiada też szybciej i kosztuje {{flashPrice}} za wiadomość referencyjną.",
+      "Zadanie wymaga obrazu na wejściu, a pełny model czyta tylko tekst. Flash odpowiada też szybciej i kosztuje {{flashPrice}} za odpowiedź.",
     fullTitle: "Trzy długie umowy: {{fullName}}",
     fullTask:
       "Przykładowe wejście: trzy wklejone umowy z dostawcami, razem około 150 stron, z poleceniem „Wypisz każdą klauzulę, w której te umowy sobie przeczą, z numerami punktów.”",

@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     no: "Tidak",
     credits: "{{credits}} kredit",
     footnote:
-      "Tabel menunjukkan harga jawaban singkat tanpa riwayat dari penyedia termurah. Rata-rata pengguna mencakup riwayat percakapan dan penggunaan alat.",
+      "Harga ini biaya jawaban pada umumnya. Beberapa chat yang sangat panjang menaikkan rata-rata pengguna.",
   },
   models: {
     uncensoredLm: "Gelap dan tabu, cara pandang sendiri",
@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Apakah roleplay AI tanpa sensor gratis?",
-      a: "Setiap bulan, tamu mendapat {{guestCredits}} kredit, akun gratis mendapat {{freeCredits}}, dan pelanggan buletin mendapat {{maxCredits}}. Jawaban singkat tanpa riwayat di {{uncensoredName}} menghabiskan sekitar {{uncensoredCredits}} kredit. Paket mulai dari {{subPrice}} per bulan.",
+      a: "Setiap bulan, tamu mendapat {{guestCredits}} kredit, akun gratis mendapat {{freeCredits}}, dan pelanggan buletin mendapat {{maxCredits}}. Jawaban biasa di {{uncensoredName}} menghabiskan sekitar {{uncensoredCredits}} kredit. Paket mulai dari {{subPrice}} per bulan.",
     },
     nsfw: {
       q: "Bisakah saya roleplay NSFW?",

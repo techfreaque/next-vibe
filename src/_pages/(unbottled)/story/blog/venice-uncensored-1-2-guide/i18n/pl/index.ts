@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     yes: "Tak",
     no: "Nie",
     footnote:
-      "Cena jednej wiadomości referencyjnej z naszą marżą {{markup}}%. Etykieta pod nazwą pokazuje, jak model stał się nieocenzurowany. Trzeci wiersz to model na wyższy poziom, gdy zadanie wymaga kodu albo analizy.",
+      "Cena typowej odpowiedzi z naszą marżą {{markup}}%. Etykieta pod nazwą pokazuje, jak model stał się nieocenzurowany. Trzeci wiersz to model na wyższy poziom, gdy zadanie wymaga kodu albo analizy.",
     veniceTitle: "Co publikuje Venice",
     output:
       "Długość odpowiedzi: Venice podaje do 8K tokenów wyjścia dla Venice Uncensored 1.2 i 4K dla wariantu Role Play. Oba czytają kontekst 128K.",
@@ -65,9 +65,9 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2 czy wariant Role Play?",
     intro: "Rozstrzygają cztery pytania.",
     general:
-      "Zwykły czat, szkice, ostre opinie, pytania, których mainstream nie ruszy: {{generalName}}. Kosztuje {{generalPrice}} za wiadomość referencyjną.",
+      "Zwykły czat, szkice, ostre opinie, pytania, których mainstream nie ruszy: {{generalName}}. Kosztuje {{generalPrice}} za odpowiedź.",
     roleplay:
-      "Długie sceny w roli, mroczna fikcja, roleplay dla dorosłych: {{roleplayName}}. Wytrenowany, by trzymać się roli, {{roleplayPrice}} za wiadomość referencyjną.",
+      "Długie sceny w roli, mroczna fikcja, roleplay dla dorosłych: {{roleplayName}}. Wytrenowany, by trzymać się roli, {{roleplayPrice}} za odpowiedź.",
     length:
       "Długie pojedyncze odpowiedzi: 1.2. Venice tnie wariant Role Play do połowy długości wyjścia, więc długie rozdziały urywają się wcześniej.",
     code: "Kod, dane albo wieloetapowa analiza: żaden z nich. Nasz katalog oznacza oba jako słabe w tym. Weź {{stepUpName}}, też nieocenzurowany i zbudowany do takiej pracy.",

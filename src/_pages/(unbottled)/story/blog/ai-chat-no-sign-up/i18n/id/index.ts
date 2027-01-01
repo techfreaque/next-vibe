@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Dua model teks termurah di setiap tingkat, dibaca dari registri kami. Murah bukan berarti lemah: model inilah yang membuat {{guestCredits}} kredit bertahan paling lama.",
     footnote:
-      "Harga berlaku untuk jawaban singkat tanpa riwayat dari penyedia termurah. Chat yang lebih panjang bisa lebih mahal.",
+      "Biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
   },
   table: {
     model: "Model",

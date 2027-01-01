@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     "Öffne den Chat mit dem gewünschten Modell. Bestätige bei Aufforderung, dass du mindestens 18 bist, und akzeptiere die Bedingungen. Ersetze dann die Beispielfrage durch deine eigene.",
   models: "Unzensierte KI-Modelle im Überblick",
   order:
-    "Die günstigste Schätzung steht zuerst. Grundlage sind {{input}} Eingabe- und {{output}} Ausgabetoken beim jeweils günstigsten verfügbaren Anbieter. Längere Gespräche können mehr kosten.",
+    "Das günstigste zuerst. Der Preis zeigt, was eine Antwort meistens kostet. Lange Chats, Dateien und Websuche kosten mehr.",
   empty:
     "Auf dieser Instanz ist derzeit kein unzensiertes Chatmodell verfügbar.",
   context: "Kontextfenster: {{tokens}} Token",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Was kostet unzensierter KI-Chat?",
       a: "Zuerst kommen die Gratis-Credits, jeden Monat neu. Danach kosten die Abos {{planList}} im Monat, ab {{subCredits}} Credits. Credit-Pakete ({{packPrice}} für {{packCredits}} Credits) stocken ein laufendes Abo auf und verfallen nie.",
       cheapest:
-        "Eine kurze Antwort ohne Chatverlauf kostet mit {{model}} rund {{credits}} Credits.",
+        "Eine übliche Antwort kostet mit {{model}} rund {{credits}} Credits.",
     },
     models: {
       q: "Welche unzensierten KI-Modelle kann ich nutzen?",

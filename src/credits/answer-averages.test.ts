@@ -19,6 +19,8 @@ import {
   measureAnswerAverages,
   MIN_ANSWERS,
   MIN_PEOPLE,
+  MIN_USUAL_ANSWERS,
+  measureUsualAnswers,
 } from "./answer-averages-repository";
 
 let pg: PGlite;
@@ -34,12 +36,19 @@ function id(number: number): string {
   return `00000000-0000-0000-0000-${String(number).padStart(12, "0")}`;
 }
 
+type CreditMeta =
+  | string
+  | number
+  | { attempts: { step: number }[]; promptEstimate: { tokens: number } };
+
+let messages = 0;
+
 interface Row {
   model: string;
   person: number;
   credits: number;
   at?: string;
-  meta?: Record<string, string | number>;
+  meta?: Record<string, CreditMeta>;
 }
 
 /** A charged chat answer unless `meta` says otherwise. */
@@ -52,7 +61,7 @@ async function add({ model, person, credits, at = TODAY, meta }: Row) {
       model,
       JSON.stringify({
         channel: "enums.usageChannel.web",
-        messageId: "m",
+        messageId: `m${(messages += 1)}`,
         packCreditsUsed: credits,
         ...(meta ?? { turnTiming: 1 }),
       }),
@@ -156,6 +165,48 @@ describe("what an answer really costs", () => {
     expect((await measureAnswerAverages(NOW))["one-fan"]).toBeCloseTo(10, 6);
   });
 
+  it("takes the middle answer of everybody and keeps the kinds apart", async () => {
+    const turn = (step: number, tokens: number) => ({
+      turnTiming: {
+        attempts: [{ step: 0 }, { step }],
+        promptEstimate: { tokens },
+      },
+      packCreditsUsed: 0,
+    });
+    const kinds: [number, number, number][] = [
+      [2, 0, 10_000],
+      [6, 0, 50_000],
+      [9, 3, 10_000],
+    ];
+    for (const [credits, step, tokens] of kinds) {
+      await answers("middle", 40, 20, {
+        credits,
+        // Free credits are charged less than the price of a paid answer.
+        meta: { ...turn(step, tokens), cost: credits },
+      });
+    }
+    // One answer that two wallets paid together, and one that nobody may see.
+    for (const person of [1, 2]) {
+      await add({
+        model: "middle",
+        person,
+        credits: 500,
+        meta: { ...turn(0, 10_000), cost: 1000, messageId: "shared" },
+      });
+    }
+    await answers("one-person", MIN_USUAL_ANSWERS, 1, {
+      meta: turn(0, 10_000),
+    });
+    const { models } = await measureUsualAnswers(NOW);
+    expect(models["middle"]).toEqual({
+      usual: 6,
+      short: 2,
+      long: 6,
+      tools: 9,
+    });
+    expect(models["one-person"]).toBeUndefined();
+  });
+
   it("knows today's markup as a step of the price history", () => {
     expect(
       PRICE_RAMP.steps.map(({ standardMarkup }) => standardMarkup),
@@ -190,5 +241,7 @@ describe("what an answer really costs", () => {
     expect(averageUses(800, 7.55)).toBe(100);
     expect(averageUses(800, 9.98)).toBe(80);
     expect(averageUses(800, 0.95)).toBe(840);
+    expect(averageUses(20, 2.7)).toBe(7);
+    expect(averageUses(20, 31)).toBe(0.6);
   });
 });

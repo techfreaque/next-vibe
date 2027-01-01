@@ -10,6 +10,7 @@ import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
 import { scopedTranslation as studioTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-docs/model-count-claim";
+import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import { scopedTranslation as modelsTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   listModelFacts,
@@ -73,7 +74,6 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
-import { formatCreditPrice } from "@/products/credit-money";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
@@ -82,7 +82,6 @@ import {
 } from "@/products/platform-products";
 import { REFERRAL_CONFIG } from "@/referral/config";
 import { sitemapLocales } from "@/seo/sitemap/build-sitemap";
-import { CHAT_MESSAGE_PRICE_REFERENCE } from "@/vibe/agent/models/models";
 
 import { scopedTranslation } from "./i18n";
 
@@ -200,7 +199,7 @@ export async function buildLlmsTxt(
     const short = `${modelsT("plans.shortReply")} (${modelsT(
       "related.perMessage",
       {
-        credits: formatCreditPrice(model.creditsPerMessage, locale),
+        credits: formatAnswerCredits(model.creditsPerMessage, locale),
       },
     )})`;
     return average === undefined
@@ -559,16 +558,7 @@ export async function buildLlmsTxt(
       );
     sections.push(
       `## ${t("full.chatHeading")}`,
-      t("full.chatIntro", {
-        inputTokens: formatContextWindow(
-          CHAT_MESSAGE_PRICE_REFERENCE.inputTokens,
-          locale,
-        ),
-        outputTokens: formatContextWindow(
-          CHAT_MESSAGE_PRICE_REFERENCE.outputTokens,
-          locale,
-        ),
-      }),
+      t("full.chatIntro"),
       currentChat.map(chatLink).join("\n"),
       `### ${t("full.legacyHeading")}`,
       legacyChat

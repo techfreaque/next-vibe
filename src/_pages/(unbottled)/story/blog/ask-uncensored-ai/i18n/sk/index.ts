@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
   models: {
     title: "Modely so živými cenami",
     intro:
-      "Načítané z nášho registra modelov pri otvorení stránky. Ceny sú za referenčnú správu, krátka otázka stojí menej.",
+      "Načítané z nášho registra modelov pri otvorení stránky. Ceny sú za odpoveď, krátka otázka stojí menej.",
     colModel: "Model",
     colStrengths: "Silný v",
     colContext: "Kontext",

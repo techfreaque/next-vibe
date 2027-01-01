@@ -8,8 +8,7 @@ import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-avai
 import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import {
   calculateCreditCost,
-  CHAT_MESSAGE_PRICE_REFERENCE,
-  estimateTurnCredits,
+  getEstimatedImageOutputTokens,
 } from "next-vibe/agent/models/models";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 
@@ -248,34 +247,18 @@ describe("model page price per message", () => {
       const options = chatModelOptionsPool.filter(
         (o) => o.id === id && !o.adminOnly,
       );
-      const cheapestText = Math.min(
-        ...options.map((o) =>
-          calculateCreditCost(
-            o,
-            CHAT_MESSAGE_PRICE_REFERENCE.inputTokens,
-            CHAT_MESSAGE_PRICE_REFERENCE.outputTokens,
-          ),
-        ),
-      );
-      const cheapestEstimate = Math.min(
-        ...options.map((o) =>
-          estimateTurnCredits(
-            o,
-            CHAT_MESSAGE_PRICE_REFERENCE.inputTokens,
-            CHAT_MESSAGE_PRICE_REFERENCE.outputTokens,
-          ),
-        ),
+      const imageOnly = Math.min(
+        ...options.map((o) => {
+          const tokens = getEstimatedImageOutputTokens(o);
+          return calculateCreditCost(o, 0, tokens, 0, 0, tokens);
+        }),
       );
       // Image-output chat models route only through a connected unbottled
       // instance, so only self-hosted instances list them.
       const shown =
         getModelFacts(id, { ...ALL, unbottledSystem: true })
           ?.creditsPerMessage ?? 0;
-      expect({ id, shown }).toEqual({
-        id,
-        shown: roundPrice(cheapestEstimate),
-      });
-      expect(shown).toBeGreaterThan(cheapestText);
+      expect(shown, id).toBeGreaterThan(imageOnly);
     }
   });
 });
