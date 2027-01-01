@@ -12728,7 +12728,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Company",
           "en-GLOBAL": "Company",
-          "de-DE": "Firma",
+          "de-DE": "Unternehmen",
           "pl-PL": "Firma",
           "fr-FR": "Entreprise",
           "it-IT": "Azienda",

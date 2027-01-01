@@ -18302,6 +18302,7 @@ const chunk1: EndpointMeta[] = [
           ],
           accounts: [],
           cashLimits: [],
+          currency: "EUR",
           fiscalReceipts: false,
           vouchers: [],
           total: 0,
