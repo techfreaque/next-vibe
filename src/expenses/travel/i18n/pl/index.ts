@@ -438,7 +438,7 @@ export const translations: typeof enTranslations = {
     title: "Anuluj przejazd",
     titleShort: "Anuluj",
     description:
-      "Dla przejazdu, którego nie było albo który wpisano dwa razy. Zostaje w ewidencji przekreślony i nie jest już liczony.",
+      "Dla przejazdu, którego nie było albo który wpisano dwa razy. Zostaje w ewidencji jako anulowany i nie jest już liczony.",
     success: "Przejazd anulowany",
     submit: "Anuluj przejazd",
     reason: "Dlaczego anulujesz?",

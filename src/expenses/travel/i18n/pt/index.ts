@@ -438,7 +438,7 @@ export const translations: typeof enTranslations = {
     title: "Cancelar trajeto",
     titleShort: "Cancelar trajeto",
     description:
-      "Para um trajeto que não aconteceu ou foi registrado duas vezes. Ele fica riscado no diário e não conta mais.",
+      "Para um trajeto que não aconteceu ou foi registrado duas vezes. Ele fica no diário como cancelado e não conta mais.",
     success: "Trajeto cancelado",
     submit: "Cancelar este trajeto",
     reason: "Por que você está cancelando?",

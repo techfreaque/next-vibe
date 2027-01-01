@@ -446,7 +446,7 @@ export const translations: typeof enTranslations = {
     title: "Annuler un trajet",
     titleShort: "Annuler le trajet",
     description:
-      "Pour un trajet qui n'a pas eu lieu ou saisi deux fois. Il reste barré dans le carnet et ne compte plus.",
+      "Pour un trajet qui n'a pas eu lieu ou saisi deux fois. Il reste dans le carnet avec la mention « annulé » et ne compte plus.",
     success: "Trajet annulé",
     submit: "Annuler ce trajet",
     reason: "Pourquoi cette annulation ?",

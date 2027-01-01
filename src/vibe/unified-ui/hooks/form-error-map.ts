@@ -24,7 +24,7 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
           : t("formErrors.invalid");
       case "too_small":
         if (issue.origin === "string") {
-          return Number(issue.minimum) <= 1
+          return Number(issue.minimum) <= 1 || issue.input === ""
             ? t("formErrors.required")
             : t("formErrors.minLength", { min: String(issue.minimum) });
         }

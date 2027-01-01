@@ -19,6 +19,7 @@ describe("createFormErrorMap", () => {
     expect(firstMessage(z.string().min(3), "a")).toBe(
       "Use at least 3 characters",
     );
+    expect(firstMessage(z.string().trim().min(3), " ")).toBe("Enter a value");
     expect(firstMessage(z.string(), undefined)).toBe("Enter a value");
     expect(firstMessage(z.email(), "nope")).toBe("Enter a valid email address");
     expect(firstMessage(z.number().max(100), 120)).toBe("Enter 100 or less");

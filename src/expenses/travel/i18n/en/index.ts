@@ -433,7 +433,7 @@ export const translations = {
     title: "Cancel a drive",
     titleShort: "Cancel drive",
     description:
-      "For a drive that never took place or is entered twice. It stays in the logbook, crossed out, and no longer counts.",
+      "For a drive that never took place or is entered twice. It stays in the logbook, marked as cancelled, and no longer counts.",
     success: "Drive cancelled",
     submit: "Cancel this drive",
     reason: "Why are you cancelling it?",

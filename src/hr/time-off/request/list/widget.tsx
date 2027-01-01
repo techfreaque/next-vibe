@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { P } from "next-vibe/ui/components/typography";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -42,16 +43,17 @@ export function TimeOffListControls({
   const locale = useWidgetLocale();
   const data = useWidgetValue<typeof definition.GET>();
   const openTeam = useOpenTeam();
+  const week = form?.watch("nextWeek") ? nextWeekBounds() : undefined;
   return (
     <TimeOffColumns
-      calendarRange={form?.watch("nextWeek") ? nextWeekBounds() : undefined}
+      calendarRange={week}
       rowDetail={({ startDate, endDate }) =>
         typeof startDate === "string" && typeof endDate === "string"
           ? formatTimeOffPeriod(startDate, endDate, locale)
           : undefined
       }
       header={
-        <Div className="px-1 py-2">
+        <Div className="flex flex-wrap items-center gap-3 px-1 py-2">
           <Button
             type="button"
             size="sm"
@@ -62,6 +64,11 @@ export function TimeOffListControls({
           >
             {t("team.title")}
           </Button>
+          {week && (
+            <P className="text-sm text-muted-foreground">
+              {formatTimeOffPeriod(week.start, week.end, locale)}
+            </P>
+          )}
         </Div>
       }
     >

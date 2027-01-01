@@ -438,7 +438,7 @@ export const translations: typeof enTranslations = {
     title: "Annulla un viaggio",
     titleShort: "Annulla viaggio",
     description:
-      "Per un viaggio mai fatto o registrato due volte. Resta nel libro, barrato, e non conta più.",
+      "Per un viaggio mai fatto o registrato due volte. Resta nel libro come annullato e non conta più.",
     success: "Viaggio annullato",
     submit: "Annulla il viaggio",
     reason: "Perché lo annulli?",

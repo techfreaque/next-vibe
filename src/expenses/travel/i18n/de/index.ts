@@ -446,7 +446,7 @@ export const translations: typeof enTranslations = {
     title: "Fahrt stornieren",
     titleShort: "Stornieren",
     description:
-      "Für eine Fahrt, die es nicht gab oder die doppelt drinsteht. Sie bleibt durchgestrichen im Fahrtenbuch und zählt nicht mehr mit.",
+      "Für eine Fahrt, die es nicht gab oder die doppelt drinsteht. Sie bleibt als storniert im Fahrtenbuch und zählt nicht mehr mit.",
     success: "Fahrt storniert",
     submit: "Fahrt stornieren",
     reason: "Warum stornierst du die Fahrt?",

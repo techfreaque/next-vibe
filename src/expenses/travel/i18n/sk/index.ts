@@ -435,7 +435,7 @@ export const translations: typeof enTranslations = {
     title: "Stornovať jazdu",
     titleShort: "Stornovať",
     description:
-      "Pre jazdu, ktorá nebola alebo je zapísaná dvakrát. V knihe zostane prečiarknutá a už sa nepočíta.",
+      "Pre jazdu, ktorá nebola alebo je zapísaná dvakrát. V knihe zostane ako stornovaná a už sa nepočíta.",
     success: "Jazda stornovaná",
     submit: "Stornovať jazdu",
     reason: "Prečo jazdu stornuješ?",

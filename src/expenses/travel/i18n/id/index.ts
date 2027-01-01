@@ -439,7 +439,7 @@ export const translations: typeof enTranslations = {
     title: "Batalkan perjalanan",
     titleShort: "Batalkan",
     description:
-      "Untuk perjalanan yang tidak terjadi atau tercatat dua kali. Tetap ada di buku, dicoret, dan tidak dihitung lagi.",
+      "Untuk perjalanan yang tidak terjadi atau tercatat dua kali. Tetap ada di buku dengan tanda dibatalkan dan tidak dihitung lagi.",
     success: "Perjalanan dibatalkan",
     submit: "Batalkan perjalanan ini",
     reason: "Mengapa dibatalkan?",

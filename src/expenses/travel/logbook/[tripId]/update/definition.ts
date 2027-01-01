@@ -68,6 +68,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "driveUpdate.reason" as const,
         description: "driveUpdate.reasonHelp" as const,
+        theme: { style: "asterisk" },
         schema: z.string().trim().min(2).max(300),
       }),
 

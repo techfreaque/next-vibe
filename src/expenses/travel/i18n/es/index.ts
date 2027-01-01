@@ -441,7 +441,7 @@ export const translations: typeof enTranslations = {
     title: "Anular un trayecto",
     titleShort: "Anular",
     description:
-      "Para un trayecto que no existió o está dos veces. Sigue en el libro, tachado, y ya no cuenta.",
+      "Para un trayecto que no existió o está dos veces. Sigue en el libro como anulado y ya no cuenta.",
     success: "Trayecto anulado",
     submit: "Anular el trayecto",
     reason: "¿Por qué lo anulas?",
