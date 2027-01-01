@@ -67,6 +67,7 @@ import type { RunCodeT } from "./i18n";
 import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
 import {
   missesFile,
+  missesLoadedFile,
   sandboxGap,
   sandboxGapCaller,
   sandboxGapNote,
@@ -75,6 +76,7 @@ import {
   idleCallEvidence,
   importEvidence,
   inputExtensionCounts,
+  programEvidence,
 } from "./stop-evidence";
 import { recordRunCodeTurnTiming } from "./turn-timing-evidence";
 
@@ -499,6 +501,14 @@ export class RunCodeRepository {
             gap.kind === "module" && gap.knownMissingModule !== null
               ? result.packages.includes(gap.knownMissingModule)
               : null,
+          missingModuleIsLoadedFile:
+            gap.kind === "module"
+              ? missesLoadedFile(
+                  result.error,
+                  plan.files.map(({ path }) => path),
+                )
+              : null,
+          programs: gap.kind === "process" ? programEvidence(code) : null,
           caller: sandboxGapCaller(result.error),
           platform,
           incognito,

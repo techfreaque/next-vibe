@@ -11,6 +11,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   countScriptException,
   missesFile,
+  missesLoadedFile,
   sandboxGap,
   sandboxGapCaller,
   sandboxGapNote,
@@ -60,6 +61,33 @@ describe("run_code script outcome", () => {
         knownMissingModule: null,
         missingImportScope: "root",
       });
+  });
+
+  it("reads a missing module above the help Pyodide adds", () => {
+    const error = trace(
+      [
+        "ModuleNotFoundError: No module named 'tkinter'",
+        "The module 'tkinter' is removed from the Python standard library in the Pyodide distribution due to browser limitations.",
+        "See https://pyodide.org/en/stable/usage/loading-packages.html for more details.",
+      ].join("\n"),
+    );
+    expect(scriptCause(error)).toBe("sandbox");
+    for (const name of ["tkinter", "_multiprocessing"]) {
+      expect(sandboxGap(error.replaceAll("tkinter", name))).toEqual({
+        kind: "module",
+        knownMissingModule: name,
+        missingImportScope: "root",
+      });
+    }
+  });
+
+  it("tells a missing package from a loaded file that was not found", () => {
+    const error = trace("ModuleNotFoundError: No module named 'helper'");
+    expect(missesLoadedFile(error, ["/documents/app/helper.py"])).toBe(true);
+    expect(missesLoadedFile(error, ["/documents/app/my_helper.py"])).toBe(false);
+    expect(missesLoadedFile(trace("KeyError: 'helper'"), ["/a/helper.py"])).toBe(
+      false,
+    );
   });
 
   it("names the PDF packages the sandbox has when a script wants another", () => {

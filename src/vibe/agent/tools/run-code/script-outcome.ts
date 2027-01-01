@@ -53,9 +53,40 @@ const PDF_MODULES: ReadonlySet<string> = new Set([
   "weasyprint",
 ]);
 
+/**
+ * What Pyodide writes below a missing module it knows: `The module 'tkinter' is
+ * removed from the Python standard library ...`, then a link.
+ */
+const PYODIDE_MODULE_HINT = /\nThe module '([A-Za-z_]\w*)[\w.]*' is ([\s\S]*)$/;
+
 /** The exception line that ends a traceback: `ValueError: ...`. */
 function exceptionLine(error: string): string {
-  return error.trimEnd().split("\n").at(-1) ?? "";
+  return (
+    error.replace(PYODIDE_MODULE_HINT, "").trimEnd().split("\n").at(-1) ?? ""
+  );
+}
+
+/** The module a script could not import, with its submodule path. */
+function missingModule(
+  error: string,
+): { root: string; submodule: boolean } | null {
+  const match =
+    /^ModuleNotFoundError: No module named '([A-Za-z_]\w*)((?:\.\w+)*)'/.exec(
+      exceptionLine(error),
+    );
+  return match?.[1] ? { root: match[1], submodule: Boolean(match[2]) } : null;
+}
+
+/** The missing module is a Python file the sandbox did load for this run. */
+export function missesLoadedFile(
+  error: string,
+  loadedPaths: readonly string[],
+): boolean {
+  const root = missingModule(error)?.root;
+  return (
+    root !== undefined &&
+    loadedPaths.some((path) => path.endsWith(`/${root}.py`))
+  );
 }
 
 /** Classify the first call from submitted code in the final Python traceback. */
@@ -104,21 +135,22 @@ export function sandboxGap(error: string | null): SandboxGap | null {
   if (!line.startsWith("ModuleNotFoundError: ")) {
     return null;
   }
-  const missingImport =
-    /^ModuleNotFoundError: No module named '([A-Za-z_]\w*)((?:\.\w+)*)'/.exec(
-      line,
-    );
-  const root = missingImport?.[1];
+  const missing = missingModule(error);
+  const root = missing?.root;
   // Another package would not help: the script wanted the web. The network
   // answer names fetch-url (prod 2026-12-31 DiF28MS6).
   if (root && WEB_CLIENT_MODULES.has(root)) {
     return { kind: "network" };
   }
+  const hint = PYODIDE_MODULE_HINT.exec(error);
+  const inStandardLibrary =
+    hint?.[1] === root && hint?.[2]?.includes("Python standard library");
   return {
     kind: "module",
-    knownMissingModule: root && isKnownPythonModule(root) ? root : null,
-    missingImportScope: missingImport
-      ? missingImport[2]
+    knownMissingModule:
+      root && (inStandardLibrary || isKnownPythonModule(root)) ? root : null,
+    missingImportScope: missing
+      ? missing.submodule
         ? "submodule"
         : "root"
       : null,

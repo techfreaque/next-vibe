@@ -9,6 +9,7 @@ import {
   idleCallEvidence,
   importEvidence,
   inputExtensionCounts,
+  programEvidence,
 } from "./stop-evidence";
 
 describe("run stop evidence", () => {
@@ -59,6 +60,15 @@ describe("run stop evidence", () => {
       ],
       otherModuleCount: 1,
     });
+  });
+
+  it("names only public programs the code starts", () => {
+    expect(
+      programEvidence(
+        `subprocess.run(["ffmpeg", "-i", "/documents/alice.mp4"]); os.system('git log'); run("alice-tool")`,
+      ),
+    ).toBe("ffmpeg, git");
+    expect(programEvidence('print("the git log")')).toBe("");
   });
 
   it("counts input files per known extension", () => {

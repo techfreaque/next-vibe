@@ -163,6 +163,19 @@ export function importEvidence(code: string): ImportEvidence {
   return { knownModules: [...known].toSorted(), otherModuleCount: other.size };
 }
 
+/** Public programs that may be named in evidence, as the module names above. */
+const KNOWN_PROGRAM =
+  /["'](bash|convert|curl|ffmpeg|ffprobe|git|libreoffice|magick|node|npm|pandoc|pdftoppm|pdftotext|pip3?|python3?|sh|soffice|tesseract|unzip|wget|zip)(?=["'\s])/g;
+
+/** Programs the code names at the start of a text, such as `["ffmpeg", ...]`. */
+export function programEvidence(code: string): string {
+  return [
+    ...new Set(Array.from(code.matchAll(KNOWN_PROGRAM), (match) => match[1])),
+  ]
+    .toSorted()
+    .join(", ");
+}
+
 // A type alias (not an interface) so it fits the logger's metadata type.
 export type IdleCallEvidence = {
   /** The code reads standard input (input(), sys.stdin). */
