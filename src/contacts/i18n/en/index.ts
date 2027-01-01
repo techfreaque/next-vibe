@@ -401,6 +401,8 @@ export const translations = {
   },
   widget: {
     noPayable: "No unpaid bills",
+    historyCreated: "Contact created",
+    historyChanged: "Contact last changed",
     payable: "You owe",
     newForContact: "New person or address",
     addDeliveryAddress: "Add delivery address",

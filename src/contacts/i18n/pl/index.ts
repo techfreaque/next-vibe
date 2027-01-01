@@ -410,6 +410,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     noPayable: "Brak niezapłaconych rachunków",
+    historyCreated: "Kontakt utworzony",
+    historyChanged: "Ostatnia zmiana kontaktu",
     payable: "Masz do zapłaty",
     newForContact: "Nowa osoba lub adres",
     addDeliveryAddress: "Dodaj adres dostawy",

@@ -37,6 +37,7 @@ import { salesOrders, salesPricelists } from "@/sales/db";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
+import { readPartnerBillBalances } from "../../shared/bill-balances";
 import { requirePartnerAccess } from "../../shared/checks";
 import { readPartnerInvoiceBalances } from "../../shared/invoice-balances";
 import { readPartnerOrderBalances } from "../../shared/order-balances";
@@ -73,6 +74,7 @@ async function contactWorkspace(
     [orderCount],
     invoices,
     openByCurrency,
+    owedByPartner,
     toBillByPartner,
     requests,
     mail,
@@ -117,6 +119,7 @@ async function contactWorkspace(
       )
       .limit(5),
     readPartnerInvoiceBalances([companyId], [partnerId]),
+    readPartnerBillBalances([companyId], [partnerId]),
     readPartnerOrderBalances([companyId], [partnerId]),
     db
       .select({
@@ -175,6 +178,9 @@ async function contactWorkspace(
   return {
     orderCount: orderCount?.value ?? 0,
     openByCurrency: openByCurrency.get(partnerId) ?? [],
+    owedByCurrency: (owedByPartner.get(partnerId) ?? []).map(
+      ({ currency, amount }) => ({ currency, amount }),
+    ),
     toBillByCurrency: toBill?.amounts ?? [],
     toBillOrderIds: toBill?.orderIds ?? [],
     orders,

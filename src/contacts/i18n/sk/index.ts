@@ -409,6 +409,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     noPayable: "Žiadne neuhradené faktúry",
+    historyCreated: "Kontakt vytvorený",
+    historyChanged: "Kontakt naposledy zmenený",
     payable: "Dlhujete",
     newForContact: "Nová osoba alebo adresa",
     addDeliveryAddress: "Pridať dodaciu adresu",

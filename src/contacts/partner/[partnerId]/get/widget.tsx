@@ -732,18 +732,43 @@ export function PartnerGetWidget({
           : undefined
       }
       summary={
-        workspace && hasHistory
+        workspace && (hasHistory || result.isVendor)
           ? [
-              {
-                key: "balance",
-                label: t("widget.openBalance"),
-                value:
-                  formatPartnerCurrencyAmounts(
-                    workspace.openByCurrency,
-                    locale,
-                  ) || t("widget.noOpenBalance"),
-              },
-              ...(workspace.toBillByCurrency
+              ...(result.isVendor
+                ? [
+                    {
+                      key: "owed",
+                      label: t("widget.payable"),
+                      value:
+                        formatPartnerCurrencyAmounts(
+                          workspace.owedByCurrency ?? [],
+                          locale,
+                        ) || t("widget.noPayable"),
+                      ...(interactive && result.billCount > 0
+                        ? {
+                            action: {
+                              label: t("widget.bills"),
+                              onClick: openBills,
+                            },
+                          }
+                        : {}),
+                    },
+                  ]
+                : []),
+              ...(hasHistory
+                ? [
+                    {
+                      key: "balance",
+                      label: t("widget.openBalance"),
+                      value:
+                        formatPartnerCurrencyAmounts(
+                          workspace.openByCurrency,
+                          locale,
+                        ) || t("widget.noOpenBalance"),
+                    },
+                  ]
+                : []),
+              ...(hasHistory && workspace.toBillByCurrency
                 ? [
                     {
                       key: "toBill",
@@ -795,6 +820,23 @@ export function PartnerGetWidget({
           <RecordChatter
             locale={locale}
             events={[
+              {
+                id: "created",
+                label: t("widget.historyCreated"),
+                date: new Date(result.createdAt),
+              },
+              // Creating writes both dates, a moment apart.
+              ...(new Date(result.updatedAt).getTime() -
+                new Date(result.createdAt).getTime() >
+              1000
+                ? [
+                    {
+                      id: "changed",
+                      label: t("widget.historyChanged"),
+                      date: new Date(result.updatedAt),
+                    },
+                  ]
+                : []),
               ...workspace.orders.map((order): RecordChatterEvent => ({
                 id: order.id,
                 label: salesT("orderGet.titleShort"),

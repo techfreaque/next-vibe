@@ -398,6 +398,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     noPayable: "कोई बिल बाकी नहीं",
+    historyCreated: "संपर्क बनाया गया",
+    historyChanged: "संपर्क आखिरी बार बदला गया",
     payable: "आपको चुकाना है",
     newForContact: "नया व्यक्ति या पता",
     addDeliveryAddress: "डिलीवरी पता जोड़ें",

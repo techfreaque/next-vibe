@@ -411,6 +411,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     noPayable: "Tidak ada tagihan terbuka",
+    historyCreated: "Kontak dibuat",
+    historyChanged: "Kontak terakhir diubah",
     payable: "Anda berutang",
     newForContact: "Orang atau alamat baru",
     addDeliveryAddress: "Tambah alamat pengiriman",

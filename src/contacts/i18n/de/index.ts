@@ -422,6 +422,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     noPayable: "Keine offenen Eingangsrechnungen",
+    historyCreated: "Kontakt angelegt",
+    historyChanged: "Kontakt zuletzt geändert",
     payable: "Du schuldest",
     newForContact: "Neuer Ansprechpartner oder neue Adresse",
     addDeliveryAddress: "Lieferadresse hinzufügen",

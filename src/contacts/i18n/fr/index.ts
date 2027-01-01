@@ -418,6 +418,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     noPayable: "Aucune facture à payer",
+    historyCreated: "Contact créé",
+    historyChanged: "Dernière modification du contact",
     payable: "Vous devez",
     newForContact: "Nouvelle personne ou adresse",
     addDeliveryAddress: "Ajouter une adresse de livraison",

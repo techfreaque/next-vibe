@@ -302,6 +302,10 @@ const { GET } = createEndpoint({
             openByCurrency: z.array(
               z.object({ currency: z.string(), amount: z.number() }),
             ),
+            /** What the company still has to pay this supplier. */
+            owedByCurrency: z
+              .array(z.object({ currency: z.string(), amount: z.number() }))
+              .optional(),
             toBillByCurrency: z
               .array(z.object({ currency: z.string(), amount: z.number() }))
               .optional(),
