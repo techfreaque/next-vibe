@@ -883,7 +883,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Gewinn- und Verlustrechnung",
     titleShort: "Gewinn- und Verlustrechnung",
     description:
-      "Erträge vs. Aufwendungen im Berichtszeitraum. Zeigt Rohgewinn, Betriebsergebnis und Jahresüberschuss.",
+      "Erträge und Aufwendungen im Berichtszeitraum. Zeigt Rohgewinn, Betriebsergebnis und Jahresüberschuss.",
     tags: ["Hauptbuch", "Buchungsjournal"],
   },
   "ratio-history": {
