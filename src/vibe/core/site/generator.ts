@@ -61,8 +61,11 @@ export function siteIdentity(): SiteIdentity | undefined {
       id: getSiteId(),
       name: config.name,
       domain: config.domain,
+      mail: config.mail,
+      ticketTag: config.ticketTag,
       images: config.images,
       color: config.color,
+      theme: config.theme,
       languages: config.languages,
       ...(config.logo && {
         logo: {

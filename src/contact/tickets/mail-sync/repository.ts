@@ -35,9 +35,9 @@ import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 import { type Contact, contacts } from "../../db";
 import {
   formatTicketRef,
-  parseTicketSubjectTag,
   TICKET_MAIL_SYNC_GRACE_DAYS,
   TICKET_MAIL_SYNC_NOTIFY_HOURS,
+  ticketSubjectNumbers,
 } from "../constants";
 import { contactTicketMessages } from "../db";
 import type { TicketAnswerCall } from "../feedback-credits";
@@ -175,17 +175,6 @@ class TicketIndex {
       return time <= lastChange + TICKET_MAIL_SYNC_GRACE_DAYS * DAY_MS;
     });
   }
-}
-
-function ticketSubjectNumbers(subject: string): number[] {
-  const numbers = new Set<number>();
-  for (const part of subject.split(/(?=\[#?T-)/iu)) {
-    const number = parseTicketSubjectTag(part);
-    if (number !== undefined) {
-      numbers.add(number);
-    }
-  }
-  return [...numbers];
 }
 
 function comparableSubject(subject: string): string {

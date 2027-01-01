@@ -27,7 +27,11 @@ import {
 } from "@/messenger/system-mailbox/imap-ops";
 import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 
-import { formatTicketRef, parseTicketSubjectTag } from "../constants";
+import {
+  formatTicketRef,
+  parseTicketSubjectTag,
+  ticketSubjectMark,
+} from "../constants";
 import type { SupportTicketsT } from "../i18n";
 import { SupportTicketRepository } from "../repository";
 import type {
@@ -35,9 +39,6 @@ import type {
   SupportTicketsMailIntakeResponseOutput,
 } from "./definition";
 import { parseCustomerMail } from "./parse";
-
-/** Subject fragment every ticket mail carries ("[#T-42]"). */
-const SUBJECT_TAG_PREFIX = "[#T-";
 
 export interface MailIntakeDeps {
   loadConfig: (logger: EndpointLogger) => Promise<SystemMailboxConfig | null>;
@@ -142,7 +143,7 @@ export class SupportTicketMailIntakeRepository {
       scanned = await deps.visit(
         config.imap,
         {
-          subjectIncludes: SUBJECT_TAG_PREFIX,
+          subjectIncludes: ticketSubjectMark(),
           limit: data.limit,
           readOnly: data.dryRun,
         },

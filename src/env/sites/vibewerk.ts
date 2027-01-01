@@ -5,6 +5,7 @@ export const site = defineSite({
   domain: "nextvibe.dev",
   // The mailbox of the operator. The domain has none of its own yet.
   mail: "hi@unbottled.ai",
+  ticketTag: "Vibewerk",
   images: {
     share: "/images/vibewerk/share.jpg",
     mark: "/images/vibewerk/icon-512.png",
@@ -17,6 +18,7 @@ export const site = defineSite({
     maskable512: "/images/vibewerk/maskable-512.png",
   },
   color: "#0b4350",
+  theme: "device",
   languages: ["de", "en"],
   pages: ["(vibewerk)", "(account)", "(tools)"],
   // No customer works here, each one gets an own server. So this site runs a

@@ -136,7 +136,12 @@ export interface SmtpSendParams {
   /** Explicit messenger account selected by the caller. */
   requiredAccountId?: string;
   /** Submit once through a matching campaign account using this exact sender. */
-  singleAttempt?: { fromEmail: string; captureSentCopy?: boolean };
+  singleAttempt?: {
+    fromEmail: string;
+    captureSentCopy?: boolean;
+    /** Marks a notice nobody wrote, so that no mailbox opens a ticket for it. */
+    automated?: boolean;
+  };
   /** A pre-recorded Message-ID for delivery feedback on a single recipient. */
   deliveryReportMessageId?: string;
   deliveryReportEnvelopeId?: string;
@@ -1504,7 +1509,12 @@ export class SmtpRepository {
       html: preparedLogo.html,
       attachments: mergedAttachments.length > 0 ? mergedAttachments : undefined,
       text: resolvePlainText(params.html, params.text),
-      headers: buildListUnsubscribeHeaders(params.to, params.unsubscribeUrl),
+      headers: {
+        ...buildListUnsubscribeHeaders(params.to, params.unsubscribeUrl),
+        ...(params.singleAttempt?.automated && {
+          "Auto-Submitted": "auto-generated",
+        }),
+      },
       ...(deliveryReportMessageId && {
         messageId: deliveryReportMessageId,
         dsn: {

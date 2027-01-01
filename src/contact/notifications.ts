@@ -57,6 +57,7 @@ export async function sendContactNotifications(
             jsx,
             subject,
             replyToEmail,
+            automated: true,
           },
           logger,
           mailLocale ?? locale,

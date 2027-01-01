@@ -403,6 +403,8 @@ describe("contact submission delivery", () => {
         expect(wire.to).toBe(params.to);
         expect(wire.from).toBe("unbottled.ai <hi@unbottled.ai>");
         expect(wire.replyTo).toBe(email);
+        // So that no support mailbox opens a ticket for the notice itself.
+        expect(wire.headers).toEqual({ "Auto-Submitted": "auto-generated" });
         expect(wire.subject).toMatch(
           /^\[#T-\d+\] New Contact: Test User - Bug Report$/u,
         );

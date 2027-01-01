@@ -30,6 +30,12 @@ export interface SiteConfig {
    */
   mail: string;
   /**
+   * Word in front of the ticket number in mail subjects. Sites that answer from
+   * one mailbox need it: each counts its tickets from 1 and must not file a
+   * mail on the ticket another site gave the same number.
+   */
+  ticketTag?: string;
+  /**
    * The mark beside the name: addresses of two files in `public/`, one
    * per theme. Small ones, every page carries them. Without it only the
    * name shows. `email` is a PNG of 56 x 56 pixels for the head of mails.
@@ -39,6 +45,11 @@ export interface SiteConfig {
   images: SiteImages;
   /** Colour of the browser bar on phones. */
   color: `#${string}`;
+  /**
+   * `device`: light or dark as the device says, and nothing on the site changes
+   * it. Without it: dark until the visitor picks one.
+   */
+  theme?: "device";
   /**
    * Languages the public pages are written in. Search engines hear of no other.
    * Without it: every language of the framework.
@@ -71,7 +82,14 @@ export interface SiteConfig {
 /** What shared code may know about the active site. */
 export interface SiteIdentity extends Pick<
   SiteConfig,
-  "name" | "domain" | "images" | "color" | "languages"
+  | "name"
+  | "domain"
+  | "mail"
+  | "ticketTag"
+  | "images"
+  | "color"
+  | "theme"
+  | "languages"
 > {
   id: string;
   /** `inline` keeps the mark visible when the browser loses its connection. */

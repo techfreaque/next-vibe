@@ -1,7 +1,7 @@
 /**
  * Platform mailer send for prod-originated ops mails (alerts, reports).
  *
- * Automated platform mail uses hi@unbottled.ai through the SYSTEM account.
+ * Automated platform mail uses the address of the site through the SYSTEM account.
  * The admin mailbox endpoints handle correspondence from THEA_MAIL_ADDRESS.
  */
 
@@ -13,11 +13,13 @@ import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { JSX } from "react";
 
+import { SITE } from "@/generated/site/pages";
+
 import { CampaignType } from "../accounts/enum";
 import type { ComposeInput } from "./compose";
 
 /** Sender for platform-generated alerts and reports. */
-export const PLATFORM_SENDER = "hi@unbottled.ai";
+export const PLATFORM_SENDER = SITE.mail;
 
 /** True on any production-mode process (Thea and Hermes prod). */
 export function isProductionMailer(): boolean {
@@ -34,6 +36,8 @@ export type PlatformMailInput = {
   replyToEmail?: string;
   reply?: ComposeInput["reply"];
   captureSentCopy?: boolean;
+  /** A notice nobody wrote: support mailboxes open no ticket for it. */
+  automated?: boolean;
 } & ({ text: string; jsx?: never } | { text?: string; jsx: JSX.Element });
 
 export interface PlatformMailResult {
@@ -80,6 +84,7 @@ export async function sendViaPlatformMailer(
       singleAttempt: {
         fromEmail: PLATFORM_SENDER,
         ...(input.captureSentCopy && { captureSentCopy: true }),
+        ...(input.automated && { automated: true }),
       },
     },
     logger,

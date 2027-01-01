@@ -89,6 +89,7 @@ import adminListDefinitions from "./admin/list/definition";
 import { readFirstReplyTime } from "./admin/list/first-reply-time";
 import {
   formatTicketRef,
+  formatTicketSubjectTag,
   parseTicketRef,
   parseTicketSubjectTag,
   TICKET_AUTO_RESOLVE_DAYS,
@@ -240,6 +241,14 @@ describe("ticket references", () => {
     expect(parseTicketSubjectTag("No tag here")).toBeUndefined();
     expect(formatTicketRef(9)).toBe("T-9");
     expect(ticketPagePath(9)).toBe("/user/support/T-9");
+  });
+
+  it("keeps the tickets of two sites in one mailbox apart", () => {
+    const subject = `Re: ${formatTicketSubjectTag(42, "Vibewerk")} New Contact`;
+    expect(subject).toBe("Re: Vibewerk #T-42: New Contact");
+    expect(parseTicketSubjectTag(subject, "Vibewerk")).toBe(42);
+    expect(parseTicketSubjectTag(subject, undefined)).toBeUndefined();
+    expect(parseTicketSubjectTag("Re: [#T-42] Hi", "Vibewerk")).toBeUndefined();
   });
 });
 
