@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     title: "Catalogo dei modelli",
     titleShort: "Catalogo dei modelli",
     description:
-      "Esplora tutti i modelli IA e filtrali per tipo (testo, immagini, video o audio), livello dei contenuti o intelligenza. Per i modelli video supportedDurations elenca le durate valide in secondi, supportedAspectRatios indica le proporzioni disponibili e supportedFrameImages mostra i fotogrammi accettati (first_frame parte da un’immagine, last_frame anima la scena fino all’immagine finale). allowedPassthroughParameters elenca altri parametri accettati, ad esempio negative_prompt e cfg_scale, mentre generateAudio indica se il video include l’audio. Quando chiami generate_video, usa l’ID del modello come valore di model. Un modello di IA riceve 40 modelli per pagina: il suggerimento dice quanti sono, con page arrivano i successivi.",
+      "Esplora tutti i modelli IA e filtrali per tipo (testo, immagini, video o audio), livello dei contenuti o intelligenza. Per i modelli video supportedDurations elenca le durate valide in secondi, supportedAspectRatios indica le proporzioni disponibili e supportedFrameImages mostra i fotogrammi accettati (first_frame parte da un’immagine, last_frame anima la scena fino all’immagine finale). allowedPassthroughParameters elenca altri parametri accettati, ad esempio negative_prompt e cfg_scale, mentre generateAudio indica se il video include l’audio. Quando chiami generate_video, usa l’ID del modello come valore di model. Un modello di IA riceve l’elenco a pagine: il suggerimento dice quanti sono, con page arrivano i successivi.",
     dynamicTitle: "Modelli {{count}}",
     dynamicTitleNone: "Nessun modello trovato",
     searchWords: {
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       page: {
         label: "Pagina",
         description:
-          "Quale pagina da 40 modelli restituire, a partire da 1. Lascia vuoto per la prima.",
+          "Quale pagina dell’elenco restituire, a partire da 1. Lascia vuoto per la prima.",
       },
     },
 

@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     title: "Catálogo de modelos",
     titleShort: "Catálogo de modelos",
     description:
-      "Navegue por todos os modelos de IA. Filtre por tipo (texto/imagem/vídeo/áudio), nível de conteúdo e inteligência. Para modelos de vídeo: supportedDurations lista durações válidas em segundos, supportedAspectRatios lista proporções válidas, supportedFrameImages mostra imagens de quadro aceitas (first_frame = imagem para vídeo, last_frame = anima até uma imagem final), allowedPassthroughParameters lista opções extras aceitas pelo modelo (ex.: negative_prompt, cfg_scale), generateAudio indica se o modelo gera áudio no vídeo. Passe o id do modelo no parâmetro model ao chamar generate_video. Um modelo de IA recebe 40 modelos por página: o aviso diz quantos são, e page traz os próximos.",
+      "Navegue por todos os modelos de IA. Filtre por tipo (texto/imagem/vídeo/áudio), nível de conteúdo e inteligência. Para modelos de vídeo: supportedDurations lista durações válidas em segundos, supportedAspectRatios lista proporções válidas, supportedFrameImages mostra imagens de quadro aceitas (first_frame = imagem para vídeo, last_frame = anima até uma imagem final), allowedPassthroughParameters lista opções extras aceitas pelo modelo (ex.: negative_prompt, cfg_scale), generateAudio indica se o modelo gera áudio no vídeo. Passe o id do modelo no parâmetro model ao chamar generate_video. Um modelo de IA recebe a lista em páginas: o aviso diz quantos são, e page traz os próximos.",
     dynamicTitle: "{{count}} modelos",
     dynamicTitleNone: "Nenhum modelo encontrado",
     searchWords: {
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       page: {
         label: "Página",
         description:
-          "Qual página de 40 modelos retornar, a partir de 1. Deixe vazio para a primeira.",
+          "Qual página da lista retornar, a partir de 1. Deixe vazio para a primeira.",
       },
     },
 

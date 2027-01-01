@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     title: "Katalóg modelov",
     titleShort: "Katalóg modelov",
     description:
-      "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Model AI dostane 40 modelov na stránku: pomôcka uvedie, koľko ich je, a page ukáže ďalšie.",
+      "Prehľad všetkých modelov AI. Filtrujte podľa typu (text, obrázok, video, zvuk), úrovne obsahu a inteligencie. Pri modeloch na tvorbu videa uvádza supportedDurations podporované dĺžky v sekundách, supportedAspectRatios pomery strán a supportedFrameImages podporované vstupné snímky. first_frame slúži na animáciu počiatočného obrázka, last_frame určuje záverečný obrázok. allowedPassthroughParameters uvádza ďalšie voľby modelu (napr. negative_prompt a cfg_scale) a generateAudio informuje, či model vytvára aj zvuk. Pri volaní generate_video zadajte ID modelu v parametri model. Model AI dostane zoznam po stránkach: pomôcka uvedie, koľko ich je, a page ukáže ďalšie.",
     dynamicTitle: "Počet modelov: {{count}}",
     dynamicTitleNone: "Nenašiel sa žiadny model",
     searchWords: {
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       page: {
         label: "Strana",
         description:
-          "Ktorú stránku po 40 modelov vrátiť, počítané od 1. Prázdne pole znamená prvú.",
+          "Ktorú stránku zoznamu vrátiť, počítané od 1. Prázdne pole znamená prvú.",
       },
     },
 

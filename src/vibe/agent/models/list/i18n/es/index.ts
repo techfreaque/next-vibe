@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     title: "Catálogo de modelos",
     titleShort: "Catálogo de modelos",
     description:
-      "Explora todos los modelos de IA y fíltralos por tipo (texto, imagen, video o audio), nivel de contenido o inteligencia. Para los modelos de video, supportedDurations enumera las duraciones válidas en segundos, supportedAspectRatios indica las relaciones de aspecto disponibles y supportedFrameImages muestra los fotogramas aceptados (first_frame parte de una imagen, last_frame hace que la animación termine en la imagen final). allowedPassthroughParameters lista otros parámetros aceptados, como negative_prompt y cfg_scale, y generateAudio indica si el video incluye audio. Al llamar a generate_video, usa el ID del modelo como valor de model. Un modelo de IA recibe 40 modelos por página: el aviso dice cuántos hay y con page llegan los siguientes.",
+      "Explora todos los modelos de IA y fíltralos por tipo (texto, imagen, video o audio), nivel de contenido o inteligencia. Para los modelos de video, supportedDurations enumera las duraciones válidas en segundos, supportedAspectRatios indica las relaciones de aspecto disponibles y supportedFrameImages muestra los fotogramas aceptados (first_frame parte de una imagen, last_frame hace que la animación termine en la imagen final). allowedPassthroughParameters lista otros parámetros aceptados, como negative_prompt y cfg_scale, y generateAudio indica si el video incluye audio. Al llamar a generate_video, usa el ID del modelo como valor de model. Un modelo de IA recibe la lista por páginas: el aviso dice cuántos hay y con page llegan los siguientes.",
     dynamicTitle: "Modelos {{count}}",
     dynamicTitleNone: "No se encontró ningún modelo",
     searchWords: {
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       page: {
         label: "Página",
         description:
-          "Qué página de 40 modelos devolver, empezando por 1. Déjalo vacío para la primera.",
+          "Qué página de la lista devolver, empezando por 1. Déjalo vacío para la primera.",
       },
     },
 

@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     title: "Catalogue de modèles",
     titleShort: "Catalogue de modèles",
     description:
-      "Parcourir tous les modèles d'IA. Filtrer par type (text/image/video/audio), niveau de contenu, intelligence. Pour les modèles vidéo : supportedDurations liste les durées de clip valides en secondes, supportedAspectRatios liste les formats valides, supportedFrameImages indique les images d'entrée acceptées (first_frame = image vers vidéo, last_frame = animer vers une image finale), allowedPassthroughParameters liste les options supplémentaires acceptées par le modèle (ex. negative_prompt, cfg_scale), generateAudio indique que le modèle produit l'audio dans la vidéo. Passez l'id du modèle comme paramètre model lors de l'appel à generate_video. Un modèle d’IA reçoit 40 modèles par page : l’indication donne le total, et page affiche les suivants.",
+      "Parcourir tous les modèles d'IA. Filtrer par type (text/image/video/audio), niveau de contenu, intelligence. Pour les modèles vidéo : supportedDurations liste les durées de clip valides en secondes, supportedAspectRatios liste les formats valides, supportedFrameImages indique les images d'entrée acceptées (first_frame = image vers vidéo, last_frame = animer vers une image finale), allowedPassthroughParameters liste les options supplémentaires acceptées par le modèle (ex. negative_prompt, cfg_scale), generateAudio indique que le modèle produit l'audio dans la vidéo. Passez l'id du modèle comme paramètre model lors de l'appel à generate_video. Un modèle d’IA reçoit la liste page par page : l’indication donne le total, et page affiche les suivants.",
     dynamicTitle: "{{count}} modèles",
     dynamicTitleNone: "Aucun modèle trouvé",
     searchWords: {
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
       page: {
         label: "Page",
         description:
-          "Quelle page de 40 modèles renvoyer, à partir de 1. Laissez vide pour la première.",
+          "Quelle page de la liste renvoyer, à partir de 1. Laissez vide pour la première.",
       },
     },
 
