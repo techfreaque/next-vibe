@@ -2166,19 +2166,22 @@ describe("NanoGPT provider account hold", () => {
       clearRouteStalls();
     });
 
-    it("retries HTTP 400 server_error upstream_response_error (prod 2RQIf3xk)", async () => {
+    it.each([
+      ["upstream_response_error", "server_error", null],
+      ["unsupported_parameter", "invalid_request_error", "tools"],
+    ])("retries the HTTP 400 %s of one host", async (code, type, param) => {
       const reporter = createEndpointLogger(false, "en-US");
       const error = spyOn(reporter, "error").mockImplementation(
         () => undefined,
       );
-      const upstreamServerError400 = (): Response =>
+      const hostFailure400 = (): Response =>
         Response.json(
           {
             error: {
-              code: "upstream_response_error",
-              message: "upstream_response_error",
-              param: null,
-              type: "server_error",
+              code,
+              message: code,
+              param,
+              type,
             },
           },
           {
@@ -2189,7 +2192,7 @@ describe("NanoGPT provider account hold", () => {
         );
 
       const recoverFetch = mock(async () => completion()).mockImplementationOnce(
-        async () => upstreamServerError400(),
+        async () => hostFailure400(),
       );
       const model = createNanoGPT(
         reporter,
@@ -2206,10 +2209,36 @@ describe("NanoGPT provider account hold", () => {
         "[NanoGPT] API Error",
         expect.objectContaining({
           status: 400,
-          upstreamErrorCode: "upstream_response_error",
+          upstreamErrorCode: code,
           recovered: true,
           retryEvidence: expect.objectContaining({ failedAttempts: 1 }),
         }),
       );
+    });
+
+    it("does not repeat a request whose other parameter is unsupported", async () => {
+      const refuse = mock(async () =>
+        Response.json(
+          {
+            error: {
+              code: "unsupported_parameter",
+              message: "unsupported_parameter",
+              param: "top_k",
+              type: "invalid_request_error",
+            },
+          },
+          { status: 400 },
+        ),
+      );
+      const reporter = createEndpointLogger(false, "en-US");
+      spyOn(reporter, "error").mockImplementation(() => undefined);
+      const model = createNanoGPT(
+        reporter,
+        Object.assign(refuse, { preconnect: fetch.preconnect }),
+      ).chat("tencent/hy4.1-flash");
+      await expect(
+        generateText({ model, prompt: "Offline fixture" }),
+      ).rejects.toThrow();
+      expect(refuse).toHaveBeenCalledTimes(1);
     });
   });

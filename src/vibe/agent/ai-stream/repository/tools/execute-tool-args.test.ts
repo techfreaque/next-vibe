@@ -287,6 +287,24 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("unwraps a call written in its wire form of name and arguments", () => {
+    const call = { toolName: "run_code", input: { code: "print(1)" } };
+    for (const args of [
+      { name: "execute-tool", arguments: call },
+      { name: "run_code", arguments: call },
+      { name: "run_code", arguments: call.input },
+    ]) {
+      expect(normalizeExecuteToolArgs(args)).toEqual(call);
+    }
+    for (const args of [
+      { name: "web-search", arguments: call },
+      { name: "execute-tool", arguments: "text" },
+      { name: "execute-tool", arguments: call, note: "x" },
+    ]) {
+      expect(normalizeExecuteToolArgs(args)).toEqual(args);
+    }
+  });
+
   it("reads the target's fields sent as arguments instead of input", () => {
     const fields = { inputMediaUrl: "cat.png", cropWidth: 324, fit: "crop" };
     expect(

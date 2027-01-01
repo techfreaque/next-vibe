@@ -258,8 +258,8 @@ function nanoGptErrorStructure(
           error?.error.code === "model_overloaded" ||
           /\btemporarily overloaded\b/i.test(error?.error.message ?? ""),
         preferAlternateOnOverload,
-        error?.error.type === "server_error" &&
-          error?.error.code === "upstream_response_error",
+        error !== undefined &&
+          nanoGptHostFailureSchema.safeParse(error).success,
       ),
   };
 }
@@ -275,7 +275,7 @@ function nanoGptRetriesStatus(
   htmlEdgeError: boolean,
   upstreamRateLimited = false,
   preferAlternateOnOverload = false,
-  upstreamServerError = false,
+  hostFailure = false,
 ): boolean {
   if (
     headers.has(REPEATED_EMPTY_RESPONSE_HEADER) ||
@@ -284,7 +284,7 @@ function nanoGptRetriesStatus(
   ) {
     return false;
   }
-  if (status === 400 && upstreamServerError) {
+  if (status === 400 && hostFailure) {
     return true;
   }
   if (status !== 429 && status !== 502 && status !== 503) {
@@ -414,11 +414,22 @@ const nanoGptContentPolicySchema = z.object({
   }),
 });
 
-const nanoGptUpstreamServerErrorSchema = z.object({
-  error: z.object({
-    type: z.literal("server_error"),
-    code: z.literal("upstream_response_error"),
-  }),
+/**
+ * HTTP 400s that depend on the host NanoGPT picked, not on the request: some
+ * hosts of a model lack tools, and the next attempt can reach another one
+ * (Hy4.1 Flash, prod 2026-12-31 QQVXl46I: 9 of 30 calls refused).
+ */
+const nanoGptHostFailureSchema = z.object({
+  error: z.union([
+    z.object({
+      type: z.literal("server_error"),
+      code: z.literal("upstream_response_error"),
+    }),
+    z.object({
+      code: z.literal("unsupported_parameter"),
+      param: z.literal("tools"),
+    }),
+  ]),
 });
 
 const nanoGptInvalidRequestSchema = z.object({
@@ -1666,15 +1677,13 @@ export function createNanoGPT(
                 schema: nanoGptInvalidRequestSchema,
               })
             : undefined;
-        const upstreamServerError =
+        const hostFailure =
           response.status === 400 && !upstreamError.isHtmlPage
-            ? (
-                await safeParseJSON({
-                  text: upstreamError.body,
-                  schema: nanoGptUpstreamServerErrorSchema,
-                })
-              ).success
-            : false;
+            ? await safeParseJSON({
+                text: upstreamError.body,
+                schema: nanoGptHostFailureSchema,
+              })
+            : undefined;
         const requestErrorCode =
           (rateLimited || response.status === 502 || response.status === 403) &&
           !upstreamError.isHtmlPage
@@ -1685,8 +1694,8 @@ export function createNanoGPT(
             : undefined;
         const upstreamErrorCode = requestErrorCode?.success
           ? requestErrorCode.value.error.code
-          : upstreamServerError
-            ? "upstream_response_error"
+          : hostFailure?.success
+            ? hostFailure.value.error.code
             : null;
         const retryDelayMs = rateLimited
           ? nanoGptRetryDelayMs(response.headers)
@@ -1725,7 +1734,7 @@ export function createNanoGPT(
                 upstreamError.isHtmlPage,
                 upstreamRateLimited,
                 false,
-                upstreamServerError,
+                hostFailure?.success,
               );
         // The bridge may move on without imposing a new hold on unrelated
         // chat requests that can still use the provider's short retry window.

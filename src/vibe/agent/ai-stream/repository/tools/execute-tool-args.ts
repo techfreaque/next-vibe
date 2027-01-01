@@ -914,6 +914,23 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     out = { ...rest, input: duplicatedInput };
   }
 
+  // The whole call in its wire form, as the arguments of itself (prod
+  // 2027-01-01 66Xrw0M_: { name: "execute-tool", arguments: { toolName, input } }).
+  const wireArguments = out["arguments"];
+  if (
+    Object.keys(out).length === 2 &&
+    typeof out["name"] === "string" &&
+    isRecord(wireArguments)
+  ) {
+    out =
+      out["name"] === EXECUTE_TOOL_ALIAS ||
+      out["name"] === wireArguments["toolName"]
+        ? wireArguments
+        : Object.hasOwn(wireArguments, "toolName")
+          ? out
+          : { toolName: out["name"], input: wireArguments };
+  }
+
   // An extra dispatcher level used the provider's `arguments` label
   // around one complete local call. The inner tool and input are explicit, and
   // a callbackMode beside them is the call's (prod 2026-12-27 rNimmhmG).
