@@ -12042,6 +12042,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     searchTerms: {
       companies_companyId_get_GET: {
         en: [
+          "logo",
+          "letterhead",
           "company profile",
           "company address",
           "company details",
@@ -12055,6 +12057,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "company bank account",
         ],
         de: [
+          "logo",
+          "briefkopf",
           "unternehmensprofil",
           "firmenprofil",
           "firmenadresse",
@@ -12071,6 +12075,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "bankverbindung der firma",
         ],
         pl: [
+          "logo",
+          "papier firmowy",
           "profil firmy",
           "adres firmy",
           "dane firmy",
@@ -12081,6 +12087,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "konto firmowe",
         ],
         es: [
+          "logotipo",
+          "membrete",
           "perfil de la empresa",
           "dirección de la empresa",
           "datos de la empresa",
@@ -12090,6 +12098,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "cuenta de la empresa",
         ],
         fr: [
+          "logo",
+          "papier à en-tête",
           "profil de l'entreprise",
           "adresse de l'entreprise",
           "données de l'entreprise",
@@ -12100,6 +12110,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "compte de l'entreprise",
         ],
         it: [
+          "logo",
+          "carta intestata",
           "profilo aziendale",
           "indirizzo dell'azienda",
           "dati aziendali",
@@ -12110,6 +12122,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "conto aziendale",
         ],
         sk: [
+          "logo",
+          "hlavičkový papier",
           "profil firmy",
           "adresa firmy",
           "údaje o firme",
@@ -12121,6 +12135,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "firemný účet",
         ],
         hi: [
+          "लोगो",
+          "लेटरहेड",
           "कंपनी प्रोफ़ाइल",
           "कंपनी का पता",
           "कंपनी का ब्योरा",
@@ -12130,6 +12146,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "कंपनी का खाता",
         ],
         pt: [
+          "logotipo",
+          "papel timbrado",
           "perfil da empresa",
           "endereço da empresa",
           "dados da empresa",
@@ -12139,6 +12157,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "conta da empresa",
         ],
         id: [
+          "logo",
+          "kop surat",
           "profil perusahaan",
           "alamat perusahaan",
           "data perusahaan",
@@ -12150,6 +12170,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       },
       "company-members-list": {
         en: [
+          "tax advisor",
+          "accountant",
           "team",
           "permissions",
           "roles",
@@ -12164,6 +12186,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "staff access",
         ],
         de: [
+          "briefpapier",
+          "steuerberater",
           "team",
           "berechtigungen",
           "rollen",
@@ -12183,6 +12207,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "mitarbeiter zugang",
         ],
         pl: [
+          "doradca podatkowy",
+          "księgowy",
           "zespół",
           "uprawnienia",
           "role",
@@ -12195,6 +12221,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "dostęp pracowników",
         ],
         es: [
+          "asesor fiscal",
+          "gestoría",
           "equipo",
           "permisos",
           "roles",
@@ -12206,6 +12234,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "acceso de empleados",
         ],
         fr: [
+          "expert-comptable",
+          "comptable",
           "équipe",
           "autorisations",
           "rôles",
@@ -12217,6 +12247,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "accès des employés",
         ],
         it: [
+          "commercialista",
+          "contabile",
           "team",
           "autorizzazioni",
           "ruoli",
@@ -12228,6 +12260,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "accesso dei dipendenti",
         ],
         sk: [
+          "daňový poradca",
+          "účtovník",
           "tím",
           "oprávnenia",
           "roly",
@@ -12239,6 +12273,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "prístup zamestnancov",
         ],
         hi: [
+          "टैक्स सलाहकार",
+          "अकाउंटेंट",
           "टीम",
           "अनुमतियाँ",
           "रोल",
@@ -12250,6 +12286,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "कर्मचारी एक्सेस",
         ],
         pt: [
+          "contador",
+          "contabilidade externa",
           "equipe",
           "permissões",
           "funções",
@@ -12261,6 +12299,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "acesso de funcionários",
         ],
         id: [
+          "konsultan pajak",
+          "akuntan",
           "tim",
           "izin",
           "peran",
@@ -12704,7 +12744,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             labels: {
               "en-US": "Company profile",
               "en-GLOBAL": "Company profile",
-              "de-DE": "Firmenprofil",
+              "de-DE": "Unternehmensprofil",
               "pl-PL": "Profil firmy",
               "fr-FR": "Profil de l'entreprise",
               "it-IT": "Profilo aziendale",
