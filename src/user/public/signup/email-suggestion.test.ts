@@ -15,6 +15,8 @@ describe("suggestSignupEmail", () => {
     expect(suggestSignupEmail("ana@protonmal.com")).toBe("ana@protonmail.com");
     expect(suggestSignupEmail("ana@gmail.con")).toBe("ana@gmail.com");
     expect(suggestSignupEmail("Ana.B@ICLOUND.COM")).toBe("Ana.B@icloud.com");
+    // prod 2027-01-01: the relay gave up on a signup code to 153.com.
+    expect(suggestSignupEmail("ana@153.com")).toBe("ana@163.com");
   });
 
   it("leaves real providers and unrelated domains alone", () => {

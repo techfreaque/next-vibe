@@ -11,6 +11,9 @@ const commonTypos: Readonly<Record<string, string>> = {
   "gmail.co": "gmail.com",
   "gmail.cm": "gmail.com",
   "gmail.om": "gmail.com",
+  // 7 letters, under the one-keystroke guess: a parked domain whose mail host
+  // never answers, so a signup code sent there is given up after 12 hours.
+  "153.com": "163.com",
   "hotmial.com": "hotmail.com",
   "hotmai.com": "hotmail.com",
   "hotmal.com": "hotmail.com",
