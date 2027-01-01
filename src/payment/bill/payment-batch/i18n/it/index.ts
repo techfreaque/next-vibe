@@ -592,7 +592,7 @@ export const translations: typeof enTranslations = {
     lookAt: "Da guardare: {{count}}",
     lookAtNote: "Puoi comunque salvare il lotto. Non è ancora salvato nulla.",
     leftOut:
-      "Fatture scadute fuori da questo lotto: {{count}}. Qui sotto trovi cosa manca.",
+      "Fatture scadute fuori da questo lotto: {{count}}. Qui sopra trovi cosa manca.",
     solve: {
       day: "Cambia giorno",
       payOn: "Paga il {{day}}",

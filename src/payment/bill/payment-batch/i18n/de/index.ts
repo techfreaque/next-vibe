@@ -599,7 +599,7 @@ export const translations: typeof enTranslations = {
     lookAtNote:
       "Speichern kannst du den Lauf trotzdem. Noch ist nichts gespeichert.",
     leftOut:
-      "Fällige Rechnungen, die nicht im Lauf sind: {{count}}. Was ihnen fehlt, steht unten.",
+      "Fällige Rechnungen, die nicht im Lauf sind: {{count}}. Was ihnen fehlt, steht oben.",
     solve: {
       day: "Tag ändern",
       payOn: "Am {{day}} zahlen",

@@ -596,7 +596,7 @@ export const translations: typeof enTranslations = {
     lookAtNote:
       "Vous pouvez quand même enregistrer le lot. Rien n'est encore enregistré.",
     leftOut:
-      "Factures échues hors de ce lot : {{count}}. Ce qui leur manque est indiqué plus bas.",
+      "Factures échues hors de ce lot : {{count}}. Ce qui leur manque est indiqué plus haut.",
     solve: {
       day: "Changer le jour",
       payOn: "Payer le {{day}}",

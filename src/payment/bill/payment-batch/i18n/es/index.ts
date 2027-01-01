@@ -591,7 +591,7 @@ export const translations: typeof enTranslations = {
     lookAtNote:
       "Puedes guardar la remesa igualmente. Aún no se ha guardado nada.",
     leftOut:
-      "Facturas vencidas fuera de esta remesa: {{count}}. Abajo pone qué les falta.",
+      "Facturas vencidas fuera de esta remesa: {{count}}. Arriba pone qué les falta.",
     solve: {
       day: "Cambiar el día",
       payOn: "Pagar el {{day}}",

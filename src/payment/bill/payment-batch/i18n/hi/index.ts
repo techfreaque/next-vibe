@@ -558,7 +558,7 @@ export const translations: typeof enTranslations = {
     warnings: "ध्यान दें",
     lookAt: "ध्यान दें: {{count}}",
     lookAtNote: "आप रन को फिर भी सहेज सकते हैं। अभी कुछ सहेजा नहीं गया है।",
-    leftOut: "देय बिल जो इस रन में नहीं हैं: {{count}}। क्या कमी है, नीचे देखें।",
+    leftOut: "देय बिल जो इस रन में नहीं हैं: {{count}}। क्या कमी है, ऊपर देखें।",
     solve: {
       day: "दिन बदलें",
       payOn: "{{day}} को भुगतान करें",

@@ -580,7 +580,7 @@ export const translations: typeof enTranslations = {
     lookAt: "Warto sprawdzić: {{count}}",
     lookAtNote: "Paczkę i tak możesz zapisać. Na razie nic nie zapisano.",
     leftOut:
-      "Faktury z minionym terminem poza paczką: {{count}}. Czego im brakuje, widać niżej.",
+      "Faktury z minionym terminem poza paczką: {{count}}. Czego im brakuje, widać wyżej.",
     solve: {
       day: "Zmień dzień",
       payOn: "Zapłać {{day}}",

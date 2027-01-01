@@ -577,7 +577,7 @@ export const translations: typeof enTranslations = {
     lookAt: "Pozrite si: {{count}}",
     lookAtNote: "Dávku môžete aj tak uložiť. Zatiaľ nie je nič uložené.",
     leftOut:
-      "Splatné faktúry mimo tejto dávky: {{count}}. Čo im chýba, je nižšie.",
+      "Splatné faktúry mimo tejto dávky: {{count}}. Čo im chýba, je vyššie.",
     solve: {
       day: "Zmeniť deň",
       payOn: "Zaplatiť {{day}}",

@@ -576,7 +576,7 @@ export const translations = {
     lookAt: "Worth a look: {{count}}",
     lookAtNote: "You can still save the run. Nothing is saved yet.",
     leftOut:
-      "Due bills that are not in this run: {{count}}. What is missing stands below.",
+      "Due bills that are not in this run: {{count}}. What is missing stands above.",
     solve: {
       day: "Change the day",
       payOn: "Pay on {{day}}",

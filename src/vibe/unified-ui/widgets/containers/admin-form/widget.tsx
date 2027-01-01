@@ -106,7 +106,13 @@ export function AdminForm({
       )}
     >
       {status === undefined ? null : (
-        <Div className="flex basis-full flex-col gap-2 empty:hidden">
+        <Div
+          className={cn(
+            "flex w-full flex-col gap-2 empty:hidden",
+            // A long answer scrolls: the form above stays in reach.
+            keepInView && "max-h-[40dvh] overflow-y-auto",
+          )}
+        >
           <FormAlertWidget field={{}} />
           {status}
         </Div>
