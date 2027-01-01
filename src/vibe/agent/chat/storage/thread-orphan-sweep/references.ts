@@ -206,12 +206,14 @@ const FILE_MENTIONS = [
 /**
  * Who named a file that its chat does not have. An attachment, generated media
  * or a tool result means that a stored file is gone; only the text of an answer
- * means that the model wrote the link itself.
+ * means that the model wrote the link itself. A tool result names its tool.
  */
 export async function findChatFileMention(
   threadId: string,
   filename: string,
-): Promise<(typeof FILE_MENTIONS)[number] | "nowhere"> {
+): Promise<
+  (typeof FILE_MENTIONS)[number] | `tool-result:${string}` | "nowhere"
+> {
   const names = (text: SQL): SQL<boolean> =>
     sql<boolean>`coalesce(bool_or(position(${filename} in ${text}) > 0), false)`;
   const { metadata, content, role } = chatMessages;
@@ -220,6 +222,9 @@ export async function findChatFileMention(
       attachment: names(sql`${metadata}->>'attachments'`),
       "generated-media": names(sql`${metadata}->>'generatedMedia'`),
       "tool-result": names(sql`${metadata}->'toolCall'->>'result'`),
+      resultTool: sql<
+        string | null
+      >`min(${metadata}->'toolCall'->>'toolName') filter (where position(${filename} in ${metadata}->'toolCall'->>'result') > 0)`,
       "tool-argument": names(sql`${metadata}->'toolCall'->>'args'`),
       "answer-text": names(
         sql`case when ${role} = ${ChatMessageRole.ASSISTANT} then ${content} end`,
@@ -230,5 +235,8 @@ export async function findChatFileMention(
     })
     .from(chatMessages)
     .where(eq(chatMessages.threadId, threadId));
-  return FILE_MENTIONS.find((mention) => found?.[mention]) ?? "nowhere";
+  const mention = FILE_MENTIONS.find((candidate) => found?.[candidate]);
+  return mention === "tool-result" && found?.resultTool
+    ? `tool-result:${found.resultTool}`
+    : (mention ?? "nowhere");
 }

@@ -167,13 +167,14 @@ test("tells a stored file that is gone from a link the model wrote", async () =>
   });
   await say("tool", null, {
     toolCall: {
+      toolName: "generate_image",
       args: { inputMediaUrl: "/files/guessed.png" },
       result: { url: "/files/made.png" },
     },
   });
   for (const [filename, mention] of [
     ["invented.png", "answer-text"],
-    ["made.png", "tool-result"],
+    ["made.png", "tool-result:generate_image"],
     ["guessed.png", "tool-argument"],
     ["upload.png", "attachment"],
     ["typed.png", "person-text"],
