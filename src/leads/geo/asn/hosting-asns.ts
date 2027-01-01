@@ -8,7 +8,9 @@
  *    VPN networks;
  * 2. it is on CURATED_HOSTING_ASNS: networks we saw used for signup farming,
  *    each with the evidence;
- * 3. its DB-IP organization name says hosting/VPS/datacenter/colocation/server
+ * 3. the X4BNet datacenter ASN list names it (a network feed, refreshed daily,
+ *    see network-feeds.ts), or
+ * 4. its DB-IP organization name says hosting/VPS/datacenter/colocation/server
  *    (HOSTING_ORG_PATTERN; checked on 2026-11 DB-IP data: 819 of 83k ASNs,
  *    all hosting companies on a 40-sample review).
  * CONSUMER_RELAY_ASNS (iCloud Private Relay / WARP egress) are never hosting:
@@ -140,7 +142,7 @@ const CURATED_HOSTING_ASNS: readonly number[] = [
  * rebuilt on the next geo update run (update/repository.ts) instead of
  * waiting for the next monthly DB-IP release.
  */
-export const HOSTING_RULES_VERSION = "2026-12-28";
+export const HOSTING_RULES_VERSION = "2027-01-01";
 
 /** iCloud Private Relay and WARP egress: shared by ordinary consumers */
 const CONSUMER_RELAY_ASNS: ReadonlySet<number> = new Set([
@@ -213,6 +215,13 @@ const CARRIER_AND_ISP_ASNS: readonly number[] = [
   22394, // Verizon Wireless
   24560, // Bharti Airtel India
   55836, // Reliance Jio Infocomm India
+  // Consumer access providers the X4BNet datacenter list names
+  5435, // Velcom (Belarus mobile carrier)
+  31242, // P4 / Play (Poland mobile carrier)
+  36290, // The Cable of St. Kitts
+  41828, // Telemach (Slovenia cable ISP)
+  52468, // UFINET Panama (Latin America access fiber)
+  265620, // UFINET Mexico
 ];
 
 const NON_HOSTING_ASNS: ReadonlySet<number> = new Set([
@@ -246,7 +255,7 @@ export function isNonHostingAsn(asn: number): boolean {
 }
 
 /** Is this ASN a hosting / VPN network (see the header for the rules)? */
-export function isHostingAsn(asn: number, org = ""): boolean {
+export function isHostingAsn(asn: number, org = "", listed = false): boolean {
   if (NON_HOSTING_ASNS.has(asn)) {
     return false;
   }
@@ -257,5 +266,5 @@ export function isHostingAsn(asn: number, org = ""): boolean {
   ) {
     return false;
   }
-  return HOSTING_ASNS.has(asn) || HOSTING_ORG_PATTERN.test(org);
+  return listed || HOSTING_ASNS.has(asn) || HOSTING_ORG_PATTERN.test(org);
 }

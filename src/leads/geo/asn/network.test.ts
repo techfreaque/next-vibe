@@ -116,4 +116,40 @@ describe("offline IP network classification", () => {
       }))).toEqual(["192.0.2.0/24"]);
     }
   });
+
+  it("takes whole networks from the datacenter ASN list, never a carrier", async () => {
+    const source = networkFeedSources.find(
+      ({ id }) => id === "x4b-datacenter-asns",
+    );
+    expect(source).toBeDefined();
+    if (!source) {
+      return;
+    }
+    const listed = [
+      "AS137409 # Global Secure Layer",
+      "AS31242 # P4",
+      ...Array.from({ length: source.min }, (_, index) => `AS${900000 + index}`),
+    ].join("\n");
+    const made = makeNetworkFeed(source, networkFeedPrefixes(source, listed));
+    const feed = made && decodeNetworkFeed(source, encodeNetworkRanges(made));
+    expect(feed).not.toBeNull();
+    if (!feed) {
+      return;
+    }
+    const table = await buildAsnTable(
+      [
+        "192.0.2.0,192.0.2.127,137409,GSL Networks Pty LTD",
+        "192.0.2.128,192.0.2.255,31242,P4 Sp. z o.o.",
+      ].join("\n"),
+      () => true,
+      true,
+    );
+    expect(classifyIpNetwork(table, [], "192.0.2.1").hosting).toBe(false);
+    expect(classifyIpNetwork(table, [feed], "192.0.2.1")).toMatchObject({
+      kind: "hosting",
+      hosting: true,
+      operator: "GSL Networks Pty LTD",
+    });
+    expect(classifyIpNetwork(table, [feed], "192.0.2.129").hosting).toBe(false);
+  });
 });

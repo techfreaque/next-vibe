@@ -114,6 +114,15 @@ export const networkFeedSources = [
     daily: true,
     url: "https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json",
   },
+  {
+    id: "x4b-datacenter-asns",
+    file: "datacenter-asns",
+    kind: "hosting",
+    operator: null,
+    min: 500,
+    daily: true,
+    url: "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/input/datacenter/ASN.txt",
+  },
 ] as const satisfies readonly (Pick<NetworkFeed, "kind" | "operator"> & {
   id: string;
   file: string;
@@ -154,6 +163,8 @@ export function networkFeedPrefixes(
       );
     case "google-cloud":
       return gcpSchema.safeParse(JSON.parse(raw)).data?.prefixes ?? [];
+    case "x4b-datacenter-asns":
+      return Array.from(raw.matchAll(/^AS(\d+)\b/gmu), ([, asn]) => asn ?? "");
     case "open-proxy":
       return (
         proxySchema
@@ -177,10 +188,16 @@ export function makeNetworkFeed(
   if (prefixes.length < source.min) {
     return null;
   }
+  const feed = { kind: source.kind, operator: source.operator };
+  if (source.id === "x4b-datacenter-asns") {
+    return {
+      ...feed,
+      ranges: { v4: [], v6: [] },
+      asns: new Set(prefixes.map(Number)),
+    };
+  }
   const ranges = parseNetworkRanges(prefixes);
-  return ranges
-    ? { kind: source.kind, operator: source.operator, ranges }
-    : null;
+  return ranges ? { ...feed, ranges } : null;
 }
 
 const rangeSchema = z.tuple([
@@ -190,16 +207,18 @@ const rangeSchema = z.tuple([
 const storedFeedSchema = z.object({
   v4: z.array(rangeSchema),
   v6: z.array(rangeSchema),
+  asns: z.array(z.number().int().positive()).optional(),
 });
 
 function encodeRanges(items: NetworkFeed["ranges"]["v4"]): string[][] {
   return items.map(({ start, end }) => [start.toString(16), end.toString(16)]);
 }
 
-export function encodeNetworkRanges({ ranges }: NetworkFeed): string {
+export function encodeNetworkRanges({ ranges, asns }: NetworkFeed): string {
   return JSON.stringify({
     v4: encodeRanges(ranges.v4),
     v6: encodeRanges(ranges.v6),
+    ...(asns && { asns: [...asns] }),
   });
 }
 
@@ -208,7 +227,14 @@ export function decodeNetworkFeed(
   data: string,
 ): NetworkFeed | null {
   const parsed = storedFeedSchema.safeParse(JSON.parse(data));
-  if (!parsed.success || !(parsed.data.v4.length || parsed.data.v6.length)) {
+  if (
+    !parsed.success ||
+    !(
+      parsed.data.v4.length ||
+      parsed.data.v6.length ||
+      parsed.data.asns?.length
+    )
+  ) {
     return null;
   }
   const decode = (items: typeof parsed.data.v4): NetworkFeed["ranges"]["v4"] =>
@@ -220,6 +246,7 @@ export function decodeNetworkFeed(
     kind: source.kind,
     operator: source.operator,
     ranges: { v4: decode(parsed.data.v4), v6: decode(parsed.data.v6) },
+    ...(parsed.data.asns && { asns: new Set(parsed.data.asns) }),
   };
 }
 

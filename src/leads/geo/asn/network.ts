@@ -23,6 +23,8 @@ export interface NetworkFeed {
   kind: FeedKind;
   operator: string | null;
   ranges: NetworkRanges;
+  /** Whole networks a feed names by number, looked up in the ASN table. */
+  asns?: ReadonlySet<number>;
 }
 
 const ZERO = BigInt(0);
@@ -153,13 +155,14 @@ export function classifyIpNetwork(
   const asn = table && ip ? lookupAsn(table, ip) : null;
   const organization =
     asn === null ? null : (table?.organizations?.get(asn) ?? null);
+  const listed = asn !== null && feeds.some(({ asns }) => asns?.has(asn));
   const asnHosting =
     asn !== null &&
     !proxyAsns.has(asn) &&
     !mobileAsns.has(asn) &&
     !residentialAsns.has(asn) &&
     (table?.organizations
-      ? isHostingAsn(asn, organization ?? "")
+      ? isHostingAsn(asn, organization ?? "", listed)
       : !isNonHostingAsn(asn));
   if (ip && feeds.length) {
     const number = ipNumber(ip);

@@ -49,6 +49,7 @@ const networkFeed = z.object({
     v4: z.custom<NetworkRanges["v4"]>(Array.isArray),
     v6: z.custom<NetworkRanges["v6"]>(Array.isArray),
   }),
+  asns: z.instanceof(Set<number>).optional(),
 });
 
 type ReleaseRequest =
