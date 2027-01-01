@@ -34350,8 +34350,7 @@ const chunk3: EndpointMeta[] = [
           canSubmit: false,
           canMarkPaid: false,
           canCreateAgain: false,
-          isPayDayOver: false,
-          sharedAccounts: [],
+          dayWarnings: [],
           items: [
             {
               id: "33333333-3333-4333-8333-333333333333",
@@ -34367,6 +34366,7 @@ const chunk3: EndpointMeta[] = [
               currentOpenAmount: "123.45",
               vendorId: null,
               problems: [],
+              warnings: [],
               billOpenAmountAtPrep: "123.45",
               discountAmount: null,
               discountUntil: null,
@@ -34461,6 +34461,8 @@ const chunk3: EndpointMeta[] = [
           dryRunResult: false,
           idempotentReplay: false,
           skipped: [],
+          dayWarnings: [],
+          warnings: [],
           preparedItems: [
             {
               billId: "456e7890-e89b-12d3-a456-426614174000",
