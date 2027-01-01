@@ -25,8 +25,17 @@ export const translations: typeof enTranslations = {
       "{{provider}} môže generovanie odmietnuť a pokus aj tak spoplatniť. Odmietnutý pokus stojí približne {{credits}} kreditov.",
     charged:
       "{{provider}} odmietol generovanie. Účtovali sme {{credits}} kreditov.",
+    warningNoProvider:
+      "Poskytovateľ tohto modelu môže generovanie odmietnuť a aj tak vám pokus účtovať. Odmietnutie stojí približne {{credits}} kreditov.",
+    chargedNoProvider:
+      "Poskytovateľ generovanie odmietol. Odpočítali sme {{credits}} kreditov.",
   },
   selector: {
+    route: {
+      viaUnbottled: "cez Unbottled",
+      ownKey: "váš vlastný kľúč",
+      codingAgent: "programovací agent, {{route}}",
+    },
     bestForFilter: "Najlepšie zodpovedá filtru",
     setupRequired: "Vyžaduje nastavenie",
     pickCannotRun: {

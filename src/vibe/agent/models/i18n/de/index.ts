@@ -25,8 +25,17 @@ export const translations: typeof enTranslations = {
       "{{provider}} kann die Generierung ablehnen und den Versuch trotzdem berechnen. Bei einer Ablehnung kostet der Versuch etwa {{credits}} Credits.",
     charged:
       "{{provider}} hat die Generierung abgelehnt. Dafür wurden {{credits}} Credits abgebucht.",
+    warningNoProvider:
+      "Der Anbieter dieses Modells kann eine Generierung ablehnen und den Versuch trotzdem berechnen. Eine Ablehnung kostet etwa {{credits}} Credits.",
+    chargedNoProvider:
+      "Der Anbieter hat die Generierung abgelehnt. {{credits}} Credits wurden abgebucht.",
   },
   selector: {
+    route: {
+      viaUnbottled: "über Unbottled",
+      ownKey: "eigener Schlüssel",
+      codingAgent: "Coding-Agent, {{route}}",
+    },
     bestForFilter: "Bestes für diesen Filter",
     setupRequired: "Einrichtung erforderlich",
     pickCannotRun: {

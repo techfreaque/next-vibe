@@ -45,6 +45,7 @@ import {
 import { ContentLevel } from "../skills/enum";
 import { isModelApproved } from "./access/rules";
 import { ModelUtility } from "./enum";
+import type { ModelsT } from "./i18n";
 import {
   type AnyModelId,
   type AnyModelOption,
@@ -163,6 +164,31 @@ export function getModelDisplayName(
     return model.name;
   }
   return `${model.name} (${apiProviderDisplayNames[model.apiProvider]})`;
+}
+
+/**
+ * What tells two rows of the same name apart. An admin reads the provider,
+ * everyone else where and how the row runs.
+ */
+export function getModelRouteLabel(
+  model: { apiProvider: ApiProvider; id: string },
+  isAdmin: boolean,
+  t: ModelsT,
+): string {
+  if (isAdmin) {
+    return apiProviderDisplayNames[model.apiProvider];
+  }
+  const where = t(
+    model.apiProvider === ApiProvider.UNBOTTLED
+      ? "selector.route.viaUnbottled"
+      : "selector.route.ownKey",
+  );
+  const runsInCodingAgent = findModelDefinition(model.id)?.providers.some(
+    (p) => p.apiProvider === ApiProvider.CLAUDE_CODE,
+  );
+  return runsInCodingAgent
+    ? t("selector.route.codingAgent", { route: where })
+    : where;
 }
 
 // ============================================

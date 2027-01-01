@@ -1,8 +1,14 @@
 import { describe, expect, it } from "bun:test";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 
 import { chatModelOptions } from "../ai-stream/models";
 import { envAvailability } from "../availability/env-availability";
-import { allModelDefinitions, getModelDisplayName } from "./all-models";
+import {
+  allModelDefinitions,
+  getModelDisplayName,
+  getModelRouteLabel,
+} from "./all-models";
+import { scopedTranslation } from "./i18n";
 import { isApiProviderAvailable } from "./models";
 
 const severalHosts = chatModelOptions.filter(
@@ -29,6 +35,28 @@ describe("getModelDisplayName", () => {
       expect(getModelDisplayName(model, true, envAvailability)).toStartWith(
         `${model.name} (`,
       );
+    }
+  });
+});
+
+describe("getModelRouteLabel", () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const names = new Map<string, typeof chatModelOptions>();
+  for (const option of chatModelOptions) {
+    names.set(option.name, [...(names.get(option.name) ?? []), option]);
+  }
+  const twins = [...names.values()].filter((options) => options.length > 1);
+
+  it("tells rows of one name apart without naming a provider", () => {
+    expect(twins.length).toBeGreaterThan(0);
+    for (const options of twins) {
+      const labels = options.map((option) =>
+        getModelRouteLabel(option, false, t),
+      );
+      expect(new Set(labels).size).toBe(options.length);
+      for (const label of labels) {
+        expect(label).not.toMatch(/nano|openrouter|claude/i);
+      }
     }
   });
 });

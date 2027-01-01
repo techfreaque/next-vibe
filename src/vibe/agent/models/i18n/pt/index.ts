@@ -25,8 +25,17 @@ export const translations: typeof enTranslations = {
       "{{provider}} pode recusar a geração e cobrar pela tentativa mesmo assim. Uma tentativa recusada custa cerca de {{credits}} créditos.",
     charged:
       "{{provider}} recusou a geração. Foram cobrados {{credits}} créditos.",
+    warningNoProvider:
+      "O provedor deste modelo pode recusar uma geração e ainda assim cobrar a tentativa. Uma recusa custa cerca de {{credits}} créditos.",
+    chargedNoProvider:
+      "O provedor recusou a geração. {{credits}} créditos cobrados.",
   },
   selector: {
+    route: {
+      viaUnbottled: "via Unbottled",
+      ownKey: "sua própria chave",
+      codingAgent: "agente de código, {{route}}",
+    },
     bestForFilter: "Melhor para este filtro",
     setupRequired: "Configuração necessária",
     pickCannotRun: {

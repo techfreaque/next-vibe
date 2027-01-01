@@ -26,8 +26,17 @@ export const translations: typeof enTranslations = {
       "{{provider}} dapat menolak pembuatan konten dan tetap menagih biaya percobaan. Percobaan yang ditolak dikenai biaya sekitar {{credits}} kredit.",
     charged:
       "{{provider}} menolak pembuatan konten. Sebanyak {{credits}} kredit telah dipotong.",
+    warningNoProvider:
+      "Penyedia model ini dapat menolak pembuatan dan tetap menagih percobaannya. Satu penolakan berbiaya sekitar {{credits}} kredit.",
+    chargedNoProvider:
+      "Penyedia menolak pembuatan. {{credits}} kredit ditagih.",
   },
   selector: {
+    route: {
+      viaUnbottled: "lewat Unbottled",
+      ownKey: "kunci Anda sendiri",
+      codingAgent: "agen coding, {{route}}",
+    },
     bestForFilter: "Terbaik untuk filter ini",
     setupRequired: "Perlu konfigurasi",
     pickCannotRun: {

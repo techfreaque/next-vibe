@@ -22,8 +22,17 @@ export const translations = {
       "{{provider}} may refuse a generation and still bill the attempt. A refusal costs about {{credits}} credits.",
     charged:
       "{{provider}} refused the generation. {{credits}} credits charged.",
+    warningNoProvider:
+      "This model's provider may refuse a generation and still bill the attempt. A refusal costs about {{credits}} credits.",
+    chargedNoProvider:
+      "The provider refused the generation. {{credits}} credits charged.",
   },
   selector: {
+    route: {
+      viaUnbottled: "via Unbottled",
+      ownKey: "your own key",
+      codingAgent: "coding agent, {{route}}",
+    },
     bestForFilter: "Best for this filter",
     setupRequired: "Setup required",
     pickCannotRun: {

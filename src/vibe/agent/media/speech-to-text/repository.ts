@@ -20,6 +20,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   hasReportedHttpRefusal,
@@ -646,7 +647,9 @@ export class SpeechToTextRepository {
       response: {
         success: true,
         text: result.data.text,
-        provider: result.data.provider,
+        ...(!user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
+          ? { provider: result.data.provider }
+          : {}),
         confidence: result.data.confidence,
       },
     });

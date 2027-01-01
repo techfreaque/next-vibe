@@ -2,6 +2,7 @@
 
 import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
   Accordion,
   AccordionContent,
@@ -520,6 +521,9 @@ export function ImageGenerationContainer({
 
             {/* Primary CTA with repeated cost and crisp inline disabled reason */}
             <MediaRefusalWarning
+              isAdmin={
+                !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
+              }
               quote={
                 resolvedModel && imageQuote
                   ? mediaRefusalQuote(

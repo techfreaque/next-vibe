@@ -433,6 +433,7 @@ export function ModelPriceHint({
           quote={model ? mediaRefusalQuote(model) : undefined}
           locale={locale}
           className="mt-2"
+          isAdmin={viewerIsOwner}
         />
       </PopoverContent>
     </Popover>

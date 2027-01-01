@@ -18,6 +18,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpFailureSource,
@@ -1406,10 +1407,19 @@ export class ImageGenerationRepository {
                 ...refusal,
                 message: modelsScopedTranslation
                   .scopedT(locale)
-                  .t("mediaRefusal.charged", {
-                    provider,
-                    credits: formatCreditPrice(deduction.data.charged, locale),
-                  }),
+                  .t(
+                    !user.isPublic &&
+                      user.roles.includes(UserPermissionRole.ADMIN)
+                      ? "mediaRefusal.charged"
+                      : "mediaRefusal.chargedNoProvider",
+                    {
+                      provider,
+                      credits: formatCreditPrice(
+                        deduction.data.charged,
+                        locale,
+                      ),
+                    },
+                  ),
               },
             },
             { isErrorResponse: true },

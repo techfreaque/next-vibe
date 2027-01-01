@@ -12,8 +12,11 @@ export function MediaRefusalWarning({
   quote,
   locale,
   className,
+  isAdmin,
 }: {
   quote?: MediaRefusalQuote;
+  /** Only an admin learns which provider bills the refusal. */
+  isAdmin: boolean;
   locale: CountryLanguage;
   className?: string;
 }): JSX.Element | null {
@@ -28,10 +31,14 @@ export function MediaRefusalWarning({
         className,
       )}
     >
-      {t("mediaRefusal.warning", {
-        provider: quote.provider,
-        credits: formatCreditPrice(quote.credits, locale),
-      })}
+      {isAdmin
+        ? t("mediaRefusal.warning", {
+            provider: quote.provider,
+            credits: formatCreditPrice(quote.credits, locale),
+          })
+        : t("mediaRefusal.warningNoProvider", {
+            credits: formatCreditPrice(quote.credits, locale),
+          })}
     </Span>
   );
 }

@@ -111,7 +111,10 @@ import {
   ModelSortFieldOptions,
   PRICE_DISPLAY,
 } from "../../skills/enum";
-import { type AnyModelOptionWithVision } from "../all-models";
+import {
+  type AnyModelOptionWithVision,
+  getModelRouteLabel,
+} from "../all-models";
 import { CommercialUseBadge } from "../commercial-use/widget/commercial-use-label";
 import type { Modality, ModelRole } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -2118,7 +2121,7 @@ export function ModelSelector({
           setupRequired={getSetupRequiredMessage(model, locale, availability)}
           providerSuffix={
             duplicateModelNames.has(model.name)
-              ? apiProviderDisplayNames[model.apiProvider]
+              ? getModelRouteLabel(model, isAdmin, t)
               : null
           }
           t={t}
@@ -2367,7 +2370,7 @@ export function ModelSelector({
                 {bestModel.name}
                 {duplicateModelNames.has(bestModel.name) ? (
                   <Span className="text-muted-foreground font-normal text-xs">
-                    {` (${apiProviderDisplayNames[bestModel.apiProvider]})`}
+                    {` (${getModelRouteLabel(bestModel, isAdmin, t)})`}
                   </Span>
                 ) : null}
               </Span>

@@ -27,8 +27,17 @@ export const translations: typeof enTranslations = {
       "{{provider}} peut refuser la génération et facturer quand même la tentative. En cas de refus, elle coûte environ {{credits}} crédits.",
     charged:
       "{{provider}} a refusé la génération. {{credits}} crédits ont été débités.",
+    warningNoProvider:
+      "Le fournisseur de ce modèle peut refuser une génération et facturer quand même la tentative. Un refus coûte environ {{credits}} crédits.",
+    chargedNoProvider:
+      "Le fournisseur a refusé la génération. {{credits}} crédits ont été facturés.",
   },
   selector: {
+    route: {
+      viaUnbottled: "via Unbottled",
+      ownKey: "votre propre clé",
+      codingAgent: "agent de code, {{route}}",
+    },
     bestForFilter: "Le meilleur pour ce filtre",
     setupRequired: "Configuration requise",
     pickCannotRun: {

@@ -14,6 +14,9 @@
  * for it: the thread owner, or in a public or shared thread the person who
  * asked (the reply carries their author id). Other readers see tokens and
  * speed, never the cost.
+ *
+ * Which provider served or refused a turn reaches admins only. The stored row
+ * keeps it for error reports.
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -135,18 +138,71 @@ export function redactTurnBilling(
   };
 }
 
+function isAdminViewer(user: JwtPayloadType): boolean {
+  return !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+}
+
+/** Drop the names of the providers that served or refused one stored turn. */
+function redactProviderNames(
+  message: ChatMessage,
+  user: JwtPayloadType,
+): ChatMessage {
+  const metadata = message.metadata;
+  if (
+    !metadata ||
+    isAdminViewer(user) ||
+    (!metadata.streamError?.refusal && !metadata.turnTiming)
+  ) {
+    return message;
+  }
+  const { streamError, turnTiming } = metadata;
+  return {
+    ...message,
+    metadata: {
+      ...metadata,
+      streamError: streamError?.refusal
+        ? {
+            ...streamError,
+            refusal: {
+              ...streamError.refusal,
+              providerRoute: undefined,
+              // The provider's own words name it.
+              message: undefined,
+            },
+          }
+        : streamError,
+      turnTiming: turnTiming && {
+        ...turnTiming,
+        steps: turnTiming.steps.map((step) => ({
+          ...step,
+          attempts: step.attempts.map((attempt) => ({
+            ...attempt,
+            apiProvider: undefined,
+            providerModel: undefined,
+            pinnedEndpoint: undefined,
+            servingHost: undefined,
+          })),
+        })),
+      },
+    },
+  };
+}
+
 /** Project stored metadata for the current viewer of a message. */
 export function redactMessageForViewer(
   message: ChatMessage,
   thread: UsageThreadView,
   user: JwtPayloadType,
 ): ChatMessage {
-  const visible = redactTurnCost(
-    redactTurnBilling(
-      redactCreditRefusal(message, thread.rootFolderId, user),
-      canSeeTurnBilling(thread, user),
+  const visible = redactProviderNames(
+    redactTurnCost(
+      redactTurnBilling(
+        redactCreditRefusal(message, thread.rootFolderId, user),
+        canSeeTurnBilling(thread, user),
+      ),
+      canReadTurnCost(thread, message.authorId, user),
     ),
-    canReadTurnCost(thread, message.authorId, user),
+    user,
   );
   const { metadata } = visible;
   if (
@@ -223,6 +279,68 @@ function withoutNestedCost(value: WidgetData): WidgetData {
   return rest;
 }
 
+function withoutKeys(value: WidgetData, keys: readonly string[]): WidgetData {
+  if (!isWidgetRecord(value)) {
+    return value;
+  }
+  const rest = { ...value };
+  for (const key of keys) {
+    delete rest[key];
+  }
+  return rest;
+}
+
+function mapList(
+  value: WidgetData,
+  map: (entry: WidgetData) => WidgetData,
+): WidgetData {
+  return Array.isArray(value) ? value.map(map) : value;
+}
+
+/** The wire shape of what redactProviderNames drops from a stored message. */
+function withoutWireProviderNames(entry: WidgetData): WidgetData {
+  if (!isWidgetRecord(entry) || !isWidgetRecord(entry.metadata)) {
+    return entry;
+  }
+  const metadata = { ...entry.metadata };
+  const { streamError, turnTiming } = metadata;
+  if (isWidgetRecord(streamError) && streamError.refusal !== undefined) {
+    metadata.streamError = {
+      ...streamError,
+      refusal: withoutKeys(streamError.refusal, ["providerRoute", "message"]),
+    };
+  }
+  if (isWidgetRecord(turnTiming)) {
+    metadata.turnTiming = {
+      ...turnTiming,
+      steps: mapList(turnTiming.steps, (step) =>
+        isWidgetRecord(step)
+          ? {
+              ...step,
+              attempts: mapList(step.attempts, (attempt) =>
+                withoutKeys(attempt, [
+                  "apiProvider",
+                  "providerModel",
+                  "pinnedEndpoint",
+                  "servingHost",
+                ]),
+              ),
+            }
+          : step,
+      ),
+    };
+  }
+  return { ...entry, metadata };
+}
+
+/** Remove provider names before delivery to a viewer who is no admin. */
+export function stripProviderNamesFromWire(data: WidgetData): WidgetData {
+  if (!isWidgetRecord(data) || !Array.isArray(data.messages)) {
+    return data;
+  }
+  return { ...data, messages: data.messages.map(withoutWireProviderNames) };
+}
+
 function stripWireMessage(entry: WidgetData): WidgetData {
   if (!isWidgetRecord(entry) || !isWidgetRecord(entry.metadata)) {
     return entry;
@@ -246,7 +364,13 @@ export function stripPrivateMetadataFromWire(data: WidgetData): WidgetData {
   if (!isWidgetRecord(data) || !Array.isArray(data.messages)) {
     return data;
   }
-  return { ...data, messages: data.messages.map(stripWireMessage) };
+  // Everyone reads the shared channel, so it names no provider to anyone.
+  return {
+    ...data,
+    messages: data.messages.map((entry) =>
+      withoutWireProviderNames(stripWireMessage(entry)),
+    ),
+  };
 }
 
 /** Project only costs into a second, payer-only merge event. */

@@ -24,8 +24,17 @@ export const translations: typeof enTranslations = {
       "{{provider}} może odmówić wygenerowania materiału i mimo to naliczyć opłatę. Taka próba kosztuje około {{credits}} kredytów.",
     charged:
       "{{provider}} odmówił wygenerowania materiału. Pobrano {{credits}} kredytów.",
+    warningNoProvider:
+      "Dostawca tego modelu może odmówić generowania i mimo to naliczyć opłatę za próbę. Odmowa kosztuje około {{credits}} kredytów.",
+    chargedNoProvider:
+      "Dostawca odmówił generowania. Pobrano {{credits}} kredytów.",
   },
   selector: {
+    route: {
+      viaUnbottled: "przez Unbottled",
+      ownKey: "Twój własny klucz",
+      codingAgent: "agent do kodu, {{route}}",
+    },
     bestForFilter: "Najlepszy dla tego filtra",
     setupRequired: "Wymagana konfiguracja",
     pickCannotRun: {

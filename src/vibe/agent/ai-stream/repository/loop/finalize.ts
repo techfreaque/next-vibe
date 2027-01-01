@@ -493,6 +493,11 @@ export async function complete(
       walletCreditCost === 0 &&
         ctx.dbWriter.totalCreditsCharged === 0 &&
         !ctx.dbWriter.billingFailed,
+      {
+        user,
+        rootFolderId: ctx.dbWriter.toolExecutionContext.rootFolderId,
+        locale: state.p.locale,
+      },
     );
     await ctx.dbWriter.emitErrorMessage({
       threadId,

@@ -7,6 +7,7 @@ import {
   useApprovalDetailsReady,
   useApprovalTarget,
 } from "next-vibe/execute-tool/approval-target";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -604,6 +605,9 @@ export function VideoGenerationContainer({
 
             {/* Generate button */}
             <MediaRefusalWarning
+              isAdmin={
+                !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
+              }
               quote={
                 requestRoute && videoRequest
                   ? mediaRefusalQuote(

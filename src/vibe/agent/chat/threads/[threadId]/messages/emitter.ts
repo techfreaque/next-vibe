@@ -2,6 +2,7 @@ import "server-only";
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   type ChannelBinding,
@@ -18,6 +19,7 @@ import messagesDefinitions from "./definition";
 import {
   projectPrivateTurnCosts,
   stripPrivateMetadataFromWire,
+  stripProviderNamesFromWire,
 } from "./usage-visibility";
 
 export type MessagesWsEmit = EmitEventNamed<
@@ -55,7 +57,11 @@ function messagesChannelBinding(
     urlPathParams: { threadId: routing.threadId },
     requestData: { rootFolderId: routing.rootFolderId },
     kindOverride: shared ? "resource" : "user",
-    redactLocalResponse: shared ? stripPrivateMetadataFromWire : undefined,
+    redactLocalResponse: shared
+      ? stripPrivateMetadataFromWire
+      : !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
+        ? undefined
+        : stripProviderNamesFromWire,
     privateLocalResponse:
       shared && !user.isPublic
         ? { eventName: "tokens-updated", project: projectPrivateTurnCosts }

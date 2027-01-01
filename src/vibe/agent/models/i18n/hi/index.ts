@@ -22,8 +22,17 @@ export const translations: typeof enTranslations = {
     warning:
       "{{provider}} जनरेशन से इनकार करने पर भी कोशिश का शुल्क ले सकता है। ऐसी कोशिश में करीब {{credits}} क्रेडिट लगते हैं।",
     charged: "{{provider}} ने जनरेशन से इनकार कर दिया। {{credits}} क्रेडिट काटे गए।",
+    warningNoProvider:
+      "इस मॉडल का प्रदाता जनरेशन को अस्वीकार करके भी उस कोशिश का शुल्क ले सकता है। एक अस्वीकृति पर लगभग {{credits}} क्रेडिट लगते हैं।",
+    chargedNoProvider:
+      "प्रदाता ने जनरेशन अस्वीकार कर दिया। {{credits}} क्रेडिट काटे गए।",
   },
   selector: {
+    route: {
+      viaUnbottled: "Unbottled के ज़रिए",
+      ownKey: "आपकी अपनी कुंजी",
+      codingAgent: "कोडिंग एजेंट, {{route}}",
+    },
     bestForFilter: "इस फ़िल्टर के लिए सबसे बढ़िया",
     setupRequired: "सेटअप ज़रूरी है",
     pickCannotRun: {

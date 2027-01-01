@@ -21,12 +21,18 @@ import {
   type LanguageModelV4CallOptions,
 } from "@ai-sdk/provider";
 import { isAbortError } from "@ai-sdk/provider-utils";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ToolExecutionContext } from "../../../../core/execution-context";
+import {
+  type DefaultFolderId,
+  type ToolExecutionContext,
+} from "../../../../core/execution-context";
 import { getEnvAvailability } from "../../../availability/env-availability";
 import { endedProviderRoute } from "../../../availability/route-availability";
+import { messagesUseResourceChannel } from "../../../chat/threads/[threadId]/messages/constants";
 import type { Modality } from "../../../models/enum";
 import { ApiProvider, apiProviderDisplayNames } from "../../../models/models";
 import { ContentLevel } from "../../../skills/enum";
@@ -88,6 +94,7 @@ import { promptOwesNoAnswer } from "../loop/helpers";
 import { recordsOwnAttempts } from "../loop/provider-cut";
 import { isStreamAbort } from "../run-state/constants";
 import type { TurnTiming } from "../timing/turn-timing";
+import { scopedTranslation } from "./i18n";
 import { ProviderFactory } from "./infra";
 
 type RouteProvider = ReturnType<typeof ProviderFactory.getProviderForModel>;
@@ -856,12 +863,32 @@ export function activeModelHoldForModel(
   return undefined;
 }
 
-/** Attribute the refusal to the serving route and report a confirmed zero debit. */
+/**
+ * Report the refusal and a confirmed zero debit. The serving provider is named
+ * to an admin in their own thread only: others read a public or shared one.
+ */
 export function hostContentRefusalMessage(
   t: AiStreamT,
   refused: { id: ChatModelId; apiProvider: ApiProvider },
   uncharged: boolean,
+  viewer: {
+    user: JwtPayloadType;
+    rootFolderId: DefaultFolderId;
+    locale: CountryLanguage;
+  },
 ): ReturnType<AiStreamT> {
+  const { user, rootFolderId, locale } = viewer;
+  if (
+    user.isPublic ||
+    !user.roles.includes(UserPermissionRole.ADMIN) ||
+    messagesUseResourceChannel(rootFolderId)
+  ) {
+    return scopedTranslation
+      .scopedT(locale)
+      .t(uncharged ? "contentRefusedFree" : "contentRefused", {
+        model: getChatModelById(refused.id).name,
+      });
+  }
   return t(
     uncharged
       ? "errors.contentFilteredByHostFree"

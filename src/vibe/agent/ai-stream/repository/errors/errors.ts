@@ -1664,6 +1664,11 @@ export class StreamErrorHandler {
                   unbilledContentRefusal &&
                     dbWriter.totalCreditsCharged === 0 &&
                     !dbWriter.billingFailed,
+                  {
+                    user,
+                    rootFolderId: dbWriter.toolExecutionContext.rootFolderId,
+                    locale: dbWriter.deps.locale,
+                  },
                 )
               : databaseError
                 ? t("errors.answerNotSaved", {

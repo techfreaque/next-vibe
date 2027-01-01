@@ -195,7 +195,8 @@ const { POST } = createEndpoint({
           provider: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "post.response.provider",
-            schema: z.string(),
+            // Sent to admins only.
+            schema: z.string().optional(),
           }),
           confidence: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

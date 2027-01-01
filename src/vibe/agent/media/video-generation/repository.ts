@@ -17,6 +17,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpFailureSource,
@@ -1183,10 +1184,16 @@ export class VideoGenerationRepository {
               holdSettled = true;
               chargedMessage = modelsScopedTranslation
                 .scopedT(locale)
-                .t("mediaRefusal.charged", {
-                  provider: mediaRefusalProvider(videoModel) ?? "OpenRouter",
-                  credits: formatCreditPrice(deduction.data.charged, locale),
-                });
+                .t(
+                  !user.isPublic &&
+                    user.roles.includes(UserPermissionRole.ADMIN)
+                    ? "mediaRefusal.charged"
+                    : "mediaRefusal.chargedNoProvider",
+                  {
+                    provider: mediaRefusalProvider(videoModel) ?? "OpenRouter",
+                    credits: formatCreditPrice(deduction.data.charged, locale),
+                  },
+                );
             }
             const refusal = withRouteFailureSource(
               fail({

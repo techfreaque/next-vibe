@@ -26,8 +26,17 @@ export const translations: typeof enTranslations = {
       "{{provider}} può rifiutare la generazione e addebitare comunque il tentativo. In caso di rifiuto, il costo è di circa {{credits}} crediti.",
     charged:
       "{{provider}} ha rifiutato la generazione. Sono stati addebitati {{credits}} crediti.",
+    warningNoProvider:
+      "Il fornitore di questo modello può rifiutare una generazione e addebitare comunque il tentativo. Un rifiuto costa circa {{credits}} crediti.",
+    chargedNoProvider:
+      "Il fornitore ha rifiutato la generazione. Sono stati addebitati {{credits}} crediti.",
   },
   selector: {
+    route: {
+      viaUnbottled: "tramite Unbottled",
+      ownKey: "la tua chiave",
+      codingAgent: "agente di programmazione, {{route}}",
+    },
     bestForFilter: "Ideale per questo filtro",
     setupRequired: "Configurazione necessaria",
     pickCannotRun: {
