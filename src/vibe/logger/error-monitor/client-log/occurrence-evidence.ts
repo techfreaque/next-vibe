@@ -117,7 +117,9 @@ const EVIDENCE_KEYS = [
   "newSocketHeartbeatAgeMs",
   "deviceWokeAfterReopenMs",
   "edgeAnsweredHttpAfterReopenMs",
+  "lastEdgeAnswerAfterReopenMs",
   "httpFailedAfterReopenMs",
+  "httpFailedAfterReopenRequestId",
   // A file or script that did not load
   "pagehideAfterFailureMs",
   "pagehidePersisted",

@@ -2409,7 +2409,9 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
           ? wokeAt - recovery.startedAt
           : null,
       edgeAnsweredHttpAfterReopenMs: http.firstEdgeAnswerAfterMs,
+      lastEdgeAnswerAfterReopenMs: http.lastEdgeAnswerAfterMs,
       httpFailedAfterReopenMs: http.lastFailure?.afterMs ?? null,
+      httpFailedAfterReopenRequestId: http.lastFailure?.requestId ?? null,
     },
   );
   recovery.reported = true;

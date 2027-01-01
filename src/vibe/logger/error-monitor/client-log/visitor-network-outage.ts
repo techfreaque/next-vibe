@@ -28,6 +28,10 @@
  * An answer that came only after everything had failed is the end of the
  * outage, not a line that worked during it (prod 3thVegwKB6zS4A8T 12-30: the
  * first answer 20.2 s after the close, the last attempt lost at 15.5 s).
+ * A line can also break again right after the new connection opened: a request
+ * failed after our last answer, and no subscribe frame got here in full (prod
+ * qaTnZ_kQ_hOiOdeF 01-01: answers stopped, the next report of the same tab
+ * proved 50 s without any).
  * Server proof: every edge node the page used served other visitors in every
  * minute of the outage window (edge-served.ts), and each attempt the report
  * names either never reached us in full or was answered at once, counted from
@@ -204,6 +208,7 @@ function attemptIds(drop: MetaRecord): string[] {
           ? null
           : str(acrossClose?.["requestId"]),
         str(asRecord(drop["httpAfterClose"])?.["lastFailureRequestId"]),
+        str(drop["httpFailedAfterReopenRequestId"]),
         str(drop["lastFailedHandshakeRequestId"]),
         str(asRecord(drop["firstFailedRetry"])?.["requestId"]),
         // The one that got through, too late. A report on missing subscriptions
@@ -275,6 +280,14 @@ function wasAnsweredAtOnce(
   );
 }
 
+function isBodyMissing(receipt: RequestReceipt): boolean {
+  return (
+    receipt.outcome === "client-left-during-upload" ||
+    (receipt.outcome === "event-stream-post-admitted" &&
+      typeof receipt.bodyReadMs !== "number")
+  );
+}
+
 /**
  * The attempts that did reach us: how many the hub answered at once, and the
  * first one it did not. That one is ours to explain.
@@ -314,7 +327,7 @@ async function arrivedAttempts(
         (await readRequestReceipt(requestId, receipts, "websocket")) ??
         (await readRequestReceipt(requestId, receipts));
       // The page gave up while its body was still on the way.
-      return receipt && receipt.outcome !== "client-left-during-upload"
+      return receipt && !isBodyMissing(receipt)
         ? {
             requestId,
             outcome: receipt.outcome,
@@ -350,8 +363,17 @@ async function arrivedAttempts(
   };
 }
 
-/** Our edge first answered the page after its last attempt and request had failed. */
-function cameBackAtTheEnd(drop: MetaRecord, closedAt: number): boolean {
+/**
+ * Our edge first answered the page after its last attempt and request had
+ * failed. An attempt on its way when the line came back still needs a round
+ * trip, so it can run out just after that answer (prod 8YJqDpD3i5wDO2Mv 01-01:
+ * 2 ms after, at 100 ms).
+ */
+function cameBackAtTheEnd(
+  drop: MetaRecord,
+  closedAt: number,
+  roundTripMs: number,
+): boolean {
   const after = asRecord(drop["httpAfterClose"]);
   const answeredAfter = num(after?.["edgeAnsweredAfterCloseMs"]);
   const retries = drop["retryHandshakes"];
@@ -367,8 +389,20 @@ function cameBackAtTheEnd(drop: MetaRecord, closedAt: number): boolean {
   });
   return (
     failedAfter.length > 0 &&
-    answeredAfter >=
-      Math.max(...failedAfter, num(after?.["lastFailureAfterCloseMs"]) ?? 0)
+    answeredAfter + roundTripMs >= Math.max(...failedAfter) &&
+    answeredAfter >= (num(after?.["lastFailureAfterCloseMs"]) ?? 0)
+  );
+}
+
+/** A request failed after our last answer to the reopened page. */
+function brokeAfterReopen(drop: MetaRecord): boolean {
+  const failedAfter = num(drop["httpFailedAfterReopenMs"]);
+  const answeredAfter = num(drop["lastEdgeAnswerAfterReopenMs"]);
+  return (
+    num(drop["unacknowledgedChannels"]) !== null &&
+    failedAfter !== null &&
+    str(drop["httpFailedAfterReopenRequestId"]) !== null &&
+    failedAfter > (answeredAfter ?? 0)
   );
 }
 
@@ -457,22 +491,30 @@ export async function checkVisitorNetworkOutage(
     slowestArrivalMs,
     unexplained,
   } = await arrivedAttempts(ids, drop, reportedAt, receipts);
-  const httpFailed = failedAcrossClose || failedAfterClose || httpAttemptLost;
+  const brokeAgain = answeredAtOnce === 0 && brokeAfterReopen(drop);
+  const httpFailed =
+    failedAcrossClose || failedAfterClose || httpAttemptLost || brokeAgain;
   const downUntilTheEnd =
-    answeredAndLost === 0 && cameBackAtTheEnd(drop, closedAt);
+    answeredAndLost === 0 &&
+    cameBackAtTheEnd(drop, closedAt, chosenLink.rtt ?? 0);
   const crawls = weakLink || slowestArrivalMs >= SLOW_ARRIVAL_MS;
   if (!httpFailed && answeredAtOnce === 0) {
     return kept("no-http-failure-across-close");
   }
   const silentThenBack =
-    !edgeAnswered &&
+    (!edgeAnswered || downUntilTheEnd) &&
     answeredAtOnce === 0 &&
     unexplained === null &&
     Math.abs(Date.now() - reportedAt) <= FRESH_REPORT_MS;
   if (linkReported && !crawls && !silentThenBack) {
     return kept("link-not-weak", { network });
   }
-  if (!crawls && !downUntilTheEnd && (edgeAnswered || answeredAtOnce > 0)) {
+  if (
+    !crawls &&
+    !downUntilTheEnd &&
+    !brokeAgain &&
+    (edgeAnswered || answeredAtOnce > 0)
+  ) {
     return kept("line-worked-and-link-unknown", { edgeAnswered });
   }
   if (unexplained) {
@@ -494,6 +536,12 @@ export async function checkVisitorNetworkOutage(
     return kept("edge-node-unknown", { network });
   }
   const windowStart = attemptWindowStart(drop, closedAt, reportedAt);
+  // A report on missing subscriptions is written when the connection opens and
+  // sent when their time is over.
+  const windowEnd =
+    reportedAt +
+    (num(drop["subscriptionVisibleWaitMs"]) ?? 0) +
+    (num(drop["subscriptionHiddenWaitMs"]) ?? 0);
   // A report from the future proves a page clock that runs ahead by at least
   // that much, and the counts are kept by ours (prod 76VcMk1v9iafeBT3: 10 s).
   const pageClockAheadMs = Math.max(0, reportedAt - Date.now());
@@ -502,7 +550,7 @@ export async function checkVisitorNetworkOutage(
     const servedWindow = await readEdgeServedWindow(
       node,
       windowStart - pageClockAheadMs,
-      reportedAt - pageClockAheadMs,
+      windowEnd - pageClockAheadMs,
       store,
     );
     if (servedWindow === null) {
@@ -523,6 +571,7 @@ export async function checkVisitorNetworkOutage(
       slowestArrivalMs,
       edgeAnswered,
       downUntilTheEnd,
+      brokeAgain,
     },
   };
 }

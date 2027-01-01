@@ -399,6 +399,7 @@ export function browserHttpPathSince(since: number): {
   firstEdgeAnswerAfterMs: number | null;
   /** False: older answers were dropped, an earlier one may have come. */
   firstEdgeAnswerIsKnown: boolean;
+  lastEdgeAnswerAfterMs: number | null;
   lastFailure: { requestId: string; afterMs: number } | null;
 } {
   let lastFailure: Failure | null = null;
@@ -408,7 +409,11 @@ export function browserHttpPathSince(since: number): {
     }
   }
   let firstEdgeAnswerAt: number | null = null;
+  let lastEdgeAnswerAt: number | null = null;
   for (const { at } of edgeResponses) {
+    if (at >= since) {
+      lastEdgeAnswerAt = Math.max(at, lastEdgeAnswerAt ?? at);
+    }
     if (at >= since && (firstEdgeAnswerAt === null || at < firstEdgeAnswerAt)) {
       firstEdgeAnswerAt = at;
     }
@@ -420,6 +425,8 @@ export function browserHttpPathSince(since: number): {
     firstEdgeAnswerIsKnown:
       edgeResponses.length < TRANSPORT_SAMPLE_LIMIT ||
       edgeResponses.some(({ at }) => at < since),
+    lastEdgeAnswerAfterMs:
+      lastEdgeAnswerAt === null ? null : lastEdgeAnswerAt - since,
     lastFailure: lastFailure
       ? { requestId: lastFailure.requestId, afterMs: lastFailure.at - since }
       : null,

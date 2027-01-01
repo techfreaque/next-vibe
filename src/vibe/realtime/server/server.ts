@@ -1943,21 +1943,27 @@ export function startWebSocketServer(
         }
         const startedAt = Date.now();
         const ingressRequestId = readWsIngressRequestId(req.headers);
-        void recordRequestReceipt(requestId, {
-          outcome: "event-stream-post-admitted",
-          receivedBytes: null,
-          contentLength: null,
-          elapsedMs: 0,
-          at: startedAt,
-          ...(ingressRequestId ? { ingressRequestId } : {}),
-        });
         let bodyReadMs: number | null = null;
+        // Written again once the body is in: without `bodyReadMs` it never came.
+        const recordAdmitted = (): void => {
+          void recordRequestReceipt(requestId, {
+            outcome: "event-stream-post-admitted",
+            receivedBytes: null,
+            contentLength: null,
+            elapsedMs: 0,
+            bodyReadMs,
+            at: startedAt,
+            ...(ingressRequestId ? { ingressRequestId } : {}),
+          });
+        };
+        recordAdmitted();
         const response = await postEventStreamFrames(
           req,
           url,
           logger,
           (durationMs) => {
             bodyReadMs = durationMs;
+            recordAdmitted();
           },
         );
         const at = Date.now();

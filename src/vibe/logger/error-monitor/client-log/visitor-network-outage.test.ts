@@ -384,6 +384,120 @@ describe("visitor network outage check", () => {
     ).toBe("kept-error");
   });
 
+  it("counts an attempt that ran out within a round trip of the first answer (prod 8YJqDpD3i5wDO2Mv 01-01)", async () => {
+    const judge = async (
+      answeredAfterMs: number,
+      reportAgeMs = 2_000,
+    ): Promise<string> => {
+      const reportedAtMs = Date.now() - reportAgeMs;
+      const closedAtMs = reportedAtMs - 20_290;
+      const check = await checkVisitorNetworkOutage(
+        report({
+          closedAtMs,
+          reportedAtMs,
+          handshakeContext: {
+            connectionRttMs: 100,
+            connectionDownlinkMbps: 1.6,
+            connectionEffectiveType: "4g",
+            documentEdgeTimingNode: "s2",
+          },
+          httpAcrossClose: {
+            requestId: "cb8d5297-416c-41c0-8f7c-f08328deb1dd",
+            responded: true,
+            settledAfterCloseMs: 19_904,
+            edgeAnsweredSinceClose: true,
+          },
+          httpAfterClose: {
+            lastFailureRequestId: "81fe7409-2ec5-4304-8d07-93cd2419e806",
+            lastFailureAfterCloseMs: 11_882,
+            edgeAnsweredSinceClose: true,
+            edgeAnsweredAfterCloseMs: answeredAfterMs,
+          },
+          retryHandshakes: [
+            {
+              requestId: "d51f5307-00d4-4d04-b021-10734ee5d68d",
+              transport: "long-poll",
+              startedAtMs: closedAtMs + 5_822,
+              durationMs: 13_057,
+            },
+          ],
+        }),
+        store(null),
+      );
+      return String(check.evidence["reason"] ?? check.verdict);
+    };
+    expect(await judge(18_877)).toBe("visitor-network");
+    // The line worked for longer than a round trip while the attempt waited.
+    expect(await judge(18_700)).toBe("link-not-weak");
+    // Silent for minutes after it: a block on our side looks like that.
+    expect(await judge(18_877, 600_000)).toBe("link-not-weak");
+  });
+
+  it("sees a line that broke again after the new connection opened (prod qaTnZ_kQ_hOiOdeF 01-01)", async () => {
+    const post = "63488ac3-5287-4218-bb6b-81a435a8d244";
+    const judge = async (
+      overrides: { [key: string]: WidgetData } = {},
+      receipt: { [key: string]: WidgetData } = {},
+      edge = store(null),
+    ): Promise<string> => {
+      const check = await checkVisitorNetworkOutage(
+        report({
+          reportedAtMs: CLOSED_AT + 3_840,
+          handshakeContext: { documentEdgeTimingNode: "s1" },
+          httpAcrossClose: {
+            requestId: "269b6646-8aca-4a14-9925-11cd4104f55f",
+            responded: true,
+            settledAfterCloseMs: 761,
+            edgeAnsweredSinceClose: true,
+          },
+          unacknowledgedChannels: 4,
+          subscriptionVisibleWaitMs: 20_001,
+          streamSend: { startupPostRequestIds: [post] },
+          lastEdgeAnswerAfterReopenMs: 93,
+          httpFailedAfterReopenMs: 18_270,
+          httpFailedAfterReopenRequestId: "9c28f978-dca8-4cc2-9d73-3387346639ba",
+          ...overrides,
+        }),
+        edge,
+        {
+          put: () => Promise.resolve(),
+          get: (key) =>
+            Promise.resolve(
+              key.includes(post)
+                ? JSON.stringify({
+                    outcome: "event-stream-post-admitted",
+                    at: CLOSED_AT + 4_000,
+                    elapsedMs: 0,
+                    receivedBytes: null,
+                    contentLength: null,
+                    ...receipt,
+                  })
+                : null,
+            ),
+        },
+      );
+      return String(check.evidence["reason"] ?? check.verdict);
+    };
+    expect(await judge()).toBe("visitor-network");
+    // Our last answer came after the failure: the line worked.
+    expect(await judge({ lastEdgeAnswerAfterReopenMs: 19_000 })).toBe(
+      "no-http-failure-across-close",
+    );
+    // The whole post was here and the hub did not answer it: that is ours.
+    expect(await judge({}, { bodyReadMs: 3 })).toBe("attempt-reached-server");
+    // Our edge has to have served others until the time was over.
+    expect(await judge({}, {}, gapAt(CLOSED_AT + 23_000 + 15_000))).toBe(
+      "visitor-network",
+    );
+    expect(
+      await judge(
+        { subscriptionVisibleWaitMs: 60_000 },
+        {},
+        gapAt(CLOSED_AT + 60_000),
+      ),
+    ).toBe("edge-gap-minute");
+  });
+
   it("parses JSON-stringified HTTP evidence and reads the degraded link from lastFailedHandshakeContext (prod NhUReZgdh_PnN18B 12-20 04:09Z)", async () => {
     const check = await checkVisitorNetworkOutage(
       report({
