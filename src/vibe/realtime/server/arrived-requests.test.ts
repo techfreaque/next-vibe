@@ -1,4 +1,4 @@
-import { expect, it } from "bun:test";
+import { expect, it, jest } from "bun:test";
 
 import {
   AUTH_TOKEN_COOKIE_NAME,
@@ -10,7 +10,12 @@ import {
   createSharedExpiryStore,
   type SharedExpiryKv,
 } from "../shared-expiry-store";
-import { sendArrival, noteArrivedSend } from "./arrived-requests";
+import {
+  NOTE_UNANSWERED_AFTER_MS,
+  noteArrivedSend,
+  noteWhileUnanswered,
+  sendArrival,
+} from "./arrived-requests";
 
 const PATH = "/api/en-US/vibe/agent/ai-stream/stream";
 const id = "7c0f5b1e-0000-4000-8000-000000000001";
@@ -91,4 +96,23 @@ it("does not say 'not seen' when the shared memory cannot be read", async () => 
   const node = createSharedExpiryStore("t:", () => redis);
   redis.down = true;
   expect(await sendArrival(from(member, "GET"), id, node)).toBeUndefined();
+});
+
+it("knows a call it still works on, and none it answered at once", async () => {
+  jest.useFakeTimers();
+  try {
+    const node = createSharedExpiryStore("t:", () => sharedRedis());
+    const read = from(member, "GET");
+    const slow = "7c0f5b1e-0000-4000-8000-000000000002";
+    noteWhileUnanswered(read, "/api/en-US/credits", id, node)();
+    noteWhileUnanswered(read, "/api/en-US/credits", slow, node);
+    noteWhileUnanswered(read, "/en-US/models", "page", node);
+    jest.advanceTimersByTime(NOTE_UNANSWERED_AFTER_MS);
+    await Promise.resolve();
+    expect(await sendArrival(read, slow, node)).toBe("begun");
+    expect(await sendArrival(read, id, node)).toBe("no");
+    expect(await sendArrival(read, "page", node)).toBe("no");
+  } finally {
+    jest.useRealTimers();
+  }
 });

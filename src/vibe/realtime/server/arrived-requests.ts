@@ -1,10 +1,12 @@
 /**
- * Did a chat message of a page reach us? A browser can keep a request on a
+ * Did a request of a page reach us? A browser can keep a request on a
  * connection that died unnoticed while its new requests already use another
  * one. The page asks by request id (client/line-check.ts) and, when we never
- * saw it, drops the request and sends it anew. A message has begun to arrive
- * as soon as its headers are here, so a slow upload is never taken for a lost
- * one; it is here only when its whole body is.
+ * saw it, drops the request and sends it anew. A chat message has begun to
+ * arrive as soon as its headers are here, so a slow upload is never taken for a
+ * lost one; it is here only when its whole body is. Any other call is noted
+ * only while we still work on it: unknown then means that it never came or
+ * that its answer got lost, and both are a reason to send it again.
  *
  * Shared by all nodes: the question can land on another one than the message.
  * The key holds a hash of the sender's login or signed visitor pass, so for
@@ -31,6 +33,11 @@ import {
 
 const KEPT_MS = 15 * 60_000;
 const SEND_PATH = "/vibe/agent/ai-stream/stream";
+/**
+ * Most calls are answered before anyone could ask. Shorter than the 3 s between
+ * two questions of a page, so a call we work on is never unknown to both.
+ */
+export const NOTE_UNANSWERED_AFTER_MS = 2_500;
 
 const defaultStore = createSharedExpiryStore("arrived-send:", realtimeRedisKv);
 
@@ -51,14 +58,42 @@ export async function noteArrivedSend(
   arrival: Exclude<RequestArrival, "no">,
   store: SharedExpiryStore = defaultStore,
 ): Promise<void> {
-  if (req.method !== "POST" || !pathname.endsWith(SEND_PATH)) {
-    return;
+  if (req.method === "POST" && pathname.endsWith(SEND_PATH)) {
+    await noteArrival(req, requestId, arrival, store);
   }
+}
+
+async function noteArrival(
+  req: Request,
+  requestId: string,
+  arrival: Exclude<RequestArrival, "no">,
+  store: SharedExpiryStore,
+): Promise<void> {
   const key = senderKey(req, requestId);
   if (key !== null) {
     const now = Date.now();
     await store.record(`${arrival}:${key}`, now + KEPT_MS, now);
   }
+}
+
+/** Notes an API call that takes long. Call the result when it is answered. */
+export function noteWhileUnanswered(
+  req: Request,
+  pathname: string,
+  requestId: string | null,
+  store: SharedExpiryStore = defaultStore,
+): () => void {
+  if (
+    requestId === null ||
+    !pathname.startsWith("/api/") ||
+    pathname.endsWith(SEND_PATH)
+  ) {
+    return () => undefined;
+  }
+  const timer = setTimeout(() => {
+    void noteArrival(req, requestId, "begun", store);
+  }, NOTE_UNANSWERED_AFTER_MS);
+  return () => clearTimeout(timer);
 }
 
 /** Undefined: we cannot say (no cookie, or the shared store is unreachable). */

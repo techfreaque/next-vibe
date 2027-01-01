@@ -92,7 +92,7 @@ import {
   reportAnonymousRenderLeadDelay,
   waitForAnonymousRender,
 } from "./anonymous-render-admission";
-import { noteArrivedSend } from "./arrived-requests";
+import { noteArrivedSend, noteWhileUnanswered } from "./arrived-requests";
 import { noteAnswer } from "./bulk-refusals";
 import {
   admissionUnavailable,
@@ -701,6 +701,11 @@ async function answerHttpRequest(
   if (renderSlot) {
     req.signal.addEventListener("abort", renderSlot.release, { once: true });
   }
+  const noteAnswered = noteWhileUnanswered(
+    req,
+    url.pathname,
+    req.headers.get(REQUEST_ID_HEADER_NAME),
+  );
   let response: Response;
   try {
     response = await forwardHttpRequest(
@@ -712,6 +717,7 @@ async function answerHttpRequest(
       proxyStartMs,
     );
   } finally {
+    noteAnswered();
     // A streaming page body releases its slot when the body ends.
     if (renderSlot && !renderSlot.bodyBound) {
       renderSlot.release();

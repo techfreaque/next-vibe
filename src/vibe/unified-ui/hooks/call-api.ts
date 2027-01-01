@@ -145,6 +145,7 @@ import {
   findMissingEndpointPathParam,
   readEndpointPathParam,
 } from "./endpoint-path-params";
+import { fetchAgainWhenUnseen } from "./fetch-again-unseen";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 import {
   holdLostReadReport,
@@ -557,6 +558,8 @@ interface CallDiagnostics {
   fetchUrl?: string;
   fetchStartedAt?: number;
   fetchStartedAtMonotonic?: number;
+  /** The first copy hung this long and never reached us; a second one went out. */
+  unseenCopyAfterMs?: number;
   failureObservedAtMonotonic?: number;
   /** Wall time the failure was observed (the lifecycle cause is read for it). */
   failedAt?: number;
@@ -1738,6 +1741,9 @@ function reportApiFailure(
         }
       : {}),
     retryOfRequestId: diag.retryOf ?? null,
+    ...(diag.unseenCopyAfterMs !== undefined && {
+      unseenCopyAfterMs: diag.unseenCopyAfterMs,
+    }),
     ...retryEvidence,
     csrfHeaderSent: diag.csrfHeaderSent ?? null,
     ...(diag.csrfRejection
@@ -2585,6 +2591,13 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
           requestId,
           idempotentClaimRetries: idempotentRetryCount,
+        });
+      }
+      if (diag.unseenCopyAfterMs !== undefined) {
+        logger.info(OperationalOutcome.HTTP_RETRY, {
+          endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
+          requestId,
+          unseenCopyAfterMs: diag.unseenCopyAfterMs,
         });
       }
       if (leadLookupRejectionId) {
@@ -3665,9 +3678,36 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         }
         let response: Response;
         let responded = false;
-        try {
+        const send = (copySignal = options.signal): Promise<Response> =>
           // oxlint-disable-next-line restricted/no-raw-fetch
-          response = await fetch(url, options);
+          fetch(url, { ...options, signal: copySignal });
+        // A chat message has its own watch, and a file may take long to begin.
+        const mayRunTwice =
+          endpoint.method === Methods.GET || diag.resendPolicy === "idempotent";
+        try {
+          response =
+            trackHttpPath &&
+            mayRunTwice &&
+            !isTelemetryBeacon &&
+            !isBrowserErrorReport &&
+            !(postBody instanceof FormData) &&
+            endpoint.path.join("/") !== "vibe/agent/ai-stream/stream"
+              ? await fetchAgainWhenUnseen(
+                  send,
+                  {
+                    requestId: diag.requestId,
+                    endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
+                    signal: options.signal,
+                  },
+                  () => {
+                    const now = Date.now();
+                    diag.unseenCopyAfterMs =
+                      now - (diag.fetchStartedAt ?? diag.startedAt);
+                    diag.fetchStartedAt = now;
+                    diag.fetchStartedAtMonotonic = performance.now();
+                  },
+                )
+              : await send();
           responded = true;
         } finally {
           diag.fetchDispatchEvidence = finishDispatch?.();
