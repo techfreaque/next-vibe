@@ -453,6 +453,7 @@ function occurrenceEvidence({
       bridgeModality: bridge.modality,
       bridgeOutcome: bridge.outcome,
       bridgeOwnMs: bridge.elapsedMs - (bridge.providerMs ?? 0),
+      bridgeCreditWaitMs: bridge.creditWaitMs,
       bridgeVideoProbeMs: bridge.videoPreparation?.probeMs,
       bridgeVideoEncodeMs: bridge.videoPreparation?.encodeMs,
       bridgeEncoderWaitMs: bridge.videoPreparation?.encoderWaitMs,

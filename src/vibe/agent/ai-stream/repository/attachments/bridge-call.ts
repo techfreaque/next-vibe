@@ -123,6 +123,7 @@ import {
 } from "../run-state/constants";
 import { describeMediaOptions } from "../setup/description-options";
 import {
+  addBridgeCreditWait,
   addBridgeProviderTime,
   addBridgeSttTime,
   type BridgeTextSource,
@@ -855,6 +856,7 @@ export async function attemptBridgeModel(params: {
       return recordAbort();
     }
     const languageModel = provider.chat(model.providerModel);
+    const admissionStartedAt = performance.now();
     const reservation = params.wallet
       ? await reserveBridgeCredits(
           params.wallet,
@@ -865,6 +867,9 @@ export async function attemptBridgeModel(params: {
           logger,
         )
       : success(undefined);
+    if (params.wallet) {
+      addBridgeCreditWait(performance.now() - admissionStartedAt);
+    }
     if (abortSignal.aborted) {
       if (reservation.success) {
         await reservation.data?.release();

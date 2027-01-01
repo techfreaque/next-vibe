@@ -191,6 +191,10 @@ export class GapFillExecutor {
             ? { failReason: getBridgeFailReason(result).slice(0, 160) }
             : {}),
           videoPreparation: meter.videoPreparation,
+          creditWaitMs:
+            meter.creditWaitMs === undefined
+              ? undefined
+              : Math.round(meter.creditWaitMs),
           ...(meter.textSource && {
             textPath: meter.textSource.path,
             textReason: meter.textSource.reason,

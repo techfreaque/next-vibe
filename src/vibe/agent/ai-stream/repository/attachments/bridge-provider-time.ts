@@ -18,6 +18,8 @@ export interface BridgeProviderTimeMeter {
   /** Sum of the measured model attempt durations. */
   ms: number;
   sttMs?: number;
+  /** Time until the wallet admitted the call, other replies' holds included. */
+  creditWaitMs?: number;
   /** Measured model attempts; 0 means no model call was made. */
   attempts: number;
   /** Request time by the provider actually attempted, including fallbacks. */
@@ -73,6 +75,13 @@ export function recordBridgeTextSource(source: BridgeTextSource): void {
     return;
   }
   meter.textSource = source;
+}
+
+export function addBridgeCreditWait(durationMs: number): void {
+  const meter = meters.getStore();
+  if (meter) {
+    meter.creditWaitMs = (meter.creditWaitMs ?? 0) + durationMs;
+  }
 }
 
 export function recordBridgeVideoPreparation(

@@ -46,6 +46,7 @@ export type AttachmentBridgeCall = {
   providerMsByVendor?: Record<string, number>;
   providerReceipts?: readonly MediaProviderAttempt[];
   videoPreparation?: BridgeVideoPreparation;
+  creditWaitMs?: number;
   outcome: "described" | "failed" | "cancelled" | "unchanged";
   failReason?: string;
   /** Audio attachments: stt (dedicated route) or llm-bridge produced the text. */
