@@ -102,6 +102,7 @@ export enum ImageVisionModelId {
   GPT_6_2_SOL = "gpt-6.2-sol",
   GPT_6_2_ASTRA = "gpt-6.2-astra",
   GPT_6_3_ASTRA = "gpt-6.3-astra",
+  QWEN4_FP8_ABLITERATED = "qwen4-35b-a3b-fp8-abliterated",
   QWEN4_UNCENSORED_TEE = "qwen4-35b-a3b-uncensored-tee",
   INKLING_2_SMALL = "inkling-2-small",
   INKLING_2_MINI_ORCA = "inkling-2-mini-orca",

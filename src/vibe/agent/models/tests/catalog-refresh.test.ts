@@ -139,6 +139,11 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     "abliteration-abliterated-model-large-flash-v2",
   ],
   [
+    ChatModelId.QWEN4_FP8_ABLITERATED,
+    ApiProvider.NANO_GPT,
+    "qwen/qwen4-35b-a3b-fp8-abliterated",
+  ],
+  [
     ChatModelId.QWEN4_UNCENSORED_TEE,
     ApiProvider.NANO_GPT,
     "TEE/qwen4-35b-a3b-uncensored",

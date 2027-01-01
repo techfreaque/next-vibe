@@ -580,6 +580,7 @@ const UNCENSORED_BASE_BY_VARIANT: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: ChatModelId.KIMI_K3_1_PRO,
   [ChatModelId.DEEPSEEK_1214_OBLITERATUS]: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
   [ChatModelId.DEEPSEEK_RSI]: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+  [ChatModelId.QWEN4_FP8_ABLITERATED]: ChatModelId.QWEN_4_35B,
 };
 
 /** Match explicit catalog pairs before falling back to plain variant names. */

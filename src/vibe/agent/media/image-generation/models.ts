@@ -1431,7 +1431,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.FLUX_3_1_IMAGE,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "black-forest-labs/flux-3-1-image",
-        creditCostPerImage: 2.25, // updated: 2026-12-22 from openrouter-api (high_1k)
+        creditCostPerImage: 3, // updated: 2027-01-01 from openrouter-api (high_1k)
         supportedSizes: [],
         supportedQualities: [],
       },

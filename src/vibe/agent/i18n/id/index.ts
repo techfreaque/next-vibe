@@ -440,6 +440,8 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash 1214 Uncensored TEE. Model tanpa sensor yang dapat menalar, memahami gambar, dan memanggil alat. NanoGPT menjalankan varian ini di lingkungan eksekusi tepercaya (TEE).",
         subqSavant15:
           "Model penalaran dengan konteks panjang untuk menganalisis kumpulan dokumen, menelusuri dependensi kode, dan menggunakan alat dalam beberapa langkah.",
+        qwen4Fp8Abliterated:
+          "Qwen4 kecil dari Alibaba yang penolakannya sudah dihapus. Bisa membaca gambar, memakai alat, dan mengikuti obrolan yang sangat panjang. Penalaran bersifat opsional.",
         qwen4UncensoredTee:
           "Qwen4 yang disetel Phala berjalan di lingkungan terisolasi yang bisa diverifikasi. Model dapat menganalisis gambar dan video serta memakai alat.",
         glm53FlashRoleplay:

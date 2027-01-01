@@ -43,7 +43,7 @@ native-codex-terra nemochonk-nano-95b-a7b-uncensored nex-ic qwen-2-5-7b qwen-3.6
 qwen-3.7-flash qwen-3.8-27b-uncensored qwen-3.8-flash qwen-3.8-max qwen-4-35b qwen-4-35b-uncensored
 qwen-4-max qwen-flash qwen3-coder-next-tee qwen3-vl-30b-a3b-instruct-tee
 qwen3.8-27b-abliterated-heabsy qwen3.8-27b-uncensored-tee qwen3_235b-free qwen4-35b-a3b-creekside
-qwen4-35b-a3b-dealignai qwen4-35b-a3b-roleplay qwen4-35b-a3b-uncensored-tee
+qwen4-35b-a3b-dealignai qwen4-35b-a3b-fp8-abliterated qwen4-35b-a3b-roleplay qwen4-35b-a3b-uncensored-tee
 qwen4-abliterated-routerhub step-5 subq-savant-1.5 supergemma4-26b-uncensored uncensored-lm-v1.2
 venice-deepseek-v4.1-flash-uncensored venice-uncensored venice-uncensored-roleplay
 own-model-1 own-model-2 own-model-3 own-model-4 own-model-5 own-model-6 own-model-7
@@ -78,7 +78,7 @@ mimo-v2.6-flash-abliterated mimo-v2.6-pro minimax-m3 minimax-m3.1-flash minimax-
 mistral-5-nano mistral-5-nano-abliterated mistral-large-4 mistral-medium-3.5 muse-glimmer-1.5
 muse-glimmer-1.5-abliterated nex-ic qwen-3.6-plus-uncensored qwen-3.7-flash qwen-3.8-27b-uncensored
 qwen-3.8-flash qwen-3.8-max qwen-4-35b qwen-4-max qwen3-vl-30b-a3b-instruct-tee
-qwen3.8-27b-uncensored-tee qwen4-35b-a3b-uncensored-tee step-5 venice-deepseek-v4.1-flash-uncensored
+qwen3.8-27b-uncensored-tee qwen4-35b-a3b-fp8-abliterated qwen4-35b-a3b-uncensored-tee step-5 venice-deepseek-v4.1-flash-uncensored
 venice-uncensored venice-uncensored-roleplay
 
 [VideoVision]

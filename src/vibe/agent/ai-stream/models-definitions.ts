@@ -239,6 +239,7 @@ export enum ChatModelId {
   GPT_6_3_ASTRA = "gpt-6.3-astra",
   QWEN4_DEALIGNAI = "qwen4-35b-a3b-dealignai",
   QWEN4_CREEKSIDE = "qwen4-35b-a3b-creekside",
+  QWEN4_FP8_ABLITERATED = "qwen4-35b-a3b-fp8-abliterated",
   DEEPSEEK_V4_1_FLASH_CORALBRICKS = "deepseek-v4.1-flash-coralbricks",
   LING_3_2_FLASH_UNCENSORED = "ling-3.2-flash-uncensored",
   QWEN4_UNCENSORED_TEE = "qwen4-35b-a3b-uncensored-tee",
@@ -9546,9 +9547,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5.4",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.12, // updated: 2026-12-29 from openrouter-api
-        outputTokenCost: 3.52, // updated: 2026-12-29 from openrouter-api
-        cacheReadTokenCost: 0.208, // updated: 2026-12-29 from openrouter-api
+        inputTokenCost: 0.9, // updated: 2027-01-01 from openrouter-api
+        outputTokenCost: 2.4, // updated: 2027-01-01 from openrouter-api
+        cacheReadTokenCost: 0.19, // updated: 2027-01-01 from openrouter-api
         maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -9709,8 +9710,8 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "amazon/ergo-1.0",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1, // updated: 2026-12-06 from openrouter-api
-        outputTokenCost: 2.673, // updated: 2026-12-29 from openrouter-api
+        inputTokenCost: 0.9, // updated: 2027-01-01 from openrouter-api
+        outputTokenCost: 2.1, // updated: 2027-01-01 from openrouter-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
@@ -10243,6 +10244,46 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       sampling: LING_3_2_SAMPLING,
     },
   },
+  [ChatModelId.QWEN4_FP8_ABLITERATED]: {
+    name: "Qwen4 35B A3B FP8 Abliterated",
+    by: "alibaba",
+    description: "chat.models.descriptions.qwen4Fp8Abliterated",
+    parameterCount: 35,
+    contextWindow: 1048576, // updated: 2027-01-01 from nano-gpt-api
+    icon: "si-qwen",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.QWEN4_FP8_ABLITERATED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "qwen/qwen4-35b-a3b-fp8-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.147, // updated: 2027-01-01 from nano-gpt-api
+        outputTokenCost: 0.8925, // updated: 2027-01-01 from nano-gpt-api
+        cacheReadTokenCost: 0.0105, // updated: 2027-01-01 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2027-01-01 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.FAST,
+      ModelUtility.CODING,
+      ModelUtility.CREATIVE,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_4_SAMPLING,
+    },
+  },
   [ChatModelId.QWEN4_UNCENSORED_TEE]: {
     name: "Qwen4 35B A3B Uncensored TEE",
     by: "alibaba",
@@ -10758,9 +10799,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "deepseek-rsi",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.4, // updated: 2026-12-31 from openuncensored-api
-        outputTokenCost: 1.5, // updated: 2026-12-31 from openuncensored-api
-        cacheReadTokenCost: 0.02, // updated: 2026-12-31 from openuncensored-api
+        inputTokenCost: 0.33, // updated: 2027-01-01 from openuncensored-api
+        outputTokenCost: 1.32, // updated: 2027-01-01 from openuncensored-api
+        cacheReadTokenCost: 0.015, // updated: 2027-01-01 from openuncensored-api
       },
       {
         id: ChatModelId.DEEPSEEK_RSI,
@@ -11332,9 +11373,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "mistralai/mistral-5-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.105, // updated: 2026-12-21 from nano-gpt-api
-        outputTokenCost: 0.3, // updated: 2026-12-21 from nano-gpt-api
-        cacheReadTokenCost: 0.0125, // updated: 2026-12-21 from nano-gpt-api
+        inputTokenCost: 0.21, // updated: 2027-01-01 from nano-gpt-api
+        outputTokenCost: 0.6, // updated: 2027-01-01 from nano-gpt-api
+        cacheReadTokenCost: 0.025, // updated: 2027-01-01 from nano-gpt-api
         maxOutputTokens: 262144, // updated: 2026-12-21 from nano-gpt-api
       },
     ],
@@ -11392,9 +11433,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "mistralai/mistral-5-nano",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.0525, // updated: 2026-12-21 from nano-gpt-api
-        outputTokenCost: 0.15, // updated: 2026-12-21 from nano-gpt-api
-        cacheReadTokenCost: 0.00625, // updated: 2026-12-21 from nano-gpt-api
+        inputTokenCost: 0.105, // updated: 2027-01-01 from nano-gpt-api
+        outputTokenCost: 0.3, // updated: 2027-01-01 from nano-gpt-api
+        cacheReadTokenCost: 0.0125, // updated: 2027-01-01 from nano-gpt-api
         maxOutputTokens: 262144, // updated: 2026-12-21 from nano-gpt-api
       },
     ],

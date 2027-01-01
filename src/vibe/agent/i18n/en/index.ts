@@ -437,6 +437,8 @@ export const translations = {
           "DeepSeek V4.1 Flash 1214 Uncensored TEE. Uncensored model with reasoning, image understanding, and tool calling. NanoGPT serves this variant in a trusted execution environment (TEE).",
         subqSavant15:
           "A long-context reasoning model for analyzing large document collections, tracing dependencies in codebases, and calling tools over multiple steps.",
+        qwen4Fp8Abliterated:
+          "Alibaba’s small Qwen4 with its refusals removed. It reads pictures, calls tools and holds very long chats. Thinking is optional.",
         qwen4UncensoredTee:
           "Phala’s Qwen4 fine-tune runs in an attested enclave. It can read images and video, reason over them, and call tools.",
         glm53FlashRoleplay:

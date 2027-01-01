@@ -439,6 +439,8 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash 1214 Uncensored TEE. Necenzurovaný model, ktorý dokáže uvažovať, analyzovať obrázky a volať nástroje. NanoGPT prevádzkuje túto verziu v dôveryhodnom prostredí vykonávania (TEE).",
         subqSavant15:
           "Model s dlhým kontextom na analýzu rozsiahlych zbierok dokumentov, sledovanie závislostí v kóde a používanie nástrojov pri viackrokových úlohách.",
+        qwen4Fp8Abliterated:
+          "Malý Qwen4 od Alibaby bez odmietania. Číta obrázky, volá nástroje a zvládne veľmi dlhé rozhovory. Uvažovanie si zapnete podľa potreby.",
         qwen4UncensoredTee:
           "Verzia Qwen4 doladená spoločnosťou Phala beží v izolovanom prostredí s atestáciou. Analyzuje obrázky aj videá a dokáže používať nástroje.",
         glm53FlashRoleplay:

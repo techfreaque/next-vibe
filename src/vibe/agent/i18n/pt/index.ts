@@ -440,6 +440,8 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash 1214 Uncensored TEE. Modelo sem censura que raciocina, interpreta imagens e aciona ferramentas. A NanoGPT roda esta variante em um ambiente de execução confiável (TEE).",
         subqSavant15:
           "Modelo de raciocínio com contexto longo para analisar grandes coleções de documentos, rastrear dependências no código e usar ferramentas em várias etapas.",
+        qwen4Fp8Abliterated:
+          "O Qwen4 pequeno da Alibaba, sem recusas. Lê imagens, usa ferramentas e acompanha conversas muito longas. O raciocínio é opcional.",
         qwen4UncensoredTee:
           "O Qwen4 ajustado pela Phala roda em um ambiente isolado com atestação. Ele analisa imagens e vídeos e pode usar ferramentas.",
         glm53FlashRoleplay:

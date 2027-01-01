@@ -1714,13 +1714,13 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ZEPHYR,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Zephyr",
-        creditCostPerCharacter: 0.003, // updated: 2026-11-13 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
       {
         id: TtsModelId.GEMINI_ZEPHYR,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-zephyr",
-        creditCostPerCharacter: 0.0049, // updated: 2026-12-04 from unbottled.ai
+        creditCostPerCharacter: 0.0106, // updated: 2027-01-01 from unbottled.ai
       },
     ],
   },
@@ -1749,13 +1749,13 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_PUCK,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Puck",
-        creditCostPerCharacter: 0.003, // updated: 2026-11-13 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
       {
         id: TtsModelId.GEMINI_PUCK,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-puck",
-        creditCostPerCharacter: 0.0049, // updated: 2026-12-04 from unbottled.ai
+        creditCostPerCharacter: 0.0106, // updated: 2027-01-01 from unbottled.ai
       },
     ],
   },
@@ -7671,7 +7671,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_CHARON,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Charon",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7700,7 +7700,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_KORE,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Kore",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7729,7 +7729,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_FENRIR,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Fenrir",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7758,7 +7758,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_LEDA,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Leda",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7787,7 +7787,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ORUS,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Orus",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7816,7 +7816,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_AOEDE,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Aoede",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7845,7 +7845,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_CALLIRRHOE,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Callirrhoe",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7874,7 +7874,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_AUTONOE,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Autonoe",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7903,7 +7903,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ENCELADUS,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Enceladus",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7932,7 +7932,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_IAPETUS,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Iapetus",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7961,7 +7961,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_UMBRIEL,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Umbriel",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -7990,7 +7990,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ALGIEBA,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Algieba",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8019,7 +8019,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_DESPINA,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Despina",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8048,7 +8048,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ERINOME,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Erinome",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8077,7 +8077,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ALGENIB,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Algenib",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8106,7 +8106,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_RASALGETHI,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Rasalgethi",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8135,7 +8135,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_LAOMEDEIA,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Laomedeia",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8164,7 +8164,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ACHERNAR,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Achernar",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8193,7 +8193,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ALNILAM,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Alnilam",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8222,7 +8222,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_SCHEDAR,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Schedar",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8251,7 +8251,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_GACRUX,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Gacrux",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8280,7 +8280,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_PULCHERRIMA,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Pulcherrima",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8309,7 +8309,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ACHIRD,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Achird",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8338,7 +8338,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_ZUBENELGENUBI,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Zubenelgenubi",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8367,7 +8367,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_VINDEMIATRIX,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Vindemiatrix",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8396,7 +8396,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_SADACHBIA,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Sadachbia",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8425,7 +8425,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_SADALTAGER,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Sadaltager",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
@@ -8454,7 +8454,7 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
         id: TtsModelId.GEMINI_SULAFAT,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash-lite-tts:Sulafat",
-        creditCostPerCharacter: 0.003, // updated: 2026-12-06 from nano-gpt.com/api/v1/audio-models ($0.03/1K chars)
+        creditCostPerCharacter: 0.006, // updated: 2027-01-01 from nano-gpt.com/api/v1/audio-models ($0.06/1K chars)
       },
     ],
   },
