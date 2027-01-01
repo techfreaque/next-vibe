@@ -208,6 +208,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Dein Browser kann die gespeicherten Nachrichten dieses Chats gerade nicht lesen. Starte den Browser neu und versuche es noch einmal. Du kannst hier weiterschreiben: Die alten Nachrichten werden nicht überschrieben.",
+      },
       validation: {
         title: "Validation Error",
         description: "Invalid request parameters",

@@ -207,6 +207,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Seu navegador não está conseguindo ler as mensagens salvas deste chat agora. Tente reiniciá-lo. Você pode continuar escrevendo aqui: as mensagens antigas não serão substituídas.",
+      },
       validation: {
         title: "Erro de validação",
         description: "Parâmetros de solicitação inválidos",

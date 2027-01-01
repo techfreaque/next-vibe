@@ -2040,6 +2040,35 @@ describe("setLocalItem quota failure", () => {
     expect(data.has("chat-draft:old-thread")).toBe(false);
   });
 
+  it("keeps a long text and its copy while it is sent out of localStorage (prod AGrwwxKhWGDx24A9)", async () => {
+    const long = "t".repeat(120_000);
+    const local = new FakeLocalStorage(150_000);
+    installLocalStorage(local);
+    const { backend, data } = createMemoryBackend();
+    setIndexedDbBackendForTests(backend);
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const keys = ["chat-draft:thread", "chat-draft:unsent:chat-draft:thread"];
+
+    await storage.setItem("chat-draft:thread", "short", logger);
+    for (const key of keys) {
+      await storage.setItem(key, long, logger);
+    }
+    for (const key of keys) {
+      expect(await storage.getItem(key, logger)).toBe(long);
+      expect(local.items.has(key)).toBe(false);
+    }
+    expect(calls).toEqual([]);
+
+    await storage.setItem("chat-draft:thread", "short again", logger);
+    expect(await storage.getItem("chat-draft:thread", logger)).toBe(
+      "short again",
+    );
+    await storage.removeItem("chat-draft:thread", logger);
+    expect(await storage.getItem("chat-draft:thread", logger)).toBeNull();
+    expect(data.has("chat-draft:thread")).toBe(false);
+  });
+
   it("leaves small text drafts in localStorage", async () => {
     const local = new FakeLocalStorage(100);
     local.items.set("chat-draft:old-thread", "o".repeat(80));

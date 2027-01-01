@@ -87,9 +87,49 @@ export interface IncognitoState {
   currentSubFolderId: string | null;
 }
 
-/**
- * Get item from storage with error handling
- */
+type ParsedItem<T> =
+  | { state: "read"; stored: boolean; value: T }
+  | { state: "broken" }
+  | { state: "out-of-reach" };
+
+async function readParsed<T>(
+  key: string,
+  schema: z.ZodType<T>,
+  absent: T,
+  logger: EndpointLogger,
+): Promise<ParsedItem<T>> {
+  // largeStorage (IndexedDB, migrating old localStorage values) reports its
+  // own read failures. The message store inlines incognito attachments as
+  // data URIs, so it outgrows the ~5 MB localStorage quota fast.
+  const item = await largeStorage.readItem(key, logger);
+  if (!item.readable) {
+    return { state: item.outOfReach ? "out-of-reach" : "broken" };
+  }
+  if (!item.value) {
+    return { state: "read", stored: false, value: absent };
+  }
+  let failure: Error | string;
+  try {
+    const parsed = schema.safeParse(JSON.parse(item.value));
+    if (parsed.success) {
+      return { state: "read", stored: true, value: parsed.data };
+    }
+    failure = parsed.error;
+  } catch (error) {
+    failure = error instanceof Error ? error : String(error);
+  }
+  reportStorageFailure(logger, {
+    platform: "web",
+    area: "indexedDB",
+    operation: "parse",
+    key: `incognito:${key}`,
+    // The schema's own message can quote what was stored.
+    error: failure instanceof z.ZodError ? "unexpected shape" : failure,
+    valueLength: item.value.length,
+  });
+  return { state: "broken" };
+}
+
 async function getItem<T>(
   key: string,
   schema: z.ZodType<T>,
@@ -99,32 +139,121 @@ async function getItem<T>(
   if (typeof window === "undefined") {
     return defaultValue;
   }
+  const read = await readParsed(key, schema, defaultValue, logger);
+  return read.state === "read" ? read.value : defaultValue;
+}
 
-  // largeStorage (IndexedDB, migrating old localStorage values) reports its
-  // own read failures. The message store inlines incognito attachments as
-  // data URIs, so it outgrows the ~5 MB localStorage quota fast.
-  const item = await largeStorage.getItem(key, logger);
-  if (!item) {
-    return defaultValue;
+/**
+ * A map the browser cannot read is not an empty map: written back with one new
+ * entry it replaced every older one (prod LXnCraGxt3TYmBf8: Chromium reads
+ * large values as blobs, and that tablet could read no blob at all). It stays as it is, and new entries go to the next free
+ * part (`<key>:part-2` ...). While no key can be read nobody knows which part is
+ * free, so they go to `<key>:apart`. Once all parts can be read, the next write
+ * joins them in the first.
+ */
+const partKey = (key: string, index: number): string =>
+  index === 0 ? key : `${key}:part-${index + 1}`;
+
+const apartKey = (key: string): string => `${key}:apart`;
+
+interface MapParts {
+  /** The first part that can be read, or a free one. */
+  target: string;
+  /** Other parts that were read. The next write to `target` holds them too. */
+  joined: string[];
+  unreadable: boolean;
+}
+
+/** What the last read of each map on this page found. */
+const mapParts = new Map<string, MapParts>();
+
+async function getMap<V>(
+  key: string,
+  schema: z.ZodType<Record<string, V>>,
+  logger: EndpointLogger,
+): Promise<Record<string, V>> {
+  if (typeof window === "undefined") {
+    return {};
   }
-  try {
-    const parsed = schema.safeParse(JSON.parse(item));
-    if (!parsed.success) {
-      return defaultValue;
+  const known = mapParts.get(key);
+  const isWhole = known && !known.unreadable && known.joined.length === 0;
+  const merged: Record<string, V> = {};
+  const readKeys: string[] = [];
+  let free = apartKey(key);
+  let unreadable = false;
+  for (let index = 0; ; index++) {
+    const part = partKey(key, index);
+    const read = await readParsed(part, schema, {}, logger);
+    if (read.state === "broken") {
+      unreadable = true;
+      continue;
     }
-    return parsed.data;
-  } catch (error) {
-    // Corrupt incognito blob: the user's local threads/messages look empty
-    reportStorageFailure(logger, {
-      platform: "web",
-      area: "indexedDB",
-      operation: "parse",
-      key: `incognito:${key}`,
-      error: error instanceof Error ? error : String(error),
-      valueLength: item.length,
-    });
-    return defaultValue;
+    if (read.state === "out-of-reach") {
+      unreadable = true;
+      break;
+    }
+    if (!read.stored && index > 0) {
+      free = part;
+      break;
+    }
+    Object.assign(merged, read.value);
+    readKeys.push(part);
+    if (isWhole && !unreadable) {
+      mapParts.set(key, known);
+      return merged;
+    }
   }
+  const apart = await readParsed(apartKey(key), schema, {}, logger);
+  if (apart.state === "read" && apart.stored) {
+    Object.assign(merged, apart.value);
+    readKeys.push(apartKey(key));
+  }
+  const [target = free, ...joined] = readKeys;
+  mapParts.set(key, { target, joined, unreadable });
+  return merged;
+}
+
+/** Part of this chat is stored here and the browser cannot read it. */
+export function isStoredChatUnreadable(threadId: string): boolean {
+  return mapParts.get(messageThreadKey(threadId))?.unreadable ?? false;
+}
+
+/** Write a map read before with `getMap`. Never touches an unreadable part. */
+async function writeMapText(
+  key: string,
+  serialized: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  const parts = mapParts.get(key);
+  await largeStorage.setItem(parts?.target ?? key, serialized, logger);
+  for (const part of parts?.joined ?? []) {
+    await largeStorage.removeItem(part, logger);
+  }
+  if (parts) {
+    mapParts.set(key, { ...parts, joined: [] });
+  }
+}
+
+function readMapText(
+  key: string,
+  logger: EndpointLogger,
+): Promise<string | null> {
+  return largeStorage.getItem(mapParts.get(key)?.target ?? key, logger);
+}
+
+/** Remove a map with all its parts, also those that cannot be read. */
+async function removeMap(key: string, logger: EndpointLogger): Promise<void> {
+  await largeStorage.removeItem(key, logger);
+  for (let index = 1; ; index++) {
+    const part = partKey(key, index);
+    const item = await largeStorage.readItem(part, logger);
+    if (item.readable ? item.value === null : item.outOfReach) {
+      break;
+    }
+    await largeStorage.removeItem(part, logger);
+  }
+  await largeStorage.removeItem(apartKey(key), logger);
+  mapParts.delete(key);
 }
 
 /**
@@ -200,11 +329,11 @@ async function setItem(
     return;
   }
   // largeStorage.setItem reports quota/security failures with the key + size
-  await largeStorage.setItem(key, serialized, logger);
+  await writeMapText(key, serialized, logger);
 }
 
 function readOwners(logger: EndpointLogger): Promise<Owners> {
-  return getItem(STORAGE_KEYS.OWNERS, ownersSchema, {}, logger);
+  return getMap(STORAGE_KEYS.OWNERS, ownersSchema, logger);
 }
 
 function updateOwners(
@@ -228,8 +357,8 @@ export async function keepIncognitoChatsForNewAccount(
   await inMessageQueue(logger, async () => {
     const [owners, threads, folders] = await Promise.all([
       readOwners(logger),
-      getItem(STORAGE_KEYS.THREADS, threadsMapSchema, {}, logger),
-      getItem(STORAGE_KEYS.FOLDERS, foldersMapSchema, {}, logger),
+      getMap(STORAGE_KEYS.THREADS, threadsMapSchema, logger),
+      getMap(STORAGE_KEYS.FOLDERS, foldersMapSchema, logger),
     ]);
     const unclaimed = [...Object.keys(threads), ...Object.keys(folders)].filter(
       (id) => !Object.hasOwn(owners, id),
@@ -278,7 +407,7 @@ async function readVisibleThreads(
   logger: EndpointLogger,
 ): Promise<Record<string, ChatThread>> {
   const [threads, owners] = await Promise.all([
-    getItem(STORAGE_KEYS.THREADS, threadsMapSchema, {}, logger),
+    getMap(STORAGE_KEYS.THREADS, threadsMapSchema, logger),
     readOwners(logger),
   ]);
   return Object.fromEntries(
@@ -299,7 +428,7 @@ async function readVisibleFolders(
   logger: EndpointLogger,
 ): Promise<Record<string, ChatFolder>> {
   const [folders, owners] = await Promise.all([
-    getItem(STORAGE_KEYS.FOLDERS, foldersMapSchema, {}, logger),
+    getMap(STORAGE_KEYS.FOLDERS, foldersMapSchema, logger),
     readOwners(logger),
   ]);
   return Object.fromEntries(
@@ -358,12 +487,7 @@ export async function saveThread(
   thread: ChatThread,
   logger: EndpointLogger,
 ): Promise<void> {
-  const threads = await getItem(
-    STORAGE_KEYS.THREADS,
-    threadsMapSchema,
-    {},
-    logger,
-  );
+  const threads = await getMap(STORAGE_KEYS.THREADS, threadsMapSchema, logger);
   if (!(thread.id in threads)) {
     // First, so an interrupted write never leaves the chat without its owner.
     await recordOwner(thread.id, logger);
@@ -404,12 +528,7 @@ type MessageStore =
 async function readThreadSizes(
   logger: EndpointLogger,
 ): Promise<Record<string, number>> {
-  return getItem(
-    STORAGE_KEYS.MESSAGE_THREADS,
-    messageThreadSizesSchema,
-    {},
-    logger,
-  );
+  return getMap(STORAGE_KEYS.MESSAGE_THREADS, messageThreadSizesSchema, logger);
 }
 
 async function writeThreadMessages(
@@ -418,7 +537,7 @@ async function writeThreadMessages(
   logger: EndpointLogger,
 ): Promise<number> {
   const serialized = JSON.stringify(messages);
-  await largeStorage.setItem(messageThreadKey(threadId), serialized, logger);
+  await writeMapText(messageThreadKey(threadId), serialized, logger);
   return serialized.length;
 }
 
@@ -463,42 +582,36 @@ async function migrateLegacyMessages(
   const sizes = await readThreadSizes(logger);
   const written = new Map<string, string>();
   for (const [threadId, group] of Object.entries(byThread)) {
-    const existing = await getItem(
+    const existing = await getMap(
       messageThreadKey(threadId),
       messagesMapSchema,
-      {},
       logger,
     );
     const serialized = JSON.stringify(mergeMessageMaps(existing, group));
     if (threadId in sizes && serialized === JSON.stringify(existing)) {
       continue;
     }
-    await largeStorage.setItem(messageThreadKey(threadId), serialized, logger);
+    await writeMapText(messageThreadKey(threadId), serialized, logger);
     written.set(threadId, serialized);
     sizes[threadId] = serialized.length;
   }
   const serializedSizes = JSON.stringify(sizes);
-  await largeStorage.setItem(
-    STORAGE_KEYS.MESSAGE_THREADS,
-    serializedSizes,
-    logger,
-  );
+  await writeMapText(STORAGE_KEYS.MESSAGE_THREADS, serializedSizes, logger);
   if (
     pageIsHidden() ||
-    (await largeStorage.getItem(STORAGE_KEYS.MESSAGE_THREADS, logger)) !==
+    (await readMapText(STORAGE_KEYS.MESSAGE_THREADS, logger)) !==
       serializedSizes
   ) {
     return false;
   }
   for (const [threadId, serialized] of written) {
     if (
-      (await largeStorage.getItem(messageThreadKey(threadId), logger)) !==
-      serialized
+      (await readMapText(messageThreadKey(threadId), logger)) !== serialized
     ) {
       return false;
     }
   }
-  await largeStorage.removeItem(STORAGE_KEYS.MESSAGES, logger);
+  await removeMap(STORAGE_KEYS.MESSAGES, logger);
   logger.info("[incognito] moved messages to per-thread storage", {
     threads: written.size,
   });
@@ -511,27 +624,15 @@ async function prepareMessageStore(
   if (typeof window === "undefined") {
     return { mode: "threads" };
   }
-  const rawLegacy = await largeStorage.getItem(STORAGE_KEYS.MESSAGES, logger);
-  if (rawLegacy === null) {
+  if ((await largeStorage.getItem(STORAGE_KEYS.MESSAGES, logger)) === null) {
     return { mode: "threads" };
   }
-  const legacy = await getItem(
-    STORAGE_KEYS.MESSAGES,
-    messagesMapSchema,
-    {},
-    logger,
-  );
+  const legacy = await getMap(STORAGE_KEYS.MESSAGES, messagesMapSchema, logger);
   if (pageIsHidden()) {
     return { mode: "legacy", messages: legacy };
   }
-  // A blob that does not parse stays in place untouched, as before.
-  let parses = true;
-  try {
-    parses = messagesMapSchema.safeParse(JSON.parse(rawLegacy)).success;
-  } catch {
-    parses = false;
-  }
-  if (!parses) {
+  // A blob that does not parse stays in place untouched.
+  if (mapParts.get(STORAGE_KEYS.MESSAGES)?.unreadable) {
     return { mode: "legacy", messages: legacy };
   }
   return (await migrateLegacyMessages(legacy, logger))
@@ -546,7 +647,7 @@ async function readAllMessages(logger: EndpointLogger): Promise<MessageMap> {
   for (const threadId of Object.keys(await readThreadSizes(logger))) {
     Object.assign(
       all,
-      await getItem(messageThreadKey(threadId), messagesMapSchema, {}, logger),
+      await getMap(messageThreadKey(threadId), messagesMapSchema, logger),
     );
   }
   return store.mode === "legacy" ? mergeMessageMaps(all, store.messages) : all;
@@ -557,10 +658,9 @@ async function findThreadOfMessage(
   logger: EndpointLogger,
 ): Promise<string | undefined> {
   for (const threadId of Object.keys(await readThreadSizes(logger))) {
-    const messages = await getItem(
+    const messages = await getMap(
       messageThreadKey(threadId),
       messagesMapSchema,
-      {},
       logger,
     );
     if (messages[messageId]) {
@@ -598,10 +698,9 @@ async function trimThreadsToBudget(
     if (total <= INCOGNITO_MESSAGES_BUDGET_CHARS) {
       break;
     }
-    const otherMessages = await getItem(
+    const otherMessages = await getMap(
       messageThreadKey(otherId),
       messagesMapSchema,
-      {},
       logger,
     );
     const before = JSON.stringify(otherMessages).length;
@@ -683,10 +782,9 @@ function writeMessages<T>(
     if (threadId === undefined) {
       return update({}).result;
     }
-    const messages = await getItem(
+    const messages = await getMap(
       messageThreadKey(threadId),
       messagesMapSchema,
-      {},
       logger,
     );
     // A message asked for under the wrong thread stays visible to `update`
@@ -697,10 +795,9 @@ function writeMessages<T>(
         : undefined;
     const stray = strayThreadId
       ? (
-          await getItem(
+          await getMap(
             messageThreadKey(strayThreadId),
             messagesMapSchema,
-            {},
             logger,
           )
         )[target.messageId ?? ""]
@@ -715,7 +812,7 @@ function writeMessages<T>(
       sizes[threadId] = JSON.stringify(messages).length;
       await trimThreadsToBudget(threadId, messages, sizes, logger);
       sizes[threadId] = await writeThreadMessages(threadId, messages, logger);
-      await largeStorage.setItem(
+      await writeMapText(
         STORAGE_KEYS.MESSAGE_THREADS,
         JSON.stringify(sizes),
         logger,
@@ -749,12 +846,12 @@ function removeThreadMessages(
       return;
     }
     delete sizes[threadId];
-    await largeStorage.setItem(
+    await writeMapText(
       STORAGE_KEYS.MESSAGE_THREADS,
       JSON.stringify(sizes),
       logger,
     );
-    await largeStorage.removeItem(messageThreadKey(threadId), logger);
+    await removeMap(messageThreadKey(threadId), logger);
   });
 }
 
@@ -904,12 +1001,7 @@ export async function createIncognitoFolder(
   },
   logger: EndpointLogger,
 ): Promise<ChatFolder> {
-  const folders = await getItem(
-    STORAGE_KEYS.FOLDERS,
-    foldersMapSchema,
-    {},
-    logger,
-  );
+  const folders = await getMap(STORAGE_KEYS.FOLDERS, foldersMapSchema, logger);
   const now = new Date();
   const folder: ChatFolder = {
     id: input.id,
@@ -958,12 +1050,7 @@ export async function updateIncognitoFolder(
   updates: Partial<ChatFolder>,
   logger: EndpointLogger,
 ): Promise<ChatFolder | null> {
-  const folders = await getItem(
-    STORAGE_KEYS.FOLDERS,
-    foldersMapSchema,
-    {},
-    logger,
-  );
+  const folders = await getMap(STORAGE_KEYS.FOLDERS, foldersMapSchema, logger);
   const folder = folders[folderId];
   if (!folder) {
     return null;
@@ -991,12 +1078,7 @@ export async function deleteThread(
 ): Promise<void> {
   const { useChatStore } = await import("../hooks/store");
   useChatStore.getState().markThreadDeleted(threadId);
-  const threads = await getItem(
-    STORAGE_KEYS.THREADS,
-    threadsMapSchema,
-    {},
-    logger,
-  );
+  const threads = await getMap(STORAGE_KEYS.THREADS, threadsMapSchema, logger);
   delete threads[threadId];
   await setItem(STORAGE_KEYS.THREADS, threads, logger);
 
@@ -1017,10 +1099,9 @@ function updateChatPasses(
   update: (stored: ChatPasses) => boolean,
 ): Promise<void> {
   return inMessageQueue(logger, async () => {
-    const stored = await getItem(
+    const stored = await getMap(
       STORAGE_KEYS.CHAT_PASSES,
       chatPassesSchema,
-      {},
       logger,
     );
     if (update(stored)) {
@@ -1092,7 +1173,7 @@ export async function collectChatPasses(
     // Read again per batch: another tab or an opened chat may have been first.
     const [threads, records] = await Promise.all([
       readVisibleThreads(logger),
-      getItem(STORAGE_KEYS.CHAT_PASSES, chatPassesSchema, {}, logger),
+      getMap(STORAGE_KEYS.CHAT_PASSES, chatPassesSchema, logger),
     ]);
     const batch = Object.keys(threads)
       .filter((threadId) => {
@@ -1144,7 +1225,7 @@ export async function openStoredChat(
 ): Promise<void> {
   const [thread, records, tag] = await Promise.all([
     getIncognitoThread(threadId, logger),
-    getItem(STORAGE_KEYS.CHAT_PASSES, chatPassesSchema, {}, logger),
+    getMap(STORAGE_KEYS.CHAT_PASSES, chatPassesSchema, logger),
     identityTag(leadId),
   ]);
   const held = records[threadId];
@@ -1255,12 +1336,7 @@ export async function deleteFolder(
   folderId: string,
   logger: EndpointLogger,
 ): Promise<string[]> {
-  const folders = await getItem(
-    STORAGE_KEYS.FOLDERS,
-    foldersMapSchema,
-    {},
-    logger,
-  );
+  const folders = await getMap(STORAGE_KEYS.FOLDERS, foldersMapSchema, logger);
   if (!folders[folderId]) {
     return [];
   }
@@ -1288,12 +1364,7 @@ export async function deleteFolder(
   await setItem(STORAGE_KEYS.FOLDERS, folders, logger);
 
   // Delete all threads in these folders
-  const threads = await getItem(
-    STORAGE_KEYS.THREADS,
-    threadsMapSchema,
-    {},
-    logger,
-  );
+  const threads = await getMap(STORAGE_KEYS.THREADS, threadsMapSchema, logger);
   const inside = Object.values(threads).filter(
     (thread) =>
       thread.folderId !== null && deletedFolderIds.includes(thread.folderId),
@@ -1472,10 +1543,9 @@ export async function getMessagesForThread(
   const readMessages = async (): Promise<Record<string, ChatMessage>> =>
     inMessageQueue(logger, async () => {
       const store = await prepareMessageStore(logger);
-      const stored = await getItem(
+      const stored = await getMap(
         messageThreadKey(threadId),
         messagesMapSchema,
-        {},
         logger,
       );
       return store.mode === "legacy"
@@ -1667,12 +1737,7 @@ export async function updateIncognitoThread(
   updates: Partial<ChatThread>,
   logger: EndpointLogger,
 ): Promise<void> {
-  const threads = await getItem(
-    STORAGE_KEYS.THREADS,
-    threadsMapSchema,
-    {},
-    logger,
-  );
+  const threads = await getMap(STORAGE_KEYS.THREADS, threadsMapSchema, logger);
   const thread = threads[threadId];
 
   if (thread) {

@@ -23,6 +23,7 @@ import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetResponse,
   useWidgetSelector,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -145,6 +146,14 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // useEndpoint instance with initialData. No separate useEndpoint needed here.
   const endpointMutations = useWidgetEndpointMutations();
   const isLoading = endpointMutations?.read?.isLoading ?? false;
+
+  // An incognito chat is read in this browser: a failure is about its storage.
+  const listResponse = useWidgetResponse();
+  const storedChatFailure =
+    currentRootFolderId === DefaultFolderId.INCOGNITO &&
+    listResponse?.success === false
+      ? listResponse.message
+      : null;
 
   const messagesData = useWidgetSelector<typeof messagesDefinition.GET>()(
     (d) => d,
@@ -1160,6 +1169,11 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                     >
                       <Div className="flex items-center justify-center h-full">
                         {/* Empty state - no messages and not loading */}
+                        {storedChatFailure && (
+                          <Div className="max-w-md px-4 pt-20 text-center text-sm text-muted-foreground">
+                            {storedChatFailure}
+                          </Div>
+                        )}
                       </Div>
                     </Div>
                   ) : realMessages.length === 0 &&

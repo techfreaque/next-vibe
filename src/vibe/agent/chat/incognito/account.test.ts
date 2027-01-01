@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
 
 import { DefaultFolderId } from "../../../core/execution-context";
+import type { StoredItem } from "next-vibe/ui/lib/storage";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
@@ -13,6 +14,9 @@ import { ChatMessageRole } from "../enum";
 const stored = new Map<string, string>();
 mock.module("next-vibe/ui/lib/storage", () => ({
   largeStorage: {
+    async readItem(key: string): Promise<StoredItem> {
+      return { readable: true, value: stored.get(key) ?? null };
+    },
     async getItem(key: string): Promise<string | null> {
       return stored.get(key) ?? null;
     },

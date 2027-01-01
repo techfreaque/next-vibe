@@ -205,6 +205,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "आपका ब्राउज़र अभी इस चैट के सेव किए गए मैसेज नहीं पढ़ पा रहा है। ब्राउज़र को बंद करके फिर से खोलें। आप यहाँ आगे लिख सकते हैं: पुराने मैसेज मिटेंगे नहीं।",
+      },
       validation: {
         title: "वैलिडेशन एरर",
         description: "रिक्वेस्ट के पैरामीटर सही नहीं हैं",

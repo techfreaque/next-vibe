@@ -1,6 +1,15 @@
-import { afterEach, beforeAll, beforeEach, expect, it, mock } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+} from "bun:test";
 
 import { DefaultFolderId } from "../../../core/execution-context";
+import type { StoredItem } from "next-vibe/ui/lib/storage";
 import type { EndpointLogger } from "../../../logger/types";
 import type { ChatMessage } from "../db";
 import { ChatMessageRole } from "../enum";
@@ -8,6 +17,10 @@ import { ChatMessageRole } from "../enum";
 const stored = new Map<string, string>();
 /** Keys whose writes are silently lost (a failed IndexedDB write). */
 const failWrites = new Set<string>();
+/** Keys with a value the browser cannot hand over. */
+const unreadable = new Set<string>();
+/** Not empty: the database does not open, only these keys are elsewhere. */
+const outOfReach = new Set<string>();
 mock.module("next-vibe/ui/lib/dom", () => ({
   getVisibilityState(): string {
     const doc = Reflect.get(globalThis, "document");
@@ -19,6 +32,14 @@ mock.module("next-vibe/ui/lib/dom", () => ({
 }));
 mock.module("next-vibe/ui/lib/storage", () => ({
   largeStorage: {
+    async readItem(key: string): Promise<StoredItem> {
+      if (outOfReach.size > 0 && !outOfReach.has(key)) {
+        return { readable: false, outOfReach: true };
+      }
+      return unreadable.has(key)
+        ? { readable: false, outOfReach: false }
+        : { readable: true, value: stored.get(key) ?? null };
+    },
     async getItem(key: string): Promise<string | null> {
       return stored.get(key) ?? null;
     },
@@ -52,6 +73,8 @@ const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
 beforeEach(() => {
   stored.clear();
   failWrites.clear();
+  unreadable.clear();
+  outOfReach.clear();
   Object.defineProperty(globalThis, "window", {
     value: {},
     configurable: true,
@@ -708,4 +731,84 @@ it("ends the run when a chat gets no answer", async () => {
     async () => true,
   );
   expect(requests).toBe(1);
+});
+
+describe("a stored value the browser cannot read (prod LXnCraGxt3TYmBf8)", () => {
+  // The module remembers per key what it read, so every test has its own chat.
+  const inChat = (threadId: string, id: string): ChatMessage => ({
+    ...message(id),
+    threadId,
+  });
+  const idsOf = async (threadId: string): Promise<string[]> =>
+    (await storage.getMessagesForThread(threadId, logger))
+      .map(({ id }) => id)
+      .toSorted();
+
+  it("is never written over, and comes back with what was added meanwhile", async () => {
+    const key = "incognito_messages:broken";
+    await storage.saveMessage(inChat("broken", "old"), logger);
+    const before = stored.get(key);
+    unreadable.add(key);
+
+    expect(await idsOf("broken")).toEqual([]);
+    expect(storage.isStoredChatUnreadable("broken")).toBe(true);
+    await storage.saveMessage(inChat("broken", "new"), logger);
+    await storage.saveMessage(inChat("broken", "newer"), logger);
+    expect(stored.get(key)).toBe(before);
+    expect(await idsOf("broken")).toEqual(["new", "newer"]);
+
+    unreadable.clear();
+    expect(await idsOf("broken")).toEqual(["new", "newer", "old"]);
+    expect(storage.isStoredChatUnreadable("broken")).toBe(false);
+    await storage.deleteMessage("new", logger, "broken");
+    expect(await idsOf("broken")).toEqual(["newer", "old"]);
+    expect([...stored.keys()].filter((name) => name.includes(":part-"))).toEqual(
+      [],
+    );
+  });
+
+  it("keeps the list of chats when it cannot be read while a chat is added", async () => {
+    await storage.createIncognitoThread("A", DefaultFolderId.INCOGNITO, null, "a", logger);
+    unreadable.add("incognito_threads");
+    await storage.createIncognitoThread("B", DefaultFolderId.INCOGNITO, null, "b", logger);
+    unreadable.clear();
+    const threads = await storage.getThreadsForRoot(DefaultFolderId.INCOGNITO, logger);
+    expect(threads.map(({ id }) => id).toSorted()).toEqual(["a", "b"]);
+  });
+
+  it("is passed over when its new part cannot be read either", async () => {
+    unreadable.add("incognito_messages:twice");
+    await storage.saveMessage(inChat("twice", "one"), logger);
+    unreadable.add("incognito_messages:twice:part-2");
+    await storage.saveMessage(inChat("twice", "two"), logger);
+    unreadable.clear();
+    expect(await idsOf("twice")).toEqual(["one", "two"]);
+  });
+
+  it("is kept when the whole database does not open for a while", async () => {
+    await storage.saveMessage(inChat("closed", "old"), logger);
+    outOfReach.add("incognito_messages:closed:apart");
+    await storage.saveMessage(inChat("closed", "new"), logger);
+    expect(storage.isStoredChatUnreadable("closed")).toBe(true);
+    outOfReach.clear();
+    expect(await idsOf("closed")).toEqual(["new", "old"]);
+    await storage.saveMessage(inChat("closed", "newer"), logger);
+    expect(stored.has("incognito_messages:closed:apart")).toBe(false);
+    expect(await idsOf("closed")).toEqual(["new", "newer", "old"]);
+  });
+
+  it("goes with its chat", async () => {
+    await storage.saveMessage(inChat("gone", "old"), logger);
+    unreadable.add("incognito_messages:gone");
+    await storage.saveMessage(inChat("gone", "new"), logger);
+    await storage.deleteThread("gone", logger);
+    expect([...stored.keys()].filter((name) => name.includes("gone"))).toEqual([]);
+  });
+
+  it("is not taken for empty when it is damaged", async () => {
+    stored.set("incognito_messages:damaged", '{"old":');
+    await storage.saveMessage(inChat("damaged", "new"), logger);
+    expect(stored.get("incognito_messages:damaged")).toBe('{"old":');
+    expect(await idsOf("damaged")).toEqual(["new"]);
+  });
 });

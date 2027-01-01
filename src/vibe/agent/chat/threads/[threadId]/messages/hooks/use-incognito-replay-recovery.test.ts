@@ -8,6 +8,7 @@ import {
   mock,
   spyOn,
 } from "bun:test";
+import type { StoredItem } from "next-vibe/ui/lib/storage";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -37,6 +38,9 @@ void mock.module("next-vibe/ui/lib/dom", () => ({
 }));
 void mock.module("next-vibe/ui/lib/storage", () => ({
   largeStorage: {
+    async readItem(key: string): Promise<StoredItem> {
+      return { readable: true, value: stored.get(key) ?? null };
+    },
     async getItem(key: string): Promise<string | null> {
       return stored.get(key) ?? null;
     },

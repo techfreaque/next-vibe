@@ -7,7 +7,7 @@ import {
   createIndexedDbBackend,
   createLargeStorage,
   resetQuotaOverflowForTests,
-  type Storage,
+  type LargeStorage,
 } from "./storage";
 
 type Ending =
@@ -16,7 +16,8 @@ type Ending =
   | "blob-failure"
   | "abort-before-read"
   | "abort-after-return"
-  | "read-without-transaction";
+  | "read-without-transaction"
+  | "unreadable-value";
 
 type StoreKey = string | string[];
 
@@ -37,7 +38,10 @@ class FakeIndexedDb {
       durability: "default",
       abort: () => undefined,
       objectStore: () => ({
-        get: (key: StoreKey) => run(() => stored.get(String(key))),
+        get: (key: StoreKey) =>
+          run(() => stored.get(String(key)), !Array.isArray(key)),
+        getKey: (key: StoreKey) =>
+          run(() => (stored.has(String(key)) ? String(key) : undefined)),
         put: (value: string, key: StoreKey) =>
           run(() => void staged.set(String(key), value)),
         delete: (key: StoreKey) =>
@@ -49,7 +53,10 @@ class FakeIndexedDb {
       tx.error = new DOMException(message, name);
       tx.dispatchEvent(new Event("abort"));
     };
-    const run = (work: () => string | undefined): EventTarget => {
+    const run = (
+      work: () => string | undefined,
+      readsValue = false,
+    ): EventTarget => {
       const request = Object.assign(new EventTarget(), {
         result: undefined as string | undefined,
         error: null as DOMException | null,
@@ -76,6 +83,15 @@ class FakeIndexedDb {
           request.error = new DOMException(
             "Attempt to get a record from database without an in-progress transaction",
             "UnknownError",
+          );
+          request.dispatchEvent(new Event("error"));
+          return;
+        }
+        if (ending === "unreadable-value" && readsValue) {
+          isOver = true;
+          request.error = new DOMException(
+            "Failed to read large IndexedDB value",
+            "DataError",
           );
           request.dispatchEvent(new Event("error"));
           return;
@@ -155,7 +171,7 @@ describe("a value the browser's database does not take", () => {
   const install = (name: string, value: object): void => {
     Object.defineProperty(globalThis, name, { configurable: true, value });
   };
-  const newPage = (): Storage => {
+  const newPage = (): LargeStorage => {
     const backend = createIndexedDbBackend();
     return createLargeStorage(() => backend, [0, 1, 2]);
   };
@@ -254,8 +270,43 @@ describe("a value the browser's database does not take", () => {
     expect(database.stored.get(DRAFT)).toBe("[photo]");
   });
 
+  it("is told apart from an empty one when its file cannot be read (prod LXnCraGxt3TYmBf8)", async () => {
+    const storage = newPage();
+    await storage.setItem(THREADS, "{}", logger);
+    database.endings.push("unreadable-value", "unreadable-value");
+    expect(await storage.readItem(THREADS, logger)).toEqual({
+      readable: false,
+      outOfReach: false,
+    });
+    expect(await storage.getItem(THREADS, logger)).toBeNull();
+    expect(reports).toHaveLength(2);
+    expect(await storage.readItem("never-stored", logger)).toEqual({
+      readable: true,
+      value: null,
+    });
+  });
+
+  it("is out of reach when the database itself gives no answer", async () => {
+    const storage = newPage();
+    await storage.setItem(THREADS, "{}", logger);
+    database.endings.push("cut-off", "cut-off", "cut-off", "cut-off");
+    expect(await storage.readItem(THREADS, logger)).toEqual({
+      readable: false,
+      outOfReach: true,
+    });
+  });
+
+  it("is removed without reading it (prod bApKSM-LvaZDYoUo)", async () => {
+    const storage = newPage();
+    await storage.setItem(DRAFT, "[photo]", logger);
+    database.endings.push("unreadable-value");
+    await storage.removeItem(DRAFT, logger);
+    expect(database.stored.has(DRAFT)).toBe(false);
+    expect(reports).toEqual([]);
+  });
+
   describe("removed while the page is hidden and ended before it was read (prod zQ4g6C_WSbDu5V5A)", () => {
-    const removeWhileHidden = async (storage: Storage): Promise<void> => {
+    const removeWhileHidden = async (storage: LargeStorage): Promise<void> => {
       show("hidden");
       database.endings.push("abort-before-read");
       const removed = storage.removeItem(DRAFT, logger);

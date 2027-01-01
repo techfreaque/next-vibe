@@ -209,6 +209,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Tu navegador no puede leer ahora los mensajes guardados de este chat. Prueba a reiniciarlo. Puedes seguir escribiendo aquí: los mensajes anteriores no se sobrescriben.",
+      },
       validation: {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",

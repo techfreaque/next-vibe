@@ -208,6 +208,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Tvoj prehliadač teraz nedokáže prečítať uložené správy tohto chatu. Skús ho reštartovať. Môžeš tu písať ďalej: staré správy sa neprepíšu.",
+      },
       validation: {
         title: "Chyba overenia",
         description: "Parametre požiadavky sú neplatné",

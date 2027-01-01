@@ -207,6 +207,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Browser kamu saat ini tidak bisa membaca pesan tersimpan di chat ini. Coba mulai ulang browser. Kamu tetap bisa menulis di sini: pesan lama tidak akan ditimpa.",
+      },
       validation: {
         title: "Galat validasi",
         description: "Parameter permintaan tidak valid",

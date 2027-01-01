@@ -19,7 +19,7 @@ import {
   type StorageOperation,
 } from "../../../logger/storage-failure";
 import type { EndpointLogger } from "../../../logger/types";
-import type { Storage } from "../../web/lib/storage";
+import type { LargeStorage, Storage, StoredItem } from "../../web/lib/storage";
 
 const storageRecordSchema = z.object({ value: z.string() });
 
@@ -78,38 +78,43 @@ export const storage: Storage = {
 
 // ─── Sync localStorage helpers (CLI: file-backed) ─────────────────────────────
 
-export function getLocalItem(
-  key: string,
-  logger: EndpointLogger,
-): string | null {
+function readLocalItem(key: string, logger: EndpointLogger): StoredItem {
   const path = keyPath(key);
   if (!existsSync(path)) {
-    return null;
+    return { readable: true, value: null };
   }
   let raw: string;
   try {
     raw = readFileSync(path, "utf-8");
   } catch (error) {
     report(logger, "get", key, error instanceof Error ? error : String(error));
-    return null;
+    return { readable: false, outOfReach: false };
   }
   try {
     const parsed = storageRecordSchema.safeParse(JSON.parse(raw));
     if (!parsed.success) {
       report(logger, "parse", key, parsed.error.message);
-      return null;
+      return { readable: false, outOfReach: false };
     }
-    return parsed.data.value;
+    return { readable: true, value: parsed.data.value };
   } catch (error) {
-    // Corrupt/hand-edited file: treated as absent, but reported
+    // Corrupt/hand-edited file: reported, and never taken for absent
     report(
       logger,
       "parse",
       key,
       error instanceof Error ? error : String(error),
     );
-    return null;
+    return { readable: false, outOfReach: false };
   }
+}
+
+export function getLocalItem(
+  key: string,
+  logger: EndpointLogger,
+): string | null {
+  const item = readLocalItem(key, logger);
+  return item.readable ? item.value : null;
 }
 
 export function setLocalItem(
@@ -178,7 +183,10 @@ export const survivesReload: (
  * Storage for values that can grow to MBs (web: IndexedDB).
  * The file store has no size cap, so large values use the same store.
  */
-export const largeStorage: Storage = storage;
+export const largeStorage: LargeStorage = {
+  ...storage,
+  readItem: (key, logger) => Promise.resolve(readLocalItem(key, logger)),
+};
 
 /**
  * Locks shared by the tabs of this browser. The browser frees a tab's locks

@@ -210,6 +210,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Ton navigateur n'arrive pas à lire les messages enregistrés de ce chat pour le moment. Essaie de le redémarrer. Tu peux continuer à écrire ici : les anciens messages ne seront pas écrasés.",
+      },
       validation: {
         title: "Erreur de validation",
         description: "Paramètres de requête invalides",

@@ -4,7 +4,25 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 // Import cross-platform storage interface from web (source of truth)
 import { reportStorageFailure } from "../../../logger/storage-failure";
 import type { EndpointLogger } from "../../../logger/types";
-import type { Storage } from "../../web/lib/storage";
+import type { LargeStorage, Storage, StoredItem } from "../../web/lib/storage";
+
+async function readItem(
+  key: string,
+  logger: EndpointLogger,
+): Promise<StoredItem> {
+  try {
+    return { readable: true, value: await AsyncStorage.getItem(key) };
+  } catch (error) {
+    reportStorageFailure(logger, {
+      platform: "native",
+      area: "asyncStorage",
+      operation: "get",
+      key,
+      error: error instanceof Error ? error : String(error),
+    });
+    return { readable: false, outOfReach: true };
+  }
+}
 
 // Storage implementation matching web localStorage API
 export const storage: Storage = {
@@ -12,18 +30,8 @@ export const storage: Storage = {
     key: string,
     logger: EndpointLogger,
   ): Promise<string | null> => {
-    try {
-      return await AsyncStorage.getItem(key);
-    } catch (error) {
-      reportStorageFailure(logger, {
-        platform: "native",
-        area: "asyncStorage",
-        operation: "get",
-        key,
-        error: error instanceof Error ? error : String(error),
-      });
-      return null;
-    }
+    const item = await readItem(key, logger);
+    return item.readable ? item.value : null;
   },
 
   setItem: async (
@@ -117,7 +125,7 @@ export const survivesReload: (
  * Storage for values that can grow to MBs (web: IndexedDB).
  * AsyncStorage has no ~5 MB origin cap like web localStorage, so large values use the same store.
  */
-export const largeStorage: Storage = storage;
+export const largeStorage: LargeStorage = { ...storage, readItem };
 
 /**
  * Locks shared by the tabs of this browser. The browser frees a tab's locks

@@ -16,6 +16,28 @@ export interface Storage {
   removeItem: (key: string, logger: EndpointLogger) => Promise<void>;
 }
 
+export type StoredItem =
+  | { readable: true; value: string | null }
+  | {
+      readable: false;
+      /** True: no key can be read, also none that was never stored. */
+      outOfReach: boolean;
+    };
+
+const readable = (value: string | null): StoredItem => ({
+  readable: true,
+  value,
+});
+
+export interface LargeStorage extends Storage {
+  /**
+   * `getItem` answers null for a value that cannot be read. Whoever changes a
+   * stored value and writes it back asks here, or it replaces what it could
+   * not read.
+   */
+  readItem: (key: string, logger: EndpointLogger) => Promise<StoredItem>;
+}
+
 // Platform-specific storage for Web using localStorage
 export const storage: Storage = {
   getItem: (key: string, logger: EndpointLogger): Promise<string | null> => {
@@ -32,6 +54,16 @@ export const storage: Storage = {
     value: string,
     logger: EndpointLogger,
   ): Promise<void> => {
+    if (
+      SPILLABLE_TEXT_DRAFT_KEY.test(key) &&
+      value.length >= SPILL_TEXT_DRAFT_MIN_CHARS &&
+      getIndexedDbBackend()
+    ) {
+      // A long text is kept twice while it is sent, and two of them fill
+      // localStorage (prod AGrwwxKhWGDx24A9). `getItem` looks there first.
+      removeLocalItem(key, logger);
+      return largeStorage.setItem(key, value, logger);
+    }
     setLocalItem(key, value, logger);
     return Promise.resolve();
   },
@@ -321,8 +353,9 @@ export const PAGE_OR_INDEXED_DB_ONLY_KEY = /^chat-draft:.+-attachments$/;
  * `storage`, which falls back to IndexedDB. A large one in localStorage can
  * take most of the ~5 MB origin quota: prod c6j1fLLr6CEcS91e 12-18 (Firefox),
  * a 2.9 M char draft of another thread left no room for the next 2.9 M char
- * draft, and the cleanup moved nothing. The cleanup now moves text drafts of
- * at least SPILL_TEXT_DRAFT_MIN_CHARS to IndexedDB.
+ * draft, and the cleanup moved nothing. Text drafts of at least
+ * SPILL_TEXT_DRAFT_MIN_CHARS are written to IndexedDB, and the cleanup moves
+ * those an older build left.
  */
 const SPILLABLE_TEXT_DRAFT_KEY = /^chat-draft:(?!.*-attachments$)/;
 const SPILL_TEXT_DRAFT_MIN_CHARS = 100_000;
@@ -420,6 +453,10 @@ function freeLocalQuota(
         // was written while IndexedDB could not open (then it is newer).
         const existing = await backend.get(largeKey);
         const deferred = isDeferredToLocal(largeKey, logger);
+        if (!existing.ok && !deferred) {
+          // Nobody knows what IndexedDB holds: never write over it.
+          continue;
+        }
         if (deferred || !(existing.ok && existing.value !== null)) {
           const put = await backend.put(largeKey, legacy);
           if (!put.ok) {
@@ -807,6 +844,23 @@ function isCutOff(failure: LargeStoreFailure): boolean {
   );
 }
 
+/** IndexedDB did not answer: only a localStorage copy can still be read. */
+function readElsewhere(
+  failure: LargeStoreFailure,
+  fallback: string | null,
+): StoredItem {
+  return fallback === null
+    ? {
+        readable: false,
+        // A value Chromium has and cannot read, by its older and newer name.
+        outOfReach:
+          failure.stage !== "read-request" ||
+          typeof failure.error === "string" ||
+          !["DataError", "NotReadableError"].includes(failure.error.name),
+      }
+    : readable(fallback);
+}
+
 /** Pauses before a cut off request goes out again on a new connection. */
 const CUT_OFF_RETRY_DELAYS_MS: readonly number[] = [0, 150, 350];
 
@@ -956,7 +1010,6 @@ interface IndexedDbConnection {
 
 interface IndexedDbRemovalTarget {
   revision: string | null;
-  value: string;
 }
 
 type IndexedDbWriteResult =
@@ -1358,16 +1411,18 @@ export function createIndexedDbBackend(options?: {
           watch(store.put(value, key), markRequestSucceeded);
           return;
         }
-        const current = store.get(key);
+        // Never the value itself: Chromium keeps a large one in a file of its
+        // own, and when that file cannot be read the whole removal is aborted
+        // (prod bApKSM-LvaZDYoUo).
+        const current = store.getKey(key);
         const revision = store.get(revisionKey);
         watch(current);
         watch(revision, () => {
           try {
-            if (typeof current.result !== "string") {
+            if (current.result === undefined) {
               return;
             }
             const target = {
-              value: current.result,
               revision:
                 typeof revision.result === "string" ? revision.result : null,
             };
@@ -1384,11 +1439,7 @@ export function createIndexedDbBackend(options?: {
                 removalUndecided = true;
                 return;
               }
-            } else if (
-              retry &&
-              (retry.target.value !== target.value ||
-                retry.target.revision !== target.revision)
-            ) {
+            } else if (retry && retry.target.revision !== target.revision) {
               removalSuperseded = true;
               return;
             }
@@ -1614,7 +1665,7 @@ async function reportIdb(
 export function createLargeStorage(
   getBackend: () => LargeStoreBackend | null,
   cutOffRetryDelaysMs = CUT_OFF_RETRY_DELAYS_MS,
-): Storage {
+): LargeStorage {
   // Keep a failed write or removal readable in this document. The next
   // explicit save controls persistence so another tab's writes stay intact.
   const retainedValues = new Map<string, string | null>();
@@ -1885,76 +1936,46 @@ export function createLargeStorage(
     }
   };
 
-  return {
-    getItem: async (key, logger) => {
-      const pending = pendingValue(key);
-      if (pending !== undefined) {
-        return pending;
+  const readItem: LargeStorage["readItem"] = async (key, logger) => {
+    const pending = pendingValue(key);
+    if (pending !== undefined) {
+      return readable(pending);
+    }
+    const backend = getBackend();
+    if (!backend) {
+      const local = getLocalItem(key, logger);
+      if (local !== null && PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
+        // Written by an older build: restore it on this page and free
+        // the localStorage quota it holds.
+        keepForPageOnly(key, local, logger, "legacy-local-copy");
       }
-      const backend = getBackend();
-      if (!backend) {
-        const local = getLocalItem(key, logger);
-        if (local !== null && PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
-          // Written by an older build: restore it on this page and free
-          // the localStorage quota it holds.
-          keepForPageOnly(key, local, logger, "legacy-local-copy");
-        }
-        return local;
+      return readable(local);
+    }
+    let stored = await backend.get(key);
+    const openAborted =
+      !stored.ok &&
+      stored.stage === "open-request" &&
+      typeof stored.error !== "string" &&
+      stored.error.name === "AbortError";
+    if (
+      !stored.ok &&
+      ((isDocumentHidden() && (openAborted || isReadOnlyOpenFailure(stored))) ||
+        (openAborted && stored.openRequest?.hiddenDuringRequest === true))
+    ) {
+      // Mobile WebKit (iOS in-app WebView preloads, prod Sm4R8jqe_DSwzOl4)
+      // suspends hidden tabs during `indexedDB.open` upgrades and aborts the
+      // request, sometimes only once the tab is visible again (12-17 22:00:
+      // iOS GSA, abort after 129.5 s with the page visible). Wait for
+      // foreground visibility before retrying so the user keeps their data
+      // if they open the tab, or exit cleanly on pagehide.
+      const becameVisible = await waitForPageVisibleOrUnload();
+      const latest = pendingValue(key);
+      if (latest !== undefined) {
+        return readable(latest);
       }
-      let stored = await backend.get(key);
-      const openAborted =
-        !stored.ok &&
-        stored.stage === "open-request" &&
-        typeof stored.error !== "string" &&
-        stored.error.name === "AbortError";
-      if (
-        !stored.ok &&
-        ((isDocumentHidden() &&
-          (openAborted || isReadOnlyOpenFailure(stored))) ||
-          (openAborted && stored.openRequest?.hiddenDuringRequest === true))
-      ) {
-        // Mobile WebKit (iOS in-app WebView preloads, prod Sm4R8jqe_DSwzOl4)
-        // suspends hidden tabs during `indexedDB.open` upgrades and aborts the
-        // request, sometimes only once the tab is visible again (12-17 22:00:
-        // iOS GSA, abort after 129.5 s with the page visible). Wait for
-        // foreground visibility before retrying so the user keeps their data
-        // if they open the tab, or exit cleanly on pagehide.
-        const becameVisible = await waitForPageVisibleOrUnload();
-        const latest = pendingValue(key);
-        if (latest !== undefined) {
-          return latest;
-        }
-        if (!becameVisible) {
-          const fallback = getLocalItem(key, logger);
-          if (isReadOnlyOpenFailure(stored)) {
-            await reportIdb(
-              backend,
-              "get",
-              key,
-              stored,
-              logger,
-              undefined,
-              fallback !== null,
-            );
-          } else {
-            logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_ABORTED, {
-              key,
-              fallbackValueFound: fallback !== null,
-            });
-          }
-          return fallback;
-        }
-        stored = await backend.get(key);
-        const latestAfterRead = pendingValue(key);
-        if (latestAfterRead !== undefined) {
-          return latestAfterRead;
-        }
-        if (stored.ok) {
-          logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED, {
-            key,
-          });
-        } else {
-          const fallback = getLocalItem(key, logger);
+      if (!becameVisible) {
+        const fallback = getLocalItem(key, logger);
+        if (isReadOnlyOpenFailure(stored)) {
           await reportIdb(
             backend,
             "get",
@@ -1963,61 +1984,26 @@ export function createLargeStorage(
             logger,
             undefined,
             fallback !== null,
-            false,
           );
-          return fallback;
-        }
-      }
-      const readConnectionFailure =
-        !stored.ok &&
-        ((stored.stage === "open-request" &&
-          typeof stored.error !== "string" &&
-          stored.error.name === "AbortError") ||
-          (stored.stage === "transaction-setup" &&
-            isClosingIndexedDbConnection(stored.error)))
-          ? stored
-          : null;
-      if (
-        readConnectionFailure ||
-        (!stored.ok &&
-          stored.stage === "read-request" &&
-          isInactiveIndexedDbTransaction(stored.error))
-      ) {
-        // The first request never read the value. Read it in a new transaction.
-        stored = await backend.get(key);
-      }
-      if (readConnectionFailure && stored.ok) {
-        await reportIdb(
-          backend,
-          "get",
-          key,
-          readConnectionFailure,
-          logger,
-          undefined,
-          undefined,
-          true,
-        );
-      }
-      for (const delayMs of cutOffRetryDelaysMs) {
-        if (stored.ok || !isCutOff(stored)) {
-          break;
-        }
-        await waitDelay(delayMs);
-        stored = await backend.get(key);
-      }
-      if (!stored.ok) {
-        const fallback = getLocalItem(key, logger);
-        const nothingOutOfReach =
-          fallback !== null ||
-          isDeferredToLocal(key, logger) ||
-          getLocalItem(IDB_USED_KEY, logger) === null;
-        if (isIndexedDbUnavailable(stored) && nothingOutOfReach) {
-          logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
-            operation: "get",
+        } else {
+          logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_ABORTED, {
+            key,
             fallbackValueFound: fallback !== null,
           });
-          return fallback;
         }
+        return readElsewhere(stored, fallback);
+      }
+      stored = await backend.get(key);
+      const latestAfterRead = pendingValue(key);
+      if (latestAfterRead !== undefined) {
+        return readable(latestAfterRead);
+      }
+      if (stored.ok) {
+        logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED, {
+          key,
+        });
+      } else {
+        const fallback = getLocalItem(key, logger);
         await reportIdb(
           backend,
           "get",
@@ -2026,39 +2012,110 @@ export function createLargeStorage(
           logger,
           undefined,
           fallback !== null,
-          readConnectionFailure ? false : undefined,
+          false,
         );
-        return fallback;
+        return readElsewhere(stored, fallback);
       }
-      const deferred = isDeferredToLocal(key, logger);
-      if (stored.value !== null && !deferred) {
-        noteUsed(logger);
-        return stored.value;
+    }
+    const readConnectionFailure =
+      !stored.ok &&
+      ((stored.stage === "open-request" &&
+        typeof stored.error !== "string" &&
+        stored.error.name === "AbortError") ||
+        (stored.stage === "transaction-setup" &&
+          isClosingIndexedDbConnection(stored.error)))
+        ? stored
+        : null;
+    if (
+      readConnectionFailure ||
+      (!stored.ok &&
+        stored.stage === "read-request" &&
+        isInactiveIndexedDbTransaction(stored.error))
+    ) {
+      // The first request never read the value. Read it in a new transaction.
+      stored = await backend.get(key);
+    }
+    if (readConnectionFailure && stored.ok) {
+      await reportIdb(
+        backend,
+        "get",
+        key,
+        readConnectionFailure,
+        logger,
+        undefined,
+        undefined,
+        true,
+      );
+    }
+    for (const delayMs of cutOffRetryDelaysMs) {
+      if (stored.ok || !isCutOff(stored)) {
+        break;
       }
-      // Not in IndexedDB yet, or written to localStorage while IndexedDB
-      // could not open: move the localStorage copy over.
-      const legacy = getLocalItem(key, logger);
-      if (legacy === null) {
-        if (!deferred) {
-          return stored.value;
-        }
-        // Removed while IndexedDB could not open: finish that removal so
-        // the older IndexedDB copy does not come back.
-        if (stored.value === null || (await backend.delete(key)).ok) {
-          clearDeferredToLocal(key, logger);
-        }
-        return null;
+      await waitDelay(delayMs);
+      stored = await backend.get(key);
+    }
+    if (!stored.ok) {
+      const fallback = getLocalItem(key, logger);
+      const nothingOutOfReach =
+        fallback !== null ||
+        isDeferredToLocal(key, logger) ||
+        getLocalItem(IDB_USED_KEY, logger) === null;
+      if (isIndexedDbUnavailable(stored) && nothingOutOfReach) {
+        logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
+          operation: "get",
+          fallbackValueFound: fallback !== null,
+        });
+        return readable(fallback);
       }
-      const moved = await backend.put(key, legacy);
-      if (moved.ok) {
-        // Free the localStorage quota the value was blocking
-        removeLocalItem(key, logger);
+      await reportIdb(
+        backend,
+        "get",
+        key,
+        stored,
+        logger,
+        undefined,
+        fallback !== null,
+        readConnectionFailure ? false : undefined,
+      );
+      return readElsewhere(stored, fallback);
+    }
+    const deferred = isDeferredToLocal(key, logger);
+    if (stored.value !== null && !deferred) {
+      noteUsed(logger);
+      return readable(stored.value);
+    }
+    // Not in IndexedDB yet, or written to localStorage while IndexedDB
+    // could not open: move the localStorage copy over.
+    const legacy = getLocalItem(key, logger);
+    if (legacy === null) {
+      if (!deferred) {
+        return readable(stored.value);
+      }
+      // Removed while IndexedDB could not open: finish that removal so
+      // the older IndexedDB copy does not come back.
+      if (stored.value === null || (await backend.delete(key)).ok) {
         clearDeferredToLocal(key, logger);
-      } else {
-        // Value stays readable from localStorage; the move retries next read
-        await reportIdb(backend, "migrate", key, moved, logger, legacy.length);
       }
-      return legacy;
+      return readable(null);
+    }
+    const moved = await backend.put(key, legacy);
+    if (moved.ok) {
+      // Free the localStorage quota the value was blocking
+      removeLocalItem(key, logger);
+      clearDeferredToLocal(key, logger);
+    } else {
+      // Value stays readable from localStorage; the move retries next read
+      await reportIdb(backend, "migrate", key, moved, logger, legacy.length);
+    }
+    return readable(legacy);
+  };
+
+  return {
+    readItem,
+
+    getItem: async (key, logger) => {
+      const item = await readItem(key, logger);
+      return item.readable ? item.value : null;
     },
 
     setItem: async (key, value, logger) => {
@@ -2424,7 +2481,8 @@ function getIndexedDbBackend(): LargeStoreBackend | null {
  * Storage for values that can outgrow localStorage (MBs): IndexedDB on web,
  * localStorage only where IndexedDB does not exist. Same API as `storage`.
  */
-export const largeStorage: Storage = createLargeStorage(getIndexedDbBackend);
+export const largeStorage: LargeStorage =
+  createLargeStorage(getIndexedDbBackend);
 
 /**
  * Locks shared by the tabs of this browser. The browser frees a tab's locks

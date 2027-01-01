@@ -9,6 +9,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import * as realStorage from "next-vibe/ui/lib/storage";
 
+import type { StoredItem } from "next-vibe/ui/lib/storage";
 import type { EndpointLogger } from "../../../../logger/types";
 
 const stored = new Map<string, string>();
@@ -17,6 +18,9 @@ const stored = new Map<string, string>();
 mock.module("next-vibe/ui/lib/storage", () => ({
   ...realStorage,
   largeStorage: {
+    async readItem(key: string): Promise<StoredItem> {
+      return { readable: true, value: stored.get(key) ?? null };
+    },
     async getItem(key: string): Promise<string | null> {
       return stored.get(key) ?? null;
     },

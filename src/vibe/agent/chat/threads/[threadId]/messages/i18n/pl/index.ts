@@ -209,6 +209,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Twoja przeglądarka nie może teraz odczytać zapisanych wiadomości z tego czatu. Spróbuj uruchomić ją ponownie. Możesz dalej tu pisać: stare wiadomości nie zostaną nadpisane.",
+      },
       validation: {
         title: "Validation Error",
         description: "Invalid request parameters",

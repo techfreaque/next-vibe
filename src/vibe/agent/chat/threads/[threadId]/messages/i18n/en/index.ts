@@ -204,6 +204,10 @@ export const translations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Your browser cannot read the saved messages of this chat right now. Try restarting the browser. You can go on writing here: the old messages are not overwritten.",
+      },
       validation: {
         title: "Validation Error",
         description: "Invalid request parameters",

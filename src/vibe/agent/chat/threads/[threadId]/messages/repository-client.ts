@@ -23,6 +23,7 @@ import { ThreadStreamingState } from "../../../enum";
 import {
   createIncognitoMessage,
   getMessagesForThread,
+  isStoredChatUnreadable,
   openStoredChat,
 } from "../../../incognito/storage";
 import signedUrls, {
@@ -120,6 +121,14 @@ export class ChatMessagesRepositoryClient {
             }
           : undefined,
       );
+
+      if (messages.length === 0 && isStoredChatUnreadable(threadId)) {
+        // An empty success would show a chat that never had a message.
+        return fail({
+          message: t("get.errors.storedUnreadable.title"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
 
       const limit = messagePageSize(data.limit);
       const candidates = pageLocalMessages(messages, data);

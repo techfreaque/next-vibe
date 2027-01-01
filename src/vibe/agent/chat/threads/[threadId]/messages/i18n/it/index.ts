@@ -208,6 +208,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      storedUnreadable: {
+        title:
+          "Il tuo browser al momento non riesce a leggere i messaggi salvati di questa chat. Prova a riavviarlo. Puoi continuare a scrivere qui: i vecchi messaggi non vengono sovrascritti.",
+      },
       validation: {
         title: "Errore di convalida",
         description: "Parametri della richiesta non validi",

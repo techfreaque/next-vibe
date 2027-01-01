@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, mock } from "bun:test";
 
+import type { StoredItem } from "next-vibe/ui/lib/storage";
 import type { EndpointLogger } from "../../../logger/types";
 import type { ChatMessage } from "../db";
 import { ChatMessageRole } from "../enum";
@@ -7,6 +8,9 @@ import { ChatMessageRole } from "../enum";
 const stored = new Map<string, string>();
 void mock.module("next-vibe/ui/lib/storage", () => ({
   largeStorage: {
+    async readItem(key: string): Promise<StoredItem> {
+      return { readable: true, value: stored.get(key) ?? null };
+    },
     async getItem(key: string): Promise<string | null> {
       return stored.get(key) ?? null;
     },
