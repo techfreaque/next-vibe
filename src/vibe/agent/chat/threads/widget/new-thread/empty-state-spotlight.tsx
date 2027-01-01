@@ -56,10 +56,7 @@ import {
 import { ChatPriceProvider } from "../../../../ai-stream/stream/widget/selector/chat-price-provider";
 import { useProviderAvailability } from "../../../../availability/env-availability-store";
 import { isUncensoredContent } from "../../../../models/uncensored-consent/constants";
-import {
-  AnswerEstimate,
-  ChatPriceComparisonNote,
-} from "../../../../models/widget/model-credit-display";
+import { AnswerEstimate } from "../../../../models/widget/model-credit-display";
 import {
   COMPANION_SKILLS,
   DEFAULT_SKILLS,
@@ -1015,14 +1012,9 @@ function SpotlightBody({
           </Div>
 
           <Div className="border-t border-border/70 bg-muted/30 p-2.5 sm:p-3 dark:bg-muted/15">
-            <Div className="flex flex-col gap-1 px-1.5 pt-1">
-              <Span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                {t("widget.emptyState.spotlight.allModes")}
-              </Span>
-              {view.modes.some((mode) => mode.modelId) && (
-                <ChatPriceComparisonNote locale={locale} />
-              )}
-            </Div>
+            <Span className="block px-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              {t("widget.emptyState.spotlight.allModes")}
+            </Span>
             <Div
               aria-label={t("widget.emptyState.spotlight.allModes")}
               className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2"
