@@ -13,7 +13,7 @@
  * 4. its DB-IP organization name says hosting/VPS/datacenter/colocation/server
  *    (HOSTING_ORG_PATTERN; checked on 2026-11 DB-IP data: 819 of 83k ASNs,
  *    all hosting companies on a 40-sample review).
- * CONSUMER_RELAY_ASNS (iCloud Private Relay / WARP egress) are never hosting:
+ * CONSUMER_RELAY_ASNS (iCloud Private Relay, WARP, Opera VPN) are never hosting:
  * millions of ordinary phone and browser users share them.
  *
  * MIT License
@@ -144,7 +144,7 @@ const CURATED_HOSTING_ASNS: readonly number[] = [
  */
 export const HOSTING_RULES_VERSION = "2027-01-01";
 
-/** iCloud Private Relay and WARP egress: shared by ordinary consumers */
+/** Relays built into phones and browsers: shared by ordinary consumers */
 const CONSUMER_RELAY_ASNS: ReadonlySet<number> = new Set([
   // Cloudflare (WARP, Private Relay)
   13335,
@@ -159,6 +159,9 @@ const CONSUMER_RELAY_ASNS: ReadonlySet<number> = new Set([
   // Google: Google One VPN / Chrome IP Protection egress (prod 2026-11:
   // 9 accounts from one 193.186.4.0/24). Google Cloud VMs use 396982.
   15169,
+  // Opera's free browser VPN: exits at HERN Labs (ipinfo.io/vpn/operaproxy)
+  // and on Opera's own network (prod 2026-12: 53 of 62 sign-ups used Opera)
+  205016, 39832,
 ]);
 
 /**
@@ -222,6 +225,13 @@ const CARRIER_AND_ISP_ASNS: readonly number[] = [
   41828, // Telemach (Slovenia cable ISP)
   52468, // UFINET Panama (Latin America access fiber)
   265620, // UFINET Mexico
+  // Mixed or unclear: they may serve homes, and unclear is never hosting
+  29119, // Aire Networks (Spain, wholesale access for local operators)
+  52465, // WNet Internet y Hosting
+  58065, // PacketExchange / Orion Network (sources disagree)
+  63865, // PT Mataram Data Center (Indonesia, lists itself as cable/DSL)
+  197226, // Sprint S.A. (Poland, integrator with its own data center)
+  197706, // Keminet (Albania, lists itself as cable/DSL and hosting)
 ];
 
 const NON_HOSTING_ASNS: ReadonlySet<number> = new Set([

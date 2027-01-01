@@ -44,6 +44,15 @@ describe("hosting / VPN ASN classification", () => {
     }
   });
 
+  it("keeps browser VPN exits and possible home providers off the feed's list", () => {
+    // Every number here is on a datacenter list we load.
+    for (const asn of [
+      205016, 39832, 29119, 52465, 58065, 63865, 197226, 197706,
+    ]) {
+      expect(isHostingAsn(asn, "", true)).toBe(false);
+    }
+  });
+
   it("excludes unlisted mobile/residential carrier org names while keeping hosting/VPN", () => {
     expect(isHostingAsn(64501, "Example Mobile Wireless Ltd")).toBe(false);
     expect(isHostingAsn(64502, "Regional Broadband Cable Corp")).toBe(false);
