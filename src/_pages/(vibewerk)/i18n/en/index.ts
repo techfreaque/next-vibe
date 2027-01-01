@@ -68,7 +68,7 @@ export const translations = {
       },
       leave: {
         title: "You can leave again.",
-        text: "Ask, and you take everything with you: the database and all files. We keep them for another 90 days after the end.",
+        text: "You cancel to the end of the month. Ask, and you take everything with you: the database and all files. We keep them for another 90 days.",
       },
     },
     who: {
@@ -268,6 +268,7 @@ export const translations = {
   cost: {
     title: "One price.\nHowever many you are.",
     monthly: "a month, net, on our server",
+    term: "Cancel any month",
     setup: "once, net, to get started. For that you get:",
     includes: {
       install: "Your own system, set up and ready",
@@ -322,7 +323,7 @@ export const translations = {
         },
         leave: {
           title: "you want to stop?",
-          text: "Ask, and you take everything with you: the database and all files. We keep your data for another 90 days after the end, then we delete it.",
+          text: "You can cancel any month, always to the end of that month. Ask, and you take everything with you: the database and all files. We keep your data for another 90 days after the end, then we delete it.",
         },
         gone: {
           title: "{{name}} no longer exists?",

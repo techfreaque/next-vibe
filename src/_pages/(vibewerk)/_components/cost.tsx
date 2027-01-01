@@ -34,6 +34,7 @@ export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
             {formatPrice(locale, prices.ourServerMonthly)}
           </P>
           <P className="mt-2 text-lg text-white/85">{t("cost.monthly")}</P>
+          <P className="mt-1 text-lg font-semibold">{t("cost.term")}</P>
           <P className={`${AMOUNT} mt-8 text-4xl leading-none xl:text-5xl`}>
             {formatPrice(locale, prices.setup)}
           </P>

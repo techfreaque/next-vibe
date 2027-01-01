@@ -57,6 +57,7 @@ function Offer({
         </Span>
         <Span className="text-lg">{t("prices.perMonthNet")}</Span>
       </P>
+      <P className="mt-3 text-lg font-semibold">{t("cost.term")}</P>
       <P className="mt-6 text-lg leading-relaxed text-pretty">{text}</P>
       <Div className="mt-8 mb-8 text-base">
         {(

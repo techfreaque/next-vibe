@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       },
       leave: {
         title: "Sie können wieder gehen.",
-        text: "Auf Wunsch bekommen Sie alles mit: die Datenbank und alle Dateien. Nach dem Ende bewahren wir sie noch 90 Tage auf.",
+        text: "Sie kündigen zum Ende des Monats und bekommen auf Wunsch alles mit: die Datenbank und alle Dateien. Wir bewahren sie danach noch 90 Tage auf.",
       },
     },
     who: {
@@ -268,6 +268,7 @@ export const translations: typeof enTranslations = {
   cost: {
     title: "Ein Preis.\nEgal, wie viele Sie\u00a0sind.",
     monthly: "im Monat, netto, auf unserem Server",
+    term: "Monatlich kündbar",
     setup: "einmalig, netto, für den Start. Dafür bekommen Sie:",
     includes: {
       install: "Ihr eigenes System, fertig eingerichtet",
@@ -322,7 +323,7 @@ export const translations: typeof enTranslations = {
         },
         leave: {
           title: "Sie aufhören wollen?",
-          text: "Sie bekommen auf Wunsch alles mit: die Datenbank und alle Dateien. Wir bewahren Ihre Daten nach dem Ende noch 90 Tage auf, dann löschen wir sie.",
+          text: "Sie können jeden Monat kündigen, immer zum Ende des Monats. Auf Wunsch bekommen Sie alles mit: die Datenbank und alle Dateien. Wir bewahren Ihre Daten nach dem Ende noch 90 Tage auf, dann löschen wir sie.",
         },
         gone: {
           title: "es {{name}} nicht mehr gibt?",
