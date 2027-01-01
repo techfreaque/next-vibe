@@ -6,6 +6,7 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
@@ -17,6 +18,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -30,7 +32,10 @@ import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-f
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { type JSX, useEffect, useState } from "react";
 
-import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+import {
+  useToolCompanyId,
+  useWorkspaceCompany,
+} from "@/companies/_shared/workspace-company-context";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import { TripPurpose } from "../../enum";
@@ -78,6 +83,7 @@ export function VehicleLogbookWidget({
   field: (typeof definition.GET)["fields"];
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
+  const response = useWidgetResponse();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const intlLocale = toIntlLocale(locale);
@@ -108,7 +114,11 @@ export function VehicleLogbookWidget({
     }
   }, [form, interactive, onlyCar]);
 
-  const book = vehicleId ? data : undefined;
+  // The list of cars answers before the book of one car does.
+  const book = vehicleId && data?.car?.id === vehicleId ? data : undefined;
+  const company = useWorkspaceCompany()?.companies.find(
+    (row) => row.id === companyId,
+  );
   const savedId = useJustSaved();
   const savedIsHidden = Boolean(
     savedId &&
@@ -126,6 +136,7 @@ export function VehicleLogbookWidget({
   }, [form, from, savedIsHidden, to]);
   const wanted = search.trim().toLocaleLowerCase(intlLocale);
   const gaps = book?.gaps ?? [];
+  const gapKm = gaps.reduce((sum, { fromKm, toKm }) => sum + toKm - fromKm, 0);
   const misfits = (book?.trips ?? []).filter(({ fits }) => !fits);
   const without = (what: "occasion" | "driver"): number =>
     (book?.trips ?? []).filter((trip) => missingIn(trip).includes(what)).length;
@@ -138,10 +149,7 @@ export function VehicleLogbookWidget({
     gaps.length > 0 &&
       t("logbook.openGaps", {
         count: number(gaps.length, 0),
-        km: number(
-          gaps.reduce((sum, { fromKm, toKm }) => sum + toKm - fromKm, 0),
-          0,
-        ),
+        km: number(gapKm, 0),
       }),
     misfits.length > 0 &&
       `${t("logbook.misfit")}: ${number(misfits.length, 0)}`,
@@ -160,7 +168,10 @@ export function VehicleLogbookWidget({
   );
   // A search asks for drives; a gap has nothing to be found by.
   const rows = bookRows(trips, wanted ? [] : gaps);
-  const csv = book && book.trips.length > 0 ? logbookCsv(book, locale) : null;
+  const csv =
+    book && book.trips.length > 0
+      ? logbookCsv(book, { locale, companyName: company?.name, from, to })
+      : null;
 
   const openAdd = (): void => {
     markJustSaved(undefined);
@@ -263,7 +274,11 @@ export function VehicleLogbookWidget({
 
   return (
     <AdminReport
-      title={t("logbook.title")}
+      title={
+        book?.car
+          ? `${t("logbook.title")} · ${carName(book.car)}`
+          : t("logbook.title")
+      }
       description={vehicleId ? undefined : t("logbook.description")}
       runFor={
         companyId
@@ -334,7 +349,7 @@ export function VehicleLogbookWidget({
           : undefined
       }
     >
-      {interactive && data && !vehicleId ? (
+      {interactive && data && !data.car && !vehicleId ? (
         vehicles.length === 0 ? (
           <EmptyBlock
             title={t("logbook.noVehicles")}
@@ -414,6 +429,9 @@ export function VehicleLogbookWidget({
           />
         )
       ) : null}
+      {interactive && vehicleId && !book && response?.success !== false ? (
+        <LoadingBlock />
+      ) : null}
       {book ? (
         <Div className="flex min-w-0 flex-col gap-4">
           {book.trips.length === 0 ? null : open.length === 0 ? (
@@ -456,7 +474,18 @@ export function VehicleLogbookWidget({
               />
               <DetailField
                 label={t("fields.businessShare")}
-                value={`${number(book.businessShareBps / 100, 1)} %`}
+                value={
+                  <Div>
+                    {`${number(book.businessShareBps / 100, 1)} %`}
+                    {gaps.length > 0 ? (
+                      <Div className="text-xs font-normal text-warning">
+                        {t("logbook.shareWithoutGaps", {
+                          km: number(gapKm, 0),
+                        })}
+                      </Div>
+                    ) : null}
+                  </Div>
+                }
               />
               <DetailField
                 label={t("logbook.lastReading")}

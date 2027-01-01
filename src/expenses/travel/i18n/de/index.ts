@@ -262,7 +262,21 @@ export const translations: typeof enTranslations = {
     editTitle: "Wagen bearbeiten",
     more: "Kfz-Steuer und Buchhaltung",
   },
+  file: {
+    readingStart: "Kilometerstand am Anfang",
+    readingEnd: "Kilometerstand am Ende",
+    share: "Anteil beruflich (ohne Km ohne Fahrt)",
+    created: "Erstellt am",
+    noteCancelled:
+      "Stornierte Fahrten bleiben sichtbar und zählen in keiner Summe.",
+    noteGaps:
+      "„Km ohne Fahrt“: Der Tacho zeigt sie, eingetragen ist keine Fahrt.",
+    noDrive: "Keine Fahrt eingetragen",
+    cancelled: "Storniert, zählt in keiner Summe ({{km}} km)",
+    total: "Summe",
+  },
   logbook: {
+    shareWithoutGaps: "Ohne die {{km}} km ohne Fahrt",
     chooseVehicle: "Wagen auswählen",
     noVehicles: "Noch kein Wagen eingetragen",
     periodFrom: "Zeitraum ab",

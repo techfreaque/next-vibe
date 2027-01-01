@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  export: {
+    excel: "Baixar Excel",
+  },
   figureNames: {
     financeThresholds: "Limites dos alertas financeiros",
   },

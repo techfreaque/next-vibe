@@ -258,7 +258,21 @@ export const translations: typeof enTranslations = {
     editTitle: "Modifica l’auto",
     more: "Bollo e contabilità",
   },
+  file: {
+    readingStart: "Contachilometri all’inizio",
+    readingEnd: "Contachilometri alla fine",
+    share: "Quota di lavoro (senza km senza tragitto)",
+    created: "Creato il",
+    noteCancelled:
+      "I tragitti annullati restano in elenco e non entrano in nessun totale.",
+    noteGaps:
+      '"Km senza tragitto": il contachilometri li segna, nessun tragitto è registrato.',
+    noDrive: "Nessun tragitto registrato",
+    cancelled: "Annullato, non entra in nessun totale ({{km}} km)",
+    total: "Totale",
+  },
   logbook: {
+    shareWithoutGaps: "Senza i {{km}} km senza tragitto",
     chooseVehicle: "Scegli un’auto",
     noVehicles: "Ancora nessuna auto",
     periodFrom: "Inizio del periodo",

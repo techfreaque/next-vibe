@@ -258,7 +258,20 @@ export const translations: typeof enTranslations = {
     editTitle: "Upraviť auto",
     more: "Daň z vozidla a účtovníctvo",
   },
+  file: {
+    readingStart: "Stav tachometra na začiatku",
+    readingEnd: "Stav tachometra na konci",
+    share: "Služobný podiel (bez km bez jazdy)",
+    created: "Vytvorené",
+    noteCancelled:
+      "Zrušené jazdy ostávajú v zozname a nerátajú sa do žiadneho súčtu.",
+    noteGaps: "„Km bez jazdy“: tachometer ich ukazuje, jazda zapísaná nie je.",
+    noDrive: "Žiadna zapísaná jazda",
+    cancelled: "Zrušená, neráta sa do súčtov ({{km}} km)",
+    total: "Súčet",
+  },
   logbook: {
+    shareWithoutGaps: "Bez {{km}} km bez jazdy",
     chooseVehicle: "Vyber auto",
     noVehicles: "Zatiaľ žiadne auto",
     periodFrom: "Začiatok obdobia",

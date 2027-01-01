@@ -257,7 +257,20 @@ export const translations = {
     editTitle: "Edit the car",
     more: "Motor tax and bookkeeping",
   },
+  file: {
+    readingStart: "Reading at the start",
+    readingEnd: "Reading at the end",
+    share: "Business share (without unrecorded km)",
+    created: "Created on",
+    noteCancelled: "Cancelled drives stay listed and count in no total.",
+    noteGaps:
+      '"Km without a drive": the odometer shows them, no drive is entered.',
+    noDrive: "No drive entered",
+    cancelled: "Cancelled, counts in no total ({{km}} km)",
+    total: "Total",
+  },
   logbook: {
+    shareWithoutGaps: "Without the {{km}} km that have no drive",
     chooseVehicle: "Choose a car",
     noVehicles: "No car yet",
     periodFrom: "Period start",

@@ -263,7 +263,21 @@ export const translations: typeof enTranslations = {
     editTitle: "Modifier la voiture",
     more: "Taxe sur le véhicule et comptabilité",
   },
+  file: {
+    readingStart: "Compteur au début",
+    readingEnd: "Compteur à la fin",
+    share: "Part professionnelle (hors km sans trajet)",
+    created: "Créé le",
+    noteCancelled:
+      "Les trajets annulés restent listés et ne comptent dans aucun total.",
+    noteGaps:
+      "« Km sans trajet » : le compteur les affiche, aucun trajet n’est saisi.",
+    noDrive: "Aucun trajet saisi",
+    cancelled: "Annulé, ne compte dans aucun total ({{km}} km)",
+    total: "Total",
+  },
   logbook: {
+    shareWithoutGaps: "Sans les {{km}} km sans trajet",
     chooseVehicle: "Choisir une voiture",
     noVehicles: "Aucune voiture pour l’instant",
     periodFrom: "Début de la période",

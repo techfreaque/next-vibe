@@ -8,11 +8,20 @@ import { Download } from "next-vibe/ui/components/icons/Download";
 import { P } from "next-vibe/ui/components/typography";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
+  downloadBinaryFile,
   downloadFile,
   supportsTextFileDownload,
 } from "next-vibe/ui/lib/download";
-import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  useWidgetLocale,
+  useWidgetLogger,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, useState } from "react";
+
+import { scopedTranslation } from "./i18n";
+
+const XLSX_TYPE =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 interface DocumentTextExportProps {
   filename: string;
@@ -38,6 +47,9 @@ export function DocumentTextExportButton({
   variant = "default",
 }: DocumentTextExportProps): JSX.Element {
   const logger = useWidgetLogger();
+  const { t } = scopedTranslation.scopedT(useWidgetLocale());
+  // A table is offered as the Excel file, with the CSV beside it for programs.
+  const table = mimeType.startsWith("text/csv") && supportsTextFileDownload;
   const [lastCopy, setLastCopy] = useState<{
     content: string;
     copied: boolean;
@@ -46,6 +58,14 @@ export function DocumentTextExportButton({
     filename: string;
     content: string;
   }>();
+  const downloadExcel = async (): Promise<void> => {
+    const { csvToXlsx } = await import("./spreadsheet");
+    downloadBinaryFile(
+      filename.replace(/\.csv$/u, ".xlsx"),
+      csvToXlsx(content),
+      XLSX_TYPE,
+    );
+  };
   const handleClick = async (): Promise<void> => {
     if (supportsTextFileDownload) {
       downloadFile(filename, content, mimeType);
@@ -68,20 +88,36 @@ export function DocumentTextExportButton({
         ? copiedLabel
         : copyErrorLabel
       : copyLabel;
-  const button = (
+  const plain = (
     <Button
       type="button"
       size="sm"
-      variant={variant}
+      variant={table ? "ghost" : variant}
       onClick={() => void handleClick()}
     >
-      {supportsTextFileDownload ? (
+      {table ? null : supportsTextFileDownload ? (
         <Download className="h-4 w-4" />
       ) : (
         <Copy className="h-4 w-4" />
       )}
-      {supportsTextFileDownload ? downloadLabel : label}
+      {table ? "CSV" : supportsTextFileDownload ? downloadLabel : label}
     </Button>
+  );
+  const button = table ? (
+    <Div className="flex flex-row flex-wrap items-center gap-1">
+      <Button
+        type="button"
+        size="sm"
+        variant={variant}
+        onClick={() => void downloadExcel()}
+      >
+        <Download className="h-4 w-4" />
+        {t("export.excel")}
+      </Button>
+      {plain}
+    </Div>
+  ) : (
+    plain
   );
   return downloadedMessage ? (
     <Div className="flex flex-col items-start gap-2">

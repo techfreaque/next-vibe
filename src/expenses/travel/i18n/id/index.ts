@@ -261,7 +261,21 @@ export const translations: typeof enTranslations = {
     editTitle: "Ubah data mobil",
     more: "Pajak kendaraan dan pembukuan",
   },
+  file: {
+    readingStart: "Odometer di awal",
+    readingEnd: "Odometer di akhir",
+    share: "Porsi dinas (tanpa km tanpa perjalanan)",
+    created: "Dibuat pada",
+    noteCancelled:
+      "Perjalanan yang dibatalkan tetap tercantum dan tidak masuk total mana pun.",
+    noteGaps:
+      '"Km tanpa perjalanan": odometer menunjukkannya, tetapi tidak ada perjalanan yang dicatat.',
+    noDrive: "Tidak ada perjalanan tercatat",
+    cancelled: "Dibatalkan, tidak masuk total ({{km}} km)",
+    total: "Total",
+  },
   logbook: {
+    shareWithoutGaps: "Tanpa {{km}} km yang tidak ada perjalanannya",
     chooseVehicle: "Pilih mobil",
     noVehicles: "Belum ada mobil",
     periodFrom: "Awal periode",

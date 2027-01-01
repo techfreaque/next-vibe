@@ -1,4 +1,7 @@
 export const translations = {
+  export: {
+    excel: "Download Excel",
+  },
   figureNames: {
     financeThresholds: "Limits for finance alerts",
   },

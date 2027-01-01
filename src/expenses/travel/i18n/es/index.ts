@@ -261,7 +261,21 @@ export const translations: typeof enTranslations = {
     editTitle: "Editar el coche",
     more: "Impuesto de circulación y contabilidad",
   },
+  file: {
+    readingStart: "Cuentakilómetros al inicio",
+    readingEnd: "Cuentakilómetros al final",
+    share: "Parte profesional (sin km sin viaje)",
+    created: "Creado el",
+    noteCancelled:
+      "Los viajes anulados siguen en la lista y no suman en ningún total.",
+    noteGaps:
+      "«Km sin viaje»: el cuentakilómetros los marca, no hay viaje anotado.",
+    noDrive: "Ningún viaje anotado",
+    cancelled: "Anulado, no suma en ningún total ({{km}} km)",
+    total: "Total",
+  },
   logbook: {
+    shareWithoutGaps: "Sin los {{km}} km sin viaje",
     chooseVehicle: "Elige un coche",
     noVehicles: "Todavía no hay ningún coche",
     periodFrom: "Inicio del periodo",

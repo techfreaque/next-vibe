@@ -258,7 +258,21 @@ export const translations: typeof enTranslations = {
     editTitle: "Edytuj samochód",
     more: "Podatek od pojazdu i księgowość",
   },
+  file: {
+    readingStart: "Stan licznika na początku",
+    readingEnd: "Stan licznika na końcu",
+    share: "Udział służbowy (bez km bez przejazdu)",
+    created: "Utworzono",
+    noteCancelled:
+      "Anulowane przejazdy zostają na liście i nie wliczają się do sum.",
+    noteGaps:
+      "„Km bez przejazdu”: licznik je pokazuje, a przejazdu nie wpisano.",
+    noDrive: "Brak wpisanego przejazdu",
+    cancelled: "Anulowany, nie wlicza się do sum ({{km}} km)",
+    total: "Suma",
+  },
   logbook: {
+    shareWithoutGaps: "Bez {{km}} km bez przejazdu",
     chooseVehicle: "Wybierz samochód",
     noVehicles: "Nie ma jeszcze żadnego samochodu",
     periodFrom: "Początek okresu",

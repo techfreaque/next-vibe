@@ -260,7 +260,21 @@ export const translations: typeof enTranslations = {
     editTitle: "Editar o carro",
     more: "Imposto veicular e contabilidade",
   },
+  file: {
+    readingStart: "Hodômetro no início",
+    readingEnd: "Hodômetro no fim",
+    share: "Parte profissional (sem km sem viagem)",
+    created: "Criado em",
+    noteCancelled:
+      "Viagens canceladas continuam na lista e não entram em nenhum total.",
+    noteGaps:
+      '"Km sem viagem": o hodômetro mostra, nenhuma viagem foi lançada.',
+    noDrive: "Nenhuma viagem lançada",
+    cancelled: "Cancelada, não entra em nenhum total ({{km}} km)",
+    total: "Total",
+  },
   logbook: {
+    shareWithoutGaps: "Sem os {{km}} km sem viagem",
     chooseVehicle: "Escolha um carro",
     noVehicles: "Ainda não há nenhum carro",
     periodFrom: "Início do período",
