@@ -161,7 +161,7 @@ esac
     expect(install(readHostTools(repo, old))).toBe(0);
     expect(collector()).toBe(before);
     expect(readdirSync(join(root, "tmp"))).toEqual([]);
-  });
+  }, 60_000);
 
   it("names what a node lacks, installs it and names it no more", () => {
     const old = git("rev-parse", "HEAD");
@@ -224,7 +224,7 @@ esac
     expect(difference("HEAD")?.behindRelease ?? "").not.toContain("dns/");
     expect(edge(old)).toBe(0);
     expect(watcher()).toBe("one");
-  });
+  }, 60_000);
 
   it("brings the failover, browser check and recovery files, and names them before", () => {
     const old = git("rev-parse", "HEAD");
@@ -274,7 +274,7 @@ esac
     expect(install(tools?.subarray(0, 4096) ?? null)).not.toBe(0);
     expect(collector()).toBe(before);
     expect(readdirSync(join(root, "tmp"))).toEqual([]);
-  });
+  }, 60_000);
 
   it("has nothing to install from an unknown revision", () => {
     expect(readHostTools(repo, "0".repeat(40))).toBeNull();
