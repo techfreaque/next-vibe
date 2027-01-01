@@ -22,6 +22,7 @@ function judge(
     colno: 0,
     stack: "",
     readDocumentHtml: () => documentHtml,
+    readInlineScripts: () => [],
     ...input,
   });
 }
@@ -101,4 +102,30 @@ it("recognises a missing name our document never mentions", () => {
       stack: `at ${page}:1:445\nat ${pageOrigin}/_next/static/chunks/a.js:1:5`,
     }),
   ).toBe(false);
+});
+
+it("tells a script the browser app evaluates from one the framework adds", () => {
+  // Chrome names neither: both run without an address.
+  const stack = [
+    "TypeError: Cannot set properties of null (setting 'value')",
+    "    at ps (<anonymous>:1:25)",
+    "    at <anonymous>:1:29",
+  ].join("\n");
+  const script = (text: string) => ({ stack, readInlineScripts: () => [text] });
+  expect(judge(script("var a = 1; function start() { return a; }"))).toBe(true);
+  expect(judge(script("function ps(){null.value=1};ps()"))).toBe(false);
+  // Too short to have the place.
+  expect(judge(script("var ps = 1"))).toBe(true);
+  expect(judge({ stack, readInlineScripts: () => null })).toBe(false);
+  // A frame of a bundle, an eval of ours or no function name prove nothing.
+  for (const frame of [
+    `    at run (${pageOrigin}/_next/static/chunks/a.js:1:5)`,
+    `    at eval (eval at run (${pageOrigin}/a.js:1:5), <anonymous>:1:2)`,
+    "    at Array.map (<anonymous>)",
+  ]) {
+    expect(judge({ stack: `${stack}\n${frame}` })).toBe(false);
+  }
+  expect(judge({ stack: "TypeError: x\n    at <anonymous>:1:29" })).toBe(
+    false,
+  );
 });

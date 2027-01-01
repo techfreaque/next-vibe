@@ -14,6 +14,9 @@ interface Position {
 }
 
 const FRAME_POSITION = /(https?:\/\/[^\s()]+?):(\d+):(\d+)\)?$/;
+/** `at name (<anonymous>:1:2)` with a plain function name, or `at <anonymous>:1:2`. */
+const EVALUATED_FRAME =
+  /^at (?:([A-Za-z_$][\w$]*) \(<anonymous>:(\d+):(\d+)\)|<anonymous>:(\d+):(\d+))$/;
 const SCRIPT_FILE =
   /^\/(?:_next|@fs|@vite|@id|node_modules|src)\/|\.(?:m?js|tsx?|jsx)$/;
 /** A line with markup can be written differently in the DOM than in our HTML. */
@@ -62,6 +65,63 @@ function documentPositions(input: {
     : null;
 }
 
+interface EvaluatedFrame {
+  name: string | null;
+  line: number;
+  column: number;
+}
+
+/** Chromium's frames of a script without an address, or null if one has any. */
+function evaluatedFrames(stack: string): EvaluatedFrame[] | null {
+  const frames = stack
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("at "))
+    .map((line) => EVALUATED_FRAME.exec(line));
+  const located: EvaluatedFrame[] = [];
+  for (const match of frames) {
+    if (!match) {
+      return null;
+    }
+    located.push({
+      name: match[1] ?? null,
+      line: Number(match[2] ?? match[4]),
+      column: Number(match[3] ?? match[5]),
+    });
+  }
+  return located.length > 0 ? located : null;
+}
+
+/**
+ * A script without an address is one a browser app evaluates, or an inline one
+ * our framework adds while the page runs. Ours stands in the document, with the
+ * functions and places the stack names (prod -1A1lrpTcYSyBDHl: `ps` at 1:339,
+ * called at 1:409, in no script of ours).
+ */
+function isEvaluatedByHost(
+  stack: string,
+  readInlineScripts: () => readonly string[] | null,
+): boolean {
+  const frames = evaluatedFrames(stack);
+  // Places alone also fit a long line of ours: a function name has to tell.
+  if (!frames?.some(({ name }) => name !== null)) {
+    return false;
+  }
+  const scripts = readInlineScripts();
+  return (
+    scripts !== null &&
+    !scripts.some((script) => {
+      const lines = script.split("\n");
+      const words = new Set(script.match(/[\w$]+/g));
+      return frames.every(
+        ({ name, line, column }) =>
+          column <= (lines[line - 1]?.length ?? 0) &&
+          (name === null || words.has(name)),
+      );
+    })
+  );
+}
+
 /** Our HTML lacks all of the error's positions, or the name it looked for. */
 export function isInjectedDocumentScript(input: {
   pageOrigin: string;
@@ -72,9 +132,14 @@ export function isInjectedDocumentScript(input: {
   stack: string;
   /** The document as markup, read only once the positions qualify. */
   readDocumentHtml: () => string | null;
+  /** The text of every inline script in the document. */
+  readInlineScripts: () => readonly string[] | null;
 }): boolean {
   if (input.stack.includes("-extension://")) {
     return false;
+  }
+  if (isEvaluatedByHost(input.stack, input.readInlineScripts)) {
+    return true;
   }
   const positions = documentPositions(input);
   const html = positions && input.readDocumentHtml();

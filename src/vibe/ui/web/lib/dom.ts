@@ -89,6 +89,14 @@ export function getDocumentHtml(): string | null {
   return globalThis.document?.documentElement?.outerHTML ?? null;
 }
 
+/** The text of every inline script in the page; null where there is no document. */
+export function getInlineScripts(): string[] | null {
+  const scripts = globalThis.document?.querySelectorAll("script:not([src])");
+  return scripts
+    ? Array.from(scripts, (script) => script.textContent ?? "")
+    : null;
+}
+
 export function getElementById(id: string): HTMLElement | null {
   return globalThis.document?.getElementById(id) ?? null;
 }

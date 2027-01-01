@@ -9,6 +9,7 @@ import {
   addDocumentListener,
   addWindowListener,
   getDocumentHtml,
+  getInlineScripts,
   getReadyState,
   getVisibilityState,
   querySelector,
@@ -633,6 +634,7 @@ function recordInjectedDocumentScript(
       colno: event?.colno ?? 0,
       stack: stack ?? "",
       readDocumentHtml: getDocumentHtml,
+      readInlineScripts: getInlineScripts,
     })
   ) {
     return false;
