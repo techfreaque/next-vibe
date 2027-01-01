@@ -119,14 +119,10 @@ function plannedItems(
         problem,
       });
     } else {
-      // Paid after the discount ended, the bill costs its full amount.
-      const cents =
-        !row.manualAmount &&
-        row.discount &&
-        isDiscountOver(row.discount.until, data.requestedExecutionDate)
-          ? row.openCents
-          : row.plannedCents;
-      items.push({ billId: row.billId, amount: cents / 100 });
+      items.push({
+        billId: row.billId,
+        amount: row.manualAmount ? row.plannedCents / 100 : undefined,
+      });
     }
   }
   return { items, skipped };
@@ -427,17 +423,22 @@ export class PaymentBatchCreateRepository {
             });
           }
 
+          const row = planned.get(snapshot.id);
+          const discount = row?.discount ?? null;
+          // Without an amount the bill is settled: minus the discount while the
+          // pay day still earns it.
           const requestedCents =
             reqItem.amount !== undefined
               ? amountToCents(reqItem.amount)
-              : snapshot.openCents;
+              : discount && !isDiscountOver(discount.until, executionDate)
+                ? snapshot.openCents - discount.cents
+                : snapshot.openCents;
 
           const supplierIban = snapshot.bankDetails.iban;
           const typedIban = reqItem.creditorIban?.trim();
           const creditorIban = typedIban
             ? normalizeIban(typedIban)
             : supplierIban;
-          const row = planned.get(snapshot.id);
           payments.push({
             billId: snapshot.id,
             billNumber: billRef,
@@ -485,7 +486,7 @@ export class PaymentBatchCreateRepository {
             endToEndIdInput: reqItem.endToEndId?.trim(),
             amountCents: requestedCents,
             openCents: snapshot.openCents,
-            discount: agreedDiscount(row?.discount ?? null, {
+            discount: agreedDiscount(discount, {
               openCents: snapshot.openCents,
               paidCents: requestedCents,
               paidOn: executionDate,

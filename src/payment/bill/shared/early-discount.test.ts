@@ -740,13 +740,17 @@ describe("early-payment discount of a supplier bill", () => {
     const billId = await approvedBill(target, undefined, { day: inDays(-2) });
     const runFor = async (
       payDay: string,
+      bills: Pick<
+        Parameters<typeof PaymentBatchCreateRepository.createBatch>[1],
+        "selectedBillIds" | "billIds" | "items"
+      > = { selectedBillIds: [billId] },
     ): Promise<{ id: string; revision: number }> => {
       const made = await PaymentBatchCreateRepository.createBatch(
         owner.user.id,
         {
           companyId: target.companyId,
           requestedExecutionDate: payDay,
-          selectedBillIds: [billId],
+          ...bills,
           dryRun: false,
           saveAsDraft: true,
         },
@@ -785,8 +789,19 @@ describe("early-payment discount of a supplier bill", () => {
     });
     expect(await step(later, "cancel")).toMatchObject({ success: true });
 
-    const run = await runFor(inDays(0));
     const until = inDays(8);
+    // The bill named by an API or CLI caller, without an amount.
+    for (const bills of [{ billIds: [billId] }, { items: [{ billId }] }]) {
+      const named = await runFor(inDays(0), bills);
+      expect(await line(named.id)).toMatchObject({
+        amount: "116.62",
+        discountAmount: "2.38",
+        discountUntil: until,
+      });
+      expect(await step(named, "cancel")).toMatchObject({ success: true });
+    }
+
+    const run = await runFor(inDays(0));
     expect(await line(run.id)).toMatchObject({
       amount: "116.62",
       discountAmount: "2.38",
