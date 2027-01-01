@@ -394,6 +394,17 @@ export const atNodes: TemplateNodeDef[] = [
     isPostable: true,
     sortOrder: 520,
   },
+  {
+    // Skontoerträge auf Materialaufwand (Einheitskontenrahmen, Klasse 5).
+    code: "5880",
+    name: "Lieferantenskonti",
+    nameDe: "Lieferantenskonti",
+    type: AccountType.EXPENSE,
+    subtype: AccountSubtype.COGS,
+    parentCode: "5",
+    isPostable: true,
+    sortOrder: 530,
+  },
 
   // Klasse 6 - Personalaufwand
   {

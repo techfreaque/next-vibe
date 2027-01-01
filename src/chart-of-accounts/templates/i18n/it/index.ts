@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
     a4300: "Proventi finanziari",
     a5000: "Costi",
     a5100: "Costo del venduto",
+    a5110: "Sconti cassa ottenuti",
     a5200: "Costi del personale",
     a5300: "Affitti",
     a5400: "Utenze",

@@ -373,6 +373,18 @@ export const standardNodes: TemplateNodeDef[] = [
     sortOrder: 510,
   },
   {
+    // IFRIC, November 2004: settlement discounts lower the cost of purchase.
+    code: "5110",
+    name: "Purchase Discounts Received",
+    nameDe: "Erhaltene Skonti",
+    namePl: "Otrzymane skonta",
+    type: AccountType.EXPENSE,
+    subtype: AccountSubtype.COGS,
+    parentCode: "5000",
+    isPostable: true,
+    sortOrder: 515,
+  },
+  {
     code: "5200",
     name: "Payroll Expense",
     nameDe: "Personalaufwand",

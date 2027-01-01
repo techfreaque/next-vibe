@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
     a4300: "Przychody finansowe",
     a5000: "Koszty",
     a5100: "Koszt sprzedanych towarów",
+    a5110: "Otrzymane skonta",
     a5200: "Koszty pracownicze",
     a5300: "Koszty najmu",
     a5400: "Prąd, woda, ogrzewanie",

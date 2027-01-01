@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
     a4300: "Receitas financeiras",
     a5000: "Despesas",
     a5100: "Custo das mercadorias vendidas",
+    a5110: "Descontos de pronto pagamento obtidos",
     a5200: "Despesas com pessoal",
     a5300: "Aluguel",
     a5400: "Água, luz e gás",

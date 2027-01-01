@@ -94,6 +94,8 @@ export interface CountryProfile {
    * taken back from output VAT in the settlement period.
    */
   settlementVatCorrection: boolean;
+  /** Account of the chart template for early-payment discounts from suppliers. */
+  discountReceivedAccount: string;
   /** Statutory VAT return layout prepared by the ERP for this country. */
   vatReturn: "SK_DPH" | "DE_USTVA" | "AT_UVA" | "GENERIC";
   /** XML filing versions with an approved local schema and matching exporter. */
@@ -248,6 +250,8 @@ const SK_PROFILE: CountryProfile = {
   eInvoicing: { mandatoryFrom: "2027-01-01", formats: ["sk-efaktura"] },
   // § 25 ods. 1 ZDPH: lower consideration corrects the tax base.
   settlementVatCorrection: true,
+  // Ostatné finančné výnosy (rámcová účtová osnova, 23054/2002-92).
+  discountReceivedAccount: "668",
   vatReturn: "SK_DPH",
   // Finančná správa: first applies to January 2025 and Q1 2025.
   // https://www.financnasprava.sk/sk/pre-media/novinky/archiv-noviniek/detail-novinky/_info-formular-akt
@@ -331,6 +335,8 @@ const DE_PROFILE: CountryProfile = {
   },
   // § 17 Abs. 1 and 2 UStG.
   settlementVatCorrection: true,
+  // DATEV SKR03: Erhaltene Skonti.
+  discountReceivedAccount: "3730",
   vatReturn: "DE_USTVA",
   // Year-specific UStVA upload schemas are in the ERiC documentation.
   // https://www.elster.de/eportal/helpGlobal?themaGlobal=ustva_upload
@@ -423,6 +429,8 @@ const AT_PROFILE: CountryProfile = {
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   // § 16 Abs. 1 and 3 UStG.
   settlementVatCorrection: true,
+  // Einheitskontenrahmen: Skontoerträge auf Materialaufwand.
+  discountReceivedAccount: "5880",
   vatReturn: "AT_UVA",
   // FinanzOnline publishes U30 schemas by filing period.
   // https://www.bmf.gv.at/services/finanzonline/informationen-fuer-softwarehersteller/softwarehersteller-erklarungen-und-antraege.html
@@ -496,6 +504,8 @@ const GENERIC_PROFILE: CountryProfile = {
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   // Art. 90 VAT Directive: a price reduction after supply lowers the base.
   settlementVatCorrection: true,
+  // Cost of purchase, IFRIC agenda decision November 2004 on IAS 2.
+  discountReceivedAccount: "5110",
   vatReturn: "GENERIC",
   vatFilingXmlVersions: [],
   ecSales: genericEcSales,
@@ -513,6 +523,11 @@ const PROFILES: Record<ProfileCountry, CountryProfile> = {
   SK: SK_PROFILE,
   XX: GENERIC_PROFILE,
 };
+
+/** Every country's account for discounts received. */
+export const DISCOUNT_RECEIVED_ACCOUNTS: readonly string[] = Object.values(
+  PROFILES,
+).map((profile) => profile.discountReceivedAccount);
 
 /** Normalizes a stored company country to a profile country. */
 export function profileCountry(

@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
     a4300: "Finančné výnosy",
     a5000: "Náklady",
     a5100: "Náklady na predaný tovar",
+    a5110: "Prijaté skontá",
     a5200: "Mzdové náklady",
     a5300: "Nájomné",
     a5400: "Elektrina, voda, kúrenie",

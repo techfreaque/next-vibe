@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
     a4300: "Pendapatan keuangan",
     a5000: "Beban",
     a5100: "Harga pokok penjualan",
+    a5110: "Potongan Pembelian yang Diterima",
     a5200: "Beban gaji",
     a5300: "Beban sewa",
     a5400: "Listrik, air, dan gas",

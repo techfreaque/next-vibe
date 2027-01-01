@@ -318,6 +318,17 @@ export const deNodes: TemplateNodeDef[] = [
     sortOrder: 510,
   },
   {
+    // DATEV SKR03 3730, without automatic VAT: the payment books the VAT share.
+    code: "3730",
+    name: "Erhaltene Skonti",
+    nameDe: "Erhaltene Skonti",
+    type: AccountType.EXPENSE,
+    subtype: AccountSubtype.COGS,
+    parentCode: "5",
+    isPostable: true,
+    sortOrder: 520,
+  },
+  {
     code: "6",
     name: "Personalaufwand",
     nameDe: "Personalaufwand",

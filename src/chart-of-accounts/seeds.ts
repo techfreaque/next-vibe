@@ -10,10 +10,7 @@ import { findDemoCompany } from "@/companies/demo-company.repository";
 import { accountNodes, coaTemplateNodes, coaTemplates } from "./db";
 import { seedDemoLedger } from "./demo-ledger";
 import { AccountSubtype } from "./enum";
-import { atNodes } from "./templates/at";
-import { deNodes } from "./templates/de";
-import { skNodes } from "./templates/sk";
-import { standardNodes } from "./templates/standard";
+import { TEMPLATE_NODES } from "./templates/nodes";
 
 export const priority = 40;
 
@@ -27,7 +24,7 @@ const TEMPLATES = [
       "A generic IFRS-aligned chart of accounts suitable for any country.",
     isDefault: true,
     version: "1.0",
-    nodes: standardNodes,
+    nodes: TEMPLATE_NODES.XX,
   },
   {
     country: "DE",
@@ -36,7 +33,7 @@ const TEMPLATES = [
       "German standard chart of accounts SKR03 for GmbH and small companies.",
     isDefault: false,
     version: "2024",
-    nodes: deNodes,
+    nodes: TEMPLATE_NODES.DE,
   },
   {
     country: "AT",
@@ -45,7 +42,7 @@ const TEMPLATES = [
       "Austrian standard chart of accounts (ÖKR) for GmbH and limited liability companies.",
     isDefault: false,
     version: "2024",
-    nodes: atNodes,
+    nodes: TEMPLATE_NODES.AT,
   },
   {
     country: "SK",
@@ -54,7 +51,7 @@ const TEMPLATES = [
       "Slovak framework chart of accounts for businesses (Opatrenie MF SR 23054/2002-92) for s.r.o. and sole traders.",
     isDefault: false,
     version: "2025",
-    nodes: skNodes,
+    nodes: TEMPLATE_NODES.SK,
   },
 ] as const;
 

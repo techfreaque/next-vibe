@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
     a4300: "Produits financiers",
     a5000: "Charges",
     a5100: "Coût des marchandises vendues",
+    a5110: "Escomptes obtenus",
     a5200: "Charges de personnel",
     a5300: "Loyers",
     a5400: "Eau, énergie, chauffage",

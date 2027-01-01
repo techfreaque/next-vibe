@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
     a4300: "Finanzerträge",
     a5000: "Aufwendungen",
     a5100: "Wareneinsatz",
+    a5110: "Erhaltene Skonti",
     a5200: "Personalkosten",
     a5300: "Miete",
     a5400: "Strom, Wasser, Heizung",

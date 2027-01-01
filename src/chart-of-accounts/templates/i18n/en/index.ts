@@ -183,6 +183,7 @@ export const translations = {
     a4300: "Financial Income",
     a5000: "Expenses",
     a5100: "Cost of Goods Sold",
+    a5110: "Purchase Discounts Received",
     a5200: "Payroll Expense",
     a5300: "Rent Expense",
     a5400: "Utilities Expense",

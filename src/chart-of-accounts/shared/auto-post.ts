@@ -1,9 +1,11 @@
 import "server-only";
 
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { DISCOUNT_RECEIVED_ACCOUNTS } from "@/tax/compliance/profiles";
 
 import {
   accountNodes,
@@ -26,9 +28,17 @@ import {
   nextJournalEntryNumber,
 } from "./ledger-write";
 
-/** Lowest account code wins when a posting specifies only an account type. */
+/**
+ * Lowest account code wins when a posting specifies only an account type. The
+ * account for discounts received shares its type with the cost of sales and
+ * comes last, or SKR03 3730 would collect every cost of sales.
+ */
 export function automaticPostingAccountOrder(): ReturnType<typeof asc>[] {
-  return [asc(accountNodes.code), asc(accountNodes.id)];
+  return [
+    asc(sql`${inArray(accountNodes.code, [...DISCOUNT_RECEIVED_ACCOUNTS])}`),
+    asc(accountNodes.code),
+    asc(accountNodes.id),
+  ];
 }
 
 export interface AutoPostLine {
