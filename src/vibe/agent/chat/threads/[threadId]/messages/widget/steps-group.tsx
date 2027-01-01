@@ -263,7 +263,6 @@ interface TimelineProps {
   logger: EndpointLogger;
   platformOverride: Platform | null;
   collapseState: CollapseStateStore | null;
-  primaryId: string;
 }
 
 function Timeline({
@@ -275,7 +274,6 @@ function Timeline({
   logger,
   platformOverride,
   collapseState,
-  primaryId,
 }: TimelineProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
@@ -323,7 +321,6 @@ function Timeline({
                 threadId={step.message.threadId}
                 messageId={step.message.id}
                 collapseState={collapseState ?? undefined}
-                parentId={primaryId}
                 logger={logger}
               />
             </Div>
@@ -358,7 +355,6 @@ interface StepsGroupProps {
   logger: EndpointLogger;
   platformOverride: Platform | null;
   collapseState: CollapseStateStore | null;
-  primaryId: string;
 }
 
 export const StepsGroup = memo(function StepsGroup({
@@ -371,7 +367,6 @@ export const StepsGroup = memo(function StepsGroup({
   logger,
   platformOverride,
   collapseState,
-  primaryId,
 }: StepsGroupProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const formatDuration = useDurationLabel(locale);
@@ -564,7 +559,6 @@ export const StepsGroup = memo(function StepsGroup({
           logger={logger}
           platformOverride={platformOverride}
           collapseState={collapseState}
-          primaryId={primaryId}
         />
       )}
     </Div>

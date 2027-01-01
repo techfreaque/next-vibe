@@ -6,6 +6,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { getRuntimeTimeZone } from "next-vibe/core/utils/time-zone";
+import type { ToolConfirmation } from "next-vibe/execute-tool/tool-confirmation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -74,11 +75,7 @@ export interface CreateMessageParams {
   operation: "send" | "retry" | "edit";
   // Optional: for send operation with tool confirmations or explicit params
   messageHistory?: ChatMessage[] | null;
-  toolConfirmations?: Array<{
-    messageId: string;
-    confirmed: boolean;
-    updatedArgs?: Record<string, string | number | boolean | null>;
-  }>;
+  toolConfirmations?: ToolConfirmation[];
   /** Image generation settings (used when selectedModel.modelRole === "image-gen") */
   imageSize?: string;
   imageQuality?: string;

@@ -89,6 +89,7 @@ async function confirm(): Promise<{
     },
     toolMessage: message,
     toolMessageId: message.id,
+    changed: [],
     isIncognito: true,
     user,
     locale: defaultLocale,
@@ -169,28 +170,5 @@ describe("ConfirmedExecution failure logging", () => {
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain(privateValue);
     expect(JSON.stringify(info.mock.calls)).not.toContain(privateValue);
-  });
-});
-
-test("adjusted fields of a wrapped call go to the tool it runs", async () => {
-  const { withUpdatedArgs } = await import("./confirmed");
-  const args = {
-    toolName: "cortex-edit",
-    input: { path: "/documents/a.md", find: "x", replace: "y" },
-  };
-  expect(
-    withUpdatedArgs(args, { path: "/documents/a.md", replace: "z" }, true),
-  ).toEqual({
-    toolName: "cortex-edit",
-    input: { path: "/documents/a.md", find: "x", replace: "z" },
-  });
-  // A page from before this change sends the fields of the wrapper.
-  expect(withUpdatedArgs(args, { toolName: "cortex-edit" }, true)).toEqual(
-    args,
-  );
-  expect(withUpdatedArgs(args.input, { replace: "z" }, false)).toEqual({
-    path: "/documents/a.md",
-    find: "x",
-    replace: "z",
   });
 });

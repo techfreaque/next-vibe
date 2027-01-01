@@ -1,25 +1,19 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type {
+  ApprovedRequest,
+  ToolDecision,
+} from "next-vibe/execute-tool/tool-confirmation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
 import type { JSX } from "react";
 import { memo } from "react";
-import type { FieldValues } from "react-hook-form";
 
-import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import type { ToolCall } from "../../../../db";
 import { ToolCallRenderer } from "./tool-call-renderer";
-
-export type ToolDecision =
-  | { type: "pending" }
-  | {
-      type: "confirmed";
-      updatedArgs?: Record<string, string | number | boolean | null>;
-    }
-  | { type: "declined" };
 
 /**
  * Tool Display Props
@@ -57,14 +51,11 @@ interface ToolDisplayProps {
   /** Override the platform used for definition loading */
   platformOverride?: Platform;
   /** Optional batch mode handlers */
-  onConfirm?: (formData: FieldValues) => void;
+  onConfirm?: (approved: ApprovedRequest) => void;
   onCancel?: () => void;
-  parentId?: string;
   defaultOpen?: boolean;
   /** Decision state for batch mode */
   decision?: ToolDecision;
-  /** Send message callback for tool confirmations */
-  sendMessage?: (params: SendMessageParams) => void;
 }
 
 /**
@@ -98,11 +89,9 @@ export const ToolDisplay = memo(function ToolDisplay({
   collapseState,
   onConfirm,
   onCancel,
-  parentId,
   defaultOpen: defaultOpenProp,
   decision,
   logger,
-  sendMessage,
 }: ToolDisplayProps): JSX.Element | null {
   if (!toolCall) {
     return null;
@@ -125,10 +114,8 @@ export const ToolDisplay = memo(function ToolDisplay({
         platformOverride={platformOverride}
         onConfirm={onConfirm}
         onCancel={onCancel}
-        parentId={parentId}
         decision={decision}
         logger={logger}
-        sendMessage={sendMessage}
       />
     </Div>
   );

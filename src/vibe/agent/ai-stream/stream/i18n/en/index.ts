@@ -423,6 +423,10 @@ export const translations = {
       errors: {
         messageNotFound: "Tool message not found",
         toolCallMissing: "ToolCall metadata missing",
+        alreadyDecided:
+          "This call was already decided. Your change did not run.",
+        otherTool:
+          "The card names a different tool than this call. Nothing was run.",
       },
     },
     resumeToken: {

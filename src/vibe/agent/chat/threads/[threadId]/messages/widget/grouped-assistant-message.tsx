@@ -8,6 +8,10 @@ import {
 } from "next-vibe/agent/usage-meter/footer";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type {
+  ApprovedRequest,
+  ToolDecision,
+} from "next-vibe/execute-tool/tool-confirmation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -40,7 +44,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { FieldValues } from "react-hook-form";
 
 import { getChatModelById } from "../../../../../ai-stream/models";
 import type {
@@ -83,7 +86,7 @@ import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { StepsGroup } from "./steps-group";
 import { getTurnIndicator } from "./stream-progress";
-import { type ToolDecision, ToolDisplay } from "./tool-display";
+import { ToolDisplay } from "./tool-display";
 import { useImageLoadRetry } from "./use-image-load-retry";
 
 type ConfirmationSender = (
@@ -176,9 +179,8 @@ interface ToolMessageProps {
   message: ChatMessage;
   locale: CountryLanguage;
   user: JwtPayloadType;
-  primaryId: string;
   decision: ToolDecision | null;
-  onConfirm: ((formData: FieldValues) => void) | null;
+  onConfirm: ((approved: ApprovedRequest) => void) | null;
   onCancel: (() => void) | null;
   collapseState: CollapseStateStore | null;
   logger: EndpointLogger;
@@ -190,7 +192,6 @@ const ToolMessage = memo(
     message,
     locale,
     user,
-    primaryId,
     decision,
     onConfirm,
     onCancel,
@@ -222,7 +223,6 @@ const ToolMessage = memo(
         collapseState={collapseState ?? undefined}
         onConfirm={onConfirm ?? undefined}
         onCancel={onCancel ?? undefined}
-        parentId={primaryId}
         decision={decision ?? undefined}
         logger={logger}
       />
@@ -604,7 +604,6 @@ const AssistantContentMessage = memo(
  */
 interface MessagesListProps {
   allMessages: ChatMessage[];
-  primaryId: string;
   primaryThreadId: string;
   locale: CountryLanguage;
   user: JwtPayloadType;
@@ -623,7 +622,6 @@ interface MessagesListProps {
 
 const MessagesList = memo(function MessagesList({
   allMessages,
-  primaryId,
   primaryThreadId,
   locale,
   user,
@@ -734,25 +732,6 @@ const MessagesList = memo(function MessagesList({
     [batchDecisions, toolsWaitingForConfirmation, sendMessage, primaryThreadId],
   );
 
-  const handleBatchConfirm = useCallback(
-    (messageId: string, formData: FieldValues): void => {
-      const updatedArgs: Record<string, string | number | boolean | null> = {};
-      for (const [key, value] of Object.entries(formData)) {
-        if (value === null) {
-          updatedArgs[key] = null;
-        } else if (
-          typeof value === "string" ||
-          typeof value === "number" ||
-          typeof value === "boolean"
-        ) {
-          updatedArgs[key] = value;
-        }
-      }
-      setBatchDecision(messageId, { type: "confirmed", updatedArgs });
-    },
-    [setBatchDecision],
-  );
-
   const handleBatchCancel = useCallback(
     (messageId: string): void =>
       setBatchDecision(messageId, { type: "declined" }),
@@ -761,12 +740,10 @@ const MessagesList = memo(function MessagesList({
 
   // Create stable callback references for tool handlers
   const createConfirmHandler = useCallback(
-    (messageId: string): ((formData: FieldValues) => void) => {
-      return (formData: FieldValues): void => {
-        handleBatchConfirm(messageId, formData);
-      };
-    },
-    [handleBatchConfirm],
+    (messageId: string): ((approved: ApprovedRequest) => void) =>
+      (updatedArgs) =>
+        setBatchDecision(messageId, { type: "confirmed", updatedArgs }),
+    [setBatchDecision],
   );
 
   const createCancelHandler = useCallback(
@@ -832,7 +809,6 @@ const MessagesList = memo(function MessagesList({
           message={message}
           locale={locale}
           user={user}
-          primaryId={primaryId}
           decision={decision}
           onConfirm={
             hasToolWaitingForConfirmation
@@ -974,7 +950,6 @@ const MessagesList = memo(function MessagesList({
                 logger={logger}
                 platformOverride={platformOverride}
                 collapseState={collapseState}
-                primaryId={primaryId}
               />
               {segment.images.length > 0 && (
                 <StepImages images={segment.images} locale={locale} />
@@ -1461,7 +1436,6 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
           <ChatAnswerFiles enabled={!isGroupStreaming && !hideActions}>
             <MessagesList
               allMessages={allMessages}
-              primaryId={primary.id}
               primaryThreadId={primary.threadId}
               locale={locale}
               user={user}

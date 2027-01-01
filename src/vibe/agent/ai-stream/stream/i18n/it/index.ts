@@ -430,6 +430,10 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "Messaggio di strumento non trovato",
         toolCallMissing: "ToolCall metadati mancanti",
+        alreadyDecided:
+          "Su questa chiamata è già stato deciso. La tua modifica non è stata eseguita.",
+        otherTool:
+          "La scheda indica uno strumento diverso da questa chiamata. Non è stato eseguito nulla.",
       },
     },
     resumeToken: {

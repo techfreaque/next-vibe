@@ -11,8 +11,31 @@ import {
 /** Says how a call runs, not what the tool gets: taken out before the tool. */
 const DISPATCH_ARGUMENT = "callbackMode";
 
-function isSame(left: WidgetData, right: WidgetData): boolean {
+export function isSameValue(left: WidgetData, right: WidgetData): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** A form draws these like a field nobody touched. */
+export function isEmptyValue(value: WidgetData): boolean {
+  if (Array.isArray(value)) {
+    return value.length === 0;
+  }
+  const record = readResourceRecord(value);
+  return record
+    ? Object.keys(record).length === 0
+    : value === undefined || value === null || value === "" || value === false;
+}
+
+/** Zod cannot say what a field holds: a tool's fields all take JSON values. */
+function readField(
+  schema: z.core.$ZodType,
+  value: WidgetData,
+): WidgetData | undefined {
+  const typed: z.core.$ZodType<WidgetData> = z
+    .custom<z.core.$ZodType<WidgetData>>(() => true)
+    .parse(schema);
+  const read = z.safeParse(typed, value);
+  return read.success ? read.data : undefined;
 }
 
 /**
@@ -48,15 +71,10 @@ function valueThatRuns(
         )
       : value;
   }
-  const typed: z.core.$ZodType<WidgetData> = z
-    .custom<z.core.$ZodType<WidgetData>>(() => true)
-    .parse(schema);
-  const read = z.safeParse(typed, value);
-  if (!read.success || isSame(read.data, value)) {
-    return value;
-  }
-  const again = z.safeParse(typed, read.data);
-  return again.success && isSame(again.data, read.data) ? read.data : value;
+  const read = readField(schema, value);
+  return read !== undefined && isSameValue(readField(schema, read), read)
+    ? read
+    : value;
 }
 
 /** The arguments of a stored call as its tool reads them. */
@@ -103,4 +121,48 @@ export function readCallInput(
         : Object.keys(unknown).filter((name) => name !== DISPATCH_ARGUMENT)),
     ],
   };
+}
+
+/**
+ * The values with what the tool fills in for a missing one. An empty default
+ * is left out: the field looks the same without it. `fields` names the fields
+ * that take part, for a tool that hides some from its caller.
+ */
+export function withToolDefaults(
+  schema: z.core.$ZodType | undefined,
+  value: WidgetData,
+  fields?: ReadonlySet<string>,
+): WidgetData {
+  if (!schema) {
+    return value;
+  }
+  if (value === undefined) {
+    const filled = readField(schema, undefined);
+    // A default that is not valid input again cannot be sent to the tool.
+    return isEmptyValue(filled) ||
+      !isSameValue(readField(schema, filled), filled)
+      ? undefined
+      : filled;
+  }
+  const field = unwrapToolInputField(schema);
+  if (Array.isArray(value)) {
+    return field instanceof z.ZodArray
+      ? value.map((item) => withToolDefaults(field.element, item))
+      : value;
+  }
+  const record = readResourceRecord(value);
+  if (!record || !(field instanceof z.ZodObject)) {
+    return value;
+  }
+  const result: ResourceRecord = { ...record };
+  for (const [name, child] of Object.entries(field.shape)) {
+    if (fields && !fields.has(name)) {
+      continue;
+    }
+    const filled = withToolDefaults(child, record[name]);
+    if (filled !== undefined) {
+      result[name] = filled;
+    }
+  }
+  return result;
 }

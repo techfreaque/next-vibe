@@ -6,6 +6,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import type { ToolConfirmation } from "next-vibe/execute-tool/tool-confirmation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -48,11 +49,7 @@ export interface SendMessageParams {
   /** Ids chosen by the composer, which keeps the message until it arrived. */
   identity?: SendIdentity;
   parentId?: string;
-  toolConfirmations?: Array<{
-    messageId: string;
-    confirmed: boolean;
-    updatedArgs?: Record<string, string | number | boolean | null>;
-  }>;
+  toolConfirmations?: ToolConfirmation[];
   audioInput?: { file: File };
   attachments: File[];
   /** Image generation settings */

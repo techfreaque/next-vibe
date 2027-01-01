@@ -174,7 +174,6 @@ describe("setupAiStream - cancel during a confirmed tool", () => {
         return {
           toolResult: { ok: true },
           toolError: undefined,
-          baseArgs: toolCall.args ?? {},
           wakeUpPending: false,
         };
       },

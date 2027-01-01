@@ -430,6 +430,10 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "Pesan alat tidak ditemukan",
         toolCallMissing: "Metadata ToolCall tidak ada",
+        alreadyDecided:
+          "Panggilan ini sudah diputuskan. Perubahanmu tidak dijalankan.",
+        otherTool:
+          "Kartu ini menyebut alat yang berbeda dari panggilan ini. Tidak ada yang dijalankan.",
       },
     },
     resumeToken: {

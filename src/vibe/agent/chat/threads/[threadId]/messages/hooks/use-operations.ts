@@ -8,6 +8,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import type { ToolConfirmation } from "next-vibe/execute-tool/tool-confirmation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
@@ -94,11 +95,7 @@ export interface MessageOperations {
       content: string;
       threadId?: string;
       parentId?: string;
-      toolConfirmations?: Array<{
-        messageId: string;
-        confirmed: boolean;
-        updatedArgs?: Record<string, string | number | boolean | null>;
-      }>;
+      toolConfirmations?: ToolConfirmation[];
       /** Audio input for voice-to-voice mode - bypasses text content */
       audioInput?: { file: File };
       /** File attachments */
@@ -325,11 +322,7 @@ export function useMessageOperations(
         threadId?: string;
         identity?: SendIdentity;
         parentId?: string;
-        toolConfirmations?: Array<{
-          messageId: string;
-          confirmed: boolean;
-          updatedArgs?: Record<string, string | number | boolean | null>;
-        }>;
+        toolConfirmations?: ToolConfirmation[];
         audioInput?: { file: File };
         attachments: File[];
         imageSize?: string;

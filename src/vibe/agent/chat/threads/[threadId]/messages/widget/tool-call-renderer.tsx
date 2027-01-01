@@ -39,8 +39,13 @@ import { endpoints as detachCallEndpoints } from "next-vibe/execute-tool/call-co
 import { endpoints as resumeWhenDoneEndpoints } from "next-vibe/execute-tool/call-control/resume-when-done/definition";
 import { readCallInput } from "next-vibe/execute-tool/call-input";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import type {
+  ApprovedRequest,
+  ToolDecision,
+} from "next-vibe/execute-tool/tool-confirmation";
 import { splitToolTarget } from "next-vibe/execute-tool/tool-target";
 import { UnshownValues } from "next-vibe/execute-tool/unshown-values";
+import { useCardRequest } from "next-vibe/execute-tool/use-card-request";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { type EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -62,7 +67,6 @@ import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { requestFormValues } from "next-vibe/unified-ui/_shared/request-form-values";
 import { RootWidgetSuspenseContext } from "next-vibe/unified-ui/_shared/widget-suspense";
 import { scopedTranslation as reactScopedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
@@ -74,7 +78,7 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import { type IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import type { FieldValues, UseFormProps } from "react-hook-form";
+import type { UseFormProps, UseFormReturn } from "react-hook-form";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -85,7 +89,6 @@ import {
   type NativeCli,
   parseNativeToolName,
 } from "../../../../../ai-stream/providers/native-agent/tool-name";
-import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import type { ToolCall } from "../../../../db";
 import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
 import { scopedTranslation as chatTranslation } from "../../../../i18n";
@@ -115,12 +118,6 @@ const NATIVE_CLI_LABELS: Record<NativeCli, string> = {
 };
 
 const toolAliases = new Map<string, string>(Object.entries(pathToAliasMap));
-const confirmationArgumentSchema = z.union([
-  z.string(),
-  z.number(),
-  z.boolean(),
-  z.null(),
-]);
 
 /** Older tool messages can store a serialized result instead of a JSON value. */
 function parseStoredToolResult(result: string): WidgetData {
@@ -131,14 +128,6 @@ function parseStoredToolResult(result: string): WidgetData {
     return result;
   }
 }
-
-type ToolDecision =
-  | { type: "pending" }
-  | {
-      type: "confirmed";
-      updatedArgs?: Record<string, string | number | boolean | null>;
-    }
-  | { type: "declined" };
 
 interface ToolCallRendererProps {
   toolCall: ToolCall;
@@ -169,15 +158,11 @@ interface ToolCallRendererProps {
       currentState: boolean,
     ) => void;
   };
-  /** Optional batch mode handlers - when provided, tool won't submit individually */
-  onConfirm?: (formData: FieldValues) => void;
+  /** Gets the whole request the card shows when it is approved. */
+  onConfirm?: (approved: ApprovedRequest) => void;
   onCancel?: () => void;
-  /** Parent message ID for batch submission */
-  parentId?: string;
   /** Decision state for batch mode - used to style buttons and manage collapse */
   decision?: ToolDecision;
-  /** Send message callback for tool confirmations */
-  sendMessage?: (params: SendMessageParams) => void;
 }
 
 /**
@@ -193,13 +178,11 @@ export function ToolCallRenderer({
   toolIndex = 0,
   collapseState,
   user,
-  onConfirm: batchOnConfirm,
-  onCancel: batchOnCancel,
-  parentId,
+  onConfirm,
+  onCancel,
   decision,
   logger,
   platformOverride,
-  sendMessage,
 }: ToolCallRendererProps): JSX.Element {
   const { t } = reactScopedTranslation.scopedT(locale);
   const loadPlatform = platformOverride ?? Platform.NEXT_PAGE;
@@ -256,8 +239,9 @@ export function ToolCallRenderer({
     typeof toolArgs?.toolName === "string"
       ? toolArgs.toolName
       : null;
+  const target = splitToolTarget(wrappedToolName ?? toolCall.toolName);
   const targetInstanceId =
-    splitToolTarget(wrappedToolName ?? toolCall.toolName).instanceId ??
+    target.instanceId ??
     (wrappedToolName !== null && typeof toolArgs?.instanceId === "string"
       ? toolArgs.instanceId
       : undefined);
@@ -282,23 +266,23 @@ export function ToolCallRenderer({
   // It is only drawn once its definition is here, which says what fits a field.
   const formDefinition = askedDefinition ?? definition;
   // It holds what the tool will run, not the words the model wrote for it.
-  const askedInputRead =
-    formDefinition && askedArgs
-      ? readCallInput(formDefinition.formSchema, askedArgs)
-      : undefined;
-  const askedValues =
-    (formDefinition &&
-      readResourceRecord(
-        requestFormValues(formDefinition.formSchema, askedInputRead?.values),
-      )) ??
-    {};
+  const card = useCardRequest({
+    definition: formDefinition,
+    args: askedArgs,
+    target: { toolName: target.toolName, instanceId: targetInstanceId },
+    waiting: isWaitingForConfirmation,
+    user,
+    logger,
+  });
   const confirmationFormOptions: UseFormProps = {
-    defaultValues: askedValues,
-    values: askedValues,
+    defaultValues: card.initial,
+    values: card.initial,
   };
   const confirmationForm = useForm(confirmationFormOptions);
+  // The card of a tool that reads data brings its own form.
+  const [readForm, setReadForm] = useState<UseFormReturn | null>(null);
   const editedValues = useWatch({
-    control: confirmationForm.control,
+    control: (readForm ?? confirmationForm).control,
     disabled: !isWaitingForConfirmation,
   });
 
@@ -865,7 +849,9 @@ export function ToolCallRenderer({
 
   const innerDisplayData = {
     done: isDone,
-    request: innerToolRequest ?? undefined,
+    // A card that waits is named after what it holds now.
+    request:
+      (isWaitingForConfirmation ? askedInput : innerToolRequest) ?? undefined,
     response: innerToolResponse ?? undefined,
   };
 
@@ -909,9 +895,11 @@ export function ToolCallRenderer({
     const displayData = {
       done: isDone,
       request:
-        toolCall.args && typeof toolCall.args === "object"
-          ? toolCall.args
-          : undefined,
+        isWaitingForConfirmation && !isExecuteTool
+          ? askedInput
+          : toolCall.args && typeof toolCall.args === "object"
+            ? toolCall.args
+            : undefined,
       response:
         directAnswer ??
         (isAnswered && toolCall.result && typeof toolCall.result === "object"
@@ -939,11 +927,7 @@ export function ToolCallRenderer({
     : actionName;
 
   const dynamicCost =
-    innerToolDefinition?.dynamicCredits?.(
-      isWaitingForConfirmation
-        ? { ...innerDisplayData, request: askedInput }
-        : innerDisplayData,
-    ) ??
+    innerToolDefinition?.dynamicCredits?.(innerDisplayData) ??
     definition?.dynamicCredits?.({
       request:
         isWaitingForConfirmation && !isExecuteTool
@@ -995,65 +979,6 @@ export function ToolCallRenderer({
           { count: credits },
         )
     : null;
-
-  // Confirmation handlers (used by the confirmation form below)
-  const handleConfirm = (formData: FieldValues): void => {
-    // Batch mode: call provided handler (allows changing choice)
-    if (batchOnConfirm) {
-      batchOnConfirm(formData);
-      return;
-    }
-
-    // Individual mode: submit immediately
-    if (!sendMessage) {
-      return;
-    }
-    const argsRecord: Record<string, string | number | boolean | null> = {};
-    for (const key of Object.keys(formData)) {
-      const parsed = confirmationArgumentSchema.safeParse(formData[key]);
-      if (parsed.success) {
-        argsRecord[key] = parsed.data;
-      }
-    }
-    sendMessage({
-      content: "",
-      attachments: [],
-      threadId,
-      parentId: parentId ?? messageId,
-      toolConfirmations: [
-        {
-          messageId,
-          confirmed: true,
-          updatedArgs: argsRecord,
-        },
-      ],
-    });
-  };
-
-  const handleCancel = (): void => {
-    // Batch mode: call provided handler (allows changing choice)
-    if (batchOnCancel) {
-      batchOnCancel();
-      return;
-    }
-
-    // Individual mode: submit immediately
-    if (!sendMessage) {
-      return;
-    }
-    sendMessage({
-      content: "",
-      attachments: [],
-      threadId,
-      parentId: parentId ?? messageId,
-      toolConfirmations: [
-        {
-          messageId,
-          confirmed: false,
-        },
-      ],
-    });
-  };
 
   if (isDeletedMediaResult(toolCall.result)) {
     return <DeletedMediaPlaceholder locale={locale} />;
@@ -1559,7 +1484,7 @@ export function ToolCallRenderer({
                     previewDefinition.method === Methods.GET;
                   const parsedPath = isGetConfirmation
                     ? previewDefinition.requestUrlPathParamsSchema.safeParse(
-                        askedInputRead?.values ?? {},
+                        card.sent,
                       )
                     : undefined;
                   const urlPathParams = parsedPath?.success
@@ -1574,17 +1499,25 @@ export function ToolCallRenderer({
                           wrappedVideoDefinition,
                         )
                       : undefined;
-                  // These two views keep a form of their own, which cannot say
-                  // what it shows: only what the tool cannot read is added.
-                  const hasOwnForm =
-                    isGetConfirmation ||
-                    Boolean(wrappedVideoDefinition && nestedRequest);
-                  const unread = askedInputRead?.unread ?? [];
-                  const sentValues = askedInputRead?.values ?? {};
-
-                  // Build confirm handler from current confirmationForm values
-                  const handleConfirmFromForm = (): void => {
-                    handleConfirm(confirmationForm.getValues());
+                  const cardForm = isGetConfirmation
+                    ? readForm
+                    : confirmationForm;
+                  const handleConfirm = (): void => {
+                    if (!cardForm) {
+                      return;
+                    }
+                    const { values } = card.run(
+                      card.read(cardForm.getValues()),
+                    );
+                    if (isGetConfirmation) {
+                      // Its form goes away: the decided card shows this one.
+                      confirmationForm.reset(values);
+                    }
+                    onConfirm?.({
+                      request: askedDefinition
+                        ? { ...toolArgs, input: values }
+                        : values,
+                    });
                   };
 
                   const approvalBanner = (
@@ -1592,6 +1525,7 @@ export function ToolCallRenderer({
                   ): JSX.Element | false => {
                     const canConfirm =
                       previewReady &&
+                      cardForm !== null &&
                       unreadyApprovalDetails === 0 &&
                       (!isPricedAhead ||
                         (dynamicCost !== undefined &&
@@ -1614,9 +1548,7 @@ export function ToolCallRenderer({
                               size="sm"
                               variant="default"
                               disabled={!canConfirm}
-                              onClick={
-                                canConfirm ? handleConfirmFromForm : undefined
-                              }
+                              onClick={canConfirm ? handleConfirm : undefined}
                               data-testid="tool-confirm-button"
                               aria-label={t("widgets.toolCall.actions.confirm")}
                             >
@@ -1626,7 +1558,7 @@ export function ToolCallRenderer({
                               type="button"
                               size="sm"
                               variant="outline"
-                              onClick={handleCancel}
+                              onClick={onCancel}
                               data-testid="tool-deny-button"
                               aria-label={t("widgets.toolCall.actions.deny")}
                             >
@@ -1700,7 +1632,7 @@ export function ToolCallRenderer({
                                     user={user}
                                     endpoint={wrappedVideoDefinition}
                                     locale={locale}
-                                    data={nestedRequest}
+                                    data={asked ? card.initial : nestedRequest}
                                     logger={logger}
                                     platform={loadPlatform}
                                     disabled
@@ -1714,7 +1646,7 @@ export function ToolCallRenderer({
                                     }
                                   />
                                 </NavigationStackProvider>
-                              ) : isGetConfirmation ? (
+                              ) : isGetConfirmation && !hasPendingDecision ? (
                                 <EndpointsPage
                                   logger={logger}
                                   endpoint={{ GET: previewDefinition }}
@@ -1724,9 +1656,13 @@ export function ToolCallRenderer({
                                   endpointOptions={{
                                     read: {
                                       urlPathParams,
-                                      initialState: askedValues,
+                                      initialState: card.initial,
+                                      // Filters kept from an earlier visit are
+                                      // not what this call asks for.
+                                      formOptions: { persistForm: false },
                                     },
                                   }}
+                                  onReadForm={setReadForm}
                                 />
                               ) : (
                                 /* The nested mutation only edits fields. The card submits the confirmation form. */
@@ -1736,7 +1672,7 @@ export function ToolCallRenderer({
                                     key={asked?.path.join("/")}
                                     endpoint={previewDefinition}
                                     locale={locale}
-                                    data={asked ? askedValues : mergedData}
+                                    data={asked ? card.initial : mergedData}
                                     logger={logger}
                                     platform={loadPlatform}
                                     disabled={
@@ -1762,22 +1698,18 @@ export function ToolCallRenderer({
                                   />
                                 </NavigationStackProvider>
                               )}
-                              {needsConfirmation && (
+                              {needsConfirmation && cardForm && (
                                 <NavigationStackProvider>
                                   <UnshownValues
-                                    form={confirmationForm}
-                                    values={
-                                      hasOwnForm
-                                        ? Object.fromEntries(
-                                            unread.map((name) => [
-                                              name,
-                                              sentValues[name],
-                                            ]),
-                                          )
-                                        : sentValues
+                                    form={
+                                      hasPendingDecision
+                                        ? confirmationForm
+                                        : cardForm
                                     }
-                                    initial={askedValues}
-                                    unread={unread}
+                                    card={card}
+                                    drawn={
+                                      !(wrappedVideoDefinition && nestedRequest)
+                                    }
                                     endpoint={previewDefinition}
                                     locale={locale}
                                     user={user}

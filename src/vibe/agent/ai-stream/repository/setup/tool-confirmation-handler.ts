@@ -14,10 +14,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
+import { readApprovedCall } from "next-vibe/execute-tool/repository/approved-call";
 import { ConfirmedExecution } from "next-vibe/execute-tool/repository/confirmed";
 import { withStoppedMark } from "next-vibe/execute-tool/tool-cancel";
+import type { ToolConfirmation } from "next-vibe/execute-tool/tool-confirmation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
@@ -36,7 +39,25 @@ import {
 import type { AiStreamT } from "../../stream/i18n";
 import { walkToLeafMessage } from "../context/tree-walk";
 import { buildSseMessageRow } from "../messages/db-writer/sse-row";
-import { normalizeWaitingExecuteToolCall } from "../tools/execute-tool-args";
+
+interface ConfirmationParams {
+  toolConfirmation: ToolConfirmation;
+  messageHistory?: ChatMessage[];
+  isIncognito: boolean;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  user: JwtPayloadType;
+  t: AiStreamT;
+  toolExecutionContext: ToolExecutionContext;
+}
+
+/** The stored call a decision is about, with what it will run. */
+interface ConfirmedCall {
+  toolMessage: ChatMessage;
+  toolCall: ToolCall;
+  /** Names of the values the person changed on the card. */
+  changed: string[];
+}
 
 class ToolConfirmationHandler {
   /**
@@ -50,49 +71,15 @@ class ToolConfirmationHandler {
   }
 
   /**
-   * Handle tool confirmation - execute tool and update message in DB/messageHistory
+   * Find the call a decision is about and read what it will run. Nothing is
+   * written here, so a turn with several cards refuses a bad one before any
+   * of them has run.
    */
-  static async handleToolConfirmation(params: {
-    toolConfirmation: {
-      messageId: string;
-      confirmed: boolean;
-      updatedArgs?: Record<string, string | number | boolean | null>;
-    };
-    messageHistory?: ChatMessage[];
-    isIncognito: boolean;
-    locale: CountryLanguage;
-    logger: EndpointLogger;
-    user: JwtPayloadType;
-    t: AiStreamT;
-    toolExecutionContext: ToolExecutionContext;
-    resolvedRelayContext?: ResolvedRelayContext;
-    onConfirmationClaimed?: (threadId: string) => Promise<void>;
-    /** Messages channel of an incognito chat. Unset for a stored chat. */
-    incognitoEmit?: MessagesWsEmit;
-  }): Promise<
-    ResponseType<{
-      threadId: string;
-      toolMessageId: string;
-      wakeUpPending?: boolean;
-      alreadyDecided?: boolean;
-    }>
-  > {
-    const {
-      toolConfirmation,
-      messageHistory,
-      isIncognito,
-      locale,
-      logger,
-      user,
-      t,
-      resolvedRelayContext,
-    } = params;
-
-    logger.debug("[Tool Confirmation] handleToolConfirmationInSetup called", {
-      messageId: toolConfirmation.messageId,
-      confirmed: toolConfirmation.confirmed,
-      hasUpdatedArgs: !!toolConfirmation.updatedArgs,
-    });
+  static async readCall(
+    params: ConfirmationParams,
+  ): Promise<ResponseType<ConfirmedCall>> {
+    const { toolConfirmation, messageHistory, isIncognito, logger, user, t } =
+      params;
 
     // Find tool message - source depends on mode (incognito: messageHistory, server: DB)
     let toolMessage: ChatMessage | undefined;
@@ -144,7 +131,77 @@ class ToolConfirmationHandler {
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }
-    const toolCall = normalizeWaitingExecuteToolCall(storedToolCall);
+    const approved = await readApprovedCall(
+      {
+        user,
+        locale: params.locale,
+        platform: Platform.AI,
+        toolExecutionContext: params.toolExecutionContext,
+        logger,
+      },
+      storedToolCall,
+      toolConfirmation.confirmed ? toolConfirmation.updatedArgs : undefined,
+    );
+    if (!approved) {
+      logger.warn("[Tool Confirmation] The card names another tool", {
+        messageId: toolConfirmation.messageId,
+        toolName: storedToolCall.toolName,
+      });
+      return fail({
+        message: t("post.toolConfirmation.errors.otherTool"),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+    if (!storedToolCall.waitingForConfirmation && approved.changed.length > 0) {
+      logger.warn("[Tool Confirmation] Edit of a decided call refused", {
+        messageId: toolConfirmation.messageId,
+        toolName: storedToolCall.toolName,
+        changed: approved.changed,
+      });
+      return fail({
+        message: t("post.toolConfirmation.errors.alreadyDecided"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+    return success({ toolMessage, ...approved });
+  }
+
+  /**
+   * Handle tool confirmation - execute tool and update message in DB/messageHistory
+   */
+  static async handleToolConfirmation(
+    params: ConfirmationParams & {
+      call: ConfirmedCall;
+      resolvedRelayContext?: ResolvedRelayContext;
+      onConfirmationClaimed?: (threadId: string) => Promise<void>;
+      /** Messages channel of an incognito chat. Unset for a stored chat. */
+      incognitoEmit?: MessagesWsEmit;
+    },
+  ): Promise<
+    ResponseType<{
+      threadId: string;
+      toolMessageId: string;
+      wakeUpPending?: boolean;
+      alreadyDecided?: boolean;
+    }>
+  > {
+    const {
+      toolConfirmation,
+      messageHistory,
+      isIncognito,
+      locale,
+      logger,
+      user,
+      t,
+      resolvedRelayContext,
+    } = params;
+    const { toolMessage, toolCall, changed } = params.call;
+
+    logger.debug("[Tool Confirmation] Deciding", {
+      messageId: toolConfirmation.messageId,
+      confirmed: toolConfirmation.confirmed,
+      changed,
+    });
 
     const alreadyDecided = success({
       threadId: toolMessage.threadId,
@@ -201,7 +258,9 @@ class ToolConfirmationHandler {
         )
         .returning({ id: chatMessages.id });
       if (!claimed) {
-        return alreadyDecided;
+        // Decided since it was read: an edit that lost has to hear it.
+        const again = await ToolConfirmationHandler.readCall(params);
+        return again.success ? alreadyDecided : again;
       }
 
       const [thread] = await db
@@ -240,14 +299,14 @@ class ToolConfirmationHandler {
         toolCall,
         toolMessage,
         toolMessageId: toolConfirmation.messageId,
-        updatedArgs: toolConfirmation.updatedArgs,
+        changed,
         isIncognito,
         user,
         locale,
         logger,
         toolExecutionContext: params.toolExecutionContext,
       });
-      const { toolResult, toolError, baseArgs } = confirmed;
+      const { toolResult, toolError } = confirmed;
 
       if (confirmed.wakeUpPending) {
         return {
@@ -262,8 +321,6 @@ class ToolConfirmationHandler {
 
       const confirmedToolCallBase: ToolCall = withStoppedMark({
         ...toolCall,
-        // Keep original args (with original callbackMode='approve') so AI sees what it actually called.
-        args: baseArgs,
         result: toolResult,
         error: toolError,
         status: toolError
@@ -427,7 +484,6 @@ class ToolConfirmationHandler {
     } else {
       const rejectedToolCallBase: Omit<ToolCall, "isDeferred"> = {
         ...toolCall,
-        args: toolCall.args,
         isConfirmed: false,
         isDeclined: true,
         waitingForConfirmation: false,
@@ -593,6 +649,8 @@ class ToolConfirmationHandler {
     const settledOriginal: ToolCall | undefined = originalToolCall
       ? {
           ...originalToolCall,
+          args: toolCall.args,
+          rawArgs: toolCall.rawArgs,
           waitingForConfirmation: false,
           isConfirmed: toolCall.isConfirmed,
           status: "completed",
@@ -679,7 +737,7 @@ export class ToolConfirmationProcessor {
    * Process all tool confirmations and collect results
    */
   static async processAll(params: {
-    toolConfirmations: Array<{ messageId: string; confirmed: boolean }>;
+    toolConfirmations: ToolConfirmation[];
     messageHistory: ChatMessage[] | undefined;
     isIncognito: boolean;
     locale: CountryLanguage;
@@ -721,11 +779,33 @@ export class ToolConfirmationProcessor {
       toolCall: ToolCall;
     }> = [];
 
-    // Process all confirmations and collect results
+    const calls: Array<{
+      toolConfirmation: ToolConfirmation;
+      call: ConfirmedCall;
+    }> = [];
     for (const toolConfirmation of toolConfirmations) {
+      const call = await ToolConfirmationHandler.readCall({
+        toolConfirmation,
+        messageHistory,
+        isIncognito,
+        locale,
+        logger,
+        user,
+        t,
+        toolExecutionContext: params.toolExecutionContext,
+      });
+      if (!call.success) {
+        return call;
+      }
+      calls.push({ toolConfirmation, call: call.data });
+    }
+
+    // Process all confirmations and collect results
+    for (const { toolConfirmation, call } of calls) {
       const confirmResult =
         await ToolConfirmationHandler.handleToolConfirmation({
           toolConfirmation,
+          call,
           messageHistory,
           isIncognito,
           locale,

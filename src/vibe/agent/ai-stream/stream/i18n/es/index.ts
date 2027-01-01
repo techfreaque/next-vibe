@@ -428,6 +428,10 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "Mensaje de la herramienta no encontrado",
         toolCallMissing: "Metadatos de ToolCall desaparecidos",
+        alreadyDecided:
+          "Esta llamada ya está decidida. Tu cambio no se ha ejecutado.",
+        otherTool:
+          "La tarjeta indica otra herramienta distinta a la de esta llamada. No se ha ejecutado nada.",
       },
     },
     resumeToken: {

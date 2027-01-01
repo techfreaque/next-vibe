@@ -316,6 +316,7 @@ const { GET } = createEndpoint({
       responseFields: { messages: ["id", "metadata"] } as const,
       urlPathParamsFields: ["threadId"] as const,
       operation: "merge" as const,
+      replaces: ["toolCall"] as const,
       onEvent: onEventPersistMessage(),
     },
 
@@ -327,6 +328,7 @@ const { GET } = createEndpoint({
       responseFields: { messages: ["id", "metadata"] } as const,
       urlPathParamsFields: ["threadId"] as const,
       operation: "merge" as const,
+      replaces: ["toolCall"] as const,
       onEvent: onEventPersistMessage(),
     },
 

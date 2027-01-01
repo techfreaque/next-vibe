@@ -105,6 +105,7 @@ export function startCliEventTap({
       accumulated,
       parsedPartial.data,
       insertMissingForEvent(endpoint, envelope.eventName),
+      readEndpointEvents(endpoint)?.[envelope.eventName]?.replaces,
     );
     subscriber?.(accumulated);
   }

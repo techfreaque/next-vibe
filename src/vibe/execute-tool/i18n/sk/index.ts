@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
     value: "{{value}}",
   },
   unreadValue: "Nástroj túto hodnotu neprijíma.",
+  uncheckedValue:
+    "Tento nástroj beží na inej inštancii. Len ona vie, či túto hodnotu prijme.",
   errors: {
     toolCatalogMiss:
       "Nástroj „{{toolName}}“ sa nenašiel. Použi {{toolHelp}} na vyhľadanie registrovaného názvu nástroja a skús to znova.",

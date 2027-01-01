@@ -275,6 +275,8 @@ interface EndpointsPagePropsBase<
    * No form submission, no network calls.
    */
   disabled?: boolean;
+  /** Hands over the form of a GET endpoint, for a parent that sends its values. */
+  onReadForm?: (form: UseFormReturn) => void;
   /**
    * When true, renders only response fields (for CLI/MCP result-formatter mode).
    * Passed through to EndpointRenderer.
@@ -411,6 +413,7 @@ function EndpointsPageBody<
   forceMethod,
   navigationOverride: navigationOverrideRaw,
   disabled,
+  onReadForm,
   responseOnly,
   platform,
   logger,
@@ -1128,6 +1131,18 @@ function EndpointsPageBody<
     resourcePlan?.view,
     parsedResourceRead.success ? parsedResourceRead.data : undefined,
   );
+  const readForm = endpointState.read?.form;
+  const readFormRef = useRef(readForm);
+  useEffect(() => {
+    readFormRef.current = readForm;
+  });
+  // The form object changes with its state, its control never does.
+  const readFormControl = readForm?.control;
+  useEffect(() => {
+    if (readFormControl && readFormRef.current) {
+      onReadForm?.(readFormRef.current);
+    }
+  }, [readFormControl, onReadForm]);
   useRequestInAddress(
     activeEndpoint,
     endpointState.read?.form,

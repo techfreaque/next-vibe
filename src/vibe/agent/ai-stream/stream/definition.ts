@@ -14,6 +14,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { normalizeTimeZone } from "next-vibe/core/utils/time-zone";
+import { approvedRequestSchema } from "next-vibe/execute-tool/tool-confirmation";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -351,13 +352,7 @@ const { POST: postEndpoint } = createEndpoint({
             updatedArgs: requestField(scopedTranslation, {
               type: WidgetType.FORM_FIELD,
               fieldType: FieldDataType.JSON,
-              schema: z
-                .record(
-                  z.string(),
-                  // No coercion: it would turn an approved "true" into 1.
-                  z.union([z.string(), z.number(), z.boolean(), z.null()]),
-                )
-                .optional(),
+              schema: approvedRequestSchema.optional(),
             }),
           },
         }),

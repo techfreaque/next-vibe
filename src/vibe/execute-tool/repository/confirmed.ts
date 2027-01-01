@@ -47,44 +47,11 @@ export interface ConfirmedExecutionResult {
   toolResult: WidgetData | undefined;
   /** The error to persist (undefined when execution succeeded). */
   toolError: ErrorResponseType | undefined;
-  /** The args the confirmed toolCall should record (original callbackMode preserved). */
-  baseArgs: ToolCall["args"];
   /**
    * wakeUp confirm race Case B: the goroutine is still running; the deferred
    * result will arrive via revival. The caller must NOT persist a result now.
    */
   wakeUpPending: boolean;
-}
-
-/**
- * The arguments with what the user adjusted on the card. The card of an
- * execute-tool call shows the fields of the tool it runs, so those go into
- * `input`; a key of the wrapper itself stays where it is.
- */
-export function withUpdatedArgs(
-  args: Record<string, WidgetData>,
-  updated: Record<string, string | number | boolean | null>,
-  isWrapper: boolean,
-): Record<string, WidgetData> {
-  if (!isWrapper) {
-    return { ...args, ...updated };
-  }
-  const own = Object.entries(updated).filter(([key]) =>
-    Object.hasOwn(args, key),
-  );
-  const inner = Object.entries(updated).filter(
-    ([key]) => !Object.hasOwn(args, key),
-  );
-  return {
-    ...args,
-    ...Object.fromEntries(own),
-    ...(inner.length > 0 && {
-      input: {
-        ...PendingCalls.toOutputObject(args.input),
-        ...Object.fromEntries(inner),
-      },
-    }),
-  };
 }
 
 export class ConfirmedExecution {
@@ -97,7 +64,8 @@ export class ConfirmedExecution {
     toolCall: ToolCall;
     toolMessage: ChatMessage;
     toolMessageId: string;
-    updatedArgs?: Record<string, string | number | boolean | null>;
+    /** Names of the values the person changed on the card. */
+    changed: readonly string[];
     isIncognito: boolean;
     user: JwtPayloadType;
     locale: CountryLanguage;
@@ -108,7 +76,7 @@ export class ConfirmedExecution {
       toolCall,
       toolMessage,
       toolMessageId,
-      updatedArgs,
+      changed,
       isIncognito,
       user,
       locale,
@@ -116,15 +84,7 @@ export class ConfirmedExecution {
       toolExecutionContext,
     } = params;
 
-    const baseArgsRecord = PendingCalls.toOutputObject(toolCall.args);
-    const baseArgs: WidgetData = updatedArgs
-      ? withUpdatedArgs(
-          baseArgsRecord ?? {},
-          updatedArgs,
-          toolCall.toolName === EXECUTE_TOOL_ALIAS,
-        )
-      : toolCall.args;
-    const baseArgsObj = PendingCalls.toOutputObject(baseArgs);
+    const baseArgsObj = PendingCalls.toOutputObject(toolCall.args);
 
     // Detect original callbackMode BEFORE overriding (needed for the wakeUp
     // fire-and-forget path).
@@ -169,7 +129,7 @@ export class ConfirmedExecution {
 
     logger.debug("[ConfirmedExecution] Executing tool", {
       toolName: execToolName,
-      baseArgs,
+      changed,
     });
 
     let toolResult: WidgetData | undefined;
@@ -215,7 +175,9 @@ export class ConfirmedExecution {
         toolResult = {
           ...toolResult,
           _hint:
-            "The user approved this call in the confirmation dialog; this is its result.",
+            changed.length === 0
+              ? "The user approved this call in the confirmation dialog; this is its result."
+              : `The user changed ${changed.join(", ")} in the confirmation dialog and approved the call. Its arguments above are the changed ones that ran; this is its result.`,
         };
       }
       logger.debug("[ConfirmedExecution] Tool execution completed", {
@@ -239,7 +201,7 @@ export class ConfirmedExecution {
         errorKey: execResult.errorType.errorKey,
         errorCode: execResult.errorType.errorCode,
         causeKey: execResult.cause?.errorType.errorKey,
-        argsUpdated: updatedArgs !== undefined,
+        argsUpdated: changed.length > 0,
         refusalDetail: {
           inputValidation,
           validationIssues: getValidationEvidence(execResult),
@@ -310,6 +272,6 @@ export class ConfirmedExecution {
       // Case A: fall through — caller persists the result.
     }
 
-    return { toolResult, toolError, baseArgs, wakeUpPending };
+    return { toolResult, toolError, wakeUpPending };
   }
 }

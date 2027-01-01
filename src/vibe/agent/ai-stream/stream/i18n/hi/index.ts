@@ -419,6 +419,8 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "टूल मैसेज नहीं मिला",
         toolCallMissing: "ToolCall मेटाडेटा नहीं है",
+        alreadyDecided: "इस कॉल पर फ़ैसला पहले ही हो चुका है। आपका बदलाव नहीं चला।",
+        otherTool: "कार्ड में इस कॉल से अलग टूल लिखा है। कुछ भी नहीं चलाया गया।",
       },
     },
     resumeToken: {

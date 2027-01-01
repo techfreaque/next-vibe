@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
     value: "{{value}}",
   },
   unreadValue: "Alat ini tidak menerima nilai ini.",
+  uncheckedValue:
+    "Alat ini berjalan di instance lain. Hanya instance itu yang tahu apakah nilai ini diterima.",
   errors: {
     toolCatalogMiss:
       "Alat “{{toolName}}” tidak ditemukan. Gunakan {{toolHelp}} untuk menemukan nama alat yang terdaftar, lalu coba lagi.",

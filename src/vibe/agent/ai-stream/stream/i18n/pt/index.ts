@@ -431,6 +431,10 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "Mensagem da ferramenta não encontrada",
         toolCallMissing: "Faltam os metadados de ToolCall",
+        alreadyDecided:
+          "Esta chamada já foi decidida. Sua alteração não foi executada.",
+        otherTool:
+          "O cartão indica uma ferramenta diferente da desta chamada. Nada foi executado.",
       },
     },
     resumeToken: {

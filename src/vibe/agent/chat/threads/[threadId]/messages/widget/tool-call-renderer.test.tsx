@@ -8,9 +8,10 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import type { FieldValues } from "react-hook-form";
 
 import { SUPPORT_TICKET_ADMIN_UPDATE_ALIAS } from "@/contact/tickets/constants";
+
+import type { HelpToolParameters } from "../../../../../../help-tool/definition";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/en-US/threads",
@@ -24,7 +25,18 @@ const user: JwtPayloadType = {
   roles: [UserPermissionRole.ADMIN],
 };
 
+/** What the other instance says about its tool, if it says anything. */
+let described: HelpToolParameters;
+
 beforeAll(async () => {
+  const help = { ...(await import("../../../../../../help-tool/hooks")) };
+  void mock.module("../../../../../../help-tool/hooks", () => ({
+    ...help,
+    useInstanceToolInput: (target: { instanceId: string } | undefined) => ({
+      parameters: target ? described : undefined,
+      isLoading: false,
+    }),
+  }));
   const navigation = {
     ...(await import("next-vibe/ui/hooks/use-navigation")),
   };
@@ -72,11 +84,35 @@ afterAll(() => {
   dom.window.close();
 });
 
-async function openCard(args: Record<string, WidgetData>): Promise<{
+function type(input: HTMLInputElement | null, value: string): void {
+  if (!input) {
+    return;
+  }
+  Object.getOwnPropertyDescriptor(
+    dom.window.HTMLInputElement.prototype,
+    "value",
+  )?.set?.call(input, value);
+  input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  input.dispatchEvent(new dom.window.FocusEvent("focusout", { bubbles: true }));
+}
+
+async function openCard(
+  args: Record<string, WidgetData>,
+  {
+    toolName = SUPPORT_TICKET_ADMIN_UPDATE_ALIAS,
+    ready = "[role=combobox]",
+    edit,
+  }: {
+    toolName?: string;
+    /** Drawn once the card is complete. */
+    ready?: string;
+    edit?: (card: HTMLElement) => void;
+  } = {},
+): Promise<{
   text: string;
   all: string;
   unshown: string | undefined;
-  confirmed: FieldValues | undefined;
+  confirmed: Record<string, WidgetData> | undefined;
 }> {
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
@@ -89,7 +125,7 @@ async function openCard(args: Record<string, WidgetData>): Promise<{
     dom.window.document.createElement("div"),
   );
   const root = createRoot(container);
-  const confirmations: FieldValues[] = [];
+  const confirmations: Record<string, WidgetData>[] = [];
   await act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
@@ -97,7 +133,7 @@ async function openCard(args: Record<string, WidgetData>): Promise<{
         <ToolCallRenderer
           toolCall={{
             toolCallId: "call",
-            toolName: SUPPORT_TICKET_ADMIN_UPDATE_ALIAS,
+            toolName,
             args,
             requiresConfirmation: true,
             waitingForConfirmation: true,
@@ -108,7 +144,7 @@ async function openCard(args: Record<string, WidgetData>): Promise<{
           user={user}
           locale={defaultLocale}
           logger={logger}
-          onConfirm={(values) => confirmations.push(values)}
+          onConfirm={({ request }) => confirmations.push(request)}
         />
         </LoggerProvider>
       </QueryClientProvider>,
@@ -116,10 +152,16 @@ async function openCard(args: Record<string, WidgetData>): Promise<{
   );
   for (
     let tries = 0;
-    tries < 100 && !container.querySelector("[role=combobox]");
+    tries < 100 && !container.querySelector(ready);
     tries++
   ) {
     await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+  }
+  if (edit) {
+    await act(async () => {
+      edit(container);
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
   }
@@ -158,4 +200,85 @@ it("names a value the tool cannot read and one it has no field for", async () =>
   expect(card.all).toContain('"very urgent": The tool does not accept');
   expect(card.unshown).toContain("Customer is waiting.");
   expect(card.unshown?.split("does not accept")).toHaveLength(3);
+});
+
+const removeB = (card: HTMLElement): void =>
+  card.querySelector<HTMLElement>('[aria-label="Remove /b.md"]')?.click();
+
+it("hands over the list as it was shortened", async () => {
+  const card = await openCard(
+    { paths: ["/a.md", "/b.md"] },
+    {
+      toolName: "cortex-exists",
+      ready: '[aria-label="Remove /b.md"]',
+      edit: removeB,
+    },
+  );
+  expect(card.confirmed).toEqual({ paths: ["/a.md"] });
+});
+
+it("hands over an edit of a wrapped call inside that call", async () => {
+  const card = await openCard(
+    { toolName: "cortex-exists", input: { paths: ["/a.md", "/b.md"] } },
+    {
+      toolName: "execute-tool",
+      ready: '[aria-label="Remove /b.md"]',
+      edit: removeB,
+    },
+  );
+  expect(card.confirmed).toEqual({
+    toolName: "cortex-exists",
+    input: { paths: ["/a.md"] },
+  });
+});
+
+it("shows the defaults of a tool that reads data and hands over what was typed", async () => {
+  const card = await openCard(
+    { query: "a", maxResults: 3 },
+    {
+      toolName: "cortex-search",
+      ready: "input[name=query]",
+      edit: (drawn) => {
+        type(drawn.querySelector("input[name=query]"), "b");
+        type(drawn.querySelector("input[name=maxResults]"), "");
+      },
+    },
+  );
+  expect(card.all).toContain("Search: b");
+  // The emptied limit falls back to its default: that is said, and sent.
+  expect(card.unshown).toContain("20");
+  expect(card.confirmed).toEqual({ query: "b", path: "/", maxResults: 20 });
+});
+
+it("judges the values for another instance by what that instance says", async () => {
+  const args = { paths: ["/a.md"], deep: true };
+  const open = () =>
+    openCard(args, {
+      toolName: "peer__cortex-exists",
+      ready: '[data-testid="tool-unshown-values"]',
+    });
+  described = undefined;
+  const unknown = await open();
+  expect(unknown.unshown).toContain("Only that instance can say");
+  expect(unknown.confirmed).toEqual(args);
+
+  const paths = { type: "array", items: { type: "string" } };
+  described = { type: "object", properties: { paths } };
+  expect((await open()).unshown).toContain("does not accept");
+
+  described = {
+    type: "object",
+    properties: {
+      paths,
+      deep: { type: "boolean" },
+      depth: { type: "integer", default: 4 },
+    },
+  };
+  const known = await open();
+  expect(known.unshown).toContain("deep");
+  expect(known.unshown).not.toContain("instance");
+  expect(known.unshown).not.toContain("does not accept");
+  // A default only the other version has is on the card as well.
+  expect(known.unshown).toContain("depth");
+  expect(known.confirmed).toEqual({ ...args, depth: 4 });
 });

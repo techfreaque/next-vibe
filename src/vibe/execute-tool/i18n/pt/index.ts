@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
     value: "{{value}}",
   },
   unreadValue: "A ferramenta não aceita este valor.",
+  uncheckedValue:
+    "Esta ferramenta roda em outra instância. Só ela pode dizer se aceita este valor.",
   errors: {
     toolCatalogMiss:
       "A ferramenta “{{toolName}}” não foi encontrada. Use {{toolHelp}} para encontrar o nome cadastrado da ferramenta e tente novamente.",

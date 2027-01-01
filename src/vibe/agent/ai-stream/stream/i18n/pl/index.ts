@@ -411,6 +411,10 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "Wiadomość narzędzia nie została znaleziona",
         toolCallMissing: "Brak metadanych ToolCall",
+        alreadyDecided:
+          "To wywołanie jest już rozstrzygnięte. Twoja zmiana nie została wykonana.",
+        otherTool:
+          "Karta wskazuje inne narzędzie niż to wywołanie. Nic nie uruchomiono.",
       },
     },
     response: {

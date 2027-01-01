@@ -428,6 +428,10 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "Správa o volaní nástroja sa nenašla",
         toolCallMissing: "Chýbajú metadáta ToolCall",
+        alreadyDecided:
+          "O tomto volaní je už rozhodnuté. Tvoja zmena sa nevykonala.",
+        otherTool:
+          "Karta uvádza iný nástroj než toto volanie. Nič sa nespustilo.",
       },
     },
     resumeToken: {

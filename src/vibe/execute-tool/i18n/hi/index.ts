@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
     value: "{{value}}",
   },
   unreadValue: "यह टूल इस मान को स्वीकार नहीं करता।",
+  uncheckedValue:
+    "यह टूल दूसरे इंस्टेंस पर चलता है। वह इस मान को स्वीकार करेगा या नहीं, यह वही बता सकता है।",
   errors: {
     toolCatalogMiss:
       "“{{toolName}}” टूल नहीं मिला। पंजीकृत टूल का नाम ढूँढने के लिए {{toolHelp}} का इस्तेमाल करें और फिर से कोशिश करें।",

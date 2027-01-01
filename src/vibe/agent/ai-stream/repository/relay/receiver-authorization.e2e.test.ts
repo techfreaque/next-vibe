@@ -179,7 +179,6 @@ describe("relay and credit grant authorization", () => {
       const execute = spyOn(ConfirmedExecution, "run").mockResolvedValue({
         toolResult: null,
         toolError: undefined,
-        baseArgs: {},
         wakeUpPending: false,
       });
       try {

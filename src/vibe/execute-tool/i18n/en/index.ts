@@ -5,6 +5,8 @@ export const translations = {
     value: "{{value}}",
   },
   unreadValue: "The tool does not accept this value.",
+  uncheckedValue:
+    "This tool runs on another instance. Only that instance can say whether it accepts this value.",
   errors: {
     toolCatalogMiss:
       'Tool "{{toolName}}" was not found. Use {{toolHelp}} to find the registered tool name and try again.',

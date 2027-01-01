@@ -246,6 +246,7 @@ interface RuntimeEventDeclaration {
     | "send"
     | "status"
     | "tunnel";
+  readonly replaces?: readonly string[];
   readonly shouldApplyOperation?: (ctx: {
     responseData: WidgetData;
     requestData: WidgetData;
@@ -711,6 +712,7 @@ export function useEndpointSubscription(
                     existing.data,
                     appliedData,
                     cacheOperation === "upsert",
+                    declaration.replaces,
                   );
 
           if (newData === existing.data) {

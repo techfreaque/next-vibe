@@ -430,6 +430,10 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "Message d'outil introuvable",
         toolCallMissing: "Métadonnées ToolCall manquantes",
+        alreadyDecided:
+          "Cet appel a déjà été tranché. Ta modification n'a pas été exécutée.",
+        otherTool:
+          "La carte désigne un autre outil que cet appel. Rien n'a été exécuté.",
       },
     },
     resumeToken: {

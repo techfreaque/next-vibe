@@ -144,6 +144,11 @@ export interface EndpointEventDeclaration<
   readonly requestFields?: TReqFields;
   readonly urlPathParamsFields?: TUrlFields;
   readonly operation?: EventOperation;
+  /**
+   * Response keys, at any depth, whose value the event always sends complete.
+   * A merge replaces them, so that a part that is gone does not stay cached.
+   */
+  readonly replaces?: readonly string[];
   readonly clientDelivery?: false;
   readonly remoteEvent?: true;
   readonly syncDomain?: SyncDomain;
@@ -226,6 +231,7 @@ export interface EndpointEventsMapBase {
     // oxlint-disable-next-line no-explicit-any
     readonly urlPathParamsFields?: readonly any[];
     readonly operation?: EventOperation;
+    readonly replaces?: readonly string[];
     readonly clientDelivery?: false;
     readonly remoteEvent?: true;
     readonly syncDomain?: SyncDomain;
@@ -262,6 +268,7 @@ export type EndpointEventsMap<
     // oxlint-disable-next-line no-explicit-any
     readonly urlPathParamsFields?: readonly any[];
     readonly operation?: EventOperation;
+    readonly replaces?: readonly string[];
     readonly clientDelivery?: false;
     readonly remoteEvent?: true;
     readonly syncDomain?: SyncDomain;
@@ -840,6 +847,7 @@ const runtimeEventDeclarationSchema = z.object({
       "tunnel",
     ])
     .optional(),
+  replaces: z.array(z.string()).optional(),
   remoteEvent: z.boolean().optional(),
   syncDomain: z.enum(SYNC_DOMAINS).optional(),
   responseFields: eventFieldSpecSchema.optional(),

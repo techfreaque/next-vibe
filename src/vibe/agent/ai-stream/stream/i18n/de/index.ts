@@ -419,6 +419,10 @@ export const translations: typeof enTranslations = {
       errors: {
         messageNotFound: "Tool-Nachricht nicht gefunden",
         toolCallMissing: "ToolCall-Metadaten fehlen",
+        alreadyDecided:
+          "Über diesen Aufruf ist schon entschieden. Deine Änderung wurde nicht ausgeführt.",
+        otherTool:
+          "Die Karte nennt ein anderes Tool als dieser Aufruf. Es wurde nichts ausgeführt.",
       },
     },
     response: {

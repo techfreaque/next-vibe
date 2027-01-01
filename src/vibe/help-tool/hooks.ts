@@ -12,10 +12,14 @@
  */
 
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 
-import helpEndpoints, { type HelpToolMetadataSerialized } from "./definition";
+import helpEndpoints, {
+  type HelpToolMetadataSerialized,
+  type HelpToolParameters,
+} from "./definition";
 
 const TOOL_LIST_STALE_MS = 5 * 60 * 1000;
 /** All tools in one page: a picker that saves a list must see every one. */
@@ -47,4 +51,41 @@ export function useToolList(
     },
   });
   return query.data?.tools ?? NO_TOOLS;
+}
+
+/**
+ * The input of a tool as a connected instance last described it. Only an admin
+ * may read the tools of another instance: for everybody else, and for a tool
+ * that instance does not list, the description stays undefined.
+ */
+export function useInstanceToolInput(
+  target: { toolName: string; instanceId: string } | undefined,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): { parameters: HelpToolParameters; isLoading: boolean } {
+  const enabled =
+    target !== undefined &&
+    !user.isPublic &&
+    user.roles.includes(UserPermissionRole.ADMIN);
+  const query = useApiQuery({
+    endpoint: helpEndpoints.GET,
+    requestData: {
+      toolName: target?.toolName,
+      instanceId: target?.instanceId,
+      page: 1,
+      pageSize: 1,
+    },
+    logger,
+    user,
+    options: {
+      queryKey: `help-tool-input-${target?.instanceId}-${target?.toolName}`,
+      enabled,
+      staleTime: TOOL_LIST_STALE_MS,
+      refetchOnWindowFocus: false,
+    },
+  });
+  return {
+    parameters: query.data?.tools[0]?.parameters,
+    isLoading: enabled && query.isLoading,
+  };
 }

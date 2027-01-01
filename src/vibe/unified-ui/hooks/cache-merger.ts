@@ -8,6 +8,8 @@
  * - Arrays without `id`: replaced wholesale.
  * - Dates: replaced when their timestamps differ.
  * - Primitives: replaced when changed, same reference when equal.
+ * - Keys an event declares as complete (`replaces`): replaced wholesale, so that
+ *   what the new value no longer holds is gone here too.
  *
  * Used by useEndpointSubscription to apply server-emitted partials into
  * the React Query cache without unnecessary re-renders.
@@ -40,6 +42,7 @@ function mergeArray(
   existing: WidgetData[],
   partial: WidgetData[],
   insertMissing: boolean,
+  replaces: readonly string[] | undefined,
 ): WidgetData[] {
   if (partial.length === 0) {
     return existing;
@@ -77,6 +80,7 @@ function mergeArray(
         existingItem,
         patchItem,
         insertMissing,
+        replaces,
       );
       if (merged !== existingItem) {
         const idx = result.findIndex((item) => hasId(item) && item.id === id);
@@ -107,6 +111,7 @@ export function applyPartialToCache(
   existing: WidgetData,
   partial: WidgetData,
   insertMissing = false,
+  replaces?: readonly string[],
 ): WidgetData {
   // Null / undefined passthrough
   if (partial === null || partial === undefined) {
@@ -129,7 +134,7 @@ export function applyPartialToCache(
     if (!Array.isArray(existing)) {
       return partial;
     }
-    const merged = mergeArray(existing, partial, insertMissing);
+    const merged = mergeArray(existing, partial, insertMissing, replaces);
     return merged === existing ? existing : merged;
   }
 
@@ -166,7 +171,9 @@ export function applyPartialToCache(
       continue;
     }
 
-    const merged = applyPartialToCache(existingVal, partialVal, insertMissing);
+    const merged = replaces?.includes(key)
+      ? partialVal
+      : applyPartialToCache(existingVal, partialVal, insertMissing, replaces);
 
     if (merged !== existingVal) {
       result[key] = merged;

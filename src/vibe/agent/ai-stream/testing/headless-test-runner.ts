@@ -9,6 +9,7 @@ import "server-only";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import type { ToolConfirmation } from "next-vibe/execute-tool/tool-confirmation";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type {
   JwtPayloadType,
@@ -203,11 +204,7 @@ export interface TestStreamParams {
    * Each entry confirms/rejects a pending tool call by its message ID. When
    * provided, no new user message is created (matches the endpoint contract).
    */
-  toolConfirmations?: Array<{
-    messageId: string;
-    confirmed: boolean;
-    updatedArgs?: Record<string, string | number | boolean | null>;
-  }> | null;
+  toolConfirmations?: ToolConfirmation[] | null;
   /**
    * Pre-resolved favorite config override. Normally omit — favoriteId resolves
    * the config via the GET endpoint. Used only when a test already holds the

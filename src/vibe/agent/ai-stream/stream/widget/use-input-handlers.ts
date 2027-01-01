@@ -4,6 +4,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ToolConfirmation } from "next-vibe/execute-tool/tool-confirmation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { TextareaKeyboardEvent } from "next-vibe/ui/components/textarea";
@@ -52,11 +53,7 @@ interface UseInputHandlersProps {
       threadId?: string;
       identity?: SendIdentity;
       parentId?: string;
-      toolConfirmations?: Array<{
-        messageId: string;
-        confirmed: boolean;
-        updatedArgs?: Record<string, string | number | boolean | null>;
-      }>;
+      toolConfirmations?: ToolConfirmation[];
       /** Audio input for voice-to-voice mode */
       audioInput?: { file: File };
       /** File attachments */
