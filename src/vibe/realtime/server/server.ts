@@ -138,7 +138,7 @@ import {
 } from "./chat-compaction-auth";
 import { flushEdgeServed } from "./edge-served";
 import { EventStreamPeer } from "./event-stream-peer";
-import { handleHttpProxy } from "./http-proxy";
+import { handleHttpProxy, HTTP_IDLE_TIMEOUT_SECONDS } from "./http-proxy";
 import { logIncognitoPageContact } from "./incognito-page-contact";
 import { LongPollPeer, type LongPollResult } from "./long-poll-peer";
 import {
@@ -1769,7 +1769,7 @@ export function startWebSocketServer(
     hostname,
     reusePort: options.reusePort ?? true,
     // Bun applies this default to each HTTP request, including reused sockets.
-    idleTimeout: 255,
+    idleTimeout: HTTP_IDLE_TIMEOUT_SECONDS,
     // Bun's default is 128 MB and counts chunked bodies too (answers 413).
     // The app's own limit (MAX_REQUEST_BODY_BYTES) only sees what gets past.
     maxRequestBodySize: MAX_SERVER_REQUEST_BODY_BYTES,
@@ -2623,7 +2623,7 @@ export function startWebSocketServer(
         suspendIdleTimeout: (): (() => void) => {
           bunServer.timeout(req, 0);
           return (): void => {
-            bunServer.timeout(req, 255);
+            bunServer.timeout(req, HTTP_IDLE_TIMEOUT_SECONDS);
           };
         },
         isRendererReady: options.isRendererReady,

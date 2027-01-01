@@ -817,6 +817,70 @@ it("counts a request body still uploading until it completes or the client leave
   expect(bodyUploadCount()).toBe(before);
 });
 
+it("closes an upload that stops arriving, but not a slow one", async () => {
+  const { bodyUploadCount } = await import("../../platforms/web/body-uploads");
+  const before = bodyUploadCount();
+  const warn = mock<EndpointLogger["warn"]>();
+  const proxy = Bun.serve({
+    port: 0,
+    fetch: (req, server) =>
+      handleHttpProxy(req, {
+        nextPort,
+        logger: { ...logger, warn },
+        isShuttingDown: () => false,
+        suspendIdleTimeout: () => {
+          server.timeout(req, 0);
+          return (): void => server.timeout(req, 255);
+        },
+        uploadSilenceMs: 400,
+      }),
+  });
+  const send = (
+    pieces: string[],
+    finish: boolean,
+  ): Promise<number | undefined> =>
+    new Promise((resolve, reject) => {
+      const request = requestHttp(
+        {
+          port: proxy.port,
+          path: "/api/en-US/upload",
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "content-length": "20",
+          },
+        },
+        (response) => {
+          response.resume();
+          resolve(response.statusCode);
+          request.destroy();
+        },
+      );
+      request.on("error", reject);
+      void (async (): Promise<void> => {
+        for (const piece of pieces) {
+          request.write(piece);
+          await new Promise((done) => setTimeout(done, 150));
+        }
+        if (finish) {
+          request.end();
+        }
+      })();
+    });
+  try {
+    // 750 ms in total, never 400 ms without a byte.
+    expect(await send(["aaaa", "aaaa", "aaaa", "aaaa", "aaaa"], true)).toBe(
+      200,
+    );
+    expect(warn).not.toHaveBeenCalled();
+    expect(await send(["aaaa"], false)).toBe(408);
+    expect(bodyUploadCount()).toBe(before);
+    expect(warn).toHaveBeenCalledTimes(1);
+  } finally {
+    await proxy.stop(true);
+  }
+});
+
 it("suspends the listener idle timer only while a request body is read", async () => {
   const events: string[] = [];
   const suspendIdleTimeout = (): (() => void) => {

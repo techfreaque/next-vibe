@@ -400,6 +400,11 @@ export function summarizeInFlightRequests(): string {
 }
 
 // Caddy can replay a 504 for GET/HEAD until we commit upstream headers.
+/**
+ * The listener's idle limit (255 s is the most Bun takes). Body reads switch
+ * that timer off and hold the sender to the same silence limit themselves.
+ */
+export const HTTP_IDLE_TIMEOUT_SECONDS = 255;
 const PAGE_RENDER_TIMEOUT_MS = 30_000;
 const COLD_DEV_PAGE_RENDER_TIMEOUT_MS = 60_000;
 // Long-running endpoint calls retain the app's own deadline.
@@ -443,18 +448,41 @@ function fetchRequestBody(
   });
 }
 
+/** The next chunk, or "silent" when none arrived for `silenceMs`. */
+async function readUnlessSilent(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  silenceMs: number,
+): Promise<
+  | Awaited<ReturnType<ReadableStreamDefaultReader<Uint8Array>["read"]>>
+  | "silent"
+> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      reader.read(),
+      new Promise<"silent">((resolve) => {
+        timer = setTimeout(() => resolve("silent"), silenceMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Collect a request body. With a trustworthy Content-Length the chunks are
  * copied into one preallocated buffer as they arrive, so the memcpy work is
  * spread over the read instead of one multi-MB concat at the end that stalls
  * the proxy's event loop. The same read records progress. A body with invalid
- * framing is rejected before the renderer connection opens.
+ * framing is rejected before the renderer connection opens. The listener's
+ * idle timer is off meanwhile, so a sender silent for `silenceMs` ends here.
  */
 async function readBodyIntoBuffer(
   stream: ReadableStream<Uint8Array>,
   advertisedLength: number | null,
   onChunk: (bytes: number) => void,
-): Promise<Uint8Array<ArrayBuffer> | null> {
+  silenceMs: number,
+): Promise<Uint8Array<ArrayBuffer> | "silent" | null> {
   const target =
     advertisedLength !== null &&
     Number.isSafeInteger(advertisedLength) &&
@@ -468,7 +496,12 @@ async function readBodyIntoBuffer(
   const readBudget = bodyWorkBudget();
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      const chunk = await readUnlessSilent(reader, silenceMs);
+      if (chunk === "silent") {
+        void reader.cancel().catch(() => undefined);
+        return "silent";
+      }
+      const { done, value } = chunk;
       if (done) {
         break;
       }
@@ -528,6 +561,16 @@ function hopByHopHeaders(connection: string | null | undefined): Set<string> {
   ]);
 }
 
+function failureStatus(
+  clientDisconnected: boolean,
+  streamFailure: NonNullable<RequestReceipt["upload"]>["streamFailure"],
+): number {
+  if (clientDisconnected) {
+    return 499;
+  }
+  return streamFailure === "timeout" ? 408 : 400;
+}
+
 function isPageRender(req: Request, pathname: string): boolean {
   return (
     (req.method === "GET" || req.method === "HEAD") &&
@@ -572,6 +615,8 @@ interface HttpProxyContext {
    * the body is read. Inference waits for its provider or the client closing.
    */
   suspendIdleTimeout?: () => () => void;
+  /** How long a request body may stay silent; the listener's idle timeout. */
+  uploadSilenceMs?: number;
 }
 
 interface PageRenderBudget {
@@ -2028,7 +2073,7 @@ async function forwardHttpRequest(
       return new Response(
         clientDisconnected ? null : "Request body read failed",
         {
-          status: clientDisconnected ? 499 : 400,
+          status: failureStatus(clientDisconnected, streamFailure),
           headers: {
             [REQUEST_ID_HEADER_NAME]: requestId,
             "server-timing": proxyTimingHeader("request-body-read-failed"),
@@ -2044,7 +2089,7 @@ async function forwardHttpRequest(
       : ctx.suspendIdleTimeout?.();
     beginBodyUpload();
     try {
-      bufferedBody = await readBodyIntoBuffer(
+      const body = await readBodyIntoBuffer(
         req.body,
         advertisedLength === null ? null : Number(advertisedLength),
         (bytes) => {
@@ -2054,7 +2099,20 @@ async function forwardHttpRequest(
           receivedBytes += bytes;
           uploadRead.receivedBytes = receivedBytes;
         },
+        ctx.uploadSilenceMs ?? HTTP_IDLE_TIMEOUT_SECONDS * 1000,
       );
+      if (body === "silent") {
+        logger.warn("[Proxy] Request body stopped arriving, upload closed", {
+          requestId,
+          path: sanitizeRoutePath(url.pathname),
+          method: req.method,
+          contentLength: req.headers.get("content-length"),
+          receivedBytes,
+          silentMs: Date.now() - (lastChunkAt ?? bodyStartedAt),
+        });
+        return bodyReadFailed(false, "stream-error", "timeout");
+      }
+      bufferedBody = body;
     } catch (error) {
       const failedAt = Date.now();
       const clientDisconnected = req.signal.aborted;
