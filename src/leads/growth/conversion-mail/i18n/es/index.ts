@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     subscriptionReturning:
       "Sub de vuelta: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
-      "Renovación: {{offer}} {{amount}} via {{provider}} | {{country}}",
+      "Renovación: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Migración: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
     timeline: "Cronología",
     purchases: "Compras anteriores",
     revenue: "Ingresos totales",
+    usedLastMonth: "Créditos usados el último mes",
+    nextRenewal: "Próxima renovación",
     balance: "Saldo de créditos",
     balanceAfterPurchase: "Saldo de créditos tras la compra",
     firstModel: "Primer modelo",
@@ -80,6 +82,10 @@ export const translations: typeof enTranslations = {
     admin: "Admin",
   },
   value: {
+    month: "mes {{number}}",
+    year: "año {{number}}",
+    endsOn: "termina el {{date}}",
+    partialPayment: "pago parcial",
     signupAt: "registro {{date}}",
     paymentVia: "{{amount}} vía {{provider}}",
     none: "ninguna",

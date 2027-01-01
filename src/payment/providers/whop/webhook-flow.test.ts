@@ -23,6 +23,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { creditPacks, creditTransactions, creditWallets } from "../../../credits/db";
 import { CreditTransactionType } from "../../../credits/enum";
+import { conversionMailRecipients } from "../../../leads/growth/conversion-mail/recipients";
 import { EmailSendingRepository } from "../../../messenger/providers/email/smtp-client/email-sending/repository";
 import {
   getTierCredits,
@@ -790,6 +791,8 @@ it.each(["upgrade", "downgrade"])(
         ReferralRepository,
         "applyReferralPayoutOnPayment",
       );
+      const mail = vi.spyOn(EmailSendingRepository, "sendEmail");
+      mail.mockClear();
       // The success webhook was lost. Recover the paid period from Whop, then
       // verify that a late signed replay does not grant or pay out again.
       expect(
@@ -803,6 +806,16 @@ it.each(["upgrade", "downgrade"])(
       ).toMatchObject({ ok: true });
       expect((await deliver("payment.succeeded", data)).success).toBe(true);
       expect((await deliver("payment.succeeded", data)).success).toBe(true);
+      // The reconcile found it, two webhooks followed: one mail per inbox,
+      // also though the row was a failed attempt first.
+      expect(
+        mail.mock.calls
+          .filter(
+            ([params]) =>
+              params.templateId === "conversion-subscriptionRenewal",
+          )
+          .map(([params]) => params.toEmail),
+      ).toEqual(conversionMailRecipients());
       expect(referral).toHaveBeenCalledTimes(1);
       expect(referral).toHaveBeenCalledWith(
         attemptedRenewal?.id,

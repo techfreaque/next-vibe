@@ -26,6 +26,7 @@ import { creditGrantPayment } from "@/credits/grant-payment";
 import { paymentIdForSession } from "@/credits/payment-grant";
 import { configScopedTranslation } from "@/env/i18n";
 import { clientIpFromHeaders, geoCountryForIp } from "@/leads/geo/lookup";
+import { sendRenewalAdminMail } from "@/leads/growth/conversion-mail/renewal";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getPlanForTierProduct,
@@ -2703,6 +2704,13 @@ export class SubscriptionRepository {
       !invoice.billingPeriod &&
       invoice.billing_reason === "subscription_update"
     ) {
+      if (paymentTransactionId) {
+        await sendRenewalAdminMail(
+          paymentTransactionId,
+          invoice.billing_reason,
+          logger,
+        );
+      }
       return success();
     }
     try {
@@ -2886,6 +2894,14 @@ export class SubscriptionRepository {
         await GrowthJourneyRepository.markStep(
           { userId: subscription.userId },
           FunnelStep.RETAINED,
+          logger,
+        );
+      }
+      // An untracked membership returned above: its own alert told ops.
+      if (paymentTransactionId) {
+        await sendRenewalAdminMail(
+          paymentTransactionId,
+          invoice.billing_reason,
           logger,
         );
       }

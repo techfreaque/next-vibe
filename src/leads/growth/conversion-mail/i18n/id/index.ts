@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     subscriptionReturning:
       "Pelanggan kembali: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
-      "Perpanjangan: {{offer}} {{amount}} via {{provider}} | {{country}}",
+      "Perpanjangan: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Pindah penyedia: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
     timeline: "Linimasa",
     purchases: "Pembelian sebelumnya",
     revenue: "Total pendapatan",
+    usedLastMonth: "Kredit terpakai bulan lalu",
+    nextRenewal: "Perpanjangan berikutnya",
     balance: "Saldo kredit",
     balanceAfterPurchase: "Saldo kredit setelah pembelian",
     firstModel: "Model pertama",
@@ -80,6 +82,10 @@ export const translations: typeof enTranslations = {
     admin: "Admin",
   },
   value: {
+    month: "bulan ke-{{number}}",
+    year: "tahun ke-{{number}}",
+    endsOn: "berakhir {{date}}",
+    partialPayment: "pembayaran sebagian",
     signupAt: "daftar {{date}}",
     paymentVia: "{{amount}} via {{provider}}",
     none: "tidak ada",

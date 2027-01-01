@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     subscriptionReturning:
       "Ritorno abbo: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
-      "Rinnovo: {{offer}} {{amount}} via {{provider}} | {{country}}",
+      "Rinnovo: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Migrazione: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
     timeline: "Cronologia",
     purchases: "Acquisti precedenti",
     revenue: "Ricavi totali",
+    usedLastMonth: "Crediti usati nell'ultimo mese",
+    nextRenewal: "Prossimo rinnovo",
     balance: "Saldo crediti",
     balanceAfterPurchase: "Saldo crediti dopo l’acquisto",
     firstModel: "Primo modello",
@@ -81,6 +83,10 @@ export const translations: typeof enTranslations = {
     admin: "Admin",
   },
   value: {
+    month: "mese {{number}}",
+    year: "anno {{number}}",
+    endsOn: "termina il {{date}}",
+    partialPayment: "pagamento parziale",
     signupAt: "registrazione {{date}}",
     paymentVia: "{{amount}} tramite {{provider}}",
     none: "nessuno",

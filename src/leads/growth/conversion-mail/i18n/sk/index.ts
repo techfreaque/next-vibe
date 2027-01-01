@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     subscriptionReturning:
       "Návrat predplatného: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
-      "Obnovenie: {{offer}} {{amount}} via {{provider}} | {{country}}",
+      "Obnovenie: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Presun: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
     timeline: "Časová os",
     purchases: "Predchádzajúce nákupy",
     revenue: "Celkové tržby",
+    usedLastMonth: "Kredity minuté za posledný mesiac",
+    nextRenewal: "Ďalšie obnovenie",
     balance: "Zostatok kreditov",
     balanceAfterPurchase: "Zostatok kreditov po nákupe",
     firstModel: "Prvý model",
@@ -80,6 +82,10 @@ export const translations: typeof enTranslations = {
     admin: "Admin",
   },
   value: {
+    month: "{{number}}. mesiac",
+    year: "{{number}}. rok",
+    endsOn: "končí {{date}}",
+    partialPayment: "čiastočná platba",
     signupAt: "registrácia {{date}}",
     paymentVia: "{{amount}} cez {{provider}}",
     none: "žiadne",

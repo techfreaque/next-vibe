@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     subscriptionReturning:
       "वापसी सदस्यता: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
-      "रिन्यूअल: {{offer}} {{amount}} via {{provider}} | {{country}}",
+      "रिन्यूअल: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "ट्रांसफर: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
     timeline: "टाइमलाइन",
     purchases: "पिछली खरीदें",
     revenue: "कुल राजस्व",
+    usedLastMonth: "पिछले महीने इस्तेमाल हुए क्रेडिट",
+    nextRenewal: "अगला रिन्यूअल",
     balance: "क्रेडिट बैलेंस",
     balanceAfterPurchase: "खरीद के बाद बचे क्रेडिट",
     firstModel: "पहला मॉडल",
@@ -78,6 +80,10 @@ export const translations: typeof enTranslations = {
     admin: "एडमिन",
   },
   value: {
+    month: "महीना {{number}}",
+    year: "साल {{number}}",
+    endsOn: "{{date}} को खत्म",
+    partialPayment: "आंशिक भुगतान",
     signupAt: "साइनअप {{date}}",
     paymentVia: "{{provider}} से {{amount}}",
     none: "कोई नहीं",

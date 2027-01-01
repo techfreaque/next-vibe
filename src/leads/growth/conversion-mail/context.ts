@@ -29,11 +29,12 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
+import { CreditTransactionType } from "@/credits/enum";
 import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
 import { loadCustomerMedia } from "@/messenger/customer-media/repository";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 import { paymentTransactions } from "@/payment/db";
-import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { decimalToMinor } from "@/payment/money";
 import { loadPaymentAttemptActivity } from "@/payment/risk/activity";
 import {
@@ -57,6 +58,9 @@ import {
 } from "@/payment/risk/signals";
 import { loadSignupNetwork } from "@/payment/risk/signup-evidence";
 import { referralCodes, userReferrals } from "@/referral/db";
+import { subscriptions } from "@/subscription/db";
+import { BillingInterval } from "@/subscription/enum";
+import { isOneTimePlan } from "@/subscription/one-time-plan";
 import { isDisposableEmail } from "@/user/public/signup/email-identity";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 
@@ -66,6 +70,7 @@ import { type GrowthJourney, growthJourneys } from "../db";
 import { scopedTranslation as growthScopedTranslation } from "../i18n";
 import { referrerSource } from "../referrer-label";
 import {
+  ConversionKind,
   type ConversionKindValue,
   type ConversionMailProps,
 } from "./conversion.email";
@@ -87,6 +92,8 @@ export interface ConversionMailInput {
   previous?: string;
   /** Provider session of this payment (kept out of "prior purchases") */
   providerSessionId?: string | null;
+  /** Row of this payment when it is already recorded as succeeded */
+  paymentTransactionId?: string;
   /** Exact Whop payment when supplied by checkout fulfillment. */
   whopPaymentId?: string;
   isUpgrade?: boolean;
@@ -383,6 +390,8 @@ async function loadJourney(
 
 interface PaymentSummary {
   priorCount: number;
+  /** Earlier payments of a subscription, duplicates not counted */
+  priorSubscriptionPayments: number;
   /** Lifetime incl. this payment, per currency */
   revenue: Map<string, number>;
 }
@@ -393,9 +402,12 @@ async function loadPayments(
 ): Promise<PaymentSummary> {
   const rows = await db
     .select({
+      id: paymentTransactions.id,
       providerSessionId: paymentTransactions.providerSessionId,
       amount: paymentTransactions.amount,
       currency: paymentTransactions.currency,
+      mode: paymentTransactions.mode,
+      duplicate: sql<boolean>`coalesce(${paymentTransactions.metadata} ?| array['duplicateMembership', 'cardSwitchDuplicate'], false)`,
     })
     .from(paymentTransactions)
     .where(
@@ -407,8 +419,9 @@ async function loadPayments(
     .orderBy(asc(paymentTransactions.createdAt));
   const prior = rows.filter(
     (row) =>
-      !input.providerSessionId ||
-      row.providerSessionId !== input.providerSessionId,
+      row.id !== input.paymentTransactionId &&
+      (!input.providerSessionId ||
+        row.providerSessionId !== input.providerSessionId),
   );
   const revenue = new Map<string, number>();
   for (const row of prior) {
@@ -423,6 +436,9 @@ async function loadPayments(
   }
   return {
     priorCount: prior.length,
+    priorSubscriptionPayments: prior.filter(
+      (row) => row.mode === CheckoutMode.SUBSCRIPTION && !row.duplicate,
+    ).length,
     revenue,
   };
 }
@@ -451,6 +467,56 @@ async function loadTopModel(
   `);
   const [top] = rows;
   return top ? { modelId: top.model_id, credits: top.credits } : null;
+}
+
+/** What a renewal mail says about the running plan. */
+async function loadRenewal(
+  userId: string,
+  priorPayments: number,
+  t: ConversionMailT,
+  locale: CountryLanguage,
+): Promise<
+  Pick<ConversionMailProps, "period" | "usedLastMonth" | "nextRenewal">
+> {
+  const [plan] = await db
+    .select()
+    .from(subscriptions)
+    .where(eq(subscriptions.userId, userId))
+    .limit(1);
+  const { rows } = await db.execute<QueryResultRow & { credits: number }>(sql`
+    SELECT coalesce(sum(-ct.amount), 0)::float8 AS credits
+    FROM credit_transactions ct
+    WHERE ct.type = ${CreditTransactionType.USAGE}
+      AND ct.created_at > now() - INTERVAL '30 days'
+      AND ct.wallet_id IN (
+        SELECT w.id FROM credit_wallets w WHERE w.user_id = ${userId}::uuid
+        UNION ALL
+        SELECT w.id FROM credit_wallets w
+        JOIN user_lead_links ull ON ull.lead_id = w.lead_id
+        WHERE ull.user_id = ${userId}::uuid
+      )
+  `);
+  const end = plan?.currentPeriodEnd
+    ? new Intl.DateTimeFormat(stableIntlLocale(locale), {
+        dateStyle: "medium",
+        timeZone: getDefaultTimezone(locale),
+      }).format(plan.currentPeriodEnd)
+    : "";
+  return {
+    period: t(
+      plan?.billingInterval === BillingInterval.YEARLY
+        ? "value.year"
+        : "value.month",
+      { number: priorPayments + 1 },
+    ),
+    usedLastMonth: Math.round(rows[0]?.credits ?? 0).toLocaleString(
+      stableIntlLocale(locale),
+    ),
+    nextRenewal:
+      end && plan && (plan.cancelAtPeriodEnd || isOneTimePlan(plan))
+        ? t("value.endsOn", { date: end })
+        : end,
+  };
 }
 
 /** Other accounts reached from this user's leads through same-IP links. */
@@ -606,6 +672,22 @@ export async function loadConversionContext(
           null,
           logger,
         );
+
+  const renewal =
+    input.kind === ConversionKind.SUBSCRIPTION_RENEWAL && payments
+      ? await safe(
+          "renewal",
+          () =>
+            loadRenewal(
+              input.userId,
+              payments.priorSubscriptionPayments,
+              t,
+              locale,
+            ),
+          {},
+          logger,
+        )
+      : {};
 
   const signedUpAt = journey?.signedUpAt ?? user.createdAt;
   const providerSessionId = input.providerSessionId;
@@ -794,6 +876,7 @@ export async function loadConversionContext(
       ? t("value.purchases", { count: payments.priorCount })
       : "",
     revenue,
+    ...renewal,
     balance:
       balance === null
         ? ""

@@ -6,6 +6,8 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { z } from "zod";
 
+import { OPS_MAIL_DUE, OPS_MAIL_KEY } from "@/leads/growth/conversion-mail/due";
+
 import { subscriptions } from "../../../subscription/db";
 import { PAY_ONCE_METADATA_KEY } from "../../../subscription/one-time-plan";
 import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key";
@@ -482,6 +484,7 @@ export async function settleWhopRenewalAttempt(
       subscriptionId,
       invoiceId: data.id,
       billingReason: data.billing_reason,
+      [OPS_MAIL_KEY]: OPS_MAIL_DUE,
       ...(data.billingPeriod && {
         creditGrantPeriod: {
           startMs: data.billingPeriod.start * 1000,

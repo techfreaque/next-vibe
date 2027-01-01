@@ -26,6 +26,8 @@ import Stripe from "stripe";
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
@@ -251,6 +253,8 @@ describe("Stripe renewal credit settlement", () => {
   }, 60000);
 
   it("concurrent paid events and repeat delivery grant one period and one payment", async () => {
+    const mail = spyOn(EmailSendingRepository, "sendEmail");
+    mail.mockClear();
     expect(
       await Promise.all(
         ["invoice.paid", "invoice.payment_succeeded"].map((event) =>
@@ -266,6 +270,14 @@ describe("Stripe renewal credit settlement", () => {
         .from(paymentTransactions)
         .where(eq(paymentTransactions.providerInvoiceId, ids("paid").invoice)),
     ).toHaveLength(1);
+    // One mail to each ops inbox, whatever the provider repeats.
+    const renewals = mail.mock.calls.filter(
+      ([params]) => params.templateId === "conversion-subscriptionRenewal",
+    );
+    expect(renewals.map(([params]) => params.toEmail)).toEqual(
+      conversionMailRecipients(),
+    );
+    expect(renewals[0]?.[0].subject).toContain("month 1 | pe***@example.com");
   });
 
   it("uses the billed period across paginated invoice lines, ignoring a proration", async () => {

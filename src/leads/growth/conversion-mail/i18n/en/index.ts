@@ -33,7 +33,7 @@ export const translations = {
     subscriptionReturning:
       "Returning sub: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
-      "Renewal: {{offer}} {{amount}} via {{provider}} | {{country}}",
+      "Renewal: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Switch: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
@@ -70,6 +70,8 @@ export const translations = {
     timeline: "Timeline",
     purchases: "Prior purchases",
     revenue: "Lifetime revenue",
+    usedLastMonth: "Credits used last month",
+    nextRenewal: "Next renewal",
     balance: "Credit balance",
     balanceAfterPurchase: "Credit balance after purchase",
     firstModel: "First model",
@@ -78,6 +80,10 @@ export const translations = {
     admin: "Admin",
   },
   value: {
+    month: "month {{number}}",
+    year: "year {{number}}",
+    endsOn: "ends {{date}}",
+    partialPayment: "partial payment",
     signupAt: "signup {{date}}",
     paymentVia: "{{amount}} via {{provider}}",
     none: "none",

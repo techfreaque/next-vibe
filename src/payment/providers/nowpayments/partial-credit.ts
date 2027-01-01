@@ -17,6 +17,7 @@ import { scopedTranslation } from "@/credits/i18n";
 import { claimPaymentGrant, readPaymentGrant } from "@/credits/payment-grant";
 import { toLedgerCredits } from "@/credits/precision";
 import { CreditRepository } from "@/credits/repository";
+import { sendPartialPaymentAdminMail } from "@/leads/growth/conversion-mail/partial";
 import {
   getPlanForTierProduct,
   getTierCredits,
@@ -27,6 +28,7 @@ import {
   lapsedStripePlanId,
 } from "@/subscription/checkout-activation";
 import { subscriptions } from "@/subscription/db";
+import type { SubscriptionPlanValue } from "@/subscription/enum";
 import { BillingInterval, BillingIntervalDB } from "@/subscription/enum";
 import {
   nowPaymentsInvoiceGrantId,
@@ -258,6 +260,11 @@ export async function settleNowPaymentsPartialCredit(
   const result = await withTransaction<{
     status: "credited" | "unchanged" | "failed";
     userId?: string;
+    sale?: {
+      credits: number;
+      amount: number;
+      plan?: typeof SubscriptionPlanValue;
+    };
     cancelOldSwitchId?: string;
     replacedStripe?: { id: string; switchId: string };
   }>(
@@ -420,6 +427,11 @@ export async function settleNowPaymentsPartialCredit(
         return {
           status: "credited",
           userId: checkout.userId,
+          sale: {
+            credits,
+            amount: amountPaid,
+            plan: getPlanForTierProduct(productId),
+          },
           cancelOldSwitchId: switched?.cancelOld ? switchId : undefined,
           replacedStripe:
             replacedId && replacedSwitchId
@@ -459,7 +471,11 @@ export async function settleNowPaymentsPartialCredit(
         },
         amountPaid.toFixed(2),
       );
-      return { status: "credited", userId: checkout.userId };
+      return {
+        status: "credited",
+        userId: checkout.userId,
+        sale: { credits, amount: amountPaid },
+      };
     },
     () => ({ status: "failed" }),
   );
@@ -483,6 +499,17 @@ export async function settleNowPaymentsPartialCredit(
       t,
       locale,
     );
+    if (result.sale) {
+      await sendPartialPaymentAdminMail(
+        {
+          ...result.sale,
+          userId: result.userId,
+          invoiceId: payment.invoiceId,
+          currency: event.data.currency?.toUpperCase(),
+        },
+        logger,
+      );
+    }
     return "credited";
   }
   if (result.status === "failed") {

@@ -80,6 +80,12 @@ export const conversionMailPropsSchema = z.object({
   timeline: z.string(),
   purchases: z.string(),
   revenue: z.string(),
+  /** Renewals: which paid month or year of the plan this is ("month 2") */
+  period: z.string().optional(),
+  /** Renewals: credits used in the 30 days before this payment */
+  usedLastMonth: z.string().optional(),
+  /** Renewals: date of the next charge, or when the plan ends */
+  nextRenewal: z.string().optional(),
   balance: z.string(),
   balanceAfterPurchase: z.boolean().optional(),
   customerMedia: customerMediaSchema.optional(),
@@ -145,6 +151,8 @@ export function composeConversionSubject(
   const subject = t(SUBJECT_KEYS[props.kind], {
     offer: props.offer || unknown,
     amount: props.amount,
+    period: props.period || unknown,
+    account: props.maskedEmail,
     provider: props.provider || unknown,
     previous: props.previous || unknown,
     source: props.sourceShort || unknown,

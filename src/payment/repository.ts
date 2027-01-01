@@ -1774,6 +1774,7 @@ export class PaymentRepository {
       },
       logger,
       locale,
+      { announce: true },
     );
     if (!recorded.success || !recorded.data.transactionId) {
       return recorded.success ? success() : recorded;

@@ -113,6 +113,28 @@ describe("subject", () => {
     );
   });
 
+  it("names plan, amount, month and account of a renewal", async () => {
+    const renewal: ConversionMailProps = {
+      ...conversionMailExample,
+      kind: ConversionKind.SUBSCRIPTION_RENEWAL,
+      amount: "€7.59",
+      period: "month 2",
+      usedLastMonth: "512",
+      nextRenewal: "Jan 31, 2027",
+      purchases: "1 before this one",
+      revenue: "$8.00 + €7.59",
+    };
+    expect(composeConversionSubject(renewal, t)).toBe(
+      "Renewal: Starter (monthly) €7.59, month 2 | ja***@gmail.com",
+    );
+    const body = await html(renewal);
+    preview("renewal", body);
+    preview("renewal-de", await html(renewal, "de-DE"));
+    expect(body).toContain("Credits used last month");
+    expect(body).toContain("Next renewal");
+    expect(body).toContain("Jan 31, 2027");
+  });
+
   it("tells a switch from a new subscription", () => {
     expect(
       composeConversionSubject(

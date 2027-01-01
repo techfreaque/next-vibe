@@ -42,7 +42,12 @@ export function renderConversionLayout(
         })
       : props.amount || props.provider;
   const title = props.plannedLabel ?? t(`title.${props.kind}`);
-  const summary = [title, props.offer, payment || props.sourceLabel]
+  const summary = [
+    title,
+    props.offer,
+    props.period,
+    payment || props.sourceLabel,
+  ]
     .filter(Boolean)
     .join(" · ");
   const activity = describePaymentAttemptActivity(
@@ -135,6 +140,8 @@ export function renderConversionLayout(
       },
       { label: t("row.purchases"), value: props.purchases },
       { label: t("row.revenue"), value: props.revenue },
+      { label: t("row.usedLastMonth"), value: props.usedLastMonth ?? "" },
+      { label: t("row.nextRenewal"), value: props.nextRenewal ?? "" },
     ],
     tables: [
       ...customerMediaTables(props.customerMedia, locale),

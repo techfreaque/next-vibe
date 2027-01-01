@@ -36,6 +36,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { OPS_MAIL_DUE, OPS_MAIL_KEY } from "@/leads/growth/conversion-mail/due";
 import {
   getTierCredits,
   getTierProductForPlan,
@@ -110,6 +111,8 @@ export interface RenewalRecordOptions {
   referralPayout?: boolean;
   /** Record the payment without an owner when the buyer account is gone */
   allowUnattributed?: boolean;
+  /** The provider reports this charge now: ops get its mail */
+  announce?: boolean;
 }
 
 export interface RenewalRecordResult {
@@ -276,6 +279,7 @@ export class PaymentRenewalRepository {
             subscriptionId: invoice.subscriptionId,
             invoiceId: invoice.invoiceId,
             billingReason: invoice.billingReason ?? "",
+            ...(options.announce && { [OPS_MAIL_KEY]: OPS_MAIL_DUE }),
             ...(options.referralPayout === false && {
               rebuiltFromWebhookLog: true,
             }),
