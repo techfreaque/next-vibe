@@ -82,7 +82,9 @@ export const translations: typeof enTranslations = {
         pdfModule:
           "Na súbory PDF má sandbox iba pypdf a reportlab a pip tu nefunguje. PDF čítaj, rozdeľuj a spájaj cez pypdf a nové vytváraj v reportlab. Strany PDF sandbox na obrázky nepremení.",
         network:
-          "Sandbox nemá sieť, ani na ďalší pokus. Dáta z webu najprv načítaj cez fetch-url a potom ich daj skriptu.",
+          "Sandbox nemá sieť, ani na ďalší pokus. Dáta z webu najprv stiahni cez fetch-url so saveTo a potom tu prečítaj uložený súbor.",
+        networkIncognito:
+          "Sandbox nemá sieť, ani na ďalší pokus. Dáta z webu najprv stiahni cez fetch-url so saveTo, získaný odkaz daj do files a súbor čítaj z /inputs/.",
       },
     },
     widget: {

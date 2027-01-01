@@ -100,7 +100,10 @@ describe("run_code script outcome", () => {
       const gap = sandboxGap(
         trace(`ModuleNotFoundError: No module named '${module}'`),
       );
-      expect(gap && sandboxGapNote(gap)).toBe(note);
+      expect(gap && sandboxGapNote(gap, false)).toBe(note);
+      expect(gap && sandboxGapNote(gap, true)).toBe(
+        note === "network" ? "networkIncognito" : note,
+      );
     }
   });
 

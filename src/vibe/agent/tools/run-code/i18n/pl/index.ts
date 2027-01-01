@@ -82,7 +82,9 @@ export const translations: typeof enTranslations = {
         pdfModule:
           "Do plików PDF sandbox ma tylko pypdf i reportlab, a pip tu nie działa. Czytaj, dziel i łącz pliki PDF przez pypdf, a nowe twórz w reportlab. Sandbox nie zamieni stron PDF na obrazy.",
         network:
-          "Sandbox nie ma dostępu do sieci, ponowna próba nic nie da. Najpierw pobierz dane przez fetch-url i przekaż je skryptowi.",
+          "Sandbox nie ma dostępu do sieci, ponowna próba nic nie da. Najpierw pobierz dane przez fetch-url z saveTo, a potem odczytaj tutaj zapisany plik.",
+        networkIncognito:
+          "Sandbox nie ma dostępu do sieci, ponowna próba nic nie da. Najpierw pobierz dane przez fetch-url z saveTo, podaj otrzymany link w files i odczytaj plik z /inputs/.",
       },
     },
     widget: {

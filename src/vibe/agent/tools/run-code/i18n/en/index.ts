@@ -80,7 +80,9 @@ export const translations = {
         pdfModule:
           "PDF packages other than pypdf and reportlab are not in the sandbox, and pip does not work here. Read, split or merge PDF files with pypdf and create them with reportlab. The sandbox cannot turn PDF pages into pictures.",
         network:
-          "The sandbox has no network, so a retry fails too. Load web data with fetch-url first and give it to the script.",
+          "The sandbox has no network, so a retry fails too. Download web data first with fetch-url and saveTo, then read the saved file here.",
+        networkIncognito:
+          "The sandbox has no network, so a retry fails too. Download web data first with fetch-url and saveTo, pass the link it returns in files, and read it under /inputs/.",
       },
     },
     widget: {

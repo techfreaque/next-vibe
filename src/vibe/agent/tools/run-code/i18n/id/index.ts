@@ -82,7 +82,9 @@ export const translations: typeof enTranslations = {
         pdfModule:
           "Untuk file PDF, sandbox hanya punya pypdf dan reportlab, dan pip tidak berfungsi di sini. Baca, pisahkan, atau gabungkan PDF dengan pypdf, dan buat yang baru dengan reportlab. Sandbox tidak bisa mengubah halaman PDF menjadi gambar.",
         network:
-          "Sandbox tidak punya jaringan, diulang pun tetap gagal. Ambil dulu data web dengan fetch-url, lalu berikan ke skrip.",
+          "Sandbox tidak punya jaringan, diulang pun tetap gagal. Unduh dulu data web dengan fetch-url dan saveTo, lalu baca file yang tersimpan di sini.",
+        networkIncognito:
+          "Sandbox tidak punya jaringan, diulang pun tetap gagal. Unduh dulu data web dengan fetch-url dan saveTo, masukkan tautan hasilnya ke files, lalu baca di /inputs/.",
       },
     },
     widget: {

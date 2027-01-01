@@ -82,7 +82,9 @@ export const translations: typeof enTranslations = {
         pdfModule:
           "Pour les PDF, le bac à sable n'a que pypdf et reportlab, et pip n'y fonctionne pas. Lisez, découpez ou fusionnez les PDF avec pypdf et créez-en avec reportlab. Le bac à sable ne peut pas convertir des pages PDF en images.",
         network:
-          "Le bac à sable n'a pas de réseau, réessayer n'y change rien. Récupérez d'abord les données avec fetch-url, puis donnez-les au script.",
+          "Le bac à sable n'a pas de réseau, réessayer n'y change rien. Téléchargez d'abord les données avec fetch-url et saveTo, puis lisez ici le fichier enregistré.",
+        networkIncognito:
+          "Le bac à sable n'a pas de réseau, réessayer n'y change rien. Téléchargez d'abord les données avec fetch-url et saveTo, mettez le lien obtenu dans files et lisez le fichier sous /inputs/.",
       },
     },
     widget: {

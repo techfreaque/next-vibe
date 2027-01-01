@@ -160,7 +160,12 @@ export function sandboxGap(error: string | null): SandboxGap | null {
 /** The note that tells the model what to do instead. */
 export function sandboxGapNote(
   gap: SandboxGap,
-): SandboxGap["kind"] | "pdfModule" {
+  incognito: boolean,
+): SandboxGap["kind"] | "pdfModule" | "networkIncognito" {
+  if (gap.kind === "network" && incognito) {
+    // No Cortex there: a downloaded file reaches the script only through files.
+    return "networkIncognito";
+  }
   return gap.kind === "module" &&
     gap.knownMissingModule !== null &&
     PDF_MODULES.has(gap.knownMissingModule)

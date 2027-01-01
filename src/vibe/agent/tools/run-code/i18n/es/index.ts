@@ -82,7 +82,9 @@ export const translations: typeof enTranslations = {
         pdfModule:
           "Para los PDF, el sandbox solo tiene pypdf y reportlab, y pip no funciona aquí. Lee, divide o une los PDF con pypdf y crea los nuevos con reportlab. El sandbox no puede convertir páginas de PDF en imágenes.",
         network:
-          "El sandbox no tiene red y repetirlo no cambia nada. Descarga antes los datos con fetch-url y pásaselos al script.",
+          "El sandbox no tiene red y repetirlo no cambia nada. Descarga antes los datos con fetch-url y saveTo y lee aquí el archivo guardado.",
+        networkIncognito:
+          "El sandbox no tiene red y repetirlo no cambia nada. Descarga antes los datos con fetch-url y saveTo, pasa en files el enlace que devuelve y léelo en /inputs/.",
       },
     },
     widget: {
