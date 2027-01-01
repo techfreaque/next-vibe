@@ -181,10 +181,8 @@ test("standalone operator senders select the shared locale before delivery", () 
     "credits/public-cap/alert/repository.ts",
     "finance/margin-guard/repository.ts",
     "finance/repository.ts",
+    "messenger/alert-cases/repository.ts",
     "payment/repository.ts",
-    "payment/risk/facts.ts",
-    "payment/risk/issuer-flag.ts",
-    "payment/risk/review-alert.ts",
     "subscription/cancellation.ts",
     "subscription/duplicate-membership.ts",
   ];
