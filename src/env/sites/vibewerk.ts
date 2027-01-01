@@ -80,7 +80,8 @@ export const site = defineSite({
     "vibe/tasks/unified-runner",
     "vibe/tasks/watchdog/*",
   ],
-  // What a customer gets. The public pages show exactly the apps in here.
+  // What a customer gets. The public pages show exactly the apps in here. The
+  // till is not: in Germany it needs a TSE, which ours does not have.
   shows: [
     "invoicing",
     "sales",
@@ -88,7 +89,6 @@ export const site = defineSite({
     "bank",
     "accounting",
     "stock",
-    "pointOfSale",
     "projects",
     "people",
     "documents",
