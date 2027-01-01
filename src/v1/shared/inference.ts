@@ -55,6 +55,7 @@ import {
   upstreamFailureReceipt,
   type UpstreamRateLimit,
 } from "./errors";
+import { withPortableToolNames } from "./tool-names";
 
 /** A client-defined function tool: the model may call it, the CLIENT runs it. */
 export interface InferenceTool {
@@ -405,7 +406,8 @@ function* inlineEvents(
 }
 
 export const aiSdkRunner: InferenceRunner = {
-  async generate(request) {
+  async generate(clientRequest) {
+    const { request, clientName } = withPortableToolNames(clientRequest);
     const result = await generateText(buildCall(request));
     const parts: InferenceOutputPart[] = [];
     for (const part of result.content) {
@@ -432,7 +434,7 @@ export const aiSdkRunner: InferenceRunner = {
         parts.push({
           type: "tool-call",
           id: part.toolCallId,
-          name: part.toolName,
+          name: clientName(part.toolName),
           arguments: JSON.stringify(part.input ?? {}),
         });
       }
@@ -443,7 +445,7 @@ export const aiSdkRunner: InferenceRunner = {
         .join(""),
       toolCalls: result.toolCalls.map((call) => ({
         id: call.toolCallId,
-        name: call.toolName,
+        name: clientName(call.toolName),
         arguments: JSON.stringify(call.input ?? {}),
       })),
       parts,
@@ -458,7 +460,8 @@ export const aiSdkRunner: InferenceRunner = {
     };
   },
 
-  async *stream(request) {
+  async *stream(clientRequest) {
+    const { request, clientName } = withPortableToolNames(clientRequest);
     const result = streamText({
       ...buildCall(request),
       includeRawChunks: request.onProviderRequestId !== undefined,
@@ -513,7 +516,11 @@ export const aiSdkRunner: InferenceRunner = {
         }
       } else if (part.type === "tool-input-start") {
         streamedCalls.add(part.id);
-        yield { type: "tool-call-start", id: part.id, name: part.toolName };
+        yield {
+          type: "tool-call-start",
+          id: part.id,
+          name: clientName(part.toolName),
+        };
       } else if (part.type === "tool-input-delta") {
         yield {
           type: "tool-call-delta",
@@ -527,7 +534,7 @@ export const aiSdkRunner: InferenceRunner = {
           yield {
             type: "tool-call-start",
             id: part.toolCallId,
-            name: part.toolName,
+            name: clientName(part.toolName),
           };
           yield {
             type: "tool-call-delta",
