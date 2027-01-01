@@ -60,6 +60,12 @@ type BridgeTracker = (
   call: () => Promise<BridgeCallResult>,
 ) => Promise<BridgeCallResult>;
 
+const MEDIA_TOOL_NAMES: ReadonlySet<string> = new Set([
+  IMAGE_GEN_ALIAS,
+  VIDEO_GEN_TOOL_NAME,
+  AUDIO_GEN_TOOL_NAME,
+]);
+
 /**
  * Run gap-fill on all messages in the history that have attachments the
  * active model cannot handle natively.
@@ -210,7 +216,10 @@ export class GapFillExecutor {
     // order (message index, then part index), reserve one fixture ordinal per
     // job UP FRONT, and hand each racing call its own pinned ordinal via a
     // cloned toolExecutionContext. No-op outside a fixture run (reserve returns []).
-    const bridgeKeys = GapFillExecutor.planBridgeKeys(messages, activeModel);
+    const bridgeKeys = [
+      ...GapFillExecutor.planBridgeKeys(messages, activeModel),
+      ...GapFillExecutor.planToolResultKeys(messages, activeModel),
+    ];
     const reserved =
       bridge.toolExecutionContext?.threadId && bridgeKeys.length > 0
         ? await reserveFixtureOrdinals(
@@ -267,116 +276,107 @@ export class GapFillExecutor {
       -1,
     );
 
-    // Process all messages in parallel
-    const updated = await Promise.all(
-      messages.map(async (msg, msgIndex): Promise<ModelMessage> => {
-        // Only user messages can have attachments
-        if (msg.role !== "user" || !Array.isArray(msg.content)) {
-          return msg;
+    const bridgeUserMessage = async (
+      msg: ModelMessage,
+      msgIndex: number,
+    ): Promise<ModelMessage> => {
+      // Only user messages can have attachments
+      if (msg.role !== "user" || !Array.isArray(msg.content)) {
+        return msg;
+      }
+
+      const parts = msg.content;
+      if (
+        !parts.some((p) => attachmentPartNeedsBridge(p, activeModel.inputs))
+      ) {
+        return msg;
+      }
+
+      const currentMessageId =
+        msgIndex === lastUserMsgIndex ? currentUserMessageId : null;
+      const messageIdFor = (part: ImagePart | FilePart): string | null => {
+        if (currentMessageId) {
+          return currentMessageId;
+        }
+        const attachmentId = attachmentIdOfPart(part);
+        const ownerId = attachmentId
+          ? messageIdByAttachment.get(attachmentId)
+          : undefined;
+        if (ownerId) {
+          return ownerId;
         }
 
-        const parts = msg.content;
-        if (
-          !parts.some((p) => attachmentPartNeedsBridge(p, activeModel.inputs))
-        ) {
-          return msg;
+        // Older untagged parts can still be attributed by a nonempty caption.
+        const text = parts.find((p) => p.type === "text")?.text;
+        if (!text) {
+          return null;
         }
-
-        const currentMessageId =
-          msgIndex === lastUserMsgIndex ? currentUserMessageId : null;
-        const messageIdFor = (part: ImagePart | FilePart): string | null => {
-          if (currentMessageId) {
-            return currentMessageId;
-          }
-          const attachmentId = attachmentIdOfPart(part);
-          const ownerId = attachmentId
-            ? messageIdByAttachment.get(attachmentId)
-            : undefined;
-          if (ownerId) {
-            return ownerId;
-          }
-
-          // Older untagged parts can still be attributed by a nonempty caption.
-          const text = parts.find((p) => p.type === "text")?.text;
-          if (!text) {
-            return null;
-          }
-          return (
-            userHistory.find((message) => message.content === text)?.id ??
-            userHistory.find(
-              (message) => message.content && text.startsWith(message.content),
-            )?.id ??
-            null
-          );
-        };
-
-        // Replace each unsupported attachment part with text variant - in
-        // parallel. Each bridge call takes its pre-reserved ordinal via a
-        // pinned context keyed by its STABLE (msgIndex:partIndex) coordinate.
-        const newParts = await Promise.all(
-          parts.map(async (part, partIndex) => {
-            if (part.type === "image") {
-              if (!attachmentPartNeedsBridge(part, activeModel.inputs)) {
-                return part;
-              }
-              return GapFillExecutor.bridgeToTextPart({
-                part,
-                chatMessageId: messageIdFor(part),
-                label: "image",
-                descriptor: "vision",
-                failDescriptor: "vision bridge",
-                bridge: pinBridge(`p1:${msgIndex}:${partIndex}`),
-                track: trackAttachment,
-              });
-            }
-
-            if (part.type === "file") {
-              const mime =
-                "mediaType" in part && typeof part.mediaType === "string"
-                  ? part.mediaType
-                  : "";
-              const modality: Modality = mime.startsWith("video/")
-                ? "video"
-                : "audio";
-              if (!attachmentPartNeedsBridge(part, activeModel.inputs)) {
-                return part;
-              }
-              return GapFillExecutor.bridgeToTextPart({
-                part,
-                chatMessageId: messageIdFor(part),
-                label: modality,
-                descriptor: modality === "video" ? "vision" : "audio",
-                failDescriptor: modality === "video" ? "video vision" : "STT",
-                bridge: pinBridge(`p1:${msgIndex}:${partIndex}`),
-                track: trackAttachment,
-              });
-            }
-
-            return part;
-          }),
+        return (
+          userHistory.find((message) => message.content === text)?.id ??
+          userHistory.find(
+            (message) => message.content && text.startsWith(message.content),
+          )?.id ??
+          null
         );
+      };
 
-        const filteredParts = newParts.filter(
-          (p): p is NonNullable<(typeof newParts)[number]> => p !== null,
-        );
-        return { ...msg, content: filteredParts };
-      }),
-    );
+      // Replace each unsupported attachment part with text variant - in
+      // parallel. Each bridge call takes its pre-reserved ordinal via a
+      // pinned context keyed by its STABLE (msgIndex:partIndex) coordinate.
+      const newParts = await Promise.all(
+        parts.map(async (part, partIndex) => {
+          if (part.type === "image") {
+            if (!attachmentPartNeedsBridge(part, activeModel.inputs)) {
+              return part;
+            }
+            return GapFillExecutor.bridgeToTextPart({
+              part,
+              chatMessageId: messageIdFor(part),
+              label: "image",
+              descriptor: "vision",
+              failDescriptor: "vision bridge",
+              bridge: pinBridge(`p1:${msgIndex}:${partIndex}`),
+              track: trackAttachment,
+            });
+          }
 
-    if (abortSignal.aborted) {
-      return updated;
-    }
+          if (part.type === "file") {
+            const mime =
+              "mediaType" in part && typeof part.mediaType === "string"
+                ? part.mediaType
+                : "";
+            const modality: Modality = mime.startsWith("video/")
+              ? "video"
+              : "audio";
+            if (!attachmentPartNeedsBridge(part, activeModel.inputs)) {
+              return part;
+            }
+            return GapFillExecutor.bridgeToTextPart({
+              part,
+              chatMessageId: messageIdFor(part),
+              label: modality,
+              descriptor: modality === "video" ? "vision" : "audio",
+              failDescriptor: modality === "video" ? "video vision" : "STT",
+              bridge: pinBridge(`p1:${msgIndex}:${partIndex}`),
+              track: trackAttachment,
+            });
+          }
 
-    // Pass 2: Tool-result media gap-fill
+          return part;
+        }),
+      );
+
+      const filteredParts = newParts.filter(
+        (p): p is NonNullable<(typeof newParts)[number]> => p !== null,
+      );
+      return { ...msg, content: filteredParts };
+    };
+
+    // Tool-result media gap-fill
     // For image_gen / video_gen / audio_gen tool results where:
     //   - active model can't see the produced media modality, AND
     //   - text field is null/empty (shouldn't happen after FilePartHandler fix, but defensive)
     // → call vision bridge to generate a text description and substitute it in
-    const MEDIA_TOOL_NAMES: ReadonlySet<string> = new Set([
-      IMAGE_GEN_ALIAS,
-      VIDEO_GEN_TOOL_NAME,
-      AUDIO_GEN_TOOL_NAME,
-    ]);
 
     // Build a lookup from toolCallId → ChatMessage.id for event emission
     const toolCallIdToChatMessageId = new Map<string, string>();
@@ -387,131 +387,117 @@ export class GapFillExecutor {
       }
     }
 
-    // Reserve Pass-2 ordinals in stable order (after all Pass-1 ordinals), same
-    // deterministic-parallel-fan-out treatment as Pass 1. Enumerate first so the
-    // reservation order matches the calls that actually fire.
-    const p2Keys = GapFillExecutor.planToolResultKeys(
-      updated,
-      activeModel,
-      MEDIA_TOOL_NAMES,
-    );
-    const p2Reserved =
-      bridge.toolExecutionContext?.threadId && p2Keys.length > 0
-        ? await reserveFixtureOrdinals(
-            bridge.toolExecutionContext.threadId,
-            p2Keys.length,
-          )
-        : [];
-    p2Keys.forEach((k, i) => {
-      const ord = p2Reserved[i];
-      if (ord !== undefined) {
-        ordinalByKey.set(k, ord);
+    const bridgeToolMessage = async (
+      msg: ModelMessage,
+      msgIndex: number,
+    ): Promise<ModelMessage> => {
+      if (msg.role !== "tool" || !Array.isArray(msg.content)) {
+        return msg;
       }
-    });
 
-    const updatedWithToolResults = await Promise.all(
-      updated.map(async (msg, msgIndex): Promise<ModelMessage> => {
-        if (msg.role !== "tool" || !Array.isArray(msg.content)) {
-          return msg;
-        }
+      const newContent = await Promise.all(
+        msg.content.map(async (part, partIndex): Promise<typeof part> => {
+          if (part.type !== "tool-result") {
+            return part;
+          }
+          if (!MEDIA_TOOL_NAMES.has(part.toolName)) {
+            return part;
+          }
 
-        const newContent = await Promise.all(
-          msg.content.map(async (part, partIndex): Promise<typeof part> => {
-            if (part.type !== "tool-result") {
-              return part;
-            }
-            if (!MEDIA_TOOL_NAMES.has(part.toolName)) {
-              return part;
-            }
+          const outputValue =
+            part.output.type === "json" || part.output.type === "error-json"
+              ? part.output.value
+              : undefined;
+          if (!isJsonRecord(outputValue)) {
+            return part;
+          }
 
-            const outputValue =
-              part.output.type === "json" || part.output.type === "error-json"
-                ? part.output.value
-                : undefined;
-            if (!isJsonRecord(outputValue)) {
-              return part;
-            }
+          // Normalize: FilePartHandler stores { file }, real tool APIs store { imageUrl/videoUrl/audioUrl }
+          const fileUrl =
+            typeof outputValue.file === "string"
+              ? outputValue.file
+              : typeof outputValue.imageUrl === "string"
+                ? outputValue.imageUrl
+                : typeof outputValue.videoUrl === "string"
+                  ? outputValue.videoUrl
+                  : typeof outputValue.audioUrl === "string"
+                    ? outputValue.audioUrl
+                    : undefined;
+          const existingText =
+            typeof outputValue.text === "string" ? outputValue.text : null;
 
-            // Normalize: FilePartHandler stores { file }, real tool APIs store { imageUrl/videoUrl/audioUrl }
-            const fileUrl =
-              typeof outputValue.file === "string"
-                ? outputValue.file
-                : typeof outputValue.imageUrl === "string"
-                  ? outputValue.imageUrl
-                  : typeof outputValue.videoUrl === "string"
-                    ? outputValue.videoUrl
-                    : typeof outputValue.audioUrl === "string"
-                      ? outputValue.audioUrl
-                      : undefined;
-            const existingText =
-              typeof outputValue.text === "string" ? outputValue.text : null;
+          // If text is already populated, nothing to do
+          if (existingText && existingText.trim().length > 0) {
+            return part;
+          }
+          // If no file URL, nothing to bridge
+          if (!fileUrl) {
+            return part;
+          }
 
-            // If text is already populated, nothing to do
-            if (existingText && existingText.trim().length > 0) {
-              return part;
-            }
-            // If no file URL, nothing to bridge
-            if (!fileUrl) {
-              return part;
-            }
+          // Check if model can see this modality - if it can, it doesn't need text
+          const modality: Modality =
+            part.toolName === IMAGE_GEN_ALIAS
+              ? "image"
+              : part.toolName === VIDEO_GEN_TOOL_NAME
+                ? "video"
+                : "audio";
+          if (activeModel.inputs.includes(modality)) {
+            return part;
+          }
 
-            // Check if model can see this modality - if it can, it doesn't need text
-            const modality: Modality =
-              part.toolName === IMAGE_GEN_ALIAS
-                ? "image"
-                : part.toolName === VIDEO_GEN_TOOL_NAME
-                  ? "video"
-                  : "audio";
-            if (activeModel.inputs.includes(modality)) {
-              return part;
-            }
+          // Resolve chatMessageId for event emission
+          const chatMessageId =
+            toolCallIdToChatMessageId.get(part.toolCallId) ?? null;
 
-            // Resolve chatMessageId for event emission
-            const chatMessageId =
-              toolCallIdToChatMessageId.get(part.toolCallId) ?? null;
+          logger.debug(
+            `[GapFill] Bridging null-text ${modality} tool result via vision`,
+            {
+              fileUrl: fileUrl.slice(0, 80),
+              chatMessageId,
+            },
+          );
 
-            logger.debug(
-              `[GapFill] Bridging null-text ${modality} tool result via vision`,
-              {
-                fileUrl: fileUrl.slice(0, 80),
-                chatMessageId,
-              },
-            );
+          const description = await trackToolMedia(modality, () =>
+            BridgeCall.bridgeMediaUrl({
+              mediaUrl: fileUrl,
+              modality,
+              chatMessageId,
+              ...pinBridge(`p2:${msgIndex}:${partIndex}`),
+            }),
+          );
 
-            const description = await trackToolMedia(modality, () =>
-              BridgeCall.bridgeMediaUrl({
-                mediaUrl: fileUrl,
-                modality,
-                chatMessageId,
-                ...pinBridge(`p2:${msgIndex}:${partIndex}`),
-              }),
-            );
+          if (!description) {
+            return part;
+          }
 
-            if (!description) {
-              return part;
-            }
+          // Never hand the bridge's failure sentinel to the model as if it
+          // were the description: say plainly that the media was not seen.
+          const text = isBridgeFail(description)
+            ? `[${modality} could not be described: ${getBridgeFailReason(description)}. You have not seen this ${modality}; do not guess its content.]`
+            : description;
 
-            // Never hand the bridge's failure sentinel to the model as if it
-            // were the description: say plainly that the media was not seen.
-            const text = isBridgeFail(description)
-              ? `[${modality} could not be described: ${getBridgeFailReason(description)}. You have not seen this ${modality}; do not guess its content.]`
-              : description;
+          return {
+            ...part,
+            output: {
+              type: "json" as const,
+              value: { ...outputValue, text },
+            },
+          };
+        }),
+      );
 
-            return {
-              ...part,
-              output: {
-                type: "json" as const,
-                value: { ...outputValue, text },
-              },
-            };
-          }),
-        );
+      return { ...msg, content: newContent };
+    };
 
-        return { ...msg, content: newContent };
-      }),
+    // Every description at once: a turn waits for the slowest one only.
+    return Promise.all(
+      messages.map((msg, msgIndex) =>
+        msg.role === "tool"
+          ? bridgeToolMessage(msg, msgIndex)
+          : bridgeUserMessage(msg, msgIndex),
+      ),
     );
-
-    return updatedWithToolResults;
   }
 
   /**
@@ -579,9 +565,9 @@ export class GapFillExecutor {
   }
 
   /**
-   * Enumerate the Pass-1 attachment bridge jobs in STABLE order (message index,
+   * Enumerate the attachment bridge jobs in STABLE order (message index,
    * then part index), producing one `p1:<msgIndex>:<partIndex>` key per job.
-   * MUST mirror the exact conditions of the Pass-1 parallel map so the reserved
+   * MUST mirror the exact conditions of `bridgeUserMessage` so the reserved
    * fixture ordinals line up with the calls that actually fire.
    */
   private static planBridgeKeys(
@@ -603,15 +589,14 @@ export class GapFillExecutor {
   }
 
   /**
-   * Enumerate the Pass-2 tool-result media bridge jobs in STABLE order. MUST
-   * mirror the exact firing conditions of the Pass-2 map (media tool, no
+   * Enumerate the tool-result media bridge jobs in STABLE order. MUST
+   * mirror the exact firing conditions of `bridgeToolMessage` (media tool, no
    * existing text, a resolvable file URL, and a modality the active model
    * cannot see) so the reserved ordinals line up with the calls that fire.
    */
   private static planToolResultKeys(
     messages: ModelMessage[],
     activeModel: ChatModelOption,
-    mediaToolNames: ReadonlySet<string>,
   ): string[] {
     const keys: string[] = [];
     messages.forEach((msg, msgIndex) => {
@@ -619,7 +604,10 @@ export class GapFillExecutor {
         return;
       }
       msg.content.forEach((part, partIndex) => {
-        if (part.type !== "tool-result" || !mediaToolNames.has(part.toolName)) {
+        if (
+          part.type !== "tool-result" ||
+          !MEDIA_TOOL_NAMES.has(part.toolName)
+        ) {
           return;
         }
         const v =
