@@ -66,6 +66,11 @@ const modelSchema = z.object({
 });
 type AimlApiModel = z.infer<typeof modelSchema>;
 
+/** Most entries are other formats, so only ours are read in detail. */
+const priceListSchema = z.object({
+  data: z.array(z.looseObject({ type: z.string() })),
+});
+
 /** USD per 1M text tokens. The highest one, as thinking has its own unit. */
 function textRate(units: Unit[], origin: string): number | undefined {
   const rates = units.flatMap(({ name, content, price, per, ...unit }) =>
@@ -151,10 +156,10 @@ export class AimlApiPriceFetcher extends PriceFetcher {
       if (!response.ok) {
         return failed(`API responded with ${response.status}`);
       }
-      const { data } = z
-        .object({ data: z.array(modelSchema) })
-        .parse(await response.json());
-      const chatModels = data.filter(({ type }) => type === CHAT_TYPE);
+      const { data } = priceListSchema.parse(await response.json());
+      const chatModels = z
+        .array(modelSchema)
+        .parse(data.filter(({ type }) => type === CHAT_TYPE));
       for (const model of chatModels) {
         for (const alias of model.aliases ?? []) {
           byId.set(alias, model);
