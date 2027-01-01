@@ -324,16 +324,20 @@ it("files the error of a turn whose question was deleted without a warning", asy
   );
   await db.delete(chatMessages).where(eq(chatMessages.id, userMessageId));
   const errorId = crypto.randomUUID();
+  const { scopedTranslation } = await import("../../../stream/i18n");
+  const message = scopedTranslation
+    .scopedT(locale)
+    .t("errors.modelUnavailable");
 
   await ctx.dbWriter.emitErrorMessage({
     threadId,
     messageId: errorId,
     errorType: "STREAM_ERROR",
     error: fail({
-      message: "provider broke off",
+      message,
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     }),
-    content: "provider broke off",
+    content: message,
     parentId: userMessageId,
     sequenceId: ctx.sequenceId,
     user: {
