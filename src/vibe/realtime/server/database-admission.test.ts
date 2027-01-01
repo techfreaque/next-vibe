@@ -12,7 +12,7 @@ const companion = Bun.spawn(
      const server = Bun.serve({ port: 0, async fetch(req) {
        const next = new URL(req.url).searchParams.get("mode");
        if (next) { mode = next; return new Response(); }
-       if (mode === "silent") { await Bun.sleep(2000); }
+       if (mode !== "ready") { await Bun.sleep(Number(mode)); }
        return new Response(null, { headers: { "x-ha-readiness": "v1-ready" } });
      } });
      console.log(server.port);`,
@@ -61,16 +61,21 @@ async function probes(count: number): Promise<string[]> {
   return [...new Set(seen)];
 }
 
-it("reads the companion's answer after the process was frozen", async () => {
+async function answerAfter(ms: number): Promise<void> {
+  // oxlint-disable-next-line restricted/no-raw-fetch -- the test's own companion
+  await fetch(`${origin}/?mode=${String(ms)}`);
+}
+
+it("does not count the time the process was frozen", async () => {
   expect((await databaseAdmission(true)).probe.state).toBe("v1-ready");
-  freezeMs = 700;
+  freezeMs = 450;
+  await answerAfter(550);
   expect(await probes(3)).toEqual(["v1-ready"]);
   freezeMs = 0;
 });
 
 it("says when the companion does not answer at all", async () => {
-  // oxlint-disable-next-line restricted/no-raw-fetch -- the test's own companion
-  await fetch(`${origin}/?mode=silent`);
+  await answerAfter(2000);
   const seen = await probes(3);
   expect(seen).toContain("v1-unknown companion-silent");
   expect((await databaseAdmission(true)).signal.aborted).toBe(true);

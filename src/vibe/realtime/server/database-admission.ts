@@ -25,9 +25,9 @@ const databaseUnavailableProbe: ReadinessProbe = { state: "v1-db-unavailable" };
 let lastProbe: ReadinessProbe = { state: "v1-unknown" };
 
 /**
- * The companion has this long, counted in steps the process really ran. While
- * the host takes the CPU away, one late timer would otherwise end the wait
- * before the answer that already arrived is read (1TiJWswhQEDKFe4X).
+ * The companion has this long, counted in steps the process really ran. Time
+ * in which the host gave neither of them the CPU would otherwise use up the
+ * wait, and a ready node was reported as unknown (1TiJWswhQEDKFe4X).
  */
 const PROBE_STEPS = 4;
 const PROBE_STEP_MS = 100;

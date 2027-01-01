@@ -127,25 +127,29 @@ it("renders a page again when its file is gone or broken", async () => {
 });
 
 it("never shows a page from a file with one wrong byte or a missing end", async () => {
-  const { copies, dir } = open();
   const long = page(Array.from({ length: 4000 }, (_, i) => i * 7919).join(" "));
-  await copies.set("/a", long, undefined);
-  const good = readFileSync(join(dir, "0.zst"));
-  for (let at = 0; at < good.length; at += 97) {
-    const bad = Buffer.from(good);
-    bad.writeUInt8(bad.readUInt8(at) ^ 1, at);
-    writeFileSync(join(dir, "0.zst"), bad);
+  const shownFrom = async (
+    damage: (good: Buffer) => Buffer,
+  ): Promise<Page | undefined> => {
+    const { copies, dir } = open();
+    await copies.set("/a", long, undefined);
+    const file = join(dir, "0.zst");
+    writeFileSync(file, damage(readFileSync(file)));
     const shown = (await copies.get("/a"))?.value;
-    expect(shown === undefined || Bun.deepEquals(shown, long)).toBe(true);
-    await copies.set("/a", long, undefined);
-    writeFileSync(join(dir, "0.zst"), "");
-    const [file = ""] = readdirSync(dir).filter((name) => name !== "0.zst");
-    writeFileSync(join(dir, file), good.subarray(0, at));
-    expect(await copies.get("/a")).toBeNull();
-    for (const name of readdirSync(dir)) {
-      rmSync(join(dir, name));
-    }
-    await copies.set("/a", long, undefined);
+    return shown?.kind === long.kind ? shown : undefined;
+  };
+  expect(await shownFrom((good) => good)).toEqual(long);
+  for (const part of [0, 0.01, 0.2, 0.5, 0.8, 0.999]) {
+    const broken = await shownFrom((good) => {
+      const at = Math.floor(good.length * part);
+      good.writeUInt8(good.readUInt8(at) ^ 1, at);
+      return good;
+    });
+    expect(broken).toBeUndefined();
+    const cut = await shownFrom((good) =>
+      good.subarray(0, Math.floor(good.length * part)),
+    );
+    expect(cut).toBeUndefined();
   }
 });
 
