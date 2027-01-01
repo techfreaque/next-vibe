@@ -256,7 +256,7 @@ async function shownIn(kind: string, sent: WidgetData): Promise<string> {
       [EndpointErrorTypes.CONFLICT]: refused,
     },
     successTypes: refused,
-    examples: { requests: { default: {} } },
+    examples: { requests: { default: { field: sent } } },
   }).POST;
   const container = dom.window.document.body.appendChild(
     dom.window.document.createElement("div"),
@@ -275,6 +275,7 @@ async function shownIn(kind: string, sent: WidgetData): Promise<string> {
             logger={logger}
             locale={defaultLocale}
             platform={Platform.NEXT_PAGE}
+            response={undefined}
             disabled
           />
         </NavigationStackProvider>
