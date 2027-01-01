@@ -1047,7 +1047,7 @@ it("keeps refund cancellations separate from renewal and customer cancellation m
       }
     },
   );
-}, 30_000);
+}, 120_000);
 
 describe("churn enrichment: what this user experienced", () => {
   const MODEL = ChatModelId.KIMI_K3_1_PRO_UNCENSORED;

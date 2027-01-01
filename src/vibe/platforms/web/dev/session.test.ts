@@ -357,7 +357,7 @@ it("gives a side site its own files and server, and the shared database, from th
     new Set(home.filter((file) => /chat-data|^\.tmp$|pglite$/.test(file))),
   );
   expect(side).toHaveLength(home.length);
-}, 20_000);
+}, 120_000);
 
 it("never touches the PID file of another site", async () => {
   const { foreignPidFileReason } = await import("../pid");

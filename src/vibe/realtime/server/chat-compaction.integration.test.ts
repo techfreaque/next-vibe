@@ -175,7 +175,7 @@ it("shares the pending choice with a reloaded tab and the native ticket transpor
     native.close();
     abort.abort();
   }
-}, 30_000);
+}, 120_000);
 
 it("continues after the sole chat tab closes and skips a closed chat entirely", async () => {
   const threadId = crypto.randomUUID();

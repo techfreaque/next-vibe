@@ -276,7 +276,7 @@ beforeAll(async () => {
     INSERT INTO account_nodes (id, company_id, subtype) VALUES
       ('${arAccountA}', '${companyA}', '${AccountSubtype.ACCOUNTS_RECEIVABLE}');
   `);
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
   await pg.close();

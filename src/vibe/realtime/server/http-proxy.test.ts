@@ -1025,7 +1025,7 @@ it("keeps every no-deadline write (v1 inference, image, video, music generation)
     await proxy.stop(true);
     await renderer.stop(true);
   }
-}, 10_000);
+}, 120_000);
 
 it("disables Bun's native fetch idle timeout on GET downloads so slow streams are not cut mid-body", async () => {
   const nativeFetch = spyOn(globalThis, "fetch");

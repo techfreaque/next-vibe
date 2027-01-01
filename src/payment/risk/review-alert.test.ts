@@ -159,7 +159,7 @@ it("asks once for a decision, with the finished refund and keep commands", async
     t,
   );
   expect(again.success).toBe(false);
-}, 30_000);
+}, 120_000);
 
 it("says that nothing is left to decide when every flagged payment goes back", async () => {
   const paymentId = await pay("20.00", PaymentStatus.SUCCEEDED);

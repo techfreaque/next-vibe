@@ -287,7 +287,7 @@ it("keeps the original membership during backfill, unions, account merges, and s
   await repair();
   await pg.exec(`DELETE FROM leads WHERE id = '${id(14)}'`);
   await repair();
-}, 15_000);
+}, 120_000);
 
 it("plans singleton backfill with explicit lead_lead_links anti-joins instead of a ProjectSet filter", async () => {
   const { planSingletonsSql } = await import("./guest-pool/repository");

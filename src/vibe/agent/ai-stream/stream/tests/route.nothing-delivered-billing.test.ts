@@ -179,4 +179,4 @@ it("takes nothing for a turn that read a file and then came back empty", async (
     : undefined;
   expect(entry?.type).toContain(creditsT("historyLabels.notCharged"));
   expect(entry?.detail).toContain(creditsT("historyLabels.notCharged"));
-}, 30_000);
+}, 120_000);

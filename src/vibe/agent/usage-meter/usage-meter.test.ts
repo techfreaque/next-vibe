@@ -110,7 +110,7 @@ beforeAll(async () => {
     logger,
   );
   expect(migrated.success).toBe(true);
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = initialMode;

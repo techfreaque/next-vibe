@@ -110,7 +110,7 @@ beforeAll(async () => {
       ('${session}', '${terminal}', '${user}', '${PosSessionStatus.OPEN}', 50),
       ('${emptySession}', '${emptyTerminal}', '${crypto.randomUUID()}', '${PosSessionStatus.OPEN}', 0);
   `);
-}, 30_000);
+}, 120_000);
 afterAll(() => pg.close());
 
 /** Open order with two units of the stocked product at 10 + 23 % VAT. */

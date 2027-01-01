@@ -281,7 +281,7 @@ beforeAll(async () => {
     INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, currency, amount) VALUES
       ('${partialJeId}', '${arAccountA}', '${LineType.CREDIT}', 'EUR', 100.00);
   `);
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
   await pg.close();

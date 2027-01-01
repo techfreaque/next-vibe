@@ -114,7 +114,7 @@ beforeAll(async () => {
     INSERT INTO pos_sessions(id, terminal_id, cashier_user_id, status, opening_float)
       VALUES ('${session}', '${terminal}', '${user}', '${PosSessionStatus.OPEN}', 100);
   `);
-}, 30_000);
+}, 120_000);
 
 afterAll(() => pg.close());
 

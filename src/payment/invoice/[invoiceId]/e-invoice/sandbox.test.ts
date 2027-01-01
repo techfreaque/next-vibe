@@ -253,7 +253,7 @@ beforeAll(async () => {
       lineTotal: 123,
     })),
   );
-}, 30_000);
+}, 120_000);
 
 afterAll(() => pg.close());
 

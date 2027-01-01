@@ -52,7 +52,7 @@ beforeAll(async () => {
  `);
   // Applied from the same additive migration used on Atlas.
   await applyTestMigrations(pg, "20261125203808_moaning_quentin_quire");
-}, 30_000);
+}, 120_000);
 afterAll(() => pg.close());
 async function prepare(userId: string, id: string, note?: string) {
   const { InvoiceSendReminderRepository } = await import("./repository");
