@@ -14,6 +14,7 @@ import {
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
+import { ownedByAccount } from "@/credits/deleted-account-reference";
 import { subscriptions } from "@/subscription/db";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
@@ -337,7 +338,7 @@ export async function loadAccountWhopMethodAttempts(
       .from(payment)
       .where(
         and(
-          eq(payment.userId, userId),
+          ownedByAccount(payment, userId),
           eq(payment.provider, PaymentProvider.WHOP),
           or(
             isNotNull(payment.providerSessionId),
@@ -350,7 +351,7 @@ export async function loadAccountWhopMethodAttempts(
       .from(subscriptions)
       .where(
         and(
-          eq(subscriptions.userId, userId),
+          ownedByAccount(subscriptions, userId),
           eq(subscriptions.provider, PaymentProvider.WHOP),
         ),
       ),

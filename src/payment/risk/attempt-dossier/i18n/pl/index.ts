@@ -6,6 +6,9 @@ export const translations: typeof enTranslations = {
     "Sprawdź płatności i próby płatności kartą zapisane dla danego konta.",
   amount: "Kwota",
   userId: "Identyfikator konta",
+  account: "Konto",
+  accountDeleted:
+    "Usunięte. Płatności pozostają zapisane, a nazwiska i adresy są ukryte.",
   page: "Strona",
   next: "Następna strona",
   previous: "Poprzednia strona",

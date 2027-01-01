@@ -6,6 +6,9 @@ export const translations: typeof enTranslations = {
     "Lihat catatan pembayaran dan percobaan bayar dengan kartu untuk satu akun.",
   amount: "Jumlah",
   userId: "ID akun",
+  account: "Akun",
+  accountDeleted:
+    "Sudah dihapus. Catatan pembayaran tetap disimpan, nama dan alamat disembunyikan.",
   page: "Halaman",
   next: "Halaman berikutnya",
   previous: "Halaman sebelumnya",

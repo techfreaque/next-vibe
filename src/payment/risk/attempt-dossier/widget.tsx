@@ -153,6 +153,9 @@ export function PaymentAttemptDossierWidget({
           )}
           <DetailGrid>
             <DetailField label={t("userId")} value={data.targetUserId} mono />
+            {data.accountDeleted && (
+              <DetailField label={t("account")} value={t("accountDeleted")} />
+            )}
             {data.signupNetwork && (
               <DetailField
                 label={geoT("network.signup")}

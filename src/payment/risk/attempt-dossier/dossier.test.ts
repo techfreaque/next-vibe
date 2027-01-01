@@ -58,7 +58,7 @@ const actor: JwtPrivatePayloadType = {
 beforeAll(async () => {
   await pg.exec(`
     create table users (id uuid primary key, created_at timestamp not null, private_name text);
-    create table subscriptions (user_id uuid, provider text, provider_subscription_id text);
+    create table subscriptions (user_id uuid, deleted_user_ref text, provider text, provider_subscription_id text);
     create table payment_transactions (
       id uuid primary key, user_id uuid, deleted_user_ref text,
       provider text not null, provider_payment_intent_id text,
@@ -77,12 +77,12 @@ beforeAll(async () => {
       reason text not null, outcome text not null
     );
     create table card_payment_block_decisions (
-      id uuid primary key default gen_random_uuid(), user_id uuid, blocked boolean not null,
+      id uuid primary key default gen_random_uuid(), user_id uuid, deleted_user_ref text, blocked boolean not null,
       reason text not null, decided_at timestamptz not null
     );
     create table payment_refunds (
       id uuid primary key, user_id uuid, transaction_id uuid not null,
-      status text not null, created_at timestamp not null
+      status text not null, created_at timestamp not null, deleted_user_ref text
     );
     create table payment_card_identities (
       payment_transaction_id uuid, identity_key text, observed_at timestamptz
@@ -307,6 +307,41 @@ it("reports what was entered at each attempt, also when only the provider knows 
   expect(mail).toContain("Sample Buyer\\n(filled in by us)");
   expect(mail).not.toContain("Typed Name\\n(filled");
   expect(mail).not.toContain("Somebody Else");
+});
+
+it("still answers for an account that deleted itself, without names and addresses", async () => {
+  const { deletedAccountReference } = await import(
+    "@/credits/deleted-account-reference"
+  );
+  const reference = deletedAccountReference(ringUser);
+  await pg.query(
+    `update payment_transactions set user_id = null, deleted_user_ref = $1 where user_id = $2`,
+    [reference, ringUser],
+  );
+  await pg.query(
+    `insert into card_payment_block_decisions (deleted_user_ref, blocked, reason, decided_at)
+     values ($1, true, 'card_testing', '2025-03-02')`,
+    [reference],
+  );
+  await pg.query(`delete from users where id = $1`, [ringUser]);
+  const result = await lookup({ userId: ringUser, page: 1 });
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      accountDeleted: true,
+      targetUserId: ringUser,
+      payments: [{ amount: 7.56 }],
+      block: { blocked: true, reason: "card_testing" },
+      report: {
+        attempts: [
+          { paymentId: "pay_ring_two", name: null, address: { line1: null, country: "US" } },
+          { paymentId: "pay_ring_one", name: null, address: { city: null, country: "DE" } },
+        ],
+        summary: { cards: 2, names: 2, countries: 2 },
+      },
+    },
+  });
+  expect(JSON.stringify(result)).not.toMatch(/Typed Name|Sample Buyer|Sample Street/);
 });
 
 it("retains chronological retries and separates absent, negative and unchecked results", async () => {

@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   description: "किसी खाते के दर्ज भुगतान और कार्ड से भुगतान की कोशिशें देखें।",
   amount: "राशि",
   userId: "खाते की आईडी",
+  account: "खाता",
+  accountDeleted: "हटाया गया। भुगतान के रिकॉर्ड रखे गए हैं, नाम और पते छिपाए गए हैं।",
   page: "पेज",
   next: "अगला पेज",
   previous: "पिछला पेज",

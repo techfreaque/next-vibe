@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
     "Pozrite si zaznamenané platby a pokusy o platbu kartou pre daný účet.",
   amount: "Suma",
   userId: "ID účtu",
+  account: "Účet",
+  accountDeleted: "Zmazaný. Platby zostávajú uložené, mená a adresy sú skryté.",
   page: "Strana",
   next: "Nasledujúca strana",
   previous: "Predchádzajúca strana",

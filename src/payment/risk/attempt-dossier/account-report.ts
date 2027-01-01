@@ -7,6 +7,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ownedByAccount } from "@/credits/deleted-account-reference";
 import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 
@@ -138,7 +139,7 @@ async function loadLinks(
       .innerJoin(peer, eq(peer.id, shared.paymentId))
       .where(
         and(
-          eq(mine.userId, userId),
+          ownedByAccount(mine, userId),
           ne(peer.userId, userId),
           like(key.identityKey, "v2:%"),
         ),
@@ -254,7 +255,7 @@ export async function loadAttemptReport(
         createdAt: payment.createdAt,
       })
       .from(payment)
-      .where(eq(payment.userId, userId))
+      .where(ownedByAccount(payment, userId))
       .orderBy(desc(payment.createdAt)),
     loadLinks(userId, logger),
     ipNetworkLookup(logger),
@@ -345,7 +346,23 @@ export async function loadAttemptReport(
       right.attemptedAt.localeCompare(left.attemptedAt),
     )
     .slice(0, MAX_ATTEMPTS);
-  return { attempts, links, summary: summarize(attempts, links) };
+  return {
+    // Deleting an account removes its name and address, so only the counts stay.
+    attempts: account
+      ? attempts
+      : attempts.map((attempt) => ({
+          ...attempt,
+          name: null,
+          address: attempt.address && {
+            line1: null,
+            postalCode: null,
+            city: null,
+            country: attempt.address.country,
+          },
+        })),
+    links,
+    summary: summarize(attempts, links),
+  };
 }
 
 /** An alert goes out without the attempts rather than not at all. */

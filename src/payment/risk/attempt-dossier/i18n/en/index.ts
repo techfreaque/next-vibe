@@ -3,6 +3,9 @@ export const translations = {
   description: "Review saved payments and card attempts for an account.",
   amount: "Amount",
   userId: "Account ID",
+  account: "Account",
+  accountDeleted:
+    "Deleted. Payment records are kept, names and addresses are hidden.",
   page: "Page",
   next: "Next page",
   previous: "Previous page",

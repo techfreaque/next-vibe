@@ -93,6 +93,11 @@ const { GET } = createEndpoint({
         label: "userId",
         schema: z.uuid(),
       }),
+      accountDeleted: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "account",
+        schema: z.boolean().default(false),
+      }),
       currentPage: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "page",
@@ -177,6 +182,7 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         targetUserId: "00000000-0000-4000-8000-000000000001",
+        accountDeleted: false,
         currentPage: 1,
         signupNetwork: {
           kind: "unknown",

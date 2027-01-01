@@ -6,6 +6,9 @@ export const translations: typeof enTranslations = {
     "Consultez les paiements et les tentatives par carte enregistrés pour un compte.",
   amount: "Montant",
   userId: "Identifiant du compte",
+  account: "Compte",
+  accountDeleted:
+    "Supprimé. Les paiements sont conservés, les noms et adresses sont masqués.",
   page: "Page",
   next: "Page suivante",
   previous: "Page précédente",

@@ -6,6 +6,9 @@ export const translations: typeof enTranslations = {
     "Zeigt die gespeicherten Zahlungen und Kartenzahlungsversuche eines Kontos.",
   amount: "Betrag",
   userId: "Konto-ID",
+  account: "Konto",
+  accountDeleted:
+    "Gelöscht. Die Zahlungsdaten bleiben gespeichert, Namen und Adressen sind ausgeblendet.",
   page: "Seite",
   next: "Nächste Seite",
   previous: "Vorherige Seite",

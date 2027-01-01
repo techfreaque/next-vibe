@@ -1,15 +1,6 @@
 import "server-only";
 
-import {
-  and,
-  desc,
-  eq,
-  exists,
-  inArray,
-  isNull,
-  notExists,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, exists, inArray, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   ErrorResponseTypes,
@@ -21,6 +12,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ownedByAccount } from "@/credits/deleted-account-reference";
 import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
 
 import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../../checkout/risk-hold";
@@ -56,16 +48,25 @@ export class PaymentAttemptDossierRepository {
         .select({ id: users.id })
         .from(users)
         .where(eq(users.id, userId));
-      if (!user) {
-        return fail({
-          message: t("error.notFound"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
-      }
-
       const payment = paymentTransactions;
       const risk = paymentRiskAssessments;
       const block = cardPaymentBlockDecisions;
+      if (!user) {
+        // A fraud check often comes after the account deleted itself. Its
+        // payment records are kept, so only an id without any is unknown.
+        const [kept] = await db
+          .select({ id: payment.id })
+          .from(payment)
+          .where(ownedByAccount(payment, userId))
+          .limit(1);
+        if (!kept) {
+          return fail({
+            message: t("error.notFound"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+      }
+
       const hold = paymentHoldReviews;
       const other = alias(payment, "other_payment");
       const [rows, [blockRow], lookup] = await Promise.all([
@@ -125,9 +126,7 @@ export class PaymentAttemptDossierRepository {
           })
           .from(payment)
           .leftJoin(risk, eq(risk.paymentTransactionId, payment.id))
-          .where(
-            and(eq(payment.userId, user.id), isNull(payment.deletedUserRef)),
-          )
+          .where(ownedByAccount(payment, userId))
           .orderBy(desc(payment.createdAt), desc(payment.id))
           .limit(dossierPageSize + 1)
           .offset((page - 1) * dossierPageSize),
@@ -138,7 +137,7 @@ export class PaymentAttemptDossierRepository {
             decidedAt: block.decidedAt,
           })
           .from(block)
-          .where(eq(block.userId, user.id))
+          .where(ownedByAccount(block, userId))
           .orderBy(desc(block.decidedAt), desc(block.blocked), desc(block.id))
           .limit(1),
         ipNetworkLookup(logger),
@@ -176,7 +175,7 @@ export class PaymentAttemptDossierRepository {
               .from(refund)
               .where(
                 and(
-                  eq(refund.userId, user.id),
+                  ownedByAccount(refund, userId),
                   inArray(
                     refund.transactionId,
                     selected.map(({ id }) => id),
@@ -185,12 +184,13 @@ export class PaymentAttemptDossierRepository {
               )
               .orderBy(desc(refund.createdAt), desc(refund.id))
           : [],
-        loadSignupNetwork(user.id, lookup),
-        loadAttemptReport(user.id, logger),
+        loadSignupNetwork(userId, lookup),
+        loadAttemptReport(userId, logger),
       ]);
 
       return success({
-        targetUserId: user.id,
+        targetUserId: userId,
+        accountDeleted: !user,
         signupNetwork,
         report,
         currentPage: page,
