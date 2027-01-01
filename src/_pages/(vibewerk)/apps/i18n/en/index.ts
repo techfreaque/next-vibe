@@ -1,4 +1,4 @@
-/** Each app: the question it answers, the answer in one line, three points. */
+/** Each app: the question it answers, the answer in one line, three things. */
 export const translations = {
   title: "{{count}} apps.\nAnd room for yours.",
   text: "They are all there from day one, at no extra cost. Switch off what you don't need.",
@@ -7,9 +7,7 @@ export const translations = {
     "{{count}} apps for invoices, accounting, purchasing, stock, projects and staff. All included, for as many people as you like.",
   pageTitle: "{{app}}: {{question}}",
   all: "All apps",
-  inside: "What is in it",
   worksWith: "Works with",
-  next: "Next app",
   yours: {
     title: "Something missing here?",
     text: "Say it in one sentence. The AI adds it.",
@@ -19,150 +17,346 @@ export const translations = {
   items: {
     businessDocuments: {
       question: "Who still owes you money?",
-      answer: "Every invoice with its amount, due date and what is still open.",
-      first: "See open invoices per customer. The late ones too.",
-      second: "The same bill every month? Make it a recurring invoice.",
-      third: "If someone pays in instalments, you keep track of the rest.",
+      answer: "Write invoices, keep an eye on them and follow up politely.",
+      things: {
+        first: {
+          title: "See what is open",
+          text: "Every invoice with its amount, due date and what is still missing. You spot the late ones right away.",
+        },
+        second: {
+          title: "Send a friendly reminder",
+          text: "The AI writes it. You read it over and say yes.",
+        },
+        third: {
+          title: "Know what has been paid",
+          text: "When money arrives, you match it to the invoice. If someone pays in parts, the rest stays open.",
+        },
+      },
     },
     bills: {
       question: "What do you have to pay this week?",
-      answer: "All your suppliers' bills, with date and amount.",
-      first: "Upload the receipt, check it, approve it.",
-      second: "The payment plan shows what falls due when.",
-      third: "Pay several bills in one run.",
+      answer: "All your suppliers' bills, from arrival to payment.",
+      things: {
+        first: {
+          title: "Miss no bill",
+          text: "Every supplier, every amount, every date. What falls due next is right there.",
+        },
+        second: {
+          title: "Take it from the order",
+          text: "Turn a purchase order into the bill without typing it again. If something does not match, you notice.",
+        },
+        third: {
+          title: "Match the payments",
+          text: "Every payment belongs to a bill. Here you see which one.",
+        },
+      },
     },
     bank: {
       question: "What was that payment for?",
       answer: "Where bank transactions meet their invoices.",
-      first: "Import the statement, go through the lines.",
-      second: "Every payment belongs to an invoice. You see which one.",
-      third: "Cash has its own book.",
+      things: {
+        first: {
+          title: "Import the statement",
+          text: "Upload the file from your bank and go through the lines. Anything without a receipt stands out.",
+        },
+        second: {
+          title: "Match money coming in",
+          text: "A customer paid only part of it? Their invoice shows what is still missing.",
+        },
+        third: {
+          title: "Explain money going out",
+          text: "The wholesaler's bill is in, and it has been paid. Here you see both.",
+        },
+      },
     },
     accounting: {
       question: "What is left at the end?",
       answer: "Revenue, costs and profit from your posted records.",
-      first: "Profit and loss for any period.",
-      second: "Cost centres show where the money goes.",
-      third: "Ledger and trial balance are ready for your accountant.",
+      things: {
+        first: {
+          title: "See profit and loss",
+          text: "For any period you pick. Cost centres show where the money goes.",
+        },
+        second: {
+          title: "Work through the account",
+          text: "You go through the transactions and match them. That becomes your bookkeeping.",
+        },
+        third: {
+          title: "Give your accountant everything",
+          text: "Ledger, trial balance and VAT come from the same entries.",
+        },
+      },
     },
     tax: {
       question: "What does the tax office want now?",
       answer: "VAT from your own books, with the deadlines beside it.",
-      first: "VAT collected, VAT paid, the difference.",
-      second: "Deadlines are on the list before the letter arrives.",
-      third: "Look up what you have filed at any time.",
+      things: {
+        first: {
+          title: "Work out the VAT return",
+          text: "VAT collected, VAT paid, the difference. With the box numbers the German tax office asks for.",
+        },
+        second: {
+          title: "VAT from your invoices",
+          text: "What you charge your customers is already counted.",
+        },
+        third: {
+          title: "VAT from your suppliers' bills",
+          text: "What your suppliers charge you is already in there too.",
+        },
+      },
     },
     expenses: {
       question: "Who paid for the diesel?",
       answer: "Expenses, business trips and the mileage log in one place.",
-      first: "Hand in the receipt, approve it, pay it back.",
-      second: "A business trip keeps all its costs together.",
-      third: "Trips go in the log. Not on a note in the glove box.",
+      things: {
+        first: {
+          title: "Get money back",
+          text: "Diesel, drill bits, parking: hand in the receipt, get it approved, get paid back.",
+        },
+        second: {
+          title: "Find card payments",
+          text: "The petrol station is on the statement, the receipt is still missing. You see it here.",
+        },
+        third: {
+          title: "Keep costs apart",
+          text: "Vans, material, wages: the books show what costs how much.",
+        },
+      },
     },
     sales: {
       question: "What is delivered but not billed?",
       answer: "Quote, order, delivery, invoice: one thread.",
-      first: "The quote becomes the order. No retyping.",
-      second: "Delivery and billing status sit side by side.",
-      third: "You bill what you delivered.",
+      things: {
+        first: {
+          title: "Follow your orders",
+          text: "What is confirmed, what is delivered, what is billed? It is all on one line.",
+        },
+        second: {
+          title: "Check the stock before you promise",
+          text: "You see what is free and what is already set aside for other orders.",
+        },
+        third: {
+          title: "Bill what you delivered",
+          text: "The order becomes the invoice. A deposit is taken off again on the final one.",
+        },
+      },
     },
     crm: {
       question: "Who should you call today?",
       answer: "Every enquiry with its stage, value and next date.",
-      first: "From the first call to the order, step by step.",
-      second: "Tasks remind you who is waiting for an answer.",
-      third: "See how much work is on the horizon.",
+      things: {
+        first: {
+          title: "Forget no enquiry",
+          text: "From the first call to the order. You also see how much work is on the horizon.",
+        },
+        second: {
+          title: "Know the customer already",
+          text: "Address and payment terms sit with the contact. You do not type them again for the quote.",
+        },
+        third: {
+          title: "Write down the next step",
+          text: "Who gets in touch, and by when? That becomes a task with a name and a date.",
+        },
+      },
     },
     contacts: {
       question: "What was the supplier's name again?",
       answer: "Customers and suppliers, entered once, there everywhere.",
-      first: "Address, tax number and bank details in one place.",
-      second: "Quote, invoice and order all use the same contact.",
-      third: "Customers and suppliers each have their own list.",
+      things: {
+        first: {
+          title: "Enter it once",
+          text: "Address, tax number and bank details in one place. Customers and suppliers each have their own list.",
+        },
+        second: {
+          title: "Pick it in the order",
+          text: "Quote and order use the same contact. You type nothing twice.",
+        },
+        third: {
+          title: "Have it on the invoice",
+          text: "The invoice takes name and address from there too.",
+        },
+      },
     },
     messenger: {
       question: "What's new today?",
       answer: "Notices from your apps, in one list.",
-      first: "Contracts speak up before the deadline passes.",
-      second: "You see what you have not read yet.",
-      third: "Go straight from the notice to the record.",
-    },
-    support: {
-      question: "Who do you ask when you're stuck?",
-      answer: "Write to us here and see the status and the answer.",
-      first: "Write the question, attach a picture, send.",
-      second: "You see whether it is our turn or yours.",
-      third: "Find old answers again at any time.",
-    },
-    newsletter: {
-      question: "Do your customers know yet?",
-      answer: "One newsletter to everyone who wants it.",
-      first: "Write it, read it over, send it.",
-      second: "See who will get it before you send.",
-      third: "See what came of it afterwards.",
+      things: {
+        first: {
+          title: "Hear about it in time",
+          text: "When a contract is about to run out, it says so here before the deadline passes.",
+        },
+        second: {
+          title: "Go straight to the contract",
+          text: "The notice takes you directly to what it is about.",
+        },
+        third: {
+          title: "Approve payments",
+          text: "If a payment run is waiting for your yes, you get a notice.",
+        },
+      },
     },
     purchasing: {
       question: "Has the material been ordered?",
-      answer: "Every order with supplier, amount and delivery date.",
-      first: "Ask several suppliers and compare.",
-      second: "Your people request what they need. You approve it.",
-      third: "Suppliers who are always late stand out.",
+      answer: "Ask for prices, order, receive the goods, check the bill.",
+      things: {
+        first: {
+          title: "Keep track of orders",
+          text: "Every order with supplier, amount and delivery date.",
+        },
+        second: {
+          title: "Order before you run out",
+          text: "When an item drops below its minimum, it shows up here with quantity, supplier and price.",
+        },
+        third: {
+          title: "Create the bill for it",
+          text: "The order becomes the supplier's bill. No retyping.",
+        },
+      },
     },
     contracts: {
       question: "When is the last day to cancel?",
       answer: "Every contract with its term, notice date and monthly cost.",
-      first: "You see the deadline before it has passed.",
-      second: "Customer and supplier contracts, sorted apart.",
-      third: "See what you are committed to every month.",
+      things: {
+        first: {
+          title: "See the deadlines",
+          text: "The last day to cancel stands with the contract. So does what it costs you a month.",
+        },
+        second: {
+          title: "Get reminded",
+          text: "You get a notice before the deadline passes.",
+        },
+        third: {
+          title: "Bill for maintenance",
+          text: "Write what stays the same every month once. After that it runs as a recurring invoice.",
+        },
+      },
     },
     inventory: {
       question: "Is there enough cable left?",
-      answer: "What is there, what is reserved and what is on its way.",
-      first: "When something runs low, it suggests the reorder.",
-      second: "The van? That's a warehouse too.",
-      third: "Stocktaking on a screen, not on a clipboard.",
+      answer: "What is there, what is set aside and what is on its way.",
+      things: {
+        first: {
+          title: "Know what you have",
+          text: "In the store and in the van. What is set aside for a job no longer counts as free.",
+        },
+        second: {
+          title: "Reorder in time",
+          text: "When something runs low, it shows up here with quantity, supplier and price. All you do is order.",
+        },
+        third: {
+          title: "Know what is on its way",
+          text: "The order names the delivery date. Once the goods are here, you book them in.",
+        },
+      },
     },
     products: {
       question: "What does that cost again?",
       answer: "Items, services and prices, the same for everyone.",
-      first: "Add it once, use it in quotes, orders and invoices.",
-      second: "Hourly rates sit right next to the sockets.",
-      third: "Regulars can have their own price list.",
+      things: {
+        first: {
+          title: "Set prices once",
+          text: "The hourly rate sits right next to the socket. Regulars can have their own price list.",
+        },
+        second: {
+          title: "Use them in the order",
+          text: "Pick the item, enter the quantity. The price is already there.",
+        },
+        third: {
+          title: "See the stock with it",
+          text: "For goods you also know how many are in the store.",
+        },
+      },
     },
     projects: {
       question: "Who does what, and by when?",
       answer: "Tasks with a name, a date and hours.",
-      first: "See what is due today and what is being left.",
-      second: "Hours are recorded right on the job.",
-      third: "Planned and used hours stand side by side.",
+      things: {
+        first: {
+          title: "Hand out the work",
+          text: "Every task has a name and a date. Planned and used hours stand side by side.",
+        },
+        second: {
+          title: "Record hours",
+          text: "Your people enter them themselves, on the phone too. Nobody in the office types up notes any more.",
+        },
+        third: {
+          title: "Bill the hours",
+          text: "Open hours become a draft invoice. You check it, then it goes out.",
+        },
+      },
     },
     documents: {
       question: "Where is the delivery note?",
       answer: "Where it belongs: with the order or the bill.",
-      first: "Files hang on the record, not on the pinboard.",
-      second: "Type the name, find the file.",
-      third: "Receipts have their own archive.",
+      things: {
+        first: {
+          title: "Find files",
+          text: "Type the name, there is the file. The record it belongs to stands beside it.",
+        },
+        second: {
+          title: "Keep receipts with the bill",
+          text: "The delivery note hangs on the bill it belongs to.",
+        },
+        third: {
+          title: "File what was signed",
+          text: "The signed order confirmation hangs on the order, not on the pinboard.",
+        },
+      },
     },
     hr: {
       question: "Who is in on Monday?",
       answer: "People, departments, holidays.",
-      first: "Request leave, approve it, see the days left.",
-      second: "One look before you plan the day shows who is away.",
-      third: "You decide who may sign in.",
+      things: {
+        first: {
+          title: "Know your people",
+          text: "Job, department and start date in one list. You decide who may sign in.",
+        },
+        second: {
+          title: "Approve leave",
+          text: "Request it, approve it, done. You see who is away before you plan the day.",
+        },
+        third: {
+          title: "See the wages with it",
+          text: "You import the run from your payroll office. Gross, net and open amount stand there month by month.",
+        },
+      },
     },
     payroll: {
       question: "What does your team cost a month?",
-      answer: "The payroll run, and what is still to be paid.",
-      first: "Import the payroll instead of typing it in.",
-      second: "Gross, net and open amount for every month.",
-      third: "Tick off what has been transferred.",
+      answer: "The run from your payroll office, and what is still to be paid.",
+      things: {
+        first: {
+          title: "Import the payroll run",
+          text: "Upload the file from your payroll office instead of typing it in. Working out the wages stays their job.",
+        },
+        second: {
+          title: "See wages beside your other costs",
+          text: "In profit and loss they stand right below the material.",
+        },
+        third: {
+          title: "Know who is on the team",
+          text: "Who is new and who is leaving is in the staff list.",
+        },
+      },
     },
     aiChat: {
       question: "Where was that again?",
-      answer: "Ask. The AI looks in your apps and answers.",
-      first: "Write the way you talk.",
-      second: "You decide when it has to ask first.",
-      third: "You choose which AI model answers.",
+      answer:
+        "Ask. The AI looks in your apps, answers, and does what you approve.",
+      things: {
+        first: {
+          title: "Just ask",
+          text: "Write the way you talk. The AI looks it up and shows where the answer comes from.",
+        },
+        second: {
+          title: "Have the last word",
+          text: "You decide where the AI has to ask first. Here it waits for your yes. Try it.",
+        },
+        third: {
+          title: "Have it done every morning",
+          text: "What repeats itself runs on a schedule, even when nobody thinks of it.",
+        },
+      },
     },
   },
 };

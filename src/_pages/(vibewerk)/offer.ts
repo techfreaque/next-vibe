@@ -2,6 +2,7 @@
 export const APPS_PATH = "apps";
 export const INDUSTRIES_PATH = "industries";
 export const PRICES_PATH = "prices";
+export const TECHNOLOGY_PATH = "technology";
 
 /** The page a customer orders the cloud on, below the locale. */
 export const ORDER_PATH = "order";

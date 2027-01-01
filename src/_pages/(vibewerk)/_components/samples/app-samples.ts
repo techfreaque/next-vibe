@@ -1,14 +1,9 @@
-import {
-  type CountryLanguage,
-  Languages,
-} from "next-vibe/core/i18n/core/config";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import type { AppSamples } from "@/_pages/_components/samples/app-samples";
 import type { WorkspaceAttentionResponseOutput } from "@/companies/attention/definition";
 import { CompanyType } from "@/companies/enum";
-import { ContactPriority, ContactStatus } from "@/contact/enum";
-import { TicketAuthorType, TicketCategory } from "@/contact/tickets/enum";
 import {
   PartnerAddressType,
   PartnerKind,
@@ -19,12 +14,16 @@ import { OpportunityStatus } from "@/crm/enum";
 import { AttachmentRecordType } from "@/documents/enum";
 import { ExpenseReportStatus } from "@/expenses/enum";
 import { BANK_LIST_ALIAS } from "@/finance/bank/list/layout";
-import { EmploymentType } from "@/hr/enum";
+import { EmploymentType, TimeOffRequestStatus, TimeOffUnit } from "@/hr/enum";
 import { StockStatus } from "@/inventory/enum";
 import { NotificationType } from "@/notifications/enum";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { ProductType } from "@/products/enum";
-import { ProjectTaskStatus, TaskPriority } from "@/projects/enum";
+import {
+  ProjectTaskStatus,
+  TaskPriority,
+  TimesheetBillingState,
+} from "@/projects/enum";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { SalesInvoiceStatus, SalesOrderStatus } from "@/sales/enum";
 import { VatXmlValidation } from "@/tax/vat-return/enum";
@@ -83,16 +82,21 @@ function countBy(values: readonly string[]): Record<string, number> {
   return counts;
 }
 
-function invoices(calendar: SampleCalendar): AppSamples["invoices"] {
+function invoices(
+  calendar: SampleCalendar,
+  count?: number,
+): AppSamples["invoices"] {
   const { OPEN, PAID } = InvoiceStatus;
-  const rows = [
-    [1048, LINDNER, 4860, 0, OPEN, -2],
-    [1047, HUBER, 2380, 1000, OPEN, -6],
-    [1046, VOGEL, 615, 0, OPEN, -24],
-    [1045, SOMMER, 1290, 1290, PAID, -27],
-    [1044, BERGER, 1740, 1740, PAID, -31],
-    [1043, LINDNER, 380, 380, PAID, -38],
-  ] as const;
+  const rows = (
+    [
+      [1048, LINDNER, 4860, 0, OPEN, -2],
+      [1047, HUBER, 2380, 1000, OPEN, -6],
+      [1046, VOGEL, 615, 0, OPEN, -24],
+      [1045, SOMMER, 1290, 1290, PAID, -27],
+      [1044, BERGER, 1740, 1740, PAID, -31],
+      [1043, LINDNER, 380, 380, PAID, -38],
+    ] as const
+  ).slice(0, count);
   return {
     ...paging,
     ...selected,
@@ -129,15 +133,17 @@ function invoices(calendar: SampleCalendar): AppSamples["invoices"] {
   };
 }
 
-function bills(calendar: SampleCalendar): AppSamples["bills"] {
+function bills(calendar: SampleCalendar, count?: number): AppSamples["bills"] {
   const { APPROVED, PAID } = BillStatus;
-  const rows = [
-    ["KN-5521", KABEL, 1184, 1184, APPROVED, -4, 7],
-    ["LL-0318", LICHT, 742, 742, APPROVED, -6, 14],
-    ["WK-2290", KRAEMER, 219, 219, APPROVED, -7, 21],
-    ["KN-5480", KABEL, 960, 0, PAID, -26, 14],
-    ["LL-0297", LICHT, 388, 0, PAID, -33, 14],
-  ] as const;
+  const rows = (
+    [
+      ["KN-5521", KABEL, 1184, 1184, APPROVED, -4, 7],
+      ["LL-0318", LICHT, 742, 742, APPROVED, -6, 14],
+      ["WK-2290", KRAEMER, 219, 219, APPROVED, -7, 21],
+      ["KN-5480", KABEL, 960, 0, PAID, -26, 14],
+      ["LL-0297", LICHT, 388, 0, PAID, -33, 14],
+    ] as const
+  ).slice(0, count);
   return {
     ...paging,
     ...selected,
@@ -168,17 +174,23 @@ function bills(calendar: SampleCalendar): AppSamples["bills"] {
   };
 }
 
-function bank(t: SamplesT, { day }: SampleCalendar): AppSamples["bank"] {
+function bank(
+  t: SamplesT,
+  { day }: SampleCalendar,
+  count?: number,
+): AppSamples["bank"] {
   const accountName = t("account");
   const accountId = id(31);
-  const rows = [
-    [-1, 1000, HUBER, "RE-1047", true],
-    [-3, -96.4, t("fuel"), t("fuelNote"), false],
-    [-12, -960, KABEL, "KN-5480", true],
-    [-13, 1290, SOMMER, "RE-1045", true],
-    [-15, 1740, BERGER, "RE-1044", true],
-    [-19, -388, LICHT, "LL-0297", true],
-  ] as const;
+  const rows = (
+    [
+      [-1, 1000, HUBER, "RE-1047", true],
+      [-3, -96.4, t("fuel"), t("fuelNote"), false],
+      [-12, -960, KABEL, "KN-5480", true],
+      [-13, 1290, SOMMER, "RE-1045", true],
+      [-15, 1740, BERGER, "RE-1044", true],
+      [-19, -388, LICHT, "LL-0297", true],
+    ] as const
+  ).slice(0, count);
   return {
     ...paging,
     ...selected,
@@ -344,17 +356,20 @@ function crm(t: SamplesT, { day }: SampleCalendar): AppSamples["crm"] {
 function projects(
   t: SamplesT,
   { day }: SampleCalendar,
+  count?: number,
 ): AppSamples["projects"] {
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
-  const rows = [
-    ["wallbox", BERGER, "weber", 2, 2, 6, IN_PROGRESS, HIGH],
-    ["hall", LINDNER, "aydin", 4, 14, 32, IN_PROGRESS, HIGH],
-    ["cabinet", HUBER, "vogt", 4, 0, 8, TODO, NORMAL],
-    ["order", LINDNER, "lang", 5, 0, 1, TODO, NORMAL],
-    ["check", SOMMER, "hofer", 8, 0, 4, TODO, NORMAL],
-    ["lights", VOGEL, "weber", 11, 0, 12, TODO, NORMAL],
-  ] as const;
+  const rows = (
+    [
+      ["wallbox", BERGER, "weber", 2, 2, 6, IN_PROGRESS, HIGH],
+      ["hall", LINDNER, "aydin", 4, 14, 32, IN_PROGRESS, HIGH],
+      ["cabinet", HUBER, "vogt", 4, 0, 8, TODO, NORMAL],
+      ["order", LINDNER, "lang", 5, 0, 1, TODO, NORMAL],
+      ["check", SOMMER, "hofer", 8, 0, 4, TODO, NORMAL],
+      ["lights", VOGEL, "weber", 11, 0, 12, TODO, NORMAL],
+    ] as const
+  ).slice(0, count);
   return {
     ...paging,
     total: rows.length,
@@ -392,15 +407,18 @@ function projects(
 function employees(
   t: SamplesT,
   { yearsAgo }: SampleCalendar,
+  count?: number,
 ): AppSamples["employees"] {
   const { FULL_TIME, PART_TIME } = EmploymentType;
-  const rows = [
-    ["lang", "office", "office", PART_TIME, 8, "04-01"],
-    ["weber", "electrician", "site", FULL_TIME, 11, "09-01"],
-    ["aydin", "foreman", "site", FULL_TIME, 15, "03-01"],
-    ["vogt", "electrician", "site", FULL_TIME, 6, "08-01"],
-    ["hofer", "apprentice", "site", FULL_TIME, 2, "09-01"],
-  ] as const;
+  const rows = (
+    [
+      ["lang", "office", "office", PART_TIME, 8, "04-01"],
+      ["weber", "electrician", "site", FULL_TIME, 11, "09-01"],
+      ["aydin", "foreman", "site", FULL_TIME, 15, "03-01"],
+      ["vogt", "electrician", "site", FULL_TIME, 6, "08-01"],
+      ["hofer", "apprentice", "site", FULL_TIME, 2, "09-01"],
+    ] as const
+  ).slice(0, count);
   return {
     ...paging,
     pageSizeApplied: 50,
@@ -430,12 +448,17 @@ function employees(
   };
 }
 
-function payroll({ day, monthEnd }: SampleCalendar): AppSamples["payroll"] {
-  const rows = [
-    [-1, 15_820, 10_940, true],
-    [-2, 15_820, 10_940, false],
-    [-3, 15_460, 10_710, false],
-  ] as const;
+function payroll(
+  { day, monthEnd }: SampleCalendar,
+  count?: number,
+): AppSamples["payroll"] {
+  const rows = (
+    [
+      [-1, 15_820, 10_940, true],
+      [-2, 15_820, 10_940, false],
+      [-3, 15_460, 10_710, false],
+    ] as const
+  ).slice(0, count);
   return {
     ...paging,
     ...selected,
@@ -468,16 +491,21 @@ function payroll({ day, monthEnd }: SampleCalendar): AppSamples["payroll"] {
   };
 }
 
-function salesOrders({ day }: SampleCalendar): AppSamples["salesOrders"] {
+function salesOrders(
+  { day }: SampleCalendar,
+  count?: number,
+): AppSamples["salesOrders"] {
   const { CONFIRMED, DELIVERED } = SalesOrderStatus;
   const { TO_INVOICE, INVOICED } = SalesInvoiceStatus;
-  const rows = [
-    [218, LINDNER, 12_600, CONFIRMED, TO_INVOICE, -3, 18],
-    [217, BERGER, 1890, CONFIRMED, TO_INVOICE, -6, 2],
-    [216, LINDNER, 4860, DELIVERED, INVOICED, -28, -3],
-    [215, HUBER, 2380, DELIVERED, INVOICED, -32, -7],
-    [214, SOMMER, 1290, DELIVERED, INVOICED, -40, -28],
-  ] as const;
+  const rows = (
+    [
+      [218, LINDNER, 12_600, CONFIRMED, TO_INVOICE, -3, 18],
+      [217, BERGER, 1890, CONFIRMED, TO_INVOICE, -6, 2],
+      [216, LINDNER, 4860, DELIVERED, INVOICED, -28, -3],
+      [215, HUBER, 2380, DELIVERED, INVOICED, -32, -7],
+      [214, SOMMER, 1290, DELIVERED, INVOICED, -40, -28],
+    ] as const
+  ).slice(0, count);
   return {
     selectedCompanyId: company.companyId,
     canWrite: false,
@@ -502,20 +530,30 @@ function salesOrders({ day }: SampleCalendar): AppSamples["salesOrders"] {
   };
 }
 
-function contacts({ day }: SampleCalendar): AppSamples["contacts"] {
-  const rows = [
-    [LINDNER, "K-1012", "werkstatt@lindner.example", "Landshut", true],
-    [SOMMER, "K-1009", "hallo@sommer.example", "Freising", true],
-    [KABEL, "L-2001", "bestellung@kabelnord.example", "Hamburg", false],
-    [LICHT, "L-2004", "service@lichtleitung.example", "Nürnberg", false],
-    [BERGER, "K-1015", "m.berger@mail.example", "Erding", true],
-    [HUBER, "K-1003", "buero@huber.example", "Moosburg", true],
-  ] as const;
+function contacts(
+  { day }: SampleCalendar,
+  count?: number,
+): AppSamples["contacts"] {
+  const rows = (
+    [
+      [LINDNER, "K-1012", "werkstatt@lindner.example", "Landshut", true],
+      [SOMMER, "K-1009", "hallo@sommer.example", "Freising", true],
+      [KABEL, "L-2001", "bestellung@kabelnord.example", "Hamburg", false],
+      [LICHT, "L-2004", "service@lichtleitung.example", "Nürnberg", false],
+      [BERGER, "K-1015", "m.berger@mail.example", "Erding", true],
+      [HUBER, "K-1003", "buero@huber.example", "Moosburg", true],
+    ] as const
+  ).slice(0, count);
   return {
     ...paging,
     pageSizeApplied: 50,
     total: rows.length,
-    roleCounts: { customer: 4, user: 0, vendor: 2, all: rows.length },
+    roleCounts: {
+      customer: rows.filter((row) => row[4]).length,
+      user: 0,
+      vendor: rows.filter((row) => !row[4]).length,
+      all: rows.length,
+    },
     selectedCompanyId: company.companyId,
     canCreate: false,
     customFields: [],
@@ -548,14 +586,19 @@ function contacts({ day }: SampleCalendar): AppSamples["contacts"] {
   };
 }
 
-function purchasing({ day }: SampleCalendar): AppSamples["purchasing"] {
+function purchasing(
+  { day }: SampleCalendar,
+  count?: number,
+): AppSamples["purchasing"] {
   const { SENT, BILLED } = PurchaseOrderStatus;
-  const rows = [
-    [64, KABEL, 1420, SENT, -1, 3],
-    [63, LICHT, 2860, SENT, -4, 7],
-    [62, KRAEMER, 219, BILLED, -10, -7],
-    [61, KABEL, 1184, BILLED, -14, -4],
-  ] as const;
+  const rows = (
+    [
+      [64, KABEL, 1420, SENT, -1, 3],
+      [63, LICHT, 2860, SENT, -4, 7],
+      [62, KRAEMER, 219, BILLED, -10, -7],
+      [61, KABEL, 1184, BILLED, -14, -4],
+    ] as const
+  ).slice(0, count);
   return {
     selectedCompanyId: company.companyId,
     totals: [{ currency, amount: sum(rows.map((row) => row[2])) }],
@@ -581,20 +624,26 @@ const CHECK_ENDS_IN_MONTHS = 5;
 function contracts(
   t: SamplesT,
   { monthEnd, yearsAgo, daysUntil }: SampleCalendar,
+  count?: number,
 ): AppSamples["contracts"] {
   const { CUSTOMER, VENDOR } = ContractKind;
-  const rows = [
-    ["care", CUSTOMER, LINDNER, 240, 11, 8],
-    ["check", CUSTOMER, SOMMER, 85, CHECK_ENDS_IN_MONTHS, 2],
-    ["van", VENDOR, t("leasing"), 389, 7, NOTICE_IN_MONTHS],
-    ["phone", VENDOR, "Netz Süd", 64, 4, NOTICE_IN_MONTHS],
-  ] as const;
+  const rows = (
+    [
+      ["care", CUSTOMER, LINDNER, 240, 11, 8],
+      ["check", CUSTOMER, SOMMER, 85, CHECK_ENDS_IN_MONTHS, 2],
+      ["van", VENDOR, t("leasing"), 389, 7, NOTICE_IN_MONTHS],
+      ["phone", VENDOR, "Netz Süd", 64, 4, NOTICE_IN_MONTHS],
+    ] as const
+  ).slice(0, count);
   return {
     selectedCompanyId: company.companyId,
     canManage: false,
     active: rows.length,
     actNow: 0,
-    kindCounts: { customer: 2, vendor: 2 },
+    kindCounts: {
+      customer: rows.filter(([, kind]) => kind === CUSTOMER).length,
+      vendor: rows.filter(([, kind]) => kind === VENDOR).length,
+    },
     contracts: rows.map(
       ([key, kind, partnerName, monthly, end, notice], index) => ({
         id: id(1010 + index),
@@ -624,14 +673,17 @@ function contracts(
 function expenseReports(
   t: SamplesT,
   { day }: SampleCalendar,
+  count?: number,
 ): AppSamples["expenses"] {
   const { SUBMITTED, PAID } = ExpenseReportStatus;
-  const rows = [
-    ["diesel", "weber", 96.4, SUBMITTED, -3],
-    ["drill", "aydin", 148.9, SUBMITTED, -5],
-    ["course", "vogt", 212, PAID, -33],
-    ["parking", "hofer", 14.5, PAID, -39],
-  ] as const;
+  const rows = (
+    [
+      ["diesel", "weber", 96.4, SUBMITTED, -3],
+      ["drill", "aydin", 148.9, SUBMITTED, -5],
+      ["course", "vogt", 212, PAID, -33],
+      ["parking", "hofer", 14.5, PAID, -39],
+    ] as const
+  ).slice(0, count);
   return {
     ...paging,
     pageSizeApplied: 50,
@@ -718,16 +770,19 @@ function tax(calendar: SampleCalendar): AppSamples["tax"] {
 function products(
   t: SamplesT,
   { day }: SampleCalendar,
+  count?: number,
 ): AppSamples["products"] {
   const { PHYSICAL, SERVICE } = ProductType;
-  const rows = [
-    ["wallbox", PHYSICAL, "WB-11", 890, "piece"],
-    ["cable", PHYSICAL, "NYM-3x15", 1.2, "metre"],
-    ["socket", PHYSICAL, "SD-W1", 6.9, "piece"],
-    ["lamp", PHYSICAL, "LED-120", 54, "piece"],
-    ["hour", SERVICE, "STD-M", 68, "hour"],
-    ["visit", SERVICE, "ANF-20", 35, "piece"],
-  ] as const;
+  const rows = (
+    [
+      ["wallbox", PHYSICAL, "WB-11", 890, "piece"],
+      ["cable", PHYSICAL, "NYM-3x15", 1.2, "metre"],
+      ["socket", PHYSICAL, "SD-W1", 6.9, "piece"],
+      ["lamp", PHYSICAL, "LED-120", 54, "piece"],
+      ["hour", SERVICE, "STD-M", 68, "hour"],
+      ["visit", SERVICE, "ANF-20", 35, "piece"],
+    ] as const
+  ).slice(0, count);
   return {
     total: rows.length,
     products: rows.map(([key, type, sku, basePrice, unit], index) => ({
@@ -757,8 +812,8 @@ function inventory(
     ["cable", "NYM-3x15", "store", 140, 120, 500, 200, 0.64],
     ["socket", "SD-W1", "store", 86, 24, 0, 40, 3.1],
     ["lamp", "LED-120", "store", 12, 8, 40, 10, 31],
-    ["wallbox", "WB-11", "store", 3, 1, 0, 2, 610],
-    ["cable", "NYM-3x15", "van", 60, 12, 0, 25, 0.64],
+    ["wallbox", "WB-11", "store", 2, 1, 0, 2, 610],
+    ["cable", "NYM-3x15", "van", 60, 12, 0, 50, 0.64],
   ] as const;
   const stockLevels = rows
     .slice(0, count)
@@ -804,14 +859,17 @@ function inventory(
 function documents(
   t: SamplesT,
   { day }: SampleCalendar,
+  count?: number,
 ): AppSamples["documents"] {
   const { SALES_ORDER, BILL } = AttachmentRecordType;
-  const rows = [
-    ["AB-218.pdf", SALES_ORDER, "AB-218", "signed", "lang", 182_400, -3],
-    ["KN-5521.pdf", BILL, "KN-5521", "delivery", "aydin", 96_800, -4],
-    ["AB-217.pdf", SALES_ORDER, "AB-217", "signed", "lang", 174_200, -6],
-    ["LL-0318.pdf", BILL, "LL-0318", "delivery", "vogt", 88_100, -6],
-  ] as const;
+  const rows = (
+    [
+      ["AB-218.pdf", SALES_ORDER, "AB-218", "signed", "lang", 182_400, -3],
+      ["KN-5521.pdf", BILL, "KN-5521", "delivery", "aydin", 96_800, -4],
+      ["AB-217.pdf", SALES_ORDER, "AB-217", "signed", "lang", 174_200, -6],
+      ["LL-0318.pdf", BILL, "LL-0318", "delivery", "vogt", 88_100, -6],
+    ] as const
+  ).slice(0, count);
   return {
     selectedCompanyId: company.companyId,
     canWrite: false,
@@ -881,45 +939,6 @@ function notifications(
   };
 }
 
-function support(t: SamplesT, { day }: SampleCalendar): AppSamples["support"] {
-  const { WAITING_FOR_USER, RESOLVED } = ContactStatus;
-  const rows = [
-    ["warehouse", WAITING_FOR_USER, -1],
-    ["logo", RESOLVED, -4],
-    ["login", RESOLVED, -4],
-  ] as const;
-  return {
-    openCount: 1,
-    paginationInfo: { totalCount: rows.length, pageCount: 1 },
-    tickets: rows.map(([key, status, date], index) => ({
-      id: id(1810 + index),
-      ticketRef: `T-${String(19 - index * 4)}`,
-      title: t(`tickets.${key}.title`),
-      category: TicketCategory.QUESTION,
-      status,
-      priority: ContactPriority.MEDIUM,
-      messageCount: 2,
-      lastMessagePreview: t(`tickets.${key}.reply`),
-      lastMessageAuthor: TicketAuthorType.SUPPORT,
-      lastActivityAt: new Date(`${day(date)}T10:05:00Z`),
-      createdAt: new Date(`${day(date)}T09:30:00Z`),
-    })),
-  };
-}
-
-const newsletter: AppSamples["newsletter"] = {
-  sender: { name: company.companyName, email: "post@weidner.example" },
-  audience: 4,
-  byLanguage: [{ language: Languages.DE, count: 4 }],
-  recipients: [
-    "buero@huber.example",
-    "hallo@sommer.example",
-    "m.berger@mail.example",
-    "werkstatt@lindner.example",
-  ].map((email) => ({ email, language: Languages.DE })),
-  paginationInfo: { totalCount: 4, pageCount: 1 },
-};
-
 function settings({ day }: SampleCalendar): AppSamples["settings"] {
   return {
     id: company.companyId,
@@ -936,6 +955,143 @@ function settings({ day }: SampleCalendar): AppSamples["settings"] {
     isActive: true,
     createdAt: noon(day(-350)),
     updatedAt: noon(day(-70)),
+  };
+}
+
+/** What was worked lately, by whom and where. The hall is not billed yet. */
+function timesheets(
+  t: SamplesT,
+  { day }: SampleCalendar,
+  count?: number,
+): AppSamples["timesheets"] {
+  const { TO_INVOICE, INVOICED } = TimesheetBillingState;
+  const rows = (
+    [
+      ["hall", LINDNER, "aydin", 7.5, -1, TO_INVOICE],
+      ["hall", LINDNER, "hofer", 7.5, -1, TO_INVOICE],
+      ["wallbox", BERGER, "weber", 2, -1, TO_INVOICE],
+      ["lights", VOGEL, "vogt", 5, -24, INVOICED],
+    ] as const
+  ).slice(0, count);
+  return {
+    ...paging,
+    pageSizeApplied: 50,
+    total: rows.length,
+    selectedCompanyId: company.companyId,
+    canWrite: false,
+    totalHours: rows.reduce((total, row) => total + row[3], 0),
+    periodStart: null,
+    periodEnd: null,
+    billingProjectId: null,
+    entries: rows.map(
+      ([task, projectName, person, hours, date, billingState], index) => ({
+        id: id(7300 + index),
+        entryDate: day(date),
+        employeeId: PEOPLE[person][0],
+        employeeName: PEOPLE[person][1],
+        projectId: id(7100 + index),
+        projectName,
+        taskId: null,
+        taskTitle: null,
+        description: t(`tasks.${task}`),
+        hours,
+        billable: true,
+        hourlyRate: null,
+        billingState,
+        inDraft: false,
+        invoiceId: null,
+        invoiceNumber: billingState === INVOICED ? "RE-1046" : null,
+        canChange: false,
+      }),
+    ),
+  };
+}
+
+/** Who wants to be away, and who already may. */
+function timeOff(
+  t: SamplesT,
+  { day, daysUntil }: SampleCalendar,
+  count?: number,
+): AppSamples["timeOff"] {
+  const { SUBMITTED, APPROVED } = TimeOffRequestStatus;
+  const rows = (
+    [
+      ["vogt", "holiday", 21, 4, SUBMITTED],
+      ["hofer", "school", 14, 4, APPROVED],
+      ["lang", "holiday", 35, 2, APPROVED],
+    ] as const
+  ).slice(0, count);
+  return {
+    ...paging,
+    pageSizeApplied: 50,
+    total: rows.length,
+    selectedCompanyId: company.companyId,
+    canWrite: false,
+    requests: rows.map(([person, type, from, length, status], index) => {
+      // From a Monday on, so that no weekend is inside.
+      const near = day(from);
+      const weekday = new Date(near).getUTCDay();
+      const start = day(daysUntil(near) - weekday + 1);
+      return {
+        id: id(1900 + index),
+        employeeId: PEOPLE[person][0],
+        employeeName: PEOPLE[person][1],
+        typeName: t(`timeOff.${type}`),
+        unit: TimeOffUnit.DAYS,
+        startDate: start,
+        endDate: daysAfter(start, length),
+        amount: length + 1,
+        status,
+        reason: null,
+        decisionNote: null,
+        canSubmit: false,
+        canDecide: false,
+        canCancel: false,
+      };
+    }),
+  };
+}
+
+/** What the program proposes to order for the stock above. */
+function replenishment(
+  t: SamplesT,
+  calendar: SampleCalendar,
+): AppSamples["replenishment"] {
+  const rows = [
+    ["wallbox", "WB-11", 2, 1, 2, 5, LICHT, 610, 5],
+    ["cable", "NYM-3x15", 60, 12, 50, 100, KABEL, 0.64, 2],
+  ] as const;
+  return {
+    selectedCompanyId: company.companyId,
+    canWrite: false,
+    rows: rows.map(
+      (
+        [key, sku, onHand, reserved, point, order, vendorName, price, days],
+        index,
+      ) => ({
+        id: id(1950 + index),
+        warehouseId: id(key === "cable" ? 152 : 151),
+        warehouseName: t(key === "cable" ? "places.van" : "places.store"),
+        productId: id(1410 + index),
+        productName: t(`products.${key}`),
+        sku,
+        onHand,
+        reserved,
+        onOrder: 0,
+        projected: onHand - reserved,
+        reorderPoint: point,
+        reorderQuantity: order,
+        suggestedQuantity: order,
+        vendorId: id(113),
+        vendorName,
+        vendorPriceId: id(1960 + index),
+        unitPrice: price,
+        currency,
+        leadTimeDays: days,
+        expectedDate: calendar.day(days),
+        noVendor: false,
+      }),
+    ),
   };
 }
 
@@ -999,31 +1155,32 @@ export function appSamples(
   t: SamplesT,
   locale: CountryLanguage,
   today?: Date,
-  /** Shows less stock, where the place is short. */
+  /** Shows shorter lists, where the place is short. */
   rows?: number,
 ): AppSamples {
   const calendar = sampleCalendar(today);
   return {
-    invoices: invoices(calendar),
-    bills: bills(calendar),
-    bank: bank(t, calendar),
+    invoices: invoices(calendar, rows),
+    bills: bills(calendar, rows),
+    bank: bank(t, calendar, rows),
     reports: reports(t, calendar),
     crm: crm(t, calendar),
-    projects: projects(t, calendar),
-    employees: employees(t, calendar),
-    payroll: payroll(calendar),
-    salesOrders: salesOrders(calendar),
-    contacts: contacts(calendar),
-    purchasing: purchasing(calendar),
-    contracts: contracts(t, calendar),
-    expenses: expenseReports(t, calendar),
+    projects: projects(t, calendar, rows),
+    employees: employees(t, calendar, rows),
+    payroll: payroll(calendar, rows),
+    salesOrders: salesOrders(calendar, rows),
+    contacts: contacts(calendar, rows),
+    purchasing: purchasing(calendar, rows),
+    contracts: contracts(t, calendar, rows),
+    expenses: expenseReports(t, calendar, rows),
     tax: tax(calendar),
-    products: products(t, calendar),
+    products: products(t, calendar, rows),
     inventory: inventory(t, calendar, rows),
-    documents: documents(t, calendar),
+    documents: documents(t, calendar, rows),
     notifications: notifications(t, calendar, locale),
-    support: support(t, calendar),
-    newsletter,
+    timesheets: timesheets(t, calendar, rows),
+    timeOff: timeOff(t, calendar, rows),
+    replenishment: replenishment(t, calendar),
     settings: settings(calendar),
   };
 }

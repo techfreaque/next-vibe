@@ -2,9 +2,51 @@ import type { AppSamples } from "@/_pages/_components/samples/app-samples";
 
 import type { Duty } from "./duty-list";
 
+/**
+ * Every screen a page can show, and the app whose window it is in. The last
+ * four are drawn by the chat itself.
+ */
+export const SCREENS = {
+  invoices: "businessDocuments",
+  bills: "bills",
+  bank: "bank",
+  reports: "accounting",
+  tax: "tax",
+  expenses: "expenses",
+  salesOrders: "sales",
+  crm: "crm",
+  contacts: "contacts",
+  notifications: "messenger",
+  purchasing: "purchasing",
+  contracts: "contracts",
+  inventory: "inventory",
+  replenishment: "inventory",
+  products: "products",
+  projects: "projects",
+  timesheets: "projects",
+  documents: "documents",
+  employees: "hr",
+  timeOff: "hr",
+  payroll: "payroll",
+  chat: "aiChat",
+  reminder: "aiChat",
+  approval: "aiChat",
+  schedule: "aiChat",
+} as const satisfies Partial<
+  Record<
+    keyof AppSamples | "chat" | "reminder" | "approval" | "schedule",
+    string
+  >
+>;
+
+export type Screen = keyof typeof SCREENS;
+
+/** The three things an app page shows. Their texts are in i18n. */
+export const THINGS = ["first", "second", "third"] as const;
+
 interface AppFacts {
-  /** The screen its page shows. The chat is drawn by the chat itself. */
-  sample: keyof AppSamples | "chat";
+  /** One screen for each of the three things. */
+  screens: readonly [Screen, Screen, Screen];
   /** Apps that read or write the same records. */
   worksWith: readonly string[];
   /** What its page says about law and accountant. */
@@ -12,83 +54,93 @@ interface AppFacts {
 }
 
 /**
- * What the definitions cannot say about an app. Its question, answer and three
- * points are in i18n under the same key. site-apps.test.ts fails for an app of
- * the site that is missing here.
+ * What the definitions cannot say about an app. Its question, answer and the
+ * texts of its three things are in i18n under the same key. site-apps.test.ts
+ * fails for an app of the site that is missing here.
  */
 export const APP_FACTS = {
   businessDocuments: {
-    sample: "invoices",
+    screens: ["invoices", "reminder", "bank"],
     worksWith: ["sales", "bank", "accounting", "contacts"],
     duties: ["eInvoice", "gobd"],
   },
   bills: {
-    sample: "bills",
+    screens: ["bills", "purchasing", "bank"],
     worksWith: ["purchasing", "bank", "accounting"],
     duties: ["eInvoice"],
   },
   bank: {
-    sample: "bank",
+    screens: ["bank", "invoices", "bills"],
     worksWith: ["businessDocuments", "bills", "accounting"],
     duties: ["move"],
   },
   accounting: {
-    sample: "reports",
+    screens: ["reports", "bank", "tax"],
     worksWith: ["businessDocuments", "bills", "bank", "tax"],
     duties: ["datev", "gobd"],
   },
   tax: {
-    sample: "tax",
+    screens: ["tax", "invoices", "bills"],
     worksWith: ["accounting", "businessDocuments", "bills"],
     duties: ["elster"],
   },
-  expenses: { sample: "expenses", worksWith: ["hr", "accounting", "bank"] },
+  expenses: {
+    screens: ["expenses", "bank", "reports"],
+    worksWith: ["hr", "accounting", "bank"],
+  },
   sales: {
-    sample: "salesOrders",
+    screens: ["salesOrders", "inventory", "invoices"],
     worksWith: ["crm", "inventory", "products", "businessDocuments"],
   },
-  crm: { sample: "crm", worksWith: ["contacts", "sales"] },
+  crm: {
+    screens: ["crm", "contacts", "projects"],
+    worksWith: ["contacts", "sales", "projects"],
+  },
   contacts: {
-    sample: "contacts",
+    screens: ["contacts", "salesOrders", "invoices"],
     worksWith: ["crm", "sales", "businessDocuments", "purchasing"],
     duties: ["move"],
   },
-  messenger: { sample: "notifications", worksWith: ["contracts", "support"] },
-  support: { sample: "support", worksWith: ["messenger", "aiChat"] },
-  newsletter: { sample: "newsletter", worksWith: ["aiChat", "messenger"] },
+  messenger: {
+    screens: ["notifications", "contracts", "bills"],
+    worksWith: ["contracts", "bills"],
+  },
   purchasing: {
-    sample: "purchasing",
+    screens: ["purchasing", "replenishment", "bills"],
     worksWith: ["inventory", "bills", "contracts", "products"],
   },
   contracts: {
-    sample: "contracts",
+    screens: ["contracts", "notifications", "invoices"],
     worksWith: ["contacts", "purchasing", "sales", "projects"],
   },
   inventory: {
-    sample: "inventory",
+    screens: ["inventory", "replenishment", "purchasing"],
     worksWith: ["purchasing", "sales", "products"],
   },
   products: {
-    sample: "products",
+    screens: ["products", "salesOrders", "inventory"],
     worksWith: ["sales", "inventory", "businessDocuments"],
     duties: ["move"],
   },
   projects: {
-    sample: "projects",
+    screens: ["projects", "timesheets", "invoices"],
     worksWith: ["hr", "businessDocuments", "contracts"],
   },
   documents: {
-    sample: "documents",
-    worksWith: ["sales", "bills", "contracts"],
+    screens: ["documents", "bills", "salesOrders"],
+    worksWith: ["sales", "bills"],
   },
-  hr: { sample: "employees", worksWith: ["projects", "payroll", "expenses"] },
+  hr: {
+    screens: ["employees", "timeOff", "payroll"],
+    worksWith: ["projects", "payroll", "expenses"],
+  },
   payroll: {
-    sample: "payroll",
+    screens: ["payroll", "reports", "employees"],
     worksWith: ["hr", "bank", "accounting"],
     duties: ["move"],
   },
   aiChat: {
-    sample: "chat",
+    screens: ["chat", "approval", "schedule"],
     worksWith: ["projects", "businessDocuments", "inventory", "documents"],
   },
 } as const satisfies Record<string, AppFacts>;
@@ -102,7 +154,7 @@ export function hasAppFacts(key: string): key is AppKey {
 /** What an owner has on the desk, and the apps that do it. */
 export const JOBS = {
   money: ["businessDocuments", "bills", "bank", "accounting", "tax"],
-  customers: ["crm", "sales", "contacts", "newsletter"],
+  customers: ["crm", "sales", "contacts"],
   stock: ["purchasing", "inventory", "products", "contracts"],
   people: ["hr", "payroll", "expenses"],
   projects: ["projects", "documents", "aiChat"],

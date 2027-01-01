@@ -77,19 +77,8 @@ export const translations: typeof enTranslations = {
       text: "{{name}} ist ein Softwarebetrieb mit Sitz in {{place}}, {{country}}. Ihre Anfrage lesen der Betreiber und unsere KI-Assistentin Thea. Die Antwort kommt per E-Mail.",
       imprint: "Zum Impressum",
       source: "Quellcode ansehen",
+      technology: "Technik im Detail",
     },
-  },
-  /** The free place in the wall. */
-  place: {
-    name: "Ihre App",
-    example: "Ich will wissen, wer gerade welchen Anhänger hat.",
-    examples: "Zum Beispiel:",
-    empty: "Schreiben Sie kurz, was Ihnen fehlt.",
-  },
-  questions: {
-    title: "Sieben Uhr.\nDie ersten Fragen sind schon da.",
-    label: "Fragen",
-    open: "Mehr zur App {{app}}",
   },
   sample: {
     note: "Beispiel mit Musterdaten",
@@ -102,31 +91,11 @@ export const translations: typeof enTranslations = {
       "Drei Rechnungen sind offen. Überfällig ist nur eine: {{invoice}}, {{customer}}, {{amount}}.",
   },
   yours: {
-    title: "Fehlt was?\nSagen Sie es einfach.",
-    text: "Kein Pflichtenheft, kein Projekt. Ein Satz genügt. Was die KI baut, sieht aus wie der Rest und hält sich an dieselben Rechte.",
-    pick: "Wählen Sie Ihren Bereich",
     say: "Sie sagen",
     asksBack: "Die KI fragt nach",
     get: "Die KI baut",
-    checked:
-      "Jede App wird vor der Übergabe automatisch geprüft. Findet die Prüfung einen Fehler, bessert die KI nach.",
   },
   talk: {
-    title: "Die KI macht die Arbeit.\nSie geben sie frei.",
-    label: "Wege zur KI",
-    tabs: {
-      ask: "Freigeben",
-      chat: "Fragen",
-      schedule: "Nach Plan",
-      interface: "Andere Programme",
-    },
-    notes: {
-      ask: "Die KI schreibt, Sie lesen. Erst dann geht es raus. Probieren Sie es aus.",
-      chat: "Sie fragen, die KI sieht nach und antwortet.",
-      schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
-      interface:
-        "Ihr Onlineshop kann Aufträge selbst anlegen. Niemand tippt sie ab. Die Verbindung bauen wir in Ihren Einrichtungsstunden.",
-    },
     message:
       "{{customer}} hat noch nicht bezahlt. Schick eine freundliche Erinnerung.",
     confirmed:
@@ -217,12 +186,19 @@ export const translations: typeof enTranslations = {
       sample: { system: "Mailserver", what: "Port 8080 steht offen" },
     },
   },
-  control: {
-    title: "Ihre Daten. Ihr Server.\nIhr letztes Wort.",
+  /** For the one who runs the servers. */
+  technology: {
+    metaTitle: "Technik hinter {{name}}",
+    title: "Für die Person,\ndie sich um die Technik kümmert.",
+    text: "Was läuft wo, was verlässt das Haus, und wie kommen Sie wieder heraus.",
     items: {
       server: {
         title: "Server",
-        text: "Bei uns bekommt jeder Betrieb seine eigene Installation. Oder Sie nehmen Ihren Server, mit Docker und PostgreSQL.",
+        text: "Jeder Betrieb bekommt seine eigene Installation mit eigener Datenbank. Sie läuft in Docker mit PostgreSQL, auf unserem Server in Deutschland oder auf Ihrem.",
+      },
+      models: {
+        title: "Was an die KI geht",
+        text: "Die Modelle laufen bei ihren Anbietern. Ein Anbieter bekommt die Frage und was die KI dafür liest. Sie wählen, welche Modelle erlaubt sind.",
       },
       rights: {
         title: "Rechte",
@@ -230,23 +206,25 @@ export const translations: typeof enTranslations = {
       },
       ask: {
         title: "Freigaben",
-        text: "Sie bestimmen, wo die KI erst fragen muss.",
+        text: "Für jede Aktion bestimmen Sie, ob die KI erst fragen muss.",
       },
       budgets: {
         title: "Budgets",
         text: "Eine Grenze pro Tag, Woche oder Monat. Dieselbe für alle oder eine eigene je Person.",
       },
-      models: {
-        title: "Modelle",
-        text: "Sie wählen, welche erlaubt sind. Der Anbieter bekommt die Frage und was die KI dafür liest.",
+      export: {
+        title: "Andere Programme",
+        text: "Was im Programm geht, geht auch über die Schnittstelle. Ihr Onlineshop kann zum Beispiel Aufträge anlegen. Die Verbindung bauen wir in Ihren Einrichtungsstunden.",
       },
       exit: {
         title: "Ausstieg",
-        text: "Der Quellcode ist offen. Es läuft auch ohne uns weiter.",
+        text: "Die Datenbank gehört Ihnen, der Quellcode liegt offen (GPL-3.0 für den Kern, MIT für den Rest). Mit beidem läuft das System auch ohne uns weiter.",
+      },
+      contract: {
+        title: "Auftragsverarbeitung",
+        text: "Bevor wir Daten von Ihnen bekommen, schließen wir mit Ihnen einen Vertrag zur Auftragsverarbeitung.",
       },
     },
-    contract:
-      "Bevor wir Daten von Ihnen bekommen, schließen wir mit Ihnen einen Vertrag zur Auftragsverarbeitung.",
   },
   duties: {
     title: "Was Ihre Steuerberatung\nwissen will.",
@@ -306,9 +284,7 @@ export const translations: typeof enTranslations = {
     metaTitle: "Preise von {{name}}",
     title: "{{price}} im Monat.\nFür alle zusammen.",
     text: "Drei Leute oder dreißig, eine App oder alle {{count}}: Der Preis bleibt gleich.",
-    once: "Dazu einmalig {{price}} für die Einrichtung, mit {{hours}} Stunden für Ihre Wünsche. Die KI zahlen Sie nach Verbrauch. Alle Preise sind netto.",
-    all: "Alle Preise",
-    perMonth: "im Monat",
+    start: "{{price}} zum Start.\nDafür bekommen Sie:",
     perMonthNet: "im Monat, netto",
     cloud: {
       name: "Auf unserem Server",
@@ -323,20 +299,15 @@ export const translations: typeof enTranslations = {
       enquiry: "Wir möchten {{name}} auf unserem eigenen Server nutzen.",
     },
     self: {
-      name: "In Eigenregie",
-      text: "Mit next-vibe, der offenen Software hinter {{name}}. Einrichten und betreiben müssen Sie sie selbst.",
-      cta: "Quellcode ansehen",
+      text: "Sie haben eigene Leute für die IT? Dann können Sie die offene Software hinter {{name}} auch kostenlos selbst einrichten und betreiben.",
+      cta: "Zum Quellcode",
     },
     setup: "Einrichtung, einmalig",
     firstYear: "Erstes Jahr, ohne KI",
     detailsTitle: "Noch Fragen zum Preis?",
     details: {
-      setup: {
-        title: "Was ist bei der Einrichtung dabei?",
-        text: "{{hours}} Stunden für das, was Ihnen fehlt: eigene Apps, der Import Ihrer Daten, die Verbindung zu anderen Programmen.",
-      },
       hour: {
-        title: "Und wenn die Stunden nicht reichen?",
+        title: "Und wenn die {{hours}} Stunden nicht reichen?",
         text: "Jede weitere kostet {{price}} netto. Nur, wenn Sie sie beauftragen.",
       },
       usage: {
@@ -395,6 +366,7 @@ export const translations: typeof enTranslations = {
     imprint: "Impressum",
     privacy: "Datenschutz",
     source: "Quellcode",
+    technology: "Technik",
   },
   imprint: {
     title: "Impressum",

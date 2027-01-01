@@ -34,7 +34,7 @@ describe("the sample data", () => {
         ...samples.notifications.notifications.map(
           ({ createdAt }) => createdAt,
         ),
-        ...samples.support.tickets.map(({ lastActivityAt }) => lastActivityAt),
+        ...(samples.timesheets?.entries.map(({ entryDate }) => entryDate) ?? []),
         ...samples.employees.employees.map(({ startDate }) => startDate),
         samples.reports.toResponse,
         samples.tax.periodTo,
@@ -47,6 +47,9 @@ describe("the sample data", () => {
           ({ nextActivityDate }) => nextActivityDate,
         ),
         ...samples.projects.tasks.map(({ dueDate }) => dueDate),
+        ...(samples.timeOff?.requests.map(({ startDate }) => startDate) ?? []),
+        ...(samples.replenishment?.rows.map(({ expectedDate }) => expectedDate) ??
+          []),
         ...samples.contracts.contracts.map(
           ({ noticeDeadline }) => noticeDeadline,
         ),

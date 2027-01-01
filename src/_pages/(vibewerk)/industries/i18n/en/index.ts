@@ -5,10 +5,10 @@ export const translations = {
   metaDescription:
     "Trades, town hall, office and security team: which apps make the day easier, and what the AI adds to them.",
   pageTitle: "{{name}} for {{field}}",
-  apps: "The apps you have open every day",
-  day: "A day with it",
+  apps: "The apps that go with it",
+  know: "Good to know",
   built: "One sentence becomes your app",
-  duties: "And what will the accountant say?",
+  duties: "Accountant and moving your data",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
   items: {
     trade: {
@@ -16,22 +16,28 @@ export const translations = {
       hook: "The note was in the van.",
       help: "Your people enter their hours on the phone. Nobody in the office types up notes any more.",
       text: "Job, material, hours, invoice: all in one place. On the phone too, even with cold fingers.",
-      day: {
+      things: {
         first: {
-          time: "06:45",
-          text: "Your fitter checks the phone to see where to go today.",
+          title: "Hours come from the site",
+          text: "Your people enter them on the phone. Open hours become the draft invoice.",
         },
         second: {
-          time: "09:30",
-          text: "Cable is running low. The reorder is already there as a suggestion.",
+          title: "The van is a warehouse too",
+          text: "You see what is on board. When something runs low, it shows up here with quantity, supplier and price.",
         },
-        third: {
-          time: "13:10",
-          text: "The customer wants two chargers after all. The office sends a new quote right away.",
+      },
+      know: {
+        first: {
+          title: "You work for other builders?",
+          text: "If your client owes the VAT in Germany (§ 13b), you pick that on the invoice. The required note is added for you. Deposits come off again on the final invoice.",
         },
-        fourth: {
-          time: "16:50",
-          text: "Task done, hours in, invoice out. Time to go home.",
+        second: {
+          title: "E-invoices are becoming mandatory",
+          text: "Since 1 January 2027, German businesses with more than €800,000 revenue in the year before have to send e-invoices to business customers. Everyone else follows in 2028. {{name}} writes ZUGFeRD and XRechnung.",
+        },
+        missing: {
+          title: "What it cannot do yet",
+          text: "It does not read GAEB files or wholesale catalogues (DATANORM). If you need them, say so in your enquiry.",
         },
       },
       sentence:
@@ -59,22 +65,28 @@ export const translations = {
       hook: "So who actually has the key?",
       help: "Keys, contracts and tasks are in one place, each with a name and a date.",
       text: "Decisions, contracts, keys: in a town hall exactly one person knows. And they are on holiday.",
-      day: {
+      things: {
         first: {
-          time: "07:30",
-          text: "The lift maintenance contract speaks up before the deadline passes.",
+          title: "Decisions become tasks",
+          text: "Each has a name and a date. At the next meeting you know what is done.",
         },
         second: {
-          time: "10:00",
-          text: "Yesterday's meeting becomes tasks. Each has a name and a date.",
+          title: "Leave without a circular",
+          text: "Request it, approve it, done. You see beforehand who has to cover for whom.",
         },
-        third: {
-          time: "11:20",
-          text: "Someone asks for the bylaws. Type the name, there is the file.",
+      },
+      know: {
+        first: {
+          title: "E-invoices from your suppliers",
+          text: "You read in XRechnung files, or take them straight from an email attachment. The amount is already there.",
         },
-        fourth: {
-          time: "15:00",
-          text: "Three leave requests, three approvals. Office gossip is faster, but less accurate.",
+        second: {
+          title: "Where the data is",
+          text: "On a system of your own with us in Germany, or on your server in the building. Before we receive any data, we sign a data processing agreement.",
+        },
+        missing: {
+          title: "What it cannot do yet",
+          text: "There is no link to municipal budget and treasury software, and no module for public tenders.",
         },
       },
       sentence: "I want to know who has which key and when it comes back.",
@@ -99,22 +111,31 @@ export const translations = {
     office: {
       name: "Office",
       hook: "It's in the contract. Which one, though?",
-      help: "The contract hangs on the record. You ask, the AI finds it.",
+      help: "Every contract is in one list, with its partner and deadline. You ask, the AI looks it up.",
       text: "For law firms, planners and everyone with more files than shelves.",
-      day: {
+      things: {
         first: {
-          time: "08:15",
-          text: "“Which invoices are open?” The AI answers with the list.",
+          title: "Every file has a next date",
+          text: "Who does what, and by when? It stands with the task and not in one colleague's head.",
         },
         second: {
-          time: "10:30",
-          text: "The signed contract is right where everyone looks for it.",
+          title: "Ask instead of searching",
+          text: "Write what you want to know. The AI looks it up and shows where the answer comes from.",
         },
-        third: {
-          time: "14:00",
-          text: "The software licence is about to renew. You are faster and cancel it.",
+      },
+      know: {
+        first: {
+          title: "AI and professional secrecy",
+          text: "The model provider gets your question and what the AI reads for it. You decide which models are allowed. Everything else runs without AI too.",
         },
-        fourth: { time: "17:45", text: "Enter the hours, lights off." },
+        second: {
+          title: "Billing by the hour",
+          text: "Every hour can have its own rate. Open hours become the draft invoice.",
+        },
+        missing: {
+          title: "What it cannot do yet",
+          text: "It does not work out statutory fees for German lawyers or architects, and the lawyers' mailbox beA is not connected.",
+        },
       },
       sentence:
         "For every new matter I need the client, the other side and the area of law.",
@@ -141,22 +162,28 @@ export const translations = {
       hook: "The audit report is in a drawer.",
       help: "Every finding becomes a task with a date and a name.",
       text: "Every finding gets a deadline and someone to look after it. Next year it is gone.",
-      day: {
+      things: {
         first: {
-          time: "08:00",
-          text: "The audit report is in. Every finding becomes a task.",
+          title: "Every finding becomes a task",
+          text: "With a name, a deadline and a status. So next year's report does not say the same thing again.",
         },
         second: {
-          time: "11:00",
-          text: "The AI reads the report with you and says what comes first.",
+          title: "The AI asks before it acts",
+          text: "You decide where it needs a yes. It never has more rights than the person it works for.",
         },
-        third: {
-          time: "14:30",
-          text: "The evidence is filed under documents. Let the auditors come.",
+      },
+      know: {
+        first: {
+          title: "Everything on your server",
+          text: "The system runs in your building, and the source code is open. Your team can read it before using it.",
         },
-        fourth: {
-          time: "16:00",
-          text: "A colleague leaves. You take them off the team, and their access ends.",
+        second: {
+          title: "Someone leaves the team",
+          text: "You take them out, and their access to your company ends.",
+        },
+        missing: {
+          title: "What it cannot do yet",
+          text: "It does not read results from scanners by itself. Tell us which one you use, and we build the import.",
         },
       },
       sentence:

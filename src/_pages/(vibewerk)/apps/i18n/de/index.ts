@@ -1,6 +1,6 @@
 import type { translations as enTranslations } from "../en";
 
-/** Each app: the question it answers, the answer in one line, three points. */
+/** Each app: the question it answers, the answer in one line, three things. */
 export const translations: typeof enTranslations = {
   title: "{{count}} Apps.\nUnd Platz für Ihre.",
   text: "Alle sind von Anfang an dabei und kosten nichts extra. Was Sie nicht brauchen, schalten Sie ab.",
@@ -9,9 +9,7 @@ export const translations: typeof enTranslations = {
     "{{count}} Apps für Rechnungen, Buchhaltung, Einkauf, Lager, Projekte und Personal. Alle im Preis enthalten, für beliebig viele Mitarbeiter.",
   pageTitle: "{{app}}: {{question}}",
   all: "Alle Apps",
-  inside: "Was alles drinsteckt",
   worksWith: "Arbeitet zusammen mit",
-  next: "Nächste App",
   yours: {
     title: "Fehlt hier etwas?",
     text: "Sagen Sie es in einem Satz. Die KI baut es dazu.",
@@ -21,153 +19,347 @@ export const translations: typeof enTranslations = {
   items: {
     businessDocuments: {
       question: "Wer schuldet Ihnen noch Geld?",
-      answer: "Jede Rechnung mit Betrag, Termin und dem Rest, der noch fehlt.",
-      first: "Offene Rechnungen sehen Sie pro Kunde. Säumige auch.",
-      second:
-        "Was jeden Monat gleich ist, läuft als wiederkehrende Rechnung mit.",
-      third: "Zahlt jemand in Raten, bleibt der Rest im Blick.",
+      answer:
+        "Rechnungen schreiben, im Blick behalten und freundlich nachfassen.",
+      things: {
+        first: {
+          title: "Sehen, was offen ist",
+          text: "Jede Rechnung mit Betrag, Termin und dem Rest, der noch fehlt. Wer zu spät dran ist, sehen Sie sofort.",
+        },
+        second: {
+          title: "Freundlich erinnern",
+          text: "Die KI schreibt die Erinnerung. Sie lesen kurz drüber und geben sie frei.",
+        },
+        third: {
+          title: "Wissen, was bezahlt ist",
+          text: "Kommt Geld aufs Konto, ordnen Sie es der Rechnung zu. Zahlt jemand in Raten, bleibt der Rest offen.",
+        },
+      },
     },
     bills: {
       question: "Was müssen Sie diese Woche zahlen?",
-      answer: "Alle Rechnungen Ihrer Lieferanten, mit Termin und Betrag.",
-      first: "Beleg hochladen, prüfen, freigeben.",
-      second: "Der Zahlungsplan zeigt, was wann fällig wird.",
-      third: "Mehrere Rechnungen zahlen Sie in einem Lauf.",
+      answer: "Alle Rechnungen Ihrer Lieferanten, vom Eingang bis zur Zahlung.",
+      things: {
+        first: {
+          title: "Keine Rechnung übersehen",
+          text: "Jeder Lieferant, jeder Betrag, jeder Termin. Was als Nächstes fällig ist, steht dabei.",
+        },
+        second: {
+          title: "Aus der Bestellung übernehmen",
+          text: "Aus einer Bestellung machen Sie die Rechnung, ohne sie abzutippen. So fällt auf, wenn etwas nicht passt.",
+        },
+        third: {
+          title: "Zahlungen zuordnen",
+          text: "Zu jeder Abbuchung gehört eine Rechnung. Hier sehen Sie, zu welcher.",
+        },
+      },
     },
     bank: {
       question: "Wofür war diese Abbuchung?",
       answer: "Hier finden Kontoumsätze und Rechnungen zusammen.",
-      first: "Kontoauszug einlesen, Umsätze durchgehen.",
-      second: "Zu jeder Zahlung gehört eine Rechnung. Sie sehen, welche.",
-      third: "Was bar läuft, steht im Kassenbuch.",
+      things: {
+        first: {
+          title: "Kontoauszug einlesen",
+          text: "Sie laden die Datei Ihrer Bank hoch und gehen die Umsätze durch. Was noch keinen Beleg hat, fällt auf.",
+        },
+        second: {
+          title: "Zahlungseingänge zuordnen",
+          text: "Ein Kunde überweist nur einen Teil? Auf seiner Rechnung steht, was noch fehlt.",
+        },
+        third: {
+          title: "Abbuchungen erklären",
+          text: "Die Rechnung vom Großhandel ist da, bezahlt ist sie auch. Hier sehen Sie beides.",
+        },
+      },
     },
     accounting: {
       question: "Was bleibt am Ende übrig?",
       answer: "Umsatz, Kosten und Gewinn aus Ihren gebuchten Belegen.",
-      first: "Gewinn und Verlust für jeden Zeitraum.",
-      second: "Kostenstellen zeigen, wohin das Geld verschwindet.",
-      third: "Hauptbuch und Saldenliste liegen fürs Steuerbüro bereit.",
+      things: {
+        first: {
+          title: "Gewinn und Verlust sehen",
+          text: "Für jeden Zeitraum, den Sie wählen. Kostenstellen zeigen, wohin das Geld geht.",
+        },
+        second: {
+          title: "Das Konto abarbeiten",
+          text: "Sie gehen die Umsätze durch und ordnen sie zu. Daraus entsteht die Buchhaltung.",
+        },
+        third: {
+          title: "Dem Steuerbüro alles geben",
+          text: "Hauptbuch, Saldenliste und Umsatzsteuer kommen aus denselben Buchungen.",
+        },
+      },
     },
     tax: {
       question: "Was will das Finanzamt diesmal?",
       answer: "Die Umsatzsteuer aus Ihren Buchungen, die Termine gleich dazu.",
-      first: "Eingenommene Steuer, bezahlte Steuer, Unterschied.",
-      second: "Steuertermine stehen in der Liste, bevor der Brief kommt.",
-      third: "Was abgegeben ist, können Sie jederzeit nachlesen.",
+      things: {
+        first: {
+          title: "Die Voranmeldung ausrechnen",
+          text: "Eingenommene Steuer, bezahlte Steuer, Unterschied. Mit den Kennzahlen, die ELSTER haben will.",
+        },
+        second: {
+          title: "Umsatzsteuer aus Ihren Rechnungen",
+          text: "Was Sie Ihren Kunden berechnen, ist schon eingerechnet.",
+        },
+        third: {
+          title: "Vorsteuer aus Ihren Eingangsrechnungen",
+          text: "Auch was Ihre Lieferanten Ihnen an Steuer berechnen, ist schon dabei.",
+        },
+      },
     },
     expenses: {
       question: "Wer hat den Diesel bezahlt?",
       answer: "Auslagen, Dienstreisen und Fahrtenbuch an einem Platz.",
-      first: "Beleg einreichen, freigeben, erstatten.",
-      second: "Eine Dienstreise hat alle ihre Kosten beisammen.",
-      third:
-        "Fahrten stehen im Fahrtenbuch. Nicht auf dem Zettel im Handschuhfach.",
+      things: {
+        first: {
+          title: "Auslagen zurückbekommen",
+          text: "Diesel, Bohrer, Parkschein: Beleg einreichen, freigeben lassen, Geld zurückbekommen.",
+        },
+        second: {
+          title: "Kartenzahlungen finden",
+          text: "Die Tankstelle steht auf dem Konto, der Beleg fehlt noch. Das sehen Sie hier.",
+        },
+        third: {
+          title: "Kosten auseinanderhalten",
+          text: "Fahrzeuge, Material, Löhne: Die Buchhaltung zeigt, was wovon wie viel kostet.",
+        },
+      },
     },
     sales: {
       question: "Was ist geliefert und noch nicht berechnet?",
       answer: "Angebot, Auftrag, Lieferung, Rechnung: ein Vorgang.",
-      first: "Aus dem Angebot wird der Auftrag, ohne Abtippen.",
-      second: "Lieferstand und Abrechnung stehen nebeneinander.",
-      third: "Auf die Rechnung kommt, was geliefert ist.",
+      things: {
+        first: {
+          title: "Aufträge verfolgen",
+          text: "Was ist bestätigt, was geliefert, was berechnet? Das steht in einer Zeile.",
+        },
+        second: {
+          title: "Vor der Zusage ins Lager sehen",
+          text: "Sie sehen, was frei ist und was schon für andere Aufträge zurückgelegt wurde.",
+        },
+        third: {
+          title: "Berechnen, was geliefert ist",
+          text: "Aus dem Auftrag wird die Rechnung. Eine Anzahlung zieht die Schlussrechnung wieder ab.",
+        },
+      },
     },
     crm: {
       question: "Wen sollten Sie heute anrufen?",
       answer: "Jede Anfrage mit Stand, Wert und nächstem Termin.",
-      first: "Vom ersten Anruf bis zum Auftrag, Schritt für Schritt.",
-      second: "Aufgaben erinnern Sie an alle, die auf Antwort warten.",
-      third: "Sie sehen, wie viel Arbeit in Aussicht steht.",
+      things: {
+        first: {
+          title: "Keine Anfrage vergessen",
+          text: "Vom ersten Anruf bis zum Auftrag. Sie sehen auch, wie viel Arbeit in Aussicht steht.",
+        },
+        second: {
+          title: "Den Kunden schon kennen",
+          text: "Adresse und Zahlungsziel stehen beim Kontakt. Für das Angebot tippen Sie sie nicht noch einmal.",
+        },
+        third: {
+          title: "Den nächsten Schritt festhalten",
+          text: "Wer meldet sich, und bis wann? Daraus wird eine Aufgabe mit Namen und Termin.",
+        },
+      },
     },
     contacts: {
       question: "Wie hieß der vom Großhandel?",
       answer: "Kunden und Lieferanten, einmal erfasst, überall dabei.",
-      first: "Adresse, Steuernummer und Bankverbindung an einer Stelle.",
-      second: "Angebot, Rechnung und Bestellung nehmen denselben Kontakt.",
-      third: "Kunden und Lieferanten haben je ihre eigene Liste.",
+      things: {
+        first: {
+          title: "Einmal erfassen",
+          text: "Adresse, Steuernummer und Bankverbindung an einer Stelle. Kunden und Lieferanten haben je ihre eigene Liste.",
+        },
+        second: {
+          title: "Im Auftrag auswählen",
+          text: "Angebot und Auftrag nehmen denselben Kontakt. Sie tippen nichts noch einmal.",
+        },
+        third: {
+          title: "Auf der Rechnung haben",
+          text: "Auch die Rechnung holt sich Name und Adresse von dort.",
+        },
+      },
     },
     messenger: {
       question: "Was ist heute neu?",
       answer: "Hinweise aus Ihren Apps, in einer Liste.",
-      first: "Verträge melden sich, bevor die Frist vorbei ist.",
-      second: "Sie sehen, was Sie noch nicht gelesen haben.",
-      third: "Von der Nachricht geht es direkt zum Vorgang.",
-    },
-    support: {
-      question: "Wen fragen Sie, wenn es klemmt?",
-      answer: "Hier schreiben Sie uns und sehen Stand und Antwort.",
-      first: "Frage schreiben, Bild anhängen, abschicken.",
-      second: "Sie sehen, ob wir dran sind oder auf Sie warten.",
-      third: "Alte Antworten finden Sie jederzeit wieder.",
-    },
-    newsletter: {
-      question: "Wissen Ihre Kunden schon davon?",
-      answer: "Ein Rundbrief an alle, die ihn haben wollen.",
-      first: "Schreiben, durchlesen, senden.",
-      second: "Vorher sehen Sie, wer ihn bekommt.",
-      third: "Danach sehen Sie, was daraus geworden ist.",
+      things: {
+        first: {
+          title: "Rechtzeitig Bescheid wissen",
+          text: "Läuft ein Vertrag aus, steht es hier, bevor die Frist vorbei ist.",
+        },
+        second: {
+          title: "Gleich zum Vertrag gehen",
+          text: "Von der Mitteilung kommen Sie direkt zu dem, worum es geht.",
+        },
+        third: {
+          title: "Zahlungen freigeben",
+          text: "Wartet ein Zahlungslauf auf Ihr Ja, bekommen Sie eine Mitteilung.",
+        },
+      },
     },
     purchasing: {
       question: "Ist das Material schon bestellt?",
-      answer: "Jede Bestellung mit Lieferant, Betrag und Liefertermin.",
-      first: "Mehrere Lieferanten anfragen und vergleichen.",
-      second: "Was Ihre Leute brauchen, fordern sie an. Sie geben es frei.",
-      third: "Lieferanten, die immer zu spät kommen, fallen auf.",
+      answer: "Anfragen, bestellen, Ware annehmen, Rechnung prüfen.",
+      things: {
+        first: {
+          title: "Bestellungen im Blick behalten",
+          text: "Jede Bestellung mit Lieferant, Betrag und Liefertermin.",
+        },
+        second: {
+          title: "Bestellen, bevor es fehlt",
+          text: "Fällt ein Artikel unter den Mindestbestand, steht er hier mit Menge, Lieferant und Preis.",
+        },
+        third: {
+          title: "Die Rechnung dazu anlegen",
+          text: "Aus der Bestellung wird die Rechnung des Lieferanten, ohne Abtippen.",
+        },
+      },
     },
     contracts: {
       question: "Bis wann können Sie kündigen?",
       answer: "Jeder Vertrag mit Laufzeit, Frist und Monatskosten.",
-      first: "Die Frist steht da, bevor sie vorbei ist.",
-      second: "Verträge mit Kunden und mit Lieferanten, getrennt sortiert.",
-      third: "Sie sehen, was Sie jeden Monat fest zahlen.",
+      things: {
+        first: {
+          title: "Fristen sehen",
+          text: "Der letzte Tag zum Kündigen steht beim Vertrag. Auch, was er Sie im Monat kostet.",
+        },
+        second: {
+          title: "Erinnert werden",
+          text: "Bevor die Frist vorbei ist, bekommen Sie eine Mitteilung.",
+        },
+        third: {
+          title: "Wartung abrechnen",
+          text: "Was jeden Monat gleich ist, schreiben Sie einmal. Danach läuft es als wiederkehrende Rechnung.",
+        },
+      },
     },
     inventory: {
       question: "Reicht das Kabel noch?",
-      answer: "Was da ist, was reserviert ist und was noch kommt.",
-      first:
-        "Wird etwas knapp, liegt der Vorschlag zur Nachbestellung schon da.",
-      second: "Der Transporter? Ist auch ein Lager.",
-      third: "Inventur am Bildschirm statt auf dem Klemmbrett.",
+      answer: "Was da ist, was zurückgelegt ist und was noch kommt.",
+      things: {
+        first: {
+          title: "Wissen, was da ist",
+          text: "Im Lager und im Transporter. Was schon für einen Auftrag zurückgelegt ist, zählt nicht mehr als frei.",
+        },
+        second: {
+          title: "Rechtzeitig nachbestellen",
+          text: "Wird etwas knapp, steht es hier mit Menge, Lieferant und Preis. Sie bestellen nur noch.",
+        },
+        third: {
+          title: "Wissen, was unterwegs ist",
+          text: "Die Bestellung nennt den Liefertermin. Ist die Ware da, buchen Sie sie ins Lager.",
+        },
+      },
     },
     products: {
       question: "Was kostet das noch mal?",
       answer: "Artikel, Leistungen und Preise, für alle dieselben.",
-      first: "Einmal anlegen, in Angebot, Auftrag und Rechnung benutzen.",
-      second: "Stundensätze stehen gleich neben den Steckdosen.",
-      third: "Für Stammkunden gibt es eigene Preislisten.",
+      things: {
+        first: {
+          title: "Preise einmal festlegen",
+          text: "Die Montagestunde steht gleich neben der Steckdose. Für Stammkunden gibt es eigene Preislisten.",
+        },
+        second: {
+          title: "In den Auftrag übernehmen",
+          text: "Artikel auswählen, Menge eintragen. Der Preis steht schon da.",
+        },
+        third: {
+          title: "Den Bestand gleich mitsehen",
+          text: "Bei Ware wissen Sie auch, wie viel davon im Lager liegt.",
+        },
+      },
     },
     projects: {
       question: "Wer macht was, und bis wann?",
       answer: "Aufgaben mit Namen, Termin und Stunden.",
-      first: "Sie sehen, was heute fällig ist und was liegen bleibt.",
-      second: "Die Stunden stehen gleich beim Auftrag.",
-      third: "Geplante und gebrauchte Stunden stehen nebeneinander.",
+      things: {
+        first: {
+          title: "Arbeit verteilen",
+          text: "Jede Aufgabe hat einen Namen und einen Termin. Geplante und gebrauchte Stunden stehen daneben.",
+        },
+        second: {
+          title: "Stunden erfassen",
+          text: "Ihre Leute tragen sie selbst ein, auch auf dem Handy. Im Büro tippt niemand mehr Zettel ab.",
+        },
+        third: {
+          title: "Stunden abrechnen",
+          text: "Aus den offenen Stunden wird ein Rechnungsentwurf. Sie prüfen ihn, dann geht er raus.",
+        },
+      },
     },
     documents: {
       question: "Wo ist der Lieferschein?",
       answer: "Dort, wo er hingehört: beim Auftrag oder bei der Rechnung.",
-      first: "Dateien hängen am Vorgang, nicht an der Pinnwand.",
-      second: "Name eintippen, Datei finden.",
-      third: "Belege haben ihr eigenes Archiv.",
+      things: {
+        first: {
+          title: "Dateien finden",
+          text: "Name eintippen, Datei da. Der Vorgang dazu steht gleich daneben.",
+        },
+        second: {
+          title: "Belege zur Rechnung legen",
+          text: "Der Lieferschein hängt an der Rechnung, zu der er gehört.",
+        },
+        third: {
+          title: "Unterschriebenes ablegen",
+          text: "Die unterschriebene Auftragsbestätigung hängt am Auftrag, nicht an der Pinnwand.",
+        },
+      },
     },
     hr: {
       question: "Wer ist am Montag da?",
       answer: "Mitarbeiter, Abteilungen, Urlaub.",
-      first: "Urlaub beantragen, freigeben, Resttage sehen.",
-      second: "Ein Blick vor der Einteilung zeigt, wer fehlt.",
-      third: "Sie legen fest, wer sich anmelden darf.",
+      things: {
+        first: {
+          title: "Ihre Leute kennen",
+          text: "Aufgabe, Abteilung und Eintritt in einer Liste. Wer sich anmelden darf, legen Sie fest.",
+        },
+        second: {
+          title: "Urlaub freigeben",
+          text: "Antrag stellen, freigeben, fertig. Bevor Sie einteilen, sehen Sie, wer fehlt.",
+        },
+        third: {
+          title: "Die Löhne dazu sehen",
+          text: "Die Abrechnung vom Lohnbüro lesen Sie ein. Brutto, netto und offener Betrag stehen Monat für Monat da.",
+        },
+      },
     },
     payroll: {
       question: "Was kostet Ihr Team im Monat?",
       answer: "Die Abrechnung vom Lohnbüro, und was davon noch offen ist.",
-      first: "Lohnabrechnung einlesen statt abtippen.",
-      second: "Brutto, netto und offener Betrag für jeden Monat.",
-      third: "Was überwiesen ist, haken Sie ab.",
+      things: {
+        first: {
+          title: "Die Abrechnung einlesen",
+          text: "Sie laden die Datei vom Lohnbüro hoch, statt sie abzutippen. Ausrechnen muss die Löhne weiterhin das Lohnbüro.",
+        },
+        second: {
+          title: "Löhne neben den anderen Kosten sehen",
+          text: "In Gewinn und Verlust stehen sie gleich unter dem Material.",
+        },
+        third: {
+          title: "Wissen, wer dazugehört",
+          text: "Wer neu ist oder geht, steht im Personal.",
+        },
+      },
     },
     aiChat: {
       question: "Wo steht das noch mal?",
-      answer: "Fragen Sie. Die KI sieht in Ihren Apps nach und antwortet.",
-      first: "Sie schreiben, wie Sie reden.",
-      second: "Sie legen fest, wann sie erst fragen muss.",
-      third: "Welches KI-Modell antwortet, entscheiden Sie.",
+      answer:
+        "Fragen Sie. Die KI sieht in Ihren Apps nach, antwortet und erledigt, was Sie freigeben.",
+      things: {
+        first: {
+          title: "Einfach fragen",
+          text: "Sie schreiben, wie Sie reden. Die KI sieht nach und zeigt, woher die Antwort kommt.",
+        },
+        second: {
+          title: "Das letzte Wort haben",
+          text: "Sie legen fest, wo die KI erst fragen muss. Hier wartet sie auf Ihr Ja. Probieren Sie es aus.",
+        },
+        third: {
+          title: "Jeden Morgen erledigen lassen",
+          text: "Was sich wiederholt, läuft nach Plan. Auch wenn niemand daran denkt.",
+        },
+      },
     },
   },
 };

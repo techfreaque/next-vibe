@@ -14,6 +14,7 @@ const SIZES = {
   page: "text-[2.5rem] leading-[1.04] tracking-[-0.03em] sm:text-6xl xl:text-7xl",
   section:
     "text-4xl leading-[1.06] tracking-[-0.025em] sm:text-5xl xl:text-6xl",
+  item: "text-3xl leading-[1.1] tracking-[-0.02em] sm:text-4xl xl:text-5xl",
   small: "text-2xl leading-tight tracking-[-0.015em] sm:text-3xl",
 } as const;
 

@@ -59,7 +59,8 @@ export function Window({
           {icon}
           {name}
         </Span>
-        <Div className="hidden min-w-0 gap-5 overflow-hidden whitespace-nowrap text-muted-foreground lg:flex">
+        {/* A menu without room drops out whole, it is never cut in half. */}
+        <Div className="hidden h-5 min-w-0 flex-1 flex-wrap gap-x-5 overflow-hidden whitespace-nowrap text-muted-foreground lg:flex">
           {menus.length > 1 &&
             menus.map((menu) => <Span key={menu}>{menu}</Span>)}
         </Div>

@@ -37,6 +37,7 @@ export const translations = {
     apprentice: "Apprentice",
   },
   departments: { office: "Office", site: "Fitting" },
+  timeOff: { holiday: "Holiday", school: "Trade school" },
   contracts: {
     care: "Maintenance of the lifts",
     check: "Yearly appliance test",
@@ -75,20 +76,6 @@ export const translations = {
     check: {
       title: "Appliance test ends on {{date}}",
       text: "Renew it or let it run out.",
-    },
-  },
-  tickets: {
-    warehouse: {
-      title: "How do I add the second van as a warehouse?",
-      reply: "Open Inventory, then Settings, then Warehouses.",
-    },
-    logo: {
-      title: "We want our logo on the invoice",
-      reply: "Upload it in the company profile.",
-    },
-    login: {
-      title: "A new colleague needs a login",
-      reply: "Invite them under Settings, Team.",
     },
   },
 };

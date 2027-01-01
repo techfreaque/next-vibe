@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
     apprentice: "Azubi",
   },
   departments: { office: "Büro", site: "Montage" },
+  timeOff: { holiday: "Urlaub", school: "Berufsschule" },
   contracts: {
     care: "Wartung der Hebebühnen",
     check: "Jährliche Geräteprüfung",
@@ -81,20 +82,6 @@ export const translations: typeof enTranslations = {
     check: {
       title: "Geräteprüfung endet am {{date}}",
       text: "Verlängern oder auslaufen lassen.",
-    },
-  },
-  tickets: {
-    warehouse: {
-      title: "Wie lege ich den zweiten Transporter als Lager an?",
-      reply: "Öffnen Sie Lager, dann Einstellungen, dann Lager.",
-    },
-    logo: {
-      title: "Unser Logo soll auf die Rechnung",
-      reply: "Laden Sie es im Unternehmensprofil hoch.",
-    },
-    login: {
-      title: "Neuer Kollege braucht einen Zugang",
-      reply: "Laden Sie ihn unter Einstellungen, Team ein.",
     },
   },
 };

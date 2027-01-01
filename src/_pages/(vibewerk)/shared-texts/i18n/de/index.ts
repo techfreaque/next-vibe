@@ -598,6 +598,11 @@ export const translations = {
   "payment/document-delivery": {
     deliver: { bodyIntro: "Im Anhang finden Sie {{document}} als PDF." },
   },
+  hr: {
+    requestList: {
+      description: "Wer frei hat, und welche Anträge auf Ihr Ja warten.",
+    },
+  },
   inventory: {
     stockList: {
       get: {

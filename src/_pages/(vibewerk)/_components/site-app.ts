@@ -14,8 +14,6 @@ export interface SiteApp {
   groupName: string;
   /** What its top bar says. */
   menus: readonly string[];
-  /** Its pages in groups. Every group in here has some. */
-  pages: ReadonlyArray<{ label: string; entries: readonly string[] }>;
 }
 
 export interface SiteAppGroup {

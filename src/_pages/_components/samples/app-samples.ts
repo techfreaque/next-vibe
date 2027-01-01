@@ -9,6 +9,8 @@ import type { ExpenseReportListResponseOutput } from "@/expenses/report/list/def
 import type { BankListResponse } from "@/finance/bank/list/definition";
 import type { PayrollImportListResponseOutput } from "@/finance/payroll-import/list/definition";
 import type { EmployeeListResponseOutput } from "@/hr/employee/list/definition";
+import type { TimeOffRequestListResponseOutput } from "@/hr/time-off/request/list/definition";
+import type { ReplenishmentResponseOutput } from "@/inventory/replenishment/definition";
 import type { InventoryStockListGetResponseOutput } from "@/inventory/stock/list/definition";
 import type { NewsletterRecipientsOutput } from "@/newsletter/recipients/definition";
 import type { NotificationsListGetResponseOutput } from "@/notifications/list/definition";
@@ -17,6 +19,7 @@ import type { InvoiceListResponseOutput } from "@/payment/invoice/list/definitio
 import type { PosOrderListResponseOutput } from "@/pos/order/list/definition";
 import type { CatalogListGetResponseOutput } from "@/products/catalog/list/definition";
 import type { TaskListResponseOutput } from "@/projects/task/list/definition";
+import type { TimesheetListResponseOutput } from "@/projects/timesheet/list/definition";
 import type { OrderListResponseOutput } from "@/purchasing/order/list/definition";
 import type { SalesOrderListResponseOutput } from "@/sales/order/list/definition";
 import type { VatReturnResponseOutput } from "@/tax/vat-return/definition";
@@ -43,7 +46,11 @@ export interface AppSamples {
   inventory: InventoryStockListGetResponseOutput;
   documents: AttachmentListResponseOutput;
   notifications: NotificationsListGetResponseOutput;
-  support: SupportTicketsListResponseOutput;
-  newsletter: NewsletterRecipientsOutput;
   settings: CompanyGetResponseOutput;
+  /** Missing where a site has no page that shows them. */
+  support?: SupportTicketsListResponseOutput;
+  newsletter?: NewsletterRecipientsOutput;
+  timesheets?: TimesheetListResponseOutput;
+  timeOff?: TimeOffRequestListResponseOutput;
+  replenishment?: ReplenishmentResponseOutput;
 }

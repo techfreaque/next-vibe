@@ -5,6 +5,7 @@ import type { translations as contacts } from "@/contacts/i18n/en";
 import type { translations as env } from "@/env/i18n/en";
 import type { translations as expenses } from "@/expenses/i18n/en";
 import type { translations as payroll } from "@/finance/payroll-import/i18n/en";
+import type { translations as hr } from "@/hr/i18n/en";
 import type { translations as inventory } from "@/inventory/i18n/en";
 import type { translations as greeting } from "@/messenger/greeting/i18n/en";
 import type { translations as mailFrame } from "@/messenger/providers/email/smtp-client/i18n/en";
@@ -34,6 +35,7 @@ export interface SharedScopes {
   contacts: typeof contacts;
   expenses: typeof expenses;
   "finance/payroll-import": typeof payroll;
+  hr: typeof hr;
   inventory: typeof inventory;
   "messenger/greeting": typeof greeting;
   "messenger/providers/email/smtp-client": typeof mailFrame;

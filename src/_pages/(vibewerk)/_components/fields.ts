@@ -1,19 +1,20 @@
-import type { AppKey } from "./app-facts";
+import type { AppKey, Screen } from "./app-facts";
 import type { Duty } from "./duty-list";
 
 /** Who the site speaks to, in the order of the tabs. */
 export const FIELDS = ["trade", "townHall", "office", "security"] as const;
 export type Field = (typeof FIELDS)[number];
 
-export const DAY = ["first", "second", "third", "fourth"] as const;
+/** What only this trade has to know. The last one says what is missing. */
+export const KNOW = ["first", "second", "missing"] as const;
 
 interface FieldFacts {
   /** Its address below /industries. */
   slug: string;
-  /** The apps it has open every day. The first one shows its screen. */
+  /** The screens that solve what hurts there. Their texts are in i18n. */
+  screens: { first: Screen; second: Screen };
+  /** The apps it has open every day. */
   apps: readonly AppKey[];
-  /** The app behind each moment of its day. */
-  day: Record<(typeof DAY)[number], AppKey>;
   /** What its people ask about law and accountant. */
   duties: readonly Duty[];
 }
@@ -21,6 +22,7 @@ interface FieldFacts {
 export const FIELD_FACTS: Record<Field, FieldFacts> = {
   trade: {
     slug: "trades",
+    screens: { first: "timesheets", second: "replenishment" },
     apps: [
       "projects",
       "sales",
@@ -31,36 +33,26 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       "hr",
       "contacts",
     ],
-    day: {
-      first: "projects",
-      second: "inventory",
-      third: "sales",
-      fourth: "businessDocuments",
-    },
     duties: ["eInvoice", "datev", "move"],
   },
   townHall: {
     slug: "town-hall",
+    screens: { first: "projects", second: "timeOff" },
     apps: [
       "projects",
       "contracts",
       "documents",
       "hr",
       "purchasing",
+      "bills",
       "expenses",
-      "newsletter",
       "contacts",
     ],
-    day: {
-      first: "contracts",
-      second: "projects",
-      third: "documents",
-      fourth: "hr",
-    },
-    duties: ["eInvoice", "gobd", "move"],
+    duties: ["move"],
   },
   office: {
     slug: "office",
+    screens: { first: "projects", second: "chat" },
     apps: [
       "projects",
       "aiChat",
@@ -71,23 +63,12 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       "bank",
       "accounting",
     ],
-    day: {
-      first: "aiChat",
-      second: "documents",
-      third: "contracts",
-      fourth: "projects",
-    },
-    duties: ["datev", "eInvoice", "elster"],
+    duties: ["datev", "eInvoice", "move"],
   },
   security: {
     slug: "security",
+    screens: { first: "projects", second: "approval" },
     apps: ["projects", "aiChat", "documents", "hr", "contracts", "messenger"],
-    day: {
-      first: "projects",
-      second: "aiChat",
-      third: "documents",
-      fourth: "hr",
-    },
     duties: [],
   },
 };

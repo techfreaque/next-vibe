@@ -250,7 +250,8 @@ export function ReplenishmentWidget(): JSX.Element {
     id: row.id,
     cells: {
       name: nameCell(row),
-      projected: `${formatQuantity(row.projected, locale)} · ${t("response.reorderPoint")} ${formatQuantity(row.reorderPoint, locale)}`,
+      projected: formatQuantity(row.projected, locale),
+      reorderPoint: formatQuantity(row.reorderPoint, locale),
       onOrder: formatQuantity(row.onOrder, locale),
       suggested: formatQuantity(row.suggestedQuantity, locale),
       reorderQuantity:

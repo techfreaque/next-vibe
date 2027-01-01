@@ -75,19 +75,8 @@ export const translations = {
       text: "{{name}} is a software business based in {{place}}, {{country}}. The operator and our AI assistant Thea read your enquiry. The answer comes by email.",
       imprint: "Legal notice",
       source: "View the source code",
+      technology: "The technical details",
     },
-  },
-  /** The free place in the wall. */
-  place: {
-    name: "Your app",
-    example: "I want to know who has which trailer right now.",
-    examples: "For example:",
-    empty: "Write in a few words what you are missing.",
-  },
-  questions: {
-    title: "Seven o'clock.\nThe first questions are already here.",
-    label: "Questions",
-    open: "More about {{app}}",
   },
   sample: {
     note: "Example with sample data",
@@ -100,31 +89,11 @@ export const translations = {
       "Three invoices are open. Only one is overdue: {{invoice}}, {{customer}}, {{amount}}.",
   },
   yours: {
-    title: "Something missing?\nJust say so.",
-    text: "No spec, no project. One sentence will do. What the AI builds looks like the rest and follows the same permissions.",
-    pick: "Choose your field",
     say: "You say",
     asksBack: "The AI asks back",
     get: "The AI builds",
-    checked:
-      "Every app is checked automatically before you get it. If the check finds an error, the AI fixes it.",
   },
   talk: {
-    title: "The AI does the work.\nYou sign it off.",
-    label: "Ways to use the AI",
-    tabs: {
-      ask: "Approve",
-      chat: "Ask",
-      schedule: "On a schedule",
-      interface: "Other software",
-    },
-    notes: {
-      ask: "The AI writes, you read. Only then does it go out. Try it.",
-      chat: "You ask, the AI looks it up and answers.",
-      schedule: "Every morning at 7, even when nobody thinks of it.",
-      interface:
-        "Your online shop can create orders by itself. Nobody retypes them. We build the connection within your setup hours.",
-    },
     message: "{{customer}} has not paid yet. Send a friendly reminder.",
     confirmed:
       "The reminder to {{customer}} is out, with the invoice attached.",
@@ -217,12 +186,19 @@ export const translations = {
       sample: { system: "Mail server", what: "Port 8080 is open" },
     },
   },
-  control: {
-    title: "Your data. Your server.\nYour last word.",
+  /** For the one who runs the servers. */
+  technology: {
+    metaTitle: "The technology behind {{name}}",
+    title: "For the person\nwho looks after the IT.",
+    text: "What runs where, what leaves the building, and how you get out again.",
     items: {
       server: {
         title: "Server",
-        text: "With us, every business gets its own installation. Or you use your own server, with Docker and PostgreSQL.",
+        text: "Every business gets its own installation with its own database. It runs in Docker with PostgreSQL, on our server in Germany or on yours.",
+      },
+      models: {
+        title: "What goes to the AI",
+        text: "The models run at their providers. A provider gets the question and what the AI reads for it. You choose which models are allowed.",
       },
       rights: {
         title: "Permissions",
@@ -230,23 +206,25 @@ export const translations = {
       },
       ask: {
         title: "Approvals",
-        text: "You decide where the AI has to ask first.",
+        text: "For every action you decide whether the AI has to ask first.",
       },
       budgets: {
         title: "Budgets",
         text: "A limit per day, week or month. The same for everyone or a different one per person.",
       },
-      models: {
-        title: "Models",
-        text: "You choose which ones are allowed. The provider gets the question and what the AI reads for it.",
+      export: {
+        title: "Other software",
+        text: "Whatever works in the program also works through its interface. Your online shop can create orders, for example. We build the connection in your setup hours.",
       },
       exit: {
         title: "Leaving",
-        text: "The source code is open. It keeps running without us.",
+        text: "The database is yours and the source code is open (GPL-3.0 for the core, MIT for the rest). With both, the system keeps running without us.",
+      },
+      contract: {
+        title: "Data processing",
+        text: "Before we receive any of your data, we sign a data processing agreement with you.",
       },
     },
-    contract:
-      "Before we receive any of your data, we sign a data processing agreement with you.",
   },
   duties: {
     title: "What your accountant\nwill ask.",
@@ -306,9 +284,7 @@ export const translations = {
     metaTitle: "{{name}} prices",
     title: "{{price}} a month.\nFor all of you.",
     text: "Three people or thirty, one app or all {{count}}: the price stays the same.",
-    once: "Plus {{price}} once for the setup, with {{hours}} hours for your wishes. You pay for the AI by what you use. All prices are net.",
-    all: "All prices",
-    perMonth: "a month",
+    start: "{{price}} to start.\nFor that you get:",
     perMonthNet: "a month, net",
     cloud: {
       name: "On our server",
@@ -323,20 +299,15 @@ export const translations = {
       enquiry: "We want to run {{name}} on our own server.",
     },
     self: {
-      name: "On your own",
-      text: "With next-vibe, the open software behind {{name}}. You set it up and run it yourself.",
-      cta: "View the source code",
+      text: "You have IT people of your own? Then you can also set up and run the open software behind {{name}} yourself, free of charge.",
+      cta: "See the source code",
     },
     setup: "Setup, once",
     firstYear: "First year, without AI",
     detailsTitle: "Questions about the price?",
     details: {
-      setup: {
-        title: "What does the setup include?",
-        text: "{{hours}} hours for what you are missing: your own apps, importing your data, connecting other software.",
-      },
       hour: {
-        title: "What if the hours run out?",
+        title: "What if the {{hours}} hours are not enough?",
         text: "Each further one costs {{price}} net. Only if you order it.",
       },
       usage: {
@@ -393,6 +364,7 @@ export const translations = {
     imprint: "Legal notice",
     privacy: "Privacy",
     source: "Source code",
+    technology: "Technology",
   },
   imprint: {
     title: "Legal notice",

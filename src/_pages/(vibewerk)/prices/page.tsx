@@ -3,11 +3,16 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import { Div } from "next-vibe/ui/components/div";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { ExternalLink } from "next-vibe/ui/components/link";
+import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
+import { GITHUB_REPO_URL } from "@/env/constants";
+
+import { PricePerHead, StartIncludes } from "../_components/cost";
 import { EnquiryDraftProvider } from "../_components/enquiry-draft";
 import { EnquirySection } from "../_components/enquiry-section";
+import { Facts } from "../_components/facts";
 import { SiteFrame } from "../_components/frame";
 import { formatPrice, PriceList } from "../_components/price-list";
 import { Band, Headline, Lead } from "../_components/section";
@@ -20,7 +25,7 @@ import { site } from "../site";
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
-const DETAILS = ["setup", "hour", "usage", "pay", "who"] as const;
+const DETAILS = ["usage", "hour", "pay", "who"] as const;
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -67,30 +72,45 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
             {t("prices.text", { count: apps.length })}
           </Lead>
           <PriceList locale={locale} />
+          <P className="mt-7 max-w-3xl text-lg leading-relaxed text-pretty">
+            {t("prices.self.text", site)}{" "}
+            <ExternalLink
+              href={GITHUB_REPO_URL}
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              {t("prices.self.cta")}
+            </ExternalLink>
+          </P>
         </Band>
 
-        <Band className="pt-0 md:pt-0 xl:pt-0">
+        <Band ground="petrol">
+          <Div className="grid gap-x-20 gap-y-12 lg:grid-cols-2">
+            <Div>
+              <Headline size="item">
+                {t("prices.start", {
+                  price: formatPrice(locale, prices.setup),
+                })}
+              </Headline>
+              <StartIncludes locale={locale} />
+            </Div>
+            <PricePerHead locale={locale} />
+          </Div>
+        </Band>
+
+        <Band>
           <Headline size="section" className="mb-10">
             {t("prices.detailsTitle")}
           </Headline>
-          <Div>
-            {DETAILS.map((item) => (
-              <Div
-                key={item}
-                className="grid gap-x-12 gap-y-2 border-t border-border py-6 lg:grid-cols-2"
-              >
-                <H3 className="text-xl font-semibold tracking-tight sm:text-2xl">
-                  {t(`prices.details.${item}.title`)}
-                </H3>
-                <P className="text-lg leading-relaxed text-pretty">
-                  {t(`prices.details.${item}.text`, {
-                    hours: prices.setupHours,
-                    price: formatPrice(locale, prices.hour),
-                  })}
-                </P>
-              </Div>
-            ))}
-          </Div>
+          <Facts
+            items={DETAILS.map((item) => ({
+              title: t(`prices.details.${item}.title`, {
+                hours: prices.setupHours,
+              }),
+              text: t(`prices.details.${item}.text`, {
+                price: formatPrice(locale, prices.hour),
+              }),
+            }))}
+          />
         </Band>
 
         <EnquirySection locale={locale} />

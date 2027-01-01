@@ -8,6 +8,7 @@ import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { scopedTranslation } from "../i18n";
+import { TECHNOLOGY_PATH } from "../offer";
 import { site } from "../site";
 import { Headline } from "./section";
 
@@ -54,6 +55,9 @@ export function Trust({ locale }: { locale: CountryLanguage }): JSX.Element {
             <ExternalLink href={GITHUB_REPO_URL} className={LINK}>
               {t("trust.who.source")}
             </ExternalLink>
+            <Link href={`/${locale}/${TECHNOLOGY_PATH}`} className={LINK}>
+              {t("trust.who.technology")}
+            </Link>
           </Div>
         </Div>
       </Div>

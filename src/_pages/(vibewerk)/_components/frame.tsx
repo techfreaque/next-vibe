@@ -13,7 +13,12 @@ import { GITHUB_REPO_URL } from "@/env/constants";
 import { SHOW_WHEN_SIGNED_IN } from "@/user/signed-in-classes";
 
 import { scopedTranslation } from "../i18n";
-import { APPS_PATH, INDUSTRIES_PATH, PRICES_PATH } from "../offer";
+import {
+  APPS_PATH,
+  INDUSTRIES_PATH,
+  PRICES_PATH,
+  TECHNOLOGY_PATH,
+} from "../offer";
 import { LanguageMenu } from "./language-menu";
 import { Wordmark } from "./mark";
 
@@ -128,6 +133,10 @@ export function SiteFrame({
                 label={t(`nav.${item}`)}
               />
             ))}
+            <FooterLink
+              href={`/${locale}/${TECHNOLOGY_PATH}`}
+              label={t("footer.technology")}
+            />
             <FooterLink
               href={`/${locale}/imprint`}
               label={t("footer.imprint")}

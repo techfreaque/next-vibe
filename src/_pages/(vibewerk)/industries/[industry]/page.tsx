@@ -2,35 +2,32 @@ import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
-import { Button } from "next-vibe/ui/components/button";
+import { objectEntries } from "next-vibe/core/utils/object";
 import { Div } from "next-vibe/ui/components/div";
-import { Link } from "next-vibe/ui/components/link";
-import { Span } from "next-vibe/ui/components/span";
-import { P } from "next-vibe/ui/components/typography";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
-import type { AppKey } from "../../_components/app-facts";
-import { AppScreen } from "../../_components/app-screen";
+import { AppLinks } from "../../_components/app-links";
 import { Duties } from "../../_components/duties";
 import { EnquiryDraftProvider } from "../../_components/enquiry-draft";
 import { EnquirySection } from "../../_components/enquiry-section";
+import { Facts } from "../../_components/facts";
 import {
-  DAY,
   type Field,
   FIELD_FACTS,
   fieldOfSlug,
+  KNOW,
 } from "../../_components/fields";
-import { CONTACT_ID, SiteFrame } from "../../_components/frame";
-import { BUTTON } from "../../_components/price-list";
-import { Band, Headline, Lead } from "../../_components/section";
+import { SiteFrame } from "../../_components/frame";
+import { PageHead } from "../../_components/page-head";
+import { Band, Headline } from "../../_components/section";
 import { SecurityPack } from "../../_components/security-pack";
+import { SentenceToApp } from "../../_components/sentence-to-app";
 import type { SiteApp } from "../../_components/site-app";
 import { readSiteApps } from "../../_components/site-apps.server";
-import { SentenceToApp } from "../../_components/yours";
+import { Things } from "../../_components/things";
 import { scopedTranslation } from "../../i18n";
-import { APPS_PATH, INDUSTRIES_PATH } from "../../offer";
+import { INDUSTRIES_PATH } from "../../offer";
 import { site } from "../../site";
 import { scopedTranslation as industriesTranslation } from "../i18n";
 
@@ -78,106 +75,74 @@ export function TanstackPage({
   field,
   apps,
 }: IndustryPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const name = industriesT(`items.${field}.name`);
   const facts = FIELD_FACTS[field];
-  const find = (key: AppKey): SiteApp | undefined =>
-    apps.find((app) => app.key === key);
-  const daily = facts.apps.flatMap((key) => find(key) ?? []);
-  const [main] = daily;
   return (
     <SiteFrame locale={locale} contact>
       <EnquiryDraftProvider
         key={field}
         first={industriesT("enquiry", { name: site.name, field: name })}
       >
-        <Band className="md:pt-16 xl:pt-20">
-          <P className="text-2xl font-semibold sm:text-3xl">{name}</P>
-          <Headline size="page" first className="mt-5">
-            {industriesT(`items.${field}.hook`)}
-          </Headline>
-          <Div className="mt-6 flex flex-col gap-x-16 gap-y-7 lg:flex-row lg:items-end lg:justify-between">
-            <Lead>{industriesT(`items.${field}.text`)}</Lead>
-            <Button asChild className={BUTTON}>
-              <Link href={`#${CONTACT_ID}`}>{t("nav.contact")}</Link>
-            </Button>
-          </Div>
+        <PageHead
+          locale={locale}
+          name={name}
+          title={industriesT(`items.${field}.hook`)}
+          text={industriesT(`items.${field}.text`)}
+        />
+
+        <Band>
+          <Things
+            locale={locale}
+            apps={apps}
+            field={field}
+            things={objectEntries(facts.screens).map(([thing, screen]) => ({
+              title: industriesT(`items.${field}.things.${thing}.title`),
+              text: industriesT(`items.${field}.things.${thing}.text`),
+              screen,
+            }))}
+          />
         </Band>
 
         <Band ground="petrol">
           <Headline size="section" className="mb-10 xl:mb-14">
             {industriesT("built")}
           </Headline>
-          <SentenceToApp locale={locale} field={field} still />
-        </Band>
-
-        <Band ground="muted">
-          <Headline size="section">{industriesT("day")}</Headline>
-          <Div className="mt-10 grid gap-5 sm:grid-cols-2 xl:mt-14 xl:grid-cols-4">
-            {DAY.map((moment) => {
-              const app = find(facts.day[moment]);
-              return (
-                <Div
-                  key={moment}
-                  className="flex flex-col rounded-3xl bg-card p-7"
-                >
-                  <Span className="text-5xl font-bold tracking-tight tabular-nums [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
-                    {industriesT(`items.${field}.day.${moment}.time`)}
-                  </Span>
-                  <P className="mt-5 mb-8 text-xl leading-snug text-pretty">
-                    {industriesT(`items.${field}.day.${moment}.text`)}
-                  </P>
-                  {app && (
-                    <Link
-                      href={`/${locale}/${APPS_PATH}/${app.slug}`}
-                      className="mt-auto inline-flex min-h-11 items-center gap-3 text-base font-medium underline-offset-4 hover:underline"
-                    >
-                      <AppTile app={app} />
-                      {app.name}
-                    </Link>
-                  )}
-                </Div>
-              );
-            })}
-          </Div>
+          <SentenceToApp locale={locale} field={field} />
         </Band>
 
         <Band>
-          <Headline size="section">{industriesT("apps")}</Headline>
-          {main && (
-            <AppScreen
-              locale={locale}
-              app={main}
-              field={field}
-              className="mt-10 xl:mt-14"
-            />
-          )}
-          <Div className="mt-10 grid gap-x-8 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
-            {daily.map((app) => (
-              <Link
-                key={app.key}
-                href={`/${locale}/${APPS_PATH}/${app.slug}`}
-                className="-mx-3 flex items-center gap-4 rounded-2xl p-3 text-lg font-semibold hover:bg-muted"
-              >
-                <AppTile app={app} size="large" />
-                {app.name}
-              </Link>
-            ))}
-          </Div>
+          <Headline size="section" className="mb-10">
+            {industriesT("know")}
+          </Headline>
+          <Facts
+            items={KNOW.map((fact) => ({
+              title: industriesT(`items.${field}.know.${fact}.title`),
+              text: industriesT(`items.${field}.know.${fact}.text`, site),
+            }))}
+          />
           {facts.duties.length > 0 && (
-            <Div className="mt-20 xl:mt-28">
-              <Headline size="section" className="mb-10">
+            <Div className="mt-14 xl:mt-20">
+              <Headline size="small" className="mb-7">
                 {industriesT("duties")}
               </Headline>
-              <Duties locale={locale} duties={facts.duties} />
+              <Duties locale={locale} duties={facts.duties} folded />
             </Div>
           )}
           {field === "security" && (
-            <Div className="mt-20">
+            <Div className="mt-16">
               <SecurityPack locale={locale} />
             </Div>
           )}
+        </Band>
+
+        <Band ground="muted" className="py-9 md:py-12 xl:py-16">
+          <Headline size="small">{industriesT("apps")}</Headline>
+          <AppLinks
+            locale={locale}
+            apps={apps.filter(({ key }) => facts.apps.includes(key))}
+            className="mt-4"
+          />
         </Band>
 
         <EnquirySection locale={locale} />

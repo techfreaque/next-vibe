@@ -9,30 +9,22 @@ import {
   TabsList,
   TabsTrigger,
 } from "next-vibe/ui/components/tabs";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { DeferredVisual } from "@/_pages/_components/samples/deferred-visual";
-
 import { scopedTranslation } from "../i18n";
-import { BareAppScreen } from "./app-screen";
-import { AppWindow } from "./app-window";
-import { ReminderSample } from "./sample-chat";
-import { SAMPLE_COLOURS } from "./sample-colours";
+import { AppScreen } from "./app-screen";
 import { Headline } from "./section";
 import type { SiteApp } from "./site-app";
 
-/** What happens in a day, and the app that deals with it. */
+/** What happens in a day, and the screen that deals with it. */
 const MOMENTS = [
-  ["remind", "aiChat"],
+  ["remind", "reminder"],
   ["stock", "inventory"],
   ["tasks", "projects"],
 ] as const;
 
-/** Two items tell it: one runs out, one does not. */
+/** Two rows tell it: one runs out, one does not. */
 const ROWS = 2;
-
-const PLACEHOLDER = "min-h-[30rem] rounded-none border-0";
 
 /** Three moments of a working day, each with the screen that settles it. */
 export function Day({
@@ -43,13 +35,9 @@ export function Day({
   apps: readonly SiteApp[];
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const moments = MOMENTS.flatMap(([moment, key]) => {
-    const app = apps.find((candidate) => candidate.key === key);
-    return app ? [{ moment, app }] : [];
-  });
   return (
     <Tabs
-      defaultValue={moments[0]?.moment}
+      defaultValue={MOMENTS[0][0]}
       className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
     >
       <Div>
@@ -58,7 +46,7 @@ export function Day({
           aria-label={t("day.label")}
           className="mt-7 flex h-auto w-full flex-col items-stretch rounded-none border-0 bg-transparent p-0 lg:mt-12"
         >
-          {moments.map(({ moment }) => (
+          {MOMENTS.map(([moment]) => (
             <TabsTrigger
               key={moment}
               value={moment}
@@ -75,19 +63,14 @@ export function Day({
         </TabsList>
       </Div>
       <Div className="min-w-0">
-        {moments.map(({ moment, app }) => (
+        {MOMENTS.map(([moment, screen]) => (
           <TabsContent key={moment} value={moment} className="mt-0">
-            <AppWindow app={app} note={t("sample.note")}>
-              <Div className={cn(moment === "remind" && SAMPLE_COLOURS)}>
-                <DeferredVisual placeholderClassName={PLACEHOLDER}>
-                  {moment === "remind" ? (
-                    <ReminderSample locale={locale} />
-                  ) : (
-                    <BareAppScreen locale={locale} app={app} rows={ROWS} />
-                  )}
-                </DeferredVisual>
-              </Div>
-            </AppWindow>
+            <AppScreen
+              locale={locale}
+              screen={screen}
+              apps={apps}
+              rows={ROWS}
+            />
           </TabsContent>
         ))}
       </Div>

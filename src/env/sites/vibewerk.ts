@@ -29,6 +29,7 @@ export const site = defineSite({
     "/apps/*",
     "/industries/*",
     "/prices",
+    "/technology",
     "/imprint",
     "/privacy",
     "/tools/*",

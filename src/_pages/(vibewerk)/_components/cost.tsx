@@ -38,16 +38,7 @@ export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
             {formatPrice(locale, prices.setup)}
           </P>
           <P className="mt-2 text-lg text-white/85">{t("cost.setup")}</P>
-          <Ul className="my-4 ml-0 list-none text-base sm:text-lg">
-            {INCLUDES.map((item) => (
-              <Li
-                key={item}
-                className="border-t border-[var(--site-ground-line)] py-2.5 text-pretty sm:py-3"
-              >
-                {t(`cost.includes.${item}`, { hours: prices.setupHours })}
-              </Li>
-            ))}
-          </Ul>
+          <StartIncludes locale={locale} />
           <P className="text-base text-white/85">{t("cost.usage")}</P>
           <Link
             href={`/${locale}/${PRICES_PATH}`}
@@ -59,6 +50,27 @@ export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
         <PricePerHead locale={locale} />
       </Div>
     </>
+  );
+}
+
+/** What the price for the start pays for. */
+export function StartIncludes({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Ul className="my-4 ml-0 list-none text-base sm:text-lg">
+      {INCLUDES.map((item) => (
+        <Li
+          key={item}
+          className="border-t border-[var(--site-ground-line)] py-2.5 text-pretty sm:py-3"
+        >
+          {t(`cost.includes.${item}`, { hours: prices.setupHours })}
+        </Li>
+      ))}
+    </Ul>
   );
 }
 

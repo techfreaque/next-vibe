@@ -27,6 +27,10 @@ import payroll from "@/finance/payroll-import/list/definition";
 import { PayrollImportListWidget } from "@/finance/payroll-import/list/widget";
 import employees from "@/hr/employee/list/definition";
 import { EmployeeListWidget } from "@/hr/employee/list/widget";
+import timeOff from "@/hr/time-off/request/list/definition";
+import { TimeOffRequestListWidget } from "@/hr/time-off/request/list/widget";
+import replenishment from "@/inventory/replenishment/definition";
+import { ReplenishmentWidget } from "@/inventory/replenishment/widget";
 import stock from "@/inventory/stock/list/definition";
 import { InventoryStockListWidget } from "@/inventory/stock/list/widget";
 import newsletterRecipients from "@/newsletter/recipients/definition";
@@ -43,6 +47,8 @@ import catalog from "@/products/catalog/list/definition";
 import { CatalogListWidget } from "@/products/catalog/list/widget";
 import tasks from "@/projects/task/list/definition";
 import { TaskListWidget } from "@/projects/task/list/widget";
+import timesheets from "@/projects/timesheet/list/definition";
+import { TimesheetListWidget } from "@/projects/timesheet/list/widget";
 import purchaseOrders from "@/purchasing/order/list/definition";
 import { OrderListWidget } from "@/purchasing/order/list/widget";
 import salesOrders from "@/sales/order/list/definition";
@@ -245,34 +251,84 @@ export function AppSample({
       );
     case "support":
       return (
-        <DemoContext
-          endpoint={tickets.GET}
-          data={samples.support}
-          locale={locale}
-        >
-          <SupportTicketsListWidget field={tickets.GET.fields} />
-        </DemoContext>
+        <>
+          {samples.support && (
+            <DemoContext
+              endpoint={tickets.GET}
+              data={samples.support}
+              locale={locale}
+            >
+              <SupportTicketsListWidget field={tickets.GET.fields} />
+            </DemoContext>
+          )}
+        </>
       );
     case "newsletter":
       return (
-        <DemoContext
-          endpoint={newsletterRecipients.GET}
-          data={samples.newsletter}
-          locale={locale}
-        >
-          <WidgetShell layout="page">
-            <WidgetHeader
-              size="page"
-              title={newsletterRecipients.GET.scopedTranslation
-                .scopedT(locale)
-                .t("title")}
-            />
-            <NewsletterRecipientRows
+        <>
+          {samples.newsletter && (
+            <DemoContext
+              endpoint={newsletterRecipients.GET}
               data={samples.newsletter}
               locale={locale}
-            />
-          </WidgetShell>
-        </DemoContext>
+            >
+              <WidgetShell layout="page">
+                <WidgetHeader
+                  size="page"
+                  title={newsletterRecipients.GET.scopedTranslation
+                    .scopedT(locale)
+                    .t("title")}
+                />
+                <NewsletterRecipientRows
+                  data={samples.newsletter}
+                  locale={locale}
+                />
+              </WidgetShell>
+            </DemoContext>
+          )}
+        </>
+      );
+    case "timesheets":
+      return (
+        <>
+          {samples.timesheets && (
+            <DemoContext
+              endpoint={timesheets.GET}
+              data={samples.timesheets}
+              locale={locale}
+            >
+              <TimesheetListWidget />
+            </DemoContext>
+          )}
+        </>
+      );
+    case "timeOff":
+      return (
+        <>
+          {samples.timeOff && (
+            <DemoContext
+              endpoint={timeOff.GET}
+              data={samples.timeOff}
+              locale={locale}
+            >
+              <TimeOffRequestListWidget />
+            </DemoContext>
+          )}
+        </>
+      );
+    case "replenishment":
+      return (
+        <>
+          {samples.replenishment && (
+            <DemoContext
+              endpoint={replenishment.GET}
+              data={samples.replenishment}
+              locale={locale}
+            >
+              <ReplenishmentWidget />
+            </DemoContext>
+          )}
+        </>
       );
     case "settings":
       return (

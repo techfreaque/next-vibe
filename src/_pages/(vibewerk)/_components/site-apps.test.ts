@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { companyOwnerApps } from "@/companies/owner-apps.server";
 
-import { APP_FACTS, hasAppFacts } from "./app-facts";
-import { DAY, FIELD_FACTS, FIELDS } from "./fields";
+import { APP_FACTS, hasAppFacts, SCREENS } from "./app-facts";
+import { FIELD_FACTS, FIELDS } from "./fields";
 import { groupApps } from "./site-app";
 import { readSiteApps } from "./site-apps.server";
 
@@ -24,26 +24,11 @@ describe("the apps on the site", () => {
     },
   );
 
-  it("have no group without pages and no name of a group as its only page", async () => {
-    const groups = (await readSiteApps("de-DE")).flatMap(({ name, pages }) =>
-      pages.map((group) => ({ ...group, app: name })),
-    );
-    expect(
-      groups.filter(
-        ({ app, label, entries }) =>
-          entries.length === 0 ||
-          (label !== app && entries.every((entry) => entry === label)),
-      ),
-    ).toEqual([]);
-  });
-
-  it("name only apps the site has as partners and in a day at work", () => {
+  it("name only apps the site has as partners, in a trade and behind a screen", () => {
     const named = [
       ...Object.values(APP_FACTS).flatMap(({ worksWith }) => worksWith),
-      ...FIELDS.flatMap((field) => [
-        ...FIELD_FACTS[field].apps,
-        ...DAY.map((part) => FIELD_FACTS[field].day[part]),
-      ]),
+      ...FIELDS.flatMap((field) => FIELD_FACTS[field].apps),
+      ...Object.values(SCREENS),
     ];
     expect(named.filter((key) => !hasAppFacts(key))).toEqual([]);
   });
