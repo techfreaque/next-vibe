@@ -16,7 +16,6 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { NANO_GPT_CHAT_CATALOG_URL } from "../../../ai-stream/providers/nano-gpt/nano-gpt-model-availability";
 import { sttModelDefinitions } from "../../../media/speech-to-text/models";
 import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import type { Modality } from "../../enum";
@@ -30,6 +29,7 @@ import {
   type TokenPriceEntry,
 } from "./token-price-collector";
 
+const CHAT_MODELS_API_URL = "https://nano-gpt.com/api/v1/models?detailed=true";
 const AUDIO_MODELS_API_URL = "https://nano-gpt.com/api/v1/audio-models";
 
 /** Only the models we serve are read in detail, so a single odd entry can't sink the run. */
@@ -295,7 +295,7 @@ export class NanoGptPriceFetcher extends PriceFetcher {
 
   async fetch(logger: EndpointLogger): Promise<ProviderPriceResult> {
     const [chatCatalog, audioCatalog] = await Promise.all([
-      fetchCatalog(NANO_GPT_CHAT_CATALOG_URL),
+      fetchCatalog(CHAT_MODELS_API_URL),
       fetchCatalog(AUDIO_MODELS_API_URL),
     ]);
 

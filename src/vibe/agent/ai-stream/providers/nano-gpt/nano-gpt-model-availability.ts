@@ -1,9 +1,9 @@
 import "server-only";
 
-import { safeParseJSON } from "@ai-sdk/provider-utils";
 import { z } from "zod";
 
 import { ApiProvider } from "../../../models/models";
+import { chatModelDefinitions } from "../../models-definitions";
 import {
   activeProviderModelHold,
   clearProviderModelHold,
@@ -12,19 +12,28 @@ import {
   recordProviderModelHold,
 } from "../routing/route-stall-breaker";
 
-export const NANO_GPT_CHAT_CATALOG_URL =
-  "https://nano-gpt.com/api/v1/models?detailed=true";
-
-const catalogSchema = z.object({
-  data: z.array(
-    z.object({
-      id: z.string(),
-      available: z.boolean().optional().catch(undefined),
-      status: z.string().optional().catch(undefined),
-      unavailable_reason: z.string().optional().catch(undefined),
-    }),
-  ),
+const catalogEntrySchema = z.object({
+  id: z.string(),
+  available: z.boolean().optional().catch(undefined),
+  status: z.string().optional().catch(undefined),
+  unavailable_reason: z.string().optional().catch(undefined),
 });
+type CatalogEntry = z.infer<typeof catalogEntrySchema>;
+
+/** The catalog pauses only models that run in a verified enclave. */
+const enclaveModels = [
+  ...new Set(
+    Object.values(chatModelDefinitions).flatMap(({ providers }) =>
+      providers
+        .filter(
+          ({ apiProvider, providerModel }) =>
+            apiProvider === ApiProvider.NANO_GPT &&
+            providerModel.startsWith("TEE/"),
+        )
+        .map(({ providerModel }) => providerModel),
+    ),
+  ),
+];
 
 const teePausedCode = "tee_verification_unavailable";
 const catalogHolds = new Map<string, ProviderModelHold>();
@@ -33,10 +42,10 @@ let nextRefreshAt = 0;
 
 /** Reflect the vendor's explicit catalog decision before a completion is sent. */
 export function updateNanoGptCatalogModelHolds(
-  catalog: z.infer<typeof catalogSchema>,
+  entries: readonly CatalogEntry[],
   now: number,
 ): void {
-  for (const model of catalog.data) {
+  for (const model of entries) {
     const active = activeProviderModelHold(ApiProvider.NANO_GPT, model.id, now);
     const previousCatalogHold = catalogHolds.get(model.id);
     if (
@@ -83,7 +92,30 @@ export function updateNanoGptCatalogModelHolds(
   }
 }
 
-/** Revalidate in the background so model selection never waits on the catalog. */
+/** Nothing if it cannot be read: the hold of a refused completion still applies. */
+async function readCatalogEntry(model: string): Promise<CatalogEntry[]> {
+  try {
+    // oxlint-disable-next-line restricted/no-raw-fetch -- external API
+    const response = await fetch(
+      `https://nano-gpt.com/api/v1/models/${model}?detailed=true`,
+      { cache: "no-store", headers: { Accept: "application/json" } },
+    );
+    if (!response.ok) {
+      await response.body?.cancel();
+      return [];
+    }
+    const entry = catalogEntrySchema.safeParse(await response.json());
+    return entry.success ? [entry.data] : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Revalidate in the background so model selection never waits on the catalog.
+ * Each model is asked for by itself: the whole catalog is 1.9 MB, and parsing
+ * it every five minutes held the event loop for 160 ms (j3QwAFMcZTyyNbFe).
+ */
 export async function refreshNanoGptCatalogModelHolds(): Promise<void> {
   const now = Date.now();
   if (refreshInProgress || now < nextRefreshAt) {
@@ -92,25 +124,8 @@ export async function refreshNanoGptCatalogModelHolds(): Promise<void> {
   refreshInProgress = true;
   nextRefreshAt = now + PROVIDER_MODEL_REPROBE_MS;
   try {
-    // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-    const response = await fetch(NANO_GPT_CHAT_CATALOG_URL, {
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      return;
-    }
-    const catalog = await safeParseJSON({
-      text: await response.text(),
-      schema: catalogSchema,
-    });
-    if (catalog.success) {
-      updateNanoGptCatalogModelHolds(catalog.value, Date.now());
-    }
-  } catch {
-    // The existing completion-time model hold still applies if the public
-    // pricing catalog cannot be refreshed.
+    const entries = await Promise.all(enclaveModels.map(readCatalogEntry));
+    updateNanoGptCatalogModelHolds(entries.flat(), Date.now());
   } finally {
     refreshInProgress = false;
   }

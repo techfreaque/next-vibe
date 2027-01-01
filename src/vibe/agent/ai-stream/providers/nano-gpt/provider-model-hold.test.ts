@@ -24,7 +24,10 @@ import {
 } from "../../repository/model-choice/route-refusal-failover";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
 import { createNanoGPT } from "./nano-gpt";
-import { updateNanoGptCatalogModelHolds } from "./nano-gpt-model-availability";
+import {
+  refreshNanoGptCatalogModelHolds,
+  updateNanoGptCatalogModelHolds,
+} from "./nano-gpt-model-availability";
 import {
   activeProviderModelHold,
   activeProviderModelHolds,
@@ -91,12 +94,10 @@ describe("provider model hold", () => {
   it("holds the paused catalog route before dispatch and clears it when listed as available", async () => {
     const now = Date.now();
     const otherModel = "qwen/qwen3.8-27b-uncensored";
-    updateNanoGptCatalogModelHolds({
-      data: [
+    updateNanoGptCatalogModelHolds([
         { id: TEE_MODEL, status: "paused", available: false, unavailable_reason: "tee_verification" },
         { id: otherModel, status: "active", available: true },
-      ],
-    }, now);
+      ], now);
     expect(activeProviderModelHolds(now)).toMatchObject([
       { providerModel: TEE_MODEL, code: "tee_verification_unavailable" },
     ]);
@@ -109,9 +110,7 @@ describe("provider model hold", () => {
     ).rejects.toMatchObject({ statusCode: 503, isRetryable: false });
     expect(request).not.toHaveBeenCalled();
 
-    updateNanoGptCatalogModelHolds({
-      data: [{ id: TEE_MODEL, status: "active", available: true }],
-    }, now + 1);
+    updateNanoGptCatalogModelHolds([{ id: TEE_MODEL, status: "active", available: true }], now + 1);
     expect(activeProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL, now + 1)).toBeUndefined();
     const answer = await generateText({
       model: nano.chat(TEE_MODEL),
@@ -121,6 +120,32 @@ describe("provider model hold", () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
+  it("asks for each enclave model by itself and survives the ones it cannot read", async () => {
+    const asked: string[] = [];
+    const fetched = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        async (input: Parameters<typeof fetch>[0]) => {
+          const url = String(input);
+          asked.push(url);
+          return url.includes(TEE_MODEL)
+            ? Response.json({ id: TEE_MODEL, status: "paused", available: false, unavailable_reason: "tee_verification" })
+            : new Response("", { status: 404 });
+        },
+        { preconnect: fetch.preconnect },
+      ),
+    );
+    try {
+      await refreshNanoGptCatalogModelHolds();
+    } finally {
+      fetched.mockRestore();
+    }
+    expect(asked.length).toBeGreaterThan(1);
+    expect(asked.every((url) => url.includes("/models/TEE/"))).toBe(true);
+    expect(activeProviderModelHolds(Date.now())).toMatchObject([
+      { providerModel: TEE_MODEL, code: "tee_verification_unavailable" },
+    ]);
+  });
+
   it("keeps a completion hold when the catalog and the completion service disagree", () => {
     const now = Date.now();
     const { hold } = recordProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL, {
@@ -128,13 +153,9 @@ describe("provider model hold", () => {
       holdMs: MIN_PROVIDER_MODEL_HOLD_MS,
       refusal: { status: 503, statusText: "Service Unavailable", body: teeDownBody, contentType: "application/json" },
     }, now);
-    updateNanoGptCatalogModelHolds({
-      data: [{ id: TEE_MODEL, status: "paused", available: false, unavailable_reason: "tee_verification" }],
-    }, now + 1);
+    updateNanoGptCatalogModelHolds([{ id: TEE_MODEL, status: "paused", available: false, unavailable_reason: "tee_verification" }], now + 1);
     expect(activeProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL, now + 1)).toBe(hold);
-    updateNanoGptCatalogModelHolds({
-      data: [{ id: TEE_MODEL, status: "active", available: true }],
-    }, now + 2);
+    updateNanoGptCatalogModelHolds([{ id: TEE_MODEL, status: "active", available: true }], now + 2);
     expect(activeProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL, now + 2)).toBe(hold);
   });
 
