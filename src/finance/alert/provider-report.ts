@@ -279,6 +279,7 @@ async function compose(
           );
         }
         return money?.normalDayUsd &&
+          money.daySpendUsd !== null &&
           money.daySpendUsd > 1.5 * money.normalDayUsd
           ? t("cause.moreUse", {
               spend: usd.format(money.daySpendUsd),
@@ -349,14 +350,15 @@ async function compose(
       runway === undefined || solved || !isMoneyCase(kind)
         ? null
         : { label: t("figures.lasts"), value: values.lasts },
-      money && {
-        label: t("figures.daySpend"),
-        value: usd.format(money.daySpendUsd),
-        normal:
-          money.normalDayUsd === null
-            ? undefined
-            : usd.format(money.normalDayUsd),
-      },
+      money?.daySpendUsd
+        ? {
+            label: t("figures.daySpend"),
+            value: usd.format(money.daySpendUsd),
+            normal: money.normalDayUsd
+              ? usd.format(money.normalDayUsd)
+              : undefined,
+          }
+        : null,
       isMoneyCase(kind) && stop.length > 0 && !solved
         ? { label: t("figures.stop"), value: values.stopCount }
         : null,

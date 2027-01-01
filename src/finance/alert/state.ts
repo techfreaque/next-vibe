@@ -14,8 +14,8 @@ import { PROVIDER_ADAPTERS } from "../sources/providers";
 export interface ProviderMoney {
   balanceUsd: number | null;
   readAt: Date;
-  /** Spent in the last 24 hours. */
-  daySpendUsd: number;
+  /** Spent in the last 24 hours. Null if no reading knows the spending. */
+  daySpendUsd: number | null;
   /** An average day of the week before. Null without enough readings. */
   normalDayUsd: number | null;
 }
@@ -53,15 +53,14 @@ export async function loadProviderMoney(
     part: typeof rows,
     field: "spendUsd" | "elapsedHours",
   ): number => part.reduce((sum, row) => sum + (row[field] ?? 0), 0);
-  const before = rows.filter((row) => row.capturedAt < dayStart);
+  const known = rows.filter(({ spendUsd }) => spendUsd !== null);
+  const before = known.filter((row) => row.capturedAt < dayStart);
+  const today = known.filter((row) => row.capturedAt >= dayStart);
   const hours = total(before, "elapsedHours");
   return {
     balanceUsd: latest.balanceUsd,
     readAt: latest.capturedAt,
-    daySpendUsd: total(
-      rows.filter((row) => row.capturedAt >= dayStart),
-      "spendUsd",
-    ),
+    daySpendUsd: today.length > 0 ? total(today, "spendUsd") : null,
     normalDayUsd: hours >= 24 ? (total(before, "spendUsd") / hours) * 24 : null,
   };
 }
