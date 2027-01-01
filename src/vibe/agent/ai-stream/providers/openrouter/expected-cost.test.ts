@@ -18,7 +18,11 @@ import {
   rankEndpoints,
   withVerifiedEndpointDispatch,
 } from "./expected-cost";
-import type { JsonRecord } from "./routing";
+import {
+  clearOpenRouterHostStalls,
+  type JsonRecord,
+  recordOpenRouterHostStall,
+} from "./routing";
 import { verifiedModelEndpoints } from "./verified-endpoints";
 
 const model = "moonshotai/kimi-k3";
@@ -51,6 +55,17 @@ describe("OpenRouter verified endpoint routing", () => {
       quantizations: ["mxfp4"],
       require_parameters: true,
     });
+  });
+
+  it("asks the hosts anyway when every verified one is resting", () => {
+    for (const { slug } of endpoints) {
+      recordOpenRouterHostStall(model, slug);
+    }
+    const body: JsonRecord = { model, messages: [] };
+    expect(
+      applyExpectedCostRouting(body, price, undefined, logger),
+    ).toBeDefined();
+    clearOpenRouterHostStalls();
   });
 
   it("rejects a caller's allowlist with no verified endpoints", () => {

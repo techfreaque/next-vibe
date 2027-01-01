@@ -140,6 +140,19 @@ export interface ExpectedCostRoute {
 }
 
 /** Applies verified routing before the network call. The wire observer learns only from completed receipts. */
+/**
+ * Hosts resting after a stall are passed over while another one is left. With
+ * all of them resting they are asked anyway: prod 2026-12-31, eight Kimi K3
+ * requests were refused by us without a single host being asked.
+ */
+function unlessAllRest<T>(
+  hosts: readonly T[],
+  isResting: (host: T) => boolean,
+): readonly T[] {
+  const rested = hosts.filter((host) => !isResting(host));
+  return rested.length > 0 ? rested : hosts;
+}
+
 export function applyExpectedCostRouting(
   body: JsonRecord,
   price: Pick<
@@ -177,11 +190,11 @@ export function applyExpectedCostRouting(
   );
   const preferences = body["provider"];
   const provider = isJsonRecord(preferences) ? preferences : {};
-  const ignored = [
+  const resting = [
     ...ignoredOpenRouterHosts(model),
     ...ignoredOpenRouterHosts(verified.datedModel),
-    ...(isJsonArray(provider["ignore"]) ? provider["ignore"] : []),
-  ]
+  ].map((name) => name.toLowerCase());
+  const ignored = (isJsonArray(provider["ignore"]) ? provider["ignore"] : [])
     .filter((name): name is string => typeof name === "string")
     .map((name) => name.toLowerCase());
   const only = isJsonArray(provider["only"]) ? provider["only"] : undefined;
@@ -191,17 +204,23 @@ export function applyExpectedCostRouting(
   if (quantizations && !quantizations.includes(verified.quantization)) {
     return null;
   }
+  const allowed = verified.endpoints.filter(
+    (endpoint) =>
+      !ignored.includes(endpoint.provider.toLowerCase()) &&
+      !ignored.includes(endpoint.slug) &&
+      (!only ||
+        only.some(
+          (name) =>
+            typeof name === "string" &&
+            (endpoint.slug === name || endpoint.slug.startsWith(`${name}/`)),
+        )),
+  );
   const priced = rankEndpoints(
-    verified.endpoints.filter(
+    unlessAllRest(
+      allowed,
       (endpoint) =>
-        !ignored.includes(endpoint.provider.toLowerCase()) &&
-        !ignored.includes(endpoint.slug) &&
-        (!only ||
-          only.some(
-            (name) =>
-              typeof name === "string" &&
-              (endpoint.slug === name || endpoint.slug.startsWith(`${name}/`)),
-          )),
+        resting.includes(endpoint.provider.toLowerCase()) ||
+        resting.includes(endpoint.slug),
     ),
     input,
     output,
@@ -339,20 +358,18 @@ export function withVerifiedEndpointDispatch(
       const ignore = isJsonArray(provider["ignore"]) ? provider["ignore"] : [];
       const held = ignoredOpenRouterHosts(model);
       const maxPrice = provider["max_price"];
-      const candidates = provider["only"].flatMap((slug) => {
-        if (
-          typeof slug !== "string" ||
-          ignore.includes(slug) ||
-          held.includes(slug)
-        ) {
-          return [];
-        }
-        const candidate = endpoints.find((endpoint) => endpoint.slug === slug);
-        if (!candidate) {
-          return [];
-        }
-        return [candidate];
-      });
+      const candidates = unlessAllRest(
+        provider["only"].flatMap((slug) => {
+          if (typeof slug !== "string" || ignore.includes(slug)) {
+            return [];
+          }
+          const candidate = endpoints.find(
+            (endpoint) => endpoint.slug === slug,
+          );
+          return candidate ? [candidate] : [];
+        }),
+        (endpoint) => held.includes(endpoint.slug),
+      );
       let last: Response | undefined;
       for (const [index, endpoint] of candidates.entries()) {
         if (init?.signal?.aborted) {
