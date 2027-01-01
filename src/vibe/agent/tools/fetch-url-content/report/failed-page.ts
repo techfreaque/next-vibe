@@ -39,6 +39,7 @@ import {
   robotsPolicyTimedOut,
   scraperFailureKind,
   scraperFailuresExplainedBySiteOutage,
+  siteFailedSlowerThanLaneWaited,
 } from "../scraper/site-answer";
 import type { FetchUrlOutcome, ScrapeAttempt } from "../scraper/types";
 import { fetchSelfHostGuidance } from "../self-host-guidance";
@@ -78,6 +79,7 @@ function scraperAttemptExplainedByRefusal(
   attempt: ScrapeAttempt,
   statusCode: number,
   direct: DirectLaneEvidence | undefined,
+  phases: readonly ScrapeAttempt[],
 ): boolean {
   if (
     attempt.upstreamStatus !== undefined &&
@@ -86,7 +88,10 @@ function scraperAttemptExplainedByRefusal(
   ) {
     return false;
   }
-  if (firstLaneCarriedSiteAnswer(attempt, statusCode)) {
+  if (
+    firstLaneCarriedSiteAnswer(attempt, statusCode) ||
+    siteFailedSlowerThanLaneWaited(attempt, phases)
+  ) {
     return true;
   }
   if (
@@ -534,7 +539,12 @@ export async function reportFailedPage({
     const unexplainedFailures = supplierFailures.filter(
       (attempt) =>
         targetStatusCode === undefined ||
-        !scraperAttemptExplainedByRefusal(attempt, targetStatusCode, direct),
+        !scraperAttemptExplainedByRefusal(
+          attempt,
+          targetStatusCode,
+          direct,
+          phases,
+        ),
     );
     const supplierFailure = unexplainedFailures.at(-1);
     const independentResultFailure =

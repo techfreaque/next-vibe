@@ -127,6 +127,31 @@ export function scraperFailuresExplainedBySiteOutage(
   );
 }
 
+/**
+ * This lane gave up without an answer, while the site took longer than that to
+ * answer the other lane with its own server error: the site was slow, not the
+ * supplier (prod yM6fG744 2027-01-01: a verified 502 after 33 s beside a lane
+ * that waits 25 s). The supplier's own clock counts, so its queue does not.
+ */
+export function siteFailedSlowerThanLaneWaited(
+  attempt: ScrapeAttempt,
+  phases: readonly ScrapeAttempt[],
+): boolean {
+  return (
+    attempt.deadlineFired &&
+    attempt.failureStage === "proxy-headers" &&
+    phases.some(
+      (other) =>
+        other.failureStage === "target-status" &&
+        other.solutionVerified === true &&
+        other.targetStatusCode !== undefined &&
+        other.targetStatusCode >= 500 &&
+        other.proxyReportedElapsedMs !== undefined &&
+        other.proxyReportedElapsedMs >= attempt.elapsedMs,
+    )
+  );
+}
+
 export function scraperFailureKind(
   evidence: ScrapeResponseEvidence,
   timedOut: boolean,

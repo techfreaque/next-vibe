@@ -115,6 +115,43 @@ it("reports a verified site 503 and retains the independent browser deadline", a
   expect(recordLaneTiming).toHaveBeenCalledWith(verified503, "request", 503, true);
 });
 
+it.each([
+  { siteMs: 33_118, status: 502, errors: 0 },
+  { siteMs: 4000, status: 502, errors: 1 },
+  { siteMs: 33_118, status: 403, errors: 1 },
+])(
+  "counts a silent lane as the supplier's fault unless the site failed slower ($status after $siteMs ms)",
+  async ({ siteMs, status, errors }) => {
+    const answered: ScrapeAttempt = {
+      ...browser,
+      failureStage: "target-status",
+      upstreamStatus: 200,
+      targetStatusCode: status,
+      solutionVerified: true,
+      proxyReportedElapsedMs: siteMs,
+    };
+    const silent: ScrapeAttempt = {
+      ...deadline,
+      mode: "request",
+      elapsedMs: 25_001,
+      deadlineMs: 25_000,
+    };
+    const { response, error, info } = await report(
+      { ...silent, ok: false, error: "Request timed out", isTimeout: true },
+      [answered, silent],
+    );
+    expect(response).toMatchObject({
+      success: true,
+      data: { statusCode: status },
+    });
+    expect(error).toHaveBeenCalledTimes(errors);
+    expect(info).toHaveBeenCalledWith(
+      "[Fetch URL] Site returned a refusal",
+      cause("target-status", `http-${status}`),
+    );
+  },
+);
+
 it.each([true, false])(
   "reports a direct 403 beside a supplier challenge (explicit challenge: %s)",
   async (explicitChallenge) => {
