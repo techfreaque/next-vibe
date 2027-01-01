@@ -131,9 +131,9 @@ import { containsFile, objectToFormData } from "./api-utils-shared";
 import {
   callApiReportsFailure,
   extensionFetchWrapperFailure,
-  isForeignProxyGatewayTimeoutResponse,
-  isForeignProxyGatewayTimeoutWebVitalsResponse,
   isForeignProxyRateLimitResponse,
+  isForeignProxyUnreachableResponse,
+  isForeignProxyUnreachableWebVitalsResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
   isReadTornDownByPageUnload,
   isThirdPartyHtmlPortalResponse,
@@ -541,10 +541,10 @@ interface CallDiagnostics {
   deferredNonJsonDetails?: Record<string, LoggerMetadata>;
   unattributedWebVitalsRefusal?: boolean;
   /**
-   * The non-JSON answer was a foreign proxy's 504 page (never reached our
-   * edge): for a read that is no HTTP response from us.
+   * The non-JSON answer came from a foreign proxy that could not reach our
+   * edge: for a read that is no HTTP response from us.
    */
-  foreignProxyGatewayTimeout?: boolean;
+  foreignProxyUnreachable?: boolean;
   unexpectedHttpError?: boolean;
   /** Sent as x-request-id; the server stamps it on its rows for this call. */
   requestId: string;
@@ -1812,7 +1812,7 @@ function reportApiFailure(
       ...diag.deferredNonJsonDetails,
       ...retryEvidence,
     };
-    // A foreign proxy's 504 page (Opera data saver, carrier proxy) never
+    // A foreign proxy's gateway error (Opera data saver, Envoy) never
     // reached our edge (prod Lumuw-Wzw_Xn60KS: help-tool read, 30.4 s, retry
     // 504 again after 30.0 s): the read is read again like a lost one and
     // only reported if that does not recover it (lost-read-report.ts).
@@ -1820,7 +1820,7 @@ function reportApiFailure(
     if (
       readKey !== null &&
       endpoint.method === Methods.GET &&
-      diag.foreignProxyGatewayTimeout === true &&
+      diag.foreignProxyUnreachable === true &&
       !retryReachedEdge &&
       holdLostReadReport(readKey, (settlement) => {
         const settled = {
@@ -3200,7 +3200,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.status < 500 &&
       diag.status !== 408 &&
       diag.status !== 429 &&
-      diag.foreignProxyGatewayTimeout !== true;
+      diag.foreignProxyUnreachable !== true;
     // Nobody is left to read the lost answer, and the write is done (prod
     // FUiCT9AduQ7OwuTW: Stop answered 200, page left 39 ms after the cut).
     if (
@@ -3230,13 +3230,13 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         reportFailure(result, diag, durationMs);
       }
     }
-    // A foreign proxy's 504 page on a read is no response from us either.
+    // A foreign proxy's gateway error on a read is no response from us either.
     const lostBeforeResponse =
       (interruptedResponse &&
         diag.phase === "fetch" &&
         (diag.status ?? null) === null) ||
       (endpoint.method === Methods.GET &&
-        diag.foreignProxyGatewayTimeout === true);
+        diag.foreignProxyUnreachable === true);
     const lostReadBody =
       endpoint.method === Methods.GET &&
       diag.phase === "response-body" &&
@@ -3974,22 +3974,23 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         networkFilter: body.networkFilter,
         retryOfRequestId: diag.retryOf ?? null,
       };
+      const responder = {
+        status: response.status,
+        server: nonJsonDetails.server,
+        contentType,
+        responseType: response.type,
+        hasVibeCors,
+        haUpstreamObserved,
+        edgeRequestId,
+        edgeTimingNode,
+        proxyTimingStage,
+        responseRequestId,
+        via,
+        poweredBy,
+        servedBy,
+      };
       const isNetworkPortalIntercept =
-        !body.networkFilter &&
-        isThirdPartyHtmlPortalResponse({
-          status: response.status,
-          contentType,
-          responseType: response.type,
-          hasVibeCors,
-          haUpstreamObserved,
-          edgeRequestId,
-          edgeTimingNode,
-          proxyTimingStage,
-          responseRequestId,
-          via,
-          poweredBy,
-          servedBy,
-        });
+        !body.networkFilter && isThirdPartyHtmlPortalResponse(responder);
       if (!response.redirected && response.status === 404) {
         diag.unexpectedHttpError = true;
       }
@@ -4024,19 +4025,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           nonJsonDetails,
         );
         diag.alreadyLogged = true;
-      } else if (
-        isForeignProxyRateLimitResponse({
-          status: response.status,
-          server: nonJsonDetails.server,
-          hasVibeCors,
-          haUpstreamObserved,
-          edgeRequestId,
-          edgeTimingNode,
-          proxyTimingStage,
-          responseRequestId,
-          via,
-        })
-      ) {
+      } else if (isForeignProxyRateLimitResponse(responder)) {
         logger.info(
           OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED,
           nonJsonDetails,
@@ -4044,21 +4033,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         diag.alreadyLogged = true;
       } else if (
         !body.networkFilter &&
-        isForeignProxyGatewayTimeoutWebVitalsResponse({
+        isForeignProxyUnreachableWebVitalsResponse({
           endpointPath: endpoint.path.join("/"),
           method: endpoint.method,
-          status: response.status,
-          contentType,
-          responseType: response.type,
-          hasVibeCors,
-          haUpstreamObserved,
-          edgeRequestId,
-          edgeTimingNode,
-          proxyTimingStage,
-          responseRequestId,
-          via,
-          poweredBy,
-          servedBy,
+          ...responder,
         })
       ) {
         logger.info(OperationalOutcome.WEB_VITALS_REQUEUED, nonJsonDetails);
@@ -4068,22 +4046,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         if (unattributedWebVitalsRefusal) {
           diag.unattributedWebVitalsRefusal = true;
         }
-        diag.foreignProxyGatewayTimeout =
-          !body.networkFilter &&
-          isForeignProxyGatewayTimeoutResponse({
-            status: response.status,
-            contentType,
-            responseType: response.type,
-            hasVibeCors,
-            haUpstreamObserved,
-            edgeRequestId,
-            edgeTimingNode,
-            proxyTimingStage,
-            responseRequestId,
-            via,
-            poweredBy,
-            servedBy,
-          });
+        diag.foreignProxyUnreachable =
+          !body.networkFilter && isForeignProxyUnreachableResponse(responder);
       } else {
         logger.error("callApi: non-JSON response", nonJsonDetails);
         diag.alreadyLogged = true;

@@ -162,122 +162,107 @@ export function isHiddenTelemetryUnloadedWithoutReturn(params: {
   );
 }
 
+/** What an HTTP answer says about who wrote it. */
+interface ResponderEvidence {
+  status: number;
+  server: string | null;
+  contentType: string | null;
+  responseType: Response["type"];
+  hasVibeCors: boolean;
+  haUpstreamObserved: boolean;
+  edgeRequestId: string | null;
+  edgeTimingNode: string | null;
+  proxyTimingStage: string | null;
+  responseRequestId: string | null;
+  via: string | null;
+  poweredBy: string | null;
+  servedBy: string | null;
+}
+
+/**
+ * Nothing of ours answered: our edge stamps its node and its request id in
+ * Server-Timing on every response, the app its CORS header and a request id.
+ */
+function answeredOutsideOurEdge(params: ResponderEvidence): boolean {
+  return (
+    !params.hasVibeCors &&
+    !params.haUpstreamObserved &&
+    params.edgeRequestId === null &&
+    params.edgeTimingNode === null &&
+    params.proxyTimingStage === null &&
+    params.responseRequestId === null &&
+    params.poweredBy === null &&
+    params.servedBy === null &&
+    (params.server === null || !/\bcaddy\b/i.test(params.server)) &&
+    (params.via === null || !/\bcaddy\b/i.test(params.via))
+  );
+}
+
+function isHtml(contentType: string | null): boolean {
+  return (
+    contentType !== null &&
+    /\b(?:text\/html|application\/xhtml\+xml)\b/i.test(contentType)
+  );
+}
+
 /**
  * Captive Wi-Fi portals and transparent network proxies (e.g. `lighttpd/1.4.19`
  * over `http/1.0`, prod `ja7BM0n7-PWgkDgT` / `mf-Y6PhorEuXnKou` /
  * `Q2TUyzO5T8gPRtIR` / `H-F-18A9dUtYr5gf`) intercept `/api/...` calls and
- * return `HTTP 200 text/html` without reaching unbottled.ai. Only match when
- * every unbottled.ai edge, proxy, CORS, and app header is provably absent.
+ * return `HTTP 200 text/html` without reaching unbottled.ai.
  */
-export function isThirdPartyHtmlPortalResponse(params: {
-  status: number;
-  contentType: string | null;
-  responseType: Response["type"];
-  hasVibeCors: boolean;
-  haUpstreamObserved: boolean;
-  edgeRequestId: string | null;
-  edgeTimingNode: string | null;
-  proxyTimingStage: string | null;
-  responseRequestId: string | null;
-  via: string | null;
-  poweredBy: string | null;
-  servedBy: string | null;
-}): boolean {
+export function isThirdPartyHtmlPortalResponse(
+  params: ResponderEvidence,
+): boolean {
   return (
     params.status >= 200 &&
     params.status < 300 &&
     params.responseType === "basic" &&
-    params.contentType !== null &&
-    /\b(?:text\/html|application\/xhtml\+xml)\b/i.test(params.contentType) &&
-    !params.hasVibeCors &&
-    !params.haUpstreamObserved &&
-    params.edgeRequestId === null &&
-    params.edgeTimingNode === null &&
-    params.proxyTimingStage === null &&
-    params.responseRequestId === null &&
-    params.poweredBy === null &&
-    params.servedBy === null &&
-    (params.via === null || !/\bcaddy\b/i.test(params.via))
+    isHtml(params.contentType) &&
+    answeredOutsideOurEdge(params)
   );
 }
 
 /**
- * A 429 that never passed our edge: every response through Caddy carries
- * `server: Caddy` and the vibe-edge Server-Timing, every app answer a request
- * id. Prod 2026-12-11 11:09 (Xfw15zYj, Mfjbich): one tab's API calls and
- * footer badges all got an empty 429 from `server: envoy`, a rate-limiting
- * proxy in the visitor's own network, with none of our markers.
+ * A 429 that never passed our edge. Prod 2026-12-11 11:09 (Xfw15zYj, Mfjbich):
+ * one tab's API calls and footer badges all got an empty 429 from
+ * `server: envoy`, a rate-limiting proxy in the visitor's own network.
  */
-export function isForeignProxyRateLimitResponse(params: {
-  status: number;
-  server: string | null;
-  hasVibeCors: boolean;
-  haUpstreamObserved: boolean;
-  edgeRequestId: string | null;
-  edgeTimingNode: string | null;
-  proxyTimingStage: string | null;
-  responseRequestId: string | null;
-  via: string | null;
-}): boolean {
+export function isForeignProxyRateLimitResponse(
+  params: ResponderEvidence,
+): boolean {
   return (
     params.status === 429 &&
     params.server !== null &&
-    !/\bcaddy\b/i.test(params.server) &&
-    !params.hasVibeCors &&
-    !params.haUpstreamObserved &&
-    params.edgeRequestId === null &&
-    params.edgeTimingNode === null &&
-    params.proxyTimingStage === null &&
-    params.responseRequestId === null &&
-    (params.via === null || !/\bcaddy\b/i.test(params.via))
+    answeredOutsideOurEdge(params)
   );
 }
 
 /**
- * A 504 HTML timeout page that never reached our edge: no CORS, edge,
- * app request id, upstream or powered-by headers and no Caddy hop (prod
- * `kRmoC-zzJUoQoJTQ` web vitals, `Lumuw-Wzw_Xn60KS` help-tool read: Opera's
- * built-in proxy / data saver answered after 30 s). Our edge always stamps
- * its request id and timing, so a real edge 504 never matches.
+ * A proxy between the visitor and our edge says that it could not get an answer
+ * from us: an HTML 504 page (prod `kRmoC-zzJUoQoJTQ`, `Lumuw-Wzw_Xn60KS`:
+ * Opera's data saver after 30 s), or any 502, 503 or 504 that names another
+ * server (prod `HeFYNYd0MmFw19zB`: Envoy's plain-text "connection timeout"
+ * after its 5 s connect limit, twice, while both edges served others).
  */
-export function isForeignProxyGatewayTimeoutResponse(params: {
-  status: number;
-  contentType: string | null;
-  responseType: Response["type"];
-  hasVibeCors: boolean;
-  haUpstreamObserved: boolean;
-  edgeRequestId: string | null;
-  edgeTimingNode: string | null;
-  proxyTimingStage: string | null;
-  responseRequestId: string | null;
-  via: string | null;
-  poweredBy: string | null;
-  servedBy: string | null;
-}): boolean {
+export function isForeignProxyUnreachableResponse(
+  params: ResponderEvidence,
+): boolean {
   return (
-    params.status === 504 &&
     params.responseType === "basic" &&
-    params.contentType !== null &&
-    /\b(?:text\/html|application\/xhtml\+xml)\b/i.test(params.contentType) &&
-    !params.hasVibeCors &&
-    !params.haUpstreamObserved &&
-    params.edgeRequestId === null &&
-    params.edgeTimingNode === null &&
-    params.proxyTimingStage === null &&
-    params.responseRequestId === null &&
-    params.poweredBy === null &&
-    params.servedBy === null &&
-    (params.via === null || !/\bcaddy\b/i.test(params.via))
+    ((params.status === 504 && isHtml(params.contentType)) ||
+      ([502, 503, 504].includes(params.status) && params.server !== null)) &&
+    answeredOutsideOurEdge(params)
   );
 }
 
 /**
- * Such a foreign 504 on a hidden `analytics/web-vitals` beacon: the web-vitals
+ * Such an answer on a hidden `analytics/web-vitals` beacon: the web-vitals
  * reporter keeps the batch and flushes it again on the next send. Reads are
  * read again (lost-read-report.ts); every other endpoint stays an error.
  */
-export function isForeignProxyGatewayTimeoutWebVitalsResponse(
-  params: Parameters<typeof isForeignProxyGatewayTimeoutResponse>[0] & {
+export function isForeignProxyUnreachableWebVitalsResponse(
+  params: ResponderEvidence & {
     endpointPath: string;
     method: string;
   },
@@ -285,7 +270,7 @@ export function isForeignProxyGatewayTimeoutWebVitalsResponse(
   return (
     params.endpointPath === "analytics/web-vitals" &&
     params.method === "POST" &&
-    isForeignProxyGatewayTimeoutResponse(params)
+    isForeignProxyUnreachableResponse(params)
   );
 }
 

@@ -4838,6 +4838,7 @@ describe("request id propagation", () => {
 
     const portalBase: Parameters<typeof isThirdPartyHtmlPortalResponse>[0] = {
       status: 200,
+      server: null,
       contentType: "text/html",
       responseType: "basic",
       hasVibeCors: false,
@@ -7838,7 +7839,21 @@ describe("request id propagation", () => {
     );
   });
 
-  it("reads a foreign proxy's 504 page again instead of reporting it (prod Lumuw-Wzw_Xn60KS)", async () => {
+  it.each([
+    {
+      // Opera's proxy: HTML 504 after 30 s, none of our edge or app headers.
+      proxy: "an HTML 504 page (prod Lumuw-Wzw_Xn60KS)",
+      status: 504,
+      body: "<html><title>504 Gateway Timeout</title></html>",
+      headers: { "content-type": "text/html" },
+    },
+    {
+      proxy: "Envoy's plain-text 503 (prod HeFYNYd0MmFw19zB)",
+      status: 503,
+      body: "upstream connect error or disconnect/reset before headers. reset reason: connection timeout",
+      headers: { "content-type": "text/plain", "server": "envoy" },
+    },
+  ])("reads again what a foreign proxy answered with $proxy", async (proxy) => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,
       "document",
@@ -7862,15 +7877,11 @@ describe("request id propagation", () => {
         leadId: "00000000-0000-4000-8000-000000000002",
         roles: [],
       };
-      // Opera's proxy: HTML 504 after 30 s, none of our edge or app headers.
       const proxyTimeout = (): Response => {
-        const response = new Response(
-          "<html><title>504 Gateway Timeout</title></html>",
-          {
-            status: 504,
-            headers: { "content-type": "text/html" },
-          },
-        );
+        const response = new Response(proxy.body, {
+          status: proxy.status,
+          headers: proxy.headers,
+        });
         // A same-origin browser fetch answers with a basic response.
         Object.defineProperty(response, "type", { value: "basic" });
         return response;

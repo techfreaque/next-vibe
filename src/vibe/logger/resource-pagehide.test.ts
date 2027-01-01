@@ -4,7 +4,7 @@ import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 
 import {
-  isForeignProxyGatewayTimeoutWebVitalsResponse,
+  isForeignProxyUnreachableWebVitalsResponse,
   isForeignProxyRateLimitResponse,
 } from "../unified-ui/hooks/call-api-report-policy";
 import {
@@ -1507,6 +1507,10 @@ describe("429 from a proxy outside our edge", () => {
     const envoyApi: Parameters<typeof isForeignProxyRateLimitResponse>[0] = {
       status: 429,
       server: "envoy",
+      contentType: null,
+      responseType: "basic",
+      poweredBy: null,
+      servedBy: null,
       hasVibeCors: false,
       haUpstreamObserved: false,
       edgeRequestId: null,
@@ -1585,11 +1589,12 @@ describe("429 from a proxy outside our edge", () => {
 
   it("requeues foreign proxy 504 HTML responses for analytics/web-vitals only (prod kRmoC-zzJUoQoJTQ)", () => {
     const proxyTimeout: Parameters<
-      typeof isForeignProxyGatewayTimeoutWebVitalsResponse
+      typeof isForeignProxyUnreachableWebVitalsResponse
     >[0] = {
       endpointPath: "analytics/web-vitals",
       method: "POST",
       status: 504,
+      server: null,
       contentType: "text/html",
       responseType: "basic",
       hasVibeCors: false,
@@ -1602,7 +1607,7 @@ describe("429 from a proxy outside our edge", () => {
       poweredBy: null,
       servedBy: null,
     };
-    expect(isForeignProxyGatewayTimeoutWebVitalsResponse(proxyTimeout)).toBe(
+    expect(isForeignProxyUnreachableWebVitalsResponse(proxyTimeout)).toBe(
       true,
     );
     for (const nonMatch of [
@@ -1610,13 +1615,14 @@ describe("429 from a proxy outside our edge", () => {
       { endpointPath: "vibe/agent/ai-stream/stream" },
       { status: 502 },
       { contentType: "application/json" },
+      { status: 503, contentType: "text/plain", server: "Caddy" },
       { edgeTimingNode: "s1" },
       { edgeRequestId: "00000000-0000-4000-8000-000000000001" },
       { hasVibeCors: true },
       { via: "1.1 Caddy" },
     ] satisfies Partial<typeof proxyTimeout>[]) {
       expect(
-        isForeignProxyGatewayTimeoutWebVitalsResponse({
+        isForeignProxyUnreachableWebVitalsResponse({
           ...proxyTimeout,
           ...nonMatch,
         }),
