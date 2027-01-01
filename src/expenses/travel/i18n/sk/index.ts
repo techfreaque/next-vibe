@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
       rented: "Prenajaté",
       private: "Súkromné",
     },
+    distanceKmBoth: "Kilometre tam a späť",
+    distanceKmOneWay: "Kilometre len tam",
     distanceWay: {
       both: "Za celú cestu",
       oneWay: "Za cestu tam, späť ešte raz toľko",
@@ -165,6 +167,7 @@ export const translations: typeof enTranslations = {
     empty: "Zatiaľ žiadne pracovné cesty.",
   },
   get: {
+    driveHome: "Zapísať cestu späť",
     waitsFor: "Čaká na schválenie: {{names}}",
     noApprover:
       "V tejto spoločnosti zatiaľ nikto iný nemôže cestu schváliť. Pridajte majiteľa alebo správcu, prípadne nastavte nadriadeného.",

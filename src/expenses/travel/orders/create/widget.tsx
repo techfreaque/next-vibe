@@ -10,6 +10,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -30,7 +31,7 @@ export function TravelOrderCreateWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
-  const { push } = useWidgetNavigation();
+  const { push, replace } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const [companyId, employeeId] = useWidgetForm<typeof definition.POST>().watch(
     ["companyId", "employeeId"],
@@ -40,6 +41,12 @@ export function TravelOrderCreateWidget({
       push(def.GET, { urlPathParams: { orderId } }),
     );
   };
+  // Saved means opened, also when the form was reached by its address.
+  useOpenSaved(data?.order.id, (orderId) => {
+    void import("../[orderId]/get/definition").then(({ default: def }) =>
+      replace(def.GET, { urlPathParams: { orderId } }),
+    );
+  });
   return (
     <AdminForm
       title={t("create.title")}

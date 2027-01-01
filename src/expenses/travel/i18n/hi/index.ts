@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
       rented: "किराये पर",
       private: "निजी",
     },
+    distanceKmBoth: "आने-जाने के किलोमीटर",
+    distanceKmOneWay: "एक तरफ़ के किलोमीटर",
     distanceWay: {
       both: "पूरी यात्रा के",
       oneWay: "जाने के, लौटते समय उतने ही और",
@@ -164,6 +166,7 @@ export const translations: typeof enTranslations = {
     empty: "अभी कोई व्यावसायिक यात्रा नहीं।",
   },
   get: {
+    driveHome: "वापसी की यात्रा दर्ज करें",
     waitsFor: "{{names}} की मंज़ूरी का इंतज़ार",
     noApprover:
       "इस कंपनी में अभी कोई और यह यात्रा मंज़ूर नहीं कर सकता। किसी को मालिक या एडमिन बनाएँ, या यात्री का मैनेजर तय करें।",

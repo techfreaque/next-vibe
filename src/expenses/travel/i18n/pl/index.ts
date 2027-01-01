@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
       rented: "Wynajęty",
       private: "Prywatny",
     },
+    distanceKmBoth: "Kilometry w obie strony",
+    distanceKmOneWay: "Kilometry w jedną stronę",
     distanceWay: {
       both: "Za całą podróż",
       oneWay: "Za drogę tam, z powrotem drugie tyle",
@@ -165,6 +167,7 @@ export const translations: typeof enTranslations = {
     empty: "Brak delegacji.",
   },
   get: {
+    driveHome: "Wpisz powrót",
     waitsFor: "Czeka na akceptację: {{names}}",
     noApprover:
       "W tej firmie nikt inny nie może jeszcze zaakceptować delegacji. Dodaj właściciela lub administratora albo ustaw przełożonego tej osoby.",

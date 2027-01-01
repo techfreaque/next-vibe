@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
       rented: "Disewa",
       private: "Pribadi",
     },
+    distanceKmBoth: "Kilometer pulang-pergi",
+    distanceKmOneWay: "Kilometer sekali jalan",
     distanceWay: {
       both: "Untuk seluruh perjalanan",
       oneWay: "Untuk berangkat, pulangnya sama jauh",
@@ -165,6 +167,7 @@ export const translations: typeof enTranslations = {
     empty: "Belum ada perjalanan dinas.",
   },
   get: {
+    driveHome: "Catat perjalanan pulang",
     waitsFor: "Menunggu persetujuan {{names}}",
     noApprover:
       "Belum ada orang lain di perusahaan ini yang bisa menyetujui perjalanan. Tambahkan pemilik atau admin, atau tentukan atasan orang yang bepergian.",

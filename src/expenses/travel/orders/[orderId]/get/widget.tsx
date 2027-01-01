@@ -173,6 +173,10 @@ export function TravelOrderGetWidget({
       }),
     );
   };
+  // With the way there in the book, the next drive is the way home on the last day.
+  const wayHome =
+    trip.loggedDistanceKm !== null &&
+    trip.departAt.slice(0, 10) !== trip.returnAt.slice(0, 10);
   const openLogEntry = (): void => {
     void import("../../../logbook/add/definition").then(({ default: def }) =>
       push(def.POST, {
@@ -180,8 +184,11 @@ export function TravelOrderGetWidget({
           companyId: trip.companyId,
           travelOrderId: trip.id,
           vehicleId: trip.vehicleId ?? undefined,
-          tripDate: new Date(trip.departAt.slice(0, 10)),
+          tripDate: new Date(
+            (wayHome ? trip.returnAt : trip.departAt).slice(0, 10),
+          ),
           purpose: TripPurpose.BUSINESS,
+          occasion: trip.purpose,
           route: driveRoute(trip),
         },
         popNavigationOnSuccess: 1,
@@ -223,7 +230,7 @@ export function TravelOrderGetWidget({
           variant="outline"
           onClick={openLogEntry}
         >
-          {t("trip.titleShort")}
+          {t(wayHome ? "get.driveHome" : "trip.titleShort")}
         </Button>
       )}
       {trip.canChange && (

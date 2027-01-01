@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
       rented: "Loué",
       private: "Personnel",
     },
+    distanceKmBoth: "Kilomètres aller-retour",
+    distanceKmOneWay: "Kilomètres à l’aller",
     distanceWay: {
       both: "Pour tout le voyage",
       oneWay: "Pour l'aller, et autant au retour",
@@ -167,6 +169,7 @@ export const translations: typeof enTranslations = {
     empty: "Aucun déplacement pour l'instant.",
   },
   get: {
+    driveHome: "Saisir le retour",
     waitsFor: "En attente de validation par {{names}}",
     noApprover:
       "Personne d'autre dans cette société ne peut encore valider ce déplacement. Ajoutez un propriétaire ou un administrateur, ou indiquez le responsable de la personne.",

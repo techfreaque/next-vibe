@@ -25,6 +25,8 @@ export function TripDistance({
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const form = useWidgetForm<typeof update.POST>();
   const missing = form.formState.isSubmitted && !form.watch("distanceKm");
+  // The box itself says which distance it wants: a missed choice is money.
+  const oneWay = form.watch("distanceWay") === TripDistanceWay.ONE_WAY;
   useEffect(() => {
     if (!form.getValues("distanceWay")) {
       form.setValue("distanceWay", TripDistanceWay.BOTH);
@@ -39,7 +41,16 @@ export function TripDistance({
       >
         <IntFieldWidget
           fieldName="distanceKm"
-          field={withValue(c.distanceKm, undefined, null)}
+          field={withValue(
+            {
+              ...c.distanceKm,
+              label: oneWay
+                ? ("fields.distanceKmOneWay" as const)
+                : ("fields.distanceKmBoth" as const),
+            },
+            undefined,
+            null,
+          )}
         />
       </FieldProblemsProvider>
       <SelectFieldWidget fieldName="distanceWay" field={c.distanceWay} />

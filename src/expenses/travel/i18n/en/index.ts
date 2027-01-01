@@ -44,6 +44,8 @@ export const translations = {
       rented: "Rented",
       private: "Private",
     },
+    distanceKmBoth: "Kilometres there and back",
+    distanceKmOneWay: "Kilometres one way",
     distanceWay: {
       both: "For the whole trip",
       oneWay: "For the way there, the same again back",
@@ -163,6 +165,7 @@ export const translations = {
     empty: "No business trips yet.",
   },
   get: {
+    driveHome: "Enter the drive home",
     waitsFor: "Waiting for {{names}} to approve",
     noApprover:
       "Nobody else in this company can approve this trip yet. Add an owner or admin, or set a manager for the traveller.",

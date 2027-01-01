@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
       rented: "A noleggio",
       private: "Privata",
     },
+    distanceKmBoth: "Chilometri andata e ritorno",
+    distanceKmOneWay: "Chilometri solo andata",
     distanceWay: {
       both: "Per tutto il viaggio",
       oneWay: "Per l'andata, e altrettanti al ritorno",
@@ -165,6 +167,7 @@ export const translations: typeof enTranslations = {
     empty: "Ancora nessuna trasferta.",
   },
   get: {
+    driveHome: "Registra il ritorno",
     waitsFor: "In attesa dell'approvazione di {{names}}",
     noApprover:
       "Nessun altro in questa azienda può ancora approvare la trasferta. Aggiungi un titolare o un amministratore, oppure indica il responsabile della persona.",

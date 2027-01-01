@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
       rented: "Gemietet",
       private: "Privat",
     },
+    distanceKmBoth: "Kilometer hin und zurück",
+    distanceKmOneWay: "Kilometer nur Hinweg",
     distanceWay: {
       both: "Für die ganze Reise",
       oneWay: "Für den Hinweg, zurück noch einmal so viel",
@@ -167,6 +169,7 @@ export const translations: typeof enTranslations = {
     empty: "Noch keine Dienstreisen.",
   },
   get: {
+    driveHome: "Rückfahrt eintragen",
     waitsFor: "Wartet auf die Genehmigung von {{names}}",
     noApprover:
       "In dieser Firma kann noch niemand sonst die Reise genehmigen. Füge eine Person als Inhaber oder Admin hinzu oder trage eine Führungskraft ein.",

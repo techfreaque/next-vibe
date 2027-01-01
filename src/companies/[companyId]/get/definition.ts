@@ -32,6 +32,8 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["companies", "[companyId]", "get"],
+  // Without one the address bar shows the route with its placeholder.
+  aliases: ["company-get"],
   title: "get.title",
   titleShort: "get.titleShort",
   description: "get.description",

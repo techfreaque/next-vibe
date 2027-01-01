@@ -3569,10 +3569,12 @@ export function HelpToolsWidget(): JSX.Element {
             ...resolveUiMeta(endpoint),
           })
         : undefined;
-    const parentList = baseRoute ? listOf(selectedAdminEndpoint) : undefined;
+    // A form that replaced itself with its record leaves a page and no route.
+    const parentList = listOf(baseRoute ? selectedAdminEndpoint : pageEndpoint);
+    const placeRoute = baseRoute ?? pageAlias;
     const placeEntry =
       parentList &&
-      !apps.some(({ menuRoutes }) => menuRoutes.has(baseRoute ?? ""))
+      !apps.some(({ menuRoutes }) => menuRoutes.has(placeRoute ?? ""))
         ? parentList
         : undefined;
     const currentApp =
