@@ -175,19 +175,24 @@ export function searchCatalog<
     tags?: string[];
   },
 >(tools: TTool[], query: string, getName: (tool: TTool) => string): TTool[] {
-  const ranked = searchItems(tools, {
-    query,
-    requireAllTerms: true,
-    fields: [
-      searchField(getName, 1),
-      searchField((tool) => tool.aliases ?? [], 0.9),
-      searchField((tool) => tool.title ?? "", 0.9),
-      searchField((tool) => tool.titleShort ?? "", 0.7),
-      searchField((tool) => tool.description, 0.3),
-      searchField((tool) => tool.tags ?? [], 0.2),
-      searchField((tool) => tool.category ?? "", 0.1),
-    ],
-  });
+  const find = (terms: string): TTool[] =>
+    searchItems(tools, {
+      query: terms,
+      requireAllTerms: true,
+      fields: [
+        searchField(getName, 1),
+        searchField((tool) => tool.aliases ?? [], 0.9),
+        searchField((tool) => tool.title ?? "", 0.9),
+        searchField((tool) => tool.titleShort ?? "", 0.7),
+        searchField((tool) => tool.description, 0.3),
+        searchField((tool) => tool.tags ?? [], 0.2),
+        searchField((tool) => tool.category ?? "", 0.1),
+      ],
+    });
+  const whole = find(query);
+  // A guessed tool name ("run_shell") is in no text as one word, its words are.
+  const words = query.replaceAll(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  const ranked = whole.length > 0 || !words ? whole : find(words);
   const normalized = query.trim().toLowerCase();
   const exact = (tool: TTool): boolean =>
     [tool.titleShort, tool.title, getName(tool), ...(tool.aliases ?? [])].some(

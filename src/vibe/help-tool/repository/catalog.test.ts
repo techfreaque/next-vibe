@@ -98,6 +98,21 @@ describe("admin catalog", () => {
       ),
     ).toEqual(["coa-trial-balance", "revenue-trial-history"]);
   });
+  test("finds what a guessed tool name means when no text has it as one word", () => {
+    const tools = [
+      {
+        ...catalogItem,
+        toolName: "run_code",
+        description: "Run Python. No shell.",
+      },
+      { ...catalogItem, toolName: "x-post", description: "Posts a text." },
+    ];
+    const names = (query: string): string[] =>
+      searchCatalog(tools, query, (r) => r.toolName).map((r) => r.toolName);
+    expect(names("run_shell")).toEqual(["run_code"]);
+    expect(names("x-post")).toEqual(["x-post"]);
+    expect(names("___")).toEqual([]);
+  });
   test("finds an unpinned tool by its localized short title and honors web and role boundaries", () => {
     const tools: EndpointMeta[] = [
       catalogItem,
