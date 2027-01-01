@@ -398,6 +398,14 @@ describe("repairToolArguments", () => {
     });
   });
 
+  it("joins two objects only when no field stands in both", () => {
+    expect(repairToolArguments('{"a":1}, {"b":[2]}]')).toEqual({
+      text: '{"a":1,"b":[2]}',
+      repair: "split-object",
+    });
+    expect(repairToolArguments('{"a":1}, {"a":2}]').repair).toBe("unparsable");
+  });
+
   it("reports other broken JSON unchanged", () => {
     expect(repairToolArguments('{"a": "unterminated').repair).toBe(
       "unparsable",

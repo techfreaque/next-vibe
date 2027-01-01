@@ -15,6 +15,7 @@ export type ToolArgsRepair =
   | "none"
   | "premature-close"
   | "repeated-object"
+  | "split-object"
   | "surplus-close"
   | "trailing-comma"
   | "unquoted-key"
@@ -63,9 +64,24 @@ export function describeJsonFailure(
   return "invalid-syntax";
 }
 
-function topLevelKeyCount(text: string): number {
+function topLevelKeys(text: string): string[] {
   const parsed = z.record(z.string(), z.json()).safeParse(JSON.parse(text));
-  return parsed.success ? Object.keys(parsed.data).length : 0;
+  return parsed.success ? Object.keys(parsed.data) : [];
+}
+
+/**
+ * `{"code":"..."}, {"files":["..."]}]`: one object's members in two objects
+ * (glm-5.3-flash run_code, prod 2027-01-01 8iUbp1fJ). Only when no field stands
+ * in both: two objects with the same field are two calls.
+ */
+function joinedObjects(head: string, tail: string): string | null {
+  const first = topLevelKeys(head);
+  const second = topLevelKeys(tail);
+  return first.length > 0 &&
+    second.length > 0 &&
+    !second.some((key) => first.includes(key))
+    ? `${head.trimEnd().slice(0, -1)},${tail.trimStart().slice(1)}`
+    : null;
 }
 
 const MAX_SPLIT_CANDIDATES = 64;
@@ -154,10 +170,11 @@ function withMissingClosers(text: string): string | null {
 }
 
 /**
- * Repair arguments that are not one JSON value. Only six shapes are touched,
+ * Repair arguments that are not one JSON value. Only these shapes are touched,
  * all seen from hosts: an object closed too early whose remaining members
  * follow (`{"a":1}, "b":{...}}`), a complete object followed by another
- * complete object (the call sent twice), a complete object followed by
+ * complete object (the call sent twice), one object's members in two objects
+ * with a comma between, a complete object followed by
  * surplus closing brackets or tags, a comma before a closing bracket, a field
  * name without quotes, and missing closing brackets. The last one needs `endedByModel`: after a cut
  * the fields that are not there yet would be lost.
@@ -214,12 +231,19 @@ export function repairToolArguments(
       if (parsesAsJson(joined)) {
         return { text: joined, repair: "premature-close" };
       }
+      const tail = repairToolArguments(rest.slice(1));
+      const merged = ["none", "surplus-close"].includes(tail.repair)
+        ? joinedObjects(head, tail.text)
+        : null;
+      if (merged !== null) {
+        return { text: merged, repair: "split-object" };
+      }
     }
     if (rest.startsWith("{")) {
       const tail = repairToolArguments(rest);
       if (["none", "repeated-object", "surplus-close"].includes(tail.repair)) {
         const best =
-          topLevelKeyCount(tail.text) >= topLevelKeyCount(head)
+          topLevelKeys(tail.text).length >= topLevelKeys(head).length
             ? tail.text
             : head;
         return { text: best, repair: "repeated-object" };

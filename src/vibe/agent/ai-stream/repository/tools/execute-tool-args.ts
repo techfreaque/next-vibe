@@ -239,6 +239,20 @@ function without(record: ArgsRecord, key: string): ArgsRecord {
   return Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
 }
 
+/**
+ * The mode written one level too deep, when the outer level does not ask for
+ * another one. No target takes this field, so it can only be the call's own:
+ * execute-tool moves it the same way (execute-tool/repository/envelope.ts).
+ */
+function misplacedMode(
+  inner: WidgetData,
+  outer: WidgetData,
+): (typeof CallbackModeDB)[number] | undefined {
+  return outer === undefined || outer === inner
+    ? CallbackModeDB.find((mode) => mode === inner)
+    : undefined;
+}
+
 function isKnownCallbackMode(value: WidgetData): boolean {
   return CallbackModeDB.some((mode) => mode === value);
 }
@@ -1099,21 +1113,26 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   // with no outer target (prod 2026-12-14 15:29 ReElg3wFozBEHsjo:
   // { input: { input: { toolName: "media-history" } } }). When the middle
   // level holds nothing but that `input`, drop it so the one-level unwrap
-  // below sees the envelope. Every field keeps exactly one place.
+  // below sees the envelope. GLM did the same under execute-tool itself and
+  // named no target (prod 2026-12-31 rNimmhmG: { toolName: "execute-tool",
+  // input: { input: { path, content } } }); the fields then tell the target.
+  // Every field keeps exactly one place.
   const doubleWrapped = out["input"];
   const doubleWrappedInner = isRecord(doubleWrapped)
     ? doubleWrapped["input"]
     : undefined;
   if (
-    !Object.hasOwn(out, "toolName") &&
+    (out["toolName"] === undefined || out["toolName"] === EXECUTE_TOOL_ALIAS) &&
     out["instanceId"] === undefined &&
     Object.keys(out).every(
-      (key) => key === "input" || key === "callbackMode",
+      (key) => key === "toolName" || key === "input" || key === "callbackMode",
     ) &&
     isRecord(doubleWrapped) &&
     Object.keys(doubleWrapped).length === 1 &&
     isRecord(doubleWrappedInner) &&
-    typeof doubleWrappedInner["toolName"] === "string"
+    (typeof doubleWrappedInner["toolName"] === "string" ||
+      inferUniqueLocalTarget({ ...out, input: doubleWrappedInner }) !==
+        undefined)
   ) {
     out = { ...out, input: doubleWrappedInner };
   }
@@ -1307,26 +1326,23 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     !Object.hasOwn(targetInput["input"], "toolName")
   ) {
     const fields = targetInput["input"];
-    const layerMode = targetInput["callbackMode"];
-    const outerMode = out["callbackMode"];
-    const nestedSynchronousMode =
+    const layerMode =
       !targetTool.includes("__") &&
       Object.keys(targetInput).length === 2 &&
-      (layerMode === CallbackMode.WAIT ||
-        layerMode === CallbackMode.END_LOOP) &&
-      (outerMode === undefined || outerMode === layerMode) &&
-      !Object.hasOwn(fields, "callbackMode");
+      !Object.hasOwn(fields, "callbackMode")
+        ? misplacedMode(targetInput["callbackMode"], out["callbackMode"])
+        : undefined;
     // GLM wraps a local target's fields twice without repeating toolName
     // (cortex-edit; prod 2026-12-19 D7AK2gwE: cortex-write { input: { input:
     // { path, content } } }). No local tool but this dispatcher takes an
     // object named input (the v1 routes take text or a list). Keep all inner
-    // fields for endpoint validation. Move a synchronous callback with the
-    // extra envelope, as the same control would move without it. Preserve
+    // fields for endpoint validation. Move a callback mode with the extra
+    // envelope, as the same control would move without it. Preserve
     // conflicting controls and remote envelopes for validation.
-    if (Object.keys(targetInput).length === 1 || nestedSynchronousMode) {
+    if (Object.keys(targetInput).length === 1 || layerMode !== undefined) {
       return {
         ...out,
-        ...(nestedSynchronousMode && { callbackMode: layerMode }),
+        ...(layerMode !== undefined && { callbackMode: layerMode }),
         input: fields,
       };
     }
@@ -1351,16 +1367,13 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
       isRecord(repeatedInput) &&
       (Object.keys(repeatedInput).length === 0 ||
         targetInput["description"] === repeatedInput["description"]);
-    const repeatedMode = targetInput["callbackMode"];
-    const nestedSynchronousMode =
+    const repeatedMode =
       !targetTool.includes("__") &&
       repeatedFields === 3 &&
-      (repeatedMode === CallbackMode.WAIT ||
-        repeatedMode === CallbackMode.END_LOOP) &&
-      (out["callbackMode"] === undefined ||
-        out["callbackMode"] === repeatedMode) &&
       isRecord(repeatedInput) &&
-      !Object.hasOwn(repeatedInput, "callbackMode");
+      !Object.hasOwn(repeatedInput, "callbackMode")
+        ? misplacedMode(targetInput["callbackMode"], out["callbackMode"])
+        : undefined;
     // OpenRouter repeated the entire target envelope (cortex-write,
     // describe_image, tool-help), glm-5.3 on OpenUncensored did it for
     // rename-thread (prod 2026-12-02..04, 18 rejected calls) and DeepSeek on
@@ -1373,7 +1386,7 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     const hasRepeatedEnvelope =
       out["instanceId"] === undefined &&
       (repeatedFields === 2 ||
-        nestedSynchronousMode ||
+        repeatedMode !== undefined ||
         repeatedRenameDescription) &&
       isRecord(repeatedInput);
     // A local tool-help lookup can describe tool-help itself. Only a full
@@ -1385,9 +1398,8 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     ) {
       out = {
         ...out,
-        ...(hasRepeatedEnvelope && nestedSynchronousMode
-          ? { callbackMode: repeatedMode }
-          : {}),
+        ...(hasRepeatedEnvelope &&
+          repeatedMode !== undefined && { callbackMode: repeatedMode }),
         input: hasRepeatedEnvelope
           ? repeatedRenameDescription
             ? { ...repeatedInput, description: targetInput["description"] }
@@ -1495,11 +1507,10 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
       },
     };
   }
-  // The target does not own dispatcher controls. A local call with a single
-  // synchronous mode can pass through the usual outer-mode validation. Leave
-  // conflicting, async and approval modes in place for explicit correction.
+  // The target does not own dispatcher controls, so a local call's single mode
+  // moves to the envelope. Two different modes stay for explicit correction.
   const nestedMode = isRecord(dispatchInput)
-    ? dispatchInput["callbackMode"]
+    ? misplacedMode(dispatchInput["callbackMode"], mode)
     : undefined;
   if (
     typeof dispatchTarget === "string" &&
@@ -1508,9 +1519,7 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     !dispatchTarget.includes("__") &&
     out["instanceId"] === undefined &&
     isRecord(dispatchInput) &&
-    (nestedMode === CallbackMode.WAIT ||
-      nestedMode === CallbackMode.END_LOOP) &&
-    (mode === undefined || mode === nestedMode)
+    nestedMode !== undefined
   ) {
     return {
       ...out,
@@ -1983,6 +1992,12 @@ function unwrapQuotedReference(value: string): string {
  */
 const RENAME_REMARK = /^(?:title|description|userRequested)_?note$/i;
 
+/**
+ * ai-run's name for a run and the skill that runs it. A picture, clip or song
+ * has neither, and both say nothing about what it shows (prod efLshwn8).
+ */
+const AGENT_RUN_LABELS = ["taskTitle", "skill"] as const;
+
 export function renameToolFieldAliases(
   requestedToolName: string,
   schemaFields: readonly string[] | null,
@@ -2224,20 +2239,17 @@ export function renameToolFieldAliases(
     // Generate Image already produces one image per call.
     result = without(result, "nImages");
   }
-  if (
-    [IMAGE_GEN_ALIAS, VIDEO_GEN_ALIAS, MUSIC_GEN_ALIAS].some(
-      (alias) => toolName === alias || toolName.endsWith(`__${alias}`),
-    ) &&
-    (schemaFields === null || !schemaFields.includes("taskTitle")) &&
-    typeof result["taskTitle"] === "string"
-  ) {
-    // ai-run and coding-agent name their run with it. It is a label only and
-    // says nothing about the picture, clip or song (prod efLshwn8).
-    result = without(result, "taskTitle");
+  const isMediaGeneration = [
+    IMAGE_GEN_ALIAS,
+    VIDEO_GEN_ALIAS,
+    MUSIC_GEN_ALIAS,
+  ].some((alias) => toolName === alias || toolName.endsWith(`__${alias}`));
+  for (const label of isMediaGeneration ? AGENT_RUN_LABELS : []) {
+    if (!schemaFields?.includes(label) && typeof result[label] === "string") {
+      result = without(result, label);
+    }
   }
-  const remarked = [IMAGE_GEN_ALIAS, VIDEO_GEN_ALIAS, MUSIC_GEN_ALIAS].some(
-    (alias) => toolName === alias || toolName.endsWith(`__${alias}`),
-  )
+  const remarked = isMediaGeneration
     ? Object.keys(result).filter((key) => {
         const field = /^(.+?)_?note$/i.exec(key)?.[1];
         return (

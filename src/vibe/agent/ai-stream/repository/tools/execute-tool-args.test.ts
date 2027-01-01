@@ -1202,7 +1202,10 @@ describe("normalizeExecuteToolArgs", () => {
     };
     expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
     expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
-    expect(normalizeExecuteToolArgs(approve)).toEqual(approve);
+    expect(normalizeExecuteToolArgs(approve)).toEqual({
+      ...expected,
+      callbackMode: "approve",
+    });
   });
 
   it("moves a nested wait to the envelope for local ai-run (prod lA7LBZ7G)", () => {
@@ -1235,7 +1238,10 @@ describe("normalizeExecuteToolArgs", () => {
     };
     expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
     expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
-    expect(normalizeExecuteToolArgs(nestedDetach)).toEqual(nestedDetach);
+    expect(normalizeExecuteToolArgs(nestedDetach)).toEqual({
+      ...expected,
+      callbackMode: "detach",
+    });
   });
 
   it("uses a single local endLoop mode for both dispatch and the stream loop", () => {
@@ -1546,17 +1552,14 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(mixed)).toEqual(mixed);
   });
 
-  it("keeps dispatch controls on repeated envelopes for validation", () => {
+  it("moves a repeated envelope's own mode and keeps a remote one for validation", () => {
     const input = { path: "/documents/note.md", content: "Example" };
     expect(
       normalizeExecuteToolArgs({
         toolName: "cortex-write",
         input: { toolName: "cortex-write", input, callbackMode: "detach" },
       }),
-    ).toEqual({
-      toolName: "cortex-write",
-      input: { input, callbackMode: "detach" },
-    });
+    ).toEqual({ toolName: "cortex-write", input, callbackMode: "detach" });
     expect(
       normalizeExecuteToolArgs({
         toolName: "cortex-write",
@@ -1606,7 +1609,7 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual({ ...wrapped, callbackMode: "wait" });
   });
 
-  it("lifts a local tool-help query and its synchronous callback together", () => {
+  it("lifts a local tool-help query and its callback mode together", () => {
     const toolName = "tool-help";
     const input = { query: "thread search" };
     const wrapped = { toolName, input: { input, callbackMode: "endLoop" } };
@@ -1628,7 +1631,56 @@ describe("normalizeExecuteToolArgs", () => {
     const deferred = { toolName, input: { input, callbackMode: "detach" } };
     expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
     expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
-    expect(normalizeExecuteToolArgs(deferred)).toEqual(deferred);
+    expect(normalizeExecuteToolArgs(deferred)).toEqual({
+      toolName,
+      input,
+      callbackMode: "detach",
+    });
+  });
+
+  it("drops an extra input level under execute-tool itself (prod rNimmhmG)", () => {
+    const input = { content: "a\n\nb", path: "/documents/a-b.md" };
+    const call = { toolName: "cortex-write", input };
+    const json = JSON.stringify({ input });
+    for (const wrapped of [
+      { input },
+      json,
+      // The last closing bracket is missing.
+      json.slice(0, -1),
+    ]) {
+      expect(
+        normalizeExecuteToolArgs({ toolName: "execute-tool", input: wrapped }),
+      ).toEqual(call);
+    }
+    const unclear = {
+      toolName: "execute-tool",
+      input: { input: { path: "/documents/a-b.md" } },
+    };
+    expect(normalizeExecuteToolArgs(unclear)).toEqual(unclear);
+  });
+
+  it("reads a script and its files sent as two objects (prod 8iUbp1fJ)", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "run_code",
+        input: '{"code": "print(\\"a\\")\\n"}, {"files": ["/documents/a.csv"]}]',
+      }),
+    ).toEqual({
+      toolName: "run_code",
+      input: { code: 'print("a")\n', files: ["/documents/a.csv"] },
+    });
+  });
+
+  it("makes the picture when the call also names a skill (prod efLshwn8)", () => {
+    const input = { prompt: "A cedar tree", model: "qwen-edit" };
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: { ...input, skill: "painter" },
+      }),
+    ).toEqual({ toolName: "generate_image", input });
+    const run = { toolName: "ai-run", input: { prompt: "a", skill: "painter" } };
+    expect(normalizeExecuteToolArgs(run)).toEqual(run);
   });
 
   it("requires a local rename target and a compatible mode to lift a split title", () => {
