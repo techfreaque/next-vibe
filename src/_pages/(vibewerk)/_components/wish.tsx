@@ -55,9 +55,17 @@ export function Wishes({ locale }: { locale: CountryLanguage }): JSX.Element {
             value={field}
             className="mt-8 grid items-center gap-x-16 gap-y-8 xl:mt-14 xl:grid-cols-2"
           >
-            <P className="text-[2.1rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance sm:text-5xl 2xl:text-[4rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
-              {industriesT(`items.${field}.quote`)}
-            </P>
+            <Div>
+              <P className="text-[2.1rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance sm:text-5xl 2xl:text-[4rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
+                {industriesT(`items.${field}.quote`)}
+              </P>
+              <Button
+                asChild
+                className={`${BUTTON} mt-6 bg-[#191b1c] text-white hover:bg-[#191b1c]/90 xl:mt-9`}
+              >
+                <Link href={`#${ENQUIRY_FORM_ID}`}>{t("wish.own")}</Link>
+              </Button>
+            </Div>
             <Div className="min-w-0">
               <P className="mb-3 text-base font-semibold">{t("wish.builds")}</P>
               <Window
@@ -76,12 +84,6 @@ export function Wishes({ locale }: { locale: CountryLanguage }): JSX.Element {
           </TabsContent>
         );
       })}
-      <Button
-        asChild
-        className={`${BUTTON} mt-8 bg-[#191b1c] text-white hover:bg-[#191b1c]/90 xl:mt-12`}
-      >
-        <Link href={`#${ENQUIRY_FORM_ID}`}>{t("wish.own")}</Link>
-      </Button>
     </Tabs>
   );
 }

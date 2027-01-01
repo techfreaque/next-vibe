@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       quote:
         "„Meine Leute sollen abends eintragen, wo sie waren und wie lange.“",
       question: "Sollen sie auch melden, was noch fehlt?",
-      reply: "Ja, dann bestelle ich es gleich.",
+      reply: "Ja, dann kann ich es gleich bestellen.",
       tasks: {
         first: {
           title: "Wallbox bei Familie Berger anschließen",
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
         "Ich will wissen, wer welchen Schlüssel hat und wann er zurückkommt.",
       quote: "„Ich will wissen, wer welchen Schlüssel hat.“",
       question: "Soll ich auch das Pfand festhalten?",
-      reply: "Ja, in Euro.",
+      reply: "Ja, mit Betrag.",
       tasks: {
         first: {
           title: "Heizung im Kindergarten entlüften",
@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Abrechnen nach Stunden",
-          text: "Jede Stunde kann ihren eigenen Satz haben. Aus den offenen Stunden wird der Rechnungsentwurf.",
+          text: "Den Stundensatz legen Sie je Projekt fest, für einzelne Stunden auch anders. Aus den offenen Stunden wird der Rechnungsentwurf.",
         },
         missing: {
           title: "Das geht noch nicht",
@@ -190,7 +190,7 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Die KI fragt, bevor sie etwas tut",
-          text: "Sie legen fest, wofür sie ein Ja braucht. Hier will sie eine E-Mail verschicken und wartet. Probieren Sie es aus.",
+          text: "Sie legen fest, wofür sie ein Ja braucht. Hier wartet eine E-Mail auf Ihre Freigabe. Probieren Sie es aus.",
         },
       },
       know: {

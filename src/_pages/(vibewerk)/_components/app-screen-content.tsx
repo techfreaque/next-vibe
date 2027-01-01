@@ -10,12 +10,13 @@ import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import type { Screen } from "./app-facts";
 import type { Field } from "./fields";
 import {
-  ApprovalSample,
+  ContractChatSample,
+  FindingSample,
   InvoiceChatSample,
   ReminderSample,
   ScheduleChatSample,
 } from "./sample-chat";
-import { absencesOf, openJobs } from "./sample-data";
+import { absencesOf, billsOf, openJobs } from "./sample-data";
 import { appSamples } from "./samples/app-samples";
 import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 
@@ -44,6 +45,7 @@ export default function AppScreenContent({
           ...all,
           projects: openJobs(industriesT, field),
           // The trade is the company of all other samples.
+          bills: field === "trade" ? all.bills : billsOf(field, all.bills),
           timeOff:
             all.timeOff && field !== "trade"
               ? absencesOf(field, all.timeOff)
@@ -53,11 +55,17 @@ export default function AppScreenContent({
   }, [locale, field, rows]);
   switch (screen) {
     case "chat":
-      return <InvoiceChatSample locale={locale} />;
+      return field === "office" ? (
+        <ContractChatSample locale={locale} />
+      ) : (
+        <InvoiceChatSample locale={locale} />
+      );
     case "reminder":
-      return <ReminderSample locale={locale} />;
-    case "approval":
-      return <ApprovalSample locale={locale} />;
+      return field === "security" ? (
+        <FindingSample locale={locale} />
+      ) : (
+        <ReminderSample locale={locale} />
+      );
     case "schedule":
       return <ScheduleChatSample locale={locale} />;
     default:

@@ -3,13 +3,12 @@ import "@fontsource-variable/bricolage-grotesque";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { ExternalLink, Link } from "next-vibe/ui/components/link";
+import { Link } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
 import { Nav } from "next-vibe/ui/components/nav";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
-import { GITHUB_REPO_URL } from "@/env/constants";
 import { SHOW_WHEN_SIGNED_IN } from "@/user/signed-in-classes";
 
 import { scopedTranslation } from "../i18n";
@@ -145,12 +144,6 @@ export function SiteFrame({
               href={`/${locale}/privacy`}
               label={t("footer.privacy")}
             />
-            <ExternalLink
-              href={GITHUB_REPO_URL}
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
-            >
-              {t("footer.source")}
-            </ExternalLink>
           </Div>
         </Div>
       </Div>

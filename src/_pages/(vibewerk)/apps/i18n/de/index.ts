@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 /** Each app: the question it answers, the answer in one line, three things. */
 export const translations: typeof enTranslations = {
-  title: "{{count}} Apps.\nUnd Platz für Ihre.",
+  title: "{{count}} Apps.\nUnd Platz für Ihre eigenen.",
   text: "Alle sind von Anfang an dabei und kosten nichts extra. Was Sie nicht brauchen, schalten Sie ab.",
   metaTitle: "Alle Apps von {{name}}",
   metaDescription:
@@ -77,8 +77,8 @@ export const translations: typeof enTranslations = {
           text: "Für jeden Zeitraum, den Sie wählen. Kostenstellen zeigen, wohin das Geld geht.",
         },
         second: {
-          title: "Das Konto abarbeiten",
-          text: "Sie gehen die Umsätze durch und ordnen sie zu. Daraus entsteht die Buchhaltung.",
+          title: "Kontoumsätze zuordnen",
+          text: "Sie gehen das Konto durch und sagen, was wozu gehört. Daraus entsteht die Buchhaltung.",
         },
         third: {
           title: "Alles fürs Steuerbüro",
@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Rechtzeitig nachbestellen",
-          text: "Wird etwas knapp, steht es hier mit Menge, Lieferant und Preis. Sie bestellen nur noch.",
+          text: "Wird etwas knapp, steht es hier mit Menge, Lieferant und Preis. Sie müssen nur noch bestellen.",
         },
         third: {
           title: "Wissen, was unterwegs ist",
@@ -304,7 +304,7 @@ export const translations: typeof enTranslations = {
     },
     hr: {
       question: "Wer ist am Montag da?",
-      answer: "Mitarbeiter, Abteilungen, Urlaub.",
+      answer: "Urlaub, Berufsschule, neue Anträge: Sie sehen, wer fehlt.",
       things: {
         first: {
           title: "Urlaub freigeben",
@@ -348,11 +348,11 @@ export const translations: typeof enTranslations = {
           text: "Sie schreiben, wie Sie reden. Die KI sieht nach und zeigt, woher die Antwort kommt.",
         },
         second: {
-          title: "Das letzte Wort haben",
+          title: "Sie haben das letzte Wort",
           text: "Sie legen fest, wo die KI erst fragen muss. Hier wartet sie auf Ihr Ja. Probieren Sie es aus.",
         },
         third: {
-          title: "Jeden Morgen erledigen lassen",
+          title: "Was jeden Morgen dran ist",
           text: "Was sich wiederholt, läuft nach Plan. Auch wenn niemand daran denkt.",
         },
       },

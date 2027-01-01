@@ -55,6 +55,9 @@ const KABEL = "Kabel Nord";
 const LICHT = "Licht & Leitung";
 const KRAEMER = "Werkzeug Krämer";
 
+/** The article number of the cable the stories are about. */
+const CABLE = "NYM-J 3x1,5";
+
 const PEOPLE = {
   lang: [id(81), "Petra Lang"],
   weber: [id(82), "Jonas Weber"],
@@ -401,8 +404,8 @@ function projects(
       ["hall", LINDNER, "aydin", 4, 14, 32, IN_PROGRESS, HIGH],
       ["cabinet", HUBER, "vogt", 4, 0, 8, TODO, NORMAL],
       ["order", LINDNER, "lang", 5, 0, 1, TODO, NORMAL],
-      ["check", SOMMER, "hofer", 8, 0, 4, TODO, NORMAL],
-      ["lights", VOGEL, "weber", 11, 0, 12, TODO, NORMAL],
+      ["check", SOMMER, "weber", 8, 0, 4, TODO, NORMAL],
+      ["lights", VOGEL, "vogt", 11, 0, 12, TODO, NORMAL],
     ] as const
   ).slice(0, count);
   return {
@@ -687,6 +690,9 @@ function purchasing(
   };
 }
 
+/** The contract the AI is asked about. */
+export const PHONE_CONTRACT_ID = id(1013);
+
 /** Months until the vans and the phone have to be cancelled, and until the check ends. */
 const NOTICE_IN_MONTHS = 1;
 const CHECK_ENDS_IN_MONTHS = 5;
@@ -865,7 +871,7 @@ function products(
   const rows = (
     [
       ["wallbox", PHYSICAL, "WB-11", 890, "piece"],
-      ["cable", PHYSICAL, "NYM-3x15", 1.2, "metre"],
+      ["cable", PHYSICAL, CABLE, 1.2, "metre"],
       ["socket", PHYSICAL, "SD-W1", 6.9, "piece"],
       ["lamp", PHYSICAL, "LED-120", 54, "piece"],
       ["hour", SERVICE, "STD-M", 68, "hour"],
@@ -892,17 +898,26 @@ function products(
   };
 }
 
+/** Stock has no unit of its own, and 140 of a cable says nothing. */
+function stockName(
+  t: SamplesT,
+  key: "cable" | "socket" | "lamp" | "wallbox",
+): string {
+  const name = t(`products.${key}`);
+  return key === "cable" ? `${name} (${t("units.metre")})` : name;
+}
+
 function inventory(
   t: SamplesT,
   { day }: SampleCalendar,
   count?: number,
 ): AppSamples["inventory"] {
   const rows = [
-    ["cable", "NYM-3x15", "store", 140, 120, 500, 200, 0.64],
+    ["cable", CABLE, "store", 140, 120, 500, 200, 0.64],
     ["socket", "SD-W1", "store", 86, 24, 0, 40, 3.1],
+    ["cable", CABLE, "van", 60, 12, 0, 50, 0.64],
     ["lamp", "LED-120", "store", 12, 8, 40, 3, 31],
     ["wallbox", "WB-11", "store", 2, 1, 0, 2, 610],
-    ["cable", "NYM-3x15", "van", 60, 12, 0, 50, 0.64],
   ] as const;
   const stockLevels = rows
     .slice(0, count)
@@ -918,7 +933,7 @@ function inventory(
           updatedAt: noon(day(-1)),
           id: id(1520 + index),
           productId: id(1410 + index),
-          productName: t(`products.${key}`),
+          productName: stockName(t, key),
           sku,
           quantityOnHand: onHand,
           quantityReserved: reserved,
@@ -1106,7 +1121,7 @@ function timeOff(
   const rows = (
     [
       ["vogt", "holiday", 21, 4, SUBMITTED],
-      ["hofer", "school", 14, 4, APPROVED],
+      ["hofer", "school", 5, 4, APPROVED],
       ["lang", "holiday", 35, 2, APPROVED],
     ] as const
   ).slice(0, count);
@@ -1148,7 +1163,7 @@ function replenishment(
 ): AppSamples["replenishment"] {
   const rows = [
     ["wallbox", "WB-11", 2, 1, 2, 5, LICHT, 610, 5],
-    ["cable", "NYM-3x15", 60, 12, 50, 100, KABEL, 0.64, 2],
+    ["cable", CABLE, 60, 12, 50, 100, KABEL, 0.64, 2],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -1162,7 +1177,7 @@ function replenishment(
         warehouseId: id(key === "cable" ? 152 : 151),
         warehouseName: t(key === "cable" ? "places.van" : "places.store"),
         productId: id(1410 + index),
-        productName: t(`products.${key}`),
+        productName: stockName(t, key),
         sku,
         onHand,
         reserved,
@@ -1184,8 +1199,8 @@ function replenishment(
   };
 }
 
-/** How many people have a job today on the first screen of the site. */
-const JOBS_TODAY = 3;
+/** How many jobs the first screen of the site shows. */
+const JOBS_NEXT = 3;
 
 /** One morning in the same business: money, jobs of the day, what runs out. */
 export function morningSamples(
@@ -1200,11 +1215,7 @@ export function morningSamples(
     ({ status }) => status === BillStatus.APPROVED,
   );
   const work = projects(t, calendar);
-  const tasks = work.tasks.slice(0, JOBS_TODAY).map((task) => ({
-    ...task,
-    deadline: calendar.day(0),
-    dueDate: calendar.day(0),
-  }));
+  const tasks = work.tasks.slice(0, JOBS_NEXT);
   return {
     attention: {
       ...selected,

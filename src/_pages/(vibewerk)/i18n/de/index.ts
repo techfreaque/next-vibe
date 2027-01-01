@@ -42,12 +42,12 @@ export const translations: typeof enTranslations = {
       },
       tasks: {
         title: "Wer fährt zu Monika Berger?",
-        text: "Jede Aufgabe hat einen Namen, einen Termin und die Stunden dazu.",
+        text: "Jede Aufgabe hat einen Namen und einen Termin.",
       },
     },
   },
   jobs: {
-    title: "Was Sie damit erledigen",
+    title: "Alles für den Betrieb, in fünf Bereichen",
     names: {
       money: "Geld",
       customers: "Kunden",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     all: "Alle {{count}} Apps ansehen",
   },
   trust: {
-    title: "Darauf können Sie\nsich verlassen.",
+    title: "Ihr Betrieb bleibt\nIhr Betrieb.",
     promises: {
       data: {
         title: "Ihre Daten gehören Ihnen.",
@@ -79,16 +79,17 @@ export const translations: typeof enTranslations = {
       without:
         "Und wenn es uns einmal nicht mehr gibt? Dann läuft Ihr Programm weiter. Der Quellcode ist offen, Ihr Betrieb hat seinen eigenen Server, und die Daten gehören Ihnen. Jeder IT-Betrieb kann übernehmen.",
       imprint: "Zum Impressum",
-      source: "Quellcode ansehen",
       technology: "Technik im Detail",
     },
   },
   sample: {
     note: "Beispiel mit Musterdaten",
-    scheduleQuestion: "Was läuft bei uns automatisch?",
+    scheduleQuestion: "Was machst du jeden Tag von selbst?",
     scheduleAnswer:
-      "Eines: „Offene Aufgaben am Morgen“, jeden Tag um 7 Uhr. Zuletzt lief es ohne Fehler.",
+      "Jeden Morgen um 7 Uhr gehe ich Ihre offenen Aufgaben durch. Auch beim letzten Mal hat das geklappt.",
     schedule: "Offene Aufgaben am Morgen",
+    contractQuestion: "Bis wann können wir das Telefon kündigen?",
+    contractAnswer: "Bis zum {{date}}. Danach verlängert sich der Vertrag.",
     invoiceQuestion: "Welche Rechnungen sind noch offen?",
     invoiceAnswer:
       "Drei Rechnungen sind offen. Überfällig ist nur eine: {{invoice}}, {{customer}}, {{amount}}.",
@@ -107,6 +108,12 @@ export const translations: typeof enTranslations = {
     reminder:
       "Guten Tag,\n\nunsere Rechnung {{invoice}} über {{amount}} war am {{due}} fällig. Sicher ist sie nur untergegangen. Bitte überweisen Sie den Betrag bis {{until}}.\n\nFreundliche Grüße\n{{company}}",
     denied: "Gut, ich schicke nichts.",
+    finding: {
+      message: "Erinnere {{name}} an die Administratorkonten.",
+      letter:
+        "Hallo {{name}},\n\naus dem Prüfbericht ist noch offen: {{task}}. Die Frist endet am {{due}}. Schaffst du das bis dahin?",
+      confirmed: "Die Erinnerung an {{name}} ist raus.",
+    },
   },
   tools: {
     tag: "Beispiel",
@@ -129,7 +136,7 @@ export const translations: typeof enTranslations = {
       holder: "Ausgegeben an",
       back: "Zurück bis",
       deposit: "Pfand in Euro",
-      sample: { key: "Turnhalle, Haupteingang", holder: "Sportverein" },
+      sample: { key: "Turnhalle", holder: "Sportverein" },
     },
     siteReport: {
       list: "Berichte dieser Woche",
@@ -137,12 +144,12 @@ export const translations: typeof enTranslations = {
       missing: "fehlt noch: {{what}}",
       entries: {
         first: {
-          site: "Pension Huber, Heizung",
+          site: "Pension Huber",
           material: "3 Heizkörper",
           open: "ein Thermostat",
         },
         second: {
-          site: "Autohaus Lindner, Werkstatt",
+          site: "Autohaus Lindner",
           material: "8 LED-Leuchten",
           open: "Abnahme",
         },
@@ -153,7 +160,7 @@ export const translations: typeof enTranslations = {
       material: "Verbautes Material",
       open: "Was noch fehlt",
       sample: {
-        site: "Familie Berger, Wallbox",
+        site: "Familie Berger",
         material: "12 m Kabel",
         open: "die Abdeckung",
       },
@@ -186,7 +193,7 @@ export const translations: typeof enTranslations = {
       what: "Beschreibung",
       due: "Zu beheben bis",
       levels: { high: "Hoch", medium: "Mittel", low: "Niedrig" },
-      sample: { system: "Mailserver", what: "Port 8080 steht offen" },
+      sample: { system: "Mailserver", what: "Offener Port" },
     },
   },
   /** For the one who runs the servers. */
@@ -194,6 +201,7 @@ export const translations: typeof enTranslations = {
     metaTitle: "Technik hinter {{name}}",
     title: "Für die Person,\ndie sich um die Technik kümmert.",
     text: "Was läuft wo, was verlässt das Haus, und wie kommen Sie wieder heraus.",
+    source: "Den Quellcode auf GitHub lesen",
     items: {
       server: {
         title: "Server",
@@ -221,7 +229,7 @@ export const translations: typeof enTranslations = {
       },
       exit: {
         title: "Ausstieg",
-        text: "Sie bekommen die Datenbank und alle Dateien. Der Quellcode liegt offen (GPL-3.0 für den Kern, MIT für den Rest). Mit beidem betreiben Sie das System ohne uns weiter.",
+        text: "Sie bekommen die Datenbank und alle Dateien. Der Quellcode liegt offen (GPL-3.0 für den Kern, MIT für den Rest) und heißt dort next-vibe. Mit beidem betreiben Sie das System ohne uns weiter.",
       },
       contract: {
         title: "Auftragsverarbeitung",
@@ -276,7 +284,7 @@ export const translations: typeof enTranslations = {
       hours:
         "{{hours}} Stunden für Ihre Wünsche, etwa den Umzug Ihrer Daten oder die erste eigene App",
     },
-    firstYear: "Im ersten Jahr zusammen {{total}}.",
+    firstYear: "Im ersten Jahr zusammen {{total}}, ohne KI.",
     yourServer: "Auf Ihrem eigenen Server sind es {{price}} im Monat.",
     usage: "Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget.",
     all: "Alle Preise",
@@ -301,12 +309,12 @@ export const translations: typeof enTranslations = {
     server: {
       name: "Auf Ihrem Server",
       text: "Alles läuft bei Ihnen im Haus, wir richten ein und warten. Nur was die KI für eine Antwort braucht, geht an den Anbieter des Modells.",
-      cta: "Anfragen",
+      cta: "Angebot anfragen",
       enquiry: "Wir möchten {{name}} auf unserem eigenen Server nutzen.",
     },
     self: {
       text: "Sie haben eigene Leute für die IT? Dann können Sie die offene Software hinter {{name}} auch kostenlos selbst einrichten und betreiben.",
-      cta: "Zum Quellcode",
+      cta: "Mehr zur Technik",
     },
     setup: "Einrichtung, einmalig",
     firstYear: "Erstes Jahr, ohne KI",
@@ -315,7 +323,7 @@ export const translations: typeof enTranslations = {
       items: {
         backup: {
           title: "der Server ausfällt?",
-          text: "Die Datensicherung gehört zur Einrichtung. Wie oft und wohin gesichert wird, steht im Angebot. Bevor Sie anfangen, spielen wir eine Sicherung zur Probe zurück.",
+          text: "Steht er bei uns, bringen wir ihn wieder in Gang. Das gehört zum Preis. Ihre Daten holen wir aus der Sicherung: Wie oft und wohin gesichert wird, steht im Angebot. Bevor Sie anfangen, spielen wir eine zur Probe zurück.",
         },
         help: {
           title: "etwas nicht funktioniert?",
@@ -342,8 +350,8 @@ export const translations: typeof enTranslations = {
         text: "Sie zahlen, was Sie verbrauchen, höchstens bis zu dem Budget, das Sie festlegen.",
       },
       pay: {
-        title: "Wie zahlen Sie?",
-        text: "Jeden Monat auf Rechnung: per Überweisung, mit Karte oder in Kryptowährung. Der erste Monat beginnt an dem Tag, an dem Ihr System bereit ist.",
+        title: "Wie bezahle ich?",
+        text: "Jeden Monat auf Rechnung, per Überweisung oder mit Karte. Der erste Monat beginnt an dem Tag, an dem Ihr System bereit ist.",
       },
       who: {
         title: "Wer kann Kunde werden?",
@@ -362,6 +370,7 @@ export const translations: typeof enTranslations = {
     direct: "Lieber direkt per E-Mail:",
     arrived: "Ihr Satz ist da. Jetzt fehlen nur noch Name und E-Mail-Adresse.",
     hint: "Hilft uns beim Angebot: wie viele Leute damit arbeiten und was Ihnen heute die meiste Zeit nimmt.",
+    reads: "Auch unsere KI-Assistentin Thea liest Ihre Anfrage.",
     plain: "Ich interessiere mich für {{name}}. Bitte melden Sie sich.",
     fields: {
       message: "Was soll das Programm für Sie erledigen? (freiwillig)",
@@ -385,7 +394,6 @@ export const translations: typeof enTranslations = {
   footer: {
     imprint: "Impressum",
     privacy: "Datenschutz",
-    source: "Quellcode",
     technology: "Technik",
   },
   imprint: {

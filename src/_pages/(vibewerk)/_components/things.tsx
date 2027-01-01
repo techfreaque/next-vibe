@@ -11,7 +11,7 @@ import { Headline } from "./section";
 import type { SiteApp } from "./site-app";
 
 /** The screen of the page itself shows the whole business. */
-const ROWS_FIRST = 5;
+const ROWS_FIRST = 4;
 /** Enough to see how a list works, short enough to stand beside its text. */
 const ROWS = 3;
 
@@ -28,6 +28,7 @@ const AS_CARDS: readonly Screen[] = [
   "replenishment",
   "timesheets",
   "timeOff",
+  "employees",
   "payroll",
 ];
 

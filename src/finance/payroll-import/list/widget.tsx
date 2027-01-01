@@ -193,11 +193,12 @@ export function PayrollImportListWidget(): JSX.Element {
         id: row.id,
         title: formatDocMonth(row.payrollPeriod, locale),
         facts: [
-          row.sourceFileName ?? row.batchNumber,
-          formatDocDate(row.payDate, locale),
+          // First, because a narrow screen cuts the end of the line.
           row.totalOpen === null
             ? t("list.widget.balancedNo")
             : `${t("payments.open")} · ${formatMoney(row.totalOpen, row.currency, locale)}`,
+          formatDocDate(row.payDate, locale),
+          row.sourceFileName ?? row.batchNumber,
         ],
         badges: pill(row.status),
       }))}

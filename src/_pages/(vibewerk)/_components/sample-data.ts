@@ -10,6 +10,7 @@ import {
 
 import { mkCronTaskRow } from "@/_pages/_components/samples/demo-cron-task";
 import type { TimeOffRequestListResponseOutput } from "@/hr/time-off/request/list/definition";
+import type { BillListResponseOutput } from "@/payment/bill/list/definition";
 import { ProjectTaskStatus, TaskPriority } from "@/projects/enum";
 import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type { TaskListResponseOutput } from "@/projects/task/list/definition";
@@ -39,14 +40,33 @@ const PEOPLE_IDS = {
 } as const;
 
 /** Each field is another house with other people. */
-const PEOPLE: Record<Field, Record<keyof typeof PEOPLE_IDS, string>> = {
+export const PEOPLE: Record<Field, Record<keyof typeof PEOPLE_IDS, string>> = {
   trade: { first: "Jonas Weber", second: "Mehmet Aydin" },
   townHall: { first: "Sabine Koller", second: "Markus Ertl" },
   office: { first: "Claudia Reiter", second: "Tobias Frank" },
   security: { first: "Nadine Wolf", second: "Emre Kaya" },
 };
 
-/** The same list of absences with the people of a field. */
+const HOUSES: Record<Exclude<Field, "trade">, string> = {
+  townHall: "Gemeinde Musterdorf",
+  office: "Kanzlei Reiter",
+  security: "IT-Sicherheit",
+};
+
+/** The same bills, sent to the house of a field. */
+export function billsOf(
+  field: Exclude<Field, "trade">,
+  list: BillListResponseOutput,
+): BillListResponseOutput {
+  const companyName = HOUSES[field];
+  return {
+    ...list,
+    selectedCompanyName: companyName,
+    bills: list.bills.map((bill) => ({ ...bill, companyName })),
+  };
+}
+
+/** The same list of absences with the people of a field, all on holiday. */
 export function absencesOf(
   field: Field,
   absences: TimeOffRequestListResponseOutput,
@@ -59,6 +79,7 @@ export function absencesOf(
       .map((request, index) => ({
         ...request,
         employeeName: names[index] ?? request.employeeName,
+        typeName: absences.requests[0]?.typeName ?? request.typeName,
       })),
     total: names.length,
   };

@@ -657,8 +657,8 @@ export const translations = {
   "vibe/agent/chat/threads/[threadId]/messages": {
     widget: {
       steps: {
-        usedTools_one: "{{count}} Werkzeug genutzt",
-        usedTools_other: "{{count}} Werkzeuge genutzt",
+        usedTools_one: "{{count}} Schritt im Programm",
+        usedTools_other: "{{count}} Schritte im Programm",
       },
     },
   },

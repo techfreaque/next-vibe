@@ -4,7 +4,7 @@ import type { Duty } from "./duty-list";
 
 /**
  * Every screen a page can show, and the app whose window it is in. The last
- * four are drawn by the chat itself.
+ * three are drawn by the chat itself.
  */
 export const SCREENS = {
   invoices: "businessDocuments",
@@ -32,13 +32,9 @@ export const SCREENS = {
   payroll: "payroll",
   chat: "aiChat",
   reminder: "aiChat",
-  approval: "aiChat",
   schedule: "aiChat",
 } as const satisfies Partial<
-  Record<
-    keyof AppSamples | "chat" | "reminder" | "approval" | "schedule",
-    string
-  >
+  Record<keyof AppSamples | "chat" | "reminder" | "schedule", string>
 >;
 
 export type Screen = keyof typeof SCREENS;
@@ -141,7 +137,7 @@ export const APP_FACTS = {
     worksWith: ["hr", "bank", "accounting"],
   },
   aiChat: {
-    screens: ["chat", "approval", "schedule"],
+    screens: ["chat", "reminder", "schedule"],
     worksWith: ["projects", "businessDocuments", "inventory", "documents"],
   },
 } as const satisfies Record<string, AppFacts>;

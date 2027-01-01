@@ -40,12 +40,12 @@ export const translations = {
       },
       tasks: {
         title: "Who is going to Monika Berger?",
-        text: "Every task has a name, a date and its hours.",
+        text: "Every task has a name and a date.",
       },
     },
   },
   jobs: {
-    title: "What you get done with it",
+    title: "Everything for the business, in five areas",
     names: {
       money: "Money",
       customers: "Customers",
@@ -56,7 +56,7 @@ export const translations = {
     all: "See all {{count}} apps",
   },
   trust: {
-    title: "You can count\non this.",
+    title: "Your business\nstays yours.",
     promises: {
       data: {
         title: "Your data belongs to you.",
@@ -77,16 +77,17 @@ export const translations = {
       without:
         "And if we are gone one day? Your program keeps running. The source code is open, your business has its own server, and the data belongs to you. Any IT company can take over.",
       imprint: "Legal notice",
-      source: "View the source code",
       technology: "The technical details",
     },
   },
   sample: {
     note: "Example with sample data",
-    scheduleQuestion: "What runs automatically here?",
+    scheduleQuestion: "What do you do every day by yourself?",
     scheduleAnswer:
-      "Just one: “Open tasks in the morning”, every day at 7. The last run had no errors.",
+      "Every morning at 7 I go through your open tasks. The last time worked too.",
     schedule: "Open tasks in the morning",
+    contractQuestion: "By when can we cancel the phone contract?",
+    contractAnswer: "By {{date}}. After that the contract renews.",
     invoiceQuestion: "Which invoices are still open?",
     invoiceAnswer:
       "Three invoices are open. Only one is overdue: {{invoice}}, {{customer}}, {{amount}}.",
@@ -102,8 +103,14 @@ export const translations = {
       "The reminder to {{customer}} is out, with the invoice attached.",
     again: "Try again",
     reminder:
-      "Hello,\n\nour invoice {{invoice}} for {{amount}} was due on {{due}}. It probably just slipped through. Please transfer the amount by {{until}}.\n\nKind regards\n{{company}}",
+      "Hello,\n\nOur invoice {{invoice}} for {{amount}} was due on {{due}}. It probably just slipped through. Please transfer the amount by {{until}}.\n\nKind regards\n{{company}}",
     denied: "All right, I sent nothing.",
+    finding: {
+      message: "Remind {{name}} about the administrator accounts.",
+      letter:
+        "Hello {{name}},\n\none item from the audit report is still open: {{task}}. It is due on {{due}}. Can you get it done by then?",
+      confirmed: "The reminder to {{name}} is out.",
+    },
   },
   tools: {
     tag: "Example",
@@ -126,7 +133,7 @@ export const translations = {
       holder: "Given to",
       back: "Back by",
       deposit: "Deposit in euros",
-      sample: { key: "Gym, main entrance", holder: "Sports club" },
+      sample: { key: "Gym", holder: "Sports club" },
     },
     siteReport: {
       list: "Reports this week",
@@ -134,12 +141,12 @@ export const translations = {
       missing: "still missing: {{what}}",
       entries: {
         first: {
-          site: "Pension Huber, heating",
+          site: "Pension Huber",
           material: "3 radiators",
           open: "one thermostat",
         },
         second: {
-          site: "Autohaus Lindner, workshop",
+          site: "Autohaus Lindner",
           material: "8 LED lights",
           open: "sign-off",
         },
@@ -150,7 +157,7 @@ export const translations = {
       material: "Material fitted",
       open: "Still missing",
       sample: {
-        site: "Berger family, wall charger",
+        site: "Berger family",
         material: "12 m cable",
         open: "the cover",
       },
@@ -186,7 +193,7 @@ export const translations = {
       what: "Description",
       due: "Fix by",
       levels: { high: "High", medium: "Medium", low: "Low" },
-      sample: { system: "Mail server", what: "Port 8080 is open" },
+      sample: { system: "Mail server", what: "Open port" },
     },
   },
   /** For the one who runs the servers. */
@@ -194,6 +201,7 @@ export const translations = {
     metaTitle: "The technology behind {{name}}",
     title: "For the person\nwho looks after the IT.",
     text: "What runs where, what leaves the building, and how you get out again.",
+    source: "Read the source code on GitHub",
     items: {
       server: {
         title: "Server",
@@ -221,7 +229,7 @@ export const translations = {
       },
       exit: {
         title: "Leaving",
-        text: "The database is yours and the source code is open (GPL-3.0 for the core, MIT for the rest). With both, the system keeps running without us.",
+        text: "The database is yours and the source code is open (GPL-3.0 for the core, MIT for the rest), under the name next-vibe. With both, the system keeps running without us.",
       },
       contract: {
         title: "Data processing",
@@ -276,7 +284,7 @@ export const translations = {
       hours:
         "{{hours}} hours for your wishes, such as moving your data or the first app of your own",
     },
-    firstYear: "{{total}} in total for the first year.",
+    firstYear: "{{total}} in total for the first year, without AI.",
     yourServer: "On a server of your own it is {{price}} a month.",
     usage: "You pay for the AI by what you use, up to the budget you set.",
     all: "All prices",
@@ -306,7 +314,7 @@ export const translations = {
     },
     self: {
       text: "You have IT people of your own? Then you can also set up and run the open software behind {{name}} yourself, free of charge.",
-      cta: "See the source code",
+      cta: "More about the technology",
     },
     setup: "Setup, once",
     firstYear: "First year, without AI",
@@ -315,7 +323,7 @@ export const translations = {
       items: {
         backup: {
           title: "the server fails?",
-          text: "Backups are part of the setup. The quote says how often and where they are stored. Before you start, we restore one as a test.",
+          text: "If it is ours, we get it running again. That is included. Your data comes back from the backup: the quote says how often we make one and where it is stored. Before you start, we restore one as a test.",
         },
         help: {
           title: "something does not work?",
@@ -342,8 +350,8 @@ export const translations = {
         text: "You pay for what you use, up to the budget you set.",
       },
       pay: {
-        title: "How do you pay?",
-        text: "On a monthly invoice: by bank transfer, by card or in cryptocurrency. The first month starts on the day your system is ready.",
+        title: "How do I pay?",
+        text: "On a monthly invoice, by bank transfer or by card. The first month starts on the day your system is ready.",
       },
       who: {
         title: "Who can become a customer?",
@@ -362,6 +370,7 @@ export const translations = {
     direct: "Prefer e-mail?",
     arrived: "Your sentence is here. Just add your name and e-mail address.",
     hint: "Helps us with the quote: how many people will use it, and what takes most of your time today.",
+    reads: "Our AI assistant Thea reads your enquiry too.",
     plain: "I'm interested in {{name}}. Please get in touch.",
     fields: {
       message: "What should the program do for you? (optional)",
@@ -384,7 +393,6 @@ export const translations = {
   footer: {
     imprint: "Legal notice",
     privacy: "Privacy",
-    source: "Source code",
     technology: "Technology",
   },
   imprint: {

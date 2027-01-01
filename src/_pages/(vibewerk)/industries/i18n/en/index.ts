@@ -101,7 +101,7 @@ export const translations = {
       sentence: "I want to know who has which key and when it comes back.",
       quote: "“I want to know who has which key.”",
       question: "Should I record the deposit too?",
-      reply: "Yes, in euros.",
+      reply: "Yes, with the amount.",
       tasks: {
         first: {
           title: "Bleed the heating in the kindergarten",
@@ -143,7 +143,7 @@ export const translations = {
         },
         second: {
           title: "Billing by the hour",
-          text: "Every hour can have its own rate. Open hours become the draft invoice.",
+          text: "You set the hourly rate per project, and differently for single hours if you like. Open hours become the draft invoice.",
         },
         missing: {
           title: "What it cannot do yet",

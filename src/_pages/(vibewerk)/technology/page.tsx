@@ -17,6 +17,9 @@ import { scopedTranslation } from "../i18n";
 import { TECHNOLOGY_PATH } from "../offer";
 import { site } from "../site";
 
+/** The code itself: the front page of the repository presents another product. */
+const SOURCE_URL = `${GITHUB_REPO_URL}/tree/main/src`;
+
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
@@ -79,10 +82,10 @@ export function TanstackPage({ locale }: TechnologyPageData): JSX.Element {
           />
           <Div className="border-t border-border pt-6">
             <ExternalLink
-              href={GITHUB_REPO_URL}
+              href={SOURCE_URL}
               className="inline-flex min-h-11 items-center text-lg font-semibold text-primary underline underline-offset-4"
             >
-              {t("trust.who.source")}
+              {t("technology.source")}
             </ExternalLink>
           </Div>
         </Band>

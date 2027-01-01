@@ -1,16 +1,13 @@
 "use client";
 
-import type { SendMessageResult } from "next-vibe/agent/ai-stream/stream/hooks/send-message";
 import type { ChatMessage } from "next-vibe/agent/chat/db";
 import type { CollapseStateStore } from "next-vibe/agent/chat/threads/[threadId]/messages/hooks/use-collapse-state";
 import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/grouped-assistant-message";
 import { StaticUserMessageBubble } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/user-message-bubble";
-import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { definitionLoader } from "next-vibe/core/definition/loader";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -19,27 +16,31 @@ import type cronTasks from "next-vibe/tasks/cron/tasks/definition";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
-import { queryClient } from "next-vibe/unified-ui/hooks/store";
 import type { JSX } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   mkAssistantMsg,
-  mkDemoApprovalMsg,
   mkDemoToolMsg,
   mkUserMsg,
 } from "@/_pages/_components/samples/demo-messages";
 import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
+import contractList from "@/contracts/list/definition";
+import { CONTRACTS_ALIAS } from "@/contracts/list/layout";
 import deliver from "@/payment/invoice/[invoiceId]/deliver/definition";
-import type { InvoiceListResponseOutput } from "@/payment/invoice/list/definition";
 import invoiceList from "@/payment/invoice/list/definition";
 
 import { scopedTranslation } from "../i18n";
+import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { prices } from "../offer";
-import { morningSchedule, scheduleRequest } from "./sample-data";
-import { appSamples } from "./samples/app-samples";
+import {
+  morningSchedule,
+  openJobs,
+  PEOPLE,
+  scheduleRequest,
+} from "./sample-data";
+import { appSamples, PHONE_CONTRACT_ID } from "./samples/app-samples";
 import { sampleCalendar } from "./samples/calendar";
 import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 
@@ -53,18 +54,10 @@ const toolFolded: CollapseStateStore = {
   clearMessageOverrides: () => undefined,
 };
 
-const toolOpened: CollapseStateStore = {
-  ...toolFolded,
-  isCollapsed: () => false,
-};
-
-/** Where the approval card looks up the invoice and who gets the mail. */
-const INVOICE_LIST: CreateApiEndpointAny = invoiceList.GET;
-const DELIVERY_LOG: CreateApiEndpointAny = deliver.GET;
-
 // The website itself writes no invoices, its server does not know these tools.
 definitionLoader.bring(deliver.POST);
 definitionLoader.bring(invoiceList.GET);
+definitionLoader.bring(contractList.GET);
 
 /** The person whose chat the sample shows. Only an admin sees the schedule. */
 const SAMPLE_USER: JwtPayloadType = {
@@ -81,20 +74,13 @@ function SampleChat({
   request,
   tool,
   answer,
-  onDecision,
-  toolOpen = false,
-  platform,
 }: {
   locale: CountryLanguage;
   id: string;
   request: string;
   /** Missing once the person said no: nothing ran. */
   tool?: ChatMessage;
-  /** Missing while the tool still waits for a person. */
-  answer?: string;
-  onDecision?: (confirmed: boolean) => void;
-  toolOpen?: boolean;
-  platform: Platform;
+  answer: string;
 }): JSX.Element {
   const logger = useLogger();
   const { message, group } = useMemo(
@@ -104,7 +90,7 @@ function SampleChat({
         primary: mkAssistantMsg(`${id}-start`, id, id, ""),
         continuations: [
           ...(tool ? [tool] : []),
-          ...(answer ? [mkAssistantMsg(`${id}-answer`, id, id, answer)] : []),
+          mkAssistantMsg(`${id}-answer`, id, id, answer),
         ],
         sequenceId: id,
       },
@@ -129,19 +115,12 @@ function SampleChat({
           readOnly
           hideActions
           showAuthor={false}
-          platformOverride={platform}
+          platformOverride={Platform.CLI}
           onAnswerAsModel={null}
-          collapseState={toolOpen ? toolOpened : toolFolded}
+          collapseState={toolFolded}
           rootFolderId={DefaultFolderId.PRIVATE}
           user={SAMPLE_USER}
-          sendMessage={
-            onDecision
-              ? async ({ toolConfirmations }): Promise<SendMessageResult> => {
-                  onDecision(toolConfirmations?.[0]?.confirmed === true);
-                  return { success: true, createdThreadId: null };
-                }
-              : null
-          }
+          sendMessage={null}
           ttsAutoplay={false}
           voiceId={undefined}
           onVote={null}
@@ -153,29 +132,15 @@ function SampleChat({
   );
 }
 
-/** The AI wrote to a customer and waits for the person's yes. */
-export function ApprovalSample({
-  locale,
-}: {
-  locale: CountryLanguage;
-}): JSX.Element {
-  const [round, setRound] = useState(0);
-  return (
-    <Approval key={round} locale={locale} again={() => setRound(round + 1)} />
-  );
-}
-
 const SAMPLE_RECIPIENT = "praxis@vogel.example";
 
 /** Days the customer gets to answer the reminder. */
 const REMINDER_TERM = 7;
 
-/** The late invoice, the letter about it and the call that mails both. */
+/** The letter about the late invoice, and the call that mails both. */
 function useReminder(locale: CountryLanguage): {
   customer: string;
   letter: string;
-  sample: LateInvoice | undefined;
-  call: ReminderCall | undefined;
   sent: ChatMessage | undefined;
 } {
   const { t } = scopedTranslation.scopedT(locale);
@@ -183,58 +148,43 @@ function useReminder(locale: CountryLanguage): {
     const samples = appSamples(samplesTranslation.scopedT(locale).t, locale);
     const late = samples.invoices.invoices.find(({ isOverdue }) => isOverdue);
     if (!late) {
-      return {
-        customer: "",
-        letter: "",
-        sample: undefined,
-        call: undefined,
-        sent: undefined,
-      };
+      return { customer: "", letter: "", sent: undefined };
     }
     const company = samples.settings;
-    const inWords = new Intl.DateTimeFormat(toIntlLocale(locale), {
-      day: "numeric",
-      month: "long",
-      timeZone: "UTC",
-    });
+    const invoice = late.invoiceNumber ?? "";
+    const customer = late.customerName ?? "";
     const letter = t("talk.reminder", {
-      invoice: late.invoiceNumber ?? "",
+      invoice,
       amount: formatAmount(locale, late.amountDue, late.currency),
-      due: late.dueDate ? inWords.format(late.dueDate) : "",
-      until: inWords.format(new Date(sampleCalendar().day(REMINDER_TERM))),
+      due: late.dueDate ? inWords(locale, late.dueDate) : "",
+      until: inWords(locale, new Date(sampleCalendar().day(REMINDER_TERM))),
       company: company.name,
     });
-    const call = {
-      threadId: "sample-approval",
-      sequenceId: "sample-approval",
-      toolCallId: "toolu_sample_approval",
-      toolName: "invoice-deliver-email",
-      args: {
-        invoiceId: late.id,
-        recipientEmail: SAMPLE_RECIPIENT,
-        recipientName: late.customerName ?? "",
-        customMessage: letter,
-      },
-    } as const;
     return {
-      customer: late.customerName ?? "",
+      customer,
       letter,
-      sample: { late, list: samples.invoices },
-      call,
       sent: mkDemoToolMsg<typeof deliver.POST>({
-        ...call,
-        id: "approval-done",
-        args: { ...call.args, isResend: false },
+        id: "reminder-sent",
+        threadId: "sample-reminder",
+        sequenceId: "sample-reminder",
+        toolCallId: "toolu_sample_reminder",
+        toolName: "invoice-deliver-email",
+        args: {
+          recipientEmail: SAMPLE_RECIPIENT,
+          recipientName: customer,
+          customMessage: letter,
+          isResend: false,
+        },
         result: {
           delivery: {
             id: late.id,
             documentType: "invoice",
             documentId: late.id,
-            documentNumber: late.invoiceNumber ?? "",
+            documentNumber: invoice,
             recipientEmail: SAMPLE_RECIPIENT,
             senderEmail: company.email ?? "",
-            subject: late.invoiceNumber ?? "",
-            attachmentFilename: `${late.invoiceNumber ?? ""}.pdf`,
+            subject: invoice,
+            attachmentFilename: `${invoice}.pdf`,
             status: "sent",
             messageId: null,
             errorMessage: null,
@@ -248,39 +198,32 @@ function useReminder(locale: CountryLanguage): {
   }, [locale, t]);
 }
 
-interface LateInvoice {
-  late: InvoiceListResponseOutput["invoices"][number];
-  list: InvoiceListResponseOutput;
-}
-
-interface ReminderCall {
-  threadId: string;
-  sequenceId: string;
-  toolCallId: string;
-  toolName: "invoice-deliver-email";
-  args: Record<
-    "invoiceId" | "recipientEmail" | "recipientName" | "customMessage",
-    string
-  >;
-}
-
-/** The finished letter in the chat, and one click that sends it. */
-export function ReminderSample({
+/** A finished letter in the chat, and one click that sends it or does not. */
+function LetterSample({
   locale,
+  id,
+  request,
+  letter,
+  sent,
+  confirmed,
 }: {
   locale: CountryLanguage;
+  id: string;
+  request: string;
+  letter: string;
+  /** The tool call that mailed it. */
+  sent?: ChatMessage;
+  confirmed: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [approved, setApproved] = useState<boolean>();
-  const { customer, letter, sent } = useReminder(locale);
   return (
     <Div aria-live="polite" className="pb-4">
       <SampleChat
         locale={locale}
-        id="sample-letter"
-        request={t("talk.message", { customer })}
+        id={`${id}-letter`}
+        request={request}
         answer={`${t("day.letter")}\n\n${letter}`}
-        platform={Platform.CLI}
       />
       {approved === undefined ? (
         <Div className="flex flex-wrap justify-end gap-2 px-4">
@@ -299,90 +242,80 @@ export function ReminderSample({
           </Button>
         </Div>
       ) : (
-        <SampleChat
-          locale={locale}
-          id="sample-sent"
-          request={t(approved ? "day.approve" : "day.decline")}
-          tool={approved ? sent : undefined}
-          answer={t(approved ? "talk.confirmed" : "talk.denied", { customer })}
-          platform={Platform.CLI}
-        />
+        <>
+          <SampleChat
+            locale={locale}
+            id={`${id}-decided`}
+            request={t(approved ? "day.approve" : "day.decline")}
+            tool={approved ? sent : undefined}
+            answer={approved ? confirmed : t("talk.denied")}
+          />
+          <Button
+            variant="outline"
+            onClick={() => setApproved(undefined)}
+            className="mx-4 min-h-11 bg-card"
+          >
+            {t("talk.again")}
+          </Button>
+        </>
       )}
     </Div>
   );
 }
 
-function Approval({
+/** The AI reminds a customer of a late invoice. */
+export function ReminderSample({
   locale,
-  again,
 }: {
   locale: CountryLanguage;
-  again: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const logger = useLogger();
-  const [confirmed, setConfirmed] = useState<boolean | null>(null);
-  const { customer, sample, call, sent } = useReminder(locale);
-  // The card looks up the address of the customer and the number of the
-  // invoice. A visitor may not ask the server, so the answers lie ready.
-  useEffect(() => {
-    if (sample) {
-      const search = invoiceList.GET.requestSchema.safeParse({
-        search: sample.late.id,
-      });
-      queryClient.setQueryData(
-        [buildKey("query", INVOICE_LIST, undefined, logger, search.data)],
-        success({ ...sample.list, invoices: [sample.late] }),
-      );
-      queryClient.setQueryData(
-        [
-          buildKey(
-            "query",
-            DELIVERY_LOG,
-            { invoiceId: sample.late.id },
-            logger,
-          ),
-        ],
-        success({
-          documentNumber: sample.late.invoiceNumber,
-          defaultRecipientEmail: SAMPLE_RECIPIENT,
-          defaultRecipientName: sample.late.customerName,
-          deliveries: [],
-        }),
-      );
-    }
-  }, [sample, logger]);
-  const waiting = useMemo(
-    () => call && mkDemoApprovalMsg({ ...call, id: "approval-tool" }),
-    [call],
-  );
-  const tool = confirmed ? sent : waiting;
+  const { customer, letter, sent } = useReminder(locale);
   return (
-    <>
-      <SampleChat
-        locale={locale}
-        id="sample-approval"
-        request={t("talk.message", { customer })}
-        tool={confirmed === false ? undefined : tool}
-        answer={
-          confirmed === null
-            ? undefined
-            : t(confirmed ? "talk.confirmed" : "talk.denied", { customer })
-        }
-        onDecision={setConfirmed}
-        platform={Platform.NEXT_PAGE}
-      />
-      {confirmed !== null && (
-        <Button
-          variant="outline"
-          onClick={again}
-          className="mx-5 min-h-11 bg-card sm:mx-6"
-        >
-          {t("talk.again")}
-        </Button>
-      )}
-    </>
+    <LetterSample
+      locale={locale}
+      id="sample-reminder"
+      request={t("talk.message", { customer })}
+      letter={letter}
+      sent={sent}
+      confirmed={t("talk.confirmed", { customer })}
+    />
   );
+}
+
+/** The AI reminds a colleague of an open finding. */
+export function FindingSample({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: industriesT } = industriesTranslation.scopedT(locale);
+  const name = PEOPLE.security.second;
+  const open = openJobs(industriesT, "security").tasks.find(
+    ({ assigneeName }) => assigneeName === name,
+  );
+  return (
+    <LetterSample
+      locale={locale}
+      id="sample-finding"
+      request={t("talk.finding.message", { name })}
+      letter={t("talk.finding.letter", {
+        name: name.split(" ")[0] ?? name,
+        task: open?.title ?? "",
+        due: open?.dueDate ? inWords(locale, new Date(open.dueDate)) : "",
+      })}
+      confirmed={t("talk.finding.confirmed", { name })}
+    />
+  );
+}
+
+function inWords(locale: CountryLanguage, day: Date): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(day);
 }
 
 function formatAmount(
@@ -399,11 +332,8 @@ function formatAmount(
 /** The AI uses the invoice list to answer a question. */
 export function InvoiceChatSample({
   locale,
-  open = false,
 }: {
   locale: CountryLanguage;
-  /** Shows the list the answer comes from. */
-  open?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { tool, late } = useMemo(() => {
@@ -444,8 +374,46 @@ export function InvoiceChatSample({
           late?.currency ?? prices.currency,
         ),
       })}
-      toolOpen={open}
-      platform={open ? Platform.NEXT_PAGE : Platform.CLI}
+    />
+  );
+}
+
+/** The AI finds the one contract somebody asks about. */
+export function ContractChatSample({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const { tool, deadline } = useMemo(() => {
+    const { contracts: result } = appSamples(
+      samplesTranslation.scopedT(locale).t,
+      locale,
+    );
+    return {
+      deadline: result.contracts.find(({ id }) => id === PHONE_CONTRACT_ID)
+        ?.noticeDeadline,
+      tool: mkDemoToolMsg<typeof contractList.GET>({
+        id: "contracts-tool",
+        threadId: "sample-contracts",
+        sequenceId: "sample-contracts",
+        toolCallId: "toolu_sample_contracts",
+        toolName: CONTRACTS_ALIAS,
+        args: { companyId: result.selectedCompanyId ?? undefined },
+        result,
+        executionTime: 110,
+      }),
+    };
+  }, [locale]);
+  return (
+    <SampleChat
+      locale={locale}
+      id="sample-contracts"
+      request={t("sample.contractQuestion")}
+      tool={tool}
+      answer={t("sample.contractAnswer", {
+        date: deadline ? inWords(locale, new Date(deadline)) : "",
+      })}
     />
   );
 }
@@ -479,7 +447,6 @@ export function ScheduleChatSample({
       request={t("sample.scheduleQuestion")}
       tool={tool}
       answer={t("sample.scheduleAnswer")}
-      platform={Platform.CLI}
     />
   );
 }

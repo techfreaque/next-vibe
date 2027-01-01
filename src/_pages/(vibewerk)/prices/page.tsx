@@ -3,11 +3,9 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import { Div } from "next-vibe/ui/components/div";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { Link } from "next-vibe/ui/components/link";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
-
-import { GITHUB_REPO_URL } from "@/env/constants";
 
 import { PricePerHead, StartIncludes } from "../_components/cost";
 import { EnquiryDraftProvider } from "../_components/enquiry-draft";
@@ -19,7 +17,7 @@ import { Band, Headline, Lead } from "../_components/section";
 import type { SiteApp } from "../_components/site-app";
 import { readSiteApps } from "../_components/site-apps.server";
 import { scopedTranslation } from "../i18n";
-import { prices, PRICES_PATH } from "../offer";
+import { prices, PRICES_PATH, TECHNOLOGY_PATH } from "../offer";
 import { site } from "../site";
 
 export const dynamic = "force-static";
@@ -75,12 +73,12 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
           <PriceList locale={locale} />
           <P className="mt-7 max-w-3xl text-lg leading-relaxed text-pretty">
             {t("prices.self.text", site)}{" "}
-            <ExternalLink
-              href={GITHUB_REPO_URL}
+            <Link
+              href={`/${locale}/${TECHNOLOGY_PATH}`}
               className="font-medium text-primary underline underline-offset-4"
             >
               {t("prices.self.cta")}
-            </ExternalLink>
+            </Link>
           </P>
         </Band>
 

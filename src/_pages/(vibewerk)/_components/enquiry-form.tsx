@@ -6,9 +6,11 @@ import { Div } from "next-vibe/ui/components/div";
 import { FormElement } from "next-vibe/ui/components/form-element";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
+import { Link } from "next-vibe/ui/components/link";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import { P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
@@ -26,6 +28,9 @@ const contactSchema = contactDefinitions.POST.requestSchema;
 
 export const ENQUIRY_FORM_ID = "enquiry-form";
 export const ENQUIRY_MESSAGE_ID = "enquiry-message";
+
+/** In the order of the form. */
+const FIELDS = ["message", "name", "email"] as const;
 
 /** Below this the endpoint takes a message for a slip. */
 const ENOUGH_WORDS = 10;
@@ -82,6 +87,10 @@ export function EnquiryForm({
   const send = async (): Promise<void> => {
     setChecked(true);
     if (!create || !request.success || invalid.size > 0) {
+      const first = FIELDS.find((field) => invalid.has(field));
+      if (first) {
+        getElementById(`enquiry-${first}`)?.focus();
+      }
       return;
     }
     create.form.reset(request.data);
@@ -182,6 +191,15 @@ export function EnquiryForm({
       >
         {t("contact.send")}
       </Button>
+      <P className="text-sm text-muted-foreground">
+        {t("contact.reads")}{" "}
+        <Link
+          href={`/${locale}/privacy`}
+          className="underline underline-offset-4"
+        >
+          {t("footer.privacy")}
+        </Link>
+      </P>
     </FormElement>
   );
 }

@@ -1,6 +1,6 @@
 /** Each app: the question it answers, the answer in one line, three things. */
 export const translations = {
-  title: "{{count}} apps.\nAnd room for yours.",
+  title: "{{count}} apps.\nAnd room for your own.",
   text: "They are all there from day one, at no extra cost. Switch off what you don't need.",
   metaTitle: "All {{name}} apps",
   metaDescription:
@@ -74,7 +74,7 @@ export const translations = {
           text: "For any period you pick. Cost centres show where the money goes.",
         },
         second: {
-          title: "Work through the account",
+          title: "Match the bank transactions",
           text: "You go through the transactions and match them. That becomes your bookkeeping.",
         },
         third: {
@@ -301,7 +301,7 @@ export const translations = {
     },
     hr: {
       question: "Who is in on Monday?",
-      answer: "People, departments, holidays.",
+      answer: "Holidays, college days, new requests: you see who is away.",
       things: {
         first: {
           title: "Approve leave",
@@ -345,11 +345,11 @@ export const translations = {
           text: "Write the way you talk. The AI looks it up and shows where the answer comes from.",
         },
         second: {
-          title: "Have the last word",
+          title: "You have the last word",
           text: "You decide where the AI has to ask first. Here it waits for your yes. Try it.",
         },
         third: {
-          title: "Have it done every morning",
+          title: "What is due every morning",
           text: "What repeats itself runs on a schedule, even when nobody thinks of it.",
         },
       },

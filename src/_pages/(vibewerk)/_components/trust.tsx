@@ -1,10 +1,9 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
-import { ExternalLink, Link } from "next-vibe/ui/components/link";
+import { Link } from "next-vibe/ui/components/link";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { scopedTranslation } from "../i18n";
@@ -55,9 +54,6 @@ export function Trust({ locale }: { locale: CountryLanguage }): JSX.Element {
             <Link href={`/${locale}/imprint`} className={LINK}>
               {t("trust.who.imprint")}
             </Link>
-            <ExternalLink href={GITHUB_REPO_URL} className={LINK}>
-              {t("trust.who.source")}
-            </ExternalLink>
             <Link href={`/${locale}/${TECHNOLOGY_PATH}`} className={LINK}>
               {t("trust.who.technology")}
             </Link>

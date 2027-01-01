@@ -9,6 +9,7 @@ import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { prices, PRICES_PATH } from "../offer";
+import { YellowActions } from "./page-head";
 import { formatPrice } from "./price-list";
 import { Headline } from "./section";
 
@@ -56,12 +57,16 @@ export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
             })}
           </P>
           <P>{t("cost.usage")}</P>
-          <Link
-            href={`/${locale}/${PRICES_PATH}`}
-            className="mt-2 inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4"
-          >
-            {t("cost.all")}
-          </Link>
+          <Div className="mt-4">
+            <YellowActions locale={locale}>
+              <Link
+                href={`/${locale}/${PRICES_PATH}`}
+                className="inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4"
+              >
+                {t("cost.all")}
+              </Link>
+            </YellowActions>
+          </Div>
         </Div>
       </Div>
     </>
