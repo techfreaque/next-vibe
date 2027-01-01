@@ -510,6 +510,8 @@ export async function logValidationFailure(
           : undefined,
       wireSource: wire ? (wire.promptSource ?? "native") : undefined,
       wireBoundary: wire?.streamBoundary,
+      wireMarkupChars: wire?.markupChars,
+      wireArgumentChars: wire?.finalChars,
       wrappedTargetOffered,
       referenceFormat,
       frameReferenceFormats: videoFrames?.frameReferenceEntries

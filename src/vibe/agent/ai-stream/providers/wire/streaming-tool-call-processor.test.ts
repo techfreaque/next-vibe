@@ -2094,6 +2094,7 @@ it.each([
       providerRequestId: "request-empty-tool",
       promptSource: source,
       gatewayArgumentChars,
+      markupChars: source === "markup" ? raw.content?.length : undefined,
       deltaCount,
       finalChars: 2,
     });

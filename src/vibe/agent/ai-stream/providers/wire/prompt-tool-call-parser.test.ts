@@ -12,6 +12,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
   indexPromptTools,
+  markupTagNames,
   normalizePromptToolCalls,
   type ParsedToolCall,
   parseToolCalls,
@@ -209,6 +210,19 @@ describe("prompt tool-call formats", () => {
       "qualified XML invoke after the canonical opener",
       'Done.\n<tool_calls><example:invoke name="web-search"><example:parameter name="query">x</example:parameter><example:parameter name="maxResults">3</example:parameter></example:invoke></example:function_calls>',
       [{ name: "web-search", arguments: { query: "x", maxResults: 3 } }],
+    ],
+    [
+      "the wrapper repeated with the tool's name on it (prod rQ3W5ry3Gf3kHbD9)",
+      'Done.\n<tool_calls><tool_calls name="web-search">\n<parameter name="query">x</parameter><parameter name="maxResults">3</parameter></tool_calls>',
+      [{ name: "web-search", arguments: { query: "x", maxResults: 3 } }],
+    ],
+    [
+      "calls in tags of the model's own",
+      'Done.\n<tool_calls><tool_use name="web-search"><param name="query">x</param></tool_use><tool_use name="web-search"><param name="query">y</param></tool_use></tool_calls>',
+      [
+        { name: "web-search", arguments: { query: "x" } },
+        { name: "web-search", arguments: { query: "y" } },
+      ],
     ],
     [
       "qualified XML dispatcher with a declared JSON input",
@@ -1000,5 +1014,29 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
         ]);
       }
     }
+  });
+
+  it("runs no call in a tag of the model's own that was cut off, or that names no offered tool or field", () => {
+    const tools = indexPromptTools([
+      {
+        function: {
+          name: "web-search",
+          parameters: { properties: { query: { type: "string" } } },
+        },
+      },
+    ]);
+    for (const markup of [
+      '<tool_calls><tool_use name="web-search"><param name="query">x</param>',
+      '<tool_calls><tool_use name="other"><param name="query">x</param></tool_use></tool_calls>',
+      '<tool_calls><tool_use name="web-search"><param name="other">x</param></tool_use></tool_calls>',
+    ]) {
+      expect(parseToolCalls(markup, logger, tools).toolCalls ?? []).toEqual([]);
+    }
+  });
+
+  it("names the tags of a block without any of its values", () => {
+    expect(
+      markupTagNames('<tool_use name="secret"><param name="a" kind=\'b\'>private <b>text</b></param></tool_use>'),
+    ).toEqual(["tool_use[name]", "param[name,kind]", "b"]);
   });
 });

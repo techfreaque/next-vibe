@@ -672,6 +672,25 @@ export function maskedMarkupTailShape(body: string): string {
   return maskShape(body.slice(-400)).slice(-120);
 }
 
+/**
+ * Tags of the block with the names of their attributes, without any value:
+ * `invoke[name]`. The masked shape alone cannot say which format it was.
+ */
+export function markupTagNames(body: string): string[] {
+  const tags = body
+    .slice(0, 400)
+    .matchAll(
+      /<([a-z][\w.:-]{0,31})((?:\s+[\w:-]{1,31}\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*\/?>/gi,
+    );
+  const names = [...tags].map(([, tag, attributes]) => {
+    const keys = [
+      ...attributes.matchAll(/([\w:-]+)\s*=\s*(?:"[^"]*"|'[^']*')/g),
+    ].map((match) => match[1]);
+    return keys.length > 0 ? `${tag}[${keys.join(",")}]` : tag;
+  });
+  return [...new Set(names)].slice(0, 8);
+}
+
 function maskShape(text: string): string {
   return text
     .replace(/\p{L}+/gu, "a")
@@ -1092,7 +1111,7 @@ function classifyCanonical(ctx: ScanContext, start: number): Classified {
     return { kind: "call", end, calls: [] };
   }
   if (body.startsWith("<")) {
-    const nested = parseTaggedBody(ctx, body);
+    const nested = parseTaggedBody(ctx, body, closeMatch !== null);
     return { kind: "call", end, calls: nested ?? [] };
   }
   // Arya can start in the requested JSON format and finish with the
@@ -1702,39 +1721,72 @@ function known(ctx: ScanContext, call: ParsedToolCall): boolean {
 function parseTaggedBody(
   ctx: ScanContext,
   body: string,
+  /** The block has its closing tag, so nothing in it was cut off. */
+  closed = false,
 ): ParsedToolCall[] | null {
   const namespace = /^<([a-z][\w.-]*):invoke\s/i.exec(body)?.[1];
   if (namespace) {
-    return parseQualifiedInvokes(ctx, body, namespace);
+    return parseNamedElements(ctx, body, {
+      call: `${namespace}:invoke`,
+      parameter: `${namespace}:parameter`,
+      end: `</${escapeRegex(namespace)}:function_calls\\s*>`,
+      callMayStayOpen: false,
+    });
   }
   if (/<invoke\s/i.test(body)) {
     return parseInvokes(ctx, body);
+  }
+  // `<tool_calls name="tool"> <parameter name="k">v</parameter>`: the call
+  // stands in a tag of the model's own, whose closing tag can be the one that
+  // already ended the block (prod 2027-01-01 rQ3W5ry3Gf3kHbD9).
+  const named =
+    /^<([a-z][\w.-]*)\s+name\s*=\s*["'][^"'<>]+["']\s*>\s*<([a-z][\w.-]*)\s+name\s*=/i.exec(
+      body,
+    );
+  if (named) {
+    const calls = parseNamedElements(ctx, body, {
+      call: named[1],
+      parameter: named[2],
+      end: null,
+      callMayStayOpen: closed,
+    });
+    if (calls) {
+      return calls;
+    }
   }
   const nested = scanToolCalls(body, 0, ctx.tools, true, null);
   const calls = nested.blocks.flatMap((block) => block.calls);
   return calls.length > 0 ? calls : null;
 }
 
-// A model can switch from the requested wrapper to XML invoke/parameter
-// markup mid-block. Accept complete calls that use one namespace throughout.
-function parseQualifiedInvokes(
+// A model can switch from the requested wrapper to XML markup mid-block:
+// `<call name="tool"><parameter name="k">v</parameter></call>`. Accept only
+// offered tools with declared fields, and one pair of tags throughout.
+function parseNamedElements(
   ctx: ScanContext,
   body: string,
-  namespace: string,
+  tags: {
+    call: string;
+    parameter: string;
+    /** Pattern of a wrapper's closing tag that may follow the last call. */
+    end: string | null;
+    callMayStayOpen: boolean;
+  },
 ): ParsedToolCall[] | null {
-  const prefix = escapeRegex(namespace);
+  const callTag = escapeRegex(tags.call);
+  const parameterTag = escapeRegex(tags.parameter);
   const invoke = new RegExp(
-    `\\s*<${prefix}:invoke\\s+name\\s*=\\s*(["'])([\\w.:-]+)\\1\\s*>([\\s\\S]*?)</${prefix}:invoke\\s*>`,
+    `\\s*<${callTag}\\s+name\\s*=\\s*(["'])([\\w.:-]+)\\1\\s*>([\\s\\S]*?)(?:</${callTag}\\s*>${tags.callMayStayOpen ? "|$" : ""})`,
     "y",
   );
   const parameter = new RegExp(
-    `\\s*<${prefix}:parameter\\s+name\\s*=\\s*(["'])([\\w.:-]+)\\1\\s*>([\\s\\S]*?)</${prefix}:parameter\\s*>`,
+    `\\s*<${parameterTag}\\s+name\\s*=\\s*(["'])([\\w.:-]+)\\1\\s*>([\\s\\S]*?)</${parameterTag}\\s*>`,
     "y",
   );
-  const wrapperEnd = new RegExp(`^</${prefix}:function_calls\\s*>$`);
+  const wrapperEnd = tags.end === null ? null : new RegExp(`^${tags.end}$`);
   const calls: ParsedToolCall[] = [];
   let rest = body;
-  while (rest !== "" && !wrapperEnd.test(rest)) {
+  while (rest !== "" && !wrapperEnd?.test(rest)) {
     invoke.lastIndex = 0;
     const call = invoke.exec(rest);
     const name = call?.[2].replace(/^functions\./, "");

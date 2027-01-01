@@ -24,6 +24,7 @@ import {
 } from "../openrouter/replacement-attempts";
 import {
   indexPromptTools,
+  markupTagNames,
   maskedMarkupShape,
   maskedMarkupTailShape,
   NAMELESS_CALL_DROPPED,
@@ -1206,6 +1207,7 @@ export async function processStreamingResponseWithToolCalls(
               // Which format failed, without the model's text.
               markupBodyShape: maskedMarkupShape(body),
               markupBodyTailShape: maskedMarkupTailShape(body),
+              markupTagNames: markupTagNames(body),
               // Set when the call went back through execute-tool.
               unofferedToolName:
                 unparsed.name === EXECUTE_TOOL_ALIAS &&
@@ -1242,6 +1244,7 @@ export async function processStreamingResponseWithToolCalls(
             // IgLNNzBK: a 209-char body that is neither JSON nor a tag).
             markupBodyShape: maskedMarkupShape(body),
             markupBodyTailShape: maskedMarkupTailShape(body),
+            markupTagNames: markupTagNames(body),
             // The tool a closed block named when it is not offered.
             unofferedToolName:
               unparsedDecision?.reason === "tool-not-offered"
@@ -1396,6 +1399,9 @@ export async function processStreamingResponseWithToolCalls(
           providerRequestId,
           promptSource: gatewayInput ? "gateway-native" : "markup",
           gatewayArgumentChars: gatewayInput?.chars,
+          markupChars: gatewayInput
+            ? undefined
+            : accumulatedContent.length - toolMarkupStart,
           deltaCount: gatewayInput?.deltaCount ?? 0,
           firstParsableChars: null,
           finalChars: argumentsText.length,

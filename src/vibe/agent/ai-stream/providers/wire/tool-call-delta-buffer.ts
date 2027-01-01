@@ -124,6 +124,11 @@ export interface ToolCallWireEvidence {
   /** Prompt adapters may synthesize a call from text or from gateway deltas. */
   readonly promptSource?: "markup" | "gateway-native";
   readonly gatewayArgumentChars?: number;
+  /**
+   * Characters of the markup all calls of this answer were read from. Far more
+   * than `finalChars` of one call: the reading lost text, not the model.
+   */
+  readonly markupChars?: number;
   readonly streamBoundary?:
     | "tool-calls"
     | "length"
