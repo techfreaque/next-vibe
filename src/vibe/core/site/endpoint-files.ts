@@ -47,13 +47,18 @@ function moduleOfFile(file: string): EndpointModuleId | undefined {
   return getEndpointModule(addressOf(file).split("/"));
 }
 
+/** Builds and ships the site itself. Development only: no image has its door. */
+const SITE_RELEASE_TOOL = "vibe/tooling/image-push";
+
 /** Files without a module stay in: `filesWithoutModule` stops on them. */
 export function isOnSite(file: string): boolean {
   const id = moduleOfFile(file);
+  const address = addressOf(file);
   return (
     id === undefined ||
     activeSiteConfig() === undefined ||
-    ((id === "core" || siteHasModule(id)) && isAllowedOnSite(addressOf(file)))
+    address === SITE_RELEASE_TOOL ||
+    ((id === "core" || siteHasModule(id)) && isAllowedOnSite(address))
   );
 }
 

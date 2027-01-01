@@ -35,6 +35,16 @@ test("a site builds the endpoints of the core and of the modules it lists", () =
   expect([assets, login, browser].map(isOnSite)).toEqual([false, true, false]);
 });
 
+test("a site with an allow list can still be shipped", () => {
+  process.env[SITE_ENV_KEY] = "vibewerk";
+  expect(
+    isOnSite(join(root, "src/vibe/tooling/image-push/definition.ts")),
+  ).toBe(true);
+  expect(
+    isOnSite(join(root, "src/vibe/tooling/ops/deploy/definition.ts")),
+  ).toBe(false);
+});
+
 test("an entry of the allow list is one folder, with a star also what is below it", () => {
   const match = (entry: string): boolean[] =>
     ["contact", "contact/tickets", "contacts"].map((path) =>
