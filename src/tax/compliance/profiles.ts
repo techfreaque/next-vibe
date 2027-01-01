@@ -106,6 +106,11 @@ export interface CountryProfile {
   fiscalReceipts: "EKASA" | null;
   /** Empty: no general limit is known for the country. */
   cashLimits: readonly ProfileCashLimit[];
+  /**
+   * From this day a company above both yearly amounts must use an electronic
+   * till with a certified security device. A cash book alone is not enough.
+   */
+  tillDuty?: { from: string; turnoverEur: number; cashSalesEur: number };
   eInvoicing: {
     /** Day domestic B2B structured e-invoices become mandatory, if enacted. */
     mandatoryFrom: string | null;
@@ -402,6 +407,8 @@ const DE_PROFILE: CountryProfile = {
   vatRegistration: { threshold: null, immediateThreshold: null },
   fiscalReceipts: null,
   cashLimits: [EU_CASH_LIMIT],
+  // § 146b AO with Art. 101a EGAO, BGBl. 2026 I Nr. 412.
+  tillDuty: { from: "2028-01-01", turnoverEur: 100_000, cashSalesEur: 12_000 },
   eInvoicing: {
     mandatoryFrom: null,
     formats: ["peppol", "xrechnung"],

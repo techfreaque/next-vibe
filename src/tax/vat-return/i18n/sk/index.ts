@@ -38,7 +38,6 @@ export const translations: typeof enTranslations = {
       "Tabuľka je príliš veľká. Stiahnite si tabuľku k priznaniu a doklady skontrolujte samostatne.",
     reference: "Číslo dokladu",
     taxBase: "Suma bez dane",
-    period: "Mesiac alebo štvrťrok",
     noPayment: "Nič netreba platiť",
     periodError: "Vyberte platné obdobie.",
   },
@@ -52,7 +51,7 @@ export const translations: typeof enTranslations = {
   disclaimer: "Pred podaním priznania cez daňový portál si skontrolujte sumy.",
   summary: "{{company}}, od {{from}} do {{to}}",
   formats: {
-    DE_UST_ANNUAL: "Ročné priznanie k nemeckej DPH (§ 13b)",
+    DE_UST_ANNUAL: "Ročné priznanie k nemeckej DPH",
     SK_DPH: "Podklad k priznaniu DPH (vzor DPHv25)",
     DE_USTVA: "Nemecké priznanie k DPH (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Prehľad EÜR (§ 19 UStG malý podnikateľ)",
@@ -62,7 +61,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "Podajte ročné priznanie cez ELSTER. Pred podaním skontrolujte predpísané preddavky.",
+      "Zadaj čísla do ročného priznania DPH v Mein ELSTER. Tvoje preddavky sa ešte odpočítajú.",
     SK_DPH: "Lehota: do 25. dňa nasledujúceho mesiaca, elektronicky.",
     DE_USTVA: "Lehota: do 10. dňa nasledujúceho mesiaca cez ELSTER.",
     DE_EUR_SMALL_BUSINESS: "Ročný prehľad EÜR k dani z príjmov.",
@@ -96,6 +95,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "Tento prehľad je dostupný iba vo formáte CSV.",
+      portalUpload:
+        "Stiahni si súbor, prihlás sa do Mein ELSTER, otvor predbežné priznanie DPH (UStVA) a zvoľ nahratie údajov formulára. Portál vyplní polia a skontroluje ich. Porovnaj čísla a priznanie odošli tam. Dovtedy nie je podané.",
       draftOnly: "Na kontrolu si môžete stiahnuť neoverený pracovný súbor XML.",
       unsupportedPeriod:
         "Pre toto obdobie nemáme podporovanú schému XML. Použite tlačivo platné pre vybrané obdobie.",
@@ -195,6 +196,7 @@ export const translations: typeof enTranslations = {
       deKz66: "Odpočítateľná DPH z faktúr dodávateľov",
       deKz67: "Odpočítateľná DPH z nákupov s prenesením daňovej povinnosti",
       deKz83: "DPH na úhradu alebo na vrátenie",
+      deKz816: "DPH za rok pred odpočítaním preddavkov",
       deKz846: "Služby od dodávateľov z EÚ (DPH platíte vy)",
       deKz877:
         "Iné nákupy, pri ktorých DPH platíte vy (prenesenie daňovej povinnosti)",
@@ -279,6 +281,8 @@ export const translations: typeof enTranslations = {
       "Pred podaním overte základ v EUR a krajinu dodávateľa pri {{count}} zápisoch s prenesením dane.",
     noVatId:
       "Firma nemá platné IČ DPH. Doplňte ho v nastaveniach firmy pred podaním.",
+    taxNumberState:
+      "Daňové číslo nesedí so spolkovou krajinou firmy alebo krajina chýba. Skontroluj oboje v údajoch firmy, potom vytvoríme súbor pre ELSTER.",
     noTaxId:
       "Firma nemá vyplnené daňové číslo. Doplňte ho v nastaveniach firmy pred exportom.",
     customerVatIds:
@@ -298,6 +302,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "Stiahnuť overený XML súbor",
+    downloadPortalXml: "Stiahnuť súbor pre ELSTER",
+    copyPortalXml: "Skopírovať súbor pre ELSTER",
     downloadDraftXml: "Stiahnuť pracovný XML súbor",
     copyValidatedXml: "Skopírovať overený XML",
     copyDraftXml: "Skopírovať pracovný XML",

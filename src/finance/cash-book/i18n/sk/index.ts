@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Pokladničná kniha",
   description: "Hotovosť v pokladni s každým príjmom a výdajom.",
+  tillDutyTitle: "Pre firmy bez elektronickej pokladnice",
+  tillDuty:
+    "Od {{date}} potrebuješ elektronickú pokladnicu s certifikovaným bezpečnostným zariadením (TSE), ak tvoj ročný obrat presiahne {{turnover}} a aspoň {{cash}} z toho prijmeš v hotovosti. Táto pokladničná kniha ju nenahrádza.",
   company: "Spoločnosť",
   desk: "Názov pokladnice",
   deskHelp: "Napríklad OBCHOD. Názov je na každom pokladničnom doklade.",

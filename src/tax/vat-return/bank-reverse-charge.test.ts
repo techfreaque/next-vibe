@@ -258,6 +258,8 @@ describe("bank reverse charge", () => {
         street: null,
         postalCode: null,
         city: null,
+        region: null,
+        phone: null,
         email: null,
       },
       { year: 2026, month: 3 },

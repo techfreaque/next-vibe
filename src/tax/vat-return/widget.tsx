@@ -112,7 +112,7 @@ export function VatReturnWidget(): JSX.Element {
   const periods = recentVatPeriods(
     periodReference,
     15,
-    companyResult?.germanSmallBusiness,
+    companyResult?.annualReturn,
   );
   const money = (value: number): string =>
     formatMoney(value, prepared?.currency ?? "EUR", locale);
@@ -193,14 +193,18 @@ export function VatReturnWidget(): JSX.Element {
       : (line.label ?? line.line);
   const portal = taxPortalByFormat[formatKey];
   const headline = prepared?.headline;
+  // A year is settled after the advance payments, which only the tax office knows.
+  const yearly = formatKey === "DE_UST_ANNUAL";
   const balanceLabel =
     headline &&
     t(
-      headline.netDue < 0
-        ? "headline.refund"
-        : headline.netDue === 0
-          ? "workflow.noPayment"
-          : "headline.netDue",
+      yearly
+        ? "lines.form.deKz816"
+        : headline.netDue < 0
+          ? "headline.refund"
+          : headline.netDue === 0
+            ? "workflow.noPayment"
+            : "headline.netDue",
     );
   const selectedPeriod = period ?? prepared?.returnPeriod;
   const periodTitle = selectedPeriod ? periodLabel(selectedPeriod) : "";
@@ -230,8 +234,11 @@ export function VatReturnWidget(): JSX.Element {
       (line) => line.amount === 0 && (line.base ?? 0) === 0,
     ) ?? true;
   const xmlValidated = prepared?.xmlValidation === VatXmlValidation.VALID;
+  const forPortal = prepared?.xmlValidation === VatXmlValidation.PORTAL_UPLOAD;
   const hasXmlExport =
-    (xmlValidated || prepared?.xmlValidation === VatXmlValidation.DRAFT_ONLY) &&
+    (xmlValidated ||
+      forPortal ||
+      prepared?.xmlValidation === VatXmlValidation.DRAFT_ONLY) &&
     Boolean(prepared?.kvXml && prepared?.kvFileName);
 
   return (
@@ -275,7 +282,7 @@ export function VatReturnWidget(): JSX.Element {
           />
           <Div className="flex flex-col gap-1.5">
             <Label htmlFor={periodId} className="text-sm font-medium">
-              {t("workflow.period")}
+              {t("period.label")}
             </Label>
             <Select
               value={selectedPeriod}
@@ -334,7 +341,7 @@ export function VatReturnWidget(): JSX.Element {
               <Div className="flex flex-col gap-1">
                 <H2 className="text-sm font-medium">{balanceLabel}</H2>
                 <Span className="text-3xl font-semibold tabular-nums">
-                  {money(Math.abs(headline.netDue))}
+                  {money(yearly ? headline.netDue : Math.abs(headline.netDue))}
                 </Span>
                 <P className="text-sm text-muted-foreground">
                   {t("workflow.draft")}
@@ -413,11 +420,16 @@ export function VatReturnWidget(): JSX.Element {
             <>
               <Div className="flex flex-col gap-2">
                 <P className="text-sm text-muted-foreground">
-                  {prepared.filingDueDate
-                    ? t("workflow.filingDue", {
+                  {[
+                    prepared.filingDueDate &&
+                      t("workflow.filingDue", {
                         date: formatDocDate(prepared.filingDueDate, locale),
-                      })
-                    : t(`dueByFormat.${formatKey}`)}
+                      }),
+                    (!prepared.filingDueDate || yearly) &&
+                      t(`dueByFormat.${formatKey}`),
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                 </P>
                 {headline && !prepared.smallBusinessExempt && (
                   <Div className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-3">
@@ -453,6 +465,7 @@ export function VatReturnWidget(): JSX.Element {
               {prepared.warnings.map((warning) => {
                 const isCompanyConfigWarning =
                   warning.code === "warnings.noTaxId" ||
+                  warning.code === "warnings.taxNumberState" ||
                   warning.code === "warnings.noVatId";
                 return (
                   <Div
@@ -659,16 +672,22 @@ export function VatReturnWidget(): JSX.Element {
                           filename={prepared.kvFileName}
                           content={prepared.kvXml}
                           mimeType="application/xml"
-                          variant={xmlValidated ? "default" : "outline"}
+                          variant={
+                            xmlValidated || forPortal ? "default" : "outline"
+                          }
                           downloadLabel={t(
                             xmlValidated
                               ? "actions.downloadValidatedXml"
-                              : "actions.downloadDraftXml",
+                              : forPortal
+                                ? "actions.downloadPortalXml"
+                                : "actions.downloadDraftXml",
                           )}
                           copyLabel={t(
                             xmlValidated
                               ? "actions.copyValidatedXml"
-                              : "actions.copyDraftXml",
+                              : forPortal
+                                ? "actions.copyPortalXml"
+                                : "actions.copyDraftXml",
                           )}
                           copiedLabel={t("actions.copied")}
                           copyErrorLabel={t("actions.copyError")}

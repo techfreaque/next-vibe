@@ -35,7 +35,6 @@ export const translations = {
       "The spreadsheet is too large. Download the return table and review the source documents separately.",
     reference: "Document number",
     taxBase: "Amount before tax",
-    period: "Month or quarter",
     noPayment: "Nothing to pay",
     periodError: "Choose a valid period.",
   },
@@ -49,7 +48,7 @@ export const translations = {
   disclaimer: "Review the figures before filing through your tax portal.",
   summary: "{{company}}, {{from}} to {{to}}",
   formats: {
-    DE_UST_ANNUAL: "German annual VAT return (§ 13b)",
+    DE_UST_ANNUAL: "German annual VAT return",
     SK_DPH: "DPH return worksheet (DPHv25 layout)",
     DE_USTVA: "Advance VAT return (UStVA)",
     DE_EUR_SMALL_BUSINESS: "EÜR summary (§ 19 UStG small business)",
@@ -59,7 +58,7 @@ export const translations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "File the annual VAT return in ELSTER. Reconcile assessed advance payments before submitting.",
+      "Type the numbers into the VAT return for the year in Mein ELSTER. The tax office then deducts your advance payments.",
     SK_DPH: "Due on the 25th of the following month, electronically.",
     DE_USTVA: "Due on the 10th of the following month via ELSTER.",
     DE_EUR_SMALL_BUSINESS: "Annual EÜR filing with income tax return.",
@@ -92,6 +91,8 @@ export const translations = {
   enums: {
     vatXmlValidation: {
       noXml: "This report provides CSV only.",
+      portalUpload:
+        "Download the file, sign in to Mein ELSTER, open the advance VAT return (UStVA) and choose to upload form data. The portal fills in the fields and checks them. Compare the numbers and send the return there. It is not filed before that.",
       draftOnly: "XML is available as an unvalidated draft for review.",
       unsupportedPeriod:
         "No supported XML schema for this period. Use the form for the selected period.",
@@ -193,6 +194,7 @@ export const translations = {
       deKz66: "Input VAT from supplier invoices",
       deKz67: "Input VAT on reverse-charge purchases",
       deKz83: "VAT to pay or to be refunded",
+      deKz816: "VAT for the year before advance payments are deducted",
       deKz846: "Services from EU suppliers (you pay the VAT)",
       deKz877: "Other purchases where you pay the VAT (reverse charge)",
       deZeile74: "Total reverse-charge VAT before advance payments",
@@ -275,6 +277,8 @@ export const translations = {
       "{{count}} reverse-charge entries need their taxable amount in EUR and a confirmed supplier country. Review them before filing.",
     noVatId:
       "The company has no valid VAT ID configured. Add it in company settings before submitting.",
+    taxNumberState:
+      "The tax number does not fit the federal state of the company, or the state is missing. Check both in the company settings, then we can create the file for ELSTER.",
     noTaxId:
       "The company has no tax number (Steuernummer) configured. Add it in company settings before submitting to ELSTER.",
     customerVatIds:
@@ -294,6 +298,8 @@ export const translations = {
   },
   actions: {
     downloadValidatedXml: "Download validated XML",
+    downloadPortalXml: "Download file for ELSTER",
+    copyPortalXml: "Copy file for ELSTER",
     downloadDraftXml: "Download draft XML",
     copyValidatedXml: "Copy validated XML",
     copyDraftXml: "Copy draft XML",

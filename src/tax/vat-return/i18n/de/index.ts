@@ -38,7 +38,6 @@ export const translations: typeof enTranslations = {
       "Die Tabelle ist zu groß. Lade die Tabelle zum Steuerformular und prüfe die Belege einzeln.",
     reference: "Belegnummer",
     taxBase: "Betrag ohne Steuer",
-    period: "Monat oder Vierteljahr",
     noPayment: "Nichts zu zahlen",
     periodError: "Wähle einen gültigen Zeitraum.",
   },
@@ -53,7 +52,7 @@ export const translations: typeof enTranslations = {
     "Prüfe die Beträge. Reiche die Meldung über dein Steuerportal ein oder gib sie an deine Steuerberatung weiter.",
   summary: "{{company}}, {{from}} bis {{to}}",
   formats: {
-    DE_UST_ANNUAL: "Umsatzsteuer-Jahreserklärung (§ 13b)",
+    DE_UST_ANNUAL: "Umsatzsteuer-Jahreserklärung",
     SK_DPH: "Arbeitsblatt zur slowakischen DPH-Erklärung (DPHv25)",
     DE_USTVA: "Umsatzsteuer-Voranmeldung (Meldung ans Finanzamt)",
     DE_EUR_SMALL_BUSINESS: "EÜR-Übersicht (§ 19 UStG Kleinunternehmer)",
@@ -63,7 +62,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "Gleiche zuerst das Vorauszahlungssoll ab und reiche dann die Jahreserklärung in ELSTER ein.",
+      "Trag die Zahlen in Mein ELSTER in die Umsatzsteuererklärung für das Jahr ein. Davon gehen deine Vorauszahlungen noch ab.",
     SK_DPH: "Fällig am 25. des Folgemonats, elektronisch.",
     DE_USTVA: "Fällig am 10. des Folgemonats über ELSTER.",
     DE_EUR_SMALL_BUSINESS: "Jährliche EÜR mit der Einkommensteuererklärung.",
@@ -97,6 +96,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "Für diesen Zeitraum gibt es eine Tabelle zum Herunterladen.",
+      portalUpload:
+        "Lade die Datei herunter, melde dich bei Mein ELSTER an, öffne die Umsatzsteuer-Voranmeldung und wähle „Formulardaten hochladen“. Das Portal füllt die Felder aus und prüft sie. Vergleiche die Zahlen und sende die Meldung dort ab. Vorher ist sie nicht abgegeben.",
       draftOnly:
         "Du kannst einen ungeprüften XML-Entwurf zur Durchsicht herunterladen.",
       unsupportedPeriod:
@@ -206,6 +207,7 @@ export const translations: typeof enTranslations = {
       deKz66: "Vorsteuerbeträge aus Rechnungen von anderen Unternehmern (§ 15)",
       deKz67: "Vorsteuerbeträge aus Leistungen i.S.d. § 13b UStG",
       deKz83: "Verbleibende Umsatzsteuer-Vorauszahlung / Überschuss",
+      deKz816: "Umsatzsteuer für das Jahr, vor Abzug der Vorauszahlungen",
       deKz846: "Sonstige Leistungen aus der EU (§ 13b Abs. 1 UStG)",
       deKz877: "Andere Leistungen (§ 13b Abs. 2 UStG)",
       deZeile74:
@@ -290,6 +292,8 @@ export const translations: typeof enTranslations = {
       "Bei {{count}} Einkäufen, für die du die Steuer selbst schuldest, fehlt der Betrag ohne Steuer in Euro oder das bestätigte Land des Lieferanten. Prüfe diese Einträge vor der Abgabe.",
     noVatId:
       "Für das Unternehmen ist keine gültige USt-IdNr. hinterlegt. Ergänze sie vor der Abgabe.",
+    taxNumberState:
+      "Die Steuernummer passt nicht zum Bundesland der Firma, oder das Bundesland fehlt. Prüfe beides in den Firmendaten, dann erstellen wir die Datei für ELSTER.",
     noTaxId:
       "Ergänze deine Steuernummer in den Firmendaten, bevor du die Meldedatei fürs Finanzamt erstellst.",
     customerVatIds:
@@ -309,6 +313,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "Geprüfte XML-Datei herunterladen",
+    downloadPortalXml: "Datei für ELSTER herunterladen",
+    copyPortalXml: "Datei für ELSTER kopieren",
     downloadDraftXml: "XML-Entwurf herunterladen",
     copyValidatedXml: "Geprüfte XML-Datei kopieren",
     copyDraftXml: "XML-Entwurf kopieren",

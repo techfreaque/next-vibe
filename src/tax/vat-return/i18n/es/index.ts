@@ -39,7 +39,6 @@ export const translations: typeof enTranslations = {
       "La tabla es demasiado grande. Descarga la tabla de la declaración y revisa los justificantes por separado.",
     reference: "Número de justificante",
     taxBase: "Importe antes de impuestos",
-    period: "Mes o trimestre",
     noPayment: "No hay nada que pagar",
     periodError: "Elige un período válido.",
   },
@@ -54,7 +53,7 @@ export const translations: typeof enTranslations = {
     "Revisa los importes antes de presentar la declaración en el portal tributario.",
   summary: "{{company}}, del {{from}} al {{to}}",
   formats: {
-    DE_UST_ANNUAL: "Declaración anual del IVA alemán (§ 13b)",
+    DE_UST_ANNUAL: "Declaración anual del IVA alemán",
     SK_DPH: "Hoja de cálculo del IVA eslovaco (modelo DPHv25)",
     DE_USTVA: "Declaración periódica de IVA alemana (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Resumen EÜR (exención § 19 UStG)",
@@ -64,7 +63,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "Presenta la declaración anual en ELSTER tras conciliar los pagos a cuenta.",
+      "Introduce las cifras en la declaración anual del IVA en Mein ELSTER. Aún se restan tus pagos a cuenta.",
     SK_DPH: "Vence el día 25 del mes siguiente, por vía electrónica.",
     DE_USTVA: "Vence el día 10 del mes siguiente mediante ELSTER.",
     DE_EUR_SMALL_BUSINESS: "Resumen anual EÜR con la declaración de renta.",
@@ -97,6 +96,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "Este informe solo está disponible en CSV.",
+      portalUpload:
+        "Descarga el archivo, entra en Mein ELSTER, abre la declaración provisional del IVA (UStVA) y elige subir datos del formulario. El portal rellena los campos y los comprueba. Compara las cifras y envía la declaración desde allí. Antes no está presentada.",
       draftOnly: "Puedes descargar un borrador XML sin validar para revisarlo.",
       unsupportedPeriod:
         "No hay un esquema XML disponible para este periodo. Usa el formulario correspondiente.",
@@ -202,6 +203,7 @@ export const translations: typeof enTranslations = {
       deKz66: "IVA soportado en facturas de proveedores",
       deKz67: "IVA soportado en compras con inversión del sujeto pasivo",
       deKz83: "IVA a pagar o a devolver",
+      deKz816: "IVA del año antes de restar los pagos a cuenta",
       deKz846: "Servicios de proveedores de la UE (el IVA lo pagas tú)",
       deKz877:
         "Otras compras en las que pagas tú el IVA (inversión del sujeto pasivo)",
@@ -287,6 +289,8 @@ export const translations: typeof enTranslations = {
       "Antes de declarar, comprueba la base en EUR y el país del proveedor en {{count}} apuntes de inversión del sujeto pasivo.",
     noVatId:
       "La empresa no tiene un NIF-IVA válido registrado. Añádelo antes de presentar la declaración.",
+    taxNumberState:
+      "El número fiscal no encaja con el estado federado de la empresa, o falta el estado. Revisa ambos en los datos de la empresa y crearemos el archivo para ELSTER.",
     noTaxId:
       "La empresa no tiene un número de identificación fiscal registrado. Añádelo antes de exportar.",
     customerVatIds:
@@ -306,6 +310,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "Descargar XML validado",
+    downloadPortalXml: "Descargar archivo para ELSTER",
+    copyPortalXml: "Copiar archivo para ELSTER",
     downloadDraftXml: "Descargar borrador XML",
     copyValidatedXml: "Copiar XML validado",
     copyDraftXml: "Copiar borrador XML",

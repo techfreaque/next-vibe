@@ -36,7 +36,6 @@ export const translations: typeof enTranslations = {
       "तालिका बहुत बड़ी है। विवरण की तालिका डाउनलोड करें और दस्तावेज़ अलग से जाँचें।",
     reference: "दस्तावेज़ नंबर",
     taxBase: "कर से पहले की रकम",
-    period: "महीना या तिमाही",
     noPayment: "कुछ भी देना नहीं है",
     periodError: "मान्य अवधि चुनें।",
   },
@@ -50,7 +49,7 @@ export const translations: typeof enTranslations = {
   disclaimer: "टैक्स पोर्टल पर रिटर्न जमा करने से पहले रकम जाँच लें।",
   summary: "{{company}}, {{from}} से {{to}}",
   formats: {
-    DE_UST_ANNUAL: "जर्मन वार्षिक VAT रिटर्न (§ 13b)",
+    DE_UST_ANNUAL: "जर्मन वार्षिक VAT रिटर्न",
     SK_DPH: "स्लोवाक VAT रिटर्न की वर्कशीट (DPHv25 प्रारूप)",
     DE_USTVA: "जर्मन VAT रिटर्न (UStVA)",
     DE_EUR_SMALL_BUSINESS: "EÜR सारांश (§ 19 UStG छोटा कारोबार)",
@@ -60,7 +59,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "ELSTER में वार्षिक रिटर्न भरें। भेजने से पहले देय अग्रिम भुगतानों का मिलान करें।",
+      "Mein ELSTER में साल के VAT रिटर्न में ये आँकड़े भरें। आपके अग्रिम भुगतान इसमें से अभी घटेंगे।",
     SK_DPH: "अगले महीने की 25 तारीख़ तक, इलेक्ट्रॉनिक रूप से।",
     DE_USTVA: "अगले महीने की 10 तारीख़ तक ELSTER से।",
     DE_EUR_SMALL_BUSINESS: "आयकर रिटर्न के साथ सालाना EÜR फ़ाइलिंग।",
@@ -93,6 +92,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "यह रिपोर्ट सिर्फ़ CSV में मिलती है।",
+      portalUpload:
+        "फ़ाइल डाउनलोड करें, Mein ELSTER में लॉग इन करें, अग्रिम VAT रिटर्न (UStVA) खोलें और फ़ॉर्म डेटा अपलोड करना चुनें। पोर्टल खाने भरता है और जाँचता है। आँकड़े मिलाएँ और रिटर्न वहीं से भेजें। उससे पहले यह जमा नहीं हुआ है।",
       draftOnly: "समीक्षा के लिए बिना सत्यापन वाला XML ड्राफ़्ट उपलब्ध है।",
       unsupportedPeriod:
         "इस अवधि के लिए कोई समर्थित XML स्कीमा उपलब्ध नहीं है। चुनी गई अवधि के लिए लागू फ़ॉर्म इस्तेमाल करें।",
@@ -187,6 +188,7 @@ export const translations: typeof enTranslations = {
       deKz66: "सप्लायर के बिलों पर इनपुट VAT",
       deKz67: "रिवर्स चार्ज वाली ख़रीद पर इनपुट VAT",
       deKz83: "देय या वापसी योग्य VAT",
+      deKz816: "अग्रिम भुगतान घटाने से पहले साल का VAT",
       deKz846: "EU सप्लायर से ली गई सेवाएँ (VAT आप भरते हैं)",
       deKz877: "दूसरी ख़रीद जिन पर VAT आप भरते हैं (रिवर्स चार्ज)",
       deZeile74: "एडवांस भुगतान से पहले कुल रिवर्स चार्ज VAT",
@@ -269,6 +271,8 @@ export const translations: typeof enTranslations = {
       "रिटर्न भरने से पहले {{count}} रिवर्स चार्ज प्रविष्टियों का EUR में कर आधार और आपूर्तिकर्ता का देश जाँचें।",
     noVatId:
       "कंपनी में कोई वैध VAT ID कॉन्फ़िगर नहीं है। जमा करने से पहले उसे कंपनी सेटिंग्स में जोड़ें।",
+    taxNumberState:
+      "टैक्स नंबर कंपनी के राज्य से मेल नहीं खाता, या राज्य दर्ज नहीं है। कंपनी के डेटा में दोनों जाँचें, फिर हम ELSTER की फ़ाइल बना देंगे।",
     noTaxId:
       "कंपनी में कोई टैक्स नंबर (Steuernummer) कॉन्फ़िगर नहीं है। ELSTER में जमा करने से पहले उसे कंपनी सेटिंग्स में जोड़ें।",
     customerVatIds:
@@ -288,6 +292,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "सत्यापित XML डाउनलोड करें",
+    downloadPortalXml: "ELSTER की फ़ाइल डाउनलोड करें",
+    copyPortalXml: "ELSTER की फ़ाइल कॉपी करें",
     downloadDraftXml: "XML ड्राफ़्ट डाउनलोड करें",
     copyValidatedXml: "सत्यापित XML कॉपी करें",
     copyDraftXml: "XML ड्राफ़्ट कॉपी करें",

@@ -17,6 +17,7 @@ export const VAT_FILING_LINE_KEYS = [
   "deKz66",
   "deKz67",
   "deKz83",
+  "deKz816",
   "deKz846",
   "deKz877",
   "deZeile74",

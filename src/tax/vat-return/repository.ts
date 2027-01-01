@@ -45,7 +45,7 @@ import {
 } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
-import { vatPeriodDeadline } from "../calendar/model";
+import { shiftWeekendToMonday, vatPeriodDeadline } from "../calendar/model";
 import { VatTreatment } from "../compliance/enum";
 import { normalizeIdentifier, vatIdCountry } from "../compliance/identifiers";
 import {
@@ -65,6 +65,7 @@ import { buildAtUva } from "./at-uva";
 import { loadBankReverseCharge } from "./bank-reverse-charge";
 import { loadGermanReverseCharge, loadGermanVatPayments } from "./de-purchases";
 import {
+  buildDeAnnual,
   buildDeSmallBusinessAnnual,
   buildDeUstva,
   buildSmallBusinessEurSummary,
@@ -261,7 +262,7 @@ export class VatReturnRepository {
       const austrianSmall =
         profile.vatReturn === "AT_UVA" &&
         regime.code === CompanyTaxRegime.AT_SMALL_BUSINESS;
-      if ((period.annual && !germanSmall) || (isGerman && currency !== "EUR")) {
+      if ((period.annual && !isGerman) || (isGerman && currency !== "EUR")) {
         return fail({
           message: t("errors.validation.description"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -299,6 +300,8 @@ export class VatReturnRepository {
         street: company.addressLine1,
         postalCode: company.postalCode,
         city: company.city,
+        region: company.region,
+        phone: company.phone,
         email: company.email,
       };
 
@@ -357,7 +360,7 @@ export class VatReturnRepository {
           returnCompanyId: company.id,
           reconciliation,
           returnCompanyName: company.name,
-          germanSmallBusiness: germanSmall,
+          annualReturn: isGerman,
           country,
           currency,
           returnPeriod: data.period,
@@ -396,6 +399,8 @@ export class VatReturnRepository {
             }
             if (!company.taxId) {
               warnings.push({ code: "warnings.noTaxId" });
+            } else if (ustva?.taxNumber === "unreadable") {
+              warnings.push({ code: "warnings.taxNumberState" });
             }
             return success({
               ...common,
@@ -708,9 +713,15 @@ export class VatReturnRepository {
           period.kv,
           data.period,
         );
+        const annual = period.annual ? buildDeAnnual(ustva) : null;
         const warnings: VatReturnResponseOutput["warnings"] = [...saleWarnings];
-        if (ustva.missingSteuernummer) {
-          warnings.push({ code: "warnings.noTaxId" });
+        if (ustva.taxNumber !== "usable") {
+          warnings.push({
+            code:
+              ustva.taxNumber === "missing"
+                ? "warnings.noTaxId"
+                : "warnings.taxNumberState",
+          });
         }
         const unclassified = ustva.unmapped.filter(
           (row) => row.direction === "reverseCharge",
@@ -740,23 +751,29 @@ export class VatReturnRepository {
           returnCompanyName: company.name,
           country,
           currency,
-          filingFormat: "DE_USTVA",
+          annualReturn: true,
+          filingFormat: annual ? "DE_UST_ANNUAL" : "DE_USTVA",
           smallBusinessExempt: false,
-          filingDueDate: vatPeriodDeadline("DE", periodTo),
+          // § 149 Abs. 2 AO: seven months after the year, without an adviser.
+          filingDueDate: annual
+            ? shiftWeekendToMonday(`${period.kv.year + 1}-07-31`).dueDate
+            : vatPeriodDeadline("DE", periodTo),
           returnPeriod: data.period,
           periodFrom,
           periodTo,
           headline: summarizeVatRows(ustvaRows, ustva.unmapped),
           documents: sourceDocuments(ustva.unmapped),
-          lines: ustva.lines,
+          lines: annual?.lines ?? ustva.lines,
           sections: [],
           warnings,
-          ...(await prepareVatXmlExport(profile, periodFrom, periodTo, () => ({
-            xml: ustva.elsterXml,
-            fileName: ustva.elsterFileName,
-          }))),
-          exportCsv: ustva.csv,
-          exportCsvFileName: ustva.csvFileName,
+          ...(annual
+            ? NO_VAT_XML_EXPORT
+            : await prepareVatXmlExport(profile, periodFrom, periodTo, () => ({
+                xml: ustva.elsterXml,
+                fileName: ustva.elsterFileName,
+              }))),
+          exportCsv: annual?.csv ?? ustva.csv,
+          exportCsvFileName: annual?.csvFileName ?? ustva.csvFileName,
         });
       }
 

@@ -12,6 +12,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
   Select,
@@ -25,6 +26,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   documentDateFormatter,
   formatDocDate,
+  formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -45,6 +47,7 @@ import { type JSX, useEffect, useRef, useState } from "react";
 import journalDetail from "@/chart-of-accounts/journal/[entryId]/get/definition";
 import { formatJournalUnits } from "@/chart-of-accounts/shared/journal-validation";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+import { useCompanyProfile } from "@/tax/compliance/use-profile";
 
 import definition, {
   type CashDeskView,
@@ -238,6 +241,7 @@ export function CashBookWidget({
   const page = form?.watch("page") ?? 1;
   const selectedDesk = form?.watch("deskId");
   const companyId = workspaceCompany ?? scope;
+  const tillDuty = useCompanyProfile(companyId)?.profile.tillDuty;
   const result = useWidgetValue<typeof definition.GET>();
   const data =
     result && (!interactive || result.scopeCompanyId === companyId)
@@ -346,6 +350,17 @@ export function CashBookWidget({
         <EntityPickerFieldWidget
           fieldName="companyId"
           field={children.companyId}
+        />
+      )}
+      {tillDuty && (
+        <ResultBanner
+          variant="info"
+          title={t("tillDutyTitle")}
+          message={t("tillDuty", {
+            date: formatDocDate(tillDuty.from, locale),
+            turnover: formatMoney(tillDuty.turnoverEur, "EUR", locale),
+            cash: formatMoney(tillDuty.cashSalesEur, "EUR", locale),
+          })}
         />
       )}
       {data && !desk && (

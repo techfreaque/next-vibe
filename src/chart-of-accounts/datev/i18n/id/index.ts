@@ -100,6 +100,7 @@ export const translations: typeof enTranslations = {
   importNewAccounts: "Akun ini ditambahkan ke daftar akunmu:",
   importDone: "Entri sudah ada di pembukuanmu: {{count}}",
   importShow: "Lihat entri",
+  importCheck: "Pemeriksaan file",
   importRows: "Entri dalam file",
   importMore: "Yang tampil {{count}} entri pertama.",
   importOpenItems:

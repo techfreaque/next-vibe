@@ -92,6 +92,7 @@ export const translations: typeof enTranslations = {
   importNewAccounts: "ये खाते आपकी खाता सूची में जुड़ेंगे:",
   importDone: "एंट्री आपकी किताबों में हैं: {{count}}",
   importShow: "एंट्री देखें",
+  importCheck: "फ़ाइल की जाँच",
   importRows: "फ़ाइल की एंट्री",
   importMore: "पहली {{count}} दिख रही हैं।",
   importOpenItems: "फ़ाइल के भुगतान खुले इनवॉइस नहीं चुकाते। उन्हें बैंक में मिलाएँ।",

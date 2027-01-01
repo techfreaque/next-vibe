@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Kassenbuch",
   description: "Bargeld in der Kasse, mit jeder Ein- und Auszahlung.",
+  tillDutyTitle: "Für Firmen ohne elektronische Kasse",
+  tillDuty:
+    "Ab dem {{date}} brauchst du eine elektronische Kasse mit zertifizierter Sicherheitseinrichtung (TSE), wenn du im Jahr mehr als {{turnover}} umsetzt und davon mindestens {{cash}} bar einnimmst. Dieses Kassenbuch ersetzt sie nicht.",
   company: "Unternehmen",
   desk: "Name der Kasse",
   deskHelp: "Zum Beispiel LADEN. Der Name steht auf jedem Kassenbeleg.",

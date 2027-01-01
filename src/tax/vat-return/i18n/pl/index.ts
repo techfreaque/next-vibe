@@ -38,7 +38,6 @@ export const translations: typeof enTranslations = {
       "Tabela jest za duża. Pobierz zestawienie do deklaracji i sprawdź dokumenty osobno.",
     reference: "Numer dokumentu",
     taxBase: "Kwota bez podatku",
-    period: "Miesiąc lub kwartał",
     noPayment: "Brak podatku do zapłaty",
     periodError: "Wybierz prawidłowy okres.",
   },
@@ -53,7 +52,7 @@ export const translations: typeof enTranslations = {
     "Sprawdź kwoty przed złożeniem deklaracji przez portal podatkowy.",
   summary: "{{company}}, od {{from}} do {{to}}",
   formats: {
-    DE_UST_ANNUAL: "Niemieckie roczne rozliczenie VAT (§ 13b)",
+    DE_UST_ANNUAL: "Niemieckie roczne rozliczenie VAT",
     SK_DPH: "Arkusz do deklaracji DPH (wzór DPHv25)",
     DE_USTVA: "Niemiecka deklaracja VAT (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Podsumowanie EÜR (§ 19 UStG mały przedsiębiorca)",
@@ -64,7 +63,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "Złóż deklarację roczną w ELSTER. Przed wysłaniem uzgodnij należne zaliczki.",
+      "Wpisz liczby do rocznej deklaracji VAT w Mein ELSTER. Od kwoty odejmuje się jeszcze twoje zaliczki.",
     SK_DPH: "Termin: 25. dzień następnego miesiąca, elektronicznie.",
     DE_USTVA: "Termin: 10. dzień następnego miesiąca przez ELSTER.",
     DE_EUR_SMALL_BUSINESS: "Roczne zestawienie EÜR z zeznaniem dochodowym.",
@@ -99,6 +98,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "Ten raport jest dostępny wyłącznie w formacie CSV.",
+      portalUpload:
+        "Pobierz plik, zaloguj się do Mein ELSTER, otwórz zaliczkową deklarację VAT (UStVA) i wybierz wczytanie danych formularza. Portal wypełni pola i je sprawdzi. Porównaj liczby i wyślij deklarację w portalu. Dopiero wtedy jest złożona.",
       draftOnly:
         "Możesz pobrać roboczy XML do przejrzenia. Plik nie został sprawdzony pod kątem zgodności z XSD.",
       unsupportedPeriod:
@@ -200,6 +201,7 @@ export const translations: typeof enTranslations = {
       deKz66: "VAT naliczony z faktur dostawców",
       deKz67: "VAT naliczony od zakupów z odwrotnym obciążeniem",
       deKz83: "VAT do zapłaty lub do zwrotu",
+      deKz816: "VAT za rok przed odliczeniem zaliczek",
       deKz846: "Usługi od dostawców z UE (VAT płacisz ty)",
       deKz877: "Inne zakupy, przy których VAT płacisz ty (odwrotne obciążenie)",
       deZeile74: "Suma VAT z odwrotnego obciążenia przed zaliczkami",
@@ -283,6 +285,8 @@ export const translations: typeof enTranslations = {
       "Sprawdź podstawę w EUR i kraj dostawcy dla {{count}} zapisów przed złożeniem deklaracji.",
     noVatId:
       "Firma nie ma ważnego numeru VAT. Uzupełnij go w ustawieniach firmy przed złożeniem.",
+    taxNumberState:
+      "Numer podatkowy nie pasuje do kraju związkowego firmy albo brakuje kraju związkowego. Sprawdź oba w danych firmy, wtedy utworzymy plik dla ELSTER.",
     noTaxId:
       "Firma nie ma wpisanego numeru podatkowego. Uzupełnij go w ustawieniach firmy przed eksportem.",
     customerVatIds:
@@ -302,6 +306,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "Pobierz sprawdzony XML",
+    downloadPortalXml: "Pobierz plik dla ELSTER",
+    copyPortalXml: "Skopiuj plik dla ELSTER",
     downloadDraftXml: "Pobierz roboczy XML",
     copyValidatedXml: "Skopiuj sprawdzony XML",
     copyDraftXml: "Skopiuj roboczy XML",

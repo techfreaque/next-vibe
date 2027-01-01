@@ -98,6 +98,7 @@ export const translations: typeof enTranslations = {
   importNewAccounts: "Tieto účty pribudnú do účtovej osnovy:",
   importDone: "Zápisy sú v tvojich knihách: {{count}}",
   importShow: "Zobraziť zápisy",
+  importCheck: "Kontrola súboru",
   importRows: "Zápisy v súbore",
   importMore: "Zobrazených je prvých {{count}}.",
   importOpenItems:

@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Buku kas",
   description: "Uang tunai di kas, dengan setiap uang masuk dan keluar.",
+  tillDutyTitle: "Untuk perusahaan tanpa mesin kasir elektronik",
+  tillDuty:
+    "Mulai {{date}} Anda perlu mesin kasir elektronik dengan perangkat keamanan bersertifikat (TSE) jika omzet setahun melebihi {{turnover}} dan setidaknya {{cash}} di antaranya tunai. Buku kas ini tidak menggantikannya.",
   company: "Perusahaan",
   desk: "Nama kas",
   deskHelp: "Misalnya TOKO. Nama ini tercetak di setiap bukti kas.",

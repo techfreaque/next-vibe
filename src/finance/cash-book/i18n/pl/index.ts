@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Raport kasowy",
   description: "Gotówka w kasie, z każdą wpłatą i wypłatą.",
+  tillDutyTitle: "Dla firm bez kasy elektronicznej",
+  tillDuty:
+    "Od {{date}} potrzebujesz kasy elektronicznej z certyfikowanym zabezpieczeniem (TSE), jeśli twój roczny obrót przekracza {{turnover}}, a co najmniej {{cash}} z tego przyjmujesz w gotówce. Ten raport kasowy jej nie zastępuje.",
   company: "Firma",
   desk: "Nazwa kasy",
   deskHelp: "Na przykład SKLEP. Nazwa jest na każdym dowodzie kasowym.",

@@ -64,7 +64,7 @@ const { POST } = createEndpoint({
       /** Rows from our own export that are in the books already. */
       knownCount: output("importKnown", z.number().int()),
       newAccounts: output("importNewAccounts", z.array(z.string())),
-      issues: output("missingTitle", z.array(importIssueSchema)),
+      issues: output("importCheck", z.array(importIssueSchema)),
       rows: output("bookings", z.array(importedBookingSchema)),
     },
   }),

@@ -101,6 +101,7 @@ export const translations = {
   importNewAccounts: "These accounts are added to your chart of accounts:",
   importDone: "The bookings are in your books: {{count}}",
   importShow: "Show the entries",
+  importCheck: "File check",
   importRows: "Bookings in the file",
   importMore: "Shown are the first {{count}}.",
   importOpenItems:

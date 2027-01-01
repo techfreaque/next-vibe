@@ -126,6 +126,20 @@ export async function prepareVatXmlExport(
     if (!xml) {
       return NO_VAT_XML_EXPORT;
     }
+    const years = profile.vatPortalUploadYears;
+    if (years !== undefined) {
+      const age = new Date().getUTCFullYear() - Number(periodFrom.slice(0, 4));
+      return age <= years
+        ? {
+            kvXml: xml,
+            kvFileName: fileName,
+            xmlValidation: VatXmlValidation.PORTAL_UPLOAD,
+          }
+        : {
+            ...NO_VAT_XML_EXPORT,
+            xmlValidation: VatXmlValidation.UNSUPPORTED_PERIOD,
+          };
+    }
     return {
       kvXml: xml,
       kvFileName: fileName.replace(/\.xml$/, ".draft.xml"),

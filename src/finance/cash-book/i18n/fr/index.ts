@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Livre de caisse",
   description: "L'argent en caisse, avec chaque entrée et sortie.",
+  tillDutyTitle: "Pour les entreprises sans caisse électronique",
+  tillDuty:
+    "À partir du {{date}}, il vous faut une caisse électronique avec un dispositif de sécurité certifié (TSE) si votre chiffre d'affaires annuel dépasse {{turnover}}, dont au moins {{cash}} en espèces. Ce livre de caisse ne la remplace pas.",
   company: "Entreprise",
   desk: "Nom de la caisse",
   deskHelp: "Par exemple BOUTIQUE. Le nom figure sur chaque reçu de caisse.",

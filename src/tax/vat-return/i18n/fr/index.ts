@@ -39,7 +39,6 @@ export const translations: typeof enTranslations = {
       "Le tableau est trop volumineux. Téléchargez le tableau de la déclaration et examinez les pièces séparément.",
     reference: "Numéro de pièce",
     taxBase: "Montant hors taxe",
-    period: "Mois ou trimestre",
     noPayment: "Rien à payer",
     periodError: "Choisissez une période valide.",
   },
@@ -54,7 +53,7 @@ export const translations: typeof enTranslations = {
     "Vérifiez les montants avant de déposer la déclaration sur votre espace fiscal.",
   summary: "{{company}}, du {{from}} au {{to}}",
   formats: {
-    DE_UST_ANNUAL: "Déclaration annuelle de TVA allemande (§ 13b)",
+    DE_UST_ANNUAL: "Déclaration annuelle de TVA allemande",
     SK_DPH: "Feuille de calcul de la TVA slovaque (modèle DPHv25)",
     DE_USTVA: "Déclaration de TVA allemande (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Synthèse EÜR (franchise § 19 UStG)",
@@ -64,7 +63,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "Déposez la déclaration annuelle dans ELSTER après avoir rapproché les acomptes dus.",
+      "Saisissez les chiffres dans la déclaration annuelle de TVA sur Mein ELSTER. Vos acomptes sont encore à déduire.",
     SK_DPH:
       "À déposer par voie électronique au plus tard le 25 du mois suivant.",
     DE_USTVA: "Échéance le 10 du mois suivant via ELSTER.",
@@ -100,6 +99,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "Ce rapport est disponible uniquement au format CSV.",
+      portalUpload:
+        "Téléchargez le fichier, connectez-vous à Mein ELSTER, ouvrez la déclaration provisoire de TVA (UStVA) et choisissez l'envoi de données de formulaire. Le portail remplit les champs et les vérifie. Comparez les chiffres et envoyez la déclaration depuis le portail. Avant cela, elle n'est pas déposée.",
       draftOnly:
         "Vous pouvez télécharger un brouillon XML sans validation pour le vérifier.",
       unsupportedPeriod:
@@ -207,6 +208,7 @@ export const translations: typeof enTranslations = {
       deKz66: "TVA déductible sur les factures fournisseurs",
       deKz67: "TVA déductible sur les achats en autoliquidation",
       deKz83: "TVA à payer ou à rembourser",
+      deKz816: "TVA de l'année avant déduction des acomptes",
       deKz846: "Services de fournisseurs de l'UE (vous payez la TVA)",
       deKz877: "Autres achats où vous payez la TVA (autoliquidation)",
       deZeile74: "Total de la TVA autoliquidée avant acomptes",
@@ -289,6 +291,8 @@ export const translations: typeof enTranslations = {
       "Vérifiez la base en EUR et le pays du fournisseur pour {{count}} écritures d’autoliquidation avant le dépôt.",
     noVatId:
       "L'entreprise n'a pas de numéro de TVA valide configuré. Ajoutez-le avant le dépôt.",
+    taxNumberState:
+      "Le numéro fiscal ne correspond pas au Land de l'entreprise, ou le Land manque. Vérifiez les deux dans les données de l'entreprise, nous pourrons alors créer le fichier pour ELSTER.",
     noTaxId:
       "L'entreprise n'a pas de numéro fiscal configuré. Ajoutez-le avant l'export.",
     customerVatIds:
@@ -308,6 +312,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "Télécharger le XML validé",
+    downloadPortalXml: "Télécharger le fichier pour ELSTER",
+    copyPortalXml: "Copier le fichier pour ELSTER",
     downloadDraftXml: "Télécharger le brouillon XML",
     copyValidatedXml: "Copier le XML validé",
     copyDraftXml: "Copier le brouillon XML",

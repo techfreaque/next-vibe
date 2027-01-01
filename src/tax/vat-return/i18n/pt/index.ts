@@ -38,7 +38,6 @@ export const translations: typeof enTranslations = {
       "A planilha é grande demais. Baixe a tabela da declaração e confira os comprovantes separadamente.",
     reference: "Número do comprovante",
     taxBase: "Valor sem imposto",
-    period: "Mês ou trimestre",
     noPayment: "Nada a pagar",
     periodError: "Escolha um período válido.",
   },
@@ -53,7 +52,7 @@ export const translations: typeof enTranslations = {
     "Confira os valores antes de enviar a declaração pelo portal fiscal.",
   summary: "{{company}}, de {{from}} a {{to}}",
   formats: {
-    DE_UST_ANNUAL: "Declaração anual de IVA alemão (§ 13b)",
+    DE_UST_ANNUAL: "Declaração anual de IVA alemão",
     SK_DPH: "Planilha da declaração de IVA da Eslováquia (modelo DPHv25)",
     DE_USTVA: "Declaração de IVA alemã (UStVA)",
     DE_EUR_SMALL_BUSINESS:
@@ -65,7 +64,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "Entregue a declaração anual no ELSTER após conferir os adiantamentos devidos.",
+      "Digite os números na declaração anual de IVA no Mein ELSTER. Seus adiantamentos ainda serão descontados.",
     SK_DPH: "Envie por via eletrônica até o dia 25 do mês seguinte.",
     DE_USTVA: "Envie pelo ELSTER até o dia 10 do mês seguinte.",
     DE_EUR_SMALL_BUSINESS:
@@ -101,6 +100,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "Este relatório só está disponível em CSV.",
+      portalUpload:
+        "Baixe o arquivo, entre no Mein ELSTER, abra a declaração provisória de IVA (UStVA) e escolha carregar dados do formulário. O portal preenche os campos e os confere. Compare os números e envie a declaração por lá. Antes disso ela não está entregue.",
       draftOnly: "Você pode baixar um rascunho XML sem validação para revisar.",
       unsupportedPeriod:
         "Não há um esquema XML disponível para este período. Use o formulário aplicável ao período selecionado.",
@@ -204,6 +205,7 @@ export const translations: typeof enTranslations = {
       deKz66: "IVA dedutível das faturas de fornecedores",
       deKz67: "IVA dedutível nas compras com autoliquidação",
       deKz83: "IVA a pagar ou a reembolsar",
+      deKz816: "IVA do ano antes de descontar os adiantamentos",
       deKz846: "Serviços de fornecedores da UE (o IVA é pago por você)",
       deKz877: "Outras compras em que você paga o IVA (autoliquidação)",
       deZeile74: "Total de IVA autoliquidado antes dos pagamentos antecipados",
@@ -286,6 +288,8 @@ export const translations: typeof enTranslations = {
       "Antes de declarar, confira a base em EUR e o país do fornecedor em {{count}} lançamentos de autoliquidação.",
     noVatId:
       "A empresa não tem um número de IVA válido cadastrado. Adicione-o nas configurações da empresa antes do envio.",
+    taxNumberState:
+      "O número fiscal não corresponde ao estado federal da empresa, ou o estado está em falta. Confira ambos nos dados da empresa e criaremos o arquivo para o ELSTER.",
     noTaxId:
       "A empresa não tem número fiscal (Steuernummer) cadastrado. Adicione-o nas configurações da empresa antes do envio pelo ELSTER.",
     customerVatIds:
@@ -305,6 +309,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "Baixar XML validado",
+    downloadPortalXml: "Baixar arquivo para o ELSTER",
+    copyPortalXml: "Copiar arquivo para o ELSTER",
     downloadDraftXml: "Baixar rascunho XML",
     copyValidatedXml: "Copiar XML validado",
     copyDraftXml: "Copiar rascunho XML",

@@ -37,7 +37,6 @@ export const translations: typeof enTranslations = {
       "Tabel terlalu besar. Unduh tabel SPT dan periksa bukti transaksi secara terpisah.",
     reference: "Nomor dokumen",
     taxBase: "Jumlah sebelum pajak",
-    period: "Bulan atau triwulan",
     noPayment: "Tidak ada yang harus dibayar",
     periodError: "Pilih periode yang valid.",
   },
@@ -51,7 +50,7 @@ export const translations: typeof enTranslations = {
   disclaimer: "Periksa angkanya sebelum mengirim laporan lewat portal pajak.",
   summary: "{{company}}, {{from}} sampai {{to}}",
   formats: {
-    DE_UST_ANNUAL: "SPT PPN tahunan Jerman (§ 13b)",
+    DE_UST_ANNUAL: "SPT PPN tahunan Jerman",
     SK_DPH: "Lembar kerja SPT PPN Slovakia (format DPHv25)",
     DE_USTVA: "SPT PPN masa Jerman (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Ringkasan EÜR untuk usaha kecil (§ 19 UStG)",
@@ -62,7 +61,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "Laporkan SPT tahunan melalui ELSTER setelah mencocokkan angsuran yang terutang.",
+      "Ketik angkanya ke SPT PPN tahunan di Mein ELSTER. Pembayaran di muka Anda masih akan dikurangkan.",
     SK_DPH:
       "Tenggat pengiriman elektronik jatuh pada tanggal 25 bulan berikutnya.",
     DE_USTVA: "Kirim melalui ELSTER paling lambat tanggal 10 bulan berikutnya.",
@@ -100,6 +99,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "Laporan ini hanya tersedia dalam format CSV.",
+      portalUpload:
+        "Unduh berkas, masuk ke Mein ELSTER, buka laporan PPN di muka (UStVA), lalu pilih unggah data formulir. Portal mengisi kolom dan memeriksanya. Bandingkan angkanya dan kirim laporan dari sana. Sebelum itu laporan belum disampaikan.",
       draftOnly: "Draf XML yang belum divalidasi tersedia untuk ditinjau.",
       unsupportedPeriod:
         "Skema XML untuk periode ini belum didukung. Gunakan formulir yang berlaku untuk periode tersebut.",
@@ -203,6 +204,7 @@ export const translations: typeof enTranslations = {
       deKz66: "Pajak masukan dari faktur pemasok",
       deKz67: "Pajak masukan atas pembelian reverse charge",
       deKz83: "PPN yang harus dibayar atau dikembalikan",
+      deKz816: "PPN setahun sebelum dikurangi pembayaran di muka",
       deKz846: "Jasa dari pemasok UE (PPN Anda yang bayar)",
       deKz877: "Pembelian lain yang PPN-nya Anda bayar (reverse charge)",
       deZeile74: "Total PPN reverse charge sebelum angsuran",
@@ -285,6 +287,8 @@ export const translations: typeof enTranslations = {
       "Periksa dasar pajak dalam EUR dan negara pemasok pada {{count}} transaksi pungut sendiri sebelum melapor.",
     noVatId:
       "Perusahaan belum memiliki ID PPN yang valid di pengaturan. Tambahkan ID sebelum mengirim laporan.",
+    taxNumberState:
+      "Nomor pajak tidak cocok dengan negara bagian perusahaan, atau negara bagiannya belum diisi. Periksa keduanya di data perusahaan, lalu kami buat berkas untuk ELSTER.",
     noTaxId:
       "Nomor pajak (Steuernummer) belum tercantum. Tambahkan di pengaturan perusahaan sebelum mengekspor laporan untuk ELSTER.",
     customerVatIds:
@@ -304,6 +308,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "Unduh XML tervalidasi",
+    downloadPortalXml: "Unduh berkas untuk ELSTER",
+    copyPortalXml: "Salin berkas untuk ELSTER",
     downloadDraftXml: "Unduh draf XML",
     copyValidatedXml: "Salin XML tervalidasi",
     copyDraftXml: "Salin draf XML",

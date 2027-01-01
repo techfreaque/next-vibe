@@ -1,6 +1,9 @@
 export const translations = {
   title: "Cash book",
   description: "Cash in the till or cash box, with every payment in and out.",
+  tillDutyTitle: "For companies without an electronic till",
+  tillDuty:
+    "From {{date}} you need an electronic till with a certified security device (TSE) if you turn over more than {{turnover}} a year and take at least {{cash}} of it in cash. This cash book does not replace it.",
   company: "Company",
   desk: "Name of the till",
   deskHelp: "For example SHOP. The name is on every cash receipt.",

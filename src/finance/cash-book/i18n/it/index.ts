@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Registro di cassa",
   description: "Il contante in cassa, con ogni entrata e uscita.",
+  tillDutyTitle: "Per aziende senza cassa elettronica",
+  tillDuty:
+    "Dal {{date}} ti serve una cassa elettronica con dispositivo di sicurezza certificato (TSE) se fatturi più di {{turnover}} l'anno e ne incassi almeno {{cash}} in contanti. Questo libro cassa non la sostituisce.",
   company: "Azienda",
   desk: "Nome della cassa",
   deskHelp: "Per esempio NEGOZIO. Il nome compare su ogni ricevuta di cassa.",

@@ -38,7 +38,6 @@ export const translations: typeof enTranslations = {
       "La tabella è troppo grande. Scarica la tabella della dichiarazione e controlla i documenti separatamente.",
     reference: "Numero di documento",
     taxBase: "Importo al netto dell’imposta",
-    period: "Mese o trimestre",
     noPayment: "Nulla da pagare",
     periodError: "Scegli un periodo valido.",
   },
@@ -53,7 +52,7 @@ export const translations: typeof enTranslations = {
     "Controlla gli importi prima di presentare la dichiarazione sul portale fiscale.",
   summary: "{{company}}, dal {{from}} al {{to}}",
   formats: {
-    DE_UST_ANNUAL: "Dichiarazione IVA annuale tedesca (§ 13b)",
+    DE_UST_ANNUAL: "Dichiarazione IVA annuale tedesca",
     SK_DPH: "Prospetto IVA slovacco (modello DPHv25)",
     DE_USTVA: "Dichiarazione IVA tedesca (UStVA)",
     DE_EUR_SMALL_BUSINESS: "Riepilogo EÜR (regime forfettario § 19 UStG)",
@@ -63,7 +62,7 @@ export const translations: typeof enTranslations = {
   },
   dueByFormat: {
     DE_UST_ANNUAL:
-      "Presenta la dichiarazione annuale in ELSTER dopo aver verificato gli acconti dovuti.",
+      "Inserisci i numeri nella dichiarazione IVA annuale su Mein ELSTER. Gli acconti versati vanno ancora tolti.",
     SK_DPH: "Scadenza: il 25 del mese successivo, in via telematica.",
     DE_USTVA: "Scadenza: il 10 del mese successivo tramite ELSTER.",
     DE_EUR_SMALL_BUSINESS:
@@ -97,6 +96,8 @@ export const translations: typeof enTranslations = {
   enums: {
     vatXmlValidation: {
       noXml: "Questo report è disponibile solo in formato CSV.",
+      portalUpload:
+        "Scarica il file, accedi a Mein ELSTER, apri la dichiarazione IVA periodica (UStVA) e scegli di caricare i dati del modulo. Il portale compila i campi e li controlla. Confronta i numeri e invia la dichiarazione da lì. Prima non è presentata.",
       draftOnly:
         "Puoi scaricare una bozza XML senza convalida per controllarla.",
       unsupportedPeriod:
@@ -203,6 +204,7 @@ export const translations: typeof enTranslations = {
       deKz66: "IVA detraibile sulle fatture dei fornitori",
       deKz67: "IVA detraibile sugli acquisti con inversione contabile",
       deKz83: "IVA da versare o a rimborso",
+      deKz816: "IVA dell'anno prima di togliere gli acconti",
       deKz846: "Servizi da fornitori UE (l'IVA la paghi tu)",
       deKz877: "Altri acquisti con inversione contabile",
       deZeile74: "Totale IVA da inversione contabile prima degli acconti",
@@ -285,6 +287,8 @@ export const translations: typeof enTranslations = {
       "Verifica l’imponibile in EUR e il Paese del fornitore per {{count}} registrazioni con inversione contabile prima dell’invio.",
     noVatId:
       "L’azienda non ha una partita IVA valida registrata. Inseriscila prima dell’invio.",
+    taxNumberState:
+      "Il codice fiscale tedesco non corrisponde al Land dell'azienda, oppure manca il Land. Controlla entrambi nei dati dell'azienda, poi creiamo il file per ELSTER.",
     noTaxId:
       "L’azienda non ha un codice fiscale registrato. Inseriscilo prima di esportare.",
     customerVatIds:
@@ -304,6 +308,8 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     downloadValidatedXml: "Scarica XML convalidato",
+    downloadPortalXml: "Scarica il file per ELSTER",
+    copyPortalXml: "Copia il file per ELSTER",
     downloadDraftXml: "Scarica bozza XML",
     copyValidatedXml: "Copia XML convalidato",
     copyDraftXml: "Copia bozza XML",

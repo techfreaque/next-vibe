@@ -167,7 +167,7 @@ function Result({
           )}
         </Div>
       ) : (
-        <SectionGroup title={t("missingTitle")}>
+        <SectionGroup title={t("importCheck")}>
           <Div className="flex flex-col gap-2 text-sm">
             {issues.map(({ kind, values, count }) => (
               <P key={kind} className="font-medium">
@@ -187,20 +187,29 @@ function Result({
         </SectionGroup>
       )}
       {rows.length > 0 && (
-        <SectionGroup
-          title={`${t("importRows")}: ${bookingCount} · ${formatDocDate(result.fromOut, locale)} – ${formatDocDate(result.toOut, locale)}`}
-        >
+        <SectionGroup title={`${t("importRows")}: ${bookingCount}`}>
           <Div className="flex flex-col gap-3">
+            <P className="text-sm text-muted-foreground">
+              {[
+                ...new Set(
+                  [result.fromOut, result.toOut].map((day) =>
+                    formatDocDate(day, locale),
+                  ),
+                ),
+              ].join(" – ")}
+            </P>
             <RecordTable
               label={t("importRows")}
               compact={
-                <Div className="flex flex-col divide-y rounded-md border px-3">
+                <Div className="flex flex-col gap-2">
                   {rows.map((row) => (
                     <ListItem
                       key={row.line}
                       title={row.text || row.documentNumber}
-                      subtitle={`${formatDocDate(row.day, locale)} · ${row.debit} / ${row.credit}`}
-                      meta={formatMoney(row.amount, "EUR", locale)}
+                      wrapSubtitle
+                      subtitle={`${t("importDebit")}: ${row.debit} · ${t("importCredit")}: ${row.credit}`}
+                      meta={formatDocDate(row.day, locale)}
+                      trailing={formatMoney(row.amount, "EUR", locale)}
                     />
                   ))}
                 </Div>

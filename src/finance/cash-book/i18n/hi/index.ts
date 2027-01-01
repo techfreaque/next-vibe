@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "नकद बही",
   description: "नकद पेटी का पैसा, हर आमद और भुगतान के साथ।",
+  tillDutyTitle: "उन कंपनियों के लिए जिनके पास इलेक्ट्रॉनिक कैश रजिस्टर नहीं है",
+  tillDuty:
+    "{{date}} से आपको प्रमाणित सुरक्षा उपकरण (TSE) वाला इलेक्ट्रॉनिक कैश रजिस्टर चाहिए, अगर आपका सालाना कारोबार {{turnover}} से ज़्यादा है और उसमें से कम से कम {{cash}} नकद आता है। यह कैश बुक उसकी जगह नहीं लेती।",
   company: "कंपनी",
   desk: "गल्ले का नाम",
   deskHelp: "जैसे DUKAN। यह नाम हर नकद रसीद पर आता है।",

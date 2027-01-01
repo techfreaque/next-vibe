@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Livro-caixa",
   description: "O dinheiro em caixa, com cada entrada e saída.",
+  tillDutyTitle: "Para empresas sem caixa eletrónica",
+  tillDuty:
+    "A partir de {{date}} precisas de uma caixa eletrónica com dispositivo de segurança certificado (TSE) se faturas mais de {{turnover}} por ano e recebes pelo menos {{cash}} disso em dinheiro. Este livro de caixa não a substitui.",
   company: "Empresa",
   desk: "Nome da caixa",
   deskHelp: "Por exemplo LOJA. O nome aparece em cada recibo de caixa.",

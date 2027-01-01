@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { getCountryProfile } from "../compliance/profiles";
 import { buildAtUva } from "./at-uva";
 import {
+  buildDeAnnual,
   buildDeSmallBusinessAnnual,
   buildDeUstva,
   buildSmallBusinessEurSummary,
@@ -13,7 +14,7 @@ import { buildGenericVatReturn } from "./generic-vat";
 import { prepareVatXmlExport } from "./xml-validation";
 
 describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
-  it("computes UStVA Kennzahlen and exports XML as a draft and CSV", async () => {
+  it("computes UStVA Kennzahlen and exports the file for the portal and CSV", async () => {
     expect(elsterZeitraum({ year: 2026, month: 11 })).toBe("11");
     expect(elsterZeitraum({ year: 2026, quarter: 4 })).toBe("44");
 
@@ -53,6 +54,8 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
         street: "Hauptstrasse 1",
         postalCode: "10115",
         city: "Berlin",
+        region: "Berlin",
+        phone: null,
         email: "tax@muster.de",
       },
       { year: 2026, month: 11 },
@@ -75,11 +78,27 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
     expect(byLine.get("Kz 67")?.amount).toBe(19);
     // Output: 190.17 + 14 + 19 = 223.17; Input: 57 + 19 = 76; Net: 147.17
     expect(byLine.get("Kz 83")?.amount).toBe(147.17);
-    expect(res.missingSteuernummer).toBe(false);
-    expect(res.elsterXml).toContain('<Anmeldungssteuern art="UStVA"');
+    expect(res.taxNumber).toBe("usable");
+    expect(res.elsterXml).toContain("<Steuernummer>1112034567890</Steuernummer>");
     expect(res.elsterXml).toContain("<Kz81>1000</Kz81>");
     expect(res.elsterXml).toContain("<Kz83>147.17</Kz83>");
     expect(res.csv).toContain("Kz 81");
+    const annual = buildDeAnnual(res);
+    expect(annual.lines.map(({ line }) => line)).toEqual([
+      "Kz 177",
+      "Kz 275",
+      "Kz 741",
+      "Kz 237",
+      "Kz 721",
+      "Kz 205",
+      "Kz 286/287",
+      "Kz 846/847",
+      "Kz 877/878",
+      "Kz 320",
+      "Kz 467",
+      "Kz 816",
+    ]);
+    expect(annual.lines.at(-1)?.amount).toBe(147.17);
     const xmlExport = await prepareVatXmlExport(
       getCountryProfile("DE"),
       "2026-11-01",
@@ -87,9 +106,9 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
       () => ({ xml: res.elsterXml, fileName: res.elsterFileName }),
     );
     expect(xmlExport).toEqual({
-      kvFileName: res.elsterFileName.replace(".xml", ".draft.xml"),
+      kvFileName: res.elsterFileName,
       kvXml: res.elsterXml,
-      xmlValidation: VatXmlValidation.DRAFT_ONLY,
+      xmlValidation: VatXmlValidation.PORTAL_UPLOAD,
     });
   });
 
@@ -117,11 +136,13 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
       { euGoods: 0, exports: 0, otherExempt: 0, euServicesReverseCharge: 0, taxableAbroad: 0 },
       {
         companyName: "Small Business",
-        steuernummer: null,
+        steuernummer: "1121081508150",
         vatId: null,
         street: null,
         postalCode: null,
         city: null,
+        region: null,
+        phone: null,
         email: null,
       },
       { year: 2026, quarter: 4 },

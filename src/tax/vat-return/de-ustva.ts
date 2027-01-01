@@ -1,11 +1,8 @@
 /**
- * German UStVA (Umsatzsteuer-Voranmeldung) Kennzahlen + draft ELSTER XML
+ * German UStVA (Umsatzsteuer-Voranmeldung) Kennzahlen for the ELSTER file
  * and § 19 UStG Kleinunternehmer EÜR (Einnahmenüberschussrechnung) summary.
  *
  * Pure builders; amounts in EUR. Tooling, not tax advice.
- * Direct submission to ELSTER requires ERiC / ElsterOnline authentication;
- * ELSTER documents the year-specific schemas in the ERiC release:
- * https://www.elster.de/eportal/helpGlobal?themaGlobal=ustva_upload
  * Annual VAT worksheet reference:
  * https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_ust_ufa_50_2025
  * Official 2026 form USt 1 A (Kz 21 and 45 are lines 35 and 36), BMF letter of
@@ -16,6 +13,7 @@
 
 import { roundToTwoDecimals } from "@/finance/money";
 
+import { buildElsterXml, elsterTaxNumber } from "./de-elster";
 import type { VatFilingLineKey } from "./line-keys";
 import type { SalesWithoutVat, VatReportRow } from "./sk-dph";
 
@@ -39,6 +37,9 @@ export interface DeUstvaIdentity {
   street: string | null;
   postalCode: string | null;
   city: string | null;
+  /** State of the tax office: it decides how the tax number is written. */
+  region: string | null;
+  phone: string | null;
   email: string | null;
 }
 
@@ -55,7 +56,8 @@ export interface DeUstvaResult {
   csv: string;
   csvFileName: string;
   unmapped: VatReportRow[];
-  missingSteuernummer: boolean;
+  /** Unreadable: it does not fit the state of the company, or no state is set. */
+  taxNumber: "usable" | "missing" | "unreadable";
 }
 
 export interface EurAccountRow {
@@ -76,26 +78,27 @@ export interface DeEurSummaryResult {
 
 const wholeEur = (value: number): number => Math.trunc(value);
 
-function escXml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
-
 function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
-function xmlTag(tag: string, value: number, integer = false): string {
-  if (value === 0 && tag !== "Kz83") {
-    return "";
-  }
-  const formatted = integer ? String(Math.trunc(value)) : value.toFixed(2);
-  return `          <${tag}>${formatted}</${tag}>\n`;
-}
+const euros = (value: number): { value: number; cents: boolean } => ({
+  value,
+  cents: false,
+});
+const tax = (value: number): { value: number; cents: boolean } => ({
+  value,
+  cents: true,
+});
+
+const linesCsv = (lines: readonly CountryFilingLine[]): string =>
+  [
+    "kennzahl;description;base_eur;tax_eur",
+    ...lines.map(
+      (l) =>
+        `${csvCell(l.line)};${csvCell(l.label)};${l.base?.toFixed(2) ?? ""};${l.amount.toFixed(2)}`,
+    ),
+  ].join("\n");
 
 /**
  * Map period to official ELSTER Zeitraum code:
@@ -277,71 +280,102 @@ export function buildDeUstva(
     },
   ];
 
-  const steuernummer = (identity.steuernummer ?? "").replaceAll(/\D+/gu, "");
-  const zeitraum = elsterZeitraum(period);
+  const taxNumber = elsterTaxNumber(identity.steuernummer, identity.region);
+  const elsterXml =
+    unmapped.length === 0 && taxNumber
+      ? buildElsterXml({
+          sender: {
+            name: identity.companyName,
+            street: identity.street,
+            postalCode: identity.postalCode,
+            city: identity.city,
+            phone: identity.phone,
+            email: identity.email,
+          },
+          taxNumber,
+          year: period.year,
+          period: elsterZeitraum(period),
+          fields: {
+            21: euros(kz21),
+            41: euros(kz41),
+            43: euros(kz43),
+            45: euros(kz45),
+            46: euros(kz46),
+            47: tax(kz47),
+            48: euros(kz48),
+            66: tax(kz66),
+            67: tax(kz67),
+            81: euros(kz81),
+            83: tax(kz83),
+            84: euros(kz84),
+            85: tax(kz85),
+            86: euros(kz86),
+          },
+        })
+      : "";
 
-  const elsterXml = `<?xml version="1.0" encoding="UTF-8"?>
-<Elster xmlns="http://www.elster.de/elsterxml/schema/v11">
-  <TransferHeader version="11">
-    <Verfahren>ElsterAnmeldung</Verfahren>
-    <DatenArt>UStVA</DatenArt>
-    <Vorgang>send-NoSig</Vorgang>
-    <HerstellerID>00000</HerstellerID>
-    <DatenLieferant>${escXml(identity.companyName)}</DatenLieferant>
-    <Datei>
-      <Verschluesselung>PKCS#7v1.5</Verschluesselung>
-      <Kompression>GZIP</Kompression>
-      <TransportSchluessel/>
-    </Datei>
-  </TransferHeader>
-  <DatenTeil>
-    <Nutzdatenblock>
-      <NutzdatenHeader version="11">
-        <NutzdatenTicket>1</NutzdatenTicket>
-        <Empfaenger id="F">${steuernummer.slice(0, 4) || "0000"}</Empfaenger>
-      </NutzdatenHeader>
-      <Nutzdaten>
-        <Anmeldungssteuern art="UStVA" version="${period.year}01">
-          <DatenLieferant>
-            <Name>${escXml(identity.companyName)}</Name>
-            <Strasse>${escXml(identity.street ?? "")}</Strasse>
-            <PLZ>${escXml(identity.postalCode ?? "")}</PLZ>
-            <Ort>${escXml(identity.city ?? "")}</Ort>
-          </DatenLieferant>
-          <Erstellungsdatum>${new Date().toISOString().slice(0, 10).replaceAll("-", "")}</Erstellungsdatum>
-          <Steuerfall>
-            <Umsatzsteuervoranmeldung>
-              <Jahr>${period.year}</Jahr>
-              <Zeitraum>${zeitraum}</Zeitraum>
-              <Steuernummer>${escXml(steuernummer)}</Steuernummer>
-${xmlTag("Kz81", kz81, true)}${xmlTag("Kz86", kz86, true)}${xmlTag("Kz41", kz41, true)}${xmlTag("Kz43", kz43, true)}${xmlTag("Kz21", kz21, true)}${xmlTag("Kz45", kz45, true)}${xmlTag("Kz48", kz48, true)}${xmlTag("Kz46", kz46, true)}${xmlTag("Kz47", kz47)}${xmlTag("Kz84", kz84, true)}${xmlTag("Kz85", kz85)}${xmlTag("Kz66", kz66)}${xmlTag("Kz67", kz67)}${xmlTag("Kz83", kz83)}            </Umsatzsteuervoranmeldung>
-          </Steuerfall>
-        </Anmeldungssteuern>
-      </Nutzdaten>
-    </Nutzdatenblock>
-  </DatenTeil>
-</Elster>`;
+  const safeId = (
+    taxNumber ||
+    identity.steuernummer ||
+    identity.vatId ||
+    "DE"
+  ).replaceAll(/[^A-Za-z0-9_-]+/gu, "");
+  return {
+    lines,
+    elsterXml,
+    elsterFileName: `ELSTER_UStVA_${safeId}_${periodKey}.xml`,
+    csv: linesCsv(lines),
+    csvFileName: `UStVA_${safeId}_${periodKey}.csv`,
+    unmapped,
+    taxNumber: !identity.steuernummer
+      ? "missing"
+      : taxNumber
+        ? "usable"
+        : "unreadable",
+  };
+}
 
-  const csvRows = [
-    "kennzahl;description;base_eur;tax_eur",
-    ...lines.map(
-      (l) =>
-        `${csvCell(l.line)};${csvCell(l.label)};${l.base !== undefined ? l.base.toFixed(2) : ""};${l.amount.toFixed(2)}`,
-    ),
-  ];
+/** Field of the advance return to the one of the yearly form USt 2 A (2025, 2026). */
+const ANNUAL_FIELDS: ReadonlyMap<string, string> = new Map([
+  ["Kz 81", "Kz 177"],
+  ["Kz 86", "Kz 275"],
+  ["Kz 41", "Kz 741"],
+  ["Kz 43", "Kz 237"],
+  ["Kz 21", "Kz 721"],
+  ["Kz 45", "Kz 205"],
+  ["Kz 48", "Kz 286/287"],
+  ["Kz 46/47", "Kz 846/847"],
+  ["Kz 84/85", "Kz 877/878"],
+  ["Kz 66", "Kz 320"],
+  ["Kz 67", "Kz 467"],
+]);
 
-  const safeId = (steuernummer || identity.vatId || "DE").replaceAll(
-    /[^A-Za-z0-9_-]+/gu,
-    "",
+/**
+ * The yearly VAT return as its official fields. ELSTER takes no file for it,
+ * the numbers are typed in there. Prepaid amounts are known to the tax office
+ * only, so the form's last line stays open.
+ */
+export function buildDeAnnual({
+  lines: advance,
+  csvFileName,
+}: Pick<DeUstvaResult, "lines" | "csvFileName">): Pick<
+  DeUstvaResult,
+  "lines" | "csv" | "csvFileName"
+> {
+  const lines = advance.map((entry): CountryFilingLine =>
+    entry.isTotal
+      ? {
+          ...entry,
+          line: "Kz 816",
+          key: "deKz816",
+          label: "Verbleibende Umsatzsteuer / verbleibender Überschuss",
+        }
+      : { ...entry, line: ANNUAL_FIELDS.get(entry.line) ?? entry.line },
   );
   return {
     lines,
-    elsterXml: unmapped.length === 0 ? elsterXml : "",
-    elsterFileName: `ELSTER_UStVA_${safeId}_${periodKey}.xml`,
-    csv: csvRows.join("\n"),
-    csvFileName: `UStVA_${safeId}_${periodKey}.csv`,
-    unmapped,
-    missingSteuernummer: steuernummer.length === 0,
+    csv: linesCsv(lines),
+    csvFileName: csvFileName.replace("UStVA_", "USt_2_A_"),
   };
 }
 
@@ -402,14 +436,12 @@ export function buildDeSmallBusinessAnnual(
     ),
     isTotal: true,
   });
-  const csv = [
-    "kennzahl;description;base_eur;tax_eur",
-    ...lines.map(
-      (l) =>
-        `${csvCell(l.line)};${csvCell(l.label)};${l.base?.toFixed(2) ?? ""};${l.amount.toFixed(2)}`,
-    ),
-  ].join("\n");
-  return { lines, csv, csvFileName: `USt_2_A_DE_${year}.csv`, unmapped };
+  return {
+    lines,
+    csv: linesCsv(lines),
+    csvFileName: `USt_2_A_DE_${year}.csv`,
+    unmapped,
+  };
 }
 
 /**

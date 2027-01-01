@@ -64,6 +64,7 @@ export const KV_SECTIONS = [
 export const VAT_RETURN_WARNINGS = [
   "warnings.noVatId",
   "warnings.noTaxId",
+  "warnings.taxNumberState",
   "warnings.customerVatIds",
   "warnings.unmappedRates",
   "warnings.unclassifiedReverseCharge",
@@ -147,7 +148,7 @@ const { GET } = createEndpoint({
         label: "lines.title",
         schema: z.enum(FILING_FORMATS),
       }),
-      germanSmallBusiness: responseField(scopedTranslation, {
+      annualReturn: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "formats.DE_UST_ANNUAL",
         schema: z.boolean().optional(),

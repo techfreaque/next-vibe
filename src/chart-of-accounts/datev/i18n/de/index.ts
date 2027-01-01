@@ -106,6 +106,7 @@ export const translations: typeof enTranslations = {
   importNewAccounts: "Diese Konten kommen neu in deinen Kontenplan:",
   importDone: "Die Buchungen stehen in deinen Büchern: {{count}}",
   importShow: "Buchungen ansehen",
+  importCheck: "Prüfung der Datei",
   importRows: "Buchungen in der Datei",
   importMore: "Zu sehen sind die ersten {{count}}.",
   importOpenItems:
