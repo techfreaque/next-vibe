@@ -366,3 +366,18 @@ it.each([
     expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
   },
 );
+
+// Prod L8Y-HbrfLLMjhvfl 01-01: Safari, socket cut 276 ms before the page left.
+it.each([
+  ["before the first retry", 0.99, 276, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  ["during the first retry", 0, 900, STILL_DOWN],
+])("open socket lost, page left %s", async (when, random, leftMs, row) => {
+  const socket = await connectedPage();
+  jitter.mockReturnValue(random);
+  socket.drop(1006, false);
+  jest.advanceTimersByTime(leftMs);
+  expect(FakeSocket.sockets.length > 1).toBe(when === "during the first retry");
+  leave();
+  expect(rows).toContain(row);
+  expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
+});

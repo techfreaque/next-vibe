@@ -1890,6 +1890,24 @@ function endedWithItsRacingStream(drop: DropInfo): boolean {
 }
 
 /**
+ * An open socket ended and the page left before our first retry was due. Safari
+ * closes the socket that way when a navigation starts (prod L8Y-HbrfLLMjhvfl
+ * 01-01: 276 ms before pagehide, our hub saw the same close at that moment).
+ * Nothing was tried, so nothing shows a connection that could not come back.
+ * The caller checks that the page then unloaded.
+ */
+function endedBeforeFirstRetry(drop: DropInfo): boolean {
+  return (
+    drop.connectedForMs !== null &&
+    drop.code === WS_ABNORMAL_CLOSE_CODE &&
+    !drop.hiddenAtClose &&
+    dropReconnectCount === 0 &&
+    pendingHandshake === null &&
+    reconnectTimerDueAt !== null
+  );
+}
+
+/**
  * Every retry since the drop was cut by the browser as well. WebKit refuses
  * all requests of a page from the moment a navigation starts until the next
  * document answers (prod L8Y-HbrfLLMjhvfl: one retry, 1 ms, never sent).
@@ -2103,7 +2121,8 @@ function reportDrop(
     retriesCutByBrowser() &&
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
       streamEndedWithPageRequests(pendingDrop) ||
-      endedWithItsRacingStream(pendingDrop)) &&
+      endedWithItsRacingStream(pendingDrop) ||
+      endedBeforeFirstRetry(pendingDrop)) &&
     pageLifecycle().lifecycleCause(dropLifecycleWindow(pendingDrop))?.reason ===
       "teardown"
   ) {
