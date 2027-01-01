@@ -390,10 +390,11 @@ export function runCli({
           process.off("SIGINT", sigintHandler);
           performanceMonitor.mark("routeEnd");
 
-          // If aborted (Ctrl+C), skip rendering and exit cleanly with no output
+          // After Ctrl+C nothing is rendered. Work that was cut off is no
+          // success: a script must not go on as if the command had finished.
           if (cliAbortController.signal.aborted) {
             await cliResourceManager.cleanupAndExit(logger, debug ?? false, {
-              success: true,
+              success: result.success,
             });
             return;
           }

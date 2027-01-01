@@ -16,7 +16,7 @@ const service = FetchUrlContentRepository.getFetchUrlService();
 type Outcome = Awaited<ReturnType<typeof service.fetchUrl>>;
 
 it("lets Fetch URL's per-phase limits determine its terminal result", () => {
-  expect(handlerDeadlineMs(definition.GET.timeoutMs, Platform.AI, undefined)).toBeNull();
+  expect(handlerDeadlineMs(definition.GET.timeoutMs, Platform.AI)).toBeNull();
 });
 
 const browser: ScrapeAttempt = {

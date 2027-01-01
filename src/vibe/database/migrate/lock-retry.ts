@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
@@ -13,6 +13,7 @@ import type { JournaledMigration } from "./match";
 // last attempt. Each contested lock wait still ends after one second.
 const LOCK_RETRY_DELAYS_MS = [3_000, 6_000, 10_000, 15_000, 0];
 const BLOCKER_SAMPLE_INTERVAL_MS = 200;
+const CLIENT_CHECK_INTERVAL_MS = 2_000;
 
 type MigrationBlocker = {
   pid: number;
@@ -74,6 +75,29 @@ async function observeBlockers(
   return { blockers, blockerLookupFailed: false };
 }
 
+/**
+ * PostgreSQL notices a dead client only when a statement ends, so an index
+ * build would run on for minutes with the run lock held while the caller has
+ * already seen a failure. With this check it stops and lets go at once.
+ */
+async function stopWorkWithClient(
+  client: PoolClient,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    await client.query(
+      `SELECT set_config(name, $1, false) FROM pg_settings
+       WHERE name = 'client_connection_check_interval'`,
+      [String(CLIENT_CHECK_INTERVAL_MS)],
+    );
+  } catch (error) {
+    // PostgreSQL on Windows refuses the setting. Migrations run without it.
+    logger.debug("PostgreSQL cannot watch the migration client", {
+      error: parseError(error).message,
+    });
+  }
+}
+
 export async function runPostgresMigrations(
   pool: Pool,
   migrations: readonly JournaledMigration[],
@@ -85,6 +109,7 @@ export async function runPostgresMigrations(
       "SELECT pg_backend_pid() AS pid",
     );
     const migrationPid = rows[0].pid;
+    await stopWorkWithClient(client, logger);
     for (const [index, retryDelayMs] of LOCK_RETRY_DELAYS_MS.entries()) {
       const attempt = index + 1;
       logger.info("Starting PostgreSQL migration attempt", {
@@ -94,7 +119,7 @@ export async function runPostgresMigrations(
       const observer = new AbortController();
       const observed = observeBlockers(pool, migrationPid, observer.signal);
       try {
-        return await applyPostgresMigrationPlan(client, migrations);
+        return await applyPostgresMigrationPlan(client, migrations, logger);
       } catch (error) {
         const parsed = parseError(error);
         const { databaseCode } = databaseFailureDiagnostics(parsed);

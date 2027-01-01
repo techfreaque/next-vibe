@@ -449,6 +449,7 @@ export interface ApiEndpoint<
    * Enforced both by the route handler (Next.js / TanStack) and by execute-tool's
    * WAIT/END_LOOP modes (where exceeding the limit auto-upgrades to wakeUp).
    * Default: DEFAULT_ENDPOINT_TIMEOUT_MS (90s). Set to 0 for no timeout.
+   * A local command line and a scheduled task have none (handlerDeadlineMs).
    */
   readonly timeoutMs?: number;
   /**

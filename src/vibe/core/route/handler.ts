@@ -36,7 +36,7 @@ import {
   withRouteFailureSource,
 } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
-import { Platform } from "../../platforms/platforms";
+import { isCliPlatform, Platform } from "../../platforms/platforms";
 import {
   collectServerDefaults,
   generateRoleFilteredRequestSchema,
@@ -296,30 +296,27 @@ export type GenericHandlerReturnType<TEndpoint extends CreateApiEndpointAny> =
 export type GenericHandlerBase = GenericHandlerReturnType<CreateApiEndpointAny>;
 
 class HandlerTimeoutError extends Error {}
+class HandlerInterruptedError extends Error {}
 
 /**
- * Handler deadline in ms, null for none. The cron runners (pulse, run now)
- * race the handler against the task's own timeout and abort it through
- * toolExecutionContext.abortSignal. The route default is for HTTP requests;
- * under cron it was a second, shorter deadline that cut batch runs off
- * mid-way (prod 2026-12-19: the lifecycle run failed at the 90 s route
- * default inside its 300 s task timeout). An explicit endpoint timeout still
- * applies everywhere; 0 means none.
+ * Handler deadline in ms, null for none. It protects callers that wait behind
+ * a connection or a turn (web, AI, MCP). A command line waits until the work
+ * is done or Ctrl+C, and the task runners bound a job by the task's own
+ * timeout and abort it: a second limit here would report a failure while the
+ * work goes on.
  */
 export function handlerDeadlineMs(
   endpointTimeoutMs: number | undefined,
   platform: Platform,
-  cronTaskId: string | undefined,
 ): number | null {
-  if (endpointTimeoutMs === 0) {
+  if (
+    isCliPlatform(platform) ||
+    platform === Platform.CRON ||
+    endpointTimeoutMs === 0
+  ) {
     return null;
   }
-  if (endpointTimeoutMs !== undefined) {
-    return endpointTimeoutMs;
-  }
-  return platform === Platform.CRON && cronTaskId !== undefined
-    ? null
-    : DEFAULT_ENDPOINT_TIMEOUT_MS;
+  return endpointTimeoutMs ?? DEFAULT_ENDPOINT_TIMEOUT_MS;
 }
 
 function makeTimeoutRace<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -342,6 +339,23 @@ function makeTimeoutRace<T>(promise: Promise<T>, ms: number): Promise<T> {
       },
     );
   });
+}
+
+/** Ctrl+C ends the wait also for a handler that does not watch the signal. */
+function untilInterrupted<T>(
+  promise: Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
+  const interrupted = Promise.withResolvers<never>();
+  const interrupt = (): void =>
+    interrupted.reject(new HandlerInterruptedError("Interrupted"));
+  if (signal.aborted) {
+    interrupt();
+  }
+  signal.addEventListener("abort", interrupt, { once: true });
+  return Promise.race([promise, interrupted.promise]).finally(() =>
+    signal.removeEventListener("abort", interrupt),
+  );
 }
 
 /** Observe both signals without treating a disconnect as proof of the failure. */
@@ -992,7 +1006,6 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       const effectiveTimeoutMs = handlerDeadlineMs(
         endpoint.timeoutMs,
         platform,
-        cronTaskId,
       );
 
       const handlerStartedAt = performance.now();
@@ -1034,10 +1047,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           ),
         );
 
+        // An endpoint without any limit (0) stops its own work on Ctrl+C.
         const raced =
           effectiveTimeoutMs !== null
             ? makeTimeoutRace(handlerPromise, effectiveTimeoutMs)
-            : handlerPromise;
+            : isCliPlatform(platform) && endpoint.timeoutMs !== 0
+              ? untilInterrupted(
+                  handlerPromise,
+                  toolExecutionContext.abortSignal,
+                )
+              : handlerPromise;
 
         const result = await raced.catch((err: Error) => {
           const error = parseError(err);
@@ -1045,6 +1064,12 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           const { t: sharedT } = sharedScopedTranslation.scopedT(
             validationResult.data.locale,
           );
+          if (err instanceof HandlerInterruptedError) {
+            return fail({
+              message: sharedT("errorTypes.internal_error"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
           logger.error("[Generic Handler] Handler timed out or threw", {
             routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
             timeoutMs: effectiveTimeoutMs,
@@ -1214,7 +1239,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       logger,
       // The repeat waits as long as the first attempt may run: this
       // endpoint's own deadline (null: none, until the claim is abandoned).
-      runBoundMs: handlerDeadlineMs(endpoint.timeoutMs, platform, cronTaskId),
+      runBoundMs: handlerDeadlineMs(endpoint.timeoutMs, platform),
       signal: request?.signal,
     });
     if (claim.kind === "unavailable") {

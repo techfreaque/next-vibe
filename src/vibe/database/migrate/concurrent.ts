@@ -1,7 +1,10 @@
+import { setTimeout } from "node:timers/promises";
+
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 
+import type { EndpointLogger } from "../../logger/types";
 import { migrationStatements, readIndexDdl } from "./ddl";
 import {
   type AppliedMigrations,
@@ -123,11 +126,38 @@ async function applyConcurrentIndex(
   return undefined;
 }
 
+const RUN_LOCK_POLL_MS = 500;
+
+/**
+ * Wait for another migration run to end, however long its index takes. Asked
+ * again and again instead of waiting inside PostgreSQL: a waiting statement
+ * holds a snapshot, a concurrent build waits for that snapshot, and both
+ * would stand still until the deadlock check ends one of them.
+ */
+async function waitForRunLock(
+  client: PoolClient,
+  logger: EndpointLogger,
+): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    const { rows } = await client.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_lock(864122, 2) AS locked",
+    );
+    if (rows[0]?.locked) {
+      return undefined;
+    }
+    if (attempt === 0) {
+      logger.info("Another migration is running, waiting until it is done");
+    }
+    await setTimeout(RUN_LOCK_POLL_MS);
+  }
+}
+
 /** Pin the session lock across transactional runs and concurrent indexes.
  * The same advisory key also serializes against the old transaction runner. */
 export async function applyPostgresMigrationPlan(
   client: PoolClient,
   migrations: readonly JournaledMigration[],
+  logger: EndpointLogger,
 ): Promise<AppliedMigrations> {
   const db = drizzle(client);
   const oldTimeout = (
@@ -139,7 +169,7 @@ export async function applyPostgresMigrationPlan(
   await client.query("SET lock_timeout = '1s'");
   let locked = false;
   try {
-    await client.query("SELECT pg_advisory_lock(864122, 2)");
+    await waitForRunLock(client, logger);
     locked = true;
     const { missing, orderErrors } = await planPendingMigrations(
       db,

@@ -576,4 +576,115 @@ describe.skipIf(!isPostgres)("concurrent migration index", () => {
       ).rows,
     ).toEqual([{ indisvalid: true }]);
   });
+
+  const waitFor = async (done: () => Promise<boolean>): Promise<void> => {
+    for (let check = 0; !(await done()); check++) {
+      if (check > 500) {
+        return expect.unreachable("The database never reached the state");
+      }
+      await sleep(20);
+    }
+  };
+  const rowExists = async (query: string): Promise<boolean> =>
+    (await pool.query(query)).rows.length > 0;
+
+  it("lets a second run wait for the index of the first instead of failing", async () => {
+    const slow = migration("slow_index", 300, [
+      "CREATE INDEX CONCURRENTLY slow_build_idx ON online_build (id)",
+    ]);
+    const both = (): ReturnType<typeof runPostgresMigrations> =>
+      runPostgresMigrations(pool, [base, index, slow], logger);
+    const holder = await pool.connect();
+    await holder.query("BEGIN");
+    await holder.query("INSERT INTO online_build VALUES (10013)");
+    const first = both();
+    let second: ReturnType<typeof both> | undefined;
+    try {
+      await waitFor(() =>
+        rowExists(
+          "SELECT 1 FROM pg_stat_progress_create_index WHERE relid = 'online_build'::regclass",
+        ),
+      );
+      second = both();
+      // Longer than one lock wait and one deadlock check.
+      await sleep(2_500);
+    } finally {
+      await holder.query("ROLLBACK");
+      holder.release();
+    }
+    expect(await first).toEqual({ applied: ["slow_index"] });
+    expect(await second).toEqual({ applied: [] });
+  }, 20_000);
+
+  it.each([
+    ["a transaction", 400, "SELECT pg_sleep(60) AS died_in_transaction"],
+    [
+      "an online index",
+      500,
+      "CREATE INDEX CONCURRENTLY died_build_idx ON online_build ((id + 1))",
+    ],
+  ])("stops the work and frees the lock when the client dies in %s", async (...[
+    kind,
+    folderMillis,
+    statement,
+  ]) => {
+    const died = migration(`died_${kind}`, folderMillis, [
+      `CREATE TABLE before_${kind.replaceAll(" ", "_")} (id int)`,
+      statement,
+    ]);
+    const all = [base, index, migration("slow_index", 300), died];
+    const holder = await pool.connect();
+    await holder.query("BEGIN");
+    await holder.query("INSERT INTO online_build VALUES (10014)");
+    const doomed = new Pool({
+      connectionString: url.toString(),
+      application_name: "doomed-migration",
+    });
+    doomed.on("error", () => undefined);
+    const sockets: (() => void)[] = [];
+    doomed.on("connect", (client) => {
+      client.on("error", () => undefined);
+      sockets.push(() => client.connection.stream.destroy());
+    });
+    const failed = runPostgresMigrations(doomed, all, logger).catch(
+      (error: Error) => error,
+    );
+    try {
+      await waitFor(() =>
+        rowExists(
+          `SELECT 1 FROM pg_stat_activity WHERE application_name = 'doomed-migration'
+             AND state = 'active' AND query LIKE '%died_%' AND query NOT LIKE 'INSERT%'`,
+        ),
+      );
+      for (const cut of sockets) {
+        cut();
+      }
+      expect(await failed).toBeInstanceOf(Error);
+      await waitFor(
+        async () =>
+          !(await rowExists(
+            "SELECT 1 FROM pg_stat_activity WHERE application_name = 'doomed-migration'",
+          )),
+      );
+      expect(
+        await rowExists(
+          `SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND classid = 864122
+             AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+        ),
+      ).toBe(false);
+      expect(
+        await rowExists(
+          `SELECT 1 FROM __drizzle_migrations__ WHERE hash = '${died.hash}'`,
+        ),
+      ).toBe(false);
+    } finally {
+      await holder.query("ROLLBACK");
+      holder.release();
+      await doomed.end().catch(() => undefined);
+    }
+    const retry = { ...died, sql: died.sql.map((s) => s.replace("60", "0")) };
+    expect(
+      await runPostgresMigrations(pool, [...all.slice(0, 3), retry], logger),
+    ).toEqual({ applied: [died.tag] });
+  }, 30_000);
 });

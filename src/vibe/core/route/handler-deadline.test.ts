@@ -10,6 +10,7 @@ import {
   handlerDeadlineMs,
   trackHandlerAbort,
 } from "next-vibe/core/route/handler";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
   hasReportedHttpRefusal,
@@ -19,31 +20,84 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import execDefinitions from "../../agent/cortex/exec/definition";
+import migrateDefinitions from "../../database/migrate/definition";
+import { success } from "./response.schema";
+
+const admin: JwtPrivatePayloadType = {
+  isPublic: false,
+  id: "6f1d8a52-6b4c-4a35-9a0e-0d6c3c0f7a12",
+  leadId: "0b8a4f3e-1c2d-4e5f-8a9b-7c6d5e4f3a22",
+  roles: [UserPermissionRole.ADMIN],
+};
 
 afterEach(() => {
   jest.useRealTimers();
 });
 
 describe("handler deadline", () => {
-  it("uses the route default for requests", () => {
-    expect(handlerDeadlineMs(undefined, Platform.NEXT_API, undefined)).toBe(
-      DEFAULT_ENDPOINT_TIMEOUT_MS,
-    );
-    expect(handlerDeadlineMs(undefined, Platform.CLI, undefined)).toBe(
-      DEFAULT_ENDPOINT_TIMEOUT_MS,
-    );
+  it("limits callers that wait behind a connection or a turn", () => {
+    for (const platform of [Platform.NEXT_API, Platform.AI, Platform.MCP]) {
+      expect(handlerDeadlineMs(undefined, platform)).toBe(
+        DEFAULT_ENDPOINT_TIMEOUT_MS,
+      );
+      expect(handlerDeadlineMs(30_000, platform)).toBe(30_000);
+      expect(handlerDeadlineMs(0, platform)).toBeNull();
+    }
   });
 
-  it("leaves the deadline of a cron run to the task runner", () => {
-    expect(handlerDeadlineMs(undefined, Platform.CRON, "task-1")).toBeNull();
-    expect(handlerDeadlineMs(undefined, Platform.CRON, undefined)).toBe(
-      DEFAULT_ENDPOINT_TIMEOUT_MS,
-    );
+  it("never limits the command line or a scheduled job", () => {
+    for (const platform of [
+      Platform.CLI,
+      Platform.CLI_PACKAGE,
+      Platform.CRON,
+    ]) {
+      expect(handlerDeadlineMs(undefined, platform)).toBeNull();
+      expect(handlerDeadlineMs(30_000, platform)).toBeNull();
+    }
   });
 
-  it("keeps an explicit endpoint timeout, 0 meaning none", () => {
-    expect(handlerDeadlineMs(30_000, Platform.CRON, "task-1")).toBe(30_000);
-    expect(handlerDeadlineMs(0, Platform.NEXT_API, undefined)).toBeNull();
+  const silentCommand = (
+    signal: AbortSignal,
+    work: Promise<ReturnType<typeof success>>,
+  ): ReturnType<ReturnType<typeof createGenericHandler>> =>
+    createGenericHandler<CreateApiEndpointAny>({
+      endpoint: migrateDefinitions.POST,
+      handler: () => work,
+    })({
+      data: {},
+      urlPathParams: {},
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      platform: Platform.CLI,
+      user: admin,
+      toolExecutionContext: makeHeadlessContext(signal, undefined, "UTC"),
+    });
+
+  it("lets a migration on the command line run past the limit", async () => {
+    jest.useFakeTimers();
+    const work = Promise.withResolvers<ReturnType<typeof success>>();
+    const running = silentCommand(new AbortController().signal, work.promise);
+    for (let turn = 0; turn < 20; turn++) {
+      await Promise.resolve();
+      jest.advanceTimersByTime(DEFAULT_ENDPOINT_TIMEOUT_MS);
+    }
+    work.resolve(
+      success({ success: true, migrationsRun: 1, output: "", duration: 1 }),
+    );
+    expect(await running).toMatchObject({
+      success: true,
+      data: { migrationsRun: 1 },
+    });
+  });
+
+  it("ends a silent command on Ctrl+C, as a failure", async () => {
+    const interrupt = new AbortController();
+    const running = silentCommand(
+      interrupt.signal,
+      Promise.withResolvers<never>().promise,
+    );
+    interrupt.abort();
+    expect(await running).toMatchObject({ success: false });
   });
 
   it("tells the caller how long it waited for a silent handler", async () => {
@@ -63,12 +117,7 @@ describe("handler deadline", () => {
       locale: defaultLocale,
       logger,
       platform: Platform.AI,
-      user: {
-        isPublic: false,
-        id: "6f1d8a52-6b4c-4a35-9a0e-0d6c3c0f7a12",
-        leadId: "0b8a4f3e-1c2d-4e5f-8a9b-7c6d5e4f3a22",
-        roles: [UserPermissionRole.ADMIN],
-      },
+      user: admin,
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
     });
     expect(result).toMatchObject({
