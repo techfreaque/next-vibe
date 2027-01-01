@@ -64,6 +64,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "playbackReplaced",
   "playerPaused",
   "gesturePrimedElement",
+  "mediaErrorMessage",
   "mediaNetworkState",
   "mediaReadyState",
   "mediaSelectedSource",

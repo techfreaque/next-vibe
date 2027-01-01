@@ -596,6 +596,9 @@ export function handleResourceLoadError(
       media instanceof HTMLMediaElement
         ? {
             mediaErrorCode: media.error?.code ?? null,
+            // Code 4 alone cannot tell a missing codec from a refused or
+            // unreadable response; the browser's own text can.
+            mediaErrorMessage: media.error?.message || null,
             mediaNetworkState: media.networkState,
             mediaReadyState: media.readyState,
             mediaSelectedSource: Boolean(media.currentSrc),

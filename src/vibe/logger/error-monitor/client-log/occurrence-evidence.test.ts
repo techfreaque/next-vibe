@@ -38,6 +38,15 @@ describe("clientOccurrenceEvidence", () => {
     });
   });
 
+  it("keeps why a player refused its file", () => {
+    const player = {
+      mediaErrorCode: 4,
+      mediaErrorMessage: "DEMUXER_ERROR_NO_SUPPORTED_STREAMS",
+      decodedBodySize: 0,
+    };
+    expect(clientOccurrenceEvidence([player])).toEqual(player);
+  });
+
   it("names an embedded browser without its device string", () => {
     expect(
       clientOccurrenceEvidence([

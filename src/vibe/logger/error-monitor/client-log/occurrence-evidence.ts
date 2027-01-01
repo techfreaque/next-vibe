@@ -131,6 +131,10 @@ const EVIDENCE_KEYS = [
   "transferSize",
   "encodedBodySize",
   "attachmentLookupDenial",
+  // A player that did not load
+  "mediaErrorCode",
+  "mediaErrorMessage",
+  "decodedBodySize",
   // A page changed by a translator or an extension
   "operation",
   "resolution",
