@@ -22,6 +22,7 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import {
+  automaticPostingAccountOrder,
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
@@ -580,7 +581,7 @@ export async function seedDemoHistory(logger: EndpointLogger): Promise<void> {
             eq(accountNodes.isActive, true),
           ),
         )
-        .orderBy(accountNodes.code);
+        .orderBy(...automaticPostingAccountOrder());
       const opex = accounts.find((a) => a.subtype === AccountSubtype.OPEX);
       const cogs =
         accounts.find((a) => a.subtype === AccountSubtype.COGS) ?? opex;

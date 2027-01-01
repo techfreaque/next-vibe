@@ -17,7 +17,7 @@
 
 import "server-only";
 
-import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -38,6 +38,7 @@ import {
   lookupExchangeRate,
 } from "@/chart-of-accounts/exchange-rates/ecb";
 import {
+  automaticPostingAccountOrder,
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
@@ -126,7 +127,7 @@ export async function lockValuationCompany(
   return (company.currency ?? "EUR").toUpperCase();
 }
 
-/** First active postable account of a subtype, by account code. */
+/** The account automatic postings take for a subtype, e.g. never the one for discounts. */
 export async function findPostableAccountBySubtype(
   tx: LedgerTransaction,
   companyId: string,
@@ -143,7 +144,7 @@ export async function findPostableAccountBySubtype(
         eq(accountNodes.isPostable, true),
       ),
     )
-    .orderBy(asc(accountNodes.code), asc(accountNodes.id))
+    .orderBy(...automaticPostingAccountOrder())
     .limit(1);
   return account?.id ?? null;
 }
