@@ -171,7 +171,7 @@ async function loadLinks(
     }
   }
   for (const [ids, by] of [
-    [related.userIds, "device"],
+    [[...related.userIds, ...related.sameVisitorUserIds], "device"],
     [related.networkUserIds, "network"],
   ] as const) {
     for (const id of ids) {

@@ -314,7 +314,7 @@ async function checkHeldCheckout(
   );
   if (
     await checkCardCheckout(userId, provider, defaultLocale, logger, () =>
-      Promise.resolve(anchors),
+      Promise.resolve(anchors.blockAnchors),
     )
   ) {
     return "void";

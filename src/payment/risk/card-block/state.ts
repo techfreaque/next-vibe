@@ -119,13 +119,17 @@ export async function loadCardPaymentsBlock(
 }
 
 export interface CardPaymentAnchors {
+  /** The same card or the same device. Never a shared network alone. */
   userIds?: readonly string[];
+  /** Accounts of the same browser (identity/lead/same-visitor.ts). */
+  sameVisitorUserIds?: readonly string[];
   deletedUserRefs?: readonly string[];
 }
 
 /** Match only each anchor's latest decision, including retained deleted accounts. */
 export async function findBlockedCardPaymentAnchors({
-  userIds = [],
+  userIds: cardOrDeviceUserIds = [],
+  sameVisitorUserIds = [],
   deletedUserRefs = [],
 }: CardPaymentAnchors): Promise<
   Pick<
@@ -133,6 +137,7 @@ export async function findBlockedCardPaymentAnchors({
     "userId" | "deletedUserRef" | "decidedAt" | "reason"
   >[]
 > {
+  const userIds = [...new Set([...cardOrDeviceUserIds, ...sameVisitorUserIds])];
   const columns = {
     userId: decisions.userId,
     deletedUserRef: decisions.deletedUserRef,

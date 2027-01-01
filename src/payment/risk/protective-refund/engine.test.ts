@@ -42,6 +42,9 @@ void mock.module("next-vibe/database", () => ({ db: testDb }));
 void mock.module("../card-identity/network", () => ({
   loadPaymentNetworkAnchors: async (): Promise<string[]> => [],
 }));
+void mock.module("next-vibe/identity/lead/same-visitor", () => ({
+  sameVisitorAccountIds: async (): Promise<string[]> => [],
+}));
 
 let engine: typeof Engine;
 const logger = createEndpointLogger(false, defaultLocale);

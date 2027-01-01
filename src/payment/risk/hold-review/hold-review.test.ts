@@ -133,6 +133,7 @@ void mock.module("../facts", () => ({
       strongCount: deletedUserRefs.length,
       strongUserIds: [],
       deletedUserRefs,
+      blockAnchors: { deletedUserRefs },
     });
   },
 }));

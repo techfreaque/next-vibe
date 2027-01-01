@@ -47,6 +47,7 @@ import {
   type PaymentAttemptActivity,
   summarizeCheckoutIdentities,
 } from "./attempt-rules";
+import type { CardPaymentAnchors } from "./card-block/state";
 import { areSamePersonNames, isAccountOwnName } from "./card-identity/names";
 import { resolveRelatedCardPaymentAnchors } from "./card-identity/resolver";
 import { cardIdentityKey } from "./card-identity/whop";
@@ -164,6 +165,8 @@ export async function loadRelatedAccountIds(
   strongUserIds: string[];
   deletedUserRefs: string[];
   deviceUserIds?: string[];
+  /** Whose card block also closes the card checkout of this account. */
+  blockAnchors: CardPaymentAnchors;
 }> {
   const at = observedAt.toISOString();
   const cardKeys = evidence
@@ -223,6 +226,11 @@ export async function loadRelatedAccountIds(
     strongUserIds: related.userIds,
     deletedUserRefs: related.deletedUserRefs,
     deviceUserIds: related.deviceUserIds,
+    blockAnchors: {
+      userIds: related.userIds,
+      sameVisitorUserIds: related.sameVisitorUserIds,
+      deletedUserRefs: related.deletedUserRefs,
+    },
     userIds,
   };
 }

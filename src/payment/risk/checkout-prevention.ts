@@ -612,7 +612,7 @@ export async function evaluateHostedCardCheckout(
     provider,
     locale,
     logger,
-    () => Promise.resolve(anchors),
+    () => Promise.resolve(anchors.blockAnchors),
   );
   if (blocked) {
     return {

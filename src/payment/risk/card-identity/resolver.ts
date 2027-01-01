@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, inArray, like, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "next-vibe/database";
+import { sameVisitorAccountIds } from "next-vibe/identity/lead/same-visitor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -39,6 +40,8 @@ export async function resolveRelatedCardPaymentAnchors(
   networkUserIds: string[];
   deletedUserRefs: string[];
   deviceUserIds: string[];
+  /** The same browser. A second account is normal: it only carries an existing block. */
+  sameVisitorUserIds: string[];
 }> {
   const member = `user:${userId}`;
   const peer = alias(freePoolClaims, "related_peer");
@@ -60,62 +63,64 @@ export async function resolveRelatedCardPaymentAnchors(
     );
   const devicePeers = new Set<string>();
   const subnetOnlyPeers = new Set<string>();
-  const [persisted, identityMatches, networkMatches] = await Promise.all([
-    db
-      .selectDistinct({ anchor: freePoolClaims.subnet, member: peer.poolKey })
-      .from(freePoolClaims)
-      .innerJoin(
-        peer,
-        and(
-          eq(peer.kind, "related"),
-          eq(peer.period, freePoolClaims.period),
-          eq(peer.subnet, freePoolClaims.subnet),
-          lte(peer.createdAt, observedAt),
-        ),
-      )
-      .where(
-        and(
-          eq(freePoolClaims.kind, "related"),
-          eq(freePoolClaims.poolKey, member),
-          sql`${freePoolClaims.subnet} not like 'asn:%'`,
-          // A signup wave shares free credits only, it is no payment evidence.
-          sql`${freePoolClaims.subnet} not like 'wave:%'`,
-          ne(peer.poolKey, member),
-          lte(freePoolClaims.createdAt, observedAt),
-        ),
-      ),
-    db
-      .selectDistinct({
-        userId: paymentTransactions.userId,
-        deletedUserRef: paymentTransactions.deletedUserRef,
-      })
-      .from(matchingIdentities)
-      .innerJoin(
-        paymentTransactions,
-        eq(paymentTransactions.id, matchingIdentities.paymentId),
-      )
-      .where(
-        and(
-          sql`${paymentTransactions.userId} is distinct from ${userId}::uuid`,
-          like(matchingIdentities.identityKey, "v2:%"),
-          lte(matchingIdentities.observedAt, observedAt),
-          lte(paymentTransactions.createdAt, observedAt),
-          or(
-            presentedKeys.length > 0
-              ? inArray(matchingIdentities.identityKey, presentedKeys)
-              : undefined,
-            inArray(matchingIdentities.identityKey, ownIdentities),
+  const [persisted, identityMatches, networkMatches, sameVisitorUserIds] =
+    await Promise.all([
+      db
+        .selectDistinct({ anchor: freePoolClaims.subnet, member: peer.poolKey })
+        .from(freePoolClaims)
+        .innerJoin(
+          peer,
+          and(
+            eq(peer.kind, "related"),
+            eq(peer.period, freePoolClaims.period),
+            eq(peer.subnet, freePoolClaims.subnet),
+            lte(peer.createdAt, observedAt),
+          ),
+        )
+        .where(
+          and(
+            eq(freePoolClaims.kind, "related"),
+            eq(freePoolClaims.poolKey, member),
+            sql`${freePoolClaims.subnet} not like 'asn:%'`,
+            // A signup wave shares free credits only, it is no payment evidence.
+            sql`${freePoolClaims.subnet} not like 'wave:%'`,
+            ne(peer.poolKey, member),
+            lte(freePoolClaims.createdAt, observedAt),
           ),
         ),
+      db
+        .selectDistinct({
+          userId: paymentTransactions.userId,
+          deletedUserRef: paymentTransactions.deletedUserRef,
+        })
+        .from(matchingIdentities)
+        .innerJoin(
+          paymentTransactions,
+          eq(paymentTransactions.id, matchingIdentities.paymentId),
+        )
+        .where(
+          and(
+            sql`${paymentTransactions.userId} is distinct from ${userId}::uuid`,
+            like(matchingIdentities.identityKey, "v2:%"),
+            lte(matchingIdentities.observedAt, observedAt),
+            lte(paymentTransactions.createdAt, observedAt),
+            or(
+              presentedKeys.length > 0
+                ? inArray(matchingIdentities.identityKey, presentedKeys)
+                : undefined,
+              inArray(matchingIdentities.identityKey, ownIdentities),
+            ),
+          ),
+        ),
+      loadPaymentNetworkAnchors(
+        userId,
+        logger,
+        observedAt,
+        devicePeers,
+        subnetOnlyPeers,
       ),
-    loadPaymentNetworkAnchors(
-      userId,
-      logger,
-      observedAt,
-      devicePeers,
-      subnetOnlyPeers,
-    ),
-  ]);
+      sameVisitorAccountIds(userId, { observedAt }),
+    ]);
   const userIds = new Set(
     networkMatches.filter((id) => !subnetOnlyPeers.has(id)),
   );
@@ -152,6 +157,7 @@ export async function resolveRelatedCardPaymentAnchors(
     networkUserIds: [...networkUserIds],
     deletedUserRefs: [...deletedUserRefs],
     deviceUserIds: [...devicePeers],
+    sameVisitorUserIds,
   };
 }
 

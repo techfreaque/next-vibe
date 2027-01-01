@@ -45,6 +45,7 @@ interface SignUp {
   email?: string;
   /** Asked for the code before our app ran. */
   unopened?: boolean;
+  /** The visitor this browser was before it signed out. */
   continues?: string;
 }
 
@@ -57,8 +58,8 @@ async function visitor({
 }: SignUp): Promise<string> {
   const lead = id(++serial);
   await pg.query(
-    `INSERT INTO leads (id, created_at, updated_at, user_agent, ip_address, metadata, continues_lead_id)
-     VALUES ($1, $2, $2, $3, $4, $5, $6)`,
+    `INSERT INTO leads (id, created_at, updated_at, user_agent, ip_address, metadata)
+     VALUES ($1, $2, $2, $3, $4, $5)`,
     [
       lead,
       time,
@@ -68,9 +69,15 @@ async function visitor({
         ipKey: `${ip ?? `8.8.${String(serial % 250)}.${String(1 + (serial >> 8))}`}/32`,
         ...(unopened ? { signupBeforeAppAt: time } : {}),
       }),
-      continues ?? null,
     ],
   );
+  if (continues) {
+    // What is left after the sign-up: attachUser() clears continues_lead_id.
+    await pg.query(
+      "INSERT INTO lead_lead_links (lead_id_1, lead_id_2, link_reason, linked_at) VALUES ($1, $2, 'track_page', $3)",
+      [continues, lead, time],
+    );
+  }
   return lead;
 }
 
@@ -86,7 +93,7 @@ async function signUp(
     [user, time, options.email ?? `person-${String(serial)}@seed.invalid`],
   );
   await pg.query(
-    "INSERT INTO user_lead_links (user_id, lead_id, link_reason, created_at) VALUES ($1, $2, 'signup', $3)",
+    "INSERT INTO user_lead_links (user_id, lead_id, link_reason, created_at, linked_at) VALUES ($1, $2, 'signup', $3, $3)",
     [user, lead, time],
   );
   await pg.query(

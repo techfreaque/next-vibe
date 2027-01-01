@@ -16,11 +16,12 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, lte, ne, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { ipPoolKey, ipSubnetKey } from "next-vibe/identity/lead/ip-key";
+import { sameVisitorAccountIds } from "next-vibe/identity/lead/same-visitor";
 import { users } from "next-vibe/identity/user/db";
 import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -336,16 +337,9 @@ async function earlierAccount(
   period: string,
   now: Date,
 ): Promise<PoolIdentity | undefined> {
-  const visitors = tx
-    .select({
-      id: sql<string>`coalesce(${leads.continuesLeadId}, ${leads.id})`,
-    })
-    .from(userLeadLinks)
-    .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
-    .where(eq(userLeadLinks.userId, account.id));
-  const sameVisitor = or(
-    inArray(leads.id, visitors),
-    inArray(leads.continuesLeadId, visitors),
+  const sameVisitor = inArray(
+    users.id,
+    await sameVisitorAccountIds(account.id, { observedAt: now, reader: tx }),
   );
   const sameBrowser =
     publicIp(account.ip) && account.fingerprint !== null

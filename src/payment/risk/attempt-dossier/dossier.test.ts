@@ -93,6 +93,7 @@ beforeAll(async () => {
     create table user_lead_links (
       lead_id uuid, user_id uuid, link_reason text, linked_at timestamp, created_at timestamp
     );
+    create table lead_lead_links (lead_id_1 uuid, lead_id_2 uuid, link_reason text, linked_at timestamp);
     create table leads (id uuid, tracking_data jsonb, ip_address text, source text, metadata jsonb, user_agent text);
     insert into users (id, created_at) values ('${target}', '2025-01-01'), ('${peer}', '2025-01-01'), ('${unlinked}', '2025-01-01');
     insert into users (id, created_at) values ('${declinedAccount}', '2025-01-01');

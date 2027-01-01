@@ -53,6 +53,7 @@ void mock.module("./facts", () => ({
       strongCount: userIds.length,
       strongUserIds: userIds,
       deletedUserRefs: [],
+      blockAnchors: { userIds },
     });
   },
 }));
@@ -399,7 +400,7 @@ it("does not apply an approval to a linked account's assessment", async () => {
   await approve(buyer);
   await approve(linked);
   expect(await risk.loadCheckoutRisk(packOffer(buyer), PaymentProvider.WHOP, logger, date("20:00:00"), {
-    count: 1, strongCount: 1, userIds: [linked], strongUserIds: [linked], deletedUserRefs: [],
+    count: 1, strongCount: 1, userIds: [linked], strongUserIds: [linked], deletedUserRefs: [], blockAnchors: {},
   })).toBe("priorRisk");
 });
 
@@ -593,6 +594,7 @@ it("excludes the held checkout from velocity and retains a prior unclear assessm
     strongCount: 0,
     strongUserIds: [],
     deletedUserRefs: [],
+    blockAnchors: {},
   };
   const atAuthorization = (): ReturnType<typeof risk.loadCheckoutRisk> =>
     risk.loadCheckoutRisk(
