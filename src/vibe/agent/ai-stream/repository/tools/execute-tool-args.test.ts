@@ -1112,6 +1112,22 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("takes a page size and the chat's folder in a message search (prod TzJkkjDZ)", () => {
+    const toolName = "vibe_agent_chat_threads_threadId_messages_search_GET";
+    const search = { threadId: "a", query: "lighthouse" };
+    expect(
+      normalizeExecuteToolArgs({
+        toolName,
+        input: { ...search, limit: 10, rootFolderId: "private" },
+      }),
+    ).toEqual({ toolName, input: { ...search, pagination: { limit: 10 } } });
+    const unclear = { ...search, limit: 10, pagination: { limit: 20 } };
+    expect(normalizeExecuteToolArgs({ toolName, input: unclear })).toEqual({
+      toolName,
+      input: unclear,
+    });
+  });
+
   it("uses the catalog result's content field as a model filter", () => {
     const input = { modelType: "image", content: "uncensored" };
     const expected = {

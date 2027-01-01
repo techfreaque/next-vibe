@@ -39,6 +39,7 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { getStorageAdapter } from "../../../chat/storage";
 import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
+import { classifyImageProviderError } from "../../image-generation/provider-error";
 import { resolveMediaUpstreamCost } from "../../shared/media-generation";
 import { recoveredJobFailure } from "../recover-job/failure";
 import { mediaJobRoutes } from "../recover-job/repository";
@@ -478,6 +479,18 @@ export class MediaCallJobsRepository {
       detail: answer && answer.state !== "ready" ? answer.detail : null,
       ageMs,
       charged: false,
+      // The row keeps only its last sample; several providers share it.
+      occurrenceEvidence: {
+        model: job.model,
+        apiProvider: job.apiProvider,
+        providerJobId,
+        state: answer?.state ?? "not-retrievable",
+        failureKind:
+          answer?.state === "failed"
+            ? classifyImageProviderError(answer.detail)
+            : null,
+        ageMs,
+      },
     });
     const failure = await recoveredJobFailure({
       kind,

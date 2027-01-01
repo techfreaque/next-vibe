@@ -43,6 +43,7 @@
  */
 
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
+import { THREAD_MESSAGE_SEARCH_TOOL } from "next-vibe/agent/chat/threads/[threadId]/messages/constants";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import { THREAD_MEDIA_LIST_ALIAS } from "next-vibe/agent/chat/threads/media/constants";
 import {
@@ -2342,6 +2343,24 @@ export function renameToolFieldAliases(
       ) {
         result = { ...without(result, flag), [filter]: value };
       }
+    }
+  }
+  if (
+    toolName === THREAD_MESSAGE_SEARCH_TOOL &&
+    (schemaFields === null || schemaFields.includes("pagination"))
+  ) {
+    // glm-5.3 put the page size beside the query and named the chat's folder,
+    // as thread-messages wants it (prod 2026-12-30 and 12-31 TzJkkjDZ). The
+    // chat id alone says which chat is searched.
+    const { limit } = result;
+    if (typeof limit === "number" && result["pagination"] === undefined) {
+      result = { ...without(result, "limit"), pagination: { limit } };
+    }
+    if (
+      typeof result["rootFolderId"] === "string" &&
+      ROOT_FOLDER_IDS.has(result["rootFolderId"])
+    ) {
+      result = without(result, "rootFolderId");
     }
   }
   if (toolName === CREDITS_HISTORY_ALIAS) {
