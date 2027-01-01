@@ -6,7 +6,8 @@
  *
  * - Old plan after a switch or a renewed checkout: SwitchStatus.CANCEL_FAILED
  *   is stored with the new plan and cleared once the old one has stopped.
- * - A disputed plan: ended here at once, whatever the provider answered.
+ * - A plan whose payment was disputed or refunded in full: ended here at once,
+ *   whatever the provider answered.
  * - A customer's own cancellation: the reason is stored before the call and
  *   taken back when the provider refuses, so a stored one on a plan that still
  *   renews was cut off in between. Ends with the paid period.
@@ -14,7 +15,7 @@
 
 import "server-only";
 
-import { and, eq, gt, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -24,6 +25,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { PaymentProviderValue } from "../../payment/enum";
 import type { WebhookEvent } from "../../payment/providers/types";
+import { terminationPaymentId } from "../admin/end-now/eligibility";
 import { subscriptions } from "../db";
 import {
   CancellationSource,
@@ -43,14 +45,14 @@ const MINUTE_MS = 60 * 1000;
 /** The call itself is still running before that. */
 const INTERRUPTED_AFTER_MS = 10 * MINUTE_MS;
 /** A plan that kept renewing has charged again by then and shows up there. */
-const DISPUTED_LOOKBACK_MS = 35 * 24 * 60 * MINUTE_MS;
+const REVERSED_LOOKBACK_MS = 35 * 24 * 60 * MINUTE_MS;
 
 interface UnfinishedStop {
   provider: typeof PaymentProviderValue;
   providerSubscriptionId: string;
   /** Leaves the paid period running and only stops the renewal. */
   atPeriodEnd: boolean;
-  kind: "switch" | "dispute" | "customer";
+  kind: "switch" | "reversal" | "customer";
   stop: () => Promise<{ success: boolean }>;
   /** The provider had stopped it already: only our record is behind. */
   settle?: (event: WebhookEvent) => Promise<void>;
@@ -103,19 +105,22 @@ async function listUnfinishedStops(
     isNotNull(subscriptions.providerSubscriptionId),
     onlyUserId ? eq(subscriptions.userId, onlyUserId) : undefined,
   );
-  const disputed = await db
+  const reversed = await db
     .select(plans)
     .from(subscriptions)
     .where(
       and(
         tracked,
         eq(subscriptions.status, SubscriptionStatus.CANCELED),
-        inArray(subscriptions.cancellationTrigger, [
-          ...DISPUTE_CANCELLATION_TRIGGERS,
-        ]),
+        or(
+          inArray(subscriptions.cancellationTrigger, [
+            ...DISPUTE_CANCELLATION_TRIGGERS,
+          ]),
+          isNotNull(terminationPaymentId),
+        ),
         gt(
           subscriptions.endedAt,
-          new Date(now.getTime() - DISPUTED_LOOKBACK_MS),
+          new Date(now.getTime() - REVERSED_LOOKBACK_MS),
         ),
       ),
     );
@@ -146,14 +151,14 @@ async function listUnfinishedStops(
       }),
       settle: () => ProviderSwitchRepository.markOldPlanStopped(id),
     })),
-    ...disputed.flatMap(
+    ...reversed.flatMap(
       ({ provider, providerSubscriptionId }): UnfinishedStop[] =>
         providerSubscriptionId
           ? [
               {
                 provider,
                 providerSubscriptionId,
-                kind: "dispute",
+                kind: "reversal",
                 atPeriodEnd: false,
                 stop: () =>
                   getPaymentProvider(provider).cancelSubscription(
@@ -161,7 +166,7 @@ async function listUnfinishedStops(
                     logger,
                     defaultLocale,
                     false,
-                    { note: "payment disputed by the card issuer" },
+                    { note: "payment disputed or refunded" },
                   ),
               },
             ]

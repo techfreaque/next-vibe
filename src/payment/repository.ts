@@ -1544,6 +1544,13 @@ export class PaymentRepository {
         logger,
       );
       customerNotice = notice.mailed ? "sent" : "not sent";
+    } else if (eventType === "charge.refunded" && result.data.transactionId) {
+      const { PaymentDisputeNoticeRepository } =
+        await import("./refund/dispute-notice/repository");
+      await PaymentDisputeNoticeRepository.endRefundedPlan(
+        result.data.transactionId,
+        logger,
+      );
     }
     await this.notifyReversalOps(
       eventType,

@@ -347,4 +347,105 @@ describe("Payment dispute notice", () => {
     expect(html).toContain("Credits aus dieser Zahlung");
     expect(html).not.toContain("Abo ist damit ebenfalls beendet");
   });
+
+  it("a refund made at the provider ends the plan it paid for, and only once all money went back", async () => {
+    const { getPaymentProvider } = await import("../../providers");
+    const cancel = spyOn(
+      getPaymentProvider(PaymentProvider.WHOP),
+      "cancelSubscription",
+    ).mockResolvedValue({ success: true, data: undefined });
+    const now = new Date();
+    // One plan row per account.
+    await db
+      .delete(subscriptions)
+      .where(eq(subscriptions.userId, customer.user.id));
+
+    async function refundedPlan(
+      name: string,
+      refund: { amount: number; source: "webhook" | "admin" },
+      renewedSince = false,
+    ): Promise<{ ended: boolean; status: string | undefined }> {
+      const membership = `mem_test_${name}_${stamp}`;
+      const plan = {
+        userId: customer.user.id,
+        provider: PaymentProvider.WHOP,
+        mode: CheckoutMode.SUBSCRIPTION,
+        amount: "186.98",
+        currency: "EUR",
+        status: PaymentStatus.SUCCEEDED,
+        metadata: { type: "subscription", subscriptionId: membership },
+      } as const;
+      await db.insert(subscriptions).values({
+        userId: customer.user.id,
+        planId: SubscriptionPlan.ULTRA,
+        billingInterval: BillingInterval.MONTHLY,
+        status: SubscriptionStatus.ACTIVE,
+        provider: PaymentProvider.WHOP,
+        providerSubscriptionId: membership,
+        currentPeriodStart: now,
+        currentPeriodEnd: new Date(now.getTime() + 30 * DAY_MS),
+      });
+      const [payment] = await db
+        .insert(paymentTransactions)
+        .values({
+          ...plan,
+          providerPaymentIntentId: `pay_test_${name}_${stamp}`,
+          createdAt: new Date(now.getTime() - DAY_MS),
+        })
+        .returning({ id: paymentTransactions.id });
+      if (renewedSince) {
+        await db.insert(paymentTransactions).values(plan);
+      }
+      if (!payment) {
+        return expect.unreachable("Missing the plan payment");
+      }
+      await mods.recordProviderRefund(
+        {
+          payment: {
+            transactionId: payment.id,
+            paymentIntentId: null,
+            providerSessionId: null,
+          },
+          providerRefundId: `rf_test_${name}_${stamp}`,
+          amountMinor: refund.amount,
+          reversedFraction: refund.amount / 18698,
+          currency: "eur",
+          refundedAt: now,
+          reason: null,
+          source: refund.source,
+        },
+        logger,
+      );
+      const ended = await mods.PaymentDisputeNoticeRepository.endRefundedPlan(
+        payment.id,
+        logger,
+        now,
+      );
+      const [row] = await db
+        .select({ status: subscriptions.status })
+        .from(subscriptions)
+        .where(eq(subscriptions.providerSubscriptionId, membership));
+      await db
+        .delete(subscriptions)
+        .where(eq(subscriptions.providerSubscriptionId, membership));
+      return { ended, status: row?.status };
+    }
+
+    try {
+      const kept = { ended: false, status: SubscriptionStatus.ACTIVE };
+      const full = { amount: 18698, source: "webhook" } as const;
+      expect(await refundedPlan("part", { ...full, amount: 9000 })).toEqual(kept);
+      expect(await refundedPlan("admin", { ...full, source: "admin" })).toEqual(kept);
+      expect(await refundedPlan("older", full, true)).toEqual(kept);
+      expect(cancel).not.toHaveBeenCalled();
+      expect(await refundedPlan("full", full)).toEqual({
+        ended: true,
+        status: SubscriptionStatus.CANCELED,
+      });
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(cancel.mock.calls[0]?.[0]).toBe(`mem_test_full_${stamp}`);
+    } finally {
+      cancel.mockRestore();
+    }
+  });
 });

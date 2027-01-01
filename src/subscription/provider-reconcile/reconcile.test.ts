@@ -26,7 +26,13 @@ import Stripe from "stripe";
 import { scopedTranslation as purchaseTranslation } from "../../credits/purchase/i18n";
 import { CreditPurchaseRepository } from "../../credits/purchase/repository";
 import { EmailSendingRepository } from "../../messenger/providers/email/smtp-client/email-sending/repository";
-import { PaymentProvider } from "../../payment/enum";
+import { paymentRefunds, paymentTransactions } from "../../payment/db";
+import {
+  CheckoutMode,
+  PaymentProvider,
+  PaymentStatus,
+  RefundStatus,
+} from "../../payment/enum";
 import { paymentEnv } from "../../payment/env";
 import { StripeProvider } from "../../payment/providers/stripe/repository";
 import { whopMembershipStateEvent } from "../../payment/providers/whop/events";
@@ -359,7 +365,7 @@ describe("plans we stopped that the provider never heard about", () => {
     },
   );
 
-  it("keeps trying a disputed plan the provider refused to end, as an error", async () => {
+  it.each(["disputed", "refunded"])("keeps trying a %s plan the provider refused to end, as an error", async (reversal) => {
     await withUser(async (userId) => {
       const id = `mem_${crypto.randomUUID()}`;
       const state = { renews: true, refuses: true };
@@ -384,9 +390,29 @@ describe("plans we stopped that the provider never heard about", () => {
         .set({
           status: SubscriptionStatus.CANCELED,
           endedAt: now,
-          cancellationTrigger: CancellationTrigger.PAYMENT_DISPUTED,
+          cancellationTrigger:
+            reversal === "disputed" ? CancellationTrigger.PAYMENT_DISPUTED : null,
         })
         .where(eq(subscriptions.userId, userId));
+      if (reversal === "refunded") {
+        const money = { userId, amount: "8.00", currency: "USD" } as const;
+        const [payment] = await db
+          .insert(paymentTransactions)
+          .values({
+            ...money,
+            provider: PaymentProvider.WHOP,
+            mode: CheckoutMode.SUBSCRIPTION,
+            status: PaymentStatus.REFUNDED,
+            metadata: { type: "subscription", subscriptionId: id },
+          })
+          .returning({ id: paymentTransactions.id });
+        await db.insert(paymentRefunds).values({
+          ...money,
+          transactionId: payment?.id ?? "",
+          status: RefundStatus.SUCCEEDED,
+          providerRefundId: `rf_${id}`,
+        });
+      }
 
       const error = vi
         .spyOn(logger, "error")
@@ -395,7 +421,7 @@ describe("plans we stopped that the provider never heard about", () => {
       expect(refused.success && refused.data.failedCount).toBe(1);
       expect(error).toHaveBeenCalledWith(
         "A plan we stopped still renews and could not be stopped",
-        expect.objectContaining({ subscriptionId: id, kind: "dispute" }),
+        expect.objectContaining({ subscriptionId: id, kind: "reversal" }),
       );
       state.refuses = false;
       await reconcileUser(userId, input, now, fetchState);

@@ -49,6 +49,7 @@ import {
   whopRefundDetails,
   whopRefundIsIssuerAlert,
 } from "../providers/whop/events";
+import { PaymentDisputeNoticeRepository } from "./dispute-notice/repository";
 import {
   type ProviderRefundOutcome,
   readRefundMetadata,
@@ -474,6 +475,7 @@ export async function backfillRefundsFromWebhooks(
     );
     if (outcome === "recorded") {
       result.recorded += 1;
+      await PaymentDisputeNoticeRepository.endRefundedPlan(payment.id, logger);
     } else if (outcome === "updated") {
       result.updated += 1;
     }

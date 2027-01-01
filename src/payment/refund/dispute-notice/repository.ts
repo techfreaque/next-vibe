@@ -7,11 +7,14 @@
  * are already revoked by the clawback. This ends the plan the payment paid for
  * right away (not at period end) and tells the customer once, in their own
  * locale, from the system sender.
+ *
+ * A full refund the provider reports ends the plan the same way, without this
+ * mail: nobody should be charged again for a plan whose money went back.
  */
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -23,13 +26,20 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountCorrespondenceLocale } from "@/contact/tickets/requester-locale";
 import { configScopedTranslation } from "@/env/i18n";
+import { terminationPaymentId } from "@/subscription/admin/end-now/eligibility";
 import { type Subscription, subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
 import { createTrackingContext } from "../../../messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "../../../messenger/providers/email/smtp-client/email-sending/repository";
-import { paymentTransactions } from "../../db";
-import { CheckoutMode, type PaymentProviderValue } from "../../enum";
+import { paymentRefunds, paymentTransactions } from "../../db";
+import {
+  CheckoutMode,
+  PaymentProvider,
+  type PaymentProviderValue,
+} from "../../enum";
+import { isRefundedByUs } from "../../risk/issuer-flag";
+import { readRefundMetadata } from "../record";
 import { disputeNoticeEmailTemplate, type DisputeNoticeProps } from "./email";
 
 export interface DisputeNoticeTarget {
@@ -111,43 +121,12 @@ export class PaymentDisputeNoticeRepository {
         );
         return true;
       }
-      if (
-        subscription.status !== SubscriptionStatus.CANCELED &&
-        subscription.providerSubscriptionId
-      ) {
-        const { getPaymentProvider } = await import("../../providers");
-        const canceled = await getPaymentProvider(
-          subscription.provider,
-        ).cancelSubscription(
-          subscription.providerSubscriptionId,
-          logger,
-          defaultLocale,
-          false,
-          { note: "payment disputed by the card issuer" },
-        );
-        if (!canceled.success) {
-          logger.error(
-            "Disputed plan could not be canceled at the provider: tried again every hour",
-            {
-              subscriptionId: subscription.id,
-              provider: subscription.provider,
-              error: canceled.message,
-            },
-          );
-        }
-      }
-      await db
-        .update(subscriptions)
-        .set({
-          status: SubscriptionStatus.CANCELED,
-          cancelAtPeriodEnd: false,
-          cancelAt: null,
-          canceledAt: subscription.canceledAt ?? now,
-          currentPeriodEnd: now,
-          endedAt: now,
-          updatedAt: now,
-        })
-        .where(eq(subscriptions.id, subscription.id));
+      await PaymentDisputeNoticeRepository.stopPlan(
+        subscription,
+        "payment disputed by the card issuer",
+        logger,
+        now,
+      );
       await PaymentDisputeNoticeRepository.recordDisputeCancellation(
         subscription,
         target,
@@ -165,6 +144,124 @@ export class PaymentDisputeNoticeRepository {
       });
       return false;
     }
+  }
+
+  /**
+   * End the plan whose running period was paid by this payment, once all of
+   * its money went back. An admin who refunds here decides about the plan in
+   * the same form, and a protective refund case ends its plans itself.
+   */
+  static async endRefundedPlan(
+    transactionId: string,
+    logger: EndpointLogger,
+    now: Date = new Date(),
+  ): Promise<boolean> {
+    try {
+      const [payment] = await db
+        .select({
+          userId: paymentTransactions.userId,
+          provider: paymentTransactions.provider,
+          intent: paymentTransactions.providerPaymentIntentId,
+        })
+        .from(paymentTransactions)
+        .where(eq(paymentTransactions.id, transactionId));
+      if (!payment?.userId) {
+        return false;
+      }
+      const [subscription] = await db
+        .select()
+        .from(subscriptions)
+        .where(
+          and(
+            eq(subscriptions.userId, payment.userId),
+            ne(subscriptions.status, SubscriptionStatus.CANCELED),
+            sql`${terminationPaymentId} = ${transactionId}`,
+          ),
+        )
+        .limit(1);
+      if (!subscription) {
+        return false;
+      }
+      const refunds = await db
+        .select({ metadata: paymentRefunds.metadata })
+        .from(paymentRefunds)
+        .where(eq(paymentRefunds.transactionId, transactionId));
+      if (
+        refunds.some(
+          ({ metadata }) => readRefundMetadata(metadata).source === "admin",
+        ) ||
+        (payment.intent &&
+          (await isRefundedByUs(payment.provider, payment.intent)))
+      ) {
+        return false;
+      }
+      await PaymentDisputeNoticeRepository.stopPlan(
+        subscription,
+        "payment refunded in full",
+        logger,
+        now,
+      );
+      logger.info("Refunded plan ended now", {
+        subscriptionId: subscription.id,
+        userId: payment.userId,
+        transactionId,
+      });
+      return true;
+    } catch (error) {
+      logger.error("Refunded plan could not be ended", {
+        transactionId,
+        error: parseError(error),
+      });
+      return false;
+    }
+  }
+
+  /** Canceled at the provider and ended here. */
+  private static async stopPlan(
+    subscription: Subscription,
+    note: string,
+    logger: EndpointLogger,
+    now: Date,
+  ): Promise<void> {
+    if (
+      subscription.status !== SubscriptionStatus.CANCELED &&
+      subscription.providerSubscriptionId &&
+      subscription.provider !== PaymentProvider.NOWPAYMENTS
+    ) {
+      const { getPaymentProvider } = await import("../../providers");
+      const canceled = await getPaymentProvider(
+        subscription.provider,
+      ).cancelSubscription(
+        subscription.providerSubscriptionId,
+        logger,
+        defaultLocale,
+        false,
+        { note },
+      );
+      if (!canceled.success) {
+        logger.error(
+          "Reversed plan could not be canceled at the provider: tried again every hour",
+          {
+            subscriptionId: subscription.id,
+            provider: subscription.provider,
+            cause: note,
+            error: canceled.message,
+          },
+        );
+      }
+    }
+    await db
+      .update(subscriptions)
+      .set({
+        status: SubscriptionStatus.CANCELED,
+        cancelAtPeriodEnd: false,
+        cancelAt: null,
+        canceledAt: subscription.canceledAt ?? now,
+        currentPeriodEnd: now,
+        endedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(subscriptions.id, subscription.id));
   }
 
   /**
