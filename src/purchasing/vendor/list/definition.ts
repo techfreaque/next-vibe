@@ -54,6 +54,7 @@ const fields = customWidgetObject({
     year: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,
+      presentation: "year",
       label: "spend.year" as const,
       description: "spend.yearHint" as const,
       schema: z.coerce.number().int().min(2000).max(2100).optional(),

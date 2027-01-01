@@ -57,6 +57,7 @@ const { POST } = createEndpoint({
       taxYear: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.INT,
+        presentation: "year",
         label: "fields.taxYear" as const,
         schema: z.coerce.number().int().min(2000).max(2100),
       }),

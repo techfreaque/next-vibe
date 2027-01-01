@@ -171,6 +171,20 @@ function readOptions(
   return optionListSchema.safeParse(declared).data ?? [];
 }
 
+/** A year is a name, not an amount: 2026, never 2,026. */
+function numberText(
+  value: number,
+  field: ExtractedField<string> | undefined,
+  locale: CountryLanguage,
+): string {
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    useGrouping:
+      field && "presentation" in field && field.presentation === "year"
+        ? false
+        : undefined,
+  }).format(value);
+}
+
 function scalarCell(value: WidgetData): string | number | boolean | null {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
@@ -391,7 +405,7 @@ export function DefinitionWorkspace({
       return ownerT(groupOption.label);
     }
     if (typeof value === "number") {
-      return number.format(value);
+      return numberText(value, groupField, locale);
     }
     if (typeof value === "boolean") {
       return t(value ? "yes" : "no");
@@ -529,7 +543,7 @@ export function DefinitionWorkspace({
         return formatDocDate(item, locale);
       }
       if (typeof item === "number") {
-        return number.format(item);
+        return numberText(item, fieldAt(key), locale);
       }
       // Use readable entity names and leave unnamed IDs out of the chip.
       return typeof item === "string"
@@ -985,7 +999,7 @@ export function DefinitionWorkspace({
         return t(value ? "yes" : "no");
       }
       if (typeof value === "number") {
-        return number.format(value);
+        return numberText(value, field, locale);
       }
     }
     return (

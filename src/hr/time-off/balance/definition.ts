@@ -107,6 +107,7 @@ const { GET } = createEndpoint({
       year: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "year",
         label: "fields.year.label" as const,
         description: "fields.balanceYear.description" as const,
         columns: 6,

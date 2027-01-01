@@ -58,6 +58,7 @@ const fields = customWidgetObject({
     year: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,
+      presentation: "year",
       label: "fields.year",
       schema: yearSchema.optional(),
       includeInCacheKey: true,

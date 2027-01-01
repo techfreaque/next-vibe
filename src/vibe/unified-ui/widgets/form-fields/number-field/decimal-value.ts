@@ -9,7 +9,9 @@ export type DecimalPresentation =
   | "percent"
   | "percent-points"
   | "cents"
-  | "minutes";
+  | "minutes"
+  /** A calendar year: 2026, never 2,026. */
+  | "year";
 
 export function isPercentPresentation(
   presentation: DecimalPresentation | undefined,

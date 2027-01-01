@@ -67,6 +67,7 @@ const fields = customWidgetObject({
     year: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.INT,
+      presentation: "year",
       label: "fields.year" as const,
       schema: z.coerce.number().int().min(2000).max(2100).optional(),
       includeInCacheKey: true,

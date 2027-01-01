@@ -74,6 +74,7 @@ const { POST } = createEndpoint({
       year: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "year",
         label: "fields.year.label" as const,
         description: "fields.year.description" as const,
         columns: 4,
