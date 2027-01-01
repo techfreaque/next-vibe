@@ -804,6 +804,20 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     width: 214,
     height: 48,
   },
+  // Free AiByts listing (submitted 2027-01-01): their link to us is followed
+  // only while this badge links to the listing. They check it daily.
+  {
+    kind: "image",
+    slug: "aibyts",
+    name: "AiByts",
+    href: "https://www.aibyts.com/tools/unbottledai",
+    rel: "noopener",
+    img: "/images/badges/aibyts-light.svg",
+    imgDark: "/images/badges/aibyts-dark.svg",
+    alt: "Featured on AiByts",
+    width: 220,
+    height: 54,
+  },
   {
     kind: "image",
     slug: "monerofriendly",
