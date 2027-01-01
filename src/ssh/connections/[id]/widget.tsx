@@ -2,7 +2,6 @@
 
 import { Methods } from "next-vibe/core/definition/enums";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -18,7 +17,6 @@ import {
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
@@ -34,7 +32,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { useCallback, useMemo } from "react";
 
-import { SshAuthType, SshAuthTypeOptions } from "../../enum";
+import { SshAuthType } from "../../enum";
+import { useAuthTypeOptions } from "../auth-type-options";
 import type endpoints from "./definition";
 
 interface CustomWidgetProps {
@@ -97,26 +96,16 @@ export function ConnectionDetailContainer({
 }: CustomWidgetProps): JSX.Element {
   const children = field.children;
   const form = useWidgetForm<typeof endpoints.PATCH>();
-  const user = useWidgetUser();
   const emptyField = useMemo(() => ({}), []);
   const loadedData = useWidgetValue<typeof endpoints.GET>();
   const navigation = useWidgetNavigation();
   const endpoint = useWidgetEndpoint();
 
-  const isAdmin =
-    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-  const authTypeOptions = useMemo(
-    () =>
-      isAdmin
-        ? SshAuthTypeOptions
-        : SshAuthTypeOptions.filter((o) => o.value !== SshAuthType.LOCAL),
-    [isAdmin],
-  );
-
   const t = useWidgetTranslation<typeof endpoints.PATCH>();
   const isDeleteMode = endpoint.method === Methods.DELETE;
   const connectionId = form.watch("id");
   const watchedAuthType = form.watch("authType");
+  const authTypeOptions = useAuthTypeOptions(watchedAuthType);
 
   const handleDelete = useCallback((): void => {
     if (!connectionId) {

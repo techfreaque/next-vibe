@@ -4,12 +4,8 @@
 
 "use client";
 
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Div } from "next-vibe/ui/components/div";
-import {
-  useWidgetForm,
-  useWidgetUser,
-} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useWidgetForm } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { PasswordFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/password-field/widget";
@@ -22,7 +18,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { useMemo } from "react";
 
-import { SshAuthType, SshAuthTypeOptions } from "../../enum";
+import { SshAuthType } from "../../enum";
+import { useAuthTypeOptions } from "../auth-type-options";
 import type endpoints from "./definition";
 import type { ConnectionCreateResponseOutput } from "./definition";
 
@@ -37,20 +34,10 @@ export function ConnectionCreateContainer({
 }: CustomWidgetProps): JSX.Element {
   const children = field.children;
   const form = useWidgetForm<typeof endpoints.POST>();
-  const user = useWidgetUser();
   const emptyField = useMemo(() => ({}), []);
 
-  const isAdmin =
-    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-  const authTypeOptions = useMemo(
-    () =>
-      isAdmin
-        ? SshAuthTypeOptions
-        : SshAuthTypeOptions.filter((o) => o.value !== SshAuthType.LOCAL),
-    [isAdmin],
-  );
-
   const authType = form.watch("authType");
+  const authTypeOptions = useAuthTypeOptions(authType);
   const isLocal = authType === SshAuthType.LOCAL;
   const isKeyAgent = authType === SshAuthType.KEY_AGENT;
 
