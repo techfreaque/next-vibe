@@ -41,6 +41,7 @@ import {
   readPageBuildId,
 } from "next-vibe/logger/page-build-header";
 import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
@@ -1284,6 +1285,8 @@ export class SkillsRepository {
             matchesNoSkillPlaceholder: false,
           },
         });
+        // The row above has the details: the HTTP layer adds no second one.
+        markHttpRefusalReported(notFound);
         return notFound;
       }
 

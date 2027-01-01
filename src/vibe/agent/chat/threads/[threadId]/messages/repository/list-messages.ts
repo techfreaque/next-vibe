@@ -230,9 +230,8 @@ export async function listMessages(
         "chat-list-thread-missing",
         { ...deletionEvidence },
       );
-      if (ownDeleted) {
-        markHttpRefusalReported(failure);
-      }
+      // The row above has the details: the HTTP layer adds no second one.
+      markHttpRefusalReported(failure);
       return failure;
     }
 

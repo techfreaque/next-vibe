@@ -168,9 +168,8 @@ export async function createMessage(
         errorType: ErrorResponseTypes.NOT_FOUND,
         gone: threadGoneFlag(deletionEvidence),
       });
-      if (ownDeleted) {
-        markHttpRefusalReported(failure);
-      }
+      // The row above has the details: the HTTP layer adds no second one.
+      markHttpRefusalReported(failure);
       return failure;
     }
 

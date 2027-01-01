@@ -5,6 +5,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createLogger } from "next-vibe/logger/create-logger";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -178,6 +179,8 @@ it.each([
       success: false,
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
+    // One request, one row: the HTTP layer adds none.
+    expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
     expect(warn).toHaveBeenCalledWith(
       "Skill lookup found no skill visible to this user",
       expect.objectContaining({

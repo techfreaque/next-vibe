@@ -506,7 +506,7 @@ export class MessageRepository {
             ...deletionEvidence,
           },
         });
-        return withRouteFailureSource(
+        const missing = withRouteFailureSource(
           fail({
             message: t("delete.errors.threadNotFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -516,6 +516,9 @@ export class MessageRepository {
           "chat-delete-thread-missing",
           { ...deletionEvidence },
         );
+        // The row above has the details: the HTTP layer adds no second one.
+        markHttpRefusalReported(missing);
+        return missing;
       }
 
       // Reject incognito threads

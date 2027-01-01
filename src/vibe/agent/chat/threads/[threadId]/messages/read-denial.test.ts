@@ -281,7 +281,7 @@ it("answers a tombstoned thread as gone and counts the owner's stale private rea
         },
       ],
     ]);
-    expect(write.success ? null : hasReportedHttpRefusal(write)).toBe(false);
+    expect(write.success ? null : hasReportedHttpRefusal(write)).toBe(true);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(
       "Private fixture text",
     );
@@ -328,7 +328,7 @@ it("keeps the warning for a tombstoned thread outside the private root folder", 
       "[Chat] Thread missing for message request",
       expect.objectContaining({ operation: "list-messages" }),
     );
-    expect(result.success ? null : hasReportedHttpRefusal(result)).toBe(false);
+    expect(result.success ? null : hasReportedHttpRefusal(result)).toBe(true);
   } finally {
     warn.mockRestore();
     info.mockRestore();
@@ -480,9 +480,7 @@ it.each([
       // Not persisted yet (or unknown): the client keeps waiting for it.
       expect(result).not.toHaveProperty("gone");
       expect(info).not.toHaveBeenCalled();
-      expect(result.success ? null : hasReportedHttpRefusal(result)).toBe(
-        false,
-      );
+      expect(result.success ? null : hasReportedHttpRefusal(result)).toBe(true);
     } finally {
       warn.mockRestore();
       info.mockRestore();
