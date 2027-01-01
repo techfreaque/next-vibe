@@ -243,7 +243,7 @@ for file in "${release_files[@]}"; do
 done
 
 # A generation after a merge rewrites hundreds of files at once. A dev server that
-# watches its sources reloads once for all of them and keeps answering.
+# watches its sources sends its tabs one update for all of them and keeps answering.
 # On trial: a red result is reported and does not stop the release.
 kill -TERM "$atlas_pid" "$hermes_pid" 2>/dev/null || true
 wait "$atlas_pid" "$hermes_pid" 2>/dev/null || true
@@ -255,8 +255,8 @@ state=red started=$SECONDS
 if wait_for_app "$VIBE_TEST_ATLAS_URL" "$atlas_pid" "$watch_log"; then
   started=$SECONDS
   find "$atlas_root/src/generated/app-tanstack/routes" -type f -exec touch {} +
-  until grep -q 'files changed at once, one reload for all' "$watch_log" || ((SECONDS - started > 60)); do sleep 1; done
-  if grep -q 'files changed at once, one reload for all' "$watch_log" &&
+  until grep -q 'files changed at once, sent to the tabs as one update' "$watch_log" || ((SECONDS - started > 60)); do sleep 1; done
+  if grep -q 'files changed at once, sent to the tabs as one update' "$watch_log" &&
     wait_for_app "$VIBE_TEST_ATLAS_URL" "$atlas_pid" "$watch_log"; then state=green; fi
 fi
 grep -a 'files changed at once' "$watch_log" || true
