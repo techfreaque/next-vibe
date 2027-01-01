@@ -1836,6 +1836,7 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
       path.startsWith("/api/") ? "POST" : "GET",
       cookie,
     );
+    incoming.headers.set("accept", "text/html");
     incoming.headers.set("sec-fetch-mode", "navigate");
     const response = await proxy(incoming);
     const headers = new Headers(incoming.headers);
@@ -1865,6 +1866,7 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
     "GET",
     `${cookie}; lead_locale=en-US`,
   );
+  incoming.headers.set("accept", "text/html");
   incoming.headers.set("sec-fetch-mode", "navigate");
   incoming.headers.set("sec-fetch-site", "same-origin");
   const normal = await proxy(incoming);
@@ -1933,22 +1935,31 @@ it("gives a guest's page back the visitor cookies it came with", async () => {
   const visit = async (
     path: string,
     extra: string,
-    mode = "navigate",
+    mode: string | null = "navigate",
   ): Promise<NextResponse> => {
     const incoming = request(
       path,
       "GET",
       `${LEAD_ID_COOKIE_NAME}=${leadId}${extra}`,
     );
-    incoming.headers.set("sec-fetch-mode", mode);
-    incoming.headers.set("sec-fetch-site", "same-origin");
+    incoming.headers.set("accept", "text/html,*/*;q=0.8");
+    if (mode !== null) {
+      incoming.headers.set("sec-fetch-mode", mode);
+      incoming.headers.set("sec-fetch-site", "same-origin");
+    }
     return proxy(incoming);
   };
   const page = "/en-US/threads/incognito/new";
-  for (const locale of ["", "; lead_locale=en-US"]) {
+  for (const [locale, mode] of [
+    ["", "navigate"],
+    ["; lead_locale=en-US", "navigate"],
+    // Safari before 16.4 (prod eZPxUJCcicUB3oXL 2027-01-01).
+    ["; lead_locale=en-US", null],
+  ] as const) {
     const kept = await visit(
       page,
       `; ${VISITOR_PASS_COOKIE_NAME}=${pass}${locale}`,
+      mode,
     );
     expect(kept.cookies.get(LEAD_ID_COOKIE_NAME)).toMatchObject({
       value: leadId,
@@ -1975,6 +1986,7 @@ it("bootstraps the lead and CSRF cookies before the first document POST", async 
   spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
   spyOn(leadOps, "validateLeadIdExists").mockResolvedValue(true);
   const incoming = request("/en-US/docs/api");
+  incoming.headers.set("accept", "text/html");
   incoming.headers.set("sec-fetch-mode", "navigate");
   incoming.headers.set("sec-fetch-site", "same-origin");
   const response = await proxy(incoming);
@@ -2117,9 +2129,15 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
   expect(
     (await proxy(returningDocument)).cookies.get(LEAD_ID_COOKIE_NAME)?.value,
   ).toBe(leadId);
+  for (const part of ["site", "mode", "dest"]) {
+    returningDocument.headers.delete(`sec-fetch-${part}`);
+  }
+  expect(
+    (await proxy(returningDocument)).cookies.get(LEAD_ID_COOKIE_NAME)?.value,
+  ).toBe(leadId);
   returningDocument.headers.delete(CSRF_TOKEN_HEADER_NAME);
   expect((await middleware(returningDocument, options)).status).toBe(401);
-  expect(create).toHaveBeenCalledTimes(3);
+  expect(create).toHaveBeenCalledTimes(4);
 });
 
 it.each(["story", "threads/incognito/new"])(
@@ -2134,6 +2152,7 @@ it.each(["story", "threads/incognito/new"])(
     const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
     const document = request(documentPath);
     document.headers.set("sec-fetch-mode", "navigate");
+    document.headers.set("accept", "text/html");
     const timing = (await proxy(document)).headers.get("server-timing");
     const proof =
       timing

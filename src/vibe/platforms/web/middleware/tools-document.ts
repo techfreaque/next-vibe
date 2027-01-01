@@ -34,6 +34,15 @@ export function isPageRequest(
   );
 }
 
+/** Safari before 16.4, and a browser behind a proxy that strips them. */
+export function sendsNoFetchMetadata(
+  request: Pick<Request, "headers">,
+): boolean {
+  return !["site", "mode", "dest"].some((part) =>
+    request.headers.has(`sec-fetch-${part}`),
+  );
+}
+
 export function toolsDocumentLocale(pathname: string): CountryLanguage {
   const requested = pathname.split("/")[1];
   return (

@@ -45,6 +45,7 @@ import {
   markDegradedPublicDocument,
   markVerifiedCrawlerDocument,
 } from "./vibe/platforms/web/middleware/public-document";
+import { isPageRequest } from "./vibe/platforms/web/middleware/tools-document";
 import {
   applyResponseIdentityCookies,
   isRootEndpointPath,
@@ -140,7 +141,7 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
       // head script show a signed-in visitor's chrome before first paint.
       applySessionHint(request, response);
     }
-    const navigation = request.headers.get("sec-fetch-mode") === "navigate";
+    const navigation = isPageRequest(request);
     const guestRenewal =
       request.headers.has(GUEST_RENEWAL_DOCUMENT_HEADER) &&
       request.headers.get("sec-fetch-site") === "same-origin";

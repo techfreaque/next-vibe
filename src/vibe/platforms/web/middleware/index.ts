@@ -162,6 +162,7 @@ import {
 import { isPublicDocumentPath } from "./public-document";
 import { matchRegisteredApiRoute } from "./registered-api-route";
 import { idleSessionRedirect, signedInLeadId } from "./session-lead";
+import { isPageRequest, sendsNoFetchMetadata } from "./tools-document";
 import {
   extractLocaleFromPath,
   isPublicRootDocumentPath,
@@ -871,9 +872,11 @@ export async function middleware(
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
-        request.headers.get("sec-fetch-site") === "same-origin" &&
-        (vitalsFetchMode === "cors" || vitalsFetchMode === "same-origin") &&
-        request.headers.get("sec-fetch-dest") === "empty" &&
+        // Safari before 16.4 sends none of the three: its Origin decides.
+        (sendsNoFetchMetadata(request) ||
+          (request.headers.get("sec-fetch-site") === "same-origin" &&
+            (vitalsFetchMode === "cors" || vitalsFetchMode === "same-origin") &&
+            request.headers.get("sec-fetch-dest") === "empty")) &&
         matchesAppOrigin(
           request.headers.get("origin"),
           coreEnv.NEXT_PUBLIC_APP_URL,
@@ -2276,7 +2279,8 @@ export async function middleware(
   // A browser that empties its cookies while this page loads keeps only what
   // the answer sets: with the CSRF cookie alone every call of the page is
   // refused (prod UUEGwfM1Cf3h-lgo). A signed-in page is left out, because its
-  // late answer could bring back the visitor a sign-out just replaced.
+  // late answer could bring back the visitor a sign-out just replaced. A
+  // browser without Sec-Fetch headers counts as well (prod eZPxUJCcicUB3oXL).
   const keepGuest = (response: NextResponse): void => {
     const leadId = getLeadIdFromRequest(request);
     if (
@@ -2284,7 +2288,7 @@ export async function middleware(
       !isApiPath &&
       !isFramePath(path) &&
       request.method === "GET" &&
-      request.headers.get("sec-fetch-mode") === "navigate" &&
+      isPageRequest(request) &&
       !request.cookies.has(AUTH_TOKEN_COOKIE_NAME)
     ) {
       const held = request.cookies.get(VISITOR_PASS_COOKIE_NAME)?.value;

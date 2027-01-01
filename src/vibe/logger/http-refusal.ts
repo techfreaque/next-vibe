@@ -199,9 +199,8 @@ const HTTP_TOOL_USER_AGENT =
  * same-origin request, so a request without it was not made by our client
  * code: someone replays or forges the request from another tool with browser
  * headers. Images, documents and beacons (no-cors / navigate) cannot carry
- * custom headers and are not matched, except one impossible document: opened
- * from the address bar (site `none`) and yet sent by our page (our Origin and
- * Referer). Prod 2026-12-09 05:55 and 06:07: two
+ * custom headers and are not matched, except requests no browser can send
+ * ({@link isImpossibleBrowserRequest}). Prod 2026-12-09 05:55 and 06:07: two
  * ai-stream POSTs with `threadId: null` and with only `threadId` and
  * `userMessageId`, same IP, a fresh lead per request (the first request of
  * the context, no page load before it). Safari counts only when it reports the
@@ -216,17 +215,32 @@ export function isForgedBrowserScriptRequest(caller: HttpCaller): boolean {
     (FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
       (SAFARI_FAMILIES.has(caller.userAgentFamily) &&
         caller.userId === null)) &&
-    caller.reportedPageBuildId === null &&
-    context.documentReceiptPresent !== true &&
     context.origin === "app" &&
-    ((context.fetchSite === "same-origin" &&
-      context.fetchMode === "cors" &&
-      context.fetchDestination === "empty") ||
-      (context.fetchSite === "none" &&
-        context.fetchMode === "navigate" &&
-        context.fetchDestination === "document" &&
-        context.referer === "app")) &&
+    (isImpossibleBrowserRequest(context) ||
+      (caller.reportedPageBuildId === null &&
+        context.documentReceiptPresent !== true &&
+        context.fetchSite === "same-origin" &&
+        context.fetchMode === "cors" &&
+        context.fetchDestination === "empty")) &&
     !context.electronUserAgent
+  );
+}
+
+/**
+ * Fetch metadata no browser can send next to our Origin, so a copied build
+ * header does not make it ours (prod hEh0nAGgtvbokssI, 3lBO315PVC4GOXX9,
+ * nqBL183GE9HSK4Mv 2026-12-31): opened from the address bar (site `none`) yet
+ * sent by our page, or a `cors` request for a document.
+ */
+function isImpossibleBrowserRequest(
+  context: NonNullable<HttpCaller["requestContext"]>,
+): boolean {
+  return (
+    (context.fetchSite === "none" &&
+      context.fetchMode === "navigate" &&
+      context.fetchDestination === "document" &&
+      context.referer === "app") ||
+    (context.fetchMode === "cors" && context.fetchDestination === "document")
   );
 }
 

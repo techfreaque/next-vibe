@@ -544,6 +544,20 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
       describe({ ...impossibleDocument, "sec-fetch-site": "same-origin" }),
     ),
   ).toBeNull();
+  // A build header copied along does not make either request possible.
+  for (const impossible of [
+    impossibleDocument,
+    { ...forgedFetch, "sec-fetch-dest": "document" },
+  ]) {
+    expect(
+      foreignScriptRejectionOutcome(
+        describe({
+          ...impossible,
+          "x-vibe-page-build": "1515ede70bf1a672784e5ccf531de25ac3122740",
+        }),
+      ),
+    ).toBe(OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED);
+  }
   for (const headers of [
     {
       ...forgedFetch,
