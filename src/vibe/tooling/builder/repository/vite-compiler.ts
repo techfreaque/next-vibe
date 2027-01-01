@@ -80,6 +80,7 @@ import {
 } from "./dev-pulse-renderer";
 import { scopedDevHmr } from "./dev-scoped-hmr";
 import { devSlowPage } from "./dev-slow-page";
+import { devSourceMaps } from "./dev-source-maps";
 import { batchEnvironmentSsrImports } from "./dev-ssr-import-batch";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
 import {
@@ -1823,6 +1824,7 @@ class ViteCompiler {
                   viteLogger.error(message);
                 }),
               ]),
+          devSourceMaps(),
           devSlowPage((message) => {
             viteLogger.warn(message);
           }),
