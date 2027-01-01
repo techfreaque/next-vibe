@@ -453,6 +453,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      validation: { maxSize: "Pilih file maksimal 25 MB." },
       language: "Bahasa transkripsi",
       title: "Input audio",
       description: "Unggah file audio untuk mode percakapan suara",

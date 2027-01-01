@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { storage } from "next-vibe/ui/lib/storage";
 import { useCallback, useEffect, useMemo } from "react";
 import { useForm, type UseFormProps } from "react-hook-form";
@@ -25,7 +24,7 @@ import {
   callApiReportsFailure,
   serverLoggedPublicRefusal,
 } from "./call-api-report-policy";
-import { createFormErrorMap } from "./form-error-map";
+import { createFormResolver } from "./form-resolver";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 import {
   buildKey,
@@ -202,9 +201,7 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
   // Build form config with all options
   // Type annotation matches UseFormProps to ensure compatibility with react-hook-form
   const formConfig: UseFormProps<TEndpoint["types"]["FormValues"]> = {
-    resolver: zodResolver(endpoint.formSchema, {
-      error: createFormErrorMap(locale),
-    }),
+    resolver: createFormResolver(endpoint, locale),
     mode: "onSubmit" as const,
     reValidateMode: "onChange" as const,
     ...restFormOptions,

@@ -450,6 +450,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      validation: { maxSize: "Vyberte súbor s najviac 25 MB." },
       language: "Jazyk nahrávky",
       title: "Zvukový vstup",
       description: "Nahraj audio súbor pre hlasový režim",

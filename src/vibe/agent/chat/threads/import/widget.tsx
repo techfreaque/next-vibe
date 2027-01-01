@@ -494,7 +494,7 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
                   <Div className="flex items-center gap-1.5 text-destructive">
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     {fieldState.error.message ===
-                    "post.conversations.validation.tooLarge" ? (
+                    t("post.conversations.validation.tooLarge") ? (
                       <Span>
                         {t("post.conversations.validation.tooLarge", {
                           limit: CHAT_IMPORT_MAX_MIB,

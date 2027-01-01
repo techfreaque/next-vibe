@@ -51,8 +51,7 @@ export const translations: typeof enTranslations = {
       saving: "Wird gespeichert...",
       result: "Ergebnis",
       fixFields: "Prüfe die markierten Felder und versuche es erneut.",
-      hiddenInvalid:
-        "„{{field}}“ fehlt oder ist ungültig. Lade die Seite neu und versuche es erneut.",
+      hiddenInvalid: "Prüfe „{{field}}“. {{reason}}",
       showMeFirst: "Erst ansehen",
     },
     toolUnavailable: {

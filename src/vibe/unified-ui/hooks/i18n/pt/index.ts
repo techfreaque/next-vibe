@@ -50,8 +50,7 @@ export const translations: typeof enTranslations = {
       saving: "Salvando...",
       result: "Resultado",
       fixFields: "Confira os campos destacados e tente de novo.",
-      hiddenInvalid:
-        "O campo “{{field}}” está ausente ou inválido. Recarregue a página e tente de novo.",
+      hiddenInvalid: "Confira o campo “{{field}}”. {{reason}}",
       showMeFirst: "Ver primeiro",
     },
     toolUnavailable: {

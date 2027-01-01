@@ -2,13 +2,13 @@
 /* eslint-disable react-hooks/rules-of-hooks */
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { DefaultValues, UseFormReturn } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { useTranslation } from "../../core/i18n/core/client";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -17,6 +17,7 @@ import type { DeepPartial } from "../../core/utils/type-utils";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { deepMerge } from "./endpoint-utils";
+import { createFormResolver } from "./form-resolver";
 import { splitFormValues } from "./split-form-values";
 import type { ApiMutationOptions } from "./types";
 import { type MutationVariables, useApiMutation } from "./use-api-mutation";
@@ -69,6 +70,7 @@ export function useEndpointDelete<TEndpoint extends CreateApiEndpointAny>(
     return null;
   }
 
+  const { locale } = useTranslation();
   const { urlPathParams, autoPrefillData, formOptions } = options;
 
   // Compute default values from autoPrefillData or form options
@@ -90,7 +92,7 @@ export function useEndpointDelete<TEndpoint extends CreateApiEndpointAny>(
   // Create form instance — validated by the combined formSchema (request-data ∪
   // url-path-params), the concrete z.ZodObject zodResolver accepts.
   const form = useForm<TEndpoint["types"]["FormValues"]>({
-    resolver: zodResolver(deleteEndpoint.formSchema),
+    resolver: createFormResolver(deleteEndpoint, locale),
     defaultValues,
   });
 

@@ -48,8 +48,7 @@ export const translations: typeof enTranslations = {
       saving: "Guardando...",
       result: "Resultado",
       fixFields: "Revisa los campos marcados e inténtalo de nuevo.",
-      hiddenInvalid:
-        "Falta «{{field}}» o no es válido. Recarga la página e inténtalo de nuevo.",
+      hiddenInvalid: "Revisa «{{field}}». {{reason}}",
       showMeFirst: "Ver primero",
     },
     toolUnavailable: {

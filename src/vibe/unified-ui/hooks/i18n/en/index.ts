@@ -47,8 +47,7 @@ export const translations = {
       saving: "Saving...",
       result: "Result",
       fixFields: "Check the highlighted fields and try again.",
-      hiddenInvalid:
-        "“{{field}}” is missing or invalid. Reload the page and try again.",
+      hiddenInvalid: "Check “{{field}}”. {{reason}}",
       showMeFirst: "Show me first",
     },
     toolUnavailable: {

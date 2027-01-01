@@ -452,6 +452,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      validation: { maxSize: "Choisissez un fichier de 25 Mo maximum." },
       language: "Langue de l’enregistrement",
       title: "Entrée audio",
       description: "Envoyer un fichier audio pour le mode voix à voix",

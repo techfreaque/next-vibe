@@ -439,6 +439,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      validation: { maxSize: "25 MB तक की फ़ाइल चुनें।" },
       language: "रिकॉर्डिंग की भाषा",
       title: "ऑडियो इनपुट",
       description: "वॉइस-टू-वॉइस मोड के लिए ऑडियो फ़ाइल अपलोड करें",

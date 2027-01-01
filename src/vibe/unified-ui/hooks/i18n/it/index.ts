@@ -49,8 +49,7 @@ export const translations: typeof enTranslations = {
       saving: "Salvataggio...",
       result: "Risultato",
       fixFields: "Controlla i campi evidenziati e riprova.",
-      hiddenInvalid:
-        "“{{field}}” manca o non è valido. Ricarica la pagina e riprova.",
+      hiddenInvalid: "Controlla “{{field}}”. {{reason}}",
       showMeFirst: "Mostra prima",
     },
     toolUnavailable: {

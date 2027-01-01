@@ -49,8 +49,7 @@ export const translations: typeof enTranslations = {
       saving: "Ukladá sa…",
       result: "Výsledok",
       fixFields: "Skontroluj označené polia a skús to znova.",
-      hiddenInvalid:
-        "Pole „{{field}}“ chýba alebo je neplatné. Obnovte stránku a skúste to znova.",
+      hiddenInvalid: "Skontrolujte pole „{{field}}“. {{reason}}",
       showMeFirst: "Najprv ukázať",
     },
     toolUnavailable: {

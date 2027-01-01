@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { storage } from "next-vibe/ui/lib/storage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type UseFormProps } from "react-hook-form";
@@ -26,7 +25,7 @@ import {
   restoreSavedQueryForm,
 } from "../_shared/query-form-reconciliation";
 import { extractSchemaDefaults } from "../_shared/utils";
-import { createFormErrorMap } from "./form-error-map";
+import { createFormResolver } from "./form-resolver";
 import { scopedTranslation as hooksScopedTranslation } from "./i18n";
 import { isQueryRequestValid } from "./query-executor";
 import { buildKey, type CacheKeyRequestData } from "./query-key-builder";
@@ -382,9 +381,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
   const formConfigWithDefaults: UseFormProps<TEndpoint["types"]["FormValues"]> =
     {
       ...restFormOptions,
-      resolver: zodResolver(endpoint.formSchema, {
-        error: createFormErrorMap(locale),
-      }),
+      resolver: createFormResolver(endpoint, locale),
       defaultValues: mergedDefaultValues,
     };
 

@@ -445,6 +445,7 @@ export const translations = {
       },
     },
     audioInput: {
+      validation: { maxSize: "Choose a file of 25 MB at most." },
       language: "Transcription language",
       title: "Audio Input",
       description: "Upload audio file for voice-to-voice mode",

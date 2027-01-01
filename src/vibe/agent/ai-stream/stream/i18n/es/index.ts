@@ -450,6 +450,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      validation: { maxSize: "Elige un archivo de 25 MB como máximo." },
       language: "Idioma de la grabación",
       title: "Entrada de audio",
       description: "Cargue el archivo de audio para el modo de voz a voz",

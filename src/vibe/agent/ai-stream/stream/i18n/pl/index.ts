@@ -388,6 +388,7 @@ export const translations: typeof enTranslations = {
       },
     },
     audioInput: {
+      validation: { maxSize: "Wybierz plik do 25 MB." },
       language: "Język transkrypcji",
       title: "Wejście audio",
       description: "Prześlij plik audio dla trybu głos-do-głosu",

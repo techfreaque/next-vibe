@@ -3,6 +3,7 @@
 import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { FieldProblemsProvider } from "next-vibe/unified-ui/_shared/field-problems";
 import {
   useWidgetForm,
   useWidgetLocale,
@@ -100,15 +101,15 @@ function PersonName({ fields }: { fields: PartnerFormChildren }): JSX.Element {
         fieldName="firstName"
         field={withValue(fields.firstName, undefined, null)}
       />
-      <TextFieldWidget
-        fieldName="lastName"
-        field={withValue(fields.lastName, undefined, null)}
-      />
-      {form.formState.errors.name?.message ? (
-        <P className="col-span-full text-sm text-destructive">
-          {form.formState.errors.name.message}
-        </P>
-      ) : null}
+      {/* The name follows its parts, so what is wrong with it stands at one. */}
+      <FieldProblemsProvider
+        value={{ lastName: form.formState.errors.name?.message }}
+      >
+        <TextFieldWidget
+          fieldName="lastName"
+          field={withValue(fields.lastName, undefined, null)}
+        />
+      </FieldProblemsProvider>
     </Div>
   );
 }

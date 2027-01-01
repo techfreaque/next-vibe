@@ -48,8 +48,7 @@ export const translations: typeof enTranslations = {
       saving: "सेव हो रहा है...",
       result: "नतीजा",
       fixFields: "हाइलाइट किए फ़ील्ड जाँचें और दोबारा कोशिश करें।",
-      hiddenInvalid:
-        "“{{field}}” गायब है या अमान्य है। पेज रीलोड करें और दोबारा कोशिश करें।",
+      hiddenInvalid: "“{{field}}” जाँचें। {{reason}}",
       showMeFirst: "पहले दिखाएँ",
     },
     toolUnavailable: {

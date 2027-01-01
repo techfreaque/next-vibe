@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -10,13 +9,14 @@ import { ListItem } from "next-vibe/ui/components/list-item";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import type { EndpointFormValues } from "next-vibe/unified-ui/_shared/react-types";
+import { createFormResolver } from "next-vibe/unified-ui/hooks/form-resolver";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
 import { EndpointRenderer } from "next-vibe/unified-ui/renderers/web/EndpointRenderer";
 import type { JSX } from "react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { STORY_DEMO_VISITOR } from "@/_pages/(unbottled)/story/_components/demo-visitor";
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 
 import { scopedTranslation } from "../i18n";
 import { prices } from "../offer";
@@ -52,7 +52,7 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
   const logger = useLogger();
   const [added, setAdded] = useState<EndpointFormValues<TEndpoint>[]>([]);
   const form = useForm<EndpointFormValues<TEndpoint>>({
-    resolver: zodResolver(endpoint.formSchema),
+    resolver: createFormResolver(endpoint, locale),
     values: added.length === 0 ? draft : empty,
   });
   return (

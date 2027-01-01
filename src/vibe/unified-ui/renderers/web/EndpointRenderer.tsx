@@ -11,7 +11,6 @@
 
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Form } from "next-vibe/ui/components/form/form";
@@ -72,7 +71,7 @@ import {
 import { requestFormValues } from "../../_shared/request-form-values";
 import { isResponseField } from "../../_shared/type-guards";
 import { WidgetContextProvider } from "../../_shared/WidgetContextProvider";
-import { createFormErrorMap } from "../../hooks/form-error-map";
+import { createFormResolver } from "../../hooks/form-resolver";
 import { scopedTranslation as hooksTranslation } from "../../hooks/i18n";
 import { flattenFormErrors } from "../../hooks/serialize-form-errors";
 import {
@@ -410,12 +409,10 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
         // formSchema validates request-data ∪ url-path-params — the same merged
         // set EndpointFormValues holds — and is a concrete z.ZodObject zodResolver
         // accepts (endpoint.requestSchema alone omits url-path-param fields).
-        resolver: zodResolver(endpoint.formSchema, {
-          error: createFormErrorMap(locale),
-        }),
+        resolver: createFormResolver(endpoint, locale),
         defaultValues: parsedDefaults.success ? parsedDefaults.data : undefined,
       };
-    }, [endpoint.formSchema, data, locale]);
+    }, [endpoint, data, locale]);
   const internalForm =
     useForm<EndpointFormValues<TEndpoint>>(internalFormConfig);
 
