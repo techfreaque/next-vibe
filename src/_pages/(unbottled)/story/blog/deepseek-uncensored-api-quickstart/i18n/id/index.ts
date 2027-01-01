@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       "Keduanya build abliterated dari DeepSeek V4.1 Flash, dari dua rilis yang berbeda. Bedanya ada di cara pembuatan dan input yang diterima.",
     venice:
       "ID {{id}}. Dilayani beberapa host upstream, dengan tool call. Sebagian rutenya menerima gambar, sebagian hanya teks. {{price}} per jawaban.",
-    csf: "ID {{id}}. Build abliterated dari DeepSeek V4.1 Flash 1017 oleh developer jcartu: menurut model card-nya, arah penolakan dihapus dari bobot, tanpa fine-tune sama sekali. Hanya teks, dengan tool call. {{price}} per jawaban.",
+    csf: "ID {{id}}. Build abliterated dari {{base}} oleh developer jcartu: menurut model card-nya, arah penolakan dihapus dari bobot, tanpa fine-tune sama sekali. Hanya teks, dengan tool call. {{price}} per jawaban.",
     ruleDefault:
       "Default: mulai dengan ID pertama di tabel. ID itu punya rute upstream paling banyak.",
     ruleText:

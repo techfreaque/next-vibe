@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
           "Diese unzensierte Muse-Version von UncensoredLabs hilft beim Schreiben und beim Entwickeln von Ideen. Sie kann Bilder lesen und Werkzeuge nutzen.",
         glm54UncensoredPromo: "Das Gratisangebot ist abgelaufen.",
         cyberSeek1214:
-          "Diese unzensierte Variante von DealignAI unterstützt defensive Codeprüfungen. Sie kann Bildschirmfotos auswerten, Code erklären und Ergebnisse strukturiert ausgeben.",
+          "Diese unzensierte Variante von DealignAI (Build vom 14. Dezember) unterstützt defensive Codeprüfungen. Sie kann Bildschirmfotos auswerten, Code erklären und Ergebnisse strukturiert ausgeben.",
         hy41FlashUncensored:
           "Diese unzensierte Textvariante auf Tencent-Basis läuft bei Lyber. Sie eignet sich für schnelle Gespräche und Werkzeugaufrufe.",
         mistral5NanoAbliterated:
@@ -102,9 +102,9 @@ export const translations: typeof enTranslations = {
         arlen1:
           "Das unzensierte Modell von Abliteration basiert auf Kimi und ist für längere technische Aufgaben gedacht. Es kann Diagramme prüfen, Code analysieren und Werkzeuge nutzen.",
         deepSeek1214Arnict:
-          "Arnicts eigenständige unzensierte Variante liefert direkte Antworten. Sie versteht Bilder und nutzt Werkzeuge bei ausgeschaltetem Denkmodus.",
+          "Arnicts eigenständige unzensierte Variante des Builds vom 14. Dezember liefert direkte Antworten. Sie versteht Bilder und nutzt Werkzeuge bei ausgeschaltetem Denkmodus.",
         deepSeek1214ArnictThinking:
-          "Bei Arnicts eigenständiger unzensierter Variante ist der Denkmodus aktiv. Sie kann Bilder lesen und Werkzeuge nutzen.",
+          "Bei Arnicts eigenständiger unzensierter Variante des Builds vom 14. Dezember ist der Denkmodus aktiv. Sie kann Bilder lesen und Werkzeuge nutzen.",
         qwen3CoderNextTee:
           "Ein Assistent für Programmieraufgaben mit Text und Werkzeugen. NanoGPT prüft die geschützte Hardwareumgebung vor dem Senden der Anfrage.",
         mistralNemoTee:
@@ -438,7 +438,7 @@ export const translations: typeof enTranslations = {
         kimiK31ProUncensoredTee:
           "Kimi K3.1 Pro Uncensored TEE. Unzensiertes Reasoning-Modell, das Bilder analysiert und Tools aufruft. Bei NanoGPT läuft diese Variante in einer vertrauenswürdigen Ausführungsumgebung (TEE).",
         deepseekV41Flash1214UncensoredTee:
-          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Unzensiertes Reasoning-Modell, das Bilder analysiert und Tools aufruft. Bei NanoGPT läuft diese Variante in einer vertrauenswürdigen Ausführungsumgebung (TEE).",
+          "DeepSeek V4.1 Flash Uncensored TEE, Build vom 14. Dezember. Unzensiertes Reasoning-Modell, das Bilder analysiert und Tools aufruft. Bei NanoGPT läuft diese Variante in einer vertrauenswürdigen Ausführungsumgebung (TEE).",
         subqSavant15:
           "Reasoning-Modell mit großem Kontextfenster, das umfangreiche Dokumentbestände analysiert, Abhängigkeiten im Code verfolgt und Tools über mehrere Schritte hinweg aufruft.",
         qwen4Fp8Abliterated:

@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
           "Necenzurovaná verzia Muse od UncensoredLabs na písanie a rozvíjanie nápadov. Spracúva obrázky a používa nástroje.",
         glm54UncensoredPromo: "Bezplatná ponuka sa skončila.",
         cyberSeek1214:
-          "Necenzurovaný model od DealignAI na obrannú kontrolu kódu. Dokáže analyzovať snímky obrazovky, vysvetliť kód a usporiadať zistenia.",
+          "Necenzurovaný model od DealignAI (build zo 14. decembra) na obrannú kontrolu kódu. Dokáže analyzovať snímky obrazovky, vysvetliť kód a usporiadať zistenia.",
         hy41FlashUncensored:
           "Necenzurovaný textový model odvodený od modelu Tencent, ktorý prevádzkuje Lyber. Zvláda rýchle rozhovory a volanie nástrojov.",
         mistral5NanoAbliterated:
@@ -101,9 +101,9 @@ export const translations: typeof enTranslations = {
         arlen1:
           "Necenzurovaný model od Abliteration postavený na Kimi pre dlhšie technické úlohy. Číta diagramy, analyzuje kód a používa nástroje.",
         deepSeek1214Arnict:
-          "Samostatná necenzurovaná verzia od Arnict na priame odpovede. Spracúva obrázky a používa nástroje s vypnutým režimom uvažovania.",
+          "Samostatná necenzurovaná verzia buildu zo 14. decembra od Arnict na priame odpovede. Spracúva obrázky a používa nástroje s vypnutým režimom uvažovania.",
         deepSeek1214ArnictThinking:
-          "Samostatná necenzurovaná verzia od Arnict so zapnutým režimom uvažovania. Spracúva obrázky a používa nástroje.",
+          "Samostatná necenzurovaná verzia buildu zo 14. decembra od Arnict so zapnutým režimom uvažovania. Spracúva obrázky a používa nástroje.",
         qwen3CoderNextTee:
           "Programátorský asistent na prácu s textom a nástrojmi. NanoGPT pred odoslaním požiadavky overí chránené hardvérové prostredie.",
         mistralNemoTee:
@@ -436,7 +436,7 @@ export const translations: typeof enTranslations = {
         kimiK31ProUncensoredTee:
           "Kimi K3.1 Pro Uncensored TEE. Necenzurovaný model, ktorý dokáže uvažovať, analyzovať obrázky a volať nástroje. NanoGPT prevádzkuje túto verziu v dôveryhodnom prostredí vykonávania (TEE).",
         deepseekV41Flash1214UncensoredTee:
-          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Necenzurovaný model, ktorý dokáže uvažovať, analyzovať obrázky a volať nástroje. NanoGPT prevádzkuje túto verziu v dôveryhodnom prostredí vykonávania (TEE).",
+          "DeepSeek V4.1 Flash Uncensored TEE, build zo 14. decembra. Necenzurovaný model, ktorý dokáže uvažovať, analyzovať obrázky a volať nástroje. NanoGPT prevádzkuje túto verziu v dôveryhodnom prostredí vykonávania (TEE).",
         subqSavant15:
           "Model s dlhým kontextom na analýzu rozsiahlych zbierok dokumentov, sledovanie závislostí v kóde a používanie nástrojov pri viackrokových úlohách.",
         qwen4Fp8Abliterated:

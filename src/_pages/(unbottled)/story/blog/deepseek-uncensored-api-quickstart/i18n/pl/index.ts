@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "Oba to wersje DeepSeek V4.1 Flash po abliteracji, z dwóch różnych wydań. Różnią się sposobem powstania i tym, co przyjmują.",
     venice:
       "ID {{id}}. Obsługiwany przez kilku dostawców upstream, z wywołaniami narzędzi. Część jego tras przyjmuje obrazy, część tylko tekst. {{price}} za odpowiedź.",
-    csf: "ID {{id}}. Build DeepSeek V4.1 Flash 1017 po abliteracji, autorstwa dewelopera jcartu: według karty modelu kierunki odmowy usunięto z wag, bez dotrenowania. Tylko tekst, z wywołaniami narzędzi. {{price}} za odpowiedź.",
+    csf: "ID {{id}}. Build {{base}} po abliteracji, autorstwa dewelopera jcartu: według karty modelu kierunki odmowy usunięto z wag, bez dotrenowania. Tylko tekst, z wywołaniami narzędzi. {{price}} za odpowiedź.",
     ruleDefault: "Na start: pierwsze ID z tabeli. Ma najwięcej tras upstream.",
     ruleText:
       "Pipeline tylko tekstowy: pasują oba. Porównaj je na dwudziestu prawdziwych promptach, zanim wybierzesz.",

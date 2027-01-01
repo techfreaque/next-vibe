@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       "Oba sú abliterované verzie DeepSeek V4.1 Flash, z dvoch rôznych vydaní. Líšia sa tým, ako vznikli a čo prijímajú.",
     venice:
       "ID {{id}}. Obsluhuje ho viac poskytovateľov upstream, s volaním nástrojov. Niektoré jeho trasy prijímajú obrázky, iné len text. {{price}} za odpoveď.",
-    csf: "ID {{id}}. Abliterovaný build DeepSeek V4.1 Flash 1017 od vývojára jcartu: podľa karty modelu sú smery odmietania odstránené z váh, bez akéhokoľvek dotrénovania. Len text, s volaním nástrojov. {{price}} za odpoveď.",
+    csf: "ID {{id}}. Abliterovaný build {{base}} od vývojára jcartu: podľa karty modelu sú smery odmietania odstránené z váh, bez akéhokoľvek dotrénovania. Len text, s volaním nástrojov. {{price}} za odpoveď.",
     ruleDefault: "Na začiatok: prvé ID v tabuľke. Má najviac trás upstream.",
     ruleText:
       "Čisto textové pipeline: hodia sa oba. Pred výberom ich porovnajte na dvadsiatich skutočných promptoch.",

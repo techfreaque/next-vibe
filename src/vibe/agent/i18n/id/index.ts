@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
           "Varian Muse tanpa sensor dari UncensoredLabs untuk menulis dan mengembangkan ide. Model ini membaca gambar dan dapat memakai alat.",
         glm54UncensoredPromo: "Penawaran gratis telah berakhir.",
         cyberSeek1214:
-          "Model tanpa sensor dari DealignAI untuk peninjauan kode defensif. Model ini dapat menelaah tangkapan layar, menjelaskan kode, dan menyajikan temuan terstruktur.",
+          "Model tanpa sensor dari DealignAI, build 14 Desember, untuk peninjauan kode defensif. Model ini dapat menelaah tangkapan layar, menjelaskan kode, dan menyajikan temuan terstruktur.",
         hy41FlashUncensored:
           "Model teks tanpa sensor berbasis Tencent yang dihosting Lyber. Cocok untuk percakapan singkat dan pemanggilan alat.",
         mistral5NanoAbliterated:
@@ -101,9 +101,9 @@ export const translations: typeof enTranslations = {
         arlen1:
           "Model tanpa sensor dari Abliteration yang berbasis Kimi untuk pekerjaan rekayasa berdurasi panjang. Model ini membaca diagram, menganalisis kode, dan memakai alat.",
         deepSeek1214Arnict:
-          "Varian independen tanpa sensor dari Arnict untuk jawaban langsung. Model ini membaca gambar dan memakai alat dengan mode penalaran nonaktif.",
+          "Varian independen tanpa sensor dari Arnict, build 14 Desember, untuk jawaban langsung. Model ini membaca gambar dan memakai alat dengan mode penalaran nonaktif.",
         deepSeek1214ArnictThinking:
-          "Varian independen tanpa sensor dari Arnict dengan mode penalaran aktif. Model ini membaca gambar dan memakai alat.",
+          "Varian independen tanpa sensor dari Arnict, build 14 Desember, dengan mode penalaran aktif. Model ini membaca gambar dan memakai alat.",
         qwen3CoderNextTee:
           "Asisten pemrograman dengan input teks dan pemanggilan alat. NanoGPT memverifikasi enklave perangkat keras sebelum mengirim permintaan.",
         mistralNemoTee:
@@ -437,7 +437,7 @@ export const translations: typeof enTranslations = {
         kimiK31ProUncensoredTee:
           "Kimi K3.1 Pro Uncensored TEE. Model tanpa sensor yang dapat menalar, memahami gambar, dan memanggil alat. NanoGPT menjalankan varian ini di lingkungan eksekusi tepercaya (TEE).",
         deepseekV41Flash1214UncensoredTee:
-          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Model tanpa sensor yang dapat menalar, memahami gambar, dan memanggil alat. NanoGPT menjalankan varian ini di lingkungan eksekusi tepercaya (TEE).",
+          "DeepSeek V4.1 Flash Uncensored TEE, build 14 Desember. Model tanpa sensor yang dapat menalar, memahami gambar, dan memanggil alat. NanoGPT menjalankan varian ini di lingkungan eksekusi tepercaya (TEE).",
         subqSavant15:
           "Model penalaran dengan konteks panjang untuk menganalisis kumpulan dokumen, menelusuri dependensi kode, dan menggunakan alat dalam beberapa langkah.",
         qwen4Fp8Abliterated:

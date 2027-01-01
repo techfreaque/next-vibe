@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
           "Une variante non censurée de Muse signée UncensoredLabs pour écrire et explorer des idées. Elle lit les images et utilise des outils.",
         glm54UncensoredPromo: "L’offre gratuite a pris fin.",
         cyberSeek1214:
-          "Une variante non censurée de DealignAI pour la revue de code défensive. Elle analyse les captures d’écran, explique le code et produit des résultats structurés.",
+          "Une variante non censurée de DealignAI, build du 14 décembre, pour la revue de code défensive. Elle analyse les captures d’écran, explique le code et produit des résultats structurés.",
         hy41FlashUncensored:
           "Une variante textuelle non censurée basée sur un modèle de Tencent et hébergée par Lyber. Elle convient aux échanges rapides et prend en charge les outils.",
         mistral5NanoAbliterated:
@@ -101,9 +101,9 @@ export const translations: typeof enTranslations = {
         arlen1:
           "Le modèle non censuré d’Abliteration, basé sur Kimi, pour les travaux d’ingénierie de longue haleine. Il lit les schémas, analyse le code et utilise des outils.",
         deepSeek1214Arnict:
-          "La variante indépendante non censurée d’Arnict pour des réponses directes. Elle lit les images et utilise des outils, avec le raisonnement désactivé.",
+          "La variante indépendante non censurée d’Arnict, build du 14 décembre, pour des réponses directes. Elle lit les images et utilise des outils, avec le raisonnement désactivé.",
         deepSeek1214ArnictThinking:
-          "La variante indépendante non censurée d’Arnict avec le raisonnement activé. Elle lit les images et utilise des outils.",
+          "La variante indépendante non censurée d’Arnict, build du 14 décembre, avec le raisonnement activé. Elle lit les images et utilise des outils.",
         qwen3CoderNextTee:
           "Un assistant de programmation qui fonctionne avec du texte et des outils. NanoGPT vérifie l’enclave matérielle avant d’envoyer la requête.",
         mistralNemoTee:
@@ -437,7 +437,7 @@ export const translations: typeof enTranslations = {
         kimiK31ProUncensoredTee:
           "Kimi K3.1 Pro Uncensored TEE. Modèle non censuré capable de raisonner, d’analyser des images et d’appeler des outils. NanoGPT héberge cette variante dans un environnement d’exécution de confiance (TEE).",
         deepseekV41Flash1214UncensoredTee:
-          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Modèle non censuré capable de raisonner, d’analyser des images et d’appeler des outils. NanoGPT héberge cette variante dans un environnement d’exécution de confiance (TEE).",
+          "DeepSeek V4.1 Flash Uncensored TEE, build du 14 décembre. Modèle non censuré capable de raisonner, d’analyser des images et d’appeler des outils. NanoGPT héberge cette variante dans un environnement d’exécution de confiance (TEE).",
         subqSavant15:
           "Modèle de raisonnement à contexte étendu pour analyser de grands ensembles de documents, suivre les dépendances dans le code et appeler des outils en plusieurs étapes.",
         qwen4Fp8Abliterated:

@@ -7997,7 +7997,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
   },
 
   [ChatModelId.DEEPSEEK_V4_1_FLASH]: {
-    name: "DeepSeek V4.1 Flash 1017",
+    name: "DeepSeek V4.1 Flash (October)",
     by: "deepSeek",
     description: "chat.models.descriptions.deepseekV41Flash",
     parameterCount: undefined,
@@ -8700,7 +8700,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
   },
 
   [ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]: {
-    name: "DeepSeek V4.1 Flash Uncensored",
+    name: "DeepSeek V4.1 Flash Uncensored (October)",
     by: "veniceAI",
     description: "chat.models.descriptions.veniceDeepseekV41FlashUncensored",
     parameterCount: undefined,
@@ -10518,7 +10518,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214]: {
-    name: "DeepSeek V4.1 Flash 1214",
+    name: "DeepSeek V4.1 Flash",
     by: "deepSeek",
     description: "chat.models.descriptions.deepseekV41Flash1214",
     parameterCount: undefined,
@@ -10578,7 +10578,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]: {
-    name: "DeepSeek V4.1 Flash 1214 Uncensored",
+    name: "DeepSeek V4.1 Flash Uncensored",
     by: "deepSeek",
     description: "chat.models.descriptions.deepseekV41Flash1214Uncensored",
     parameterCount: undefined,
@@ -10599,7 +10599,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
         apiProvider: ApiProvider.COMPUTE_CHEAP,
-        providerModel: "deepseek-v4.1-flash",
+        providerModel: "deepseek-v4.1-flash-1214-uncensored",
         inputs: ["text"],
         creditCost: calculateCreditCost,
         inputTokenCost: 0.0938, // updated: 2026-12-18 from compute.cheap
@@ -10747,7 +10747,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_1214_OBLITERATUS]: {
-    name: "DeepSeek V4.1 1214 Uncensored (Obliteratus)",
+    name: "DeepSeek V4.1 Flash Uncensored (Obliteratus)",
     by: "deepSeek",
     description: "chat.models.descriptions.deepseek1214Obliteratus",
     parameterCount: undefined,
@@ -11820,7 +11820,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE]: {
-    name: "DeepSeek V4.1 Flash 1214 Uncensored TEE",
+    name: "DeepSeek V4.1 Flash Uncensored TEE",
     by: "deepSeek",
     description: "chat.models.descriptions.deepseekV41Flash1214UncensoredTee",
     parameterCount: undefined,
@@ -12046,7 +12046,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.CYBERSEEK_1214]: {
-    name: "CyberSeek 1214",
+    name: "CyberSeek",
     by: "dealignAI",
     description: "chat.models.descriptions.cyberSeek1214",
     parameterCount: undefined,
@@ -12232,7 +12232,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_1214_ARNICT]: {
-    name: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict)",
+    name: "DeepSeek V4.1 Flash Uncensored (Arnict)",
     by: "arnict",
     description: "chat.models.descriptions.deepSeek1214Arnict",
     parameterCount: undefined,
@@ -12268,7 +12268,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_1214_ARNICT_THINKING]: {
-    name: "DeepSeek V4.1 Flash 1214 Uncensored Thinking",
+    name: "DeepSeek V4.1 Flash Uncensored Thinking",
     by: "arnict",
     description: "chat.models.descriptions.deepSeek1214ArnictThinking",
     parameterCount: undefined,
@@ -12335,7 +12335,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
   },
   [ChatModelId.MISTRAL_NEMO_TEE]: {
-    name: "Mistral Nemo Instruct 2407 TEE",
+    name: "Mistral Nemo Instruct TEE",
     by: "mistralAI",
     description: "chat.models.descriptions.mistralNemoTee",
     parameterCount: 12,

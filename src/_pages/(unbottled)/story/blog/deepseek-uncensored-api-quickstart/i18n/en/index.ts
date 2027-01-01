@@ -68,7 +68,7 @@ export const translations = {
       "Both are abliterated builds of DeepSeek V4.1 Flash, from two different releases. They differ in how they were made and what they accept.",
     venice:
       "Id {{id}}. Served by several upstream hosts, with tool calls. Some of its routes accept images, others take text only. {{price}} per answer.",
-    csf: "Id {{id}}. An abliterated build of DeepSeek V4.1 Flash 1017 by the developer jcartu: per its model card, refusal directions removed from the weights, nothing fine-tuned. Text only, with tool calls. {{price}} per answer.",
+    csf: "Id {{id}}. An abliterated build of {{base}} by the developer jcartu: per its model card, refusal directions removed from the weights, nothing fine-tuned. Text only, with tool calls. {{price}} per answer.",
     ruleDefault:
       "Default: start with the first id in the table. It has the most upstream routes.",
     ruleText:

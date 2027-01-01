@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       "As duas são versões abliteradas do DeepSeek V4.1 Flash, de dois lançamentos diferentes. Mudam na forma como foram feitas e no que aceitam.",
     venice:
       "ID {{id}}. Servido por vários provedores upstream, com chamadas de ferramentas. Algumas das suas rotas aceitam imagens, outras só texto. {{price}} por resposta.",
-    csf: "ID {{id}}. Uma versão abliterada do DeepSeek V4.1 Flash 1017 feita pelo desenvolvedor jcartu: segundo o model card, as direções de recusa foram removidas dos pesos, sem nenhum fine-tune. Só texto, com chamadas de ferramentas. {{price}} por resposta.",
+    csf: "ID {{id}}. Uma versão abliterada do {{base}} feita pelo desenvolvedor jcartu: segundo o model card, as direções de recusa foram removidas dos pesos, sem nenhum fine-tune. Só texto, com chamadas de ferramentas. {{price}} por resposta.",
     ruleDefault:
       "Padrão: comece pelo primeiro ID da tabela. É o que tem mais rotas upstream.",
     ruleText:

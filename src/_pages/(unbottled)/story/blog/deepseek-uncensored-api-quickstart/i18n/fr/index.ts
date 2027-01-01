@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       "Les deux sont des versions abliterées de DeepSeek V4.1 Flash, issues de deux publications différentes. Ils diffèrent par leur fabrication et par ce qu'ils acceptent.",
     venice:
       "ID {{id}}. Servi par plusieurs hébergeurs en amont, avec appels d'outils. Certaines de ses routes acceptent les images, d'autres seulement le texte. {{price}} par réponse.",
-    csf: "ID {{id}}. Un build ablitéré de DeepSeek V4.1 Flash 1017 par le développeur jcartu : selon sa fiche modèle, les directions de refus ont été retirées des poids, sans aucun réentraînement. Texte seulement, avec appels d'outils. {{price}} par réponse.",
+    csf: "ID {{id}}. Un build ablitéré de {{base}} par le développeur jcartu : selon sa fiche modèle, les directions de refus ont été retirées des poids, sans aucun réentraînement. Texte seulement, avec appels d'outils. {{price}} par réponse.",
     ruleDefault:
       "Par défaut : commencez par le premier ID du tableau. C'est lui qui a le plus de routes en amont.",
     ruleText:

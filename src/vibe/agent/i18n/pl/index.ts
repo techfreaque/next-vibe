@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
           "Nieocenzurowana wersja Muse od UncensoredLabs do pisania i rozwijania pomysłów. Analizuje obrazy i korzysta z narzędzi.",
         glm54UncensoredPromo: "Darmowa oferta dobiegła końca.",
         cyberSeek1214:
-          "Nieocenzurowany model DealignAI do defensywnego przeglądu kodu. Analizuje zrzuty ekranu, wyjaśnia kod i porządkuje wyniki.",
+          "Nieocenzurowany model DealignAI (build z 14 grudnia) do defensywnego przeglądu kodu. Analizuje zrzuty ekranu, wyjaśnia kod i porządkuje wyniki.",
         hy41FlashUncensored:
           "Nieocenzurowany model tekstowy oparty na modelu Tencent, udostępniany przez Lyber. Nadaje się do szybkich rozmów i korzysta z narzędzi.",
         mistral5NanoAbliterated:
@@ -101,9 +101,9 @@ export const translations: typeof enTranslations = {
         arlen1:
           "Nieocenzurowany model Abliteration oparty na Kimi, przeznaczony do dłuższych zadań inżynierskich. Czyta diagramy, analizuje kod i korzysta z narzędzi.",
         deepSeek1214Arnict:
-          "Niezależna nieocenzurowana wersja od Arnict, nastawiona na bezpośrednie odpowiedzi. Analizuje obrazy i obsługuje narzędzia przy wyłączonym trybie rozumowania.",
+          "Niezależna nieocenzurowana wersja buildu z 14 grudnia od Arnict, nastawiona na bezpośrednie odpowiedzi. Analizuje obrazy i obsługuje narzędzia przy wyłączonym trybie rozumowania.",
         deepSeek1214ArnictThinking:
-          "Niezależna nieocenzurowana wersja od Arnict z włączonym trybem rozumowania. Analizuje obrazy i korzysta z narzędzi.",
+          "Niezależna nieocenzurowana wersja buildu z 14 grudnia od Arnict z włączonym trybem rozumowania. Analizuje obrazy i korzysta z narzędzi.",
         qwen3CoderNextTee:
           "Tekstowy asystent do programowania i pracy z narzędziami. NanoGPT weryfikuje sprzętową enklawę przed wysłaniem żądania.",
         mistralNemoTee:
@@ -437,7 +437,7 @@ export const translations: typeof enTranslations = {
         kimiK31ProUncensoredTee:
           "Kimi K3.1 Pro Uncensored TEE. Nieocenzurowany model rozumujący, który analizuje obrazy i wywołuje narzędzia. Ta wersja działa w zaufanym środowisku wykonawczym (TEE) NanoGPT.",
         deepseekV41Flash1214UncensoredTee:
-          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Nieocenzurowany model rozumujący, który analizuje obrazy i wywołuje narzędzia. Ta wersja działa w zaufanym środowisku wykonawczym (TEE) NanoGPT.",
+          "DeepSeek V4.1 Flash Uncensored TEE, build z 14 grudnia. Nieocenzurowany model rozumujący, który analizuje obrazy i wywołuje narzędzia. Ta wersja działa w zaufanym środowisku wykonawczym (TEE) NanoGPT.",
         subqSavant15:
           "Model rozumujący z długim kontekstem. Analizuje duże zbiory dokumentów, śledzi zależności w kodzie i wywołuje narzędzia w zadaniach wieloetapowych.",
         qwen4Fp8Abliterated:

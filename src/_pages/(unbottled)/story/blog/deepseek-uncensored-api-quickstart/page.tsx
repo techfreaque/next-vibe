@@ -12,6 +12,7 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { chatModelDefinitions } from "next-vibe/agent/ai-stream/models-definitions";
 import {
   modelCopy,
   modelFact,
@@ -431,7 +432,12 @@ export function TanstackPage({
               <Div className="flex flex-col gap-2">
                 <ArticleH3>{csf.name}</ArticleH3>
                 <ArticleP>
-                  {t("which.csf", { id: csf.id, price: csf.messagePrice })}
+                  {t("which.csf", {
+                    id: csf.id,
+                    price: csf.messagePrice,
+                    base: chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH]
+                      .name,
+                  })}
                 </ArticleP>
               </Div>
             )}

@@ -209,7 +209,7 @@ const baseFields = {
     schema: z.string().optional(),
     example: "your-compute-cheap-key",
     comment:
-      "compute.cheap API key (optional) - cheapest route for DeepSeek V4.1 Flash 1214 Uncensored (text only; image turns use the other routes). Prepaid key from https://compute.cheap",
+      "compute.cheap API key (optional) - cheapest route for DeepSeek V4.1 Flash Uncensored (text only; image turns use the other routes). Prepaid key from https://compute.cheap",
     commented: true,
     sensitive: true,
     provider: {

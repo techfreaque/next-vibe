@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       "Beide sind abliterierte Fassungen von DeepSeek V4.1 Flash, aus zwei verschiedenen Releases. Sie unterscheiden sich darin, wie sie gebaut wurden und was sie annehmen.",
     venice:
       "ID {{id}}. Läuft über mehrere Upstream-Hosts, mit Tool Calls. Manche seiner Routen nehmen Bilder an, andere nur Text. {{price}} pro Referenz-Nachricht.",
-    csf: "ID {{id}}. Ein abliterierter Build von DeepSeek V4.1 Flash 1017 vom Entwickler jcartu: Laut Model Card wurden die Verweigerungsrichtungen aus den Gewichten entfernt, nichts nachtrainiert. Nur Text, mit Tool Calls. {{price}} pro Referenz-Nachricht.",
+    csf: "ID {{id}}. Ein abliterierter Build von {{base}} vom Entwickler jcartu: Laut Model Card wurden die Verweigerungsrichtungen aus den Gewichten entfernt, nichts nachtrainiert. Nur Text, mit Tool Calls. {{price}} pro Referenz-Nachricht.",
     ruleDefault:
       "Standard: Fang mit der ersten ID der Tabelle an. Sie hat die meisten Upstream-Routen.",
     ruleText:

@@ -89,7 +89,7 @@ export const translations = {
           "An uncensored Muse checkpoint from UncensoredLabs for writing and exploring ideas. It reads images and works with tools.",
         glm54UncensoredPromo: "The free offer has ended.",
         cyberSeek1214:
-          "DealignAI’s uncensored checkpoint for defensive code review. It can inspect screenshots, explain code and return structured findings.",
+          "DealignAI’s uncensored December 14 build for defensive code review. It can inspect screenshots, explain code and return structured findings.",
         hy41FlashUncensored:
           "An uncensored, text-only Tencent-derived checkpoint served by Lyber. It handles quick conversations and tool calls.",
         mistral5NanoAbliterated:
@@ -99,9 +99,9 @@ export const translations = {
         arlen1:
           "Abliteration’s uncensored Kimi-based model for long engineering tasks. It can review diagrams, reason through code and call tools.",
         deepSeek1214Arnict:
-          "Arnict’s independent uncensored checkpoint for direct answers. It reads images and calls tools with thinking turned off.",
+          "Arnict’s independent uncensored version of the December 14 build, for direct answers. It reads images and calls tools with thinking turned off.",
         deepSeek1214ArnictThinking:
-          "Arnict’s independent uncensored checkpoint with thinking enabled. It reads images and calls tools.",
+          "Arnict’s independent uncensored version of the December 14 build, with thinking enabled. It reads images and calls tools.",
         qwen3CoderNextTee:
           "A coding assistant for text and tool calls. NanoGPT verifies the hardware enclave before sending the request.",
         mistralNemoTee:
@@ -434,7 +434,7 @@ export const translations = {
         kimiK31ProUncensoredTee:
           "Kimi K3.1 Pro Uncensored TEE. Uncensored model with reasoning, image understanding, and tool calling. NanoGPT serves this variant in a trusted execution environment (TEE).",
         deepseekV41Flash1214UncensoredTee:
-          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Uncensored model with reasoning, image understanding, and tool calling. NanoGPT serves this variant in a trusted execution environment (TEE).",
+          "DeepSeek V4.1 Flash Uncensored TEE, build of December 14. Uncensored model with reasoning, image understanding, and tool calling. NanoGPT serves this variant in a trusted execution environment (TEE).",
         subqSavant15:
           "A long-context reasoning model for analyzing large document collections, tracing dependencies in codebases, and calling tools over multiple steps.",
         qwen4Fp8Abliterated:

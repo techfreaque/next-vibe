@@ -89,7 +89,7 @@ export const MODEL_ANSWERS: readonly ModelAnswer[] = [
   },
   {
     id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
-    name: "DeepSeek V4.1 Flash 1214",
+    name: "DeepSeek V4.1 Flash",
     build: "deepseek/deepseek-v4.1-flash-1214",
     group: "open",
     askedAt: "2026-12-30T17:07:51.443Z",

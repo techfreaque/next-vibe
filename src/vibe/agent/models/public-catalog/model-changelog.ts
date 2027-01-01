@@ -9,7 +9,10 @@
 
 import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { withoutRouteHolds } from "next-vibe/agent/availability/route-availability";
-import { allModelDefinitions } from "next-vibe/agent/models/all-models";
+import {
+  allModelDefinitions,
+  findModelName,
+} from "next-vibe/agent/models/all-models";
 import type {
   ModelChangelogContent,
   ModelChangelogEvent,
@@ -231,6 +234,11 @@ function priceSummary(
     .join(" · ");
 }
 
+/** Events keep the name of their commit, people see today's name of that id. */
+function currentName(modelId: string, recorded: string): string {
+  return findModelName(modelId) ?? recorded;
+}
+
 function toEntryView(
   event: ModelChangelogEvent,
   ctx: ViewContext,
@@ -262,7 +270,7 @@ function toEntryView(
       ) {
         link = {
           prefix: t("summary.replacedBy"),
-          name: event.successorName,
+          name: currentName(event.successorId, event.successorName),
           href: hrefFor(ctx, event.modelType, event.successorId),
         };
       }
@@ -294,7 +302,7 @@ function toEntryView(
     type: event.type,
     badge: t(`badge.${event.type}`),
     title: t(`title.${event.type}`),
-    name: event.name,
+    name: currentName(event.modelId, event.name),
     href: hrefFor(ctx, event.modelType, event.modelId),
     typeLabel,
     content,
@@ -317,7 +325,7 @@ function toReplacesView(
     badge: t("badge.replaces"),
     title: t("badge.replaces"),
     summary: "",
-    link: { prefix: t("summary.replaces"), name: event.name, href: base.href },
+    link: { prefix: t("summary.replaces"), name: base.name, href: base.href },
   };
 }
 

@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
           "Versione di Muse senza censura di UncensoredLabs per scrivere ed esplorare idee. Legge immagini e usa strumenti.",
         glm54UncensoredPromo: "L’offerta gratuita è terminata.",
         cyberSeek1214:
-          "Modello di DealignAI senza censura per la revisione difensiva del codice. Esamina schermate, spiega il codice e produce risultati strutturati.",
+          "Modello di DealignAI senza censura, build del 14 dicembre, per la revisione difensiva del codice. Esamina schermate, spiega il codice e produce risultati strutturati.",
         hy41FlashUncensored:
           "Variante testuale senza censura basata su Tencent e ospitata da Lyber. È adatta alle conversazioni rapide e supporta le chiamate agli strumenti.",
         mistral5NanoAbliterated:
@@ -101,9 +101,9 @@ export const translations: typeof enTranslations = {
         arlen1:
           "Il modello senza censura di Abliteration, basato su Kimi, per attività ingegneristiche di lunga durata. Legge diagrammi, analizza codice e usa strumenti.",
         deepSeek1214Arnict:
-          "Variante indipendente senza censura di Arnict per risposte dirette. Legge immagini e usa strumenti con il ragionamento disattivato.",
+          "Variante indipendente senza censura di Arnict, build del 14 dicembre, per risposte dirette. Legge immagini e usa strumenti con il ragionamento disattivato.",
         deepSeek1214ArnictThinking:
-          "Variante indipendente senza censura di Arnict con ragionamento attivo. Legge immagini e può usare strumenti.",
+          "Variante indipendente senza censura di Arnict, build del 14 dicembre, con ragionamento attivo. Legge immagini e può usare strumenti.",
         qwen3CoderNextTee:
           "Assistente per la programmazione con testo e strumenti. NanoGPT verifica l’enclave hardware prima di inviare la richiesta.",
         mistralNemoTee:
@@ -436,7 +436,7 @@ export const translations: typeof enTranslations = {
         kimiK31ProUncensoredTee:
           "Kimi K3.1 Pro Uncensored TEE. Modello senza censura che ragiona, analizza immagini e richiama strumenti. NanoGPT esegue questa variante in un ambiente di esecuzione fidato (TEE).",
         deepseekV41Flash1214UncensoredTee:
-          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Modello senza censura che ragiona, analizza immagini e richiama strumenti. NanoGPT esegue questa variante in un ambiente di esecuzione fidato (TEE).",
+          "DeepSeek V4.1 Flash Uncensored TEE, build del 14 dicembre. Modello senza censura che ragiona, analizza immagini e richiama strumenti. NanoGPT esegue questa variante in un ambiente di esecuzione fidato (TEE).",
         subqSavant15:
           "Modello di ragionamento con un ampio contesto, adatto ad analizzare raccolte di documenti, seguire le dipendenze nel codice e usare strumenti in più passaggi.",
         qwen4Fp8Abliterated:
