@@ -70,9 +70,9 @@ import {
 } from "../../../core/execution-context";
 import {
   E2E_NO_PAID_SCOPE,
+  HOW_TO_RECORD,
   isPaidRequest,
   paidCallRefusal,
-  TEST_PAID_SWITCH,
 } from "../../../tooling/testing/paid-calls";
 import { isJsonRecord } from "../providers/openrouter/routing";
 import { askedModel } from "../providers/openrouter/verified-endpoints";
@@ -382,6 +382,22 @@ function isExternal(url: string): boolean {
 
 export function cacheDir(testCase: string): string {
   return join(HTTP_CACHE_DIR, testCase);
+}
+
+/**
+ * The one write of a recording. A file that is there stays as it is: to record
+ * a call again, remove its two files first.
+ */
+export function writeRecording(path: string, text: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  try {
+    writeFileSync(path, text, { encoding: "utf-8", flag: "wx" });
+  } catch (error) {
+    if (!existsSync(path)) {
+      // oxlint-disable-next-line restricted-syntax -- a recording that cannot be written fails the test
+      throw error;
+    }
+  }
 }
 
 /**
@@ -1099,7 +1115,7 @@ async function engineFetch(
       // oxlint-disable-next-line restricted-syntax -- intentional throw to fail test on uncached fetch
       throw new Error(
         // eslint-disable-next-line i18next/no-literal-string
-        `[FetchCache STRICT] cache miss for ${init?.method ?? "GET"} ${redactUrl(url)}\n  context: ${dir}\n  expected: ${stem}-res.json\n  record it on purpose: ${TEST_PAID_SWITCH}=1`,
+        `[FetchCache STRICT] cache miss for ${init?.method ?? "GET"} ${redactUrl(url)}\n  context: ${dir}\n  expected: ${stem}-res.json\n  record it on purpose: ${HOW_TO_RECORD}`,
       );
     }
 
@@ -1138,20 +1154,20 @@ async function engineFetch(
     }
     watchdog.touchIdle(30_000);
 
-    mkdirSync(testCaseDir, { recursive: true });
-
-    // Write req file (full body, human-readable)
+    // Both files are written once the answer is there (full body, readable).
     const reqEntry: ReqFile = {
       url: redactUrl(url),
       method: init?.method ?? "GET",
       headers: sanitiseFixtureHeaders(init?.headers),
       body: parseFixtureRequestBody(bodyStr, url),
     };
-    writeFileSync(
-      join(testCaseDir, `${stem}-req.json`),
-      JSON.stringify(reqEntry, null, 2),
-      "utf-8",
-    );
+    const writeExchange = (response: ResFile): void => {
+      writeRecording(
+        join(testCaseDir, `${stem}-req.json`),
+        JSON.stringify(reqEntry, null, 2),
+      );
+      writeRecording(rp, JSON.stringify(response, null, 2));
+    };
 
     // Only treat true SSE responses as streaming. chunked transfer-encoding
     // with non-SSE content types (e.g. application/json from embedding APIs)
@@ -1175,8 +1191,7 @@ async function engineFetch(
           merged.set(c, offset);
           offset += c.length;
         }
-        const resEntry = buildResFile(url, real.status, real.headers, merged);
-        writeFileSync(rp, JSON.stringify(resEntry, null, 2), "utf-8");
+        writeExchange(buildResFile(url, real.status, real.headers, merged));
       };
       // Pump the reader (first chunk already read) through to the caller,
       // recording every chunk. The watchdog aborts the underlying fetch on a
@@ -1234,8 +1249,7 @@ async function engineFetch(
     // Non-streaming: body already buffered inside the retry loop.
     watchdog.clear();
     const bytes = bufferedBody ?? new Uint8Array(0);
-    const resEntry = buildResFile(url, real.status, real.headers, bytes);
-    writeFileSync(rp, JSON.stringify(resEntry, null, 2), "utf-8");
+    writeExchange(buildResFile(url, real.status, real.headers, bytes));
 
     return new Response(bytesToStream(bytes), {
       status: real.status,

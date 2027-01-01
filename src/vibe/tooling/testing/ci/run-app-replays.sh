@@ -17,7 +17,7 @@ cd "$root"
 
 export VIBE_TEST_ATLAS_URL=http://localhost:3150
 export VIBE_TEST_HERMES_URL=http://localhost:3160
-export VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0
+export VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=
 export NEXT_PUBLIC_VIBE_MODE=dev
 # The test guard covers the test processes only. Without these the browser tools of the two
 # apps attach to the browser the people and agents of this machine share.

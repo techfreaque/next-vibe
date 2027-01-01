@@ -1,0 +1,43 @@
+{
+  "type": "sse",
+  "url": "https://api.compute.cheap/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-store",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "[redacted]",
+    "connection": "keep-alive",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/event-stream",
+    "date": "Fri, 01 Jan 2027 20:48:05 GMT",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "permissions-policy": "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=(), xr-spatial-tracking=()",
+    "referrer-policy": "no-referrer",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=S4EUna6WsPEC5F4wzPqmB2tfgns8aZeaM2kbYrRIzLIPP9TwzDSeHmOy4gk1ZNHKLhSRplkRsvJIdcVPz%2FdMWDMJ9efjV1rJ4ATKdBYDfBv5b1hZ72DqRi3txhR9XW2ukEXj7w%3D%3D\"}]}",
+    "server": "cloudflare",
+    "server-timing": "total;dur=254, auth;dur=7, policy;dur=0, admit;dur=1",
+    "transfer-encoding": "chunked",
+    "x-compute-cheap-request-id": "699200f9-d6a6-4eaa-a948-e2f6b32db0c1",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "x-request-id": "[redacted]"
+  },
+  "events": [
+    ": inference keepalive",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"With\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" pleasure\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\", my\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" friend. Let us\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" set\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" this\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" little boat\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836485,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" a\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836486,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"float.\\n\\n\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836486,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_4f5a65be99284d73afce2583d9977b31\",\"type\":\"function\",\"function\":{\"name\":\"execute-tool\",\"arguments\":\"\"}}]},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836487,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"toolName\\\": \\\"generate_image\\\", \\\"input\\\": {\\\"prompt\\\": \\\"A small white paper boat floating in a shallow stream of rainwater running along a wet city street. Warm golden lamplight from streetlamps and shop windows reflects in the puddles, blurred and shimmering. Gentle rain falls, rings spreading across the water. Cobblestones dark and glossy, a few fallen autumn leaves near the curb. Soft dusk atmosphere, misty air, cinematic photography, shallow depth of field, intimate and quietly hopeful mood, warm amber tones against cool blue rain.\\\", \\\"aspectRatio\\\": \\\"4:3\\\", \\\"model\\\": \\\"chroma\\\"}}\"}}]},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-34d020a3969547fc812a5cb4c8c61cc4\",\"object\":\"chat.completion.chunk\",\"created\":1798836487,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\",\"logprobs\":null}],\"usage\":{\"prompt_tokens\":11529,\"completion_tokens\":190,\"total_tokens\":11719,\"prompt_tokens_details\":{\"cached_tokens\":8320}}}",
+    "data: [DONE]"
+  ]
+}

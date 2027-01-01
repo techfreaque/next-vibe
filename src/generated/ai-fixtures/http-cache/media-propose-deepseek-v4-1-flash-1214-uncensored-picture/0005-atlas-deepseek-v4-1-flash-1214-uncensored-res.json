@@ -1,0 +1,43 @@
+{
+  "type": "sse",
+  "url": "https://api.compute.cheap/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-store",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "[redacted]",
+    "connection": "keep-alive",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/event-stream",
+    "date": "Fri, 01 Jan 2027 20:48:11 GMT",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "permissions-policy": "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=(), xr-spatial-tracking=()",
+    "referrer-policy": "no-referrer",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Z9L6ap0MvwOaO4i8%2FwNMoTVtefztkGM3HXhcv%2Bs%2BmjBn3ibzXReWhSbywujVESR7HEhVgJ8d2eQwKjDSi3538A655M7vV1go1giXMGmybxgKMnuHrLYpSRyFz530BmL7%2FniDFQ%3D%3D\"}]}",
+    "server": "cloudflare",
+    "server-timing": "total;dur=265, auth;dur=7, policy;dur=0, admit;dur=1",
+    "transfer-encoding": "chunked",
+    "x-compute-cheap-request-id": "2cab4be2-696a-4a92-a8c9-f37f16b1e3eb",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "x-request-id": "[redacted]"
+  },
+  "events": [
+    ": inference keepalive",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"A\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" red balloon —\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" a small\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" warm\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" heart against\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" the grey rain\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\". Let us\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" set it ad\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"rift.\\n\\n\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836491,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_e103052b476d4180a4509ac577ce1ba4\",\"type\":\"function\",\"function\":{\"name\":\"execute-tool\",\"arguments\":\"\"}}]},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836492,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"input\\\": {\\\"aspectRatio\\\": \\\"4:3\\\", \\\"model\\\": \\\"chroma\\\", \\\"prompt\\\": \\\"A single bright red balloon floating low over a wet city street on a rainy evening, its thin string trailing down toward the puddles. Rain falls gently, ripples spreading in the shallow water. Warm golden lamplight from streetlamps and shop windows reflects in the glossy cobblestones, blurred and shimmering. The red of the balloon glows against the cool grey-blue rain. Fallen autumn leaves near the curb, soft misty air, cinematic photography, shallow depth of field, intimate and quietly hopeful mood.\\\"}, \\\"toolName\\\": \\\"generate_image\\\"}\"}}]},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-5caf90a3ab194ba7907dbb7390f6c8d4\",\"object\":\"chat.completion.chunk\",\"created\":1798836492,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\",\"logprobs\":null}],\"usage\":{\"prompt_tokens\":11942,\"completion_tokens\":202,\"total_tokens\":12144,\"prompt_tokens_details\":{\"cached_tokens\":8704}}}",
+    "data: [DONE]"
+  ]
+}

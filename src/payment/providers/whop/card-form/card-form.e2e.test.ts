@@ -3,7 +3,7 @@
  * Whop's published test cards: the form is on our page, asks for no mail code,
  * a refused card can be tried again there, and a paid one ends on our
  * overview. Requires a server with WHOP_ENVIRONMENT=sandbox (`vibe dev`) and
- * VIBE_TEST_ALLOW_PAID=1, because it talks to the sandbox.
+ * VIBE_TEST_ALLOW_PAID=<this file>, because it talks to the sandbox.
  */
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";

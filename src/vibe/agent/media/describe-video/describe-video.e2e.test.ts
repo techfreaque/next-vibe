@@ -1,7 +1,7 @@
 /**
  * E2E: describe-video tool page — real browser against the running server.
  * Vision calls record once into src/generated/ai-fixtures/http-cache/e2e-vibe-agent-describe-video-<test>/
- * and replay on every later run (VIBE_TEST_ALLOW_PAID=1 records a missing one).
+ * and replay on every later run (VIBE_TEST_ALLOW_PAID=<this file> records a missing one).
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";

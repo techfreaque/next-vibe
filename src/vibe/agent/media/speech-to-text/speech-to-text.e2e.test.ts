@@ -1,7 +1,7 @@
 /**
  * E2E: speech-to-text tool page — real browser against the running server.
  * Provider calls record once into src/generated/ai-fixtures/http-cache/e2e-vibe-agent-speech-to-text-<test>/
- * and replay on every later run (VIBE_TEST_ALLOW_PAID=1 records a missing one).
+ * and replay on every later run (VIBE_TEST_ALLOW_PAID=<this file> records a missing one).
  *
  * Transcription needs OPENAI_API_KEY, EDEN_AI_API_KEY or DEEPGRAM_API_KEY (or
  * a system inference provider). Without one the page must say exactly that —

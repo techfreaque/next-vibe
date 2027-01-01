@@ -22,13 +22,14 @@
  *   { "type": "parts", "modelId": "...", "parts": [ ... ] }
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { JSONValue, LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../core/execution-context";
+import { HOW_TO_RECORD } from "../../../tooling/testing/paid-calls";
 import {
   cacheDir,
   fileStem,
@@ -37,6 +38,7 @@ import {
   readAndBumpFixture,
   resolveInstanceName,
   slugify,
+  writeRecording,
 } from "./fetch-cache";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -188,7 +190,7 @@ export async function withPartsFixture(
     return Promise.reject(
       new Error(
         // eslint-disable-next-line i18next/no-literal-string
-        `[ClaudeCodeFixture STRICT] No fixture for ${modelId} (context: ${slugify(fx.prefix)}, expected: ${stem}-res.json)`,
+        `[ClaudeCodeFixture STRICT] No fixture for ${modelId} (context: ${slugify(fx.prefix)}, expected: ${stem}-res.json)\n  record it on purpose: ${HOW_TO_RECORD}`,
       ),
     );
   }
@@ -228,14 +230,12 @@ function captureAndWrite<Part>(
       controller.enqueue(part);
     },
     flush(): void {
-      const dir = fp.slice(0, fp.lastIndexOf("/"));
-      mkdirSync(dir, { recursive: true });
       const fixture: PartsFixtureFile<Part> = {
         type: "parts",
         modelId,
         parts: collected,
       };
-      writeFileSync(fp, JSON.stringify(fixture, null, 2), "utf-8");
+      writeRecording(fp, JSON.stringify(fixture, null, 2));
     },
   });
 

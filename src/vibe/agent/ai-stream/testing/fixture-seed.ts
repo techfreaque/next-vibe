@@ -28,7 +28,7 @@ import { fixtures } from "./fixtures.db";
  * (prefix), counter 0. Called once per run. Always writes local (atlas); when
  * `alsoRemote` is set (Hermes/cross-instance), also writes remote (hermes) so a
  * relayed thread replays on the receiver. A missing recording fails the run
- * unless it was started with VIBE_TEST_ALLOW_PAID=1.
+ * unless VIBE_TEST_ALLOW_PAID names the running test file.
  */
 export async function seedFixtureThread(
   threadId: string,

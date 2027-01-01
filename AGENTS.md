@@ -181,7 +181,7 @@ One checkout can run two local instances and reach any number of connected ones.
 5. **CLI:** fields render, the layout is intentional, the data is right.
 6. **Redesign:** list every function of the old screen first. Each one must exist afterwards.
 7. **Numbers** in reports and admin screens are compared with real data, read-only.
-8. **Paid calls:** tests replay recordings. `VIBE_TEST_ALLOW_PAID=1` lets one named test file call a provider.
+8. **Paid calls:** tests replay recordings, and a missing one fails. `VIBE_TEST_ALLOW_PAID=<test file under src/>` lets that one file call providers and add what is missing. Nothing outside `src/` ever spends or records: trials run through the app.
 9. **Interactive CLI**, only when asked: run `vibe <alias> -i --agent-control` in the background and use `interactive-capture` and `interactive-send-keys`.
 
 ## Gotchas
@@ -236,6 +236,7 @@ One checkout can run two local instances and reach any number of connected ones.
 ### Fixtures and PGlite
 
 - Replay is by position per test file (`src/generated/ai-fixtures/http-cache/<prefix>/<NNNN>-...`), counted in the `fixtures` table per thread.
+- A recording is never written over.
 - Never clear or move a fixture folder. To record one turn again, delete its request and response pair. To reset a counter, delete its row.
 - Persistence tests use their own prefix and a disposable user, with cleanup registered first.
 - PGlite allows one process. Others use its TCP proxy (`src/vibe/database/pglite-server.ts`).

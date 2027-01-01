@@ -237,7 +237,7 @@ const vibeServerMode = isMcpCommand
 
 ---
 
-Provider API keys use the same setting names on every instance. Set the credentials in each instance’s own `.env` and leave a key unset where that provider should be unavailable. Tests replay recordings by default. Live provider calls require `VIBE_TEST_ALLOW_PAID=1`.
+Provider API keys use the same setting names on every instance. Set the credentials in each instance’s own `.env` and leave a key unset where that provider should be unavailable. Tests replay recordings by default. Live provider calls require `VIBE_TEST_ALLOW_PAID=<test file under src/>`.
 
 ## What the generator emits
 

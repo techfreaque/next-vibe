@@ -66,7 +66,7 @@ it("fails on a missing recording instead of buying one, and names the switch", a
 });
 
 it("carries the permission to record in the row, for the server that makes the call", async () => {
-  process.env[TEST_PAID_SWITCH] = "1";
+  process.env[TEST_PAID_SWITCH] = Bun.main;
   const allowed = await seededScope();
   delete process.env[TEST_PAID_SWITCH];
   const refused = await seededScope();

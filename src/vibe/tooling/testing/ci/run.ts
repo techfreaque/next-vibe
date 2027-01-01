@@ -256,7 +256,7 @@ async function runIsolatedTests(testFiles: readonly string[]): Promise<number> {
               }
             : {}),
           ...(file === SKILL_CREATOR_REPLAY || file === DRAIN_HANDOFF_REPLAY
-            ? { VIBE_FIXTURE_REPLAY_ONLY: "1", VIBE_TEST_ALLOW_PAID: "0" }
+            ? { VIBE_FIXTURE_REPLAY_ONLY: "1", VIBE_TEST_ALLOW_PAID: "" }
             : {}),
         });
         failed ||= code !== 0;

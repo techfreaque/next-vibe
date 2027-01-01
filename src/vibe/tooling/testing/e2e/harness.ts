@@ -77,7 +77,7 @@ export interface E2ESuiteOptions {
   /**
    * Replay external HTTP (AI providers, media, email) per test from
    * src/generated/ai-fixtures/http-cache/e2e-<suite>--<test>/. A missing
-   * recording fails the test; VIBE_TEST_ALLOW_PAID=1 calls the provider live
+   * recording fails the test; VIBE_TEST_ALLOW_PAID=<this file> calls the provider live
    * and records it. Suites without this option cannot reach a provider either,
    * unless the same switch is set.
    */

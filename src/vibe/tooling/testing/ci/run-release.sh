@@ -155,7 +155,7 @@ fi
 start_replay() { # <index>
   case "${names[$1]}" in
     gateway)
-      run_job "$1" VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0 \
+      run_job "$1" VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID= \
         bun test --isolate --timeout=60000 \
         ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
       ;;

@@ -173,8 +173,12 @@ Tests never call a paid provider on their own. Recorded suites replay
 `src/generated/ai-fixtures/`; a missing recording fails the test. Suites without
 recordings can load public pages, and any request that carries a provider key or
 submits work is refused. To record or call live on purpose, name that one test
-file and start the run with `VIBE_TEST_ALLOW_PAID=1`. The dev server reads the
-permission from the test's fixture row, so it needs no setting of its own.
+file in the switch: `VIBE_TEST_ALLOW_PAID=src/.../that.test.ts`. Only that file
+calls providers, and only its missing recordings are written. A recording is
+never written over: remove its two files to record it again. `1` is refused, and
+a test outside `src/` never calls a provider: trials run through the app. The dev
+server reads the permission from the test's fixture row, so it needs no setting
+of its own.
 
 ## Tool Discovery
 

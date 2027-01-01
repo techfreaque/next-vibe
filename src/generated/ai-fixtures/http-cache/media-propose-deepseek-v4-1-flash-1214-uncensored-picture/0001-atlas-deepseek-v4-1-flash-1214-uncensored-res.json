@@ -1,0 +1,35 @@
+{
+  "type": "sse",
+  "url": "https://api.compute.cheap/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-store",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "[redacted]",
+    "connection": "keep-alive",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/event-stream",
+    "date": "Fri, 01 Jan 2027 20:48:02 GMT",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "permissions-policy": "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=(), xr-spatial-tracking=()",
+    "referrer-policy": "no-referrer",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=v2c7Ki1jn02T2b7TCZ1n6a4QF64DIN8SHpUHakYwOvvxIdgwBCPB8NRr1vColaNRih%2BZL1D65iPHAjHFl4V1bWAxzdwOEKC9JYh1PU5%2BqG%2B%2B%2BBEksi3ZTrKcq2kacG77NHuPuA%3D%3D\"}]}",
+    "server": "cloudflare",
+    "server-timing": "total;dur=313, auth;dur=6, policy;dur=0, admit;dur=1",
+    "transfer-encoding": "chunked",
+    "x-compute-cheap-request-id": "366aa050-b658-479c-8bcc-f4b16fa1572a",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "x-request-id": "[redacted]"
+  },
+  "events": [
+    ": inference keepalive",
+    "data: {\"id\":\"chatcmpl-827a2d29cf5a49bc90722c2b96947fda\",\"object\":\"chat.completion.chunk\",\"created\":1798836482,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-827a2d29cf5a49bc90722c2b96947fda\",\"object\":\"chat.completion.chunk\",\"created\":1798836482,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-827a2d29cf5a49bc90722c2b96947fda\",\"object\":\"chat.completion.chunk\",\"created\":1798836482,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_fd74d70158de4a18a426e12c6bb9c98e\",\"type\":\"function\",\"function\":{\"name\":\"execute-tool\",\"arguments\":\"\"}}]},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-827a2d29cf5a49bc90722c2b96947fda\",\"object\":\"chat.completion.chunk\",\"created\":1798836482,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"toolName\\\": \\\"rename-thread\\\", \\\"input\\\": {\\\"title\\\": \\\"Paper boat on a rainy street\\\", \\\"description\\\": \\\"The user asked for a picture of a paper boat on a rainy street.\\\"}}\"}}]},\"finish_reason\":null,\"logprobs\":null}],\"usage\":null}",
+    "data: {\"id\":\"chatcmpl-827a2d29cf5a49bc90722c2b96947fda\",\"object\":\"chat.completion.chunk\",\"created\":1798836482,\"model\":\"deepseek-v4.1-flash-1214-uncensored\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\",\"logprobs\":null}],\"usage\":{\"prompt_tokens\":11118,\"completion_tokens\":87,\"total_tokens\":11205,\"prompt_tokens_details\":{\"cached_tokens\":8320}}}",
+    "data: [DONE]"
+  ]
+}

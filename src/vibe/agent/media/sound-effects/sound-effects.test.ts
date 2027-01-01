@@ -5,7 +5,7 @@
  *
  * The folder is a real paid recording (one 2 s ElevenLabs clip, 2026-12-06,
  * $0.0046). With no recording present the test runs live once and records
- * when VIBE_TEST_ALLOW_PAID=1 and VENICE_AI_API_KEY are set.
+ * when VIBE_TEST_ALLOW_PAID=<this file> and VENICE_AI_API_KEY are set.
  */
 
 import { existsSync, readdirSync } from "node:fs";

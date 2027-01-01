@@ -5,7 +5,7 @@
  *
  * The folder is a real paid recording (one 2x upscale of a 256x256 test
  * image, 2026-12-06, $0.02). A missing recording fails unless
- * VIBE_TEST_ALLOW_PAID=1 is set with a VENICE_AI_API_KEY to record it.
+ * VIBE_TEST_ALLOW_PAID=<this file> is set with a VENICE_AI_API_KEY to record it.
  */
 
 import { existsSync, readdirSync } from "node:fs";

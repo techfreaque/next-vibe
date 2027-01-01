@@ -28,7 +28,7 @@ function assertRequestTarget(url: URL | null): void {
 
 /** Mocks sit above this guard, so only a request that really leaves is refused. */
 function assertUnpaid(url: URL | null, method: string, headers: Headers): void {
-  if (url && !testPaidCallsAllowed() && isPaidRequest(url, method, headers)) {
+  if (url && isPaidRequest(url, method, headers) && !testPaidCallsAllowed()) {
     abortTest(paidCallRefusal(method, url));
   }
 }

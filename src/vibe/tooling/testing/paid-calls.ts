@@ -1,10 +1,18 @@
 // Testing infrastructure - messages are for the developer running the suites
+import { dirname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
- * The one switch for tests that spend money. Off by default: naming a folder
- * or a suite never reaches a paid provider, it replays recordings.
+ * The one switch for tests that spend money. Off by default: tests replay
+ * recordings, and a missing one fails. Its value is the one test file under
+ * src/ that may call providers and add the recordings it is missing. 2027-01-01:
+ * with "1", a trial from .tmp/ bought 266 threads into the committed folder.
  */
 export const TEST_PAID_SWITCH = "VIBE_TEST_ALLOW_PAID";
+
+export const HOW_TO_RECORD = `${TEST_PAID_SWITCH}=<path of the test file under src/>`;
+
+const SOURCE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 /**
  * Header value of a browser suite without recordings: its server-side calls to
@@ -12,9 +20,29 @@ export const TEST_PAID_SWITCH = "VIBE_TEST_ALLOW_PAID";
  */
 export const E2E_NO_PAID_SCOPE = "e2e:no-paid";
 
-/** True when whoever started this test process allowed paid provider calls. */
-export function testPaidCallsAllowed(): boolean {
-  return process.env[TEST_PAID_SWITCH] === "1";
+/**
+ * True only in the test file the switch names. A value that cannot name one is
+ * refused instead of being ignored, so nobody believes a run records.
+ */
+export function testPaidCallsAllowed(
+  testFile = Bun.main,
+  value = process.env[TEST_PAID_SWITCH],
+): boolean {
+  if (!value) {
+    return false;
+  }
+  const named = resolve(SOURCE_DIR, "..", value);
+  if (named.startsWith(`${SOURCE_DIR}${sep}`)) {
+    return named === testFile;
+  }
+  const reason =
+    value === "1"
+      ? "is no longer accepted: it let every test of a run spend money"
+      : "is no file under src/: a test outside it never calls a provider, and trials run through the app";
+  // oxlint-disable-next-line restricted-syntax -- a test run that asks for the wrong thing fails
+  throw new Error(
+    `[paid calls] ${TEST_PAID_SWITCH}=${value} ${reason}. Use ${HOW_TO_RECORD}.`,
+  );
 }
 
 const CREDENTIAL_HEADER =
@@ -51,5 +79,5 @@ function isNoProvider(hostname: string): boolean {
 }
 
 export function paidCallRefusal(method: string, url: URL): string {
-  return `[paid calls] ${method} ${url.origin}${url.pathname} would reach a provider account. Tests replay recordings; to make or record real calls on purpose, start the run with ${TEST_PAID_SWITCH}=1.`;
+  return `[paid calls] ${method} ${url.origin}${url.pathname} would reach a provider account. Tests replay recordings; to make or record real calls on purpose, start that one file with ${HOW_TO_RECORD}.`;
 }

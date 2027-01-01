@@ -26,7 +26,7 @@ test("Stripe and Whop checkout creation replay through the scoped provider trans
   const recordMode = process.env["VIBE_TEST_ALLOW_PAID"];
   const externalMode = process.env["VIBE_E2E_BLOCK_EXTERNAL"];
   process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
-  process.env["VIBE_TEST_ALLOW_PAID"] = "0";
+  delete process.env["VIBE_TEST_ALLOW_PAID"];
   process.env["VIBE_E2E_BLOCK_EXTERNAL"] = "1";
   await mock.module("next-vibe/ui/lib/headers", () => ({
     headers: (): Promise<Headers> =>
