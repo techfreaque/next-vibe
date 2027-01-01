@@ -405,7 +405,8 @@ function occurrenceEvidence({
       providerWireGapBodyBytes: wireGap?.bodyBytes,
       providerWireGapCommentFrames: wireGap?.comments,
       providerWireGapControlFrames: wireGap?.controlFrames,
-      providerWireGapKinds: wireGap && `${wireGap.previousKind}>${wireGap.nextKind}`,
+      providerWireGapKinds:
+        wireGap && `${wireGap.previousKind}>${wireGap.nextKind}`,
       // Held output beside tool calls: was the end one run of fragments?
       providerToolInputEvents: wireOutput?.toolInputEvents,
       providerToolInputTailMs:
