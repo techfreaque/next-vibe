@@ -23,7 +23,7 @@ import imageDefinition from "../../media/image-generation/definition";
 import { scopedTranslation as imageTranslation } from "../../media/image-generation/i18n";
 import {
   ImageGenModelId,
-  imageGenModelDefinitions,
+  getImageGenModelDefinition,
 } from "../../media/image-generation/models";
 import {
   getImagePromptLimit,
@@ -133,7 +133,7 @@ describe("media prompt limit tables", () => {
   it("gives an edit limit only to models that take a picture", () => {
     for (const id of Object.values(ImageGenModelId)) {
       if (IMAGE_PROMPT_LIMITS[id].maxEditChars !== undefined) {
-        expect({ id, inputs: imageGenModelDefinitions[id].inputs }).toEqual({
+        expect({ id, inputs: getImageGenModelDefinition(id)?.inputs }).toEqual({
           id,
           inputs: expect.arrayContaining(["image"]),
         });
