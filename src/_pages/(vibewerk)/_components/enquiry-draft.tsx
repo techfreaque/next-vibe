@@ -10,6 +10,10 @@ import { CONTACT_ID } from "./frame";
 interface EnquiryDraft {
   message: string;
   write: (message: string) => void;
+  /** Brings a sentence written elsewhere on the page. Own words stay. */
+  deliver: (sentence: string) => void;
+  /** Whether a sentence came that way, so that the form can say so. */
+  delivered: boolean;
   /** Opens the enquiry with a first sentence. Never replaces own words. */
   start: (sentence: string) => void;
 }
@@ -17,6 +21,8 @@ interface EnquiryDraft {
 const EnquiryDraftContext = createContext<EnquiryDraft>({
   message: "",
   write: () => undefined,
+  deliver: () => undefined,
+  delivered: false,
   start: () => undefined,
 });
 
@@ -31,19 +37,30 @@ export function EnquiryDraftProvider({
 }): JSX.Element {
   const [message, write] = useState(first);
   const [started, setStarted] = useState(first);
-  const value = useMemo(
-    () => ({
+  const [delivered, setDelivered] = useState(false);
+  const value = useMemo(() => {
+    const untouched = message.trim() === "" || message === started;
+    return {
       message,
       write,
+      deliver: (sentence: string): void => {
+        if (untouched) {
+          write(sentence);
+          setStarted(sentence);
+        } else if (!message.includes(sentence)) {
+          write(`${message.trimEnd()}\n\n${sentence}`);
+        }
+        setDelivered(true);
+      },
+      delivered,
       start: (sentence: string): void => {
-        if (message.trim() === "" || message === started) {
+        if (untouched) {
           write(sentence);
           setStarted(sentence);
         }
       },
-    }),
-    [message, started],
-  );
+    };
+  }, [message, started, delivered]);
   return (
     <EnquiryDraftContext.Provider value={value}>
       {children}

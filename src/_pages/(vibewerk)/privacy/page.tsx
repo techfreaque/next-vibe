@@ -55,7 +55,7 @@ export function TanstackPage({ locale }: PrivacyPageData): JSX.Element {
           content: (
             <>
               <OperatorAddress locale={locale} />
-              <OperatorMail locale={locale} />
+              <OperatorMail />
             </>
           ),
         },

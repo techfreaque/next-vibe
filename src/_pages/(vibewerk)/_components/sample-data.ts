@@ -1,4 +1,6 @@
+import type { EndpointLogger } from "next-vibe/logger/types";
 import type cronTasks from "next-vibe/tasks/cron/tasks/definition";
+import { calculateNextExecutionTime } from "next-vibe/tasks/cron-formatter";
 import {
   CronTaskEnabledFilter,
   CronTaskHiddenFilter,
@@ -8,23 +10,25 @@ import {
 
 import { mkCronTaskRow } from "@/_pages/_components/samples/demo-cron-task";
 import { ProjectTaskStatus, TaskPriority } from "@/projects/enum";
-import type { TaskMoveResponseOutput } from "@/projects/task/[taskId]/move/definition";
 import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type { TaskListResponseOutput } from "@/projects/task/list/definition";
 
 import type { SiteT } from "../i18n";
 import type { IndustriesT } from "../industries/i18n";
 import type { Field } from "./fields";
+import { sampleCalendar } from "./samples/calendar";
 
 type ScheduleResponse = (typeof cronTasks.GET)["types"]["ResponseOutput"];
 
 const SAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000201";
 const SAMPLE_USER_ID = "00000000-0000-4000-8000-000000000203";
-export const SAMPLE_TASK_ID = "00000000-0000-4000-8000-000000000211";
+const SAMPLE_TASK_ID = "00000000-0000-4000-8000-000000000211";
 const projectId = "00000000-0000-4000-8000-000000000202";
 
 /** Every day at seven, as the scheduler stores it. */
 const EVERY_MORNING = "0 7 * * *";
+const TIME_ZONE = "Europe/Berlin";
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Job = TaskListResponseOutput["tasks"][number];
 
@@ -37,12 +41,14 @@ function job(
   id: string,
   text: { title: string; project: string },
   person: keyof typeof PEOPLE,
-  due: string,
+  dueIn: number,
   hours: readonly [logged: number, planned: number],
   status: Job["status"],
   priority: Job["priority"],
 ): Job {
   const [assigneeEmployeeId, assigneeName] = PEOPLE[person];
+  const calendar = sampleCalendar();
+  const due = calendar.day(dueIn);
   return {
     id,
     title: text.title,
@@ -58,7 +64,7 @@ function job(
     priority,
     assigneeEmployeeId,
     assigneeName,
-    lastActivityAt: "2027-01-11T08:10:00.000Z",
+    lastActivityAt: `${calendar.day(-1)}T08:10:00.000Z`,
     deadline: due,
     dueDate: due,
     loggedHours: hours[0],
@@ -93,20 +99,12 @@ export function openJobs(
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
   return jobList([
-    job(
-      SAMPLE_TASK_ID,
-      text("first"),
-      "lang",
-      "2027-01-13",
-      [1, 3],
-      IN_PROGRESS,
-      HIGH,
-    ),
+    job(SAMPLE_TASK_ID, text("first"), "lang", 2, [1, 3], IN_PROGRESS, HIGH),
     job(
       "00000000-0000-4000-8000-000000000212",
       text("second"),
       "weber",
-      "2027-01-15",
+      4,
       [0, 2],
       TODO,
       NORMAL,
@@ -115,28 +113,12 @@ export function openJobs(
       "00000000-0000-4000-8000-000000000213",
       text("third"),
       "lang",
-      "2027-01-20",
+      9,
       [0, 1],
       TODO,
       NORMAL,
     ),
   ]);
-}
-
-/** What the server answers once the person said yes. */
-export function closedJob(
-  industriesT: IndustriesT,
-  field: Field,
-): TaskMoveResponseOutput {
-  return {
-    task: {
-      id: SAMPLE_TASK_ID,
-      projectId,
-      title: industriesT(`items.${field}.tasks.first.title`),
-      status: ProjectTaskStatus.DONE,
-      completedAt: "2027-01-12T09:20:00.000Z",
-    },
-  };
 }
 
 export const scheduleRequest = {
@@ -146,7 +128,15 @@ export const scheduleRequest = {
   limit: "20",
 } as const;
 
-export function morningSchedule(t: SiteT): ScheduleResponse {
+export function morningSchedule(
+  t: SiteT,
+  logger: EndpointLogger,
+): ScheduleResponse {
+  const now = new Date();
+  const sevenAfter = (from: Date): Date =>
+    calculateNextExecutionTime(EVERY_MORNING, TIME_ZONE, logger, from) ?? from;
+  const last = sevenAfter(new Date(now.getTime() - DAY_MS));
+  const next = sevenAfter(now);
   return {
     tasks: [
       {
@@ -156,15 +146,15 @@ export function morningSchedule(t: SiteT): ScheduleResponse {
           displayName: t("sample.schedule"),
           schedule: EVERY_MORNING,
           category: TaskCategory.SYSTEM,
-          lastExecutedAt: "2027-01-12T06:00:00Z",
-          nextExecutionAt: "2027-01-13T06:00:00Z",
+          lastExecutedAt: last.toISOString(),
+          nextExecutionAt: next.toISOString(),
           lastExecutionStatus: CronTaskStatus.COMPLETED,
           lastExecutionError: null,
           executionCount: 8,
           consecutiveFailures: 0,
           errorCount: 0,
         }),
-        timezone: "Europe/Berlin",
+        timezone: TIME_ZONE,
         owner: { type: "user", userId: SAMPLE_USER_ID },
       },
     ],

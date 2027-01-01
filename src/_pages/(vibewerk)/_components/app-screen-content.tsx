@@ -25,7 +25,7 @@ export default function AppScreenContent({
   field?: Field;
 }): JSX.Element {
   const samples = useMemo(() => {
-    const all = appSamples(samplesTranslation.scopedT(locale).t);
+    const all = appSamples(samplesTranslation.scopedT(locale).t, locale);
     const { t: industriesT } = industriesTranslation.scopedT(locale);
     return field ? { ...all, projects: openJobs(industriesT, field) } : all;
   }, [locale, field]);

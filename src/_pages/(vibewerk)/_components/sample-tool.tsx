@@ -14,7 +14,7 @@ import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigati
 import { EndpointRenderer } from "next-vibe/unified-ui/renderers/web/EndpointRenderer";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
-import { useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 
 import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
@@ -23,6 +23,7 @@ import { scopedTranslation } from "../i18n";
 import { prices } from "../offer";
 import type { Field } from "./fields";
 import { sampleTools, Severity } from "./sample-tools";
+import { type SampleCalendar, sampleCalendar } from "./samples/calendar";
 
 interface Entry {
   title: string;
@@ -116,6 +117,18 @@ export function sampleToolOf(
   return { name: scopedTranslation.scopedT(locale).t(title), icon };
 }
 
+const neverChanges = (): (() => void) => () => undefined;
+
+/** Undefined in the stored page: only the browser knows which day it is. */
+function useVisitorCalendar(): SampleCalendar | undefined {
+  const inBrowser = useSyncExternalStore(
+    neverChanges,
+    () => true,
+    () => false,
+  );
+  return useMemo(() => (inBrowser ? sampleCalendar() : undefined), [inBrowser]);
+}
+
 /** The tool that answers the sentence of a field. */
 export function SampleTool({
   locale,
@@ -125,7 +138,7 @@ export function SampleTool({
   field: Field;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const day = new Intl.DateTimeFormat(toIntlLocale(locale), {
+  const inWords = new Intl.DateTimeFormat(toIntlLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -136,7 +149,10 @@ export function SampleTool({
     currency: prices.currency,
     maximumFractionDigits: 0,
   });
-  const date = (value: string): string => day.format(new Date(value));
+  const date = (value: string): string =>
+    value && inWords.format(new Date(value));
+  const calendar = useVisitorCalendar();
+  const day = (offset: number): string => calendar?.day(offset) ?? "";
   switch (field) {
     case "townHall":
       return (
@@ -147,7 +163,7 @@ export function SampleTool({
           draft={{
             key: t("tools.keys.sample.key"),
             holder: t("tools.keys.sample.holder"),
-            back: "2027-01-22",
+            back: day(11),
             deposit: 20,
           }}
           empty={{ key: "", holder: "", back: "", deposit: 0 }}
@@ -155,13 +171,13 @@ export function SampleTool({
             {
               key: t("tools.keys.entries.first.key"),
               holder: "Petra Lang",
-              back: "2027-01-15",
+              back: day(4),
               deposit: 10,
             },
             {
               key: t("tools.keys.entries.second.key"),
               holder: t("tools.keys.entries.second.holder"),
-              back: "2027-01-18",
+              back: day(7),
               deposit: 50,
             },
           ]}
@@ -222,7 +238,7 @@ export function SampleTool({
             client: "Autohaus Lindner",
             opponent: "Reifen Nord",
             area: t("tools.matter.sample.area"),
-            limitation: "2027-12-31",
+            limitation: calendar?.yearsAgo(-1, "12-31") ?? "",
           }}
           empty={{ client: "", opponent: "", area: "", limitation: "" }}
           entries={[
@@ -230,13 +246,13 @@ export function SampleTool({
               client: "Pension Huber",
               opponent: "Bau Krämer",
               area: t("tools.matter.entries.first.area"),
-              limitation: "2027-03-19",
+              limitation: day(77),
             },
             {
               client: "Monika Berger",
               opponent: "Immobilien Adler",
               area: t("tools.matter.entries.second.area"),
-              limitation: "2027-06-30",
+              limitation: calendar?.monthEnd(5) ?? "",
             },
           ]}
           describe={({ client, opponent, area, limitation }) => ({
@@ -259,7 +275,7 @@ export function SampleTool({
             system: t("tools.weakness.sample.system"),
             severity: Severity.HIGH,
             what: t("tools.weakness.sample.what"),
-            due: "2027-01-12",
+            due: day(7),
           }}
           empty={{ system: "", severity: Severity.MEDIUM, what: "", due: "" }}
           entries={[
@@ -267,13 +283,13 @@ export function SampleTool({
               system: t("tools.weakness.entries.first.system"),
               severity: Severity.HIGH,
               what: t("tools.weakness.entries.first.what"),
-              due: "2027-01-14",
+              due: day(3),
             },
             {
               system: t("tools.weakness.entries.second.system"),
               severity: Severity.MEDIUM,
               what: t("tools.weakness.entries.second.what"),
-              due: "2027-01-29",
+              due: day(18),
             },
           ]}
           describe={({ system, severity, what, due }) => ({

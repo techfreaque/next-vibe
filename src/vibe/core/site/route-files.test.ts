@@ -19,10 +19,15 @@ function write(path: string, source: string): void {
   writeFileSync(file, source);
 }
 
-function configure(id: string, pages: string[], api: string[] = []): void {
+function configure(
+  id: string,
+  pages: string[],
+  api: string[] = [],
+  mail: string | undefined = `hi@${id}.dev`,
+): void {
   write(
     `src/env/sites/${id}.ts`,
-    `export const site = ${JSON.stringify({ name: id, domain: id, pages, api })};\n`,
+    `export const site = ${JSON.stringify({ name: id, domain: id, mail, pages, api })};\n`,
   );
 }
 
@@ -96,6 +101,18 @@ test("a config that cannot be built says what is missing", () => {
   page("(three)");
   configure("three", ["(three)", "(gone)"]);
   expect(siteConfigProblem()).toContain("do not exist: (gone)");
+});
+
+test("a config without an address people can write to is refused", () => {
+  for (const mail of ["", "me", "me@site.test", "hi@example.com"]) {
+    configure("one", ["(one)"], [], mail);
+    expect(siteConfigProblem()).toContain("needs `mail`");
+  }
+  write(
+    "src/env/sites/one.ts",
+    'export const site = { name: "one", domain: "one", pages: ["(one)"], api: [] };\n',
+  );
+  expect(siteConfigProblem()).toContain("Found: nothing");
 });
 
 test("a site has the pages of the folders it lists, and its own one wins", () => {

@@ -24,6 +24,19 @@ describe("the apps on the site", () => {
     },
   );
 
+  it("have no menu without pages and no name of a menu as its only page", async () => {
+    const menus = (await readSiteApps("de-DE")).flatMap(({ name, menus: own }) =>
+      own.map((menu) => ({ ...menu, app: name })),
+    );
+    expect(
+      menus.filter(
+        ({ app, label, entries }) =>
+          entries.length === 0 ||
+          (label !== app && entries.every((entry) => entry === label)),
+      ),
+    ).toEqual([]);
+  });
+
   it("name only apps the site has as partners and in a day at work", () => {
     const named = [
       ...Object.values(APP_FACTS).flatMap(({ worksWith }) => worksWith),

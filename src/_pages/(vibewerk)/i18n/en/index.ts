@@ -19,7 +19,8 @@ export const translations = {
   hero: {
     title: "You fix things all day.\nJust not your software.",
     text: "{{count}} apps for the work that comes after work. Missing one? Say so in a sentence, and the AI adds it.",
-    price: "{{price}} a month for the whole business",
+    price:
+      "{{price}} a month for the whole business, plus {{setup}} once to get started",
   },
   /** The free place in the wall. */
   place: {
@@ -36,7 +37,7 @@ export const translations = {
     note: "Example with sample data",
     scheduleQuestion: "What runs automatically here?",
     scheduleAnswer:
-      "Just one: “Open tasks in the morning”, every day at 7. Today it ran without an error.",
+      "Just one: “Open tasks in the morning”, every day at 7. The last run had no errors.",
     schedule: "Open tasks in the morning",
     invoiceQuestion: "Which invoices are still open?",
     invoiceAnswer:
@@ -50,10 +51,10 @@ export const translations = {
     asksBack: "The AI asks back",
     get: "The AI builds",
     checked:
-      "Every app is built the same way and checked automatically. Nobody ever sees one that failed.",
+      "Every app is built the same way. Before you get it, a machine looks for errors. If it finds one, the AI fixes it.",
   },
   talk: {
-    title: "The AI asks before it touches anything.",
+    title: "The AI asks first.\nYou say where.",
     label: "Ways to use the AI",
     tabs: {
       ask: "Approve",
@@ -62,16 +63,19 @@ export const translations = {
       interface: "Other software",
     },
     notes: {
-      ask: "The AI prepares, you approve. Try it.",
+      ask: "The AI writes, you read. Only then does it go out. Try it.",
       chat: "You ask, the AI looks it up and answers.",
       schedule: "Every morning at 7, even when nobody thinks of it.",
       interface:
         "Your other software calls any app directly, with its own login.",
     },
-    message: "“{{task}}” is finished. Mark the task as done.",
-    confirmed: "Done. The task “{{task}}” is closed.",
+    message: "{{customer}} has not paid yet. Send a friendly reminder.",
+    confirmed:
+      "The reminder to {{customer}} is out, with the invoice attached.",
     again: "Try again",
-    denied: "All right, I changed nothing. The task stays open.",
+    reminder:
+      "Hello,\n\nour invoice {{invoice}} for {{amount}} was due on {{due}}. It probably just slipped through. Please transfer the amount by {{until}}.\n\nKind regards\n{{company}}",
+    denied: "All right, I sent nothing.",
   },
   tools: {
     tag: "Example",
@@ -162,7 +166,7 @@ export const translations = {
     items: {
       server: {
         title: "Server",
-        text: "Ours is in Germany. Or you use your own, with Docker and PostgreSQL.",
+        text: "With us, every business gets its own installation. Or you use your own server, with Docker and PostgreSQL.",
       },
       rights: {
         title: "Permissions",
@@ -174,18 +178,19 @@ export const translations = {
       },
       budgets: {
         title: "Budgets",
-        text: "Per day, week or month, for everyone together or per person.",
+        text: "A limit per day, week or month. The same for everyone or a different one per person.",
       },
       models: {
         title: "Models",
-        text: "You pick the ones allowed, only with processing in the EU if you like. The provider gets the question and what the AI reads for it.",
+        text: "You choose which ones are allowed. The provider gets the question and what the AI reads for it.",
       },
       exit: {
         title: "Leaving",
         text: "The source code is open. It keeps running without us.",
       },
     },
-    contract: "You get the data processing agreement from us.",
+    contract:
+      "Before we receive any of your data, we sign a data processing agreement with you.",
   },
   prices: {
     metaTitle: "{{name}} prices",
@@ -251,6 +256,7 @@ export const translations = {
       third: "Once you say yes, we set everything up and build your first app.",
     },
     direct: "Prefer e-mail?",
+    arrived: "Your sentence is here. Just add your name and e-mail address.",
     hint: "Helpful for a quote: how many people will use it, and whether the server should be with you or with us.",
     fields: {
       message: "What is it about?",

@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
   hero: {
     title: "Baustellen haben Sie genug.\nIhre Software ist\u00a0keine.",
     text: "{{count}} Apps für alles, was nach der Arbeit noch Arbeit ist. Fehlt Ihnen eine, sagen Sie es in einem Satz. Die KI baut sie dazu.",
-    price: "{{price}} im Monat für den ganzen Betrieb",
+    price:
+      "{{price}} im Monat für den ganzen Betrieb, dazu einmalig {{setup}} zum Start",
   },
   /** The free place in the wall. */
   place: {
@@ -38,7 +39,7 @@ export const translations: typeof enTranslations = {
     note: "Beispiel mit Musterdaten",
     scheduleQuestion: "Was läuft bei uns automatisch?",
     scheduleAnswer:
-      "Eines: „Offene Aufgaben am Morgen“, jeden Tag um 7 Uhr. Heute lief es ohne Fehler.",
+      "Eines: „Offene Aufgaben am Morgen“, jeden Tag um 7 Uhr. Zuletzt lief es ohne Fehler.",
     schedule: "Offene Aufgaben am Morgen",
     invoiceQuestion: "Welche Rechnungen sind noch offen?",
     invoiceAnswer:
@@ -52,10 +53,10 @@ export const translations: typeof enTranslations = {
     asksBack: "Die KI fragt nach",
     get: "Die KI baut",
     checked:
-      "Jede App ist gleich aufgebaut und wird automatisch geprüft. Was durchfällt, bekommt niemand zu sehen.",
+      "Jede App ist gleich aufgebaut. Bevor Sie sie bekommen, sucht ein Automat nach Fehlern. Findet er einen, bessert die KI nach.",
   },
   talk: {
-    title: "Die KI fragt, bevor sie etwas anfasst.",
+    title: "Die KI fragt vorher.\nSie sagen, wo.",
     label: "Wege zur KI",
     tabs: {
       ask: "Freigeben",
@@ -64,16 +65,20 @@ export const translations: typeof enTranslations = {
       interface: "Andere Programme",
     },
     notes: {
-      ask: "Die KI bereitet vor, Sie geben frei. Probieren Sie es aus.",
+      ask: "Die KI schreibt, Sie lesen. Erst dann geht es raus. Probieren Sie es aus.",
       chat: "Sie fragen, die KI sieht nach und antwortet.",
       schedule: "Jeden Morgen um 7 Uhr, auch wenn niemand daran denkt.",
       interface:
         "Ihre übrigen Programme rufen jede App direkt auf, mit eigener Anmeldung.",
     },
-    message: "„{{task}}“ ist fertig. Setz die Aufgabe auf erledigt.",
-    confirmed: "Erledigt. Die Aufgabe „{{task}}“ ist geschlossen.",
+    message:
+      "{{customer}} hat noch nicht bezahlt. Schick eine freundliche Erinnerung.",
+    confirmed:
+      "Die Erinnerung an {{customer}} ist raus, mit der Rechnung im Anhang.",
     again: "Noch einmal",
-    denied: "Gut, ich ändere nichts. Die Aufgabe bleibt offen.",
+    reminder:
+      "Guten Tag,\n\nunsere Rechnung {{invoice}} über {{amount}} war am {{due}} fällig. Sicher ist sie nur untergegangen. Bitte überweisen Sie den Betrag bis {{until}}.\n\nFreundliche Grüße\n{{company}}",
+    denied: "Gut, ich schicke nichts.",
   },
   tools: {
     tag: "Beispiel",
@@ -161,7 +166,7 @@ export const translations: typeof enTranslations = {
     items: {
       server: {
         title: "Server",
-        text: "Unserer steht in Deutschland. Oder Sie nehmen Ihren eigenen, mit Docker und PostgreSQL.",
+        text: "Bei uns bekommt jeder Betrieb seine eigene Installation. Oder Sie nehmen Ihren Server, mit Docker und PostgreSQL.",
       },
       rights: {
         title: "Rechte",
@@ -173,18 +178,19 @@ export const translations: typeof enTranslations = {
       },
       budgets: {
         title: "Budgets",
-        text: "Pro Tag, Woche oder Monat, für alle zusammen oder je Person.",
+        text: "Eine Grenze pro Tag, Woche oder Monat. Dieselbe für alle oder eine eigene je Person.",
       },
       models: {
         title: "Modelle",
-        text: "Sie wählen die erlaubten, auf Wunsch nur mit Verarbeitung in der EU. Der Anbieter bekommt die Frage und was die KI dafür liest.",
+        text: "Sie wählen, welche erlaubt sind. Der Anbieter bekommt die Frage und was die KI dafür liest.",
       },
       exit: {
         title: "Ausstieg",
         text: "Der Quellcode ist offen. Es läuft auch ohne uns weiter.",
       },
     },
-    contract: "Den Vertrag zur Auftragsverarbeitung bekommen Sie von uns.",
+    contract:
+      "Bevor wir Daten von Ihnen bekommen, schließen wir mit Ihnen einen Vertrag zur Auftragsverarbeitung.",
   },
   prices: {
     metaTitle: "Preise von {{name}}",
@@ -251,6 +257,7 @@ export const translations: typeof enTranslations = {
       third: "Nach Ihrem Ja richten wir alles ein und bauen Ihre erste App.",
     },
     direct: "Lieber direkt per E-Mail:",
+    arrived: "Ihr Satz ist da. Jetzt fehlen nur noch Name und E-Mail-Adresse.",
     hint: "Hilfreich für ein Angebot: wie viele Personen damit arbeiten und ob der Server bei Ihnen oder bei uns stehen soll.",
     fields: {
       message: "Worum geht es?",

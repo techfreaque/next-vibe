@@ -31,24 +31,14 @@ import {
 } from "@/_pages/_components/samples/demo-messages";
 import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
-import type invoiceList from "@/payment/invoice/list/definition";
-import { ProjectTaskStatus } from "@/projects/enum";
-import type taskMove from "@/projects/task/[taskId]/move/definition";
-import taskList from "@/projects/task/list/definition";
+import deliver from "@/payment/invoice/[invoiceId]/deliver/definition";
+import invoiceList from "@/payment/invoice/list/definition";
 
 import { scopedTranslation } from "../i18n";
-import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { prices } from "../offer";
-import { useChosenField } from "./chosen-field";
-import type { Field } from "./fields";
-import {
-  closedJob,
-  morningSchedule,
-  openJobs,
-  SAMPLE_TASK_ID,
-  scheduleRequest,
-} from "./sample-data";
+import { morningSchedule, scheduleRequest } from "./sample-data";
 import { appSamples } from "./samples/app-samples";
+import { sampleCalendar } from "./samples/calendar";
 import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 
 /** Names the tool and folds its screen, so the answer stays in view. */
@@ -66,8 +56,9 @@ const toolOpened: CollapseStateStore = {
   isCollapsed: () => false,
 };
 
-/** Where the approval card looks up the name of the task. */
-const TASK_LIST: CreateApiEndpointAny = taskList.GET;
+/** Where the approval card looks up the invoice and who gets the mail. */
+const INVOICE_LIST: CreateApiEndpointAny = invoiceList.GET;
+const DELIVERY_LOG: CreateApiEndpointAny = deliver.GET;
 
 /** The person whose chat the sample shows. Only an admin sees the schedule. */
 const SAMPLE_USER: JwtPayloadType = {
@@ -156,81 +147,136 @@ function SampleChat({
   );
 }
 
-/** The AI wants to close a job and waits for the person's yes. */
+/** The AI wrote to a customer and waits for the person's yes. */
 export function ApprovalSample({
   locale,
 }: {
   locale: CountryLanguage;
 }): JSX.Element {
-  const { field } = useChosenField();
   const [round, setRound] = useState(0);
-  // Another field is another question: the answer starts open again.
   return (
-    <Approval
-      key={`${field}-${round}`}
-      locale={locale}
-      field={field}
-      again={() => setRound(round + 1)}
-    />
+    <Approval key={round} locale={locale} again={() => setRound(round + 1)} />
   );
 }
 
+const SAMPLE_RECIPIENT = "praxis@vogel.example";
+
+/** Days the customer gets to answer the reminder. */
+const REMINDER_TERM = 7;
+
 function Approval({
   locale,
-  field,
   again,
 }: {
   locale: CountryLanguage;
-  field: Field;
   again: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: industriesT } = industriesTranslation.scopedT(locale);
   const logger = useLogger();
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
-  // The card reads the name of the task from the task list. A visitor may not
-  // ask the server for it, so the answer lies ready.
+  const sample = useMemo(() => {
+    const samples = appSamples(samplesTranslation.scopedT(locale).t, locale);
+    const late = samples.invoices.invoices.find(({ isOverdue }) => isOverdue);
+    return late && { late, list: samples.invoices, company: samples.settings };
+  }, [locale]);
+  // The card looks up the address of the customer and the number of the
+  // invoice. A visitor may not ask the server, so the answers lie ready.
   useEffect(() => {
-    const request = taskList.GET.requestSchema.safeParse({
-      search: SAMPLE_TASK_ID,
-    });
-    queryClient.setQueryData(
-      [buildKey("query", TASK_LIST, undefined, logger, request.data)],
-      success(openJobs(industriesT, field)),
-    );
-  }, [field, industriesT, logger]);
+    if (sample) {
+      const search = invoiceList.GET.requestSchema.safeParse({
+        search: sample.late.id,
+      });
+      queryClient.setQueryData(
+        [buildKey("query", INVOICE_LIST, undefined, logger, search.data)],
+        success({ ...sample.list, invoices: [sample.late] }),
+      );
+      queryClient.setQueryData(
+        [
+          buildKey(
+            "query",
+            DELIVERY_LOG,
+            { invoiceId: sample.late.id },
+            logger,
+          ),
+        ],
+        success({
+          documentNumber: sample.late.invoiceNumber,
+          defaultRecipientEmail: SAMPLE_RECIPIENT,
+          defaultRecipientName: sample.late.customerName,
+          deliveries: [],
+        }),
+      );
+    }
+  }, [sample, logger]);
   const tool = useMemo(() => {
+    if (!sample) {
+      return undefined;
+    }
+    const { late, company } = sample;
+    const inWords = new Intl.DateTimeFormat(toIntlLocale(locale), {
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    });
     const call = {
       threadId: "sample-approval",
       sequenceId: "sample-approval",
       toolCallId: "toolu_sample_approval",
-      toolName: "projects-task-move",
-      args: { taskId: SAMPLE_TASK_ID, status: ProjectTaskStatus.DONE },
+      toolName: "invoice-deliver-email",
+      args: {
+        invoiceId: late.id,
+        recipientEmail: SAMPLE_RECIPIENT,
+        recipientName: late.customerName ?? "",
+        customMessage: t("talk.reminder", {
+          invoice: late.invoiceNumber ?? "",
+          amount: formatAmount(locale, late.amountDue, late.currency),
+          due: late.dueDate ? inWords.format(late.dueDate) : "",
+          until: inWords.format(new Date(sampleCalendar().day(REMINDER_TERM))),
+          company: company.name,
+        }),
+      },
     } as const;
     return confirmed
-      ? mkDemoToolMsg<typeof taskMove.POST>({
+      ? mkDemoToolMsg<typeof deliver.POST>({
           ...call,
           id: "approval-done",
-          result: closedJob(industriesT, field),
+          args: { ...call.args, isResend: false },
+          result: {
+            delivery: {
+              id: late.id,
+              documentType: "invoice",
+              documentId: late.id,
+              documentNumber: late.invoiceNumber ?? "",
+              recipientEmail: SAMPLE_RECIPIENT,
+              senderEmail: company.email ?? "",
+              subject: late.invoiceNumber ?? "",
+              attachmentFilename: `${late.invoiceNumber ?? ""}.pdf`,
+              status: "sent",
+              messageId: null,
+              errorMessage: null,
+              isResend: false,
+              sentAt: `${sampleCalendar().day(0)}T09:00:00.000Z`,
+            },
+          },
           executionTime: 80,
         })
       : mkDemoApprovalMsg({
           ...call,
           id: "approval-tool",
         });
-  }, [confirmed, field, industriesT]);
-  const task = industriesT(`items.${field}.tasks.first.title`);
+  }, [confirmed, locale, sample, t]);
+  const customer = sample?.late.customerName ?? "";
   return (
     <>
       <SampleChat
         locale={locale}
         id="sample-approval"
-        request={t("talk.message", { task })}
+        request={t("talk.message", { customer })}
         tool={confirmed === false ? undefined : tool}
         answer={
           confirmed === null
             ? undefined
-            : t(confirmed ? "talk.confirmed" : "talk.denied", { task })
+            : t(confirmed ? "talk.confirmed" : "talk.denied", { customer })
         }
         onDecision={setConfirmed}
         platform={Platform.NEXT_PAGE}
@@ -248,6 +294,17 @@ function Approval({
   );
 }
 
+function formatAmount(
+  locale: CountryLanguage,
+  amount: number,
+  currency: string,
+): string {
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    style: "currency",
+    currency,
+  }).format(amount);
+}
+
 /** The AI uses the invoice list to answer a question. */
 export function InvoiceChatSample({
   locale,
@@ -261,6 +318,7 @@ export function InvoiceChatSample({
   const { tool, late } = useMemo(() => {
     const { invoices: result } = appSamples(
       samplesTranslation.scopedT(locale).t,
+      locale,
     );
     return {
       late: result.invoices.find(({ isOverdue }) => isOverdue),
@@ -289,10 +347,11 @@ export function InvoiceChatSample({
       answer={t("sample.invoiceAnswer", {
         invoice: late?.invoiceNumber ?? "",
         customer: late?.customerName ?? "",
-        amount: new Intl.NumberFormat(toIntlLocale(locale), {
-          style: "currency",
-          currency: late?.currency ?? prices.currency,
-        }).format(late?.amountDue ?? 0),
+        amount: formatAmount(
+          locale,
+          late?.amountDue ?? 0,
+          late?.currency ?? prices.currency,
+        ),
       })}
       toolOpen={open}
       platform={open ? Platform.NEXT_PAGE : Platform.CLI}
@@ -307,6 +366,7 @@ export function ScheduleChatSample({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const logger = useLogger();
   const tool = useMemo(
     () =>
       mkDemoToolMsg<typeof cronTasks.GET>({
@@ -316,10 +376,10 @@ export function ScheduleChatSample({
         toolCallId: "toolu_sample_schedule",
         toolName: CRON_LIST_ALIAS,
         args: scheduleRequest,
-        result: morningSchedule(t),
+        result: morningSchedule(t, logger),
         executionTime: 90,
       }),
-    [t],
+    [t, logger],
   );
   return (
     <SampleChat

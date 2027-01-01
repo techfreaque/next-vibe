@@ -18,6 +18,8 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
    export const site = defineSite({
      name: "Example",
      domain: "example.com",
+     // Shown to visitors. Without a real one `vibe gen` stops.
+     mail: "hello@your-domain.com",
      // Optional, small files in public/. Without them only the name shows.
      logo: { light: "/images/logo.webp", dark: "/images/logo-dark.webp" },
      pages: ["(example)", "(account)", "(tools)"],

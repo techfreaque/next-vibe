@@ -9,6 +9,8 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
+import { z } from "zod";
+
 import { SITE_ENV_KEY, siteDefinitionFile, SITES_DIR } from "../../env/site";
 import {
   type InstallationModuleId,
@@ -85,6 +87,18 @@ export function siteHasModule(id: InstallationModuleId): boolean {
   return activeSiteConfig()?.api.includes(id) ?? false;
 }
 
+/** Names nobody can send a mail to (RFC 2606 and 6761). */
+const RESERVED_DOMAIN =
+  /(?:^|\.)(?:example(?:\.(?:com|net|org))?|test|invalid|localhost|local)$/iu;
+
+function isPublicMail(mail: string | undefined): boolean {
+  const address = z.email().safeParse(mail);
+  return (
+    address.success &&
+    !RESERVED_DOMAIN.test(address.data.slice(address.data.indexOf("@") + 1))
+  );
+}
+
 /** Why nothing may be generated, undefined when the config is complete. */
 export function siteConfigProblem(): string | undefined {
   const id = getSiteId();
@@ -92,6 +106,9 @@ export function siteConfigProblem(): string | undefined {
   const config = activeSiteConfig();
   if (config === undefined) {
     return `There is no ${file}. Set ${SITE_ENV_KEY} to one of: ${siteIds().join(", ")}`;
+  }
+  if (!isPublicMail(config.mail)) {
+    return `${file} needs \`mail\`, an address visitors can write to. Found: ${config.mail ?? "nothing"}`;
   }
   const noLogo = siteLogoFiles().filter(
     (logo) => !existsSync(join(getProjectRoot(), logo)),

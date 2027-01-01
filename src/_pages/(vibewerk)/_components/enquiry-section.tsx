@@ -7,7 +7,7 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
-import { EnquiryForm } from "./enquiry-form";
+import { ENQUIRY_FORM_ID, EnquiryForm } from "./enquiry-form";
 import { CONTACT_ID } from "./frame";
 import { OperatorMail } from "./operator";
 import { Band, Headline, Lead } from "./section";
@@ -41,9 +41,12 @@ export function EnquirySection({
           ))}
         </Ol>
         <P className="text-base text-muted-foreground">{t("contact.direct")}</P>
-        <OperatorMail locale={locale} />
+        <OperatorMail />
       </Div>
-      <Div className="rounded-2xl bg-card p-5 sm:p-8">
+      <Div
+        id={ENQUIRY_FORM_ID}
+        className="scroll-mt-6 rounded-2xl bg-card p-5 sm:p-8"
+      >
         <EnquiryForm locale={locale} />
       </Div>
     </Band>

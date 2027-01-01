@@ -36,7 +36,7 @@ test("updates root, API and page routes while Vite owns the route tree", async (
     mkdirSync(configs, { recursive: true });
     writeFileSync(
       join(configs, "unbottled.ts"),
-      'export const site = { name: "", domain: "", pages: ["(unbottled)"], api: ["ai", "website"] };\n',
+      'export const site = { name: "", domain: "", mail: "hi@one.dev", pages: ["(unbottled)"], api: ["ai", "website"] };\n',
     );
     writeFileSync(
       join(site, "page.tsx"),

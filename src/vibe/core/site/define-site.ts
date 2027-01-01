@@ -6,6 +6,11 @@ export interface SiteConfig {
   name: string;
   domain: string;
   /**
+   * Where visitors write to. It stands on public pages, so it is set here and
+   * not in the environment, where a test address would reach them unnoticed.
+   */
+  mail: string;
+  /**
    * The mark beside the name: addresses of two files in `public/`, one
    * per theme. Small ones, every page carries them. Without it only the
    * name shows. `email` is a PNG of 56 x 56 pixels for the head of mails.

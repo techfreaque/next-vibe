@@ -3,8 +3,9 @@ import { ExternalLink } from "next-vibe/ui/components/link";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+
+import { site } from "../site";
 
 /** Name and address of the operator, from the one place that holds them. */
 export function OperatorAddress({
@@ -23,12 +24,9 @@ export function OperatorAddress({
   );
 }
 
-export function OperatorMail({
-  locale,
-}: {
-  locale: CountryLanguage;
-}): JSX.Element {
-  const mail = contactClientRepository.getSupportEmail(locale);
+/** From the config of the site, so that no environment can show another one. */
+export function OperatorMail(): JSX.Element {
+  const { mail } = site;
   return (
     <ExternalLink
       href={`mailto:${mail}`}

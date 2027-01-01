@@ -3,6 +3,7 @@ import { defineSite } from "next-vibe/core/site/define-site";
 export const site = defineSite({
   name: "unbottled.ai",
   domain: "unbottled.ai",
+  mail: "hi@unbottled.ai",
   logo: {
     light: "/images/unbottled-logo-light.webp",
     dark: "/images/unbottled-logo-dark.webp",

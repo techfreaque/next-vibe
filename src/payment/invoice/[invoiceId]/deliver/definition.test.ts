@@ -9,7 +9,7 @@ test("both delivery pickers resolve the invoice list and accept the same invoice
   for (const endpoint of [delivery.GET, delivery.POST]) {
     const picker = endpoint.fields.children.invoiceId;
     expect(await picker.listEndpoint()).toBe(invoiceList.GET);
-    expect(picker.labelField).toBe("invoiceSequenceNumber");
+    expect(picker.labelField).toBe("invoiceNumber");
     expect(endpoint.requestUrlPathParamsSchema.parse(path)).toEqual(path);
     expect(endpoint.requestUrlPathParamsSchema.safeParse({}).success).toBe(false);
   }

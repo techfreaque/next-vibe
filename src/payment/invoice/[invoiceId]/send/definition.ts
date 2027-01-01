@@ -108,7 +108,7 @@ const { POST } = createEndpoint({
         hidden: true,
         listEndpoint: async () =>
           (await import("../../list/definition")).default.GET,
-        labelField: "invoiceSequenceNumber",
+        labelField: "invoiceNumber",
       }),
 
       // Issuing and emailing the PDF is one step when an address is given.
@@ -210,7 +210,7 @@ const invoiceId = requestUrlPathParamsField(scopedTranslation, {
   label: "invoiceId.label",
   schema: z.uuid(),
   listEndpoint: async () => (await import("../../list/definition")).default.GET,
-  labelField: "invoiceSequenceNumber",
+  labelField: "invoiceNumber",
 });
 const deliveryStatus = responseField(scopedTranslation, {
   type: WidgetType.TEXT,

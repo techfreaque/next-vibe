@@ -66,15 +66,15 @@ export const translations = {
   },
   news: {
     van: {
-      title: "Van lease: cancel by 28 February",
+      title: "Van lease: cancel by {{date}}",
       text: "After that the contract renews.",
     },
     phone: {
-      title: "Phone and internet: cancel by 28 February",
+      title: "Phone and internet: cancel by {{date}}",
       text: "After that the contract renews.",
     },
     check: {
-      title: "Appliance test for Bäckerei Sommer ends on 30 June",
+      title: "Appliance test for Bäckerei Sommer ends on {{date}}",
       text: "Renew it or let it run out.",
     },
   },

@@ -77,7 +77,7 @@ beforeAll(() => {
   ]) {
     write(
       `src/env/sites/${id}.ts`,
-      `export const site = ${JSON.stringify({ name: id, domain: `${id}.example`, pages: [`(${id})`], api: ["ai", "website"] })};\n`,
+      `export const site = ${JSON.stringify({ name: id, domain: `${id}.example`, mail: `hi@${id}.dev`, pages: [`(${id})`], api: ["ai", "website"] })};\n`,
     );
     for (const path of ["", `/${page}`]) {
       write(

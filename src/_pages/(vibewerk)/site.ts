@@ -1,5 +1,8 @@
-/** What is true for this site only. Safe for the browser: no secrets. */
+import { site as config } from "@/env/sites/vibewerk";
+
+/** What the texts of this site name. Safe for the browser: no secrets. */
 export const site = {
-  name: "Vibewerk",
-  domain: "vibewerk.ai",
+  name: config.name,
+  domain: config.domain,
+  mail: config.mail,
 } as const;

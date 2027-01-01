@@ -15,8 +15,8 @@ import { useState } from "react";
 import { scopedTranslation } from "../i18n";
 import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { useEnquiryDraft } from "./enquiry-draft";
+import { ENQUIRY_FORM_ID, ENQUIRY_MESSAGE_ID } from "./enquiry-form";
 import type { Field } from "./fields";
-import { CONTACT_ID } from "./frame";
 import { sampleToolOf } from "./sample-tool";
 
 const WISH_ID = "wish";
@@ -35,7 +35,7 @@ export function YoursPlace({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
-  const { write } = useEnquiryDraft();
+  const { deliver } = useEnquiryDraft();
   const [wish, setWish] = useState("");
   const examples = EXAMPLES.map((field) => ({
     sentence: industriesT(`items.${field}.sentence`),
@@ -47,9 +47,14 @@ export function YoursPlace({
     <FormElement
       onSubmit={() => {
         if (written) {
-          write(wish.trim());
+          deliver(wish.trim());
+        } else {
+          getElementById(ENQUIRY_MESSAGE_ID)?.focus({ preventScroll: true });
         }
-        getElementById(CONTACT_ID)?.scrollIntoView();
+        // The form itself: on a phone it stands below the steps of its section.
+        getElementById(ENQUIRY_FORM_ID)?.scrollIntoView({
+          behavior: "instant",
+        });
       }}
       className="flex h-full flex-col gap-4 rounded-3xl bg-[var(--site-yours)] p-5 text-[#191b1c] sm:p-6"
     >

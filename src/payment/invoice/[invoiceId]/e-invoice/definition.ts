@@ -68,7 +68,7 @@ const { GET } = createEndpoint({
         schema: z.uuid(),
         listEndpoint: async () =>
           (await import("@/payment/invoice/list/definition")).default.GET,
-        labelField: "invoiceSequenceNumber",
+        labelField: "invoiceNumber",
       }),
 
       buyerReference: requestField(scopedTranslation, {

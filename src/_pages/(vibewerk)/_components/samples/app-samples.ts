@@ -1,4 +1,8 @@
-import { Languages } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  Languages,
+} from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import type { AppSamples } from "@/_pages/_components/samples/app-samples";
 import { CompanyType } from "@/companies/enum";
@@ -25,6 +29,7 @@ import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { SalesInvoiceStatus, SalesOrderStatus } from "@/sales/enum";
 import { VatXmlValidation } from "@/tax/vat-return/enum";
 
+import { daysAfter, type SampleCalendar, sampleCalendar } from "./calendar";
 import type { SamplesT } from "./i18n";
 
 /**
@@ -37,6 +42,8 @@ const selected = {
   selectedCompanyName: company.companyName,
 };
 const currency = "EUR";
+/** Days a customer has to pay. */
+const PAYMENT_TERM = 14;
 const paging = { currentPage: 1, pageSizeApplied: 20, pageCount: 1 };
 
 const HUBER = "Pension Huber";
@@ -60,7 +67,7 @@ function id(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 }
 
-function day(date: string): Date {
+function noon(date: string): Date {
   return new Date(`${date}T12:00:00Z`);
 }
 
@@ -76,15 +83,15 @@ function countBy(values: readonly string[]): Record<string, number> {
   return counts;
 }
 
-function invoices(): AppSamples["invoices"] {
+function invoices(calendar: SampleCalendar): AppSamples["invoices"] {
   const { OPEN, PAID } = InvoiceStatus;
   const rows = [
-    [1048, LINDNER, 4860, 0, OPEN, "2027-01-08", "2027-01-22", false],
-    [1047, HUBER, 2380, 1000, OPEN, "2027-01-06", "2027-01-20", false],
-    [1046, VOGEL, 615, 0, OPEN, "2026-12-18", "2027-01-04", true],
-    [1045, SOMMER, 1290, 1290, PAID, "2026-12-15", "2026-12-29", false],
-    [1044, BERGER, 1740, 1740, PAID, "2026-12-11", "2026-12-28", false],
-    [1043, LINDNER, 380, 380, PAID, "2026-12-04", "2026-12-18", false],
+    [1048, LINDNER, 4860, 0, OPEN, -2],
+    [1047, HUBER, 2380, 1000, OPEN, -6],
+    [1046, VOGEL, 615, 0, OPEN, -24],
+    [1045, SOMMER, 1290, 1290, PAID, -27],
+    [1044, BERGER, 1740, 1740, PAID, -31],
+    [1043, LINDNER, 380, 380, PAID, -38],
   ] as const;
   return {
     ...paging,
@@ -94,38 +101,42 @@ function invoices(): AppSamples["invoices"] {
     canCreateInvoice: false,
     total: rows.length,
     invoices: rows.map(
-      ([number, customerName, amount, paid, status, from, due, late]) => ({
-        ...company,
-        id: id(number),
-        invoiceNumber: `RE-${number}`,
-        invoiceSequenceNumber: number,
-        customerId: null,
-        customerName,
-        currency,
-        status,
-        amount: amount.toFixed(2),
-        invoiceDate: day(from),
-        dueDate: day(due),
-        notes: null,
-        lineCount: 2,
-        amountPaid: paid,
-        amountDue: amount - paid,
-        isOverdue: late,
-        createdAt: day(from),
-        updatedAt: day(from),
-      }),
+      ([number, customerName, amount, paid, status, offset]) => {
+        const from = calendar.day(offset);
+        const due = daysAfter(from, PAYMENT_TERM);
+        return {
+          ...company,
+          id: id(number),
+          invoiceNumber: `RE-${number}`,
+          invoiceSequenceNumber: number,
+          customerId: null,
+          customerName,
+          currency,
+          status,
+          amount: amount.toFixed(2),
+          invoiceDate: noon(from),
+          dueDate: noon(due),
+          notes: null,
+          lineCount: 2,
+          amountPaid: paid,
+          amountDue: amount - paid,
+          isOverdue: status === OPEN && calendar.daysUntil(due) < 0,
+          createdAt: noon(from),
+          updatedAt: noon(from),
+        };
+      },
     ),
   };
 }
 
-function bills(): AppSamples["bills"] {
+function bills(calendar: SampleCalendar): AppSamples["bills"] {
   const { APPROVED, PAID } = BillStatus;
   const rows = [
-    ["KN-5521", KABEL, 1184, 1184, APPROVED, "2027-01-07", "2027-01-14"],
-    ["LL-0318", LICHT, 742, 742, APPROVED, "2027-01-05", "2027-01-19"],
-    ["WK-2290", KRAEMER, 219, 219, APPROVED, "2027-01-04", "2027-01-25"],
-    ["KN-5480", KABEL, 960, 0, PAID, "2026-12-16", "2026-12-30"],
-    ["LL-0297", LICHT, 388, 0, PAID, "2026-12-09", "2026-12-23"],
+    ["KN-5521", KABEL, 1184, 1184, APPROVED, -4, 7],
+    ["LL-0318", LICHT, 742, 742, APPROVED, -6, 14],
+    ["WK-2290", KRAEMER, 219, 219, APPROVED, -7, 21],
+    ["KN-5480", KABEL, 960, 0, PAID, -26, 14],
+    ["LL-0297", LICHT, 388, 0, PAID, -33, 14],
   ] as const;
   return {
     ...paging,
@@ -133,34 +144,40 @@ function bills(): AppSamples["bills"] {
     hasFilters: false,
     totalCount: rows.length,
     bills: rows.map(
-      ([billNumber, supplierName, total, open, status, from, due], index) => ({
-        ...company,
-        id: id(2100 + index),
-        supplierName,
-        billNumber,
-        billDate: day(from),
-        dueDate: day(due),
-        currency,
-        billTotal: total,
-        openAmount: open,
-        status,
-        isOverdue: false,
-        createdAt: day(from),
-      }),
+      (
+        [billNumber, supplierName, total, open, status, offset, term],
+        index,
+      ) => {
+        const from = calendar.day(offset);
+        return {
+          ...company,
+          id: id(2100 + index),
+          supplierName,
+          billNumber,
+          billDate: noon(from),
+          dueDate: noon(daysAfter(from, term)),
+          currency,
+          billTotal: total,
+          openAmount: open,
+          status,
+          isOverdue: false,
+          createdAt: noon(from),
+        };
+      },
     ),
   };
 }
 
-function bank(t: SamplesT): AppSamples["bank"] {
+function bank(t: SamplesT, { day }: SampleCalendar): AppSamples["bank"] {
   const accountName = t("account");
   const accountId = id(31);
   const rows = [
-    ["2027-01-11", 1000, HUBER, "RE-1047", true],
-    ["2027-01-08", -96.4, t("fuel"), t("fuelNote"), false],
-    ["2026-12-30", -960, KABEL, "KN-5480", true],
-    ["2026-12-29", 1290, SOMMER, "RE-1045", true],
-    ["2026-12-28", 1740, BERGER, "RE-1044", true],
-    ["2026-12-23", -388, LICHT, "LL-0297", true],
+    [-1, 1000, HUBER, "RE-1047", true],
+    [-3, -96.4, t("fuel"), t("fuelNote"), false],
+    [-12, -960, KABEL, "KN-5480", true],
+    [-13, 1290, SOMMER, "RE-1045", true],
+    [-15, 1740, BERGER, "RE-1044", true],
+    [-19, -388, LICHT, "LL-0297", true],
   ] as const;
   return {
     ...paging,
@@ -182,11 +199,11 @@ function bank(t: SamplesT): AppSamples["bank"] {
     selectedCurrency: currency,
     total: rows.length,
     lines: rows.map(
-      ([bookedDate, amount, counterparty, description, isMatched], index) => ({
+      ([offset, amount, counterparty, description, isMatched], index) => ({
         accountId,
         id: id(3100 + index),
         transactionId: `sample-${index}`,
-        bookedDate,
+        bookedDate: day(offset),
         accountName,
         currency,
         amount: amount.toFixed(2),
@@ -202,7 +219,13 @@ function bank(t: SamplesT): AppSamples["bank"] {
 const REVENUE = [18_400, 6250, 1980] as const;
 const COSTS = [7120, 9300, 640, 410] as const;
 
-function reports(t: SamplesT): AppSamples["reports"] {
+/** The month before this one, as a span of days. */
+function lastMonth({ monthEnd }: SampleCalendar): { from: string; to: string } {
+  return { from: daysAfter(monthEnd(-2), 1), to: monthEnd(-1) };
+}
+
+function reports(t: SamplesT, calendar: SampleCalendar): AppSamples["reports"] {
+  const { from, to } = lastMonth(calendar);
   const revenue = (["jobs", "service", "shop"] as const).map((key, index) => ({
     accountId: id(4100 + index),
     code: String(8400 + index * 10),
@@ -224,8 +247,8 @@ function reports(t: SamplesT): AppSamples["reports"] {
     reportCompanyId: company.companyId,
     reportCompanyName: company.companyName,
     reportCurrency: currency,
-    fromResponse: day("2026-12-01"),
-    toResponse: day("2026-12-31"),
+    fromResponse: noon(from),
+    toResponse: noon(to),
     revenue,
     expenses,
     totalRevenue,
@@ -236,7 +259,7 @@ function reports(t: SamplesT): AppSamples["reports"] {
   };
 }
 
-function crm(t: SamplesT): AppSamples["crm"] {
+function crm(t: SamplesT, { day }: SampleCalendar): AppSamples["crm"] {
   const stages = (
     [
       ["new", 20],
@@ -251,10 +274,10 @@ function crm(t: SamplesT): AppSamples["crm"] {
     isFolded: false,
   }));
   const rows = [
-    ["first", "Hofladen Maier", 0, 3200, "2027-02-12", "2027-01-13"],
-    ["second", VOGEL, 1, 7400, "2027-02-05", "2027-01-12"],
-    ["third", LINDNER, 2, 12_600, "2027-01-29", "2027-01-14"],
-    ["fourth", HUBER, 2, 4100, "2027-01-26", "2027-01-15"],
+    ["first", "Hofladen Maier", 0, 3200, 32, 2],
+    ["second", VOGEL, 1, 7400, 25, 1],
+    ["third", LINDNER, 2, 12_600, 18, 3],
+    ["fourth", HUBER, 2, 4100, 15, 4],
   ] as const;
   const opportunities = rows.flatMap(
     ([key, customer, stageIndex, expectedRevenue, close, next], index) => {
@@ -273,10 +296,10 @@ function crm(t: SamplesT): AppSamples["crm"] {
               weightedRevenue: (expectedRevenue * stage.probability) / 100,
               currency,
               probability: stage.probability,
-              expectedCloseDate: close,
+              expectedCloseDate: day(close),
               ownerUserId: PEOPLE.lang[0],
               ownerName: PEOPLE.lang[1],
-              nextActivityDate: next,
+              nextActivityDate: day(next),
               nextActivityOverdue: false,
               estimateId: null,
             },
@@ -318,7 +341,10 @@ function crm(t: SamplesT): AppSamples["crm"] {
   };
 }
 
-function pos(t: SamplesT): AppSamples["pos"] {
+function pos(t: SamplesT, { day }: SampleCalendar): AppSamples["pos"] {
+  const midnight = Date.parse(day(-1));
+  const at = (hour: number, minute: number): Date =>
+    new Date(midnight + (hour * 60 + minute) * 60_000);
   const totals = [48.9, 129, 16.5, 74.8, 239, 9.9];
   return {
     count: totals.length,
@@ -332,22 +358,25 @@ function pos(t: SamplesT): AppSamples["pos"] {
       sessionId: id(63),
       status: PosOrderStatus.COMPLETED,
       currency,
-      completedAt: new Date(Date.UTC(2027, 0, 11, 15 - index, 20 + index * 6)),
-      createdAt: new Date(Date.UTC(2027, 0, 11, 15 - index, 18 + index * 6)),
+      completedAt: at(15 - index, 20 + index * 6),
+      createdAt: at(15 - index, 18 + index * 6),
     })),
   };
 }
 
-function projects(t: SamplesT): AppSamples["projects"] {
+function projects(
+  t: SamplesT,
+  { day }: SampleCalendar,
+): AppSamples["projects"] {
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
   const rows = [
-    ["wallbox", BERGER, "weber", "2027-01-13", 2, 6, IN_PROGRESS, HIGH],
-    ["hall", LINDNER, "aydin", "2027-01-15", 14, 32, IN_PROGRESS, HIGH],
-    ["cabinet", HUBER, "vogt", "2027-01-15", 0, 8, TODO, NORMAL],
-    ["order", LINDNER, "lang", "2027-01-16", 0, 1, TODO, NORMAL],
-    ["check", SOMMER, "hofer", "2027-01-19", 0, 4, TODO, NORMAL],
-    ["lights", VOGEL, "weber", "2027-01-22", 0, 12, TODO, NORMAL],
+    ["wallbox", BERGER, "weber", 2, 2, 6, IN_PROGRESS, HIGH],
+    ["hall", LINDNER, "aydin", 4, 14, 32, IN_PROGRESS, HIGH],
+    ["cabinet", HUBER, "vogt", 4, 0, 8, TODO, NORMAL],
+    ["order", LINDNER, "lang", 5, 0, 1, TODO, NORMAL],
+    ["check", SOMMER, "hofer", 8, 0, 4, TODO, NORMAL],
+    ["lights", VOGEL, "weber", 11, 0, 12, TODO, NORMAL],
   ] as const;
   return {
     ...paging,
@@ -373,9 +402,9 @@ function projects(t: SamplesT): AppSamples["projects"] {
         priority,
         assigneeEmployeeId: PEOPLE[person][0],
         assigneeName: PEOPLE[person][1],
-        lastActivityAt: "2027-01-11T15:10:00.000Z",
-        deadline: due,
-        dueDate: due,
+        lastActivityAt: `${day(-1)}T15:10:00.000Z`,
+        deadline: day(due),
+        dueDate: day(due),
         plannedHours: planned,
         loggedHours: logged,
       }),
@@ -383,14 +412,17 @@ function projects(t: SamplesT): AppSamples["projects"] {
   };
 }
 
-function employees(t: SamplesT): AppSamples["employees"] {
+function employees(
+  t: SamplesT,
+  { yearsAgo }: SampleCalendar,
+): AppSamples["employees"] {
   const { FULL_TIME, PART_TIME } = EmploymentType;
   const rows = [
-    ["lang", "office", "office", PART_TIME, "2019-04-01"],
-    ["weber", "electrician", "site", FULL_TIME, "2016-09-01"],
-    ["aydin", "foreman", "site", FULL_TIME, "2012-03-01"],
-    ["vogt", "electrician", "site", FULL_TIME, "2021-08-01"],
-    ["hofer", "apprentice", "site", FULL_TIME, "2025-09-01"],
+    ["lang", "office", "office", PART_TIME, 8, "04-01"],
+    ["weber", "electrician", "site", FULL_TIME, 11, "09-01"],
+    ["aydin", "foreman", "site", FULL_TIME, 15, "03-01"],
+    ["vogt", "electrician", "site", FULL_TIME, 6, "08-01"],
+    ["hofer", "apprentice", "site", FULL_TIME, 2, "09-01"],
   ] as const;
   return {
     ...paging,
@@ -399,7 +431,7 @@ function employees(t: SamplesT): AppSamples["employees"] {
     selectedCompanyId: company.companyId,
     canWrite: false,
     employees: rows.map(
-      ([person, job, department, employmentType, startDate], index) => ({
+      ([person, job, department, employmentType, years, since], index) => ({
         id: PEOPLE[person][0],
         name: PEOPLE[person][1],
         managerId:
@@ -413,7 +445,7 @@ function employees(t: SamplesT): AppSamples["employees"] {
         departmentId: id(department === "office" ? 91 : 92),
         departmentName: t(`departments.${department}`),
         employmentType,
-        startDate,
+        startDate: yearsAgo(years, since),
         workEmail: null,
         hasLogin: job !== "apprentice",
       }),
@@ -421,11 +453,11 @@ function employees(t: SamplesT): AppSamples["employees"] {
   };
 }
 
-function payroll(): AppSamples["payroll"] {
+function payroll({ day, monthEnd }: SampleCalendar): AppSamples["payroll"] {
   const rows = [
-    ["2026-12", "2026-12-30", 15_820, 10_940, 10_940],
-    ["2026-11", "2026-11-30", 15_820, 10_940, 0],
-    ["2026-10", "2026-10-30", 15_460, 10_710, 0],
+    [-1, 15_820, 10_940, true],
+    [-2, 15_820, 10_940, false],
+    [-3, 15_460, 10_710, false],
   ] as const;
   return {
     ...paging,
@@ -438,32 +470,36 @@ function payroll(): AppSamples["payroll"] {
     mappingConfigured: true,
     disclaimer: "",
     mappingLegs: [],
-    batches: rows.map(([payrollPeriod, payDate, gross, net, open], index) => ({
-      id: id(1030 + index),
-      batchNumber: `LA-${payrollPeriod}`,
-      payrollPeriod,
-      payDate,
-      sourceFileName: null,
-      currency,
-      employeeCount: 5,
-      totalGross: gross.toFixed(2),
-      totalNetPayable: net.toFixed(2),
-      totalOpen: open.toFixed(2),
-      isBalanced: true,
-      status: "RECONCILED",
-    })),
+    batches: rows.map(([month, gross, net, isOpen], index) => {
+      const lastDay = monthEnd(month);
+      const payrollPeriod = lastDay.slice(0, 7);
+      return {
+        id: id(1030 + index),
+        batchNumber: `LA-${payrollPeriod}`,
+        payrollPeriod,
+        payDate: isOpen ? day(3) : lastDay,
+        sourceFileName: null,
+        currency,
+        employeeCount: 5,
+        totalGross: gross.toFixed(2),
+        totalNetPayable: net.toFixed(2),
+        totalOpen: (isOpen ? net : 0).toFixed(2),
+        isBalanced: true,
+        status: "RECONCILED",
+      };
+    }),
   };
 }
 
-function salesOrders(): AppSamples["salesOrders"] {
+function salesOrders({ day }: SampleCalendar): AppSamples["salesOrders"] {
   const { CONFIRMED, DELIVERED } = SalesOrderStatus;
   const { TO_INVOICE, INVOICED } = SalesInvoiceStatus;
   const rows = [
-    [218, LINDNER, 12_600, CONFIRMED, TO_INVOICE, "2027-01-08", "2027-01-29"],
-    [217, BERGER, 1890, CONFIRMED, TO_INVOICE, "2027-01-05", "2027-01-13"],
-    [216, LINDNER, 4860, DELIVERED, INVOICED, "2026-12-14", "2027-01-08"],
-    [215, HUBER, 2380, DELIVERED, INVOICED, "2026-12-10", "2027-01-05"],
-    [214, SOMMER, 1290, DELIVERED, INVOICED, "2026-12-02", "2026-12-14"],
+    [218, LINDNER, 12_600, CONFIRMED, TO_INVOICE, -3, 18],
+    [217, BERGER, 1890, CONFIRMED, TO_INVOICE, -6, 2],
+    [216, LINDNER, 4860, DELIVERED, INVOICED, -28, -3],
+    [215, HUBER, 2380, DELIVERED, INVOICED, -32, -7],
+    [214, SOMMER, 1290, DELIVERED, INVOICED, -40, -28],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -478,8 +514,8 @@ function salesOrders(): AppSamples["salesOrders"] {
         partnerId: id(1100 + number),
         partnerName,
         customerReference: null,
-        orderDate: day(from),
-        commitmentDate: day(until),
+        orderDate: noon(day(from)),
+        commitmentDate: noon(day(until)),
         total,
         currency,
         status,
@@ -489,7 +525,7 @@ function salesOrders(): AppSamples["salesOrders"] {
   };
 }
 
-function contacts(): AppSamples["contacts"] {
+function contacts({ day }: SampleCalendar): AppSamples["contacts"] {
   const rows = [
     [LINDNER, "K-1012", "werkstatt@lindner.example", "Landshut", true],
     [SOMMER, "K-1009", "hallo@sommer.example", "Freising", true],
@@ -529,19 +565,19 @@ function contacts(): AppSamples["contacts"] {
       country: "DE",
       isCustomer,
       isVendor: !isCustomer,
-      customerPaymentTermsDays: isCustomer ? 14 : null,
-      createdAt: day("2026-02-11"),
+      customerPaymentTermsDays: isCustomer ? PAYMENT_TERM : null,
+      createdAt: noon(day(-330)),
     })),
   };
 }
 
-function purchasing(): AppSamples["purchasing"] {
+function purchasing({ day }: SampleCalendar): AppSamples["purchasing"] {
   const { SENT, BILLED } = PurchaseOrderStatus;
   const rows = [
-    [64, KABEL, 1420, SENT, "2027-01-11", "2027-01-14"],
-    [63, LICHT, 2860, SENT, "2027-01-08", "2027-01-18"],
-    [62, KRAEMER, 219, BILLED, "2027-01-02", "2027-01-05"],
-    [61, KABEL, 1184, BILLED, "2026-12-29", "2027-01-05"],
+    [64, KABEL, 1420, SENT, -1, 3],
+    [63, LICHT, 2860, SENT, -4, 7],
+    [62, KRAEMER, 219, BILLED, -10, -7],
+    [61, KABEL, 1184, BILLED, -14, -4],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -555,19 +591,26 @@ function purchasing(): AppSamples["purchasing"] {
       status,
       currency,
       total,
-      expectedDeliveryDate: day(expected),
-      createdAt: day(from),
+      expectedDeliveryDate: noon(day(expected)),
+      createdAt: noon(day(from)),
     })),
   };
 }
 
-function contracts(t: SamplesT): AppSamples["contracts"] {
+/** Months until the vans and the phone have to be cancelled, and until the check ends. */
+const NOTICE_IN_MONTHS = 1;
+const CHECK_ENDS_IN_MONTHS = 5;
+
+function contracts(
+  t: SamplesT,
+  { monthEnd, yearsAgo, daysUntil }: SampleCalendar,
+): AppSamples["contracts"] {
   const { CUSTOMER, VENDOR } = ContractKind;
   const rows = [
-    ["care", CUSTOMER, LINDNER, 240, "2027-12-31", "2027-09-30", 262],
-    ["check", CUSTOMER, SOMMER, 85, "2027-06-30", "2027-03-31", 79],
-    ["van", VENDOR, t("leasing"), 389, "2027-08-31", "2027-02-28", 48],
-    ["phone", VENDOR, "Netz Süd", 64, "2027-05-31", "2027-02-28", 48],
+    ["care", CUSTOMER, LINDNER, 240, 11, 8],
+    ["check", CUSTOMER, SOMMER, 85, CHECK_ENDS_IN_MONTHS, 2],
+    ["van", VENDOR, t("leasing"), 389, 7, NOTICE_IN_MONTHS],
+    ["phone", VENDOR, "Netz Süd", 64, 4, NOTICE_IN_MONTHS],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -576,7 +619,7 @@ function contracts(t: SamplesT): AppSamples["contracts"] {
     actNow: 0,
     kindCounts: { customer: 2, vendor: 2 },
     contracts: rows.map(
-      ([key, kind, partnerName, monthly, endDate, notice, days], index) => ({
+      ([key, kind, partnerName, monthly, end, notice], index) => ({
         id: id(1010 + index),
         contractNumber: `V-${String(31 - index)}`,
         title: t(`contracts.${key}`),
@@ -586,11 +629,11 @@ function contracts(t: SamplesT): AppSamples["contracts"] {
         partnerName,
         projectId: null,
         projectName: null,
-        startDate: "2026-01-01",
-        endDate,
-        noticeDeadline: notice,
+        startDate: yearsAgo(1, "01-01"),
+        endDate: monthEnd(end),
+        noticeDeadline: monthEnd(notice),
         expiry: ExpiryState.RUNNING,
-        daysToNotice: days,
+        daysToNotice: daysUntil(monthEnd(notice)),
         autoRenew: true,
         currency,
         monthlyAmount: monthly.toFixed(2),
@@ -601,13 +644,16 @@ function contracts(t: SamplesT): AppSamples["contracts"] {
   };
 }
 
-function expenseReports(t: SamplesT): AppSamples["expenses"] {
+function expenseReports(
+  t: SamplesT,
+  { day }: SampleCalendar,
+): AppSamples["expenses"] {
   const { SUBMITTED, PAID } = ExpenseReportStatus;
   const rows = [
-    ["diesel", "weber", 96.4, SUBMITTED, "2027-01-08"],
-    ["drill", "aydin", 148.9, SUBMITTED, "2027-01-06"],
-    ["course", "vogt", 212, PAID, "2026-12-09"],
-    ["parking", "hofer", 14.5, PAID, "2026-12-03"],
+    ["diesel", "weber", 96.4, SUBMITTED, -3],
+    ["drill", "aydin", 148.9, SUBMITTED, -5],
+    ["course", "vogt", 212, PAID, -33],
+    ["parking", "hofer", 14.5, PAID, -39],
   ] as const;
   return {
     ...paging,
@@ -631,7 +677,7 @@ function expenseReports(t: SamplesT): AppSamples["expenses"] {
       employeeId: PEOPLE[person][0],
       employeeName: PEOPLE[person][1],
       title: t(`expenses.${key}`),
-      firstExpenseDate: date,
+      firstExpenseDate: day(date),
       total,
       reimbursableTotal: total,
       status,
@@ -644,7 +690,8 @@ function cents(value: number): number {
 }
 
 /** VAT on the revenue and the material of the profit and loss sample. */
-function tax(): AppSamples["tax"] {
+function tax(calendar: SampleCalendar): AppSamples["tax"] {
+  const { from, to } = lastMonth(calendar);
   const rate = 19;
   const sales = Number(sum(REVENUE));
   const purchases = COSTS[0] + COSTS[2] + COSTS[3];
@@ -658,9 +705,9 @@ function tax(): AppSamples["tax"] {
     currency,
     filingFormat: "GENERIC_VAT",
     smallBusinessExempt: false,
-    returnPeriod: "2026-12",
-    periodFrom: "2026-12-01",
-    periodTo: "2026-12-31",
+    returnPeriod: to.slice(0, 7),
+    periodFrom: from,
+    periodTo: to,
     lines: [
       {
         line: `OUT-${rate}%`,
@@ -691,7 +738,10 @@ function tax(): AppSamples["tax"] {
   };
 }
 
-function products(t: SamplesT): AppSamples["products"] {
+function products(
+  t: SamplesT,
+  { day }: SampleCalendar,
+): AppSamples["products"] {
   const { PHYSICAL, SERVICE } = ProductType;
   const rows = [
     ["wallbox", PHYSICAL, "WB-11", 890, "piece"],
@@ -709,7 +759,7 @@ function products(t: SamplesT): AppSamples["products"] {
       isSubscription: false,
       billingInterval: null,
       categoryId: null,
-      createdAt: day("2026-02-01"),
+      createdAt: noon(day(-330)),
       custom: {},
       id: id(1410 + index),
       name: t(`products.${key}`),
@@ -721,7 +771,10 @@ function products(t: SamplesT): AppSamples["products"] {
   };
 }
 
-function inventory(t: SamplesT): AppSamples["inventory"] {
+function inventory(
+  t: SamplesT,
+  { day }: SampleCalendar,
+): AppSamples["inventory"] {
   const rows = [
     ["cable", "NYM-3x15", "store", 140, 120, 500, 200, 0.64],
     ["socket", "SD-W1", "store", 86, 24, 0, 40, 3.1],
@@ -738,7 +791,7 @@ function inventory(t: SamplesT): AppSamples["inventory"] {
         warehouseName: t(`places.${place}`),
         companyId: company.companyId,
         currency,
-        updatedAt: day("2027-01-11"),
+        updatedAt: noon(day(-1)),
         id: id(1520 + index),
         productId: id(1410 + index),
         productName: t(`products.${key}`),
@@ -768,13 +821,16 @@ function inventory(t: SamplesT): AppSamples["inventory"] {
   };
 }
 
-function documents(t: SamplesT): AppSamples["documents"] {
+function documents(
+  t: SamplesT,
+  { day }: SampleCalendar,
+): AppSamples["documents"] {
   const { SALES_ORDER, BILL } = AttachmentRecordType;
   const rows = [
-    ["AB-218.pdf", SALES_ORDER, "AB-218", "signed", "lang", 182_400],
-    ["KN-5521.pdf", BILL, "KN-5521", "delivery", "aydin", 96_800],
-    ["AB-217.pdf", SALES_ORDER, "AB-217", "signed", "lang", 174_200],
-    ["LL-0318.pdf", BILL, "LL-0318", "delivery", "vogt", 88_100],
+    ["AB-218.pdf", SALES_ORDER, "AB-218", "signed", "lang", 182_400, -3],
+    ["KN-5521.pdf", BILL, "KN-5521", "delivery", "aydin", 96_800, -4],
+    ["AB-217.pdf", SALES_ORDER, "AB-217", "signed", "lang", 174_200, -6],
+    ["LL-0318.pdf", BILL, "LL-0318", "delivery", "vogt", 88_100, -6],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -785,7 +841,10 @@ function documents(t: SamplesT): AppSamples["documents"] {
     pageSizeApplied: 25,
     countsByType: countBy(rows.map((row) => row[1])),
     attachments: rows.map(
-      ([filename, recordType, recordLabel, note, person, length], index) => ({
+      (
+        [filename, recordType, recordLabel, note, person, length, date],
+        index,
+      ) => ({
         mimeType: "application/pdf",
         folder: null,
         tags: [],
@@ -801,28 +860,39 @@ function documents(t: SamplesT): AppSamples["documents"] {
         recordLabel,
         note: t(`documents.${note}`),
         uploadedBy: PEOPLE[person][1],
-        createdAt: day(`2027-01-0${8 - index}`),
+        createdAt: noon(day(date)),
       }),
     ),
   };
 }
 
-function notifications(t: SamplesT): AppSamples["notifications"] {
+function notifications(
+  t: SamplesT,
+  { day, monthEnd }: SampleCalendar,
+  locale: CountryLanguage,
+): AppSamples["notifications"] {
+  const inWords = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
   const { CONTRACT_ENDING, CONTRACT_NOTICE } = NotificationType;
   const rows = [
-    ["van", CONTRACT_NOTICE, false],
-    ["phone", CONTRACT_NOTICE, false],
-    ["check", CONTRACT_ENDING, true],
+    ["van", CONTRACT_NOTICE, false, NOTICE_IN_MONTHS],
+    ["phone", CONTRACT_NOTICE, false, NOTICE_IN_MONTHS],
+    ["check", CONTRACT_ENDING, true, CHECK_ENDS_IN_MONTHS],
   ] as const;
   return {
-    notifications: rows.map(([key, type, read], index) => ({
+    notifications: rows.map(([key, type, read, months], index) => ({
       id: id(1710 + index),
       type,
-      title: t(`news.${key}.title`),
+      title: t(`news.${key}.title`, {
+        date: inWords.format(noon(monthEnd(months))),
+      }),
       body: t(`news.${key}.text`),
       link: null,
       read,
-      createdAt: day(`2027-01-${String(11 - index * 2).padStart(2, "0")}`),
+      createdAt: noon(day(-1 - index * 2)),
     })),
     unreadCount: 2,
     currentPage: 1,
@@ -831,12 +901,12 @@ function notifications(t: SamplesT): AppSamples["notifications"] {
   };
 }
 
-function support(t: SamplesT): AppSamples["support"] {
+function support(t: SamplesT, { day }: SampleCalendar): AppSamples["support"] {
   const { WAITING_FOR_USER, RESOLVED } = ContactStatus;
   const rows = [
-    ["warehouse", WAITING_FOR_USER, 12],
-    ["logo", RESOLVED, 9],
-    ["login", RESOLVED, 9],
+    ["warehouse", WAITING_FOR_USER, -1],
+    ["logo", RESOLVED, -4],
+    ["login", RESOLVED, -4],
   ] as const;
   return {
     openCount: 1,
@@ -851,8 +921,8 @@ function support(t: SamplesT): AppSamples["support"] {
       messageCount: 2,
       lastMessagePreview: t(`tickets.${key}.reply`),
       lastMessageAuthor: TicketAuthorType.SUPPORT,
-      lastActivityAt: new Date(Date.UTC(2027, 0, date, 10, 5)),
-      createdAt: new Date(Date.UTC(2027, 0, date, 9, 30)),
+      lastActivityAt: new Date(`${day(date)}T10:05:00Z`),
+      createdAt: new Date(`${day(date)}T09:30:00Z`),
     })),
   };
 }
@@ -870,46 +940,54 @@ const newsletter: AppSamples["newsletter"] = {
   paginationInfo: { totalCount: 4, pageCount: 1 },
 };
 
-const settings: AppSamples["settings"] = {
-  id: company.companyId,
-  name: company.companyName,
-  type: CompanyType.B2B,
-  vatNumber: null,
-  taxId: null,
-  country: "DE",
-  currency,
-  email: "post@weidner.example",
-  phone: null,
-  website: "https://weidner.example",
-  logoUrl: null,
-  isActive: true,
-  createdAt: day("2026-01-12"),
-  updatedAt: day("2026-11-02"),
-};
-
-export function appSamples(t: SamplesT): AppSamples {
+function settings({ day }: SampleCalendar): AppSamples["settings"] {
   return {
-    invoices: invoices(),
-    bills: bills(),
-    bank: bank(t),
-    reports: reports(t),
-    crm: crm(t),
-    pos: pos(t),
-    projects: projects(t),
-    employees: employees(t),
-    payroll: payroll(),
-    salesOrders: salesOrders(),
-    contacts: contacts(),
-    purchasing: purchasing(),
-    contracts: contracts(t),
-    expenses: expenseReports(t),
-    tax: tax(),
-    products: products(t),
-    inventory: inventory(t),
-    documents: documents(t),
-    notifications: notifications(t),
-    support: support(t),
+    id: company.companyId,
+    name: company.companyName,
+    type: CompanyType.B2B,
+    vatNumber: null,
+    taxId: null,
+    country: "DE",
+    currency,
+    email: "post@weidner.example",
+    phone: null,
+    website: "https://weidner.example",
+    logoUrl: null,
+    isActive: true,
+    createdAt: noon(day(-350)),
+    updatedAt: noon(day(-70)),
+  };
+}
+
+/** `today` is for the tests: they look at other days of the year. */
+export function appSamples(
+  t: SamplesT,
+  locale: CountryLanguage,
+  today?: Date,
+): AppSamples {
+  const calendar = sampleCalendar(today);
+  return {
+    invoices: invoices(calendar),
+    bills: bills(calendar),
+    bank: bank(t, calendar),
+    reports: reports(t, calendar),
+    crm: crm(t, calendar),
+    pos: pos(t, calendar),
+    projects: projects(t, calendar),
+    employees: employees(t, calendar),
+    payroll: payroll(calendar),
+    salesOrders: salesOrders(calendar),
+    contacts: contacts(calendar),
+    purchasing: purchasing(calendar),
+    contracts: contracts(t, calendar),
+    expenses: expenseReports(t, calendar),
+    tax: tax(calendar),
+    products: products(t, calendar),
+    inventory: inventory(t, calendar),
+    documents: documents(t, calendar),
+    notifications: notifications(t, calendar, locale),
+    support: support(t, calendar),
     newsletter,
-    settings,
+    settings: settings(calendar),
   };
 }

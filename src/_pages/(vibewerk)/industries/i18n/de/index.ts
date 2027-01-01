@@ -164,11 +164,11 @@ export const translations: typeof enTranslations = {
       tasks: {
         first: {
           title: "Offenen Port am Mailserver schließen",
-          project: "Prüfbericht Januar",
+          project: "Prüfbericht",
         },
         second: {
           title: "Alte Administratorkonten sperren",
-          project: "Prüfbericht Januar",
+          project: "Prüfbericht",
         },
         third: {
           title: "Rücksicherung der Datenbank testen",

@@ -12,7 +12,7 @@ export interface SiteApp {
   icon: IconKey;
   group: LauncherGroup;
   groupName: string;
-  /** The menus of its top bar with what they open. */
+  /** Its pages by menu. Every menu in here has some. */
   menus: ReadonlyArray<{ label: string; entries: readonly string[] }>;
 }
 

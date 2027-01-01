@@ -73,7 +73,7 @@ const { POST } = createEndpoint({
         hidden: true,
         listEndpoint: async () =>
           (await import("../../list/definition")).default.GET,
-        labelField: "invoiceSequenceNumber",
+        labelField: "invoiceNumber",
       }),
 
       // RESPONSE FIELDS

@@ -3,6 +3,8 @@ import { defineSite } from "next-vibe/core/site/define-site";
 export const site = defineSite({
   name: "Vibewerk",
   domain: "vibewerk.ai",
+  // The mailbox of the operator. vibewerk.ai has none of its own yet.
+  mail: "hi@unbottled.ai",
   pages: ["(vibewerk)", "(account)", "(tools)", "(invoices)"],
   // What a customer gets. The public page shows exactly the apps in here.
   api: [

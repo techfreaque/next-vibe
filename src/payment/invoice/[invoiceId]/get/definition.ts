@@ -85,7 +85,7 @@ const { GET } = createEndpoint({
         schema: z.uuid(),
         listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/payment/invoice/list/definition")).default.GET,
-        labelField: "invoiceSequenceNumber",
+        labelField: "invoiceNumber",
       }),
 
       // RESPONSE FIELDS

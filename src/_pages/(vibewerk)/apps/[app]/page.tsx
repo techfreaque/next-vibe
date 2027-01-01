@@ -127,11 +127,9 @@ export function TanstackPage({
                   {app.menus.map(({ label, entries }) => (
                     <Div key={label}>
                       <P className="text-lg font-semibold">{label}</P>
-                      {entries.some((entry) => entry !== label) && (
-                        <P className="mt-1 text-base leading-relaxed text-muted-foreground">
-                          {entries.join(", ")}
-                        </P>
-                      )}
+                      <P className="mt-1 text-base leading-relaxed text-muted-foreground">
+                        {entries.join(", ")}
+                      </P>
                     </Div>
                   ))}
                 </Div>

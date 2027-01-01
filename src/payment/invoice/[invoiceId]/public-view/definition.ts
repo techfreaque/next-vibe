@@ -56,7 +56,7 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.ENTITY_PICKER,
         listEndpoint: async () =>
           (await import("../../list/definition")).default.GET,
-        labelField: "invoiceSequenceNumber",
+        labelField: "invoiceNumber",
         label: "invoiceId.label" as const,
         description: "invoiceId.description" as const,
         schema: z.uuid(),

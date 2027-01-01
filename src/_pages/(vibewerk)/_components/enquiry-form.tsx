@@ -23,6 +23,9 @@ import { useEnquiryDraft } from "./enquiry-draft";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
 
+export const ENQUIRY_FORM_ID = "enquiry-form";
+export const ENQUIRY_MESSAGE_ID = "enquiry-message";
+
 const neverChanges = (): (() => void) => () => undefined;
 
 /**
@@ -44,7 +47,8 @@ export function EnquiryForm({
   );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const { message, write } = useEnquiryDraft();
+  const { message, write, delivered } = useEnquiryDraft();
+  const arrived = delivered && message.trim() !== "";
   const [checked, setChecked] = useState(false);
   // Sent before the page is ready, the enquiry would leave this form.
   const ready = useSyncExternalStore(
@@ -106,13 +110,26 @@ export function EnquiryForm({
   return (
     <FormElement onSubmit={send} className="flex flex-col gap-5">
       <Div>
-        <Label htmlFor="enquiry-message">{t("contact.fields.message")}</Label>
+        <Div aria-live="polite">
+          {arrived && (
+            <P className="mb-4 rounded-xl bg-[var(--site-yours)] px-4 py-3 text-lg font-semibold text-[#191b1c]">
+              {t("contact.arrived")}
+            </P>
+          )}
+        </Div>
+        <Label htmlFor={ENQUIRY_MESSAGE_ID}>
+          {t("contact.fields.message")}
+        </Label>
         <Textarea
-          id="enquiry-message"
+          id={ENQUIRY_MESSAGE_ID}
           value={message}
           onChangeText={write}
           rows={5}
-          className={cn("mt-1.5 text-base", mark("message"))}
+          className={cn(
+            "mt-1.5 text-base",
+            arrived && "border-2 border-[var(--site-yours)]",
+            mark("message"),
+          )}
         />
         {problem("message")}
         <P className="mt-1.5 text-sm text-muted-foreground">

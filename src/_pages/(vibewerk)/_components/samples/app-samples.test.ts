@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+
+import { InvoiceStatus } from "@/payment/enum";
+
+import { appSamples } from "./app-samples";
+import { sampleCalendar } from "./calendar";
+import { scopedTranslation } from "./i18n";
+
+const { t } = scopedTranslation.scopedT("de-DE");
+
+/** Every day of three years, so that weekends, month ends and a leap day are in. */
+const DAYS = Array.from(
+  { length: 3 * 366 },
+  (ignored, index) => new Date(Date.UTC(2027, 0, 1 + index, 9)),
+);
+
+describe("the sample data", () => {
+  it("fits every day it is looked at", () => {
+    const wrong = DAYS.flatMap((today) => {
+      const samples = appSamples(t, "de-DE", today);
+      const { daysUntil } = sampleCalendar(today);
+      const until = (date: Date | string | null): number =>
+        daysUntil((date ? new Date(date) : today).toISOString().slice(0, 10));
+      const past = [
+        ...samples.invoices.invoices.map(({ invoiceDate }) => invoiceDate),
+        ...samples.bills.bills.map(({ billDate }) => billDate),
+        ...samples.bank.lines.map(({ bookedDate }) => bookedDate),
+        ...samples.pos.orders.map(({ createdAt }) => createdAt),
+        ...samples.salesOrders.orders.map(({ orderDate }) => orderDate),
+        ...samples.purchasing.result.map(({ createdAt }) => createdAt),
+        ...samples.expenses.reports.map(
+          ({ firstExpenseDate }) => firstExpenseDate,
+        ),
+        ...samples.documents.attachments.map(({ createdAt }) => createdAt),
+        ...samples.notifications.notifications.map(
+          ({ createdAt }) => createdAt,
+        ),
+        ...samples.support.tickets.map(({ lastActivityAt }) => lastActivityAt),
+        ...samples.employees.employees.map(({ startDate }) => startDate),
+        samples.reports.toResponse,
+        samples.tax.periodTo,
+      ];
+      const ahead = [
+        ...samples.bills.bills.flatMap(({ openAmount, dueDate }) =>
+          openAmount > 0 ? [dueDate] : [],
+        ),
+        ...samples.crm.opportunities.map(
+          ({ nextActivityDate }) => nextActivityDate,
+        ),
+        ...samples.projects.tasks.map(({ dueDate }) => dueDate),
+        ...samples.contracts.contracts.map(
+          ({ noticeDeadline }) => noticeDeadline,
+        ),
+      ];
+      const late = samples.invoices.invoices.filter(
+        ({ status, dueDate }) =>
+          status === InvoiceStatus.OPEN && until(dueDate) < 0,
+      );
+      return past.every((date) => until(date) < 0) &&
+        ahead.every((date) => until(date) > 0) &&
+        late.length === 1 &&
+        late[0]?.isOverdue === true
+        ? []
+        : [today.toISOString()];
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it("has nothing on a weekend that an office does on a working day", () => {
+    const weekend = DAYS.flatMap((today) => {
+      const { day } = sampleCalendar(today);
+      return [-3, -1, 1, 3].map((offset) => new Date(day(offset)).getUTCDay());
+    }).filter((weekday) => weekday === 0 || weekday === 6);
+    expect(weekend).toEqual([]);
+  });
+});

@@ -61,7 +61,7 @@ export function TanstackPage({ locale }: ImprintPageData): JSX.Element {
         },
         {
           title: t("imprint.contact"),
-          content: <OperatorMail locale={locale} />,
+          content: <OperatorMail />,
         },
         {
           title: t("imprint.responsible"),

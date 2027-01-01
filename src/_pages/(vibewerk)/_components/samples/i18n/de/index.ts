@@ -72,15 +72,15 @@ export const translations: typeof enTranslations = {
   },
   news: {
     van: {
-      title: "Leasing für den Transporter: Kündigung bis 28. Februar",
+      title: "Leasing für den Transporter: Kündigung bis {{date}}",
       text: "Danach verlängert sich der Vertrag.",
     },
     phone: {
-      title: "Telefon und Internet: Kündigung bis 28. Februar",
+      title: "Telefon und Internet: Kündigung bis {{date}}",
       text: "Danach verlängert sich der Vertrag.",
     },
     check: {
-      title: "Geräteprüfung für Bäckerei Sommer endet am 30. Juni",
+      title: "Geräteprüfung für Bäckerei Sommer endet am {{date}}",
       text: "Verlängern oder auslaufen lassen.",
     },
   },

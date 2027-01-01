@@ -158,11 +158,11 @@ export const translations = {
       tasks: {
         first: {
           title: "Close the open port on the mail server",
-          project: "January report",
+          project: "Audit report",
         },
         second: {
           title: "Lock old administrator accounts",
-          project: "January report",
+          project: "Audit report",
         },
         third: {
           title: "Test restoring the database",

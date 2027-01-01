@@ -36,6 +36,7 @@ export function Hero({
           >
             {t("hero.price", {
               price: formatPrice(locale, prices.ourServerMonthly),
+              setup: formatPrice(locale, prices.setup),
             })}
           </Link>
         </Div>

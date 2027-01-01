@@ -89,7 +89,7 @@ const invoiceIdField = requestUrlPathParamsField(scopedTranslation, {
   hidden: true,
   listEndpoint: async (): Promise<CreateApiEndpointAny> =>
     (await import("../../list/definition")).default.GET,
-  labelField: "invoiceSequenceNumber",
+  labelField: "invoiceNumber",
 });
 
 const { GET } = createEndpoint({

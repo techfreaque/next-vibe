@@ -92,7 +92,7 @@ const { POST } = createEndpoint({
         hidden: true,
         listEndpoint: async () =>
           (await import("../../list/definition")).default.GET,
-        labelField: "invoiceSequenceNumber",
+        labelField: "invoiceNumber",
       }),
       sessionId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
