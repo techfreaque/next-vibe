@@ -198,22 +198,6 @@ test("a logo must exist, and its files feed the generator", () => {
   expect(siteIdentity()).toEqual({ id: "two", name: "two", domain: "two", mail: "hi@two.dev", ...look });
 });
 
-test("a site can send from another address than it is written to", () => {
-  const config = (sender: string): void =>
-    write(
-      "src/env/sites/one.ts",
-      `export const site = ${JSON.stringify({ name: "One", domain: "one", mail: "hi@one.dev", sender, ...look, pages: ["(one)"], api: [] })};\n`,
-    );
-  page("(one)");
-  config("nobody");
-  expect(siteConfigProblem()).toContain("nobody");
-  config("hi@old.dev");
-  expect(siteIdentity()).toMatchObject({
-    mail: "hi@one.dev",
-    sender: "hi@old.dev",
-  });
-});
-
 test("only the site that sells it offers our cloud", async () => {
   process.chdir(cwd);
   const { site } = await import("../../../env/sites/unbottled");

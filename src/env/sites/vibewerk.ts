@@ -4,9 +4,6 @@ export const site = defineSite({
   name: "Vibewerk",
   domain: "nextvibe.dev",
   mail: "hi@nextvibe.dev",
-  // Microsoft and Telekom refuse mail from nextvibe.dev until Amazon SES has
-  // verified it. Then this line goes, together with the new EMAIL_* login.
-  sender: "hi@unbottled.ai",
   ticketTag: "Vibewerk",
   images: {
     share: "/images/vibewerk/share.jpg",

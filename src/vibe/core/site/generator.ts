@@ -62,7 +62,6 @@ export function siteIdentity(): SiteIdentity | undefined {
       name: config.name,
       domain: config.domain,
       mail: config.mail,
-      sender: config.sender,
       ticketTag: config.ticketTag,
       images: config.images,
       color: config.color,
