@@ -210,43 +210,43 @@ export const translations: typeof enTranslations = {
     dreaming: {
       title: "Rêve",
       description:
-        "L'IA range votre cerveau pendant que vous dormez : elle consolide les mémoires, nettoie les documents et fait remonter l'essentiel.",
+        "Lit ce qu’il y a de nouveau dans tes chats et fichiers et met tes souvenirs à jour. Tu peux annuler ses changements.",
       toggle: {
         label: "Activer le rêve",
       },
       schedule: {
-        label: "Planification",
+        label: "À quelle fréquence",
+        own: "Tu as réglé ton propre horaire, voir Plus de réglages.",
+        ownTime: "Horaire personnel",
         options: {
-          nightlyAt2: "Chaque nuit à 2 h",
-          weekdaysAt2: "En semaine à 2 h",
-          weekdaysAt8: "En semaine à 8 h",
-          every6h: "Toutes les 6 heures",
-          every12h: "Toutes les 12 heures",
+          fewDays: "Tous les quelques jours",
+          weekly: "Une fois par semaine",
+          daily: "Chaque jour",
         },
       },
       favoriteId: {
-        label: "Emplacement favori",
+        label: "Modèle",
         defaultOption: "Par défaut (Thea)",
       },
       prompt: {
-        label: "Prompt de session",
+        label: "Consignes",
         placeholder:
           "Sur quoi Thea doit-elle se concentrer cette session ? Laissez vide pour la valeur par défaut.",
         defaultPrompt:
           "Lance ta session de rêve. Réorganise et consolide le cortex : mémoires, documents, fils. Laisse tout plus propre et mieux organisé.",
       },
       lastRun: "Dernière exécution :",
-      neverRun: "Jamais exécuté",
+      neverRun: "Pas encore lancé.",
+      more: "Plus de réglages",
       folderLink: "Ouvrir le dossier Rêves",
-      nightCost: {
-        one: "Ta dernière nuit a coûté {{credits}} crédits.",
+      runCost: {
+        one: "Ton dernier passage a coûté {{credits}} crédits.",
         usual:
-          "Une nuit te coûte en général {{credits}} crédits, d'après tes {{nights}} dernières.",
-        none: "Le prix dépend de ce que tu as écrit dans la journée. Après la première nuit, tu verras ici ce qu'elle t'a coûté.",
+          "Tes {{runs}} derniers passages : en général {{credits}} crédits chacun.",
+        none: "Le prix dépend de ce que tu as écrit depuis le dernier passage. Après le premier, tu verras ici ce qu’il t’a coûté.",
         onlyNew: "Le rêve ne se lance que s’il y a du nouveau.",
       },
-      sessionCost:
-        "Par session : {{steps}} étapes max. S'arrête une fois {{cap}} crédits dépassés.",
+      sessionCost: "Un passage dépense au plus {{cap}} crédits.",
       runNow: "Lancer maintenant",
     },
     autopilot: {

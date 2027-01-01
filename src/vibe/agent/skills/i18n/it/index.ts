@@ -1286,17 +1286,17 @@ export const translations: typeof enTranslations = {
     theaDreamer: {
       name: "Thea · Dreamer",
       description:
-        "Thea in modalità sogno. Mentre dormi si prende cura del tuo Cortex e mette ordine nei fili della giornata.",
-      tagline: "Riordino notturno",
+        "Thea in modalità sogno. Si prende cura del tuo Cortex e mette ordine nelle novità.",
+      tagline: "Memoria in ordine",
       shortDesc: "Manutenzione del Cortex in background",
       suggestedPrompts: {
-        0: "Cosa hai riordinato stanotte?",
+        0: "Cosa hai riordinato l’ultima volta?",
         1: "Fammi vedere quali ricordi hai consolidato",
         2: "Che schemi hai trovato nel mio lavoro recente?",
-        3: "In base a stanotte, su cosa dovrei concentrarmi oggi?",
+        3: "In base all’ultima esecuzione, su cosa dovrei concentrarmi oggi?",
       },
       variants: {
-        night: "Per ogni notte",
+        night: "Standard",
         openSmart: "Aperto e intelligente",
         brilliant: "Brillante",
         uncensored: "Senza censura",

@@ -1310,17 +1310,17 @@ export const translations: typeof enTranslations = {
     theaDreamer: {
       name: "Thea · Pemimpi",
       description:
-        "Mode mimpi Thea. Saat Anda tidur, Thea merapikan Cortex dan menata percakapan hari itu.",
-      tagline: "Rapikan ingatan tiap malam",
+        "Mode mimpi Thea. Thea merapikan Cortex dan menata hal-hal yang baru.",
+      tagline: "Merapikan ingatan",
       shortDesc: "Menata Cortex di latar belakang",
       suggestedPrompts: {
-        0: "Apa yang kamu rapikan tadi malam?",
+        0: "Apa yang kamu rapikan terakhir kali?",
         1: "Tunjukkan ingatan mana saja yang sudah kamu satukan.",
         2: "Pola apa yang kamu temukan dalam pekerjaan saya belakangan ini?",
-        3: "Dari hasil tadi malam, apa yang perlu saya prioritaskan hari ini?",
+        3: "Dari proses terakhirmu, apa yang perlu saya prioritaskan hari ini?",
       },
       variants: {
-        night: "Untuk tiap malam",
+        night: "Standar",
         openSmart: "Terbuka dan cerdas",
         brilliant: "Cemerlang",
         uncensored: "Tanpa sensor",

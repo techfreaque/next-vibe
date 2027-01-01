@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     title: "Uporządkuj wspomnienia",
     titleShort: "Przebieg pamięci",
     description:
-      "Czyta, co nowego jest w czatach i plikach danej osoby, i aktualizuje jej wspomnienia. Działa jako jej nocne zadanie.",
+      "Czyta, co nowego jest w czatach i plikach danej osoby, i aktualizuje jej wspomnienia. Działa jako jej zaplanowane zadanie.",
     favoriteId: "Ulubiony z modelem",
     subFolderId: "Folder na czaty przebiegu",
     text: "Co przekazał",

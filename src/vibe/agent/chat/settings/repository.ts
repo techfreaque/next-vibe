@@ -47,7 +47,7 @@ import {
   ensureMamaTask,
   MAMA_DEFAULT_SCHEDULE,
 } from "./pulse/repository";
-import { dreamNightCost, pulseSessionCost } from "./pulse/session-cost";
+import { dreamRunCost, pulseSessionCost } from "./pulse/session-cost";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 import {
   mergeWebPins,
@@ -158,7 +158,7 @@ export class ChatSettingsRepository {
                 ),
               )
           : Promise.resolve([{ n: 0 }]),
-        dreamNightCost(dreamerTaskId),
+        dreamRunCost(dreamerTaskId),
         pulseSessionCost(autopilotTaskId),
       ]);
 

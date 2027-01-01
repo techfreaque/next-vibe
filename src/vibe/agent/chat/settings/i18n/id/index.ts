@@ -202,43 +202,43 @@ export const translations: typeof enTranslations = {
     dreaming: {
       title: "Dreaming",
       description:
-        "Saat Anda tidur, AI merangkum ingatan, merapikan dokumen, dan menampilkan hal yang perlu diperhatikan.",
+        "Membaca hal baru di chat dan filemu lalu memperbarui ingatanmu. Perubahannya bisa kamu batalkan.",
       toggle: {
         label: "Aktifkan Dreaming",
       },
       schedule: {
-        label: "Jadwal",
+        label: "Seberapa sering",
+        own: "Kamu memakai jadwal sendiri, lihat Pengaturan lainnya.",
+        ownTime: "Jadwal sendiri",
         options: {
-          nightlyAt2: "Setiap malam pukul 02.00",
-          weekdaysAt2: "Hari kerja pukul 02.00",
-          weekdaysAt8: "Hari kerja pukul 08.00",
-          every6h: "Setiap 6 jam",
-          every12h: "Setiap 12 jam",
+          fewDays: "Tiap beberapa hari",
+          weekly: "Seminggu sekali",
+          daily: "Setiap hari",
         },
       },
       favoriteId: {
-        label: "Slot favorit",
+        label: "Model",
         defaultOption: "Bawaan (Thea)",
       },
       prompt: {
-        label: "Prompt sesi",
+        label: "Instruksi",
         placeholder:
           "Apa yang perlu Thea utamakan dalam sesi ini? Kosongkan untuk memakai prompt bawaan.",
         defaultPrompt:
           "Jalankan sesi Dreaming. Tata ulang dan satukan isi cortex, termasuk ingatan, dokumen, dan utas. Rapikan semuanya agar mudah ditemukan.",
       },
       lastRun: "Terakhir dijalankan:",
-      neverRun: "Belum pernah dijalankan",
+      neverRun: "Belum pernah berjalan.",
+      more: "Pengaturan lainnya",
       folderLink: "Buka folder Dreams",
-      nightCost: {
-        one: "Malam terakhirmu memakai {{credits}} kredit.",
+      runCost: {
+        one: "Proses terakhirmu memakai {{credits}} kredit.",
         usual:
-          "Satu malam biasanya memakai {{credits}} kredit, dilihat dari {{nights}} malam terakhirmu.",
-        none: "Biayanya tergantung seberapa banyak yang kamu tulis hari itu. Setelah malam pertama, biayanya muncul di sini.",
+          "{{runs}} proses terakhirmu: biasanya {{credits}} kredit per proses.",
+        none: "Biayanya tergantung seberapa banyak yang kamu tulis sejak proses terakhir. Setelah proses pertama, biayanya muncul di sini.",
         onlyNew: "Hanya berjalan kalau ada yang baru.",
       },
-      sessionCost:
-        "Maksimal {{steps}} langkah per sesi. Sesi berhenti setelah melewati {{cap}} kredit.",
+      sessionCost: "Satu proses memakai paling banyak {{cap}} kredit.",
       runNow: "Jalankan sekarang",
     },
     autopilot: {

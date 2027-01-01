@@ -1309,17 +1309,17 @@ export const translations: typeof enTranslations = {
     theaDreamer: {
       name: "Thea · Dreamer",
       description:
-        "O modo de sonho da Thea. Ela cuida do seu Cortex enquanto você dorme e organiza o que ficou do dia.",
-      tagline: "Memórias organizadas à noite",
+        "O modo de sonho da Thea. Ela cuida do seu Cortex e organiza o que há de novo.",
+      tagline: "Memórias organizadas",
       shortDesc: "Manutenção do Cortex em segundo plano",
       suggestedPrompts: {
-        0: "O que você organizou ontem à noite?",
+        0: "O que você organizou da última vez?",
         1: "Me mostre as memórias que você consolidou.",
         2: "Que padrões você encontrou no meu trabalho recente?",
-        3: "Pelo que você viu ontem à noite, no que eu deveria focar hoje?",
+        3: "Pelo que você viu na última execução, no que eu deveria focar hoje?",
       },
       variants: {
-        night: "Para toda noite",
+        night: "Padrão",
         openSmart: "Aberto e inteligente",
         brilliant: "Brilhante",
         uncensored: "Sem censura",

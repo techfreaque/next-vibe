@@ -16,9 +16,8 @@ import {
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
   DREAM_DEFAULT_PROMPT,
-  DREAM_DEFAULT_SCHEDULE,
+  isFormerDreamDefault,
   LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
-  LEGACY_DREAM_DEFAULT_SCHEDULE,
   LEGACY_MAMA_DEFAULT_SCHEDULE,
   MAMA_DEFAULT_SCHEDULE,
 } from "../agent/chat/settings/pulse/constants";
@@ -116,6 +115,7 @@ async function upsertTaskDefinitions(logger: EndpointLogger): Promise<void> {
   await migrateLegacyMinuteZeroSchedules(taskRows, logger);
   await migrateLegacyTaskInputs(taskRows, logger);
   await migrateMemoryRunTasks(logger);
+  await migrateDailyDreamDefaults(logger);
 
   // The renamed cleanup endpoint has its own seeded task. Retire the old
   // schedule while keeping its execution history and the replacement's settings.
@@ -307,65 +307,14 @@ export async function migrateLegacyMinuteZeroSchedules(
     .returning({ id: cronTasks.id });
   systemMigrated += migratedMama.length;
 
-  // Spread user-owned Dreaming and Autopilot rows still on exact legacy minute-0
-  // or shared single-minute defaults onto deterministic per-user minutes (5..54),
-  // and keep chat_settings aligned so a later settings save does not revert them.
-  const sharedDreamSchedules = [
-    LEGACY_DREAM_DEFAULT_SCHEDULE,
-    DREAM_DEFAULT_SCHEDULE,
-  ];
+  // Spread user-owned Autopilot rows still on exact legacy minute-0 or shared
+  // single-minute defaults onto deterministic per-user minutes (5..54), and keep
+  // chat_settings aligned so a later settings save does not revert them.
   const sharedAutopilotSchedules = [
     LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
     AUTOPILOT_DEFAULT_SCHEDULE,
   ];
   let userPulseMigrated = 0;
-  const legacyDreamRows = await db
-    .select({
-      id: cronTasks.id,
-      userId: cronTasks.userId,
-      schedule: cronTasks.schedule,
-    })
-    .from(cronTasks)
-    .where(
-      and(
-        like(cronTasks.id, "dream-%"),
-        isNotNull(cronTasks.userId),
-        inArray(cronTasks.schedule, sharedDreamSchedules),
-      ),
-    );
-  for (const dream of legacyDreamRows) {
-    if (!dream.userId) {
-      continue;
-    }
-    const nextSchedule = defaultDreamerScheduleForUser(dream.userId);
-    if (nextSchedule === dream.schedule) {
-      continue;
-    }
-    const updated = await db
-      .update(cronTasks)
-      .set({
-        schedule: nextSchedule,
-        nextExecutionAt: null,
-        lastExecutedAt: watermarkSql,
-        updatedAt: now,
-      })
-      .where(
-        and(eq(cronTasks.id, dream.id), eq(cronTasks.schedule, dream.schedule)),
-      )
-      .returning({ id: cronTasks.id });
-    if (updated.length > 0) {
-      userPulseMigrated += updated.length;
-      await db
-        .update(chatSettings)
-        .set({ dreamerSchedule: nextSchedule, updatedAt: now })
-        .where(
-          and(
-            eq(chatSettings.userId, dream.userId),
-            inArray(chatSettings.dreamerSchedule, sharedDreamSchedules),
-          ),
-        );
-    }
-  }
 
   const legacyAutopilotRows = await db
     .select({
@@ -426,6 +375,71 @@ export async function migrateLegacyMinuteZeroSchedules(
   }
 
   return { systemMigrated, userPulseMigrated };
+}
+
+/**
+ * Dreaming ran every night unless the person chose otherwise; now once a week.
+ * Moves the tasks and settings still on that former default. A chosen time,
+ * "every day" included, is written differently and stays. No run is due by it.
+ */
+export async function migrateDailyDreamDefaults(
+  logger: EndpointLogger,
+  now: Date = new Date(),
+): Promise<number> {
+  const watermarkSql = sql`CASE WHEN ${cronTasks.lastExecutedAt} IS NOT NULL THEN GREATEST(${cronTasks.lastExecutedAt}, ${now.toISOString()}::timestamp) ELSE NULL END`;
+  const rows = await db
+    .select({
+      id: cronTasks.id,
+      userId: cronTasks.userId,
+      schedule: cronTasks.schedule,
+    })
+    .from(cronTasks)
+    .where(
+      and(
+        like(cronTasks.id, "dream-%"),
+        isNotNull(cronTasks.userId),
+        like(cronTasks.schedule, "% 2 * * *"),
+      ),
+    );
+  let migrated = 0;
+  for (const { id, userId, schedule } of rows) {
+    if (!userId || !isFormerDreamDefault(schedule)) {
+      continue;
+    }
+    const next = defaultDreamerScheduleForUser(userId);
+    const updated = await db
+      .update(cronTasks)
+      .set({
+        schedule: next,
+        nextExecutionAt: null,
+        lastExecutedAt: watermarkSql,
+        updatedAt: now,
+      })
+      .where(and(eq(cronTasks.id, id), eq(cronTasks.schedule, schedule)))
+      .returning({ id: cronTasks.id });
+    if (updated.length === 0) {
+      continue;
+    }
+    migrated += 1;
+    await db
+      .update(chatSettings)
+      .set({ dreamerSchedule: next, updatedAt: now })
+      .where(
+        and(
+          eq(chatSettings.userId, userId),
+          // The setting may still hold an older shared default than the task.
+          inArray(chatSettings.dreamerSchedule, [
+            schedule,
+            "0 2 * * *",
+            "17 2 * * *",
+          ]),
+        ),
+      );
+  }
+  if (migrated > 0) {
+    logger.info("Moved nightly Dreaming defaults to once a week", { migrated });
+  }
+  return migrated;
 }
 
 export async function dev(logger: EndpointLogger): Promise<void> {

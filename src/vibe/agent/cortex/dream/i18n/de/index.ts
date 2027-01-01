@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     title: "Erinnerungen aufräumen",
     titleShort: "Gedächtnislauf",
     description:
-      "Liest, was in den Chats und Dateien der Person neu ist, und bringt ihre Erinnerungen auf den neuesten Stand. Läuft als ihre nächtliche Aufgabe.",
+      "Liest, was in den Chats und Dateien der Person neu ist, und bringt ihre Erinnerungen auf den neuesten Stand. Läuft als ihre geplante Aufgabe.",
     favoriteId: "Favorit mit dem Modell",
     subFolderId: "Ordner für die Chats des Laufs",
     text: "Was der Lauf berichtet",

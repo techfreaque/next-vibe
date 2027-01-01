@@ -205,43 +205,43 @@ export const translations: typeof enTranslations = {
     dreaming: {
       title: "Snívanie",
       description:
-        "Kým spíš, AI zlučuje spomienky, upratuje dokumenty a vyberá to podstatné.",
+        "Prečíta, čo je nové v tvojich chatoch a súboroch, a aktualizuje tvoje spomienky. Jeho zmeny môžeš vrátiť späť.",
       toggle: {
         label: "Zapnúť snívanie",
       },
       schedule: {
-        label: "Harmonogram",
+        label: "Ako často",
+        own: "Máš nastavený vlastný čas, pozri Ďalšie nastavenia.",
+        ownTime: "Vlastný čas",
         options: {
-          nightlyAt2: "Každú noc o 2:00",
-          weekdaysAt2: "V pracovné dni o 2:00",
-          weekdaysAt8: "V pracovné dni o 8:00",
-          every6h: "Každých 6 hodín",
-          every12h: "Každých 12 hodín",
+          fewDays: "Každých pár dní",
+          weekly: "Raz týždenne",
+          daily: "Každý deň",
         },
       },
       favoriteId: {
-        label: "Obľúbená položka",
+        label: "Model",
         defaultOption: "Predvolené (Thea)",
       },
       prompt: {
-        label: "Pokyny pre reláciu",
+        label: "Pokyny",
         placeholder:
           "Na čo sa má Thea v tejto relácii zamerať? Ak chceš použiť predvolené pokyny, nechaj pole prázdne.",
         defaultPrompt:
           "Spusť reláciu snívania. Usporiadaj a zlúč obsah kortexu: spomienky, dokumenty a konverzácie. Zanechaj v nich poriadok.",
       },
       lastRun: "Posledné spustenie:",
-      neverRun: "Zatiaľ sa nespustilo",
+      neverRun: "Zatiaľ ešte nebežalo.",
+      more: "Ďalšie nastavenia",
       folderLink: "Otvoriť priečinok Dreams",
-      nightCost: {
-        one: "Posledná noc stála {{credits}} kreditov.",
+      runCost: {
+        one: "Posledné spustenie stálo {{credits}} kreditov.",
         usual:
-          "Noc ťa zvyčajne stojí {{credits}} kreditov (počet posledných nocí: {{nights}}).",
-        none: "Cena závisí od toho, koľko toho v ten deň napíšeš. Po prvej noci tu uvidíš, koľko ťa stála.",
+          "Posledné spustenia ({{runs}}): zvyčajne po {{credits}} kreditov.",
+        none: "Cena závisí od toho, koľko napíšeš od posledného spustenia. Po prvom tu uvidíš, koľko ťa stálo.",
         onlyNew: "Spustí sa len vtedy, keď je niečo nové.",
       },
-      sessionCost:
-        "Limit relácie je {{steps}} krokov. Relácia sa zastaví po prekročení limitu {{cap}} kreditov.",
+      sessionCost: "Jedno spustenie minie najviac {{cap}} kreditov.",
       runNow: "Spustiť teraz",
     },
     autopilot: {

@@ -1262,17 +1262,17 @@ export const translations = {
     theaDreamer: {
       name: "Thea · Dreamer",
       description:
-        "Thea's dreaming mode. Tends your cortex while you sleep and weaves order from the day's threads.",
-      tagline: "Nightly Consolidation",
+        "Thea's dreaming mode. Tends your cortex and weaves order from what is new.",
+      tagline: "Memory Upkeep",
       shortDesc: "Background cortex maintenance",
       suggestedPrompts: {
-        0: "What did you organize last night?",
+        0: "What did you organize in your last run?",
         1: "Show me what memories you consolidated",
         2: "What patterns did you find in my recent work?",
-        3: "What should I focus on today based on last night?",
+        3: "What should I focus on today based on your last run?",
       },
       variants: {
-        night: "Every Night",
+        night: "Standard",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",

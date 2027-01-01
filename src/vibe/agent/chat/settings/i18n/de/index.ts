@@ -207,43 +207,43 @@ export const translations: typeof enTranslations = {
     dreaming: {
       title: "Träumen",
       description:
-        "Die KI sortiert deinen Kopf im Schlaf - konsolidiert Erinnerungen, räumt Dokumente auf, hebt hervor, was zählt.",
+        "Liest, was in deinen Chats und Dateien neu ist, und bringt deine Erinnerungen auf den Stand. Änderungen kannst du rückgängig machen.",
       toggle: {
         label: "Träumen aktivieren",
       },
       schedule: {
-        label: "Zeitplan",
+        label: "Wie oft",
+        own: "Du hast eine eigene Zeit eingestellt, siehe Weitere Einstellungen.",
+        ownTime: "Eigene Zeit",
         options: {
-          nightlyAt2: "2:00 Uhr täglich",
-          weekdaysAt2: "2:00 Uhr werktags",
-          weekdaysAt8: "8:00 Uhr werktags",
-          every6h: "Alle 6 Stunden",
-          every12h: "Alle 12 Stunden",
+          fewDays: "Alle paar Tage",
+          weekly: "Einmal pro Woche",
+          daily: "Jeden Tag",
         },
       },
       favoriteId: {
-        label: "Favoriten-Slot",
+        label: "Modell",
         defaultOption: "Standard (Thea)",
       },
       prompt: {
-        label: "Session-Anweisung",
+        label: "Anweisungen",
         placeholder:
           "Worauf soll sich Thea in dieser Session konzentrieren? Leer lassen für den Standard.",
         defaultPrompt:
           "Starte deine Träum-Session. Reorganisiere und konsolidiere den Cortex - Erinnerungen, Dokumente, Threads. Hinterlasse alles sauberer und geordneter.",
       },
       lastRun: "Letzter Lauf:",
-      neverRun: "Noch nie ausgeführt",
+      neverRun: "Noch kein Lauf.",
+      more: "Weitere Einstellungen",
       folderLink: "Träume-Ordner öffnen",
-      nightCost: {
-        one: "Deine letzte Nacht hat {{credits}} Credits gekostet.",
+      runCost: {
+        one: "Dein letzter Lauf hat {{credits}} Credits gekostet.",
         usual:
-          "Eine Nacht kostet dich meist {{credits}} Credits, gemessen an deinen letzten {{nights}} Nächten.",
-        none: "Der Preis hängt davon ab, wie viel du am Tag geschrieben hast. Nach der ersten Nacht steht hier, was sie dich gekostet hat.",
+          "Deine letzten {{runs}} Läufe: meist {{credits}} Credits pro Lauf.",
+        none: "Der Preis hängt davon ab, wie viel du seit dem letzten Lauf geschrieben hast. Nach dem ersten Lauf steht hier, was er dich gekostet hat.",
         onlyNew: "Geträumt wird nur, wenn es etwas Neues gibt.",
       },
-      sessionCost:
-        "Pro Sitzung: höchstens {{steps}} Schritte. Stoppt, sobald {{cap}} Credits überschritten sind.",
+      sessionCost: "Ein Lauf verbraucht höchstens {{cap}} Credits.",
       runNow: "Jetzt ausführen",
     },
     autopilot: {

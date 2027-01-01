@@ -1274,17 +1274,17 @@ export const translations: typeof enTranslations = {
     theaDreamer: {
       name: "Thea · Träumerin",
       description:
-        "Theas Traumzustand. Pflegt deinen Cortex im Schlaf und bringt Ordnung in den Tag.",
-      tagline: "Nächtliche Ordnung",
+        "Theas Traumzustand. Pflegt deinen Cortex und bringt Ordnung in das Neue.",
+      tagline: "Ordnung im Gedächtnis",
       shortDesc: "Hintergrund-Cortex-Pflege",
       suggestedPrompts: {
-        0: "Was hast du letzte Nacht organisiert?",
+        0: "Was hast du beim letzten Lauf organisiert?",
         1: "Zeig mir, welche Erinnerungen du konsolidiert hast",
         2: "Welche Muster hast du in meiner letzten Arbeit gefunden?",
-        3: "Worauf soll ich mich heute konzentrieren?",
+        3: "Worauf soll ich mich nach deinem letzten Lauf heute konzentrieren?",
       },
       variants: {
-        night: "Für jede Nacht",
+        night: "Standard",
         openSmart: "Offen & Smart",
         brilliant: "Brilliant",
         uncensored: "Unzensiert",

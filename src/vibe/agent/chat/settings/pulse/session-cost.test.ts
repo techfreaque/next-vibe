@@ -16,7 +16,7 @@ import {
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { cortexDreamPieces } from "../../../cortex/dream/db";
-import { dreamNightCost, pulseSessionCost } from "./session-cost";
+import { dreamRunCost, pulseSessionCost } from "./session-cost";
 
 const DAY = 24 * 60 * 60 * 1000;
 const first = new Date("2026-12-01T02:00:00Z");
@@ -93,8 +93,8 @@ it("averages the last ten charged sessions only", async () => {
 });
 
 it("counts the pieces of a memory run night by night, and none of the old kind", async () => {
-  expect(await dreamNightCost(null)).toBeNull();
-  expect(await dreamNightCost(taskId)).toBeNull();
+  expect(await dreamRunCost(null)).toBeNull();
+  expect(await dreamRunCost(taskId)).toBeNull();
   const account = await createTestUser(
     `night-cost-${crypto.randomUUID()}@example.com`,
   );
@@ -141,7 +141,7 @@ it("counts the pieces of a memory run night by night, and none of the old kind",
       credits: 500,
       createdAt: old,
     });
-    expect(await dreamNightCost(taskId)).toEqual({
+    expect(await dreamRunCost(taskId)).toEqual({
       last: 4,
       average: 46 / 3,
       usual: 4,

@@ -1292,17 +1292,17 @@ export const translations: typeof enTranslations = {
     theaDreamer: {
       name: "Thea · Snílek",
       description:
-        "Nočný režim Thei. Kým spíš, udržiava pamäť Cortex a usporadúva vlákna z uplynulého dňa.",
-      tagline: "Nočná konsolidácia",
+        "Režim snívania Thei. Udržiava pamäť Cortex a usporadúva to, čo pribudlo.",
+      tagline: "Poriadok v pamäti",
       shortDesc: "Údržba pamäte Cortex na pozadí",
       suggestedPrompts: {
-        0: "Čo ste v noci usporiadali?",
+        0: "Čo ste naposledy usporiadali?",
         1: "Ukážte mi, ktoré spomienky ste zlúčili.",
         2: "Aké vzorce ste našli v mojej nedávnej práci?",
-        3: "Na čo sa mám dnes zamerať podľa výsledkov nočnej práce?",
+        3: "Na čo sa mám dnes zamerať podľa posledného spustenia?",
       },
       variants: {
-        night: "Na každú noc",
+        night: "Štandard",
         openSmart: "Otvorený a inteligentný",
         brilliant: "Pokročilý",
         uncensored: "Bez cenzúry",

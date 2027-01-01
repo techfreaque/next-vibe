@@ -4,9 +4,12 @@ import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
+  DREAM_CADENCES,
   DREAM_DEFAULT_SCHEDULE,
+  dreamCadenceOf,
+  dreamScheduleFor,
+  isFormerDreamDefault,
   generateRandomAutopilotSchedule,
-  generateRandomDreamerSchedule,
   MAMA_DEFAULT_SCHEDULE,
   staggeredDefaultMinute,
 } from "./constants";
@@ -37,22 +40,51 @@ describe("user pulse default schedule staggering", () => {
       expect(m).toBe(staggeredDefaultMinute(userId));
       expect(m).toBeGreaterThanOrEqual(5);
       expect(m).toBeLessThanOrEqual(54);
-      expect(defaultDreamerScheduleForUser(userId)).toBe(`${m} 2 * * *`);
+      const weekly = defaultDreamerScheduleForUser(userId);
+      expect(weekly).toMatch(new RegExp(`^${m} 2 \\* \\* [0-6]$`));
+      expect(dreamCadenceOf(weekly)).toBe("weekly");
       expect(defaultAutopilotScheduleForUser(userId)).toBe(`${m} 8 * * 1-5`);
       minutes.add(m);
     }
     expect(minutes.size).toBeGreaterThanOrEqual(4);
   });
 
-  it("keeps random dreamer and autopilot schedules outside the :00..:04 window", () => {
+  it("keeps random autopilot schedules outside the :00..:04 window", () => {
     for (let i = 0; i < 200; i++) {
-      const dm = minuteOf(generateRandomDreamerSchedule("UTC"));
       const am = minuteOf(generateRandomAutopilotSchedule("UTC"));
-      expect(dm).toBeGreaterThanOrEqual(5);
-      expect(dm).toBeLessThanOrEqual(54);
       expect(am).toBeGreaterThanOrEqual(5);
       expect(am).toBeLessThanOrEqual(54);
     }
+  });
+});
+
+describe("how often Dreaming runs", () => {
+  const user = "1e974bfc-0000-4000-8000-000000000001";
+
+  it("keeps the time of day through every choice", () => {
+    for (const cadence of DREAM_CADENCES) {
+      const schedule = dreamScheduleFor(cadence, "41 23 * * 0", user);
+      expect(schedule.startsWith("41 23 * * ")).toBe(true);
+      expect(dreamCadenceOf(schedule)).toBe(cadence);
+    }
+  });
+
+  it("never takes a chosen schedule for the former nightly default", () => {
+    for (const cadence of DREAM_CADENCES) {
+      expect(
+        isFormerDreamDefault(dreamScheduleFor(cadence, "17 2 * * *", user)),
+      ).toBe(false);
+    }
+    expect(isFormerDreamDefault("17 2 * * *")).toBe(true);
+    expect(isFormerDreamDefault("0 2 * * *")).toBe(true);
+    for (const own of ["* * * * *", "0 0 * * *", "0 */2 * * *"]) {
+      expect(isFormerDreamDefault(own)).toBe(false);
+    }
+  });
+
+  it("calls anything else a time of the person's own", () => {
+    expect(dreamCadenceOf("0 */6 * * *")).toBeNull();
+    expect(dreamCadenceOf("0 2 * * 1-5")).toBeNull();
   });
 });
 

@@ -69,7 +69,7 @@ export async function pulseSessionCost(
  * night. Nights with nothing new are free and left out, and so are those from
  * before documents had requests of their own: they were priced differently.
  */
-export async function dreamNightCost(
+export async function dreamRunCost(
   taskId: string | null,
 ): Promise<PulseSessionCost | null> {
   if (!taskId) {

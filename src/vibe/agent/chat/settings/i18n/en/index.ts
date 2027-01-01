@@ -202,43 +202,42 @@ export const translations = {
     dreaming: {
       title: "Dreaming",
       description:
-        "AI sorts your brain while you sleep - consolidates memories, cleans up documents, surfaces what matters.",
+        "Reads what is new in your chats and files and updates your memories. You can undo what it changed.",
       toggle: {
         label: "Enable Dreaming",
       },
       schedule: {
-        label: "Schedule",
+        label: "How often",
+        own: "You set your own time, see More settings.",
+        ownTime: "Own time",
         options: {
-          nightlyAt2: "2:00 AM nightly",
-          weekdaysAt2: "2:00 AM weekdays",
-          weekdaysAt8: "8:00 AM weekdays",
-          every6h: "Every 6 hours",
-          every12h: "Every 12 hours",
+          fewDays: "Every few days",
+          weekly: "Once a week",
+          daily: "Every day",
         },
       },
       favoriteId: {
-        label: "Favorite slot",
+        label: "Model",
         defaultOption: "Default (Thea)",
       },
       prompt: {
-        label: "Session prompt",
+        label: "Instructions",
         placeholder:
           "What should Thea focus on this session? Leave blank for the default.",
         defaultPrompt:
           "Run your dreaming session. Reorganize and consolidate the cortex - memories, documents, threads. Leave everything cleaner and more organized.",
       },
       lastRun: "Last run:",
-      neverRun: "Never run",
+      neverRun: "It has not run yet.",
+      more: "More settings",
       folderLink: "Open Dreams folder",
-      nightCost: {
-        one: "Your last night cost {{credits}} credits.",
-        usual:
-          "A night usually costs you {{credits}} credits, going by your last {{nights}}.",
-        none: "The price depends on how much you wrote that day. After your first night you see here what it cost you.",
+      runCost: {
+        one: "Your last run cost {{credits}} credits.",
+        usual: "Your last {{runs}} runs: usually {{credits}} credits each.",
+        none: "The price depends on how much you wrote since the last run. After the first run you see here what it cost you.",
         onlyNew: "It only runs when there's something new.",
       },
-      sessionCost:
-        "Per session: max {{steps}} steps. Stops once it passes {{cap}} credits.",
+      sessionCost: "A run spends at most {{cap}} credits.",
       runNow: "Run now",
     },
     autopilot: {

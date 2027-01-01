@@ -204,43 +204,43 @@ export const translations: typeof enTranslations = {
     dreaming: {
       title: "Śnienie",
       description:
-        "AI porządkuje twoją głowę podczas snu - scala wspomnienia, sprząta dokumenty, wyciąga to, co ważne.",
+        "Czyta, co nowego w twoich czatach i plikach, i aktualizuje twoje wspomnienia. Jego zmiany możesz cofnąć.",
       toggle: {
         label: "Włącz śnienie",
       },
       schedule: {
-        label: "Harmonogram",
+        label: "Jak często",
+        own: "Masz ustawiony własny termin, zobacz Więcej ustawień.",
+        ownTime: "Własny termin",
         options: {
-          nightlyAt2: "2:00 każdej nocy",
-          weekdaysAt2: "2:00 w dni robocze",
-          weekdaysAt8: "8:00 w dni robocze",
-          every6h: "Co 6 godzin",
-          every12h: "Co 12 godzin",
+          fewDays: "Co kilka dni",
+          weekly: "Raz w tygodniu",
+          daily: "Codziennie",
         },
       },
       favoriteId: {
-        label: "Slot ulubiony",
+        label: "Model",
         defaultOption: "Domyślny (Thea)",
       },
       prompt: {
-        label: "Komunikat sesji",
+        label: "Instrukcje",
         placeholder:
           "Na czym ma się skupić Thea w tej sesji? Pozostaw puste, aby użyć domyślnego.",
         defaultPrompt:
           "Uruchom sesję śnienia. Zreorganizuj i scal korteks - wspomnienia, dokumenty, wątki. Zostaw wszystko czystsze i lepiej uporządkowane.",
       },
       lastRun: "Ostatnie uruchomienie:",
-      neverRun: "Nigdy nie uruchomiono",
+      neverRun: "Jeszcze się nie uruchomiło.",
+      more: "Więcej ustawień",
       folderLink: "Otwórz folder Śnienia",
-      nightCost: {
-        one: "Ostatnia noc kosztowała {{credits}} kredytów.",
+      runCost: {
+        one: "Ostatnie uruchomienie kosztowało {{credits}} kredytów.",
         usual:
-          "Noc kosztuje Cię zwykle {{credits}} kredytów (liczba ostatnich nocy: {{nights}}).",
-        none: "Cena zależy od tego, ile napiszesz w ciągu dnia. Po pierwszej nocy zobaczysz tu, ile kosztowała.",
+          "Ostatnie uruchomienia ({{runs}}): zwykle po {{credits}} kredytów.",
+        none: "Cena zależy od tego, ile napiszesz od ostatniego razu. Po pierwszym uruchomieniu zobaczysz tu, ile kosztowało.",
         onlyNew: "Uruchamia się tylko wtedy, gdy jest coś nowego.",
       },
-      sessionCost:
-        "Na sesję: maks. {{steps}} kroków. Zatrzymuje się po przekroczeniu {{cap}} kredytów.",
+      sessionCost: "Jedno uruchomienie zużywa najwyżej {{cap}} kredytów.",
       runNow: "Uruchom teraz",
     },
     autopilot: {

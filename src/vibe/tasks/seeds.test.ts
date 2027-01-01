@@ -14,9 +14,7 @@ import {
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
   DREAM_DEFAULT_PROMPT,
-  DREAM_DEFAULT_SCHEDULE,
   LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
-  LEGACY_DREAM_DEFAULT_SCHEDULE,
   LEGACY_MAMA_DEFAULT_SCHEDULE,
   MAMA_DEFAULT_SCHEDULE,
 } from "../agent/chat/settings/pulse/constants";
@@ -89,7 +87,8 @@ afterAll(async () => {
 });
 
 test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves custom schedules, and avoids deploy re-fire", async () => {
-  const { migrateLegacyMinuteZeroSchedules } = await import("./seeds");
+  const { migrateDailyDreamDefaults, migrateLegacyMinuteZeroSchedules } =
+    await import("./seeds");
   const deployTime = new Date("2026-12-06T07:15:00Z");
   const ranAt0602 = new Date("2026-12-06T06:02:30Z");
   const userA = "11111111-1111-4111-8111-111111111111";
@@ -99,7 +98,7 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
   await db.insert(chatSettings).values([
     {
       userId: userA,
-      dreamerSchedule: LEGACY_DREAM_DEFAULT_SCHEDULE,
+      dreamerSchedule: "0 2 * * *",
       autopilotSchedule: LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
     },
     {
@@ -109,7 +108,7 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
     },
     {
       userId: userC,
-      dreamerSchedule: DREAM_DEFAULT_SCHEDULE,
+      dreamerSchedule: "17 2 * * *",
       autopilotSchedule: AUTOPILOT_DEFAULT_SCHEDULE,
     },
   ]);
@@ -167,7 +166,7 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
       routeId: "ai-run",
       displayName: "Dreaming",
       category: TaskCategory.SYSTEM,
-      schedule: LEGACY_DREAM_DEFAULT_SCHEDULE,
+      schedule: "0 2 * * *",
       priority: CronTaskPriority.LOW,
       lastExecutedAt: new Date("2026-12-06T02:01:00Z"),
       userId: userA,
@@ -200,7 +199,7 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
       routeId: "ai-run",
       displayName: "Dreaming",
       category: TaskCategory.SYSTEM,
-      schedule: DREAM_DEFAULT_SCHEDULE,
+      schedule: "17 2 * * *",
       priority: CronTaskPriority.LOW,
       lastExecutedAt: new Date("2026-12-06T02:18:00Z"),
       userId: userC,
@@ -227,7 +226,8 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
     logger,
     deployTime,
   );
-  expect(first).toEqual({ systemMigrated: 3, userPulseMigrated: 4 });
+  expect(first).toEqual({ systemMigrated: 3, userPulseMigrated: 2 });
+  expect(await migrateDailyDreamDefaults(logger, deployTime)).toBe(2);
 
   const [guest] = await db
     .select()
@@ -334,6 +334,7 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
     deployTime,
   );
   expect(second).toEqual({ systemMigrated: 0, userPulseMigrated: 0 });
+  expect(await migrateDailyDreamDefaults(logger, deployTime)).toBe(0);
 });
 
 test("migrateLegacyTaskInputs moves an untouched legacy default input and keeps a custom one", async () => {

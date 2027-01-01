@@ -1262,17 +1262,17 @@ export const translations: typeof enTranslations = {
     theaDreamer: {
       name: "Thea · Marzycielka",
       description:
-        "Thea w trybie snu. Porządkuje twój cortex w nocy i tka ład z wątków dnia.",
-      tagline: "Nocna Konsolidacja",
+        "Thea w trybie snu. Porządkuje twój cortex i układa to, co nowe.",
+      tagline: "Porządki w pamięci",
       shortDesc: "Konserwacja cortex w tle",
       suggestedPrompts: {
-        0: "Co zorganizowałaś w nocy?",
+        0: "Co zorganizowałaś ostatnim razem?",
         1: "Pokaż mi, które wspomnienia skonsolidowałaś",
         2: "Jakie wzorce znalazłaś w mojej ostatniej pracy?",
-        3: "Na czym powinienem się skupić dziś na podstawie ostatniej nocy?",
+        3: "Na czym powinienem się dziś skupić po twoim ostatnim uruchomieniu?",
       },
       variants: {
-        night: "Na każdą noc",
+        night: "Standardowy",
         openSmart: "Otwarty i Sprytny",
         brilliant: "Brilliant",
         uncensored: "Bez cenzury",

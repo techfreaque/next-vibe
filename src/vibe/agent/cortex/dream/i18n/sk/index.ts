@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     title: "Upratať spomienky",
     titleShort: "Beh pamäte",
     description:
-      "Prečíta, čo je nové v chatoch a súboroch danej osoby, a aktualizuje jej spomienky. Beží ako jej nočná úloha.",
+      "Prečíta, čo je nové v chatoch a súboroch danej osoby, a aktualizuje jej spomienky. Beží ako jej naplánovaná úloha.",
     favoriteId: "Obľúbená položka s modelom",
     subFolderId: "Priečinok pre chaty behu",
     text: "Čo oznámil",

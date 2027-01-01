@@ -11,7 +11,7 @@ import { THEA_VARIANTS } from "../_shared/companion-selections";
 
 /**
  * The model of a night nobody picked one for. The run sorts notes on its own
- * and is paid every night, so it does not follow the default of the chat.
+ * and is paid each time, so it does not follow the default of the chat.
  */
 const NIGHT_VARIANT: SkillVariant = {
   id: "night",

@@ -203,43 +203,43 @@ export const translations: typeof enTranslations = {
     dreaming: {
       title: "Dreaming",
       description:
-        "Mientras duermes, la IA pone orden. Consolida recuerdos, organiza documentos y destaca lo importante.",
+        "Lee lo nuevo de tus chats y archivos y actualiza tus recuerdos. Puedes deshacer lo que cambie.",
       toggle: {
         label: "Activar Dreaming",
       },
       schedule: {
-        label: "Horario",
+        label: "Con qué frecuencia",
+        own: "Has puesto tu propio horario, en Más ajustes.",
+        ownTime: "Horario propio",
         options: {
-          nightlyAt2: "Cada noche a las 2:00 a. m.",
-          weekdaysAt2: "A las 2:00 a. m. de lunes a viernes",
-          weekdaysAt8: "A las 8:00 a. m. de lunes a viernes",
-          every6h: "Cada 6 horas",
-          every12h: "Cada 12 horas",
+          fewDays: "Cada pocos días",
+          weekly: "Una vez a la semana",
+          daily: "Cada día",
         },
       },
       favoriteId: {
-        label: "Favorito",
+        label: "Modelo",
         defaultOption: "Predeterminado (Thea)",
       },
       prompt: {
-        label: "Instrucciones de la sesión",
+        label: "Instrucciones",
         placeholder:
           "¿En qué debe centrarse Thea en esta sesión? Déjalo vacío para usar las instrucciones predeterminadas.",
         defaultPrompt:
           "Inicia tu sesión de Dreaming. Reorganiza y consolida el cortex: recuerdos, documentos y conversaciones. Deja todo más ordenado.",
       },
       lastRun: "Última ejecución:",
-      neverRun: "Sin ejecuciones",
+      neverRun: "Todavía no se ha ejecutado.",
+      more: "Más ajustes",
       folderLink: "Abrir carpeta Dreams",
-      nightCost: {
-        one: "Tu última noche costó {{credits}} créditos.",
+      runCost: {
+        one: "Tu última ejecución costó {{credits}} créditos.",
         usual:
-          "Una noche te suele costar {{credits}} créditos, según tus últimas {{nights}}.",
-        none: "El precio depende de cuánto hayas escrito ese día. Tras la primera noche verás aquí lo que te costó.",
+          "Tus últimas {{runs}} ejecuciones: normalmente {{credits}} créditos cada una.",
+        none: "El precio depende de cuánto hayas escrito desde la última ejecución. Tras la primera verás aquí lo que te costó.",
         onlyNew: "Solo se pone en marcha cuando hay algo nuevo.",
       },
-      sessionCost:
-        "Por sesión: máximo {{steps}} pasos. Se detiene al superar {{cap}} créditos.",
+      sessionCost: "Una ejecución gasta como máximo {{cap}} créditos.",
       runNow: "Ejecutar ahora",
     },
     autopilot: {

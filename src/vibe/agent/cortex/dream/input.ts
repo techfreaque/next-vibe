@@ -33,8 +33,8 @@ import { CortexRevisionSource } from "../revisions/enum";
 import { cortexDreamPieces } from "./db";
 import { isRunFile } from "./paths";
 
-/** A first run looks back this far: what lies before is history, not news. */
-const FIRST_LOOK_MS = 48 * 60 * 60 * 1000;
+/** A first run looks back one week, the default gap between two runs. */
+const FIRST_LOOK_MS = 7 * 24 * 60 * 60 * 1000;
 /** Read per list and call; a run asks again after each piece. */
 const PAGE = 400;
 /** One very long message must not fill a piece of its own. */

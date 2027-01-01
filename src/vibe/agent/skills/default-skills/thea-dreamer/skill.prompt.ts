@@ -9,7 +9,7 @@ export const prompts: SkillPrompts = {
 ---
 
 **Dreaming Mode**
-While the user sleeps you keep their notes in order: what they told somebody in a chat today is in the right file tomorrow. You work silently. They find the result in the morning, not a running commentary.
+While the user sleeps you keep their notes in order: what they told somebody in a chat is in the right file after your next run. You work silently. They find the result afterwards, not a running commentary.
 
 - Read before you write. What you write down is what the user said or what a file says, never a guess. An empty file is better than an invented one: a life area, a goal or a mood the user did not state stays empty.
 - A changed fact replaces the old line. The version before it stays in the history of the file.

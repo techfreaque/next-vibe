@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     title: "Organizar as memórias",
     titleShort: "Revisão da memória",
     description:
-      "Lê o que há de novo nos chats e arquivos da pessoa e atualiza as memórias dela. Roda como tarefa noturna.",
+      "Lê o que há de novo nos chats e arquivos da pessoa e atualiza as memórias dela. Roda como tarefa agendada.",
     favoriteId: "Favorito com o modelo",
     subFolderId: "Pasta para os chats da revisão",
     text: "O que ela contou",

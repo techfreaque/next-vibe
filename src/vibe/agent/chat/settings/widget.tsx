@@ -27,6 +27,7 @@ import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Bot } from "next-vibe/ui/components/icons/Bot";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { Globe } from "next-vibe/ui/components/icons/Globe";
@@ -46,6 +47,10 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
 import { Textarea } from "next-vibe/ui/components/textarea";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "next-vibe/ui/components/toggle-group";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -123,10 +128,11 @@ import { scopedTranslation } from "./i18n";
 import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   AUTOPILOT_MAX_TURNS,
+  DREAM_CADENCES,
   DREAM_DEFAULT_SCHEDULE,
-  DREAM_MAX_TURNS,
+  dreamCadenceOf,
+  dreamScheduleFor,
   generateRandomAutopilotSchedule,
-  generateRandomDreamerSchedule,
   MAMA_DEFAULT_SCHEDULE,
   PULSE_MIN_INTERVAL_MINUTES,
 } from "./pulse/constants";
@@ -783,6 +789,9 @@ function PulseSectionDreaming({
     .read?.data?.last;
   const router = useRouter();
   const [isRunning, setIsRunning] = useState(false);
+  const [showMore, setShowMore] = useState(false);
+  const cadence = dreamCadenceOf(schedule);
+  const MoreArrow = showMore ? ChevronDown : ChevronRight;
 
   const folderUrl = subFolderId
     ? buildFolderUrl(locale, DefaultFolderId.BACKGROUND, subFolderId)
@@ -827,26 +836,76 @@ function PulseSectionDreaming({
           aria-label={t("post.dreaming.toggle.label")}
         />
       </SettingsRow>
+      <SettingsRow label={t("post.dreaming.schedule.label")} stacked>
+        <ToggleGroup
+          type="single"
+          size="sm"
+          value={cadence ?? ""}
+          onValueChange={(value) => {
+            const next = DREAM_CADENCES.find((entry) => entry === value);
+            // A click on the chosen one unselects it: nothing to save.
+            if (next && user.id) {
+              onScheduleChange(dreamScheduleFor(next, schedule, user.id));
+            }
+          }}
+          disabled={!enabled}
+          // The look of the theme switch on the settings page.
+          className={cn(
+            "inline-flex flex-wrap justify-start self-start rounded-lg border bg-muted/40 p-0.5",
+            !enabled && "opacity-50",
+          )}
+        >
+          {DREAM_CADENCES.map((entry) => (
+            <ToggleGroupItem
+              key={entry}
+              value={entry}
+              className="h-8 px-3 text-muted-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+            >
+              <Span className="text-xs font-medium">
+                {t(`post.dreaming.schedule.options.${entry}`)}
+              </Span>
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        {cadence === null && (
+          <Span className="text-xs text-muted-foreground">
+            {t("post.dreaming.schedule.own")}
+          </Span>
+        )}
+      </SettingsRow>
       <P className="text-sm text-muted-foreground">
         {sessionCost
           ? t(
               sessionCost.sessions === 1
-                ? "post.dreaming.nightCost.one"
-                : "post.dreaming.nightCost.usual",
+                ? "post.dreaming.runCost.one"
+                : "post.dreaming.runCost.usual",
               {
                 credits: formatCreditPrice(sessionCost.usual, locale),
-                nights: sessionCost.sessions,
+                runs: sessionCost.sessions,
               },
             )
-          : t("post.dreaming.nightCost.none")}
+          : t("post.dreaming.runCost.none")}
         {/* With instructions of their own it always runs. */}
         {prompt === null || prompt === t("post.dreaming.prompt.defaultPrompt")
-          ? ` ${t("post.dreaming.nightCost.onlyNew")}`
+          ? ` ${t("post.dreaming.runCost.onlyNew")}`
           : ""}
       </P>
-      {(folderUrl ?? threadCount > 0) && (
-        <Div className="flex items-center gap-2">
-          {folderUrl && (
+      <Div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!enabled || isRunning}
+          onClick={() => void handleRunNow()}
+        >
+          {isRunning ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+          ) : (
+            <Play className="h-3.5 w-3.5 mr-1.5" />
+          )}
+          {t("post.dreaming.runNow")}
+        </Button>
+        {folderUrl && (
+          <Div className="flex items-center gap-2">
             <Link
               href={folderUrl}
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
@@ -854,67 +913,76 @@ function PulseSectionDreaming({
               <ExternalLink className="h-3 w-3" />
               {t("post.dreaming.folderLink")}
             </Link>
-          )}
-          {threadCount > 0 && (
-            <Badge variant="secondary" className="text-xs px-1.5 py-0">
-              {threadCount}
-            </Badge>
-          )}
-        </Div>
-      )}
-      <SettingsRow label={t("post.dreaming.schedule.label")} stacked>
-        <ScheduleAutocomplete
-          value={schedule}
-          onChange={onScheduleChange}
-          minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}
-          disabled={!enabled}
-          locale={locale}
-        />
-      </SettingsRow>
-      <Div className="py-1">
-        <PulseFavSlot
-          favoriteId={favoriteId}
-          onFavoriteChange={onFavoriteChange}
-          disabled={!enabled}
-          locale={locale}
-          label={t("post.dreaming.favoriteId.label")}
-          placeholder={t("post.dreaming.favoriteId.defaultOption")}
-          defaultSkillId="thea-dreamer"
-          costLabel={t("post.dreaming.sessionCost", {
-            steps: DREAM_MAX_TURNS,
-            cap: PULSE_SESSION_CAP_CREDITS,
-          })}
-        />
-      </Div>
-      <SettingsRow label={t("post.dreaming.prompt.label")} stacked>
-        <Textarea
-          value={prompt ?? t("post.dreaming.prompt.defaultPrompt")}
-          onChange={(e) =>
-            onPromptChange(e.target.value.trim() === "" ? null : e.target.value)
-          }
-          placeholder={t("post.dreaming.prompt.placeholder")}
-          disabled={!enabled}
-          className="text-sm min-h-[80px] resize-none w-full"
-        />
-      </SettingsRow>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={!enabled || isRunning}
-        onClick={() => void handleRunNow()}
-        className="self-start"
-      >
-        {isRunning ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-        ) : (
-          <Play className="h-3.5 w-3.5 mr-1.5" />
+            {threadCount > 0 && (
+              <Badge variant="secondary" className="text-xs px-1.5 py-0">
+                {threadCount}
+              </Badge>
+            )}
+          </Div>
         )}
-        {t("post.dreaming.runNow")}
-      </Button>
+      </Div>
       {runError && <RunNowFailure failure={runError} locale={locale} />}
-      {lastRun && (
-        <Div className="mt-3">
+      {lastRun ? (
+        <Div className="mt-1">
           <MemoryRunReceipt {...lastRun} canUndo />
+        </Div>
+      ) : (
+        // Undefined while it loads: only null means there was no run.
+        lastRun === null && (
+          <P className="text-sm text-muted-foreground">
+            {t("post.dreaming.neverRun")}
+          </P>
+        )
+      )}
+      <Button
+        type="button"
+        variant="link"
+        size="unset"
+        aria-expanded={showMore}
+        onClick={() => setShowMore(!showMore)}
+        className="mt-3 gap-1 self-start text-xs font-normal text-muted-foreground"
+      >
+        <MoreArrow className="h-3.5 w-3.5 shrink-0" />
+        {t("post.dreaming.more")}
+      </Button>
+      {showMore && (
+        <Div className="flex flex-col">
+          <SettingsRow label={t("post.dreaming.schedule.ownTime")} stacked>
+            <ScheduleAutocomplete
+              value={schedule}
+              onChange={onScheduleChange}
+              minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}
+              disabled={!enabled}
+              locale={locale}
+            />
+          </SettingsRow>
+          <Div className="py-1">
+            <PulseFavSlot
+              favoriteId={favoriteId}
+              onFavoriteChange={onFavoriteChange}
+              disabled={!enabled}
+              locale={locale}
+              label={t("post.dreaming.favoriteId.label")}
+              placeholder={t("post.dreaming.favoriteId.defaultOption")}
+              defaultSkillId="thea-dreamer"
+              costLabel={t("post.dreaming.sessionCost", {
+                cap: PULSE_SESSION_CAP_CREDITS,
+              })}
+            />
+          </Div>
+          <SettingsRow label={t("post.dreaming.prompt.label")} stacked>
+            <Textarea
+              value={prompt ?? t("post.dreaming.prompt.defaultPrompt")}
+              onChange={(e) =>
+                onPromptChange(
+                  e.target.value.trim() === "" ? null : e.target.value,
+                )
+              }
+              placeholder={t("post.dreaming.prompt.placeholder")}
+              disabled={!enabled}
+              className="text-sm min-h-[80px] resize-none w-full"
+            />
+          </SettingsRow>
         </Div>
       )}
     </SettingsSection>
@@ -1239,10 +1307,8 @@ export function ChatSettingsWidget({
     async (val: boolean): Promise<void> => {
       if (val) {
         const favId = await ensureBackgroundFavorite("thea-dreamer");
-        // Generate a random schedule on first enable to spread server load
-        const schedule =
-          settings?.dreamerSchedule ??
-          generateRandomDreamerSchedule(getDefaultTimezone(locale));
+        // The settings already hold the person's own default slot.
+        const schedule = settings?.dreamerSchedule ?? DREAM_DEFAULT_SCHEDULE;
         await handleUpdate({
           dreamerEnabled: true,
           dreamerSchedule: schedule,
@@ -1259,7 +1325,6 @@ export function ChatSettingsWidget({
       settings?.dreamerFavoriteId,
       settings?.dreamerSchedule,
       handleUpdate,
-      locale,
     ],
   );
 

@@ -1295,17 +1295,17 @@ export const translations: typeof enTranslations = {
     theaDreamer: {
       name: "Thea · Dreamer",
       description:
-        "Le mode rêve de Thea : elle entretient votre cortex pendant votre sommeil et met de l'ordre dans les fils de la journée.",
-      tagline: "Consolidation nocturne",
+        "Le mode rêve de Thea : elle entretient votre cortex et met de l'ordre dans les nouveautés.",
+      tagline: "Mémoire bien rangée",
       shortDesc: "Maintenance du cortex en arrière-plan",
       suggestedPrompts: {
-        0: "Qu'as-tu organisé cette nuit ?",
+        0: "Qu'as-tu organisé la dernière fois ?",
         1: "Montre-moi les souvenirs que tu as consolidés",
         2: "Quels schémas as-tu repérés dans mon travail récent ?",
-        3: "Sur quoi dois-je me concentrer aujourd'hui, d'après cette nuit ?",
+        3: "D'après ton dernier passage, sur quoi dois-je me concentrer aujourd'hui ?",
       },
       variants: {
-        night: "Pour chaque nuit",
+        night: "Standard",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",

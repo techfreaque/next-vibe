@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     title: "Riordina i ricordi",
     titleShort: "Riordino della memoria",
     description:
-      "Legge le novità nelle chat e nei file della persona e aggiorna i suoi ricordi. Gira come attività notturna.",
+      "Legge le novità nelle chat e nei file della persona e aggiorna i suoi ricordi. Gira come attività programmata.",
     favoriteId: "Preferito con il modello",
     subFolderId: "Cartella per le chat del riordino",
     text: "Cosa ha raccontato",

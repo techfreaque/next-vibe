@@ -80,7 +80,7 @@ beforeAll(async () => {
   }
   account = created.data;
   await say(DefaultFolderId.PRIVATE, [
-    { text: "too old", at: minutesAgo(3 * 24 * 60) },
+    { text: "too old", at: minutesAgo(8 * 24 * 60) },
     { text: "first", at: minutesAgo(50) },
     {
       text: "answer",

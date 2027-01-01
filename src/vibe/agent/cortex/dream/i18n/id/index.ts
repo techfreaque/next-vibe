@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     title: "Rapikan memori",
     titleShort: "Proses memori",
     description:
-      "Membaca hal baru di chat dan file orang tersebut lalu memperbarui memorinya. Berjalan sebagai tugas malamnya.",
+      "Membaca hal baru di chat dan file orang tersebut lalu memperbarui memorinya. Berjalan sebagai tugas terjadwalnya.",
     favoriteId: "Favorit dengan modelnya",
     subFolderId: "Folder untuk chat proses ini",
     text: "Yang disampaikan",

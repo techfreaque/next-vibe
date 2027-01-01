@@ -56,7 +56,7 @@ export const translations = {
     title: "Tidy Memories",
     titleShort: "Memory run",
     description:
-      "Reads what is new in the chats and files of the person and updates their memories. Runs as their nightly task.",
+      "Reads what is new in the chats and files of the person and updates their memories. Runs as their scheduled task.",
     favoriteId: "Favorite with the model",
     subFolderId: "Folder for the chats of the run",
     text: "What it told",

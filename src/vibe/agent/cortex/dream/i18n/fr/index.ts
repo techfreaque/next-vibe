@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     title: "Ranger les souvenirs",
     titleShort: "Passage de mémoire",
     description:
-      "Lit ce qu'il y a de nouveau dans les chats et les fichiers de la personne et met ses souvenirs à jour. Tourne comme sa tâche de nuit.",
+      "Lit ce qu'il y a de nouveau dans les chats et les fichiers de la personne et met ses souvenirs à jour. Tourne comme sa tâche planifiée.",
     favoriteId: "Favori avec le modèle",
     subFolderId: "Dossier pour les chats du passage",
     text: "Ce qu'il a raconté",
