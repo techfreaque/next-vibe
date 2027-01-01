@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     model: {
       label: "मॉडल",
       description:
-        "म्यूज़िक जनरेशन मॉडल की id। यूज़र का डिफ़ॉल्ट इस्तेमाल करने के लिए खाली छोड़ें। उपलब्ध मॉडल देखने के लिए models टूल (modelType=audio) इस्तेमाल करें।",
+        "म्यूज़िक जनरेशन मॉडल की id। यूज़र का डिफ़ॉल्ट इस्तेमाल करने के लिए खाली छोड़ें। उपलब्ध मॉडल देखने के लिए models टूल (modelType=audio, query=music) इस्तेमाल करें।",
     },
     duration: {
       label: "अवधि",

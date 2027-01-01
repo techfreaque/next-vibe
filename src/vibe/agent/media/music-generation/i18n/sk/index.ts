@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     model: {
       label: "Vzor",
       description:
-        "ID modelu na tvorbu hudby. Ak pole necháš prázdne, použije sa predvolený model používateľa. Dostupné modely nájdeš v nástroji models (modelType=audio).",
+        "ID modelu na tvorbu hudby. Ak pole necháš prázdne, použije sa predvolený model používateľa. Dostupné modely nájdeš v nástroji models (modelType=audio, query=music).",
     },
     duration: {
       label: "Trvanie",

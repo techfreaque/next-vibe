@@ -6,6 +6,11 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { TOOL_RESULT_MAX_CHARS } from "../../ai-stream/repository/context/tool-result-bound";
+import { getEnvAvailability } from "../../availability/env-availability";
+import {
+  filterMusicGenModels,
+  MusicGenModelId,
+} from "../../media/music-generation/models";
 import { ModelsListRepository } from "./repository";
 
 const guest: JwtPayloadType = {
@@ -91,4 +96,16 @@ it("gives a chat model every model in pages it can read whole (prod 93s-qzbQ2Q9P
   }
   expect(seen).toEqual(all.ids);
   expect((await read(Platform.AI)).ids).toEqual(all.ids.slice(0, 40));
+});
+
+it("lists the music models generate_music accepts here, no switched-off and no unreachable one (bench 2027-01-01)", async () => {
+  const logger = createEndpointLogger(false, "en-GLOBAL");
+  const listed = await ModelsListRepository.getModels(
+    { modelType: "audio", query: "music" }, guest, logger, "en-GLOBAL", Platform.AI,
+  );
+  const accepted = new Set<string>(
+    filterMusicGenModels(null, guest, await getEnvAvailability()).map(({ id }) => id),
+  );
+  expect(accepted.has(MusicGenModelId.CASSETTE_MUSIC)).toBe(false);
+  expect(listed.success && new Set(listed.data.models.map(({ id }) => id))).toEqual(accepted);
 });

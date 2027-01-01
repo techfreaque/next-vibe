@@ -217,9 +217,6 @@ function isModelOffered(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
 ): boolean {
-  if (def.enabled === false && def.enabledWithoutPrice !== true) {
-    return false;
-  }
   return def.providers.some(
     (p) =>
       (isAdmin || p.adminOnly !== true) &&

@@ -2474,13 +2474,17 @@ export function getProviderPrice(p: ModelProviderConfig): number {
  * never be offered, otherwise a pricing gap means free generation.
  * Function-priced providers (token-based creditCost) are priced at runtime.
  * Genuinely free models opt in explicitly via enabledWithoutPrice.
+ * A switched-off model has no sellable provider, so no role lists or runs it.
  */
 export function isProviderSellable(
-  def: Pick<ModelDefinition, "enabledWithoutPrice">,
+  def: Pick<ModelDefinition, "enabled" | "enabledWithoutPrice">,
   p: ModelProviderConfig,
 ): boolean {
   if (def.enabledWithoutPrice) {
     return true;
+  }
+  if (def.enabled === false) {
+    return false;
   }
   if ("creditCost" in p && typeof p.creditCost === "function") {
     return true;

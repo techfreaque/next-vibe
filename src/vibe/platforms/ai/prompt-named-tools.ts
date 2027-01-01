@@ -15,6 +15,7 @@ import { IMAGE_CONCAT_ALIAS } from "../../agent/media/image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../agent/media/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../agent/media/image-upscale/constants";
+import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../agent/media/sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../agent/media/text-to-speech/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/media/video-audio-mux/constants";
@@ -63,6 +64,7 @@ export function toolsNamedInPrompt(prompt: string): Map<string, string> {
 const LISTED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   [IMAGE_GEN_ALIAS]: ["model", "aspectRatio", "inputMediaUrl"],
   [VIDEO_GEN_ALIAS]: ["model", "duration", "aspectRatio", "frameReferences"],
+  [MUSIC_GEN_ALIAS]: ["model", "duration"],
   [FETCH_URL_ALIAS]: ["query", "saveTo"],
   [DESCRIBE_IMAGE_ALIAS]: ["context"],
   [DESCRIBE_VIDEO_ALIAS]: ["context"],

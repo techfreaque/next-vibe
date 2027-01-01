@@ -14,28 +14,42 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { formatCreditAmount } from "@/products/credit-money";
 
-import { chatModelOptions } from "../../ai-stream/models";
+import { chatModelOptions, chatModelOptionsPool } from "../../ai-stream/models";
 import { getEnvAvailability } from "../../availability/env-availability";
 import { scopedTranslation as agentScopedTranslation } from "../../i18n";
-import { imageGenModelOptions } from "../../media/image-generation/models";
-import { musicGenModelOptions } from "../../media/music-generation/models";
-import { sttModelOptions } from "../../media/speech-to-text/models";
 import {
-  isTtsVoiceServable,
+  filterImageGenModels,
+  imageGenModelOptions,
+} from "../../media/image-generation/models";
+import {
+  filterMusicGenModels,
+  musicGenModelOptions,
+} from "../../media/music-generation/models";
+import {
+  filterSttModels,
+  sttModelOptions,
+} from "../../media/speech-to-text/models";
+import {
+  filterTtsModels,
   ttsModelOptions,
 } from "../../media/text-to-speech/models";
 import {
+  filterVideoGenModels,
   videoGenModelDefinitions,
   videoGenModelOptions,
 } from "../../media/video-generation/models";
 import { IntelligenceLevelDB } from "../../skills/enum";
 import { rowName } from "../access/approval-list.server";
-import { isModelApproved } from "../access/rules";
 import { allModelDefinitions } from "../all-models";
 import { type Modality, ModelUtility } from "../enum";
 import { scopedTranslation as modelsScopedTranslation } from "../i18n";
 import type { AnyModelOption, ModelDefinition } from "../models";
-import { getModelPrice, getModelPriceBasis, modelProviders } from "../models";
+import {
+  filterRoleModels,
+  getModelPrice,
+  getModelPriceBasis,
+  modelProviders,
+} from "../models";
 import { answerPrice, roundAnswerPrice } from "../pricing/answer-price";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
 import { type ModelListT, scopedTranslation } from "./i18n";
@@ -371,33 +385,31 @@ export const ModelsListRepository = {
     const isAdmin =
       !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
 
-    // A voice this server cannot serve (no configured route) is not listed:
-    // the model reading this list would pick it and the call could only fail.
+    // What the tools themselves accept from this user here. A listed model
+    // without a route is picked by the model reading the list and refused.
     const availability = await getEnvAvailability();
+    const servable = new Set<string>(
+      [
+        ...filterRoleModels(chatModelOptionsPool, null, user, availability),
+        ...filterImageGenModels(null, user, availability),
+        ...filterMusicGenModels(null, user, availability),
+        ...filterVideoGenModels(null, user, availability),
+        ...filterTtsModels(null, user, availability),
+        ...filterSttModels(null, user, availability),
+      ].map(({ id }) => id),
+    );
     const optionByName = new Map<string, AnyModelOption>();
     for (const option of allModelOptions) {
       if (!optionByName.has(option.name) && (isAdmin || !option.adminOnly)) {
         optionByName.set(option.name, option);
       }
     }
-    const catalog = allModelDefinitions.filter((def) => {
-      if (
-        // Switched off: it has no id a call could take.
-        !optionByName.has(def.name) ||
-        def.utilities.includes(ModelUtility.LEGACY) ||
-        (!isAdmin && def.providers.every((provider) => provider.adminOnly)) ||
-        !def.providers.some(({ id }) =>
-          isModelApproved(id, availability.installationModels, user),
-        )
-      ) {
-        return false;
-      }
-      const voices = ttsModelOptions.filter((opt) => opt.name === def.name);
-      return (
-        voices.length === 0 ||
-        voices.some((voice) => isTtsVoiceServable(voice.id, user, availability))
-      );
-    });
+    const catalog = allModelDefinitions.filter(
+      (def) =>
+        optionByName.has(def.name) &&
+        !def.utilities.includes(ModelUtility.LEGACY) &&
+        def.providers.some(({ id }) => servable.has(id)),
+    );
 
     const { t } = agentScopedTranslation.scopedT(locale);
     const { t: listT } = scopedTranslation.scopedT(locale);

@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     model: {
       label: "Model",
       description:
-        "Model generowania muzyki. Pozostaw puste, by użyć domyślnego modelu użytkownika.",
+        "ID modelu muzycznego. Zostaw puste, by użyć swojego domyślnego modelu. Dostępne modele pokaże narzędzie models (modelType=audio, query=music).",
     },
     duration: {
       label: "Czas trwania",

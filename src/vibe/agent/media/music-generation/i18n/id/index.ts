@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     model: {
       label: "Model",
       description:
-        "ID model pembuat musik. Kosongkan untuk memakai model bawaan pengguna. Gunakan alat models (modelType=audio) untuk melihat model yang tersedia.",
+        "ID model pembuat musik. Kosongkan untuk memakai model bawaan pengguna. Gunakan alat models (modelType=audio, query=music) untuk melihat model yang tersedia.",
     },
     duration: {
       label: "Durasi",

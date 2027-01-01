@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     model: {
       label: "Modell",
       description:
-        "Musikgenerierungsmodell. Leer lassen, um das konfigurierte Standardmodell zu verwenden.",
+        "ID des Musikmodells. Leer lassen, um dein Standardmodell zu verwenden. Welche Modelle es gibt, zeigt das Tool models (modelType=audio, query=music).",
     },
     duration: {
       label: "Dauer",

@@ -22,7 +22,7 @@ export const translations = {
     model: {
       label: "Model",
       description:
-        "Music generation model id. Leave blank for user default. Use the models tool (modelType=audio) to browse available models.",
+        "Music generation model id. Leave blank for user default. Use the models tool (modelType=audio, query=music) to browse available models.",
     },
     duration: {
       label: "Duration",

@@ -2306,10 +2306,6 @@ function buildImageGenModelOptionsPool(): ImageGenModelOption[] {
       !(llmImageGenModelIds as readonly string[]).includes(id),
   )) {
     const def = imageGenModelDefinitions[modelId];
-    // Keep retired IDs in the catalog while excluding their runtime routes.
-    if (def.enabled === false && def.enabledWithoutPrice !== true) {
-      continue;
-    }
     const sortedProviders = [...def.providers].toSorted(
       (a, b) => getProviderPrice(a) - getProviderPrice(b),
     );
