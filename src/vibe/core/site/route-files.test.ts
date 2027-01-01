@@ -148,7 +148,7 @@ test("one address in two module folders names both files", () => {
 test("a logo must exist, and its files feed the generator", () => {
   write(
     "src/env/sites/one.ts",
-    `export const site = ${JSON.stringify({ name: "One", domain: "one", logo: { light: "/a.svg", dark: "/b.svg" }, pages: ["(one)"], api: [] })};\n`,
+    `export const site = ${JSON.stringify({ name: "One", domain: "one", mail: "hi@one.dev", logo: { light: "/a.svg", dark: "/b.svg" }, pages: ["(one)"], api: [] })};\n`,
   );
   write("public/a.svg", "<svg/>");
   expect(siteConfigProblem()).toContain("public/b.svg");
