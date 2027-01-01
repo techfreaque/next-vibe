@@ -13,6 +13,7 @@ import {
   lookupExchangeRate,
   lookupMonthlyAverageRate,
 } from "@/chart-of-accounts/exchange-rates/ecb";
+import { matchSuppliersByBankName } from "@/contacts/bank-names";
 import { contactPartners } from "@/contacts/db";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
 import { roundToTwoDecimals } from "@/finance/money";
@@ -48,34 +49,6 @@ export interface ReverseChargeVendor {
   country: string;
   names: readonly string[];
   supplierTaxRate: number;
-}
-
-export function normalizeCounterpartyName(value: string): string {
-  return value.normalize("NFKC").toLowerCase().replaceAll(/\s+/gu, " ").trim();
-}
-
-/**
- * Vendors whose bank counterparty names occur in the counterparty or the
- * booking text (the one matcher for "which supplier is this bank payment":
- * VAT return, existing-booking match and Purchasing spend all use it). Payments through an intermediary such as PayPal carry the
- * intermediary as counterparty and name the real supplier only in the text.
- */
-export function matchReverseChargeVendors<
-  V extends { names: readonly string[] },
->(
-  vendors: readonly V[],
-  counterparty: string,
-  description?: string | null,
-): V[] {
-  const text = normalizeCounterpartyName(
-    `${counterparty} ${description ?? ""}`,
-  );
-  return vendors.filter((vendor) =>
-    vendor.names.some((name) => {
-      const needle = normalizeCounterpartyName(name);
-      return needle.length >= 3 && text.includes(needle);
-    }),
-  );
 }
 
 /**
@@ -238,7 +211,7 @@ export async function loadBankReverseCharge(input: {
       continue;
     }
     const counterparty = row.counterparty ?? "";
-    const matches = matchReverseChargeVendors(
+    const matches = matchSuppliersByBankName(
       vendors,
       counterparty,
       row.description,

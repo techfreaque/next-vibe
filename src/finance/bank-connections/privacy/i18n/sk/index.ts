@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     import: "Schválený pohyb sa nepodarilo preniesť.",
   },
   firstSetupHint:
-    "Filter súkromia je zapnutý. Pohyby podľa vašich firemných pravidiel idú do hlavnej knihy. Neznáme čakajú 30 dní v schránke na kontrolu, súkromné sa vymažú.",
+    "Filter súkromia je zapnutý. Pohyby podľa vašich firemných pravidiel alebo s názvom dodávateľa na výpise idú do hlavnej knihy. Neznáme čakajú 30 dní v schránke na kontrolu, súkromné sa vymažú.",
   ruleLiteral: "Rozpoznať podľa",
   ruleLiteralHint:
     "Skráťte na časť, ktorá sa objaví vždy, napríklad UAI pri platbe kartou.",

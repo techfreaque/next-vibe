@@ -83,7 +83,7 @@ export const translations = {
     import: "The approved movement could not be imported.",
   },
   firstSetupHint:
-    "Privacy filtering starts on. Transactions that match your business rules reach the ledger. Unknown ones wait 30 days in the review inbox, private ones are erased.",
+    "Privacy filtering starts on. Transactions that match your business rules or a supplier's names on bank statements reach the ledger. Unknown ones wait 30 days in the review inbox, private ones are erased.",
   ruleLiteral: "Recognize by",
   ruleLiteralHint:
     "Shorten it to the part that always appears, like UAI for a card descriptor.",

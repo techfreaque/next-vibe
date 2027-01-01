@@ -18,6 +18,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { contactPartners } from "@/contacts/db";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -972,6 +973,124 @@ describe("bank feed books recurring counterparties like before", () => {
         [feeAccountId, LineType.DEBIT, 7.25],
       ].toSorted(),
     );
+  });
+
+  it("follows a supplier to another account under the name that bank gives it", async () => {
+    const { BankReconciliationRepository } = await import("../repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
+    await testDb.insert(contactPartners).values([
+      {
+        companyId,
+        name: "Model Studio",
+        isVendor: true,
+        bankCounterpartyNames: ["model studio"],
+      },
+      {
+        companyId,
+        name: "Studio Light",
+        isVendor: true,
+        bankCounterpartyNames: ["studio light"],
+      },
+    ]);
+    const importRow = async (
+      accountId: string,
+      transactionId: string,
+      counterparty: string,
+      autoMatch: boolean,
+      description?: string,
+    ): Promise<{ id: string; booked: (string | null)[] }> => {
+      const imported =
+        await BankReconciliationRepository.importNormalizedStatement(
+          userId,
+          {
+            companyId,
+            accountId,
+            feedIdentifier: `supplier-${accountId}`,
+            dryRun: false,
+            autoMatch,
+            rows: [
+              {
+                transactionId,
+                bookedDate: "2026-11-16",
+                amount: `-${transactionId.length}.1700`,
+                currency: "EUR",
+                counterparty,
+                description,
+              },
+            ],
+          },
+          logger,
+          defaultLocale,
+        );
+      expect(imported.success).toBe(true);
+      const rows = await testDb
+        .select({
+          id: bankStatementLines.id,
+          accountId: bankStatementLineSplits.accountId,
+        })
+        .from(bankStatementLines)
+        .leftJoin(
+          bankStatementLineSplits,
+          eq(
+            bankStatementLineSplits.bankStatementLineId,
+            bankStatementLines.id,
+          ),
+        )
+        .where(eq(bankStatementLines.transactionId, transactionId));
+      return {
+        id: rows[0]?.id ?? "",
+        booked: rows.flatMap((row) => (row.accountId ? [row.accountId] : [])),
+      };
+    };
+    for (const transactionId of ["studio-1", "studio-10"]) {
+      const { id } = await importRow(
+        bankAccountId,
+        transactionId,
+        "MODEL STUDIO",
+        false,
+      );
+      const split = await BankSplitRepository.applySplit(
+        userId,
+        {
+          companyId,
+          lineId: id,
+          confirm: true,
+          allocations: [
+            {
+              targetType: "account",
+              targetId: feeAccountId,
+              amount: `-${transactionId.length}.1700`,
+            },
+          ],
+        },
+        logger,
+        defaultLocale,
+      );
+      expect(split.success).toBe(true);
+    }
+    const moved = await importRow(
+      statementAccountId,
+      "studio-moved",
+      "Model Studio, Inc.",
+      true,
+    );
+    expect(moved.booked).toEqual([feeAccountId]);
+    // Two suppliers in one text, or none: a person decides.
+    const both = await importRow(
+      statementAccountId,
+      "studio-both-names",
+      "Model Studio, Inc.",
+      true,
+      "Studio Light",
+    );
+    expect(both.booked).toEqual([]);
+    const stranger = await importRow(
+      statementAccountId,
+      "studio-stranger-1",
+      "Modell Studios",
+      true,
+    );
+    expect(stranger.booked).toEqual([]);
   });
 
   it("books the second line of a transfer between own accounts where the first one went", async () => {

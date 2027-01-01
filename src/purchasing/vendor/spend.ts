@@ -18,11 +18,11 @@ import {
   AccountType,
   JournalEntryStatus,
 } from "@/chart-of-accounts/enum";
+import { matchSuppliersByBankName } from "@/contacts/bank-names";
 import { contactPartners } from "@/contacts/db";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
 import { roundToTwoDecimals } from "@/finance/money";
 import { paymentBills } from "@/payment/db";
-import { matchReverseChargeVendors } from "@/tax/vat-return/bank-reverse-charge";
 
 export interface MoneyTotal {
   currency: string;
@@ -250,7 +250,7 @@ export async function loadVendorBankPayments(input: {
     const bill = billByLine.get(row.id);
     let vendorId = bill?.vendorId ?? null;
     if (!vendorId && row.costSplit && (row.counterparty || row.description)) {
-      const matches = matchReverseChargeVendors(
+      const matches = matchSuppliersByBankName(
         vendorsByCompany.get(row.companyId) ?? [],
         row.counterparty ?? "",
         row.description,

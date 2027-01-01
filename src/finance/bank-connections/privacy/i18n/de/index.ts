@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     import: "Die freigegebene Bewegung konnte nicht übernommen werden.",
   },
   firstSetupHint:
-    "Der Datenschutzfilter ist an. Umsätze, die zu deinen Geschäftsregeln passen, kommen ins Hauptbuch. Umsätze ohne Zuordnung warten 30 Tage auf deine Prüfung. Private Umsätze werden gelöscht.",
+    "Der Datenschutzfilter ist an. Umsätze, die zu deinen Geschäftsregeln oder zu den Kontoauszug-Namen eines Lieferanten passen, kommen ins Hauptbuch. Umsätze ohne Zuordnung warten 30 Tage auf deine Prüfung. Private Umsätze werden gelöscht.",
   ruleLiteral: "Erkennen an",
   ruleLiteralHint:
     "Gib nur den Teil an, der immer vorkommt, etwa UAI bei einer Kartenzahlung.",

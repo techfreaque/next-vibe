@@ -10,6 +10,8 @@ import {
   isNull,
   lt,
   ne,
+  or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -18,6 +20,12 @@ import { accountNodes, journalEntryLines } from "@/chart-of-accounts/db";
 import { JournalSourceType, LineType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  loadSupplierBankNames,
+  normalizeBankText,
+  type SupplierBankNames,
+  supplierOfBankLine,
+} from "@/contacts/bank-names";
 
 import { bankStatementLines, bankStatementLineSplits } from "../db";
 import { bankUnits } from "./plan";
@@ -128,6 +136,79 @@ async function findOwnTransfer(
   };
 }
 
+interface EarlierBooking extends LearnedHistoryRow {
+  counterparty: string | null;
+  description: string | null;
+}
+
+/**
+ * Where this counterparty was booked before. Each bank spells a supplier its
+ * own way, so a spelling with too little history of its own follows the
+ * payments to the same supplier under its other names.
+ */
+async function learnedTarget(
+  tx: LedgerTransaction,
+  line: typeof bankStatementLines.$inferSelect,
+  name: string,
+  outgoing: boolean,
+  suppliers: readonly SupplierBankNames[],
+): Promise<string | undefined> {
+  const earlier = async (belongs: SQL | undefined): Promise<EarlierBooking[]> =>
+    await tx
+      .select({
+        counterparty: bankStatementLines.counterparty,
+        description: bankStatementLines.description,
+        splitCount: sql<number>`count(${bankStatementLineSplits.id})::int`,
+        accountSplits: sql<number>`count(${bankStatementLineSplits.id}) filter (where ${bankStatementLineSplits.targetType} = 'account')::int`,
+        accountId: sql<
+          string | null
+        >`min(${bankStatementLineSplits.accountId}::text)`,
+      })
+      .from(bankStatementLines)
+      .leftJoin(
+        bankStatementLineSplits,
+        eq(bankStatementLineSplits.bankStatementLineId, bankStatementLines.id),
+      )
+      .where(
+        and(
+          eq(bankStatementLines.companyId, line.companyId),
+          ne(bankStatementLines.id, line.id),
+          isNotNull(bankStatementLines.matchedAt),
+          belongs,
+          outgoing
+            ? lt(bankStatementLines.amount, "0")
+            : gt(bankStatementLines.amount, "0"),
+        ),
+      )
+      .groupBy(bankStatementLines.id)
+      .orderBy(desc(bankStatementLines.bookedDate))
+      .limit(LEARNED_BOOKING_HISTORY_WINDOW);
+
+  const sameSpelling = await earlier(
+    sql`lower(btrim(${bankStatementLines.counterparty})) = ${name}`,
+  );
+  if (sameSpelling.length >= LEARNED_BOOKING_MIN_HISTORY) {
+    return learnedAccount(sameSpelling);
+  }
+  const supplier = supplierOfBankLine(suppliers, line);
+  if (!supplier) {
+    return undefined;
+  }
+  const text = sql`lower(concat_ws(' ', ${bankStatementLines.counterparty}, ${bankStatementLines.description}))`;
+  const sameSupplier = await earlier(
+    or(
+      ...supplier.names.map(
+        (known) => sql`position(${normalizeBankText(known)} in ${text}) > 0`,
+      ),
+    ),
+  );
+  return learnedAccount(
+    sameSupplier.filter(
+      (row) => supplierOfBankLine(suppliers, row)?.id === supplier.id,
+    ),
+  );
+}
+
 /**
  * Books newly imported bank lines the way the company booked the same
  * counterparty before: same direction, one account, at least two earlier
@@ -164,6 +245,7 @@ export async function bookLearnedCounterparties(
     .orderBy(bankStatementLines.bookedDate, bankStatementLines.id)
     .for("update");
 
+  const suppliers = await loadSupplierBankNames(tx, scope.companyId);
   let booked = 0;
   for (const line of lines) {
     const name = normalizeCounterparty(line.counterparty);
@@ -172,37 +254,10 @@ export async function bookLearnedCounterparties(
       continue;
     }
     const outgoing = units < BigInt(0);
-    const history = await tx
-      .select({
-        splitCount: sql<number>`count(${bankStatementLineSplits.id})::int`,
-        accountSplits: sql<number>`count(${bankStatementLineSplits.id}) filter (where ${bankStatementLineSplits.targetType} = 'account')::int`,
-        accountId: sql<
-          string | null
-        >`min(${bankStatementLineSplits.accountId}::text)`,
-      })
-      .from(bankStatementLines)
-      .leftJoin(
-        bankStatementLineSplits,
-        eq(bankStatementLineSplits.bankStatementLineId, bankStatementLines.id),
-      )
-      .where(
-        and(
-          eq(bankStatementLines.companyId, scope.companyId),
-          ne(bankStatementLines.id, line.id),
-          isNotNull(bankStatementLines.matchedAt),
-          sql`lower(btrim(${bankStatementLines.counterparty})) = ${name}`,
-          outgoing
-            ? lt(bankStatementLines.amount, "0")
-            : gt(bankStatementLines.amount, "0"),
-        ),
-      )
-      .groupBy(bankStatementLines.id, bankStatementLines.bookedDate)
-      .orderBy(desc(bankStatementLines.bookedDate))
-      .limit(LEARNED_BOOKING_HISTORY_WINDOW);
     const transfer = await findOwnTransfer(tx, line);
     const targetId =
       transfer === null || transfer === "open"
-        ? learnedAccount(history)
+        ? await learnedTarget(tx, line, name, outgoing, suppliers)
         : transfer.accountId;
     if (!targetId || targetId === line.accountId) {
       continue;

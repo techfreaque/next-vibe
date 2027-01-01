@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     import: "Não foi possível importar a movimentação aprovada.",
   },
   firstSetupHint:
-    "O filtro de privacidade está ligado. Movimentações que seguem suas regras de empresa vão para o razão. As desconhecidas esperam 30 dias na caixa de revisão e as pessoais são apagadas.",
+    "O filtro de privacidade está ligado. Movimentações que seguem suas regras de empresa ou trazem o nome de um fornecedor no extrato vão para o razão. As desconhecidas esperam 30 dias na caixa de revisão e as pessoais são apagadas.",
   ruleLiteral: "Reconhecer por",
   ruleLiteralHint:
     "Encurte para a parte que sempre aparece, como UAI num pagamento com cartão.",

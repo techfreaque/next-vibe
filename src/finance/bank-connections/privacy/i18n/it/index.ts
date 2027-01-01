@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     import: "Impossibile importare il movimento approvato.",
   },
   firstSetupHint:
-    "Il filtro privacy è attivo. I movimenti conformi alle regole aziendali arrivano nel libro mastro. Quelli sconosciuti attendono 30 giorni nella casella da verificare, quelli privati vengono cancellati.",
+    "Il filtro privacy è attivo. I movimenti conformi alle regole aziendali o con il nome di un fornitore sull’estratto conto arrivano nel libro mastro. Quelli sconosciuti attendono 30 giorni nella casella da verificare, quelli privati vengono cancellati.",
   ruleLiteral: "Riconosci da",
   ruleLiteralHint:
     "Lo accorci alla parte che compare sempre, per esempio UAI in un pagamento con carta.",

@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     import: "Transaksi yang disetujui gagal diimpor.",
   },
   firstSetupHint:
-    "Filter privasi aktif. Transaksi yang sesuai aturan bisnis Anda masuk ke buku besar. Yang tidak dikenal menunggu 30 hari di kotak periksa, yang pribadi dihapus.",
+    "Filter privasi aktif. Transaksi yang sesuai aturan bisnis Anda atau memuat nama pemasok di mutasi rekening masuk ke buku besar. Yang tidak dikenal menunggu 30 hari di kotak periksa, yang pribadi dihapus.",
   ruleLiteral: "Kenali dari",
   ruleLiteralHint:
     "Pendekkan ke bagian yang selalu muncul, misalnya UAI pada pembayaran kartu.",

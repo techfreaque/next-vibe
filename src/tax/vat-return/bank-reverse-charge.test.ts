@@ -7,13 +7,13 @@ import {
   AccountType,
   JournalEntryStatus,
 } from "@/chart-of-accounts/enum";
+import { matchSuppliersByBankName } from "@/contacts/bank-names";
 import { BillStatus } from "@/payment/enum";
 
 import { getCountryProfile } from "../compliance/profiles";
 import {
   bankReverseChargeAmounts,
   loadBankReverseCharge,
-  matchReverseChargeVendors,
 } from "./bank-reverse-charge";
 import { buildDeUstva } from "./de-ustva";
 import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
@@ -202,10 +202,10 @@ describe("bank reverse charge", () => {
       { id: "a", name: "A", country: "US", names: ["openrouter"], supplierTaxRate: 0 },
       { id: "b", name: "B", country: "US", names: ["ab"], supplierTaxRate: 0 },
     ];
-    expect(matchReverseChargeVendors(vendors, "OPENROUTER, INC").map((v) => v.id)).toEqual(["a"]);
-    expect(matchReverseChargeVendors(vendors, "AB")).toEqual([]);
+    expect(matchSuppliersByBankName(vendors, "OPENROUTER, INC").map((v) => v.id)).toEqual(["a"]);
+    expect(matchSuppliersByBankName(vendors, "AB")).toEqual([]);
     expect(
-      matchReverseChargeVendors(vendors, "PayPal Europe", "Ihr Einkauf bei OpenRouter").map(
+      matchSuppliersByBankName(vendors, "PayPal Europe", "Ihr Einkauf bei OpenRouter").map(
         (v) => v.id,
       ),
     ).toEqual(["a"]);

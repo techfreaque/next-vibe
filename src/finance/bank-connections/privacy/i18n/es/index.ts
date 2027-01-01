@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     import: "No se pudo importar el movimiento aprobado.",
   },
   firstSetupHint:
-    "El filtro de privacidad está activo. Los movimientos que cumplen tus reglas de empresa llegan al libro mayor. Los que quedan por clasificar esperan 30 días en la bandeja de revisión. Los privados se borran.",
+    "El filtro de privacidad está activo. Los movimientos que cumplen tus reglas de empresa o llevan el nombre de un proveedor en el extracto llegan al libro mayor. Los que quedan por clasificar esperan 30 días en la bandeja de revisión. Los privados se borran.",
   ruleLiteral: "Reconocer por",
   ruleLiteralHint:
     "Acórtelo a la parte que siempre aparece, como UAI en un pago con tarjeta.",

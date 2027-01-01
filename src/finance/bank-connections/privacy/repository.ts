@@ -19,6 +19,10 @@ import {
   AccountType,
   JournalEntryStatus,
 } from "@/chart-of-accounts/enum";
+import {
+  loadSupplierBankNames,
+  supplierOfBankLine,
+} from "@/contacts/bank-names";
 import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
@@ -393,6 +397,7 @@ async function screenRows(
     const states = new Map(
       previous.map(({ identity, status }) => [identity, status]),
     );
+    const suppliers = await loadSupplierBankNames(db, mapping.companyId);
     const evidenceRows: (typeof bankPrivacyReview.$inferInsert)[] = [];
     // Movements that stay out of the books (private, expired, discarded): only their day totals
     // are kept, so the bank balance still reconciles after the details are gone.
@@ -413,11 +418,15 @@ async function screenRows(
       }
       seen.set(identity, record);
       const prior = states.get(identity);
-      const decision = classifyBankRow(
+      const supplier = supplierOfBankLine(suppliers, row);
+      const ruled = classifyBankRow(
         matchedOnly ? "mixed" : policy.mode,
         policy.rules,
         row,
       );
+      // A supplier's bank names hold for every account of the company, so a card
+      // that moves to a mixed account needs no second set of rules there.
+      const decision = ruled === "review" && supplier ? "business" : ruled;
       if (
         matchedOnly &&
         (decision !== "business" ||
@@ -441,7 +450,9 @@ async function screenRows(
         (prior === "business" || (!prior && decision === "business"));
       if (include) {
         outcome.business.push(record);
-        const supplierId = matchingSupplier(policy.rules, row);
+        const ruledSupplier = matchingSupplier(policy.rules, row);
+        const supplierId =
+          ruledSupplier === undefined ? supplier?.id : ruledSupplier;
         if (supplierId !== undefined) {
           outcome.supplierAttribution.set(identity, supplierId);
         }

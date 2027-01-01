@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     import: "Nie udało się zaimportować zatwierdzonej operacji.",
   },
   firstSetupHint:
-    "Filtr prywatności jest włączony. Transakcje zgodne z regułami firmowymi trafiają do księgi. Nieznane czekają 30 dni w skrzynce do sprawdzenia, prywatne są usuwane.",
+    "Filtr prywatności jest włączony. Transakcje zgodne z regułami firmowymi albo z nazwą dostawcy na wyciągu trafiają do księgi. Nieznane czekają 30 dni w skrzynce do sprawdzenia, prywatne są usuwane.",
   ruleLiteral: "Rozpoznawaj po",
   ruleLiteralHint:
     "Skróć do części, która zawsze się pojawia, np. UAI przy płatności kartą.",

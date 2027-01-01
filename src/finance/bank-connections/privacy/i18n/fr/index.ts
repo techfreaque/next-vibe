@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
     import: "L’opération approuvée n’a pas pu être importée.",
   },
   firstSetupHint:
-    "Le filtre de confidentialité est actif. Les opérations conformes à vos règles professionnelles vont au grand livre. Les inconnues attendent 30 jours dans la boîte de vérification, les privées sont effacées.",
+    "Le filtre de confidentialité est actif. Les opérations conformes à vos règles professionnelles ou au nom d’un fournisseur sur le relevé vont au grand livre. Les inconnues attendent 30 jours dans la boîte de vérification, les privées sont effacées.",
   ruleLiteral: "Reconnaître par",
   ruleLiteralHint:
     "Raccourcissez à la partie toujours présente, par exemple UAI pour un paiement par carte.",
