@@ -109,6 +109,8 @@ export function EmployeeListWidget(): JSX.Element {
           ? { companyId: data.selectedCompanyId }
           : undefined,
         popNavigationOnSuccess: onPick ? 1 : undefined,
+        // Over the list, so the list is still there to pick the new one.
+        renderInModal: Boolean(onPick),
       }),
     );
   };

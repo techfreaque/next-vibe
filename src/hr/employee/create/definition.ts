@@ -49,10 +49,14 @@ const { POST } = createEndpoint({
   ui: { kind: "action", recordOf: "hr-employee", scope: "company" },
   options: {
     mutationOptions: {
-      onSuccess: async ({ responseData }) => {
-        const { markJustSaved } =
-          await import("next-vibe/unified-ui/hooks/use-just-saved");
+      onSuccess: async ({ responseData, logger }) => {
+        const [{ markJustSaved }, { apiClient }, list] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/use-just-saved"),
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../list/definition"),
+        ]);
         markJustSaved(responseData.employee.id);
+        await apiClient.refetchEndpointVariants(list.default.GET, logger);
       },
     },
   },

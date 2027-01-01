@@ -58,6 +58,8 @@ export function DepartmentListWidget(): JSX.Element {
       navigation.push(def.default.POST, {
         data: companyId ? { companyId } : undefined,
         popNavigationOnSuccess: onPick ? 1 : undefined,
+        // Over the list, so the list is still there to pick the new one.
+        renderInModal: Boolean(onPick),
       }),
     );
   };
