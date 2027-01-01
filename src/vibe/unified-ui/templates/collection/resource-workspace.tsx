@@ -1215,7 +1215,7 @@ export function ResourceWorkspace({
               // Beside an open preview long texts give way, so that the last
               // column is not hidden under the row's buttons.
               previewRow && !previewState?.sheet
-                ? "max-w-[14rem]"
+                ? "max-w-[11rem]"
                 : "max-w-[22rem]",
               "px-2 py-1.5 text-sm",
               column.align === "end" && "text-end tabular-nums",
