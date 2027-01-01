@@ -622,7 +622,10 @@ export function startRendererStallMonitor(
     const threadBefore = sampleThread.completedAt(previousTickAt);
     // Steal also holds up the thread that reads the counters: at a full hour
     // the reading before a stall was late, and five stalls of up to 2 s went
-    // out without their steal (prod dAGm0VOEIkoHEcuF, 2026-12-28).
+    // out without their steal (prod dAGm0VOEIkoHEcuF, 2026-12-28). The vCPU
+    // and the host counters therefore come from the last reading in time; CPU
+    // time only from the tick before, so it never covers more than the stall.
+    const vcpuBefore = sampleThread.latestBefore(previousTickAt)?.value.vcpu;
     const hostBefore = sampleHost.latestBefore(previousTickAt);
     const reclaimBefore = sampleReclaim.completedAt(previousTickAt);
     const thread = sampleThread.read(now);
@@ -673,7 +676,10 @@ export function startRendererStallMonitor(
       if (recorded) {
         recorded.cpu = cpu;
       }
-      const threadAtRecovery = threadBefore ? thread : undefined;
+      const threadAtRecovery =
+        threadBefore || vcpuBefore !== undefined
+          ? (thread ?? sampleThread.readAfterPending(now))
+          : undefined;
       const hostAtRecovery = hostBefore
         ? (host ?? sampleHost.readAfterPending(now))
         : undefined;
@@ -713,12 +719,12 @@ export function startRendererStallMonitor(
                   hostAfter?.value,
                 )?.guestBusyPct,
                 mainThreadVcpuStealMs:
-                  threadBefore?.vcpu !== undefined &&
-                  threadBefore.vcpu === threadAfter?.value.vcpu
+                  vcpuBefore !== undefined &&
+                  vcpuBefore === threadAfter?.value.vcpu
                     ? vcpuStealMs(
                         hostBefore?.value,
                         hostAfter?.value,
-                        threadBefore.vcpu,
+                        vcpuBefore,
                       )
                     : undefined,
                 hostPeakVcpuStealMs: peakVcpuStealMs(

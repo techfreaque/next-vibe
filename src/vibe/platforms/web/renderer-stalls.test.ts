@@ -15,6 +15,7 @@ import {
   summarizeGcBetween,
   stallWorkEvidence,
 } from "./renderer-stalls";
+import * as scheduler from "./start/event-loop-scheduler";
 
 describe("renderer stalls", () => {
   afterEach(() => {
@@ -317,6 +318,39 @@ describe("renderer stalls", () => {
         expect(sample.latestBefore(5_000)).toBeUndefined();
       } finally {
         monotonic.mockRestore();
+      }
+    },
+  );
+
+  it.skipIf(process.platform !== "linux")(
+    "reads the steal of the thread's vCPU when the reading before the stall was held up",
+    async () => {
+      jest.useFakeTimers();
+      const monotonic = spyOn(performance, "now").mockReturnValue(0);
+      const vcpu = spyOn(scheduler, "parseThreadVcpu").mockReturnValue(0);
+      const recovered = mock<Parameters<typeof startRendererStallMonitor>[1]>();
+      try {
+        startRendererStallMonitor(() => "none", recovered);
+        const tick = async (at: number): Promise<void> => {
+          monotonic.mockReturnValue(at);
+          jest.advanceTimersByTime(100);
+          await Promise.resolve();
+        };
+        await tick(100);
+        // The reading of this tick completes only after the stall began.
+        monotonic.mockReturnValue(200);
+        jest.advanceTimersByTime(100);
+        monotonic.mockReturnValue(2_000);
+        await Promise.resolve();
+        await tick(2_700);
+        expect(recovered).toHaveBeenCalledTimes(1);
+        const cpu = await recovered.mock.calls[0]?.[2];
+        expect(cpu?.mainThreadVcpuStealMs).toEqual(expect.any(Number));
+      } finally {
+        resetRendererStallsForTests();
+        vcpu.mockRestore();
+        monotonic.mockRestore();
+        jest.useRealTimers();
       }
     },
   );
