@@ -372,11 +372,11 @@ export const translations: typeof enTranslations = {
         gpt56SolPro:
           "Sol mit zusätzlichem Reasoning-Aufwand für die schwersten Probleme, zum gleichen Preis wie das normale Sol, über 1M Kontext. Schwach im Rollenspiel, Mainstream-Filter. GPT-6.1 Sol ist neuer und kostet die Hälfte. Für maximale Tiefe GPT-6 Astra.",
         gemini36Flash:
-          "Googles Gemini 3.6 Flash: schnell und gut im Coding, mit 1M Kontext und Eingabe von Text, Bild, Video und Audio. Weiterhin ein faires Angebot für den Alltag. Gemini 3.8 Flash ist neuer und nur wenig teurer.",
+          "Googles Gemini 3.6 Flash: schnell und gut im Coding, mit 1M Kontext und Eingabe von Text, Bild, Video und Audio. Für den Alltag weiterhin gut. Gemini 3.8 Flash ist das neuere Modell.",
         gemini35FlashLite:
           "Das leichteste Gemini von Google. Verarbeitet Text, Bilder, Video und Audio, ruft Tools auf, 1M Kontext. Gut für einfache Massenaufgaben wie Zusammenfassungen, Verschlagwortung und schnelle Antworten. Mainstream-Filter und kein Reasoning-Modell. Für ein Lite-Modell überraschend teuer: GPT-6 Luna und Claude Haiku 5.5 kosten weniger.",
         gemini37Flash:
-          "Gemini 3.7 Flash brachte besseres Reasoning und mehr Analysestärke in die Flash-Reihe, mit 1M Kontext und Eingabe von Text, Bild, Video und Audio. Ein gutes Alltagsmodell zum fairen Preis. Gemini 3.8 Flash löst es ab und kostet nur etwas mehr.",
+          "Gemini 3.7 Flash brachte besseres Reasoning und mehr Analysestärke in die Flash-Reihe, mit 1M Kontext und Eingabe von Text, Bild, Video und Audio. Ein gutes Alltagsmodell. Inzwischen hat Gemini 3.8 Flash es abgelöst.",
         kimiK3:
           "Kimi K3 von Moonshot AI, ein Modell der Spitzenklasse. Stark bei Code, Analyse, kreativem Schreiben und langen Agentenläufen, liest Bilder und Videos, ruft Tools auf, 1M Kontext. Lockerere Inhaltsregeln als die US-Anbieter. Kimi K3.1 Pro ist die neuere, stärkere Version zum fast doppelten Preis.",
         glm52:

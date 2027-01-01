@@ -371,11 +371,11 @@ export const translations: typeof enTranslations = {
         gpt56SolPro:
           "Sol con más esfuerzo de razonamiento para los problemas más difíciles, al mismo precio que Sol normal, sobre 1M de contexto. Flojo en rol, filtros convencionales. GPT-6.1 Sol es más nuevo y cuesta la mitad; GPT-6 Astra si necesitas la máxima profundidad.",
         gemini36Flash:
-          "Gemini 3.6 Flash de Google: rápido y bueno programando, con contexto de 1M y entrada de texto, imagen, vídeo y audio. Sigue saliendo a cuenta para el día a día. Gemini 3.8 Flash es más nuevo por solo un poco más.",
+          "Gemini 3.6 Flash de Google: rápido y bueno programando, con contexto de 1M y entrada de texto, imagen, vídeo y audio. Sigue cumpliendo en el día a día. Gemini 3.8 Flash es el modelo más nuevo.",
         gemini35FlashLite:
           "El Gemini más ligero de Google. Acepta texto, imágenes, vídeo y audio, usa herramientas, contexto de 1M. Sirve para trabajos sencillos en volumen como resúmenes, etiquetado y respuestas rápidas. Filtros convencionales, y no razona. Más caro de lo que esperarías de un modelo lite: GPT-6 Luna y Claude Haiku 5.5 cuestan menos.",
         gemini37Flash:
-          "Gemini 3.7 Flash trajo mejor razonamiento y análisis a la línea Flash, con contexto de 1M y entrada de texto, imagen, vídeo y audio. Un buen modelo para el día a día a un precio justo. Gemini 3.8 Flash lo sustituye por apenas un poco más.",
+          "Gemini 3.7 Flash trajo mejor razonamiento y análisis a la línea Flash, con contexto de 1M y entrada de texto, imagen, vídeo y audio. Un buen modelo para el día a día. Gemini 3.8 Flash ya lo ha sustituido.",
         kimiK3:
           "Kimi K3 de Moonshot AI, un modelo de primera línea. Fuerte en código, análisis, escritura creativa y tareas largas de agente, lee imágenes y vídeo, usa herramientas, contexto de 1M. Normas de contenido más laxas que los laboratorios estadounidenses. Kimi K3.1 Pro es la versión más nueva y fuerte, por casi el doble.",
         glm52:

@@ -371,11 +371,11 @@ export const translations: typeof enTranslations = {
         gpt56SolPro:
           "Sol dengan penalaran tambahan untuk masalah tersulit. Konteks 1M dan harganya sama dengan Sol biasa. Kurang cocok untuk bermain peran dan memakai penyaringan konten arus utama. GPT-6.1 Sol lebih baru dengan harga separuhnya. Jika butuh penalaran paling mendalam, pilih GPT-6 Astra.",
         gemini36Flash:
-          "Gemini 3.6 Flash dari Google cepat dan andal untuk pemrograman. Konteks 1M, dengan masukan teks, gambar, video, dan audio. Harganya masih masuk akal untuk pekerjaan harian. Gemini 3.8 Flash lebih baru dengan selisih harga kecil.",
+          "Gemini 3.6 Flash dari Google cepat dan andal untuk pemrograman. Konteks 1M, dengan masukan teks, gambar, video, dan audio. Masih cocok untuk pekerjaan harian. Gemini 3.8 Flash adalah model yang lebih baru.",
         gemini35FlashLite:
           "Gemini paling ringan dari Google. Menerima teks, gambar, video, dan audio serta bisa memanggil alat, dengan konteks 1M. Cocok untuk tugas sederhana volume tinggi, seperti membuat rangkuman, memberi label, dan menjawab singkat. Memakai penyaringan konten arus utama dan kurang cocok untuk penalaran mendalam. GPT-6 Luna dan Claude Haiku 5.5 lebih murah.",
         gemini37Flash:
-          "Gemini 3.7 Flash meningkatkan kemampuan penalaran dan analisis seri Flash. Konteks 1M, dengan masukan teks, gambar, video, dan audio. Cocok untuk pekerjaan harian dengan harga wajar. Penerusnya, Gemini 3.8 Flash, sedikit lebih mahal.",
+          "Gemini 3.7 Flash meningkatkan kemampuan penalaran dan analisis seri Flash. Konteks 1M, dengan masukan teks, gambar, video, dan audio. Cocok untuk pekerjaan harian. Penerusnya adalah Gemini 3.8 Flash.",
         kimiK3:
           "Kimi K3 dari Moonshot AI adalah model kelas papan atas untuk pemrograman, analisis, penulisan kreatif, dan sesi agen yang panjang. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Aturan kontennya lebih longgar dari model pengembang AS. Kimi K3.1 Pro lebih baru dan andal dengan harga hampir dua kali lipat.",
         glm52:

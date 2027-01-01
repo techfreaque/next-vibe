@@ -371,11 +371,11 @@ export const translations: typeof enTranslations = {
         gpt56SolPro:
           "Sol s rozšíreným uvažovaním na najťažšie úlohy za rovnakú cenu ako základný model. Má kontext 1 milión tokenov a bežné filtre. Pri hraní rolí je slabší. Novší GPT-6.1 Sol stojí polovicu. Najdôkladnejšie uvažovanie ponúka GPT-6 Astra.",
         gemini36Flash:
-          "Gemini 3.6 Flash od Googlu rýchlo odpovedá a dobre programuje. Prijíma text, obrázky, video a zvuk. Má kontext 1 milión tokenov. Na bežné úlohy stále ponúka dobrú cenu. Novší Gemini 3.8 Flash stojí len o niečo viac.",
+          "Gemini 3.6 Flash od Googlu rýchlo odpovedá a dobre programuje. Prijíma text, obrázky, video a zvuk. Má kontext 1 milión tokenov. Na bežné úlohy stále stačí. Novší model je Gemini 3.8 Flash.",
         gemini35FlashLite:
           "Najľahší model Gemini od Googlu prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Hodí sa na veľa jednoduchých úloh, napríklad súhrny, označovanie a krátke odpovede. Používa bežné filtre a nemá pokročilé uvažovanie. GPT-6 Luna aj Claude Haiku 5.5 stoja menej.",
         gemini37Flash:
-          "Gemini 3.7 Flash priniesol lepšie uvažovanie a analýzu do radu Flash. Prijíma text, obrázky, video a zvuk a má kontext 1 milión tokenov. Hodí sa na bežnú prácu za primeranú cenu. Nástupca Gemini 3.8 Flash stojí len o niečo viac.",
+          "Gemini 3.7 Flash priniesol lepšie uvažovanie a analýzu do radu Flash. Prijíma text, obrázky, video a zvuk a má kontext 1 milión tokenov. Hodí sa na bežnú prácu. Jeho nástupcom je Gemini 3.8 Flash.",
         kimiK3:
           "Kimi K3 od Moonshot AI je špičkový model na programovanie, analýzu, tvorivé písanie a dlhú prácu agentov. Spracúva obrázky aj video, volá nástroje a má kontext 1 milión tokenov. Používa voľnejšie pravidlá obsahu ako americkí poskytovatelia. Novší a výkonnejší Kimi K3.1 Pro stojí takmer dvojnásobok.",
         glm52:

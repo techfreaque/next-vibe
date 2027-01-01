@@ -371,11 +371,11 @@ export const translations: typeof enTranslations = {
         gpt56SolPro:
           "Sol con più sforzo di ragionamento per i problemi più difficili, allo stesso prezzo del Sol base, su 1M di contesto. Debole nel gioco di ruolo, filtri mainstream. GPT-6.1 Sol è più recente e costa la metà; GPT-6 Astra se ti serve la massima profondità.",
         gemini36Flash:
-          "Gemini 3.6 Flash di Google: veloce e bravo nel codice, con contesto da 1M e input di testo, immagini, video e audio. Ancora un buon rapporto qualità-prezzo per il lavoro quotidiano. Gemini 3.8 Flash è più recente e costa solo poco di più.",
+          "Gemini 3.6 Flash di Google: veloce e bravo nel codice, con contesto da 1M e input di testo, immagini, video e audio. Ancora valido per il lavoro quotidiano. Gemini 3.8 Flash è il modello più recente.",
         gemini35FlashLite:
           "Il Gemini più leggero di Google. Accetta testo, immagini, video e audio, usa strumenti, contesto da 1M. Va bene per lavori semplici in grandi volumi come riassunti, tagging e risposte rapide. Filtri mainstream, e non è un modello di ragionamento. Più caro di quanto ti aspetti da un modello lite: GPT-6 Luna e Claude Haiku 5.5 costano meno.",
         gemini37Flash:
-          "Gemini 3.7 Flash ha portato più ragionamento e capacità di analisi nella linea Flash, con contesto da 1M e input di testo, immagini, video e audio. Un buon modello per tutti i giorni a un prezzo onesto. Gemini 3.8 Flash lo sostituisce per poco di più.",
+          "Gemini 3.7 Flash ha portato più ragionamento e capacità di analisi nella linea Flash, con contesto da 1M e input di testo, immagini, video e audio. Un buon modello per tutti i giorni. Nel frattempo Gemini 3.8 Flash lo ha sostituito.",
         kimiK3:
           "Kimi K3 di Moonshot AI, un modello di livello frontiera. Forte nel codice, nell’analisi, nella scrittura creativa e nelle lunghe sessioni da agente, legge immagini e video, usa strumenti, contesto da 1M. Regole sui contenuti più permissive dei laboratori americani. Kimi K3.1 Pro è la versione più recente e più forte, a quasi il doppio del prezzo.",
         glm52:

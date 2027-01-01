@@ -369,11 +369,11 @@ export const translations = {
         gpt56SolPro:
           "Sol with extra reasoning effort for the hardest problems, priced the same as plain Sol, over 1M context. Weak at roleplay, mainstream filters. GPT-6.1 Sol is newer at half the price; GPT-6 Astra if you need maximum depth.",
         gemini36Flash:
-          "Google's Gemini 3.6 Flash: fast and good at coding, with 1M context and text, image, video and audio input. Still reasonable value for everyday work. Gemini 3.8 Flash is newer for only a little more.",
+          "Google's Gemini 3.6 Flash: fast and good at coding, with 1M context and text, image, video and audio input. Fine for everyday work. Gemini 3.8 Flash is the newer model.",
         gemini35FlashLite:
           "Google's lightest Gemini. Takes text, images, video and audio, calls tools, 1M context. Fine for simple high-volume jobs like summaries, tagging and quick answers. Mainstream filters, and not a reasoner. Pricier than you would expect for a lite model: GPT-6 Luna and Claude Haiku 5.5 cost less.",
         gemini37Flash:
-          "Gemini 3.7 Flash brought better reasoning and analysis to the Flash line, with 1M context and text, image, video and audio input. A good everyday model at a fair price. Gemini 3.8 Flash replaces it for only slightly more.",
+          "Gemini 3.7 Flash brought better reasoning and analysis to the Flash line, with 1M context and text, image, video and audio input. A good everyday model. Gemini 3.8 Flash has replaced it.",
         kimiK3:
           "Moonshot AI's Kimi K3, a frontier-tier model. Strong at code, analysis, creative writing and long agent runs, reads images and video, calls tools, 1M context. Looser content rules than the US labs. Kimi K3.1 Pro is the newer, stronger version at almost twice the price.",
         glm52:

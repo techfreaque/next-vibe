@@ -371,11 +371,11 @@ export const translations: typeof enTranslations = {
         gpt56SolPro:
           "Sol com esforço extra de raciocínio para problemas difíceis. Tem 1M de contexto e custa o mesmo que o Sol comum. Usa filtros convencionais e tem dificuldade para interpretar personagens. O GPT-6.1 Sol é mais recente e custa metade. Para a maior profundidade, use o GPT-6 Astra.",
         gemini36Flash:
-          "Gemini 3.6 Flash do Google. É rápido, programa bem e tem 1M de contexto, com entrada de texto, imagem, vídeo e áudio. Ainda tem bom custo-benefício no dia a dia. O Gemini 3.8 Flash é mais recente e custa só um pouco mais.",
+          "Gemini 3.6 Flash do Google. É rápido, programa bem e tem 1M de contexto, com entrada de texto, imagem, vídeo e áudio. Ainda serve bem no dia a dia. O Gemini 3.8 Flash é o modelo mais recente.",
         gemini35FlashLite:
           "Gemini mais leve do Google. Aceita texto, imagem, vídeo e áudio, aciona ferramentas e tem 1M de contexto. Serve para tarefas simples em volume, como resumos, classificação e respostas rápidas. Usa filtros convencionais e tem raciocínio limitado. Tem preço alto para um modelo leve. GPT-6 Luna e Claude Haiku 5.5 custam menos.",
         gemini37Flash:
-          "O Gemini 3.7 Flash melhorou o raciocínio e a análise da linha Flash. Tem 1M de contexto e aceita texto, imagem, vídeo e áudio. Serve para o dia a dia por um preço justo. Seu sucessor, Gemini 3.8 Flash, custa só um pouco mais.",
+          "O Gemini 3.7 Flash melhorou o raciocínio e a análise da linha Flash. Tem 1M de contexto e aceita texto, imagem, vídeo e áudio. Serve bem para o dia a dia. Seu sucessor é o Gemini 3.8 Flash.",
         kimiK3:
           "Kimi K3 da Moonshot AI, modelo de ponta para código, análise, escrita criativa e execuções longas com agentes. Lê imagens e vídeos, aciona ferramentas e tem 1M de contexto. As regras de conteúdo são mais flexíveis que as dos laboratórios dos EUA. O Kimi K3.1 Pro é mais recente, tem desempenho superior e custa quase o dobro.",
         glm52:
