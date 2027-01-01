@@ -205,15 +205,11 @@ export class UserByIdRepository {
           .limit(1),
       ]);
 
-      // Default to empty array if roles fetch fails
-      const userRoles = userRolesResponse.success ? userRolesResponse.data : [];
-
+      // An account shown without its roles would look like one that has none.
       if (!userRolesResponse.success) {
-        logger.warn("Failed to fetch user roles", {
-          userId: foundUser.id,
-          error: userRolesResponse.message,
-        });
+        return userRolesResponse;
       }
+      const userRoles = userRolesResponse.data;
 
       const referralBy = referralRecord[0] ?? null;
       const [firstReferralCount] = referralCountResult;
@@ -468,15 +464,8 @@ export class UserByIdRepository {
         locale,
       );
 
-      // Default to empty array if roles fetch fails
+      // The change is saved. The failed read has its own row.
       const userRoles = userRolesResponse.success ? userRolesResponse.data : [];
-
-      if (!userRolesResponse.success) {
-        logger.warn("Failed to fetch user roles", {
-          userId: updatedUser.id,
-          error: userRolesResponse.message,
-        });
-      }
 
       return success({
         id: updatedUser.id,

@@ -11,7 +11,10 @@ import {
   trackHandlerAbort,
 } from "next-vibe/core/route/handler";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { httpFailureSource } from "next-vibe/logger/security-event";
+import {
+  hasReportedHttpRefusal,
+  httpFailureSource,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -77,6 +80,8 @@ describe("handler deadline", () => {
         }),
     });
     expect(httpFailureSource(result)?.stage).toBe("handler-deadline");
+    // The handler wrote the row, the HTTP layer adds none.
+    expect(result.success || hasReportedHttpRefusal(result)).toBe(true);
   });
 
   it("measures request and tool aborts independently", () => {

@@ -90,6 +90,7 @@ import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { ensureGuestIpLinks } from "next-vibe/identity/lead/middleware-ops";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
+import { reportFailure } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -532,11 +533,16 @@ export class CreditRepository {
         poolType: "USER_POOL",
       });
     } catch (error) {
-      logger.error("Failed to get user pool", parseError(error));
-      return fail({
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        message: t("errors.getBalanceFailed"),
-      });
+      return reportFailure(
+        logger,
+        "Failed to get user pool",
+        parseError(error),
+        {},
+        fail({
+          message: t("errors.getBalanceFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      );
     }
   }
 
@@ -573,11 +579,16 @@ export class CreditRepository {
         poolType: "USER_POOL",
       });
     } catch (error) {
-      logger.error("Failed to get user pool (read-only)", parseError(error));
-      return fail({
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        message: t("errors.getBalanceFailed"),
-      });
+      return reportFailure(
+        logger,
+        "Failed to get user pool (read-only)",
+        parseError(error),
+        {},
+        fail({
+          message: t("errors.getBalanceFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      );
     }
   }
 
@@ -2479,13 +2490,16 @@ export class CreditRepository {
         newsletterBonusApplied,
       });
     } catch (error) {
-      logger.error("Failed to get balance", parseError(error), {
-        ...user,
-      });
-      return fail({
-        message: t("errors.getBalanceFailed"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      return reportFailure(
+        logger,
+        "Failed to get balance",
+        parseError(error),
+        { ...user },
+        fail({
+          message: t("errors.getBalanceFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      );
     }
   }
 
@@ -2702,17 +2716,22 @@ export class CreditRepository {
         newsletterBonusApplied,
       });
     } catch (error) {
-      logger.error("Failed to get user balance", parseError(error), {
+      return reportFailure(
+        logger,
+        "Failed to get user balance",
+        parseError(error),
+        {
         stage,
         poolWaiting: rawPool.waitingCount,
         poolCheckouts: describeAppPoolCheckouts(),
         userId: user.isPublic ? undefined : user.id,
         leadId: user.leadId,
-      });
-      return fail({
-        message: t("errors.getBalanceFailed"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      },
+        fail({
+          message: t("errors.getBalanceFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      );
     }
   }
 
@@ -4316,15 +4335,16 @@ export class CreditRepository {
           : {}),
       });
     } catch (error) {
-      logger.error(
+      return reportFailure(
+        logger,
         "[Credits] Model request hold failed - refusing the request (fail closed)",
         parseError(error),
         { model, desired, minimum },
+        fail({
+          message: t("errors.getBalanceFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
       );
-      return fail({
-        message: t("errors.getBalanceFailed"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
     }
   }
 

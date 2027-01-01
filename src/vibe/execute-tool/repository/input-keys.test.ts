@@ -415,12 +415,14 @@ describe("executeGenericHandler unknown keys", () => {
       path: "/api/en-US/credits/admin-add",
     }));
 
-    await runWithInput({
+    const rejected = await runWithInput({
       data: { credits: "fixture-private" },
       platform: Platform.NEXT_API,
       handler: async () => success({}),
       requestLogger,
     });
+    // This row is the only one: the HTTP layer adds none.
+    expect(rejected.success || hasReportedHttpRefusal(rejected)).toBe(true);
 
     expect(warn).toHaveBeenCalledWith(
       "[Route Execution Executor] Unknown input keys",

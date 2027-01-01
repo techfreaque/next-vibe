@@ -23,6 +23,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
   httpCallerForLogger,
   markHttpRefusalReported,
+  reportRefusal,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -298,27 +299,32 @@ export class TextToSpeechRepository {
         }
         return refusal;
       }
-      logger.warn("[TTS] No TTS provider available", {
-        voiceId: data.voiceId,
-        requestedLanguage: requestedLanguage ?? null,
-        languageSource: data.language
-          ? "request"
-          : languagePreference
-            ? "preference"
-            : "locale",
-        failureReason,
-      });
-      return fail({
-        message: unavailableModelMessage({
-          locale,
-          user,
-          modelId: data.voiceId,
-          model: ttsModelDefinitions[data.voiceId],
-          offered: filterTtsModels(null, user, availability),
-          availability,
+      return reportRefusal(
+        logger,
+        "warn",
+        "[TTS] No TTS provider available",
+        {
+          voiceId: data.voiceId,
+          requestedLanguage: requestedLanguage ?? null,
+          languageSource: data.language
+            ? "request"
+            : languagePreference
+              ? "preference"
+              : "locale",
+          failureReason,
+        },
+        fail({
+          message: unavailableModelMessage({
+            locale,
+            user,
+            modelId: data.voiceId,
+            model: ttsModelDefinitions[data.voiceId],
+            offered: filterTtsModels(null, user, availability),
+            availability,
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      );
     }
     const consent = await UncensoredConsentRepository.gate({
       content: primary.content,
@@ -539,19 +545,20 @@ export class TextToSpeechRepository {
       });
     } catch (error) {
       const errorMessage = parseError(error).message;
-      logger.error("[TTS] Failed to convert text to speech", {
-        error: errorMessage,
-        voiceId: data.voiceId,
-      });
-
-      return fail({
-        message: isRetryableTtsNetworkError(
-          error instanceof Error ? error : errorMessage,
-        )
-          ? t("post.errors.providerUnavailable")
-          : t("post.errors.conversionFailed", { error: errorMessage }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return reportRefusal(
+        logger,
+        "error",
+        "[TTS] Failed to convert text to speech",
+        { error: errorMessage, voiceId: data.voiceId },
+        fail({
+          message: isRetryableTtsNetworkError(
+            error instanceof Error ? error : errorMessage,
+          )
+            ? t("post.errors.providerUnavailable")
+            : t("post.errors.conversionFailed", { error: errorMessage }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      );
     } finally {
       recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
         tool: "text-to-speech",
@@ -601,15 +608,18 @@ export class TextToSpeechRepository {
       params.delivered,
     );
     if (!deductResult.success) {
-      logger.error("[TTS] Failed to deduct credits", {
-        creditsNeeded: credits,
-      });
-      return fail({
-        message: t("post.errors.creditsFailed", {
-          error: deductResult.message,
+      return reportRefusal(
+        logger,
+        "error",
+        "[TTS] Failed to deduct credits",
+        { creditsNeeded: credits },
+        fail({
+          message: t("post.errors.creditsFailed", {
+            error: deductResult.message,
+          }),
+          errorType: ErrorResponseTypes.PAYMENT_ERROR,
         }),
-        errorType: ErrorResponseTypes.PAYMENT_ERROR,
-      });
+      );
     }
     if (deductResult.data.partialDeduction) {
       logger.debug("[TTS] Partial credit deduction (insufficient funds)", {

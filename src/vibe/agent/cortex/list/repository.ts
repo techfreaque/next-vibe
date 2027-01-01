@@ -15,6 +15,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  * Cortex List Repository
  * Lists directory contents from both document workspace and virtual mounts
  */
+import { reportFailure } from "../../../logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
@@ -238,11 +239,16 @@ export class CortexListRepository {
         ...(coverage && { coverage }),
       });
     } catch (error) {
-      logger.error("Cortex list failed", parseError(error), { path });
-      return fail({
-        message: t("get.errors.server.title"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      return reportFailure(
+        logger,
+        "Cortex list failed",
+        parseError(error),
+        { path },
+        fail({
+          message: t("get.errors.server.title"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      );
     }
   }
 }

@@ -485,6 +485,19 @@ export function reportRefusal(
   return refusal;
 }
 
+/** The one row of a caught failure, with its stack, and the answer for it. */
+export function reportFailure(
+  logger: EndpointLogger,
+  message: string,
+  cause: Error,
+  metadata: Record<string, LoggerMetadata>,
+  failure: ErrorResponseType,
+): ErrorResponseType {
+  logger.error(message, cause, { ...metadata, ...callerEvidence(logger) });
+  markHttpRefusalReported(failure);
+  return failure;
+}
+
 /** For a refusal whose row cannot be written in one step with its answer. */
 export function markHttpRefusalReported(error: ErrorResponseType): void {
   reportedRefusals.add(error);

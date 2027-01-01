@@ -469,14 +469,18 @@ export class RouteExecutionExecutor {
           return rejected;
         }
         // The CLI user and the AI model read the returned error inline.
-        const logUnknown =
-          isCliPlatform(params.platform) || params.platform === Platform.AI
-            ? params.logger.debug.bind(params.logger)
-            : params.logger.warn.bind(params.logger);
+        const readInline =
+          isCliPlatform(params.platform) || params.platform === Platform.AI;
+        const logUnknown = readInline
+          ? params.logger.debug.bind(params.logger)
+          : params.logger.warn.bind(params.logger);
         logUnknown("[Route Execution Executor] Unknown input keys", evidence);
         // Not one argument reaches the target: running it would use defaults
         // only. Stored cron inputs keep running (their target validates).
         if (rejected) {
+          if (!readInline) {
+            markHttpRefusalReported(rejected);
+          }
           return rejected;
         }
       }

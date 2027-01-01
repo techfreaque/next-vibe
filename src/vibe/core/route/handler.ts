@@ -1064,7 +1064,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
               streamRunId: toolExecutionContext?.streamRunId ?? null,
             },
           });
-          return withRouteFailureSource(
+          const failure = withRouteFailureSource(
             fail({
               message:
                 timedOut && effectiveTimeoutMs !== null
@@ -1076,6 +1076,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
             }),
             timedOut ? "handler-deadline" : "handler-exception",
           );
+          markHttpRefusalReported(failure);
+          return failure;
         });
 
         // 5. File, streaming and content responses are delivered results: bill

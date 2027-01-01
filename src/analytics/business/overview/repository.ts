@@ -15,6 +15,7 @@ import { db } from "next-vibe/database";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { leads } from "next-vibe/identity/lead/db";
+import { reportFailure } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import {
@@ -80,11 +81,16 @@ export class BusinessOverviewRepository {
         ? success({ window: serializeWindow(win), view: opened.data.view })
         : opened;
     } catch (error) {
-      logger.error("Business overview failed", parseError(error));
-      return fail({
-        message: t("get.errors.server.title"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      return reportFailure(
+        logger,
+        "Business overview failed",
+        parseError(error),
+        {},
+        fail({
+          message: t("get.errors.server.title"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      );
     }
   }
 }
