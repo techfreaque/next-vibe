@@ -73,6 +73,10 @@ export const translations: typeof enTranslations = {
       "La casella di {{email}} è piena. Usa un altro indirizzo per ricevere un nuovo codice.",
     invalid:
       "Il codice o il link non è valido oppure è scaduto. Richiedi un nuovo codice.",
+    heldTitle: "I tuoi dati sono salvati",
+    held: "Stanno arrivando molte registrazioni insieme e non possiamo ancora inviarti il codice. Potrai chiederlo qui tra circa {{minutes}} min, senza riscrivere nulla.",
+    heldReady: "Ora possiamo inviare il codice a {{email}}.",
+    sendCode: "Invia il codice",
     cooldown: "Troppe richieste. Aspetta prima di chiedere un altro codice.",
     mailServiceFull:
       "Al momento non possiamo inviare altri codici agli indirizzi {{domain}}. Registrati con un indirizzo Gmail o Outlook, oppure riprova tra un’ora.",

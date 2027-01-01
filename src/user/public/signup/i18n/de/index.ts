@@ -69,6 +69,10 @@ export const translations: typeof enTranslations = {
       "Die Bestätigungsmail an {{email}} kam zurück. Korrigiere deine Adresse, um einen neuen Code zu erhalten.",
     invalid:
       "Code oder Link ist ungültig oder abgelaufen. Fordere einen neuen Code an.",
+    heldTitle: "Deine Angaben sind gespeichert",
+    held: "Gerade kommen sehr viele Anmeldungen auf einmal, deshalb können wir deinen Code noch nicht schicken. In etwa {{minutes}} Min. kannst du ihn hier anfordern, ohne etwas neu einzugeben.",
+    heldReady: "Wir können deinen Code jetzt an {{email}} schicken.",
+    sendCode: "Code schicken",
     cooldown:
       "Zu viele Anfragen. Warte bitte, bevor du einen neuen Code anforderst.",
     mailServiceFull:

@@ -73,6 +73,10 @@ export const translations: typeof enTranslations = {
     bounceMailboxFull:
       "A caixa de entrada de {{email}} está cheia. Use outro endereço para receber um novo código.",
     invalid: "Este código ou link é inválido ou expirou. Peça um novo código.",
+    heldTitle: "Seus dados estão salvos",
+    held: "Muitos cadastros estão chegando ao mesmo tempo, e ainda não podemos enviar seu código. Você poderá pedir aqui em cerca de {{minutes}} min, sem digitar nada de novo.",
+    heldReady: "Já podemos enviar seu código para {{email}}.",
+    sendCode: "Enviar meu código",
     cooldown: "Muitas tentativas. Aguarde antes de pedir outro código.",
     mailServiceFull:
       "No momento, não podemos enviar mais códigos para endereços de {{domain}}. Cadastre-se com um endereço do Gmail ou do Outlook ou tente de novo em uma hora.",

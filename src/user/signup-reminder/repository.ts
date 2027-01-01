@@ -44,6 +44,7 @@ import { caseFoldedEmailSql } from "../public/signup/email-guard";
 import { SignupEventType } from "../public/signup/event-type";
 import { scopedTranslation as signupScopedTranslation } from "../public/signup/i18n";
 import {
+  isNotHeld,
   issueSignupChallenge,
   REMINDER_CONFIRMATION_TTL,
 } from "../public/signup/pending";
@@ -76,6 +77,7 @@ export class SignupReminderRepository {
         .where(
           and(
             eq(pendingSignups.bounced, false),
+            isNotHeld,
             data.pendingId
               ? and(
                   eq(pendingSignups.id, data.pendingId),

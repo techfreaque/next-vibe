@@ -73,6 +73,10 @@ export const translations: typeof enTranslations = {
       "Schránka {{email}} je plná. Ak chceš dostať nový kód, použi inú adresu.",
     invalid:
       "Kód alebo odkaz je neplatný alebo mu vypršala platnosť. Vyžiadaj si nový kód.",
+    heldTitle: "Tvoje údaje sú uložené",
+    held: "Práve sa naraz registruje veľa ľudí, preto ti kód zatiaľ nemôžeme poslať. Vyžiadaš si ho tu asi o {{minutes}} min a nič nemusíš vypĺňať znova.",
+    heldReady: "Kód ti už môžeme poslať na {{email}}.",
+    sendCode: "Poslať kód",
     cooldown: "Príliš veľa požiadaviek. Počkaj, kým si vyžiadaš ďalší kód.",
     mailServiceFull:
       "Na adresy v {{domain}} teraz nemôžeme poslať ďalšie kódy. Zadaj adresu z Gmailu alebo Outlooku, alebo to skús znova o hodinu.",

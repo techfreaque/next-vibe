@@ -69,6 +69,10 @@ export const translations: typeof enTranslations = {
       "Le message envoyé à {{email}} nous est revenu. Corrigez votre adresse pour recevoir un nouveau code.",
     invalid:
       "Ce code ou ce lien est incorrect ou a expiré. Demandez un nouveau code.",
+    heldTitle: "Vos informations sont enregistrées",
+    held: "Beaucoup d’inscriptions arrivent en même temps et nous ne pouvons pas encore envoyer votre code. Vous pourrez le demander ici dans environ {{minutes}} min, sans rien ressaisir.",
+    heldReady: "Nous pouvons maintenant envoyer votre code à {{email}}.",
+    sendCode: "Envoyer mon code",
     cooldown: "Trop de demandes. Patientez avant de demander un nouveau code.",
     mailServiceFull:
       "Nous ne pouvons pas envoyer d’autres codes aux adresses {{domain}} pour le moment. Inscrivez-vous avec une adresse Gmail ou Outlook, ou réessayez dans une heure.",

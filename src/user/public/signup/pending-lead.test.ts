@@ -41,6 +41,10 @@ mock.module("./env", () => ({
     SIGNUP_EMAIL_VERIFICATION_DEFERRED_DOMAINS: "outlook.com,hotmail.co.uk",
   },
 }));
+// The limit for visitors without our app: unopened-signup.test.ts.
+mock.module("@/credits/public-cap/rule", () => ({
+  readPublicCapRule: (): Promise<"hours"> => Promise.resolve("hours"),
+}));
 mock.module("./confirmation-mail", () => ({
   sendSignupChallenge: (): null => null,
   sendSignupReminder,

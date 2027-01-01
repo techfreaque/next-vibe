@@ -68,6 +68,10 @@ export const translations = {
     bounceMailboxFull:
       "The mailbox for {{email}} is full. Use a different address to get a new code.",
     invalid: "This code or link is invalid or has expired. Request a new code.",
+    heldTitle: "Your details are saved",
+    held: "Many sign-ups are coming in at once, so we can’t send your code yet. You can request it in about {{minutes}} min, without entering anything again.",
+    heldReady: "We can send your code to {{email}} now.",
+    sendCode: "Send my code",
     cooldown: "Too many requests. Wait before asking for another code.",
     mailServiceFull:
       "We can’t send more codes to addresses at {{domain}} right now. Sign up with a Gmail or Outlook address, or try again in an hour.",

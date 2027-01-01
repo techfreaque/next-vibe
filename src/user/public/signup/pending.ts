@@ -9,7 +9,17 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
-import { and, desc, eq, gt, isNotNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  isNotNull,
+  lt,
+  notLike,
+  or,
+  sql,
+} from "drizzle-orm";
 import { chatFolders, chatThreads } from "next-vibe/agent/chat/db";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { describeRequestForLog } from "next-vibe/core/route/next-response";
@@ -26,7 +36,7 @@ import { db, isPglite } from "next-vibe/database";
 import { identityEnv } from "next-vibe/identity/env";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
-import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
+import { ipPoolKey, ipSubnetKey } from "next-vibe/identity/lead/ip-key";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import {
@@ -42,6 +52,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { recordAntiFarmingEvent } from "@/credits/anti-farming/events";
 import { growthJourneys } from "@/leads/growth/db";
 import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 
@@ -61,6 +72,7 @@ import { SignupEventType } from "./event-type";
 import { recordExpiredSignups, recordSignupEvents } from "./events";
 import type { SignupT } from "./i18n";
 import { newMailDomainBudgets } from "./mail-domain-budget";
+import { UNOPENED_LIMIT, unopenedSignupBudget } from "./unopened-budget";
 import { isSignupVerificationDeferred } from "./verification-deferred";
 
 const MINUTE = 60_000;
@@ -108,12 +120,46 @@ function codeDigest(tokenHash: string, code: string): string {
     .digest("hex");
 }
 
+/**
+ * A held sign-up waits for its first code: the details are saved, no mail went
+ * out. No code or link can match such a row.
+ */
+const HELD_PREFIX = "held:";
+/** The person comes back when it suits them, nothing secret can expire. */
+const HELD_TTL = 24 * HOUR;
+
+export const isHeld = (row: Pick<PendingSignup, "tokenHash">): boolean =>
+  row.tokenHash.startsWith(HELD_PREFIX);
+
+/** SQL condition: a code was sent for this pending sign-up. */
+export const isNotHeld = notLike(pendingSignups.tokenHash, `${HELD_PREFIX}%`);
+
+function heldStatus(
+  row: PendingSignup,
+  t: SignupT,
+): SignupPatchResponseOutput & { message: ReturnType<SignupT> } {
+  const resendAt = row.sentAt.getTime() + MINUTE;
+  const minutes = Math.ceil((resendAt - Date.now()) / MINUTE);
+  return {
+    address: row.email,
+    held: true,
+    resendAt,
+    message:
+      minutes > 0
+        ? t("confirmation.held", { minutes })
+        : t("confirmation.heldReady", { email: row.email }),
+  };
+}
+
 export function pendingStatus(
   row: PendingSignup,
   t: SignupT,
   sentAction: "code" | "link" = "code",
   suppressed = false,
 ): SignupPatchResponseOutput & { message: ReturnType<SignupT> } {
+  if (isHeld(row) && !suppressed) {
+    return heldStatus(row, t);
+  }
   return {
     address: row.email,
     bounced: row.bounced || suppressed,
@@ -167,6 +213,25 @@ export async function resumeSignupChallenge(
   return pending;
 }
 
+type SignupWriter = Pick<
+  typeof db,
+  "select" | "delete" | "$with" | "with" | "update" | "execute"
+>;
+
+type PendingChallenge = Pick<
+  PendingSignup,
+  | "email"
+  | "codeHash"
+  | "tokenHash"
+  | "attempts"
+  | "expiresAt"
+  | "sentAt"
+  | "bounced"
+  | "bounceReason"
+  | "deliveryFailed"
+  | "messageId"
+>;
+
 type SignupChallengeResponse =
   | ResponseType<PendingSignup>
   | (ErrorResponseType & { reminderRetryAt: Date });
@@ -198,6 +263,7 @@ export async function issueSignupChallenge(
       ? [[mailNetworkScope, MAX_MAIL_NETWORK_SENDS] as const]
       : []),
     ...(!deferDelivery && domain ? await newMailDomainBudgets(domain, db) : []),
+    ...(deferDelivery ? [] : await unopenedSignupBudget(input.leadId, ip)),
   ]);
   const keys = [...budgets.keys()].toSorted();
   const token = randomBytes(32).toString("base64url");
@@ -208,12 +274,44 @@ export async function issueSignupChallenge(
       .padStart(6, "0");
   }
   const tokenHash = digest(token);
-  const issue = async (
-    tx: Pick<
-      typeof db,
-      "select" | "delete" | "$with" | "with" | "update" | "execute"
-    >,
-  ): Promise<SignupChallengeResponse> => {
+  const store = async (
+    tx: SignupWriter,
+    challenge: PendingChallenge,
+  ): Promise<ResponseType<PendingSignup>> => {
+    const [pending] = previous
+      ? await tx
+          .update(pendingSignups)
+          .set(challenge)
+          .where(
+            and(
+              eq(pendingSignups.id, previous.id),
+              eq(pendingSignups.tokenHash, previous.tokenHash),
+            ),
+          )
+          .returning()
+      : await tx
+          .with(
+            tx
+              .$with("discarded_signup")
+              .as(
+                tx
+                  .delete(pendingSignups)
+                  .where(eq(pendingSignups.leadId, input.leadId))
+                  .returning({ id: pendingSignups.id }),
+              ),
+          )
+          .insert(pendingSignups)
+          .values({ ...input, ...challenge })
+          .returning();
+    if (!pending) {
+      return fail({
+        message: t("confirmation.invalid"),
+        errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,
+      });
+    }
+    return success(pending);
+  };
+  const issue = async (tx: SignupWriter): Promise<SignupChallengeResponse> => {
     for (const key of isPglite ? [] : keys) {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:${key}`}, 0))`,
@@ -296,6 +394,33 @@ export async function issueSignupChallenge(
         (SELECT attempt_count FROM attempts_by_scope WHERE scope = ${mailNetworkScope}::text)
           AS mail_network_attempts`);
     const decision = reservation.rows[0];
+    const base = {
+      email: input.email,
+      attempts: 0,
+      bounced: false,
+      bounceReason: null,
+      deliveryFailed: false,
+      messageId: null,
+    };
+    if (
+      !decision?.reserved &&
+      decision.retry_after_ms !== null &&
+      decision.limits.every((limit) => limit === UNOPENED_LIMIT)
+    ) {
+      // An attempt exactly at the boundary still counts.
+      const retryAt = now.getTime() + decision.retry_after_ms + 1;
+      logger.info("Signup code held, sign-ups arrive without our app", {
+        retryAfterMs: decision.retry_after_ms,
+      });
+      return await store(tx, {
+        ...base,
+        codeHash: digest(randomUUID()),
+        tokenHash: `${HELD_PREFIX}${tokenHash}`,
+        expiresAt: new Date(retryAt + HELD_TTL),
+        // The next code is due a minute after the last one.
+        sentAt: new Date(retryAt - MINUTE),
+      });
+    }
     if (!decision?.reserved) {
       const previousForAddress =
         previous !== null &&
@@ -485,50 +610,13 @@ export async function issueSignupChallenge(
       markHttpRefusalReported(refusal);
       return refusal;
     }
-    const fields = {
-      email: input.email,
+    return await store(tx, {
+      ...base,
       codeHash: codeDigest(tokenHash, code),
       tokenHash,
-      attempts: 0,
       expiresAt: new Date(now.getTime() + ttlMs),
       sentAt: now,
-      bounced: false,
-      bounceReason: null,
-      deliveryFailed: false,
-      messageId: null,
-    };
-    const [pending] = previous
-      ? await tx
-          .update(pendingSignups)
-          .set(fields)
-          .where(
-            and(
-              eq(pendingSignups.id, previous.id),
-              eq(pendingSignups.tokenHash, previous.tokenHash),
-            ),
-          )
-          .returning()
-      : await tx
-          .with(
-            tx
-              .$with("discarded_signup")
-              .as(
-                tx
-                  .delete(pendingSignups)
-                  .where(eq(pendingSignups.leadId, input.leadId))
-                  .returning({ id: pendingSignups.id }),
-              ),
-          )
-          .insert(pendingSignups)
-          .values({ ...input, ...fields })
-          .returning();
-    if (!pending) {
-      return fail({
-        message: t("confirmation.invalid"),
-        errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,
-      });
-    }
-    return success(pending);
+    });
   };
   // A new challenge deletes the lead's previous row: date its expiry first.
   await recordExpiredSignups(logger);
@@ -537,6 +625,17 @@ export async function issueSignupChallenge(
     return issued;
   }
   const row = issued.data;
+  if (isHeld(row)) {
+    await recordAntiFarmingEvent(
+      {
+        kind: "signup_code_held",
+        subnet: ipSubnetKey(ip),
+        emailDomain: domain,
+      },
+      logger,
+    );
+    return issued;
+  }
   if (deferDelivery) {
     await recordSignupEvents(
       [

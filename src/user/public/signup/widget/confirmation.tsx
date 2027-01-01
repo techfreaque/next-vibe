@@ -23,7 +23,11 @@ import {
   addWindowListener,
   getVisibilityState,
 } from "next-vibe/ui/lib/dom";
-import { assignUrl, getCurrentUrl } from "next-vibe/ui/lib/location";
+import {
+  assignUrl,
+  getCurrentUrl,
+  silentReplaceState,
+} from "next-vibe/ui/lib/location";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -455,6 +459,15 @@ export function SignupConfirmationStep({
     button?.focus();
     focusedBounce.current = Boolean(button);
   }, [bounced, editing, busy, unavailable]);
+  const isHeld = status?.held === true;
+  useEffect(() => {
+    if (isHeld && pendingId) {
+      // Closing the tab must not cost the entered details.
+      const url = new URL(getCurrentUrl());
+      url.searchParams.set("pending", pendingId);
+      silentReplaceState(url.toString());
+    }
+  }, [isHeld, pendingId]);
   const deadline = status?.resendAt ?? 0;
   useEffect(() => {
     if (deadline <= Date.now()) {
@@ -474,8 +487,11 @@ export function SignupConfirmationStep({
   const visibleError = invalidLink
     ? t("confirmation.expired")
     : error || (!editing && codeExhausted ? t("confirmation.invalid") : "");
+  // The details are saved, no code was sent yet.
+  const held = isHeld && !editing;
   const slowMail =
     !bounced &&
+    !held &&
     !unavailable &&
     !status?.redirectTo &&
     isMicrosoftConsumerMail(editing ? address : (status?.address ?? ""));
@@ -506,7 +522,9 @@ export function SignupConfirmationStep({
               ? "confirmation.link"
               : bounced
                 ? "confirmation.bouncedTitle"
-                : "confirmation.title",
+                : held
+                  ? "confirmation.heldTitle"
+                  : "confirmation.title",
           )}
         </CardTitle>
         {status &&
@@ -554,67 +572,82 @@ export function SignupConfirmationStep({
           !magicLink &&
           !status?.redirectTo && (
             <>
-              <Label htmlFor="signup-confirm-input">
-                {t(editing ? "confirmation.email" : "confirmation.code")}
-              </Label>
-              <Form onSubmit={submit} noValidate>
-                <Input
-                  key={editing ? "address" : "code"}
-                  id="signup-confirm-input"
-                  type={editing ? "email" : "text"}
-                  autoComplete={editing ? "email" : "one-time-code"}
-                  keyboardType={editing ? "email-address" : "numeric"}
-                  disabled={!editing && codeExhausted}
-                  maxLength={editing ? 254 : undefined}
-                  className={
-                    editing
-                      ? "h-12"
-                      : "h-14 text-center font-mono text-2xl tracking-[0.35em]"
-                  }
-                  value={editing ? address : code}
-                  onChangeText={
-                    editing
-                      ? (value): void => {
-                          setAddress(value);
-                          if (error) {
-                            setError("");
-                          }
-                        }
-                      : (value): void =>
-                          setCode(value.replace(/\D/g, "").slice(0, 6))
-                  }
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      submit();
-                    }
-                  }}
-                />
-              </Form>
-              {editing && suggestion && (
+              {held ? (
                 <Button
                   type="button"
-                  variant="link"
-                  onClick={() => setAddress(suggestion)}
+                  size="lg"
+                  disabled={busy || seconds > 0}
+                  onClick={() =>
+                    void run({ pendingId, resend: true }, false, status)
+                  }
                 >
-                  {t("confirmation.suggestion", { email: suggestion })}
+                  {t("confirmation.sendCode")}
                 </Button>
+              ) : (
+                <>
+                  <Label htmlFor="signup-confirm-input">
+                    {t(editing ? "confirmation.email" : "confirmation.code")}
+                  </Label>
+                  <Form onSubmit={submit} noValidate>
+                    <Input
+                      key={editing ? "address" : "code"}
+                      id="signup-confirm-input"
+                      type={editing ? "email" : "text"}
+                      autoComplete={editing ? "email" : "one-time-code"}
+                      keyboardType={editing ? "email-address" : "numeric"}
+                      disabled={!editing && codeExhausted}
+                      maxLength={editing ? 254 : undefined}
+                      className={
+                        editing
+                          ? "h-12"
+                          : "h-14 text-center font-mono text-2xl tracking-[0.35em]"
+                      }
+                      value={editing ? address : code}
+                      onChangeText={
+                        editing
+                          ? (value): void => {
+                              setAddress(value);
+                              if (error) {
+                                setError("");
+                              }
+                            }
+                          : (value): void =>
+                              setCode(value.replace(/\D/g, "").slice(0, 6))
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          submit();
+                        }
+                      }}
+                    />
+                  </Form>
+                  {editing && suggestion && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      onClick={() => setAddress(suggestion)}
+                    >
+                      {t("confirmation.suggestion", { email: suggestion })}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={
+                      busy ||
+                      (editing
+                        ? !address.trim() ||
+                          address.trim().toLowerCase() ===
+                            status?.address.toLowerCase()
+                        : codeExhausted || code.length !== 6)
+                    }
+                    onClick={submit}
+                  >
+                    {t(editing ? "confirmation.save" : "confirmation.confirm")}
+                  </Button>
+                </>
               )}
-              <Button
-                type="button"
-                size="lg"
-                disabled={
-                  busy ||
-                  (editing
-                    ? !address.trim() ||
-                      address.trim().toLowerCase() ===
-                        status?.address.toLowerCase()
-                    : codeExhausted || code.length !== 6)
-                }
-                onClick={submit}
-              >
-                {t(editing ? "confirmation.save" : "confirmation.confirm")}
-              </Button>
               {status && (
                 <Div
                   ref={addressActionsRef}
@@ -638,7 +671,7 @@ export function SignupConfirmationStep({
                           : "confirmation.change",
                     )}
                   </Button>
-                  {!editing && !bounced && (
+                  {!editing && !bounced && !held && (
                     <Button
                       type="button"
                       variant="ghost"

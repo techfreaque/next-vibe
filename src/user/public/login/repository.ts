@@ -57,7 +57,7 @@ import { SignupBounceReason } from "../signup/bounce-reason";
 import { readDeliveryPolicyReceipt } from "../signup/bounces/provider-block";
 import { pendingSignups } from "../signup/db";
 import { scopedTranslation as signupTranslation } from "../signup/i18n";
-import { issueSignupChallenge, pendingStatus } from "../signup/pending";
+import { isHeld, issueSignupChallenge, pendingStatus } from "../signup/pending";
 import {
   claimAccountCode,
   requestAccountChallenge,
@@ -461,6 +461,7 @@ export class LoginRepository {
           !!issued.data.messageId &&
           !issued.data.bounced &&
           !issued.data.deliveryFailed;
+        const held = issued.success && isHeld(issued.data);
         const response = withRouteFailureSource(
           fail({
             message: issued.success
@@ -471,9 +472,11 @@ export class LoginRepository {
           "handler-result",
           mailAccepted
             ? "login-signup-pending-link-resent"
-            : issued.success
-              ? "login-signup-pending-link-delivery-failed"
-              : "login-signup-pending-resend-refused",
+            : held
+              ? "login-signup-pending-held"
+              : issued.success
+                ? "login-signup-pending-link-delivery-failed"
+                : "login-signup-pending-resend-refused",
           {
             mailAccepted,
             challengeRotated: issued.success,
@@ -495,9 +498,8 @@ export class LoginRepository {
           });
           markHttpRefusalReported(response);
         } else if (
-          browser &&
-          !issued.success &&
-          hasReportedHttpRefusal(issued)
+          held ||
+          (browser && !issued.success && hasReportedHttpRefusal(issued))
         ) {
           // The resend cooldown after an accepted mail: issueSignupChallenge
           // recorded it with its retry evidence (same request).

@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
       "Wiadomość wysłana na {{email}} wróciła do nas. Popraw adres, a wyślemy nowy kod.",
     invalid:
       "Kod lub link jest błędny albo stracił ważność. Poproś o nowy kod.",
+    heldTitle: "Twoje dane są zapisane",
+    held: "Naraz rejestruje się bardzo wiele osób, dlatego nie możemy jeszcze wysłać kodu. Poproś o niego tutaj za około {{minutes}} min. Niczego nie musisz wpisywać ponownie.",
+    heldReady: "Możemy już wysłać kod na {{email}}.",
+    sendCode: "Wyślij kod",
     cooldown: "Zbyt wiele prób. Poczekaj chwilę, zanim poprosisz o nowy kod.",
     mailServiceFull:
       "Na adresy w {{domain}} nie możemy teraz wysłać więcej kodów. Podaj adres Gmail lub Outlook albo spróbuj ponownie za godzinę.",

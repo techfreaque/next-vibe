@@ -74,6 +74,10 @@ export const translations: typeof enTranslations = {
       "Kotak masuk {{email}} sudah penuh. Gunakan alamat lain untuk menerima kode baru.",
     invalid:
       "Kode atau tautan ini tidak valid atau sudah kedaluwarsa. Minta kode baru.",
+    heldTitle: "Data Anda sudah tersimpan",
+    held: "Pendaftaran sedang sangat ramai, jadi kode Anda belum bisa kami kirim. Minta kodenya di sini sekitar {{minutes}} menit lagi, tanpa mengisi ulang apa pun.",
+    heldReady: "Sekarang kode bisa kami kirim ke {{email}}.",
+    sendCode: "Kirim kode",
     cooldown:
       "Terlalu banyak permintaan. Tunggu sebentar sebelum meminta kode lagi.",
     mailServiceFull:
