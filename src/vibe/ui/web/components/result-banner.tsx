@@ -74,7 +74,9 @@ export function ResultBanner({
           </span>
         ) : null}
         {children ? (
-          <div className="flex flex-wrap gap-2 mt-1.5">{children}</div>
+          <div className="flex flex-wrap gap-2 mt-1.5 [&_button]:max-w-full [&_button]:min-h-fit [&_button]:py-1.5 [&_button]:whitespace-normal">
+            {children}
+          </div>
         ) : null}
       </div>
     </div>

@@ -429,7 +429,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "¿Quién puede aprobar?",
       selfApprovalBlocked:
         "Has creado esta remesa. Tiene que aprobarla otra persona de la empresa.",
-      batchSummary: "{{batchNumber}} · {{count}} facturas · {{total}}",
+      batchSummary: "{{batchNumber}} · Facturas: {{count}} · {{total}}",
       viewBatch: "Volver a la remesa",
       exportNow: "Obtener el archivo para el banco",
     },

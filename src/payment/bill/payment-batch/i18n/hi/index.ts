@@ -404,7 +404,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "कौन मंज़ूरी दे सकता है?",
       selfApprovalBlocked:
         "यह रन आपने बनाया है, इसलिए कंपनी के किसी और व्यक्ति को मंज़ूरी देनी होगी।",
-      batchSummary: "{{batchNumber}} · {{count}} बिल · {{total}}",
+      batchSummary: "{{batchNumber}} · बिल: {{count}} · {{total}}",
       viewBatch: "पेमेंट रन पर वापस",
       exportNow: "बैंक फ़ाइल लें",
     },

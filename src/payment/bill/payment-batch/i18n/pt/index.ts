@@ -424,7 +424,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "Quem pode aprovar?",
       selfApprovalBlocked:
         "Você criou este lote, então outra pessoa da empresa precisa aprová-lo.",
-      batchSummary: "{{batchNumber}} · {{count}} faturas · {{total}}",
+      batchSummary: "{{batchNumber}} · Faturas: {{count}} · {{total}}",
       viewBatch: "Voltar ao lote",
       exportNow: "Obter o arquivo do banco",
     },

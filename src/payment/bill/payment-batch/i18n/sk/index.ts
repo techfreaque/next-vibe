@@ -417,7 +417,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "Kto môže schváliť?",
       selfApprovalBlocked:
         "Túto dávku ste vytvorili vy, preto ju musí schváliť niekto iný z firmy.",
-      batchSummary: "{{batchNumber}} · {{count}} faktúr · {{total}}",
+      batchSummary: "{{batchNumber}} · Faktúry: {{count}} · {{total}}",
       viewBatch: "Späť na dávku",
       exportNow: "Získať súbor pre banku",
     },

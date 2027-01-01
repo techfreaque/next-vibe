@@ -415,7 +415,7 @@ export const translations = {
       whoCanApprove: "Who can approve?",
       selfApprovalBlocked:
         "You created this run, so someone else in the company has to approve it.",
-      batchSummary: "{{batchNumber}} · {{count}} bills · {{total}}",
+      batchSummary: "{{batchNumber}} · Bills: {{count}} · {{total}}",
       viewBatch: "Back to the payment run",
       exportNow: "Get the bank file",
     },

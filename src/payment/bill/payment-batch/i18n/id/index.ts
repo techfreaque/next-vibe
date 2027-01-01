@@ -423,7 +423,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "Siapa yang bisa menyetujui?",
       selfApprovalBlocked:
         "Anda yang membuat batch ini, jadi orang lain di perusahaan harus menyetujuinya.",
-      batchSummary: "{{batchNumber}} · {{count}} tagihan · {{total}}",
+      batchSummary: "{{batchNumber}} · Tagihan: {{count}} · {{total}}",
       viewBatch: "Kembali ke batch",
       exportNow: "Ambil file bank",
     },

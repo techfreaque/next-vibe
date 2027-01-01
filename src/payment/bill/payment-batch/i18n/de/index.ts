@@ -431,7 +431,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "Wer kann freigeben?",
       selfApprovalBlocked:
         "Du hast diesen Zahlungslauf erstellt. Jemand anderes im Unternehmen muss ihn freigeben.",
-      batchSummary: "{{batchNumber}} · {{count}} Rechnungen · {{total}}",
+      batchSummary: "{{batchNumber}} · Rechnungen: {{count}} · {{total}}",
       viewBatch: "Zurück zum Zahlungslauf",
       exportNow: "Bankdatei holen",
     },

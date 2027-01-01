@@ -357,41 +357,43 @@ export function PaymentBatchCreateWidget({
       ) : null}
 
       <SectionGroup title={t("create.widget.billsSection")}>
-        {!companyId ? (
-          <P className="text-sm text-muted-foreground">
-            {t("create.widget.selectCompanyFirst")}
-          </P>
-        ) : !plan ? (
-          interactive ? (
-            <LoadingBlock size="sm" />
-          ) : null
-        ) : due.length > 0 ? (
-          rows(due)
-        ) : (
-          <EmptyBlock
-            title={
-              plan.rows.length > 0
-                ? planT("release.nothing")
-                : t("create.widget.noOpenBills")
+        <Div className="flex flex-col gap-3">
+          {!companyId ? (
+            <P className="text-sm text-muted-foreground">
+              {t("create.widget.selectCompanyFirst")}
+            </P>
+          ) : !plan ? (
+            interactive ? (
+              <LoadingBlock size="sm" />
+            ) : null
+          ) : due.length > 0 ? (
+            rows(due)
+          ) : (
+            <EmptyBlock
+              title={
+                plan.rows.length > 0
+                  ? planT("release.nothing")
+                  : t("create.widget.noOpenBills")
+              }
+              message={planT("release.nothingHint")}
+            />
+          )}
+          {later.length > 0 ? (
+            <AdminFormMore
+              title={t("create.widget.plannedLater", { count: later.length })}
+              expanded={due.length === 0}
+            >
+              {rows(later)}
+            </AdminFormMore>
+          ) : null}
+          <LeftOutBills
+            bills={left}
+            expanded={
+              due.length + later.length === 0 ||
+              left.some((bill) => preselected?.includes(bill.billId))
             }
-            message={planT("release.nothingHint")}
           />
-        )}
-        {later.length > 0 ? (
-          <AdminFormMore
-            title={t("create.widget.plannedLater", { count: later.length })}
-            expanded={due.length === 0}
-          >
-            {rows(later)}
-          </AdminFormMore>
-        ) : null}
-        <LeftOutBills
-          bills={left}
-          expanded={
-            due.length + later.length === 0 ||
-            left.some((bill) => preselected?.includes(bill.billId))
-          }
-        />
+        </Div>
       </SectionGroup>
 
       <AdminFormMore

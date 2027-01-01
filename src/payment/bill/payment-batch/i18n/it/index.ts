@@ -428,7 +428,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "Chi può approvare?",
       selfApprovalBlocked:
         "Hai creato tu questa distinta. Deve approvarla un'altra persona dell'azienda.",
-      batchSummary: "{{batchNumber}} · {{count}} fatture · {{total}}",
+      batchSummary: "{{batchNumber}} · Fatture: {{count}} · {{total}}",
       viewBatch: "Torna al lotto",
       exportNow: "Scarica il file per la banca",
     },

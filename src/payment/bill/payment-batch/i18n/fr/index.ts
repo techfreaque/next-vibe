@@ -429,7 +429,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "Qui peut valider ?",
       selfApprovalBlocked:
         "Vous avez créé ce lot : une autre personne de l'entreprise doit l'approuver.",
-      batchSummary: "{{batchNumber}} · {{count}} factures · {{total}}",
+      batchSummary: "{{batchNumber}} · Factures : {{count}} · {{total}}",
       viewBatch: "Retour au lot",
       exportNow: "Obtenir le fichier bancaire",
     },

@@ -420,7 +420,7 @@ export const translations: typeof enTranslations = {
       whoCanApprove: "Kto może zatwierdzić?",
       selfApprovalBlocked:
         "To Ty utworzyłeś tę paczkę, więc musi ją zatwierdzić ktoś inny z firmy.",
-      batchSummary: "{{batchNumber}} · {{count}} faktur · {{total}}",
+      batchSummary: "{{batchNumber}} · Rachunki: {{count}} · {{total}}",
       viewBatch: "Wróć do paczki",
       exportNow: "Pobierz plik dla banku",
     },
