@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 import {
   afterEach,
   describe,
@@ -382,10 +384,10 @@ describe("STT provider audio rejection failover", () => {
       { type: "audio/mp4" },
     );
 
-    expect(await submit(file)).toMatchObject({
-      success: true,
-      data: { response: { provider: ApiProvider.EDEN_AI_STT } },
-    });
+    const result = await submit(file);
+    assert(result.success);
+    // Only admins read which provider answered.
+    expect(result.data.response).not.toHaveProperty("provider");
     expect(calls).toEqual([
       nanoUrl,
       EDEN_AI_URLS.upload,
@@ -472,10 +474,7 @@ describe("STT upstream availability", () => {
         },
       ),
     );
-    expect(await submit()).toMatchObject({
-      success: true,
-      data: { response: { provider: ApiProvider.EDEN_AI_STT } },
-    });
+    expect((await submit()).success).toBe(true);
     const receipt = {
       status: 502,
       providerRequestId: "nano-fixture-502",
@@ -617,7 +616,6 @@ describe("STT NanoGPT rate limit", () => {
         creditCost: edenCharge,
         response: {
           text: "English test transcript.",
-          provider: ApiProvider.EDEN_AI_STT,
         },
       },
     });
