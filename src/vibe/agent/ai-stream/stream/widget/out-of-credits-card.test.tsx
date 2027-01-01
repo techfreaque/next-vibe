@@ -175,7 +175,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       "five-minute release",
       { scope: "slot", paced: true, remaining: 0, resetsAt: inMinutes(4) },
       "Too much traffic right now",
-      "It opens again",
+      "Free chat opens again",
       "in 4 minutes",
     ],
     [
@@ -189,7 +189,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       "daily pool",
       { scope: "pool", remaining: 0, poolExhausted: true, resetsAt },
       "Too much traffic today",
-      "It opens again",
+      "Free chat opens again",
       "at",
     ],
   ] as const)(
@@ -278,7 +278,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       resetsAt,
     });
     expect(markup).toContain("Your free share for today is used");
-    expect(markup).toContain("Free use comes as a share per day");
+    expect(markup).toContain("everyone gets a smaller free share today");
     expect(markup).toContain("You keep your 37 free credits");
     expect(markup).toContain("at the latest");
     expect(markup).not.toContain("paused for everyone");

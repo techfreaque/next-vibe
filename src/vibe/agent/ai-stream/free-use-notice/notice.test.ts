@@ -55,15 +55,16 @@ describe("free use notice", () => {
     expect(notice(refusal(midnight, { scope: "pool" }))).toContain(
       "More people came today than we can serve for free.",
     );
-    expect(
-      describeFreeUse({
-        allowance: refusal(midnight, { paced: true }),
-        locale: defaultLocale,
-        timeZone: zone,
-        now,
-        inChat: true,
-      }).when,
-    ).toBe("Free chat opens again tomorrow at 01:00.");
+    const inChat = describeFreeUse({
+      allowance: refusal(midnight, { paced: true }),
+      locale: defaultLocale,
+      timeZone: zone,
+      now,
+      inChat: true,
+    });
+    expect(String(inChat.when)).toBe(
+      "Free chat opens again tomorrow at 01:00.",
+    );
   });
 
   it("lets a person ask again when the named time is only the latest one", () => {
