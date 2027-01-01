@@ -40,11 +40,11 @@ export const translations: typeof enTranslations = {
   widget: {
     suggested: {
       xrechnung:
-        "Dieser Kunde ist eine Behörde mit Leitweg-ID: Senden Sie die XRechnung.",
+        "Dieser Kunde ist eine Behörde mit Leitweg-ID: Schick die XRechnung.",
       zugferd:
-        "Deutscher Kunde: Senden Sie die Rechnung als PDF. Die E-Rechnung steckt darin (ZUGFeRD).",
+        "Deutscher Kunde: Schick die Rechnung als PDF. Die E-Rechnung steckt darin (ZUGFeRD).",
       peppol:
-        "Kunde im Ausland oder ohne deutsche Anschrift: Senden Sie die XML-Datei unten.",
+        "Kunde im Ausland oder ohne deutsche Anschrift: Schick die XML-Datei unten.",
     },
     xrechnungMore: "XRechnung für deutsche Behörden braucht zusätzlich",
     editCustomer: "Kunden bearbeiten",

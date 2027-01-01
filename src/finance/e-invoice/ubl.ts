@@ -35,6 +35,8 @@ export interface UblParty {
   vatNumber: string | null;
   email: string | null;
   phone?: string | null;
+  /** A public body's routing id; it is also its electronic address. */
+  leitwegId?: string | null;
 }
 
 /** A line as stored: lineTotal is gross, taxAmount is the line VAT. */
@@ -271,7 +273,8 @@ export function ublEndpoint(
   if (country && registration && REGISTRATION_EAS[country]) {
     return { scheme: REGISTRATION_EAS[country], id: registration };
   }
-  return null;
+  const leitwegId = compact(party.leitwegId);
+  return leitwegId ? { scheme: "0204", id: leitwegId } : null;
 }
 
 interface PreparedLine {

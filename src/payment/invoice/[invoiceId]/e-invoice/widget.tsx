@@ -230,6 +230,11 @@ export function InvoiceEInvoiceWidget({
     })();
   };
 
+  // The file for this customer: a public body gets XRechnung, not Peppol.
+  const main =
+    data?.suggested === "xrechnung" && data.xrechnung ? data.xrechnung : data;
+  const mainReady = main?.missingFields.length === 0;
+
   if (responseOnly && (isCliPlatform(platform) || platform === Platform.MCP)) {
     if (training) {
       return (
@@ -247,12 +252,12 @@ export function InvoiceEInvoiceWidget({
     }
     return (
       <Pre>
-        {data
-          ? data.ready
-            ? data.xml
+        {main
+          ? mainReady
+            ? main.xml
             : [
-                `${data.fileName}: ${t("widget.missing")}`,
-                ...data.missingFields.map(
+                `${main.fileName}: ${t("widget.missing")}`,
+                ...main.missingFields.map(
                   (missing) => `- ${missing.field} ${missing.label}`,
                 ),
               ].join("\n")
@@ -280,7 +285,7 @@ export function InvoiceEInvoiceWidget({
     </Button>
   ) : undefined;
 
-  if (!data?.fileName) {
+  if (!data?.fileName || !main) {
     return (
       <WidgetShell layout="page">
         {backButton}
@@ -311,15 +316,17 @@ export function InvoiceEInvoiceWidget({
         subtitle={t("title")}
         backButton={backButton}
         actions={
-          interactive && canDownload && data.ready ? (
+          interactive && canDownload && mainReady ? (
             <DocumentTextExportButton
-              filename={data.fileName}
-              content={data.xml}
+              filename={main.fileName}
+              content={main.xml}
               mimeType="application/xml;charset=utf-8"
               downloadLabel={t(
-                data.jurisdiction === "sk-efaktura"
-                  ? "widget.slovak"
-                  : "widget.peppol",
+                main !== data
+                  ? "widget.xrechnung"
+                  : data.jurisdiction === "sk-efaktura"
+                    ? "widget.slovak"
+                    : "widget.peppol",
               )}
               copyLabel={t("widget.copy")}
               copiedLabel={t("widget.copied")}
@@ -332,7 +339,7 @@ export function InvoiceEInvoiceWidget({
       <P className="text-sm text-foreground">
         {t(`widget.suggested.${data.suggested}`)}
       </P>
-      {data.ready ? (
+      {mainReady ? (
         <ResultBanner variant="success" title={t("widget.ready")} />
       ) : (
         <ResultBanner
@@ -343,7 +350,7 @@ export function InvoiceEInvoiceWidget({
           message={data.records?.frozen ? t("widget.frozenHint") : undefined}
         >
           <MissingDetails
-            fields={data.missingFields}
+            fields={main.missingFields}
             records={data.records}
             interactive={interactive}
           />
@@ -357,7 +364,7 @@ export function InvoiceEInvoiceWidget({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <Pre className="mt-3 max-h-[480px] overflow-auto rounded-md border bg-muted p-3 text-xs">
-            {data.xml}
+            {main.xml}
           </Pre>
         </CollapsibleContent>
       </Collapsible>
@@ -383,6 +390,7 @@ export function InvoiceEInvoiceWidget({
             />
           )}
           {canDownload &&
+            main === data &&
             (data.xrechnung.missingFields.length > 0 ? (
               onlyXrechnung.length > 0 && (
                 <ResultBanner variant="info" title={t("widget.xrechnungMore")}>
@@ -406,7 +414,7 @@ export function InvoiceEInvoiceWidget({
             ))}
         </Div>
       )}
-      {data.ready && (
+      {mainReady && (
         <P className="border-t pt-4 text-sm text-muted-foreground">
           {t("widget.sendHint")}
         </P>

@@ -152,6 +152,10 @@ export async function readEInvoice(
         .limit(1)
     : [];
 
+  const reference =
+    (buyerReference ?? meta.buyerReference ?? partner?.reference)?.trim() ||
+    null;
+
   return {
     frozen: Boolean(snapshot),
     country,
@@ -167,9 +171,7 @@ export async function readEInvoice(
       vatPayer,
       notes,
       exemptionReason: exemptionReason(country, treatment, vatPayer, notes),
-      buyerReference:
-        (buyerReference ?? meta.buyerReference ?? partner?.reference)?.trim() ||
-        null,
+      buyerReference: reference,
       smallBusinessExemption: regime === CompanyTaxRegime.DE_SMALL_BUSINESS,
       originalInvoice:
         isCreditNote && meta.originalInvoiceId
@@ -180,7 +182,10 @@ export async function readEInvoice(
       paymentUrl: invoice.invoiceUrl ?? null,
       paidAmount: isCreditNote ? 0 : await paidAmount(invoice),
       seller,
-      buyer,
+      buyer:
+        buyer && reference && isLeitwegId(reference)
+          ? { ...buyer, leitwegId: reference }
+          : buyer,
       lines: lines.map((line) => ({
         description: line.description,
         quantity: line.quantity,
