@@ -103,6 +103,25 @@ test("the report shows the same numbers with and without stored facts", async ()
   expect((await refresh(false)).removed).toBe(1);
 }, 60_000);
 
+test("a refresh leaves unchanged rows and their leads and accounts unlocked", async () => {
+  // A row lock shows as a new xmax and costs a full page in the WAL.
+  const versions = async (): Promise<string> => {
+    const { rows } = await pg.query(`
+      SELECT 'fact' AS kind, lead_id AS id, xmin::text, xmax::text FROM visitor_facts
+      UNION ALL SELECT 'lead', id, xmin::text, xmax::text FROM leads
+      UNION ALL SELECT 'user', id, xmin::text, xmax::text FROM users
+      ORDER BY 1, 2
+    `);
+    return JSON.stringify(rows);
+  };
+  await refresh(true);
+  const before = await versions();
+  expect(before).toContain('"kind":"user"');
+  expect(await refresh(true)).toEqual({ written: 0, removed: 0 });
+  expect(await refresh(false)).toEqual({ written: 0, removed: 0 });
+  expect(await versions()).toBe(before);
+}, 60_000);
+
 test("the funnel graph keeps the same cohorts with stored facts and shares slow scans", async () => {
   const { LeadFunnelStageRepository } =
     await import("@/leads/data-sources/leads-funnel-stage/repository");

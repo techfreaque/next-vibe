@@ -114,16 +114,39 @@ export function humanLeadCreationsSql(
 }
 
 export class VisitorFactsRepository {
-  /** Write the rows of these leads; unchanged ones are left alone. */
+  /**
+   * Write the rows of these leads that are new or changed. They are compared
+   * before the upsert, because ON CONFLICT locks a row even when its WHERE
+   * skips it, and each lock rewrites the page in the WAL.
+   */
   private static async write(condition: SQL): Promise<number> {
     const updated = names.filter((name) => name !== "lead_id");
+    // Both foreign-key targets stay locked through the upsert.
     const { rowCount } = await db.execute(sql`
+      WITH changed (${list()}) AS MATERIALIZED (
+        SELECT ${source} FROM (${leadFactsSql(condition)}) f
+        WHERE NOT EXISTS (
+          SELECT 1 FROM visitor_facts stored WHERE stored.lead_id = f.id
+            AND (${list("stored.")}) IS NOT DISTINCT FROM (${source})
+        )
+      )
       INSERT INTO visitor_facts (${list()})
-      SELECT ${source} FROM (${leadFactsSql(condition, { lockReferences: true })}) f ORDER BY f.id
+      SELECT ${sql.raw(
+        names
+          .map((name) => (name === "user_id" ? "u.id" : `changed."${name}"`))
+          .join(", "),
+      )}
+      FROM changed
+      JOIN LATERAL (
+        SELECT id FROM leads WHERE id = changed.lead_id FOR KEY SHARE
+      ) l ON true
+      LEFT JOIN LATERAL (
+        SELECT id FROM users WHERE id = changed.user_id FOR KEY SHARE
+      ) u ON true
+      ORDER BY changed.lead_id
       ON CONFLICT (lead_id) DO UPDATE SET ${sql.raw(
         updated.map((name) => `"${name}" = excluded."${name}"`).join(", "),
       )}
-      WHERE (${list("visitor_facts.")}) IS DISTINCT FROM (${list("excluded.")})
     `);
     return rowCount ?? 0;
   }

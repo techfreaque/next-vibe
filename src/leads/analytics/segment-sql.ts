@@ -427,18 +427,8 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
 }
 
 /** One row per original lead with every derived dimension and funnel stamp. */
-export function leadFactsSql(
-  leadCondition: SQL = sql`TRUE`,
-  { lockReferences = false }: { lockReferences?: boolean } = {},
-): SQL {
+export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
   const accountId = sql`coalesce(j.user_id, l.converted_user_id)`;
-  // The writer must hold both foreign-key targets through the upsert.
-  const account = lockReferences
-    ? sql`LEFT JOIN LATERAL (
-        SELECT id, created_at, email_verified FROM users
-        WHERE id = ${accountId} FOR KEY SHARE
-      ) u ON true`
-    : sql`LEFT JOIN users u ON u.id = ${accountId}`;
   return sql`
     WITH traffic AS MATERIALIZED (${leadTrafficSql(leadCondition)}),
     cohort_accounts AS MATERIALIZED (
@@ -471,7 +461,7 @@ export function leadFactsSql(
     FROM traffic JOIN leads l ON l.id = traffic.id
     CROSS JOIN LATERAL (SELECT ${leadIpSql("l")} AS ip) ident
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
-    ${account}
+    LEFT JOIN users u ON u.id = ${accountId}
     LEFT JOIN (
       SELECT chat.user_id, min(chat.created_at) AS first_at
       FROM cohort_accounts cohort JOIN chat_threads chat ON chat.user_id = cohort.user_id
@@ -484,7 +474,6 @@ export function leadFactsSql(
       WHERE payment.status = ${PaymentStatus.SUCCEEDED} AND payment.amount > 0
       GROUP BY payment.user_id
     ) pay ON pay.user_id = u.id
-    ${lockReferences ? sql`FOR KEY SHARE OF l` : sql.empty()}
   `;
 }
 
