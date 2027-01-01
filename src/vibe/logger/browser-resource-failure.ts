@@ -1546,7 +1546,7 @@ export function handleResourceLoadError(
                 applicationBundle &&
                 script?.hasAttribute("data-webpack") &&
                 chunkRetryFor(resource) === null
-              ? { chunkRetry: missingChunkRetryReason() }
+              ? { chunkRetry: missingChunkRetryReason(resource) }
               : {}),
         },
       );

@@ -283,6 +283,8 @@ const settlements = new Map<string, ChunkRetryRecord>();
 const MAX_SETTLEMENTS = 50;
 const wrappedRuntimes = new WeakSet<WebpackChunkRuntime>();
 let installed = false;
+/** Chunk paths whose lost download was judged not worth a retry. */
+const refusals = new Set<string>();
 const failedAttempts = new WeakMap<Error, ChunkAttemptEvidence>();
 
 /** Use the rejected error itself to identify this transfer even without Resource Timing. */
@@ -300,15 +302,22 @@ export function chunkRetryFor(
 }
 
 /**
- * Why no retry took over a lost chunk script: this page has none, or nothing
- * asked webpack for the chunk through it (prod UKPfGQ4O2Dx4ztjM 12-29).
+ * Why no retry took over a lost chunk script: this page has none, its retry
+ * saw the failure and refused it, or nothing asked webpack for the chunk
+ * through it (prod UKPfGQ4O2Dx4ztjM 12-29).
  */
-export function missingChunkRetryReason(): "not-installed" | "not-asked" {
+export function missingChunkRetryReason(
+  resource: string | null,
+): "not-installed" | "not-asked" | "refused" {
+  if (resource !== null && refusals.has(resource)) {
+    return "refused";
+  }
   return installed ? "not-asked" : "not-installed";
 }
 
 export function resetChunkLoadRetryForTests(): void {
   settlements.clear();
+  refusals.clear();
 }
 
 function rememberSettlement(path: string, record: ChunkRetryRecord): void {
@@ -523,6 +532,9 @@ export function withChunkLoadRetry(
           readyAtFailure && !browserInterrupted,
         );
         if (path === null) {
+          if (diagnostics.chunkUrl) {
+            refusals.add(diagnostics.chunkUrl);
+          }
           return Promise.reject(error);
         }
         const retryRecord = newRecord();

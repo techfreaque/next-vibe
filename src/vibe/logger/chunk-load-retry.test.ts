@@ -14,6 +14,7 @@ import {
   chunkAttemptEvidence,
   chunkRetryFor,
   installChunkLoadRetry,
+  missingChunkRetryReason,
   resetChunkLoadRetryForTests,
   retryableChunkPath,
   type WebpackChunkRuntime,
@@ -113,6 +114,17 @@ describe("chunk load retry", () => {
     const record = chunkRetryFor(CHUNK_PATH);
     expect(record?.retryStartedAt).not.toBeNull();
     expect(await record?.settlement).toBe(true);
+  });
+
+  it("tells a failure it refused from a chunk nobody asked it for", async () => {
+    const url = "https://cdn.example.com/chunk.js";
+    const flaky = flakyEnsureChunk([chunkError("missing", url)]);
+    const ensure = withChunkLoadRetry(flaky.ensureChunk, readyEnvironment());
+
+    await expect(ensure(111787)).rejects.toThrow("Loading chunk");
+    expect(flaky.calls()).toBe(1);
+    expect(missingChunkRetryReason(url)).toBe("refused");
+    expect(missingChunkRetryReason(CHUNK_PATH)).not.toBe("refused");
   });
 
   it("uses transport backoff for a chunk that the browser never dispatched", async () => {
