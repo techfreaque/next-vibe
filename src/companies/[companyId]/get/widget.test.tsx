@@ -5,8 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
+const { t: text } = scopedTranslation.scopedT("de-DE");
+const ADDRESS_MISSING = text("get.widget.addressMissing");
+
 async function renderProfile(address: string | null): Promise<string> {
-  const { t } = scopedTranslation.scopedT("de-DE");
   const context = {
     ...(await import("next-vibe/unified-ui/_shared/use-widget-context")),
   };
@@ -22,7 +24,7 @@ async function renderProfile(address: string | null): Promise<string> {
       createdAt: new Date("2026-01-01"),
     }),
     useWidgetNavigation: () => ({ canGoBack: false }),
-    useWidgetTranslation: () => t,
+    useWidgetTranslation: () => text,
     useWidgetLocale: () => "de-DE",
     useWidgetLogger: () => ({}),
     useWidgetUser: () => ({ roles: [], isPublic: false }),
@@ -48,19 +50,19 @@ async function renderProfile(address: string | null): Promise<string> {
 test("company profile shows a missing business address even when the country is set", async () => {
   const profile = await renderProfile(null);
   expect(profile).toContain("Deutschland");
-  expect(profile).toContain("Keine Geschäftsadresse hinterlegt");
+  expect(profile).toContain(ADDRESS_MISSING);
 });
 
 test("company profile shows the stored business address when present", async () => {
   const profile = await renderProfile("Hauptstraße 15, 10115 Berlin");
   expect(profile).toContain("Hauptstraße 15, 10115 Berlin");
-  expect(profile).not.toContain("Keine Geschäftsadresse hinterlegt");
+  expect(profile).not.toContain(ADDRESS_MISSING);
 });
 
 test("the business address precedes work shortcuts in the profile reading order", async () => {
   const profile = await renderProfile(null);
-  const address = profile.indexOf("Keine Geschäftsadresse hinterlegt");
-  const shortcuts = profile.indexOf("In dieser Firma arbeiten");
+  const address = profile.indexOf(ADDRESS_MISSING);
+  const shortcuts = profile.indexOf(text("get.widget.related"));
   expect(address).toBeGreaterThanOrEqual(0);
   expect(shortcuts).toBeGreaterThan(address);
 });

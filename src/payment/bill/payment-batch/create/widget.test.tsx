@@ -136,6 +136,9 @@ test("the form ticks what can be paid and names what keeps every other bill back
     "Schon in einem anderen Zahlungslauf, deshalb nicht in diesem: 1",
   );
   expect(assigned).toContain("Im Zahlungslauf PAY-2026-0042");
+  expect(assigned).toContain("bleibt für diesen Lauf keine übrig");
+  // The run is the reason, not the day or a missing account.
+  expect(assigned).not.toContain("Bis zu diesem Tag");
   // The other bills stay within reach without being ticked.
   expect(assigned).toContain("Auch schon zahlbar: 1");
 });
