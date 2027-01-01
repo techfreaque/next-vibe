@@ -20,10 +20,14 @@ import { useModelSelectorState } from "../../../chat/hooks/model-selector-state"
 import { useChatStore } from "../../../chat/hooks/store";
 import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
 import { useChatSettings } from "../../../chat/settings/hooks";
-import { resolveLinkedChatModel } from "../../../chat/settings/link-model";
+import {
+  chatModelPausedUntil,
+  resolveLinkedChatModel,
+} from "../../../chat/settings/link-model";
 import {
   endedChatModelRoute,
   freeOfferEndedMessage,
+  modelPausedMessage,
 } from "../../../models/selection/model-retirement";
 import { isChatModelId, isRetiredChatModel } from "../../models";
 import { chatModelDefinitions } from "../../models-definitions";
@@ -32,7 +36,8 @@ import { buildPrefillUrl, PREFILL_MODEL_PARAM } from "./use-query-prefill";
 
 /**
  * The model this chat asks for cannot answer: a link names an unknown or
- * unavailable one, or the chat's own model was retired. Opens the picker once
+ * unavailable one, the chat's own model was retired, or a message was held
+ * because its provider paused it. Opens the picker once
  * and returns the sentence it shows, or null when nothing is left to choose.
  * No other model is ever taken in its place.
  */
@@ -72,6 +77,11 @@ export function useModelChoice(): string | null {
           t("errors.modelRetired", { model: chatModelDefinitions[id].name }))
       : null;
   };
+  const heldFor = useModelSelectorState((state) => state.heldForPausedModel);
+  const heldUntil =
+    modelId !== null && modelId === heldFor && isChatModelId(modelId)
+      ? chatModelPausedUntil(modelId, availability, user)
+      : undefined;
   let sentence: string | null = null;
   if (canPost && modelId !== null) {
     sentence = goneSentence(modelId);
@@ -81,11 +91,17 @@ export function useModelChoice(): string | null {
       });
     } else if (sentence === null && linked?.status === "unknown") {
       sentence = t("route.errors.unknownLinkedModel", { model: linked.id });
+    } else if (
+      sentence === null &&
+      heldUntil !== undefined &&
+      isChatModelId(modelId)
+    ) {
+      sentence = `${chatModelDefinitions[modelId].name}: ${modelPausedMessage(heldUntil, locale)}`;
     }
   }
 
   const pausedUntil =
-    linked?.status === "unavailable" ? linked.request.pausedUntil : undefined;
+    linked?.status === "unavailable" ? linked.request.pausedUntil : heldUntil;
   const refreshRoute = useEffectEvent(() => router.refresh());
   useEffect(() => {
     if (pausedUntil === undefined) {

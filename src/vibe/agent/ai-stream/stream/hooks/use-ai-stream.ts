@@ -58,7 +58,7 @@ import { useProviderAvailability } from "../../../availability/env-availability-
 import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatNavigationStoreApi } from "../../../chat/hooks/use-chat-navigation-store";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
-import { isChatModelPaused } from "../../../chat/settings/link-model";
+import { chatModelPausedUntil } from "../../../chat/settings/link-model";
 import threadDefinitions from "../../../chat/threads/[threadId]/definition";
 import { messagesUseResourceChannel } from "../../../chat/threads/[threadId]/messages/constants";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
@@ -848,7 +848,7 @@ export function useAIStream(): UseAIStreamReturn {
       // a message come straight here with the chat's model.
       const isPaused =
         data.rootFolderId !== DefaultFolderId.REMOTE &&
-        isChatModelPaused(data.model, availability, user);
+        chatModelPausedUntil(data.model, availability, user) !== undefined;
       if (isPaused || isChatModelGone(data.model, availability, user)) {
         onFailure?.({ stage: "model-choice" });
         if (data.threadId) {
@@ -865,7 +865,10 @@ export function useAIStream(): UseAIStreamReturn {
           operation: data.operation,
           threadId: data.threadId,
         });
-        useModelSelectorState.getState().setModelSelectorOpen(true);
+        useModelSelectorState.setState({
+          modelSelectorOpen: true,
+          heldForPausedModel: isPaused ? data.model : null,
+        });
         if (isPaused) {
           // The provider can be back before the time this page was given.
           router.refresh();

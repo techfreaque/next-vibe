@@ -37,6 +37,10 @@ import { getAudioQueue } from "./audio-queue";
 import { isCallSpeech } from "./call-mode/captions";
 import type { SendIdentity } from "./given-back";
 import {
+  forgetEmptyIncognitoThread,
+  neverTookSend,
+} from "./incognito-refused-send";
+import {
   isClientOnly,
   isParentOfAnotherChat,
   resolveSendParentId,
@@ -511,28 +515,19 @@ export async function sendMessage(
         );
       }
 
+      const isCall =
+        params.audioInput !== undefined && isCallSpeech(params.audioInput.file);
       if (
         currentRootFolderId === DefaultFolderId.INCOGNITO &&
-        params.audioInput &&
-        isCallSpeech(params.audioInput.file)
-      ) {
-        const { getMessagesForThread, deleteThread } =
-          await import("../../../chat/incognito/storage");
-        const persisted = await getMessagesForThread(
+        (isCall || (failure && neverTookSend(failure.stage))) &&
+        !(await forgetEmptyIncognitoThread(
           createdThreadIdForNewThread,
           logger,
-        );
-        // A later successful send owns this thread now. Only roll back the
-        // empty provisional thread created for this rejected first utterance.
-        if (
-          persisted.some(
-            (message) =>
-              message.role !== ChatMessageRole.ERROR && !isClientOnly(message),
-          )
-        ) {
-          return { success: false, createdThreadId: null, failure };
-        }
-        await deleteThread(createdThreadIdForNewThread, logger);
+        )) &&
+        isCall
+      ) {
+        // A later successful utterance owns this thread now.
+        return { success: false, createdThreadId: null, failure };
       }
 
       // Remove from threads sidebar cache

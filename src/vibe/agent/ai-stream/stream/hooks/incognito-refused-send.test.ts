@@ -1,8 +1,14 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
+
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { refusedIncognitoSendIds } from "./incognito-refused-send";
+import {
+  forgetEmptyIncognitoThread,
+  neverTookSend,
+  refusedIncognitoSendIds,
+} from "./incognito-refused-send";
 import { resolveSendParentId } from "./send-parent";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 
@@ -72,5 +78,44 @@ describe("refused incognito send", () => {
   it("never drops a message that is not the refused user message", () => {
     expect(refusedIncognitoSendIds([u1, a1], "a1")).toEqual([]);
     expect(refusedIncognitoSendIds([u1, a1], "missing")).toEqual([]);
+  });
+});
+
+describe("thread of a first message that did not go out", () => {
+  const logger: EndpointLogger = {
+    error: () => undefined,
+    warn: () => undefined,
+    info: () => undefined,
+    debug: () => undefined,
+    vibe: () => undefined,
+    isDebugEnabled: false,
+  };
+
+  it("goes, unless it holds a message that may have arrived", async () => {
+    const threads = new Map<string, ChatMessage[]>([
+      ["held", []],
+      ["refused", [msg("e1", ChatMessageRole.ERROR, null)]],
+      ["maybe-arrived", [msg("u1", ChatMessageRole.USER, null)]],
+    ]);
+    void mock.module("../../../chat/incognito/storage", () => ({
+      getMessagesForThread: async (id: string) => threads.get(id) ?? [],
+      deleteThread: async (id: string) => {
+        threads.delete(id);
+      },
+    }));
+
+    expect(await forgetEmptyIncognitoThread("held", logger)).toBe(true);
+    expect(await forgetEmptyIncognitoThread("refused", logger)).toBe(true);
+    expect(await forgetEmptyIncognitoThread("maybe-arrived", logger)).toBe(
+      false,
+    );
+    expect([...threads.keys()]).toEqual(["maybe-arrived"]);
+  });
+
+  it("counts a send as never taken only when no server could have it", () => {
+    expect(neverTookSend("model-choice")).toBe(true);
+    expect(neverTookSend("server-rejection")).toBe(true);
+    expect(neverTookSend("transport")).toBe(false);
+    expect(neverTookSend("non-api-response")).toBe(false);
   });
 });

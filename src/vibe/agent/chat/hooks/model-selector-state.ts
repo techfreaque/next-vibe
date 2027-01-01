@@ -11,6 +11,7 @@ import { create } from "zustand";
  *   dialogs (18+ consent) wait for it instead of stacking on top
  * - whether the chat waits for a model choice (its own cannot answer), so that
  *   sending opens the selector, and each mode a person picked for a new chat
+ * - the paused model a send was held for, so that the selector says why
  */
 interface ModelSelectorState {
   modelSelectorOpen: boolean;
@@ -20,6 +21,7 @@ interface ModelSelectorState {
   modelChoiceOpen: boolean;
   modelPicks: number;
   notePick: () => void;
+  heldForPausedModel: string | null;
 }
 
 export const useModelSelectorState = create<ModelSelectorState>()((set) => ({
@@ -33,6 +35,7 @@ export const useModelSelectorState = create<ModelSelectorState>()((set) => ({
   },
   modelChoiceOpen: false,
   modelPicks: 0,
+  heldForPausedModel: null,
   notePick: (): void => {
     set((state) => ({ modelPicks: state.modelPicks + 1 }));
   },

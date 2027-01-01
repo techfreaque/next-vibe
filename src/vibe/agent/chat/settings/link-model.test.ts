@@ -23,7 +23,7 @@ import { STORAGE_KEYS } from "../constants";
 import {
   adoptGuestLinkedModel,
   applyLinkedChatModel,
-  isChatModelPaused,
+  chatModelPausedUntil,
 } from "./link-model";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 
@@ -280,7 +280,7 @@ describe("applyLinkedChatModel & buildPrefillUrl", () => {
   });
 });
 
-describe("isChatModelPaused", () => {
+describe("chatModelPausedUntil", () => {
   const everyProvider = {
     ...envAvailability,
     unbottledForce: false,
@@ -306,7 +306,7 @@ describe("isChatModelPaused", () => {
     const paused = (
       availability: typeof everyProvider,
       id: string = ChatModelId.GLM_5_3_UNCENSORED,
-    ): boolean => isChatModelPaused(id, availability, testUser);
+    ): boolean => chatModelPausedUntil(id, availability, testUser) !== undefined;
     const later = Date.now() + 60_000;
 
     expect(routes.length).toBeGreaterThan(1);

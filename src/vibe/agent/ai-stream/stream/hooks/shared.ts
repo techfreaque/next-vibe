@@ -51,7 +51,10 @@ import {
   takeUndeliveredTurn,
   whenGivenBackArrives,
 } from "./given-back";
-import { forgetRefusedIncognitoSend } from "./incognito-refused-send";
+import {
+  forgetRefusedIncognitoSend,
+  neverTookSend,
+} from "./incognito-refused-send";
 import { rememberReplacedBranch } from "./replaced-branch";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure, UseAIStreamReturn } from "./use-ai-stream";
@@ -645,12 +648,13 @@ export async function createAndSendUserMessage(
       }
       // addErrorMessageToChat (called inside startStream on failure) already
       // reverts the optimistic user message and adds an error message in its place.
-      // Incognito saved that user message before the request: a send the
-      // server refused leaves local storage too (incognito-refused-send.ts).
+      // Incognito saved that user message before the request: a send that was
+      // refused or held leaves local storage too (incognito-refused-send.ts).
       if (
         currentRootFolderId === DefaultFolderId.INCOGNITO &&
         newMessageId &&
-        refusal?.stage === "server-rejection"
+        refusal &&
+        neverTookSend(refusal.stage)
       ) {
         await forgetRefusedIncognitoSend(threadId, newMessageId, logger);
       }

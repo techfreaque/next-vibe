@@ -7,7 +7,6 @@
 
 "use client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Badge } from "next-vibe/ui/components/badge";
@@ -140,6 +139,7 @@ import {
 import {
   availableFreeOfferAlternatives,
   freeOfferEndedMessage,
+  modelPausedMessage,
 } from "../selection/model-retirement";
 import type {
   AnyRoleModelSelection,
@@ -2863,8 +2863,10 @@ const UNSERVABLE_PICK_MESSAGE_KEY = {
   lacksVideo: "selector.pickCannotRun.lacksVideo",
   lacksAudio: "selector.pickCannotRun.lacksAudio",
   lacksRole: "selector.pickCannotRun.lacksRole",
-  providerPaused: "selector.pickCannotRun.providerPaused",
-} as const satisfies Record<Exclude<UnservablePickReason, "retired">, string>;
+} as const satisfies Record<
+  Exclude<UnservablePickReason, "retired" | "providerPaused">,
+  string
+>;
 
 /** The reason line for a saved pick that cannot run, in the viewer's locale. */
 function unservablePickMessage(
@@ -2881,15 +2883,9 @@ function unservablePickMessage(
       })
     );
   }
-  return t(UNSERVABLE_PICK_MESSAGE_KEY[pick.reason], {
-    time:
-      pick.until === undefined
-        ? ""
-        : new Intl.DateTimeFormat(stableIntlLocale(locale), {
-            hour: "2-digit",
-            minute: "2-digit",
-          }).format(new Date(pick.until)),
-  });
+  return pick.reason === "providerPaused"
+    ? modelPausedMessage(pick.until, locale)
+    : t(UNSERVABLE_PICK_MESSAGE_KEY[pick.reason]);
 }
 
 export interface ModelSelectorTriggerProps {

@@ -1,4 +1,5 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -22,6 +23,24 @@ import {
 import { ModelSelectionType } from "../../skills/enum";
 import { scopedTranslation } from "../i18n";
 import { ApiProvider, isApiProviderAvailable } from "../models";
+
+/** A pause of the model by its provider, with its end in the viewer's time. */
+export function modelPausedMessage(
+  until: number | undefined,
+  locale: CountryLanguage,
+): TranslatedKeyType {
+  return scopedTranslation
+    .scopedT(locale)
+    .t("selector.pickCannotRun.providerPaused", {
+      time:
+        until === undefined
+          ? ""
+          : new Intl.DateTimeFormat(stableIntlLocale(locale), {
+              hour: "2-digit",
+              minute: "2-digit",
+            }).format(new Date(until)),
+    });
+}
 
 /** The closest available builds, in display order. None is substituted at send time. */
 export function freeOfferAlternatives(modelId: string): readonly ChatModelId[] {
