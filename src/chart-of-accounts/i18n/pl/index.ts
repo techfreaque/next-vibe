@@ -642,6 +642,7 @@ export const translations: typeof enTranslations = {
       receivablesAging: "Wiekowanie należności",
       journalExport: "Eksport dziennika CSV",
       taxAdviser: "Przekaż do biura rachunkowego",
+      taxAudit: "Kontrola podatkowa",
     },
     widget: {
       quickDates: "Wybierz zakres",

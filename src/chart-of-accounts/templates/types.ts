@@ -36,6 +36,8 @@ export interface ChartPosting {
   purchases: readonly { rate: number; tax: string }[];
   /** Tax the company owes for a foreign supplier. */
   reverseChargeTax: string;
+  /** The same tax, deducted again. */
+  reverseChargeInputTax: string;
   /** Early-payment discounts from suppliers. */
   discountReceived: string;
   yearEnd: {

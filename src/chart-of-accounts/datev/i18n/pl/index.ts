@@ -80,4 +80,54 @@ export const translations: typeof enTranslations = {
   errorNotFound: "Nie znaleziono tej firmy.",
   errorServer: "Nie udało się. Spróbuj ponownie.",
   errorUnsaved: "Zmiany nie są jeszcze zapisane.",
+  importTitle: "Wprowadź zapisy od biura rachunkowego",
+  importDescription:
+    "Odczytuje plik DATEV z zapisami (EXTF) od biura rachunkowego, pokazuje każdy zapis i wprowadza je po Twoim potwierdzeniu.",
+  importSection: "Zapisy od biura rachunkowego",
+  importSectionHint:
+    "Masz plik DATEV z zapisami zamknięcia roku lub płacami? Sprawdź go tutaj i wprowadź.",
+  importFile: "Plik DATEV",
+  importFileHint:
+    "Plik z zapisami od biura rachunkowego w formacie base64. Nazwa zwykle zaczyna się od EXTF_Buchungsstapel.",
+  importChoose: "Wybierz plik",
+  importOther: "Wybierz inny plik",
+  importDrop: "Zwykle nazywa się EXTF_Buchungsstapel….csv",
+  importEnter: "Wprowadź zapisy",
+  importEntering: "Wprowadzanie zapisów",
+  importEntered: "Wprowadzono",
+  importKnown: "Już w księgach: {{count}}. Zostaną pominięte.",
+  importNewAccounts: "Te konta zostaną dodane do planu kont:",
+  importDone: "Zapisy są w księgach: {{count}}",
+  importShow: "Pokaż zapisy",
+  importRows: "Zapisy w pliku",
+  importMore: "Widać pierwsze {{count}}.",
+  importOpenItems:
+    "Płatności z pliku nie rozliczają otwartych faktur. Przypisz je w banku.",
+  importDay: "Data",
+  importText: "Opis",
+  importDebit: "Wn",
+  importCredit: "Ma",
+  importAmount: "Kwota",
+  importTax: "Podatek",
+  importNotDatev:
+    "To nie jest plik DATEV. Poproś biuro o zapisy w formacie DATEV.",
+  importOtherKind:
+    "Ten plik DATEV zawiera {{kind}}, a nie zapisy. Poproś biuro o plik z zapisami.",
+  importTooMany:
+    "Plik może mieć najwyżej {{max}} zapisów. Poproś o krótsze okresy.",
+  importBlocked:
+    "Tych zapisów nie da się jeszcze wprowadzić. Sprawdź plik, a zobaczysz dlaczego.",
+  importTooLarge: "Plik jest większy niż 4 MB.",
+  issueClient:
+    "Plik należy do innego klienta ({{values}}). Sprawdź, czy jest Twój.",
+  issueChart:
+    "Plik używa {{values}}, a Twoje księgi innego planu kont. Poproś biuro o plik w Twoim planie.",
+  issueImported: "Ten plik już wprowadzono.",
+  issueUnreadable: "Wiersze bez poprawnej kwoty, konta lub daty: {{values}}",
+  issueEuro: "Wiersze w obcej walucie bez kwoty w euro: {{values}}",
+  issueAccounts:
+    "Tych kont nie ma w księgach: {{values}}. Dodaj je w planie kont i wybierz plik ponownie.",
+  issueKeys:
+    "Kody podatku, których nie umiemy wprowadzić, wiersz (kod): {{values}}. Poproś biuro o te wiersze z osobnymi kontami podatku.",
+  issuePeriod: "Dla tych dni nie ma otwartego okresu: {{values}}",
 };

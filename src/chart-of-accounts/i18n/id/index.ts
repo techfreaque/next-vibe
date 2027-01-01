@@ -652,6 +652,7 @@ export const translations: typeof enTranslations = {
       receivablesAging: "Umur piutang",
       journalExport: "Ekspor jurnal ke CSV",
       taxAdviser: "Serahkan ke konsultan pajak",
+      taxAudit: "Pemeriksaan pajak",
     },
     widget: {
       quickDates: "Tanggal lain",

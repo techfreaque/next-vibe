@@ -88,4 +88,54 @@ export const translations: typeof enTranslations = {
   errorNotFound: "Cette société est introuvable.",
   errorServer: "Cela n'a pas marché. Réessaie.",
   errorUnsaved: "Tes modifications ne sont pas encore enregistrées.",
+  importTitle: "Saisir les écritures de votre cabinet",
+  importDescription:
+    "Lit un fichier d’écritures DATEV (EXTF) de votre cabinet comptable, montre chaque écriture et les enregistre après votre accord.",
+  importSection: "Écritures de votre cabinet",
+  importSectionHint:
+    "Votre cabinet vous a envoyé un fichier DATEV avec des écritures de clôture ou de paie ? Vérifiez-le ici, puis enregistrez-le.",
+  importFile: "Fichier DATEV",
+  importFileHint:
+    "Le fichier d’écritures de votre cabinet, en base64. Son nom commence en général par EXTF_Buchungsstapel.",
+  importChoose: "Choisir le fichier",
+  importOther: "Choisir un autre fichier",
+  importDrop: "Nom habituel : EXTF_Buchungsstapel….csv",
+  importEnter: "Enregistrer les écritures",
+  importEntering: "Enregistrement en cours",
+  importEntered: "Enregistré",
+  importKnown: "Déjà dans vos livres : {{count}}. Elles sont laissées de côté.",
+  importNewAccounts: "Ces comptes sont ajoutés à votre plan comptable :",
+  importDone: "Les écritures sont dans vos livres : {{count}}",
+  importShow: "Voir les écritures",
+  importRows: "Écritures du fichier",
+  importMore: "Les {{count}} premières sont affichées.",
+  importOpenItems:
+    "Les paiements du fichier ne soldent pas les factures ouvertes. Rapprochez-les à la banque.",
+  importDay: "Date",
+  importText: "Libellé",
+  importDebit: "Débit",
+  importCredit: "Crédit",
+  importAmount: "Montant",
+  importTax: "TVA",
+  importNotDatev:
+    "Ce n’est pas un fichier DATEV. Demandez à votre cabinet les écritures au format DATEV.",
+  importOtherKind:
+    "Ce fichier DATEV contient {{kind}}, pas des écritures. Demandez le fichier d’écritures.",
+  importTooMany:
+    "Un fichier peut contenir {{max}} écritures au plus. Demandez des périodes plus courtes.",
+  importBlocked:
+    "Ces écritures ne peuvent pas encore être enregistrées. Vérifiez le fichier pour savoir pourquoi.",
+  importTooLarge: "Le fichier dépasse 4 Mo.",
+  issueClient:
+    "Le fichier concerne un autre client ({{values}}). Vérifiez que c’est bien le vôtre.",
+  issueChart:
+    "Le fichier utilise {{values}}, vos livres l’autre plan. Demandez un fichier dans votre plan.",
+  issueImported: "Vous avez déjà enregistré ce fichier.",
+  issueUnreadable: "Lignes sans montant, compte ou date valable : {{values}}",
+  issueEuro: "Lignes en devise sans montant en euros : {{values}}",
+  issueAccounts:
+    "Ces comptes manquent dans vos livres : {{values}}. Ajoutez-les au plan comptable, puis choisissez à nouveau le fichier.",
+  issueKeys:
+    "Codes de TVA que nous ne savons pas enregistrer, ligne (code) : {{values}}. Demandez ces lignes avec des comptes de TVA séparés.",
+  issuePeriod: "Aucune période ouverte pour ces jours : {{values}}",
 };

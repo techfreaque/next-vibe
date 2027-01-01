@@ -663,6 +663,7 @@ export const translations: typeof enTranslations = {
       receivablesAging: "Balance âgée clients",
       journalExport: "Export CSV du journal",
       taxAdviser: "Transmettre au cabinet comptable",
+      taxAudit: "Contrôle fiscal",
     },
     widget: {
       quickDates: "Choisir les dates",

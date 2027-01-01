@@ -662,6 +662,7 @@ export const translations: typeof enTranslations = {
       receivablesAging: "Scadenzario clienti",
       journalExport: "Esportazione CSV giornale",
       taxAdviser: "Passa tutto al commercialista",
+      taxAudit: "Verifica fiscale",
     },
     widget: {
       quickDates: "Scegli periodo",

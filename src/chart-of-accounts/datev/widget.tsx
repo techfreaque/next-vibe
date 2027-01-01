@@ -50,7 +50,7 @@ import { formatAccountingDateInput } from "../shared/calendar-date";
 import type definition from "./definition";
 import type { DatevResponseOutput } from "./definition";
 import exportDefinition from "./export/definition";
-import { saveZip } from "./export/widget";
+import { saveFile } from "./export/widget";
 import type { DatevFinding } from "./model";
 import settingsDefinition from "./settings/definition";
 
@@ -80,6 +80,12 @@ export function DatevHandoverWidget(): JSX.Element {
       navigation.push(module.default.GET, {
         data: { companyId, dateFrom: new Date(from), dateTo: new Date(to) },
       }),
+    );
+  };
+
+  const openImport = (): void => {
+    void import("./import/definition").then((module) =>
+      navigation.push(module.default.POST, { data: { companyId } }),
     );
   };
 
@@ -145,6 +151,7 @@ export function DatevHandoverWidget(): JSX.Element {
             data={data}
             interactive={interactive}
             onChanged={() => void read?.refetch()}
+            onImport={openImport}
           />
         ) : (
           <EmptyBlock
@@ -186,11 +193,13 @@ function Handover({
   data,
   interactive,
   onChanged,
+  onImport,
 }: {
   companyId: string;
   data: DatevResponseOutput;
   interactive: boolean;
   onChanged: () => void;
+  onImport: () => void;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
@@ -220,7 +229,7 @@ function Handover({
       return;
     }
     setFile(result.data);
-    saveZip(result.data.filename, result.data.contents);
+    saveFile(result.data.filename, result.data.contents);
     onChanged();
   };
 
@@ -276,7 +285,7 @@ function Handover({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => saveZip(file.filename, file.contents)}
+                onClick={() => saveFile(file.filename, file.contents)}
               >
                 {t("download")}
               </Button>
@@ -311,6 +320,22 @@ function Handover({
               </Div>
             ))}
           </Div>
+        </Section>
+      )}
+      {interactive && (
+        <Section title={t("importSection")}>
+          <P className="text-sm text-muted-foreground">
+            {t("importSectionHint")}
+          </P>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="self-start"
+            onClick={onImport}
+          >
+            {t("importTitle")}
+          </Button>
         </Section>
       )}
     </>

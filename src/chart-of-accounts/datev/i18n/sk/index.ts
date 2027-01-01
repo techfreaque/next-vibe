@@ -79,4 +79,53 @@ export const translations: typeof enTranslations = {
   errorNotFound: "Táto firma sa nenašla.",
   errorServer: "Nepodarilo sa. Skús to znova.",
   errorUnsaved: "Zmeny ešte nie sú uložené.",
+  importTitle: "Zapísať zápisy od účtovnej kancelárie",
+  importDescription:
+    "Načíta súbor DATEV so zápismi (EXTF) od účtovnej kancelárie, ukáže každý zápis a po tvojom potvrdení ich zapíše.",
+  importSection: "Zápisy od účtovnej kancelárie",
+  importSectionHint:
+    "Prišiel ti súbor DATEV so závierkovými zápismi alebo mzdami? Skontroluj ho tu a zapíš.",
+  importFile: "Súbor DATEV",
+  importFileHint:
+    "Súbor so zápismi od účtovnej kancelárie v base64. Názov sa zvyčajne začína EXTF_Buchungsstapel.",
+  importChoose: "Vybrať súbor",
+  importOther: "Vybrať iný súbor",
+  importDrop: "Zvyčajne sa volá EXTF_Buchungsstapel….csv",
+  importEnter: "Zapísať zápisy",
+  importEntering: "Zápisy sa zapisujú",
+  importEntered: "Zapísané",
+  importKnown: "Už v tvojich knihách: {{count}}. Vynechajú sa.",
+  importNewAccounts: "Tieto účty pribudnú do účtovej osnovy:",
+  importDone: "Zápisy sú v tvojich knihách: {{count}}",
+  importShow: "Zobraziť zápisy",
+  importRows: "Zápisy v súbore",
+  importMore: "Zobrazených je prvých {{count}}.",
+  importOpenItems:
+    "Platby v súbore neuhradia otvorené faktúry. Spáruj ich v banke.",
+  importDay: "Dátum",
+  importText: "Text",
+  importDebit: "MD",
+  importCredit: "D",
+  importAmount: "Suma",
+  importTax: "Daň",
+  importNotDatev:
+    "Toto nie je súbor DATEV. Popros kanceláriu o zápisy vo formáte DATEV.",
+  importOtherKind:
+    "Tento súbor DATEV obsahuje {{kind}}, nie zápisy. Popros o súbor so zápismi.",
+  importTooMany:
+    "Súbor môže mať najviac {{max}} zápisov. Popros o kratšie obdobia.",
+  importBlocked:
+    "Tieto zápisy sa ešte nedajú zapísať. Skontroluj súbor a uvidíš prečo.",
+  importTooLarge: "Súbor je väčší ako 4 MB.",
+  issueClient: "Súbor patrí inému klientovi ({{values}}). Over, či je tvoj.",
+  issueChart:
+    "Súbor používa {{values}}, tvoje knihy inú osnovu. Popros o súbor v tvojej.",
+  issueImported: "Tento súbor je už zapísaný.",
+  issueUnreadable: "Riadky bez platnej sumy, účtu alebo dátumu: {{values}}",
+  issueEuro: "Riadky v inej mene bez sumy v eurách: {{values}}",
+  issueAccounts:
+    "Tieto účty v tvojich knihách chýbajú: {{values}}. Pridaj ich do účtovej osnovy a vyber súbor znova.",
+  issueKeys:
+    "Daňové kľúče, ktoré nevieme zapísať, riadok (kľúč): {{values}}. Popros o tieto riadky so samostatnými účtami dane.",
+  issuePeriod: "Pre tieto dni nie je otvorené obdobie: {{values}}",
 };

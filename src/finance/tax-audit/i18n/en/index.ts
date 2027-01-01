@@ -1,0 +1,70 @@
+export const translations = {
+  tag: "accounting",
+  title: "Tax audit",
+  titleShort: "Tax audit",
+  description:
+    "Everything the tax office asks for when it audits a business year: the data for its audit program, a draft of the process documentation and what to settle first.",
+  company: "Company",
+  year: "Business year starts in",
+  from: "From",
+  to: "To",
+  checksTitle: "Settle before the audit",
+  checksHint: "These points come up in every audit. 0 means checked and fine.",
+  notesTitle: "Good to know",
+  none: "Nothing found",
+  show: "Show",
+  back: "Back",
+  invoiceGaps: "Missing invoice numbers",
+  invoiceGapsHint: "Find out what happened to each number and write it down.",
+  invoiceRepeats: "Invoice numbers used twice",
+  invoiceRepeatsHint:
+    "Each number may exist only once. Cancel one of the two invoices.",
+  entryGaps: "Missing entry numbers",
+  entryGapsHint: "Write down why the number has no entry.",
+  unbalanced: "Entries that do not balance",
+  unbalancedHint:
+    "Debit and credit differ. Take the entry back and post it again.",
+  billsWithoutOriginal: "Booked bills without a file",
+  billsWithoutOriginalHint: "Upload the invoice you received to the bill.",
+  drafts: "Entries not posted yet",
+  draftsHint:
+    "Post them or delete them. They are not in the data for the audit.",
+  openPeriods: "Months still open",
+  openPeriodsHint: "Close them so that nobody posts into them by accident.",
+  lateEntries: "Entries posted late",
+  lateEntriesHint:
+    "Posted later than the end of the following month. An auditor may ask why.",
+  corrections: "Cancelled entries",
+  correctionsHint: "Both entries stay in the books and point to each other.",
+  reopened: "Closed months opened again",
+  reopenedHint: "The data names who did it, when and why.",
+  tillSales: "Entries from the till",
+  tillSalesHint:
+    "The till here has no certified security device and no DSFinV-K export. The auditor needs the data of your certified till as well.",
+  dataTitle: "Data for the audit",
+  dataHint:
+    "A ZIP with accounts, entries, invoices, bills, periods and cash book of the business year. index.xml describes each file for the audit program of the tax office. You hand it over yourself.",
+  dataButton: "Download data",
+  documentationTitle: "Process documentation",
+  documentationHint:
+    "A draft in German with the settings of your company. Yellow places are for you to fill in. Have your tax adviser read it.",
+  documentationButton: "Download draft",
+  preparing: "Preparing …",
+  ready: "The file is in your downloads.",
+  download: "Download again",
+  filename: "File",
+  part: "What to create",
+  exportTitle: "Create files for a tax audit",
+  exportDescription:
+    "Creates the data of a business year for a German tax audit, or the draft of the process documentation.",
+  unsupported:
+    "Tax offices in this country do not use the German audit format. Hand over the journal as a file instead.",
+  openJournalExport: "Open journal export",
+  tooMany:
+    "This year has too many entries for one file. Contact support, we will export it in parts.",
+  errorInvalid: "Please check your input.",
+  errorForbidden: "You need the accountant role in this company.",
+  errorNotFound: "This company does not exist.",
+  errorServer: "That did not work. Please try again.",
+  errorUnsaved: "You have unsaved changes.",
+};

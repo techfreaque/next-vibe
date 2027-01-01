@@ -105,3 +105,26 @@ export const datevExports = pgTable(
     index("datev_exports_company_idx").on(table.companyId, table.createdAt),
   ],
 );
+
+/** Files of the adviser whose bookings are in the books; each only once. */
+export const datevImports = pgTable(
+  "datev_imports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    filename: text("filename").notNull(),
+    sha256: text("sha256").notNull(),
+    dateFrom: date("date_from").notNull(),
+    dateTo: date("date_to").notNull(),
+    bookingCount: integer("booking_count").notNull(),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    unique("datev_imports_file_key").on(table.companyId, table.sha256),
+  ],
+);

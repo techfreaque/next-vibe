@@ -86,4 +86,54 @@ export const translations: typeof enTranslations = {
   errorNotFound: "No se encontró esta empresa.",
   errorServer: "No ha funcionado. Inténtalo de nuevo.",
   errorUnsaved: "Tus cambios aún no están guardados.",
+  importTitle: "Registrar asientos de tu asesoría",
+  importDescription:
+    "Lee un archivo DATEV de asientos (EXTF) de tu asesoría, muestra cada asiento y los registra cuando lo confirmas.",
+  importSection: "Asientos de tu asesoría",
+  importSectionHint:
+    "¿Tu asesoría te envió un archivo DATEV con asientos de cierre o nóminas? Revísalo aquí y regístralo.",
+  importFile: "Archivo DATEV",
+  importFileHint:
+    "El archivo de asientos de tu asesoría en base64. Su nombre suele empezar por EXTF_Buchungsstapel.",
+  importChoose: "Elegir el archivo",
+  importOther: "Elegir otro archivo",
+  importDrop: "Suele llamarse EXTF_Buchungsstapel….csv",
+  importEnter: "Registrar los asientos",
+  importEntering: "Registrando los asientos",
+  importEntered: "Registrado",
+  importKnown: "Ya están en tus libros: {{count}}. Se dejan fuera.",
+  importNewAccounts: "Estas cuentas se añaden a tu plan contable:",
+  importDone: "Los asientos están en tus libros: {{count}}",
+  importShow: "Ver los asientos",
+  importRows: "Asientos del archivo",
+  importMore: "Se muestran los primeros {{count}}.",
+  importOpenItems:
+    "Los pagos del archivo no saldan facturas abiertas. Concílialos en el banco.",
+  importDay: "Fecha",
+  importText: "Texto",
+  importDebit: "Debe",
+  importCredit: "Haber",
+  importAmount: "Importe",
+  importTax: "Impuesto",
+  importNotDatev:
+    "Esto no es un archivo DATEV. Pide a tu asesoría los asientos en formato DATEV.",
+  importOtherKind:
+    "Este archivo DATEV contiene {{kind}}, no asientos. Pide el archivo de asientos.",
+  importTooMany:
+    "Un archivo admite como máximo {{max}} asientos. Pide periodos más cortos.",
+  importBlocked:
+    "Estos asientos aún no se pueden registrar. Revisa el archivo para ver por qué.",
+  importTooLarge: "El archivo supera los 4 MB.",
+  issueClient:
+    "El archivo es de otro cliente ({{values}}). Comprueba que sea el tuyo.",
+  issueChart:
+    "El archivo usa {{values}} y tus libros el otro plan. Pide un archivo en el tuyo.",
+  issueImported: "Ya registraste este archivo.",
+  issueUnreadable: "Líneas sin importe, cuenta o fecha válidos: {{values}}",
+  issueEuro: "Líneas en otra moneda sin importe en euros: {{values}}",
+  issueAccounts:
+    "Estas cuentas faltan en tus libros: {{values}}. Añádelas al plan contable y elige el archivo otra vez.",
+  issueKeys:
+    "Claves de impuesto que no podemos registrar, línea (clave): {{values}}. Pide esas líneas con cuentas de impuesto separadas.",
+  issuePeriod: "No hay un periodo abierto para estos días: {{values}}",
 };

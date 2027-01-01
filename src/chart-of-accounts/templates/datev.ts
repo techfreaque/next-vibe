@@ -546,6 +546,7 @@ function posting(chart: keyof typeof CLASSES): ChartPosting {
       { rate: 0.07, tax: at("1571") },
     ],
     reverseChargeTax: at("1787"),
+    reverseChargeInputTax: at("1577"),
     discountReceived: at("3730"),
     yearEnd: {
       result: at("0860"),

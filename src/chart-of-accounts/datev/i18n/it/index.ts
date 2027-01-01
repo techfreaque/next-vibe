@@ -83,4 +83,54 @@ export const translations: typeof enTranslations = {
   errorNotFound: "Azienda non trovata.",
   errorServer: "Non ha funzionato. Riprova.",
   errorUnsaved: "Le modifiche non sono ancora salvate.",
+  importTitle: "Registra i movimenti del commercialista",
+  importDescription:
+    "Legge un file DATEV di registrazioni (EXTF) del tuo commercialista, mostra ogni movimento e li registra dopo la tua conferma.",
+  importSection: "Registrazioni dal commercialista",
+  importSectionHint:
+    "Hai ricevuto un file DATEV con scritture di chiusura o paghe? Controllalo qui e registralo.",
+  importFile: "File DATEV",
+  importFileHint:
+    "Il file di registrazioni del commercialista in base64. Il nome di solito inizia con EXTF_Buchungsstapel.",
+  importChoose: "Scegli il file",
+  importOther: "Scegli un altro file",
+  importDrop: "Di solito si chiama EXTF_Buchungsstapel….csv",
+  importEnter: "Registra i movimenti",
+  importEntering: "Registrazione in corso",
+  importEntered: "Registrato",
+  importKnown: "Già nei tuoi libri: {{count}}. Vengono saltati.",
+  importNewAccounts: "Questi conti si aggiungono al piano dei conti:",
+  importDone: "I movimenti sono nei tuoi libri: {{count}}",
+  importShow: "Mostra le registrazioni",
+  importRows: "Movimenti nel file",
+  importMore: "Vedi i primi {{count}}.",
+  importOpenItems:
+    "I pagamenti del file non saldano le fatture aperte. Abbinali in banca.",
+  importDay: "Data",
+  importText: "Testo",
+  importDebit: "Dare",
+  importCredit: "Avere",
+  importAmount: "Importo",
+  importTax: "IVA",
+  importNotDatev:
+    "Questo non è un file DATEV. Chiedi al commercialista le registrazioni in formato DATEV.",
+  importOtherKind:
+    "Questo file DATEV contiene {{kind}}, non registrazioni. Chiedi il file delle registrazioni.",
+  importTooMany:
+    "Un file può contenere al massimo {{max}} movimenti. Chiedi periodi più brevi.",
+  importBlocked:
+    "Questi movimenti non si possono ancora registrare. Controlla il file per vedere perché.",
+  importTooLarge: "Il file supera i 4 MB.",
+  issueClient:
+    "Il file è di un altro cliente ({{values}}). Controlla che sia il tuo.",
+  issueChart:
+    "Il file usa {{values}}, i tuoi libri l’altro piano dei conti. Chiedi un file nel tuo.",
+  issueImported: "Hai già registrato questo file.",
+  issueUnreadable: "Righe senza importo, conto o data validi: {{values}}",
+  issueEuro: "Righe in altra valuta senza importo in euro: {{values}}",
+  issueAccounts:
+    "Questi conti mancano nei tuoi libri: {{values}}. Aggiungili al piano dei conti e scegli di nuovo il file.",
+  issueKeys:
+    "Codici IVA che non sappiamo registrare, riga (codice): {{values}}. Chiedi queste righe con conti IVA separati.",
+  issuePeriod: "Nessun periodo aperto per questi giorni: {{values}}",
 };

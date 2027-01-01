@@ -5,9 +5,7 @@ import { createHash } from "node:crypto";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
-  type ErrorResponseType,
   ErrorResponseTypes,
-  fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -16,8 +14,6 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
-import { CompanyMemberRole } from "@/companies/enum";
-import { CompanyAuthRepository } from "@/companies/repository";
 import { archiveZip } from "@/finance/document-archive/zip";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
@@ -51,9 +47,9 @@ import {
   readMe,
   storedFiles,
 } from "./files";
-import { type DatevKey, scopedTranslation } from "./i18n";
 import { blockers, type DatevFinding, hints } from "./model";
 import type { DatevSettingsRequestOutput } from "./settings/definition";
+import { refuse, refuseAccess } from "./shared";
 
 const MAX_DOCUMENT_BYTES = 60 * 1024 * 1024;
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
@@ -63,16 +59,6 @@ interface Range {
   to: string;
   /** First day of the business year both days lie in. */
   yearStart: string;
-}
-
-function refuse(
-  message: DatevKey,
-  errorType: Parameters<typeof fail>[0]["errorType"],
-  locale: CountryLanguage,
-  values?: Record<string, string>,
-): ErrorResponseType {
-  const { t } = scopedTranslation.scopedT(locale);
-  return fail({ message: t(message, values), errorType });
 }
 
 /** Null unless both days lie in one business year, as the file requires. */
@@ -193,22 +179,6 @@ async function findings(
 }
 
 export class DatevRepository {
-  private static async access(
-    userId: string,
-    companyId: string,
-    logger: EndpointLogger,
-    locale: CountryLanguage,
-  ): Promise<ErrorResponseType | null> {
-    const allowed = await CompanyAuthRepository.requireMember(
-      userId,
-      companyId,
-      CompanyMemberRole.ACCOUNTANT,
-      logger,
-      locale,
-    );
-    return allowed.success ? null : allowed;
-  }
-
   static async overview(
     data: DatevRequestOutput,
     userId: string,
@@ -216,7 +186,7 @@ export class DatevRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<DatevResponseOutput>> {
     try {
-      const refused = await DatevRepository.access(
+      const refused = await refuseAccess(
         userId,
         data.companyId,
         logger,
@@ -352,7 +322,7 @@ export class DatevRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<DatevExportResponseOutput>> {
     try {
-      const refused = await DatevRepository.access(
+      const refused = await refuseAccess(
         userId,
         data.companyId,
         logger,
@@ -525,7 +495,7 @@ export class DatevRepository {
       );
     }
     try {
-      const refused = await DatevRepository.access(
+      const refused = await refuseAccess(
         userId,
         data.companyId,
         logger,

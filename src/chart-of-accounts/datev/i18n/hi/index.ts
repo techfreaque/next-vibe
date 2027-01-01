@@ -73,4 +73,50 @@ export const translations: typeof enTranslations = {
   errorNotFound: "यह कंपनी नहीं मिली।",
   errorServer: "यह नहीं हो पाया। फिर कोशिश करें।",
   errorUnsaved: "आपके बदलाव अभी सेव नहीं हुए हैं।",
+  importTitle: "टैक्स सलाहकार की एंट्री दर्ज करें",
+  importDescription:
+    "आपके टैक्स सलाहकार की DATEV फ़ाइल (EXTF) पढ़ता है, हर एंट्री दिखाता है और आपकी मंज़ूरी के बाद दर्ज करता है।",
+  importSection: "आपके सलाहकार की एंट्री",
+  importSectionHint:
+    "क्या सलाहकार ने साल के समापन या वेतन की DATEV फ़ाइल भेजी है? यहाँ जाँचें और दर्ज करें।",
+  importFile: "DATEV फ़ाइल",
+  importFileHint:
+    "सलाहकार की एंट्री फ़ाइल, base64 में। नाम आम तौर पर EXTF_Buchungsstapel से शुरू होता है।",
+  importChoose: "फ़ाइल चुनें",
+  importOther: "दूसरी फ़ाइल चुनें",
+  importDrop: "आम तौर पर नाम EXTF_Buchungsstapel….csv होता है",
+  importEnter: "एंट्री दर्ज करें",
+  importEntering: "एंट्री दर्ज हो रही हैं",
+  importEntered: "दर्ज हुआ",
+  importKnown: "पहले से आपकी किताबों में: {{count}}। इन्हें छोड़ दिया जाता है।",
+  importNewAccounts: "ये खाते आपकी खाता सूची में जुड़ेंगे:",
+  importDone: "एंट्री आपकी किताबों में हैं: {{count}}",
+  importShow: "एंट्री देखें",
+  importRows: "फ़ाइल की एंट्री",
+  importMore: "पहली {{count}} दिख रही हैं।",
+  importOpenItems: "फ़ाइल के भुगतान खुले इनवॉइस नहीं चुकाते। उन्हें बैंक में मिलाएँ।",
+  importDay: "तारीख",
+  importText: "विवरण",
+  importDebit: "डेबिट",
+  importCredit: "क्रेडिट",
+  importAmount: "राशि",
+  importTax: "टैक्स",
+  importNotDatev: "यह DATEV फ़ाइल नहीं है। सलाहकार से DATEV फ़ॉर्मैट में एंट्री माँगें।",
+  importOtherKind:
+    "इस DATEV फ़ाइल में {{kind}} है, एंट्री नहीं। सलाहकार से एंट्री वाली फ़ाइल माँगें।",
+  importTooMany:
+    "एक फ़ाइल में ज़्यादा से ज़्यादा {{max}} एंट्री हो सकती हैं। छोटी अवधि माँगें।",
+  importBlocked: "ये एंट्री अभी दर्ज नहीं हो सकतीं। कारण देखने के लिए फ़ाइल जाँचें।",
+  importTooLarge: "फ़ाइल 4 MB से बड़ी है।",
+  issueClient: "फ़ाइल किसी और ग्राहक की है ({{values}})। देखें कि यह आपकी है।",
+  issueChart:
+    "फ़ाइल {{values}} इस्तेमाल करती है, आपकी किताबें दूसरी खाता सूची। अपनी सूची वाली फ़ाइल माँगें।",
+  issueImported: "यह फ़ाइल पहले ही दर्ज हो चुकी है।",
+  issueUnreadable: "सही राशि, खाते या तारीख के बिना पंक्तियाँ: {{values}}",
+  issueEuro: "दूसरी मुद्रा की पंक्तियाँ जिनमें यूरो राशि नहीं है: {{values}}",
+  issueAccounts:
+    "ये खाते आपकी किताबों में नहीं हैं: {{values}}। इन्हें खाता सूची में जोड़ें, फिर फ़ाइल दोबारा चुनें।",
+  issueKeys:
+    "टैक्स कोड जिन्हें हम दर्ज नहीं कर सकते, पंक्ति (कोड): {{values}}। सलाहकार से ये पंक्तियाँ अलग टैक्स खातों के साथ माँगें।",
+  issuePeriod: "इन दिनों के लिए कोई खुली अवधि नहीं है: {{values}}",
 };

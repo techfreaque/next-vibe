@@ -84,4 +84,53 @@ export const translations: typeof enTranslations = {
   errorNotFound: "Esta empresa não foi encontrada.",
   errorServer: "Não funcionou. Tente de novo.",
   errorUnsaved: "As suas alterações ainda não foram salvas.",
+  importTitle: "Lançar registros da sua contabilidade",
+  importDescription:
+    "Lê um arquivo DATEV de lançamentos (EXTF) da sua contabilidade, mostra cada um e registra tudo depois que você confirma.",
+  importSection: "Lançamentos da sua contabilidade",
+  importSectionHint:
+    "Recebeu um arquivo DATEV com lançamentos de fechamento ou salários? Confira aqui e registre.",
+  importFile: "Arquivo DATEV",
+  importFileHint:
+    "O arquivo de lançamentos da contabilidade em base64. O nome costuma começar com EXTF_Buchungsstapel.",
+  importChoose: "Escolher o arquivo",
+  importOther: "Escolher outro arquivo",
+  importDrop: "Costuma se chamar EXTF_Buchungsstapel….csv",
+  importEnter: "Registrar os lançamentos",
+  importEntering: "Registrando os lançamentos",
+  importEntered: "Registrado",
+  importKnown: "Já estão nos seus livros: {{count}}. Ficam de fora.",
+  importNewAccounts: "Estas contas entram no seu plano de contas:",
+  importDone: "Os lançamentos estão nos seus livros: {{count}}",
+  importShow: "Ver os lançamentos",
+  importRows: "Lançamentos no arquivo",
+  importMore: "Aparecem os primeiros {{count}}.",
+  importOpenItems:
+    "Os pagamentos do arquivo não quitam faturas em aberto. Concilie no banco.",
+  importDay: "Data",
+  importText: "Texto",
+  importDebit: "Débito",
+  importCredit: "Crédito",
+  importAmount: "Valor",
+  importTax: "Imposto",
+  importNotDatev:
+    "Este não é um arquivo DATEV. Peça à contabilidade os lançamentos no formato DATEV.",
+  importOtherKind:
+    "Este arquivo DATEV contém {{kind}}, não lançamentos. Peça o arquivo de lançamentos.",
+  importTooMany:
+    "Um arquivo pode ter no máximo {{max}} lançamentos. Peça períodos mais curtos.",
+  importBlocked:
+    "Estes lançamentos ainda não podem ser registrados. Confira o arquivo para ver por quê.",
+  importTooLarge: "O arquivo passa de 4 MB.",
+  issueClient: "O arquivo é de outro cliente ({{values}}). Confira se é o seu.",
+  issueChart:
+    "O arquivo usa {{values}}, seus livros o outro plano. Peça um arquivo no seu plano.",
+  issueImported: "Você já registrou este arquivo.",
+  issueUnreadable: "Linhas sem valor, conta ou data válidos: {{values}}",
+  issueEuro: "Linhas em outra moeda sem valor em euros: {{values}}",
+  issueAccounts:
+    "Estas contas faltam nos seus livros: {{values}}. Adicione ao plano de contas e escolha o arquivo de novo.",
+  issueKeys:
+    "Códigos de imposto que não sabemos registrar, linha (código): {{values}}. Peça essas linhas com contas de imposto separadas.",
+  issuePeriod: "Não há período aberto para estes dias: {{values}}",
 };

@@ -68,6 +68,8 @@ export interface CountryProfile {
   country: ProfileCountry;
   /** Charts a new company can choose from, the first one is the default. */
   charts: readonly [ChartTemplate, ...ChartTemplate[]];
+  /** Format in which the tax office wants the books for an audit, if the ERP writes it. */
+  auditData?: "GDPDU";
   /** Charts only companies of earlier versions have. */
   earlierCharts?: readonly ChartTemplate[];
   vatRates: readonly ProfileVatRate[];
@@ -130,6 +132,11 @@ export interface CountryProfile {
   vatReturn: "SK_DPH" | "DE_USTVA" | "AT_UVA" | "GENERIC";
   /** XML filing versions with an approved local schema and matching exporter. */
   vatFilingXmlVersions: readonly ProfileVatXmlVersion[];
+  /**
+   * The portal of the tax office takes the VAT return as a file, for the
+   * running year and this many years before it.
+   */
+  vatPortalUploadYears?: number;
   /** Recapitulative statement evidence and filing support. */
   ecSales: EcSalesProfile;
   /** Statutory financial statement layout prepared by the ERP. */
@@ -334,6 +341,7 @@ const DE_PROFILE: CountryProfile = {
   country: "DE",
   charts: DATEV_CHARTS,
   earlierCharts: ["DE"],
+  auditData: "GDPDU",
   vatRates: [
     {
       code: "DE_VAT_19",
@@ -408,6 +416,7 @@ const DE_PROFILE: CountryProfile = {
   // Year-specific UStVA upload schemas are in the ERiC documentation.
   // https://www.elster.de/eportal/helpGlobal?themaGlobal=ustva_upload
   vatFilingXmlVersions: [],
+  vatPortalUploadYears: 3,
   ecSales: deEcSales,
   statements: "DE_HGB",
   // § 13b Abs. 1, 2 Nr. 1 and 5 UStG; UStAE 13b.1 Abs. 1: § 19 companies owe

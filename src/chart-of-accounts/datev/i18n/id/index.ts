@@ -81,4 +81,54 @@ export const translations: typeof enTranslations = {
   errorNotFound: "Perusahaan ini tidak ditemukan.",
   errorServer: "Belum berhasil. Coba lagi.",
   errorUnsaved: "Perubahanmu belum disimpan.",
+  importTitle: "Catat pembukuan dari konsultan pajak",
+  importDescription:
+    "Membaca file pembukuan DATEV (EXTF) dari konsultan pajakmu, menampilkan setiap entri, lalu mencatatnya setelah kamu setuju.",
+  importSection: "Pembukuan dari konsultanmu",
+  importSectionHint:
+    "Konsultanmu mengirim file DATEV berisi jurnal penutup atau gaji? Periksa di sini, lalu catat.",
+  importFile: "File DATEV",
+  importFileHint:
+    "File pembukuan dari konsultanmu dalam base64. Namanya biasanya diawali EXTF_Buchungsstapel.",
+  importChoose: "Pilih file",
+  importOther: "Pilih file lain",
+  importDrop: "Biasanya bernama EXTF_Buchungsstapel….csv",
+  importEnter: "Catat entri",
+  importEntering: "Entri sedang dicatat",
+  importEntered: "Tercatat",
+  importKnown: "Sudah ada di pembukuanmu: {{count}}. Entri ini dilewati.",
+  importNewAccounts: "Akun ini ditambahkan ke daftar akunmu:",
+  importDone: "Entri sudah ada di pembukuanmu: {{count}}",
+  importShow: "Lihat entri",
+  importRows: "Entri dalam file",
+  importMore: "Yang tampil {{count}} entri pertama.",
+  importOpenItems:
+    "Pembayaran dalam file tidak melunasi faktur terbuka. Cocokkan di bank.",
+  importDay: "Tanggal",
+  importText: "Teks",
+  importDebit: "Debit",
+  importCredit: "Kredit",
+  importAmount: "Jumlah",
+  importTax: "Pajak",
+  importNotDatev:
+    "Ini bukan file DATEV. Minta konsultanmu mengirim pembukuan dalam format DATEV.",
+  importOtherKind:
+    "File DATEV ini berisi {{kind}}, bukan entri pembukuan. Minta file pembukuannya.",
+  importTooMany:
+    "Satu file paling banyak berisi {{max}} entri. Minta periode yang lebih pendek.",
+  importBlocked:
+    "Entri ini belum bisa dicatat. Periksa file untuk melihat alasannya.",
+  importTooLarge: "File lebih besar dari 4 MB.",
+  issueClient: "File ini milik klien lain ({{values}}). Pastikan ini milikmu.",
+  issueChart:
+    "File memakai {{values}}, pembukuanmu memakai bagan lain. Minta file dengan bagan akunmu.",
+  issueImported: "File ini sudah pernah kamu catat.",
+  issueUnreadable:
+    "Baris tanpa jumlah, akun, atau tanggal yang benar: {{values}}",
+  issueEuro: "Baris dalam mata uang lain tanpa jumlah euro: {{values}}",
+  issueAccounts:
+    "Akun ini tidak ada di pembukuanmu: {{values}}. Tambahkan di daftar akun, lalu pilih filenya lagi.",
+  issueKeys:
+    "Kode pajak yang tidak bisa kami catat, baris (kode): {{values}}. Minta baris ini dengan akun pajak terpisah.",
+  issuePeriod: "Tidak ada periode terbuka untuk hari ini: {{values}}",
 };

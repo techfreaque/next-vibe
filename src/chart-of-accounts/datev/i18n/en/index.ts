@@ -82,4 +82,54 @@ export const translations = {
   errorNotFound: "This company was not found.",
   errorServer: "This did not work. Try again.",
   errorUnsaved: "Your changes are not saved yet.",
+  importTitle: "Enter bookings from your adviser",
+  importDescription:
+    "Reads a DATEV booking file (EXTF) from your tax adviser, shows every booking and enters them after you confirm.",
+  importSection: "Bookings from your adviser",
+  importSectionHint:
+    "Did your adviser send a DATEV file with closing entries or wages? Check it here and enter it.",
+  importFile: "DATEV file",
+  importFileHint:
+    "The booking file your adviser exported, as base64. Its name usually starts with EXTF_Buchungsstapel.",
+  importChoose: "Choose the file",
+  importOther: "Choose another file",
+  importDrop: "Usually named EXTF_Buchungsstapel….csv",
+  importEnter: "Enter the bookings",
+  importEntering: "Entering the bookings",
+  importEntered: "Entered",
+  importKnown: "Already in your books: {{count}}. They are left out.",
+  importNewAccounts: "These accounts are added to your chart of accounts:",
+  importDone: "The bookings are in your books: {{count}}",
+  importShow: "Show the entries",
+  importRows: "Bookings in the file",
+  importMore: "Shown are the first {{count}}.",
+  importOpenItems:
+    "Payments in the file do not settle open invoices. Match those at the bank.",
+  importDay: "Date",
+  importText: "Text",
+  importDebit: "Debit",
+  importCredit: "Credit",
+  importAmount: "Amount",
+  importTax: "Tax",
+  importNotDatev:
+    "This is not a DATEV file. Ask your adviser for the booking batch in the DATEV format.",
+  importOtherKind:
+    "This DATEV file holds {{kind}}, not bookings. Ask your adviser for the booking batch.",
+  importTooMany:
+    "A file can hold at most {{max}} bookings. Ask for shorter periods.",
+  importBlocked:
+    "These bookings cannot be entered yet. Check the file to see why.",
+  importTooLarge: "The file is larger than 4 MB.",
+  issueClient:
+    "The file is for another client ({{values}}). Check that it is yours.",
+  issueChart:
+    "The file uses {{values}}, your books use the other chart. Ask your adviser for a file in your chart.",
+  issueImported: "You already entered this file.",
+  issueUnreadable: "Lines without a valid amount, account or date: {{values}}",
+  issueEuro: "Lines in another currency without the amount in euro: {{values}}",
+  issueAccounts:
+    "These accounts are not in your books: {{values}}. Add them in the chart of accounts, then choose the file again.",
+  issueKeys:
+    "Tax keys we cannot enter, line (key): {{values}}. Ask your adviser to send these lines with separate tax accounts.",
+  issuePeriod: "There is no open accounting period for these days: {{values}}",
 };

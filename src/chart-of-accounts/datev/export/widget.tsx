@@ -26,11 +26,15 @@ import { formatAccountingDateInput } from "../../shared/calendar-date";
 import type definition from "./definition";
 
 /** The bytes of a base64 file go straight to the browser's downloads. */
-export function saveZip(filename: string, contents: string): void {
+export function saveFile(
+  filename: string,
+  contents: string,
+  mimeType = "application/zip",
+): void {
   downloadBinaryFile(
     filename,
     Uint8Array.from(atob(contents), (char) => char.charCodeAt(0)),
-    "application/zip",
+    mimeType,
   );
 }
 
@@ -94,7 +98,7 @@ export function DatevExportWidget({
             <Button
               type="button"
               className="self-start"
-              onClick={() => saveZip(data.filename, data.contents)}
+              onClick={() => saveFile(data.filename, data.contents)}
             >
               <Download className="h-4 w-4" />
               {t("download")}

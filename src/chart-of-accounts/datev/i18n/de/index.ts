@@ -87,4 +87,54 @@ export const translations: typeof enTranslations = {
   errorNotFound: "Diese Firma wurde nicht gefunden.",
   errorServer: "Das hat nicht geklappt. Versuch es noch einmal.",
   errorUnsaved: "Deine Änderungen sind noch nicht gespeichert.",
+  importTitle: "Buchungen der Steuerberatung eintragen",
+  importDescription:
+    "Liest eine DATEV-Datei mit Buchungen (EXTF) von deiner Steuerberatung, zeigt jede Buchung und trägt sie ein, sobald du zustimmst.",
+  importSection: "Buchungen von deiner Steuerberatung",
+  importSectionHint:
+    "Hast du eine DATEV-Datei mit Abschlussbuchungen oder Löhnen bekommen? Prüf sie hier und trag sie ein.",
+  importFile: "DATEV-Datei",
+  importFileHint:
+    "Der Buchungsstapel deiner Steuerberatung als Base64. Der Name beginnt meist mit EXTF_Buchungsstapel.",
+  importChoose: "Datei auswählen",
+  importOther: "Andere Datei auswählen",
+  importDrop: "Heißt meist EXTF_Buchungsstapel….csv",
+  importEnter: "Buchungen eintragen",
+  importEntering: "Buchungen werden eingetragen",
+  importEntered: "Eingetragen",
+  importKnown: "Schon in deinen Büchern: {{count}}. Sie werden ausgelassen.",
+  importNewAccounts: "Diese Konten kommen neu in deinen Kontenplan:",
+  importDone: "Die Buchungen stehen in deinen Büchern: {{count}}",
+  importShow: "Buchungen ansehen",
+  importRows: "Buchungen in der Datei",
+  importMore: "Zu sehen sind die ersten {{count}}.",
+  importOpenItems:
+    "Zahlungen in der Datei gleichen keine offenen Rechnungen aus. Ordne sie bei der Bank zu.",
+  importDay: "Datum",
+  importText: "Text",
+  importDebit: "Soll",
+  importCredit: "Haben",
+  importAmount: "Betrag",
+  importTax: "Steuer",
+  importNotDatev:
+    "Das ist keine DATEV-Datei. Bitte deine Steuerberatung um den Buchungsstapel im DATEV-Format.",
+  importOtherKind:
+    "Diese DATEV-Datei enthält {{kind}}, keine Buchungen. Bitte deine Steuerberatung um den Buchungsstapel.",
+  importTooMany:
+    "Eine Datei darf höchstens {{max}} Buchungen enthalten. Bitte um kürzere Zeiträume.",
+  importBlocked:
+    "Diese Buchungen lassen sich noch nicht eintragen. Prüf die Datei, dann siehst du warum.",
+  importTooLarge: "Die Datei ist größer als 4 MB.",
+  issueClient:
+    "Die Datei gehört zu einem anderen Mandanten ({{values}}). Prüf, ob es deine ist.",
+  issueChart:
+    "Die Datei nutzt {{values}}, deine Bücher den anderen Kontenrahmen. Bitte deine Steuerberatung um eine Datei in deinem.",
+  issueImported: "Diese Datei hast du schon eingetragen.",
+  issueUnreadable: "Zeilen ohne gültigen Betrag, Konto oder Datum: {{values}}",
+  issueEuro: "Zeilen in fremder Währung ohne Betrag in Euro: {{values}}",
+  issueAccounts:
+    "Diese Konten fehlen in deinen Büchern: {{values}}. Leg sie im Kontenplan an und wähl die Datei dann noch einmal aus.",
+  issueKeys:
+    "Steuerschlüssel, die wir nicht eintragen können, Zeile (Schlüssel): {{values}}. Bitte deine Steuerberatung, diese Zeilen mit eigenen Steuerkonten zu schicken.",
+  issuePeriod: "Für diese Tage ist kein Buchungszeitraum offen: {{values}}",
 };

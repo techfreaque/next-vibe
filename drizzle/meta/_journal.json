@@ -3341,6 +3341,13 @@
       "when": 1798828538967,
       "tag": "20270101183538_datev_handover",
       "breakpoints": true
+    },
+    {
+      "idx": 478,
+      "version": "7",
+      "when": 1798830439088,
+      "tag": "20270101190719_datev_imports",
+      "breakpoints": true
     }
   ]
 }

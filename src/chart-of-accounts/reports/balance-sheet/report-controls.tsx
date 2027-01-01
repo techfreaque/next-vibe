@@ -22,6 +22,7 @@ import { type JSX, useId } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
+import { useCompanyProfile } from "@/tax/compliance/use-profile";
 import { exactVatPeriod } from "@/tax/vat-return/period";
 
 import { useDatevHandover } from "../../datev/open";
@@ -44,7 +45,8 @@ type ReportId =
   | "receivables"
   | "payables"
   | "journalExport"
-  | "taxAdviser";
+  | "taxAdviser"
+  | "taxAudit";
 
 const reports: readonly {
   id: ReportId;
@@ -119,6 +121,11 @@ const reports: readonly {
     label: "reports.nav.taxAdviser",
     load: () => import("../../datev/definition"),
   },
+  {
+    id: "taxAudit",
+    label: "reports.nav.taxAudit",
+    load: () => import("@/finance/tax-audit/definition"),
+  },
 ];
 
 export function ReportMenu({
@@ -180,6 +187,7 @@ export function ReportMenu({
         };
       case "taxAdviser":
         return from && through ? { dateFrom: from, dateTo: through } : {};
+      case "taxAudit":
       case "postingReview":
         break;
     }
@@ -187,6 +195,8 @@ export function ReportMenu({
   };
   const navigation = useWidgetNavigation();
   const hasHandover = useDatevHandover(companyId) !== undefined;
+  const hasAuditData =
+    useCompanyProfile(companyId)?.profile.auditData !== undefined;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -197,7 +207,10 @@ export function ReportMenu({
       <DropdownMenuContent align="end">
         {reports
           .filter(
-            ({ id }) => id !== current && (id !== "taxAdviser" || hasHandover),
+            ({ id }) =>
+              id !== current &&
+              (id !== "taxAdviser" || hasHandover) &&
+              (id !== "taxAudit" || hasAuditData),
           )
           .map(({ id, label, load }) => (
             <DropdownMenuItem

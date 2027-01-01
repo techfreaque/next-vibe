@@ -181,6 +181,7 @@ export function VatAdviser({
       {handOver && (
         <Button
           type="button"
+          variant="outline"
           className="self-start"
           onClick={() => handOver(vatPeriodDays(prepared.returnPeriod))}
         >
