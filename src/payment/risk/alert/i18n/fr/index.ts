@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     refund: {
       title: "Rembourser {{amount}}",
       effect:
-        "À choisir si les essais ci-dessous ne ressemblent pas à une seule vraie personne. L’argent retourne sur la carte, l’abonnement s’arrête, les crédits non utilisés sont repris, le compte ne peut plus payer par carte et le client reçoit un mail. Impossible à annuler.",
+        "À choisir si les essais ne ressemblent pas à une seule vraie personne. L’argent retourne sur la carte, l’abonnement s’arrête, les crédits non utilisés sont repris, le compte ne peut plus payer par carte et le client reçoit un mail. Impossible à annuler.",
       link: "Ouvrir le remboursement",
     },
     keep: {
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       undoReason: "Vérifié : une vraie personne.",
       title: "Bloquer les paiements par carte de ce compte",
       effect:
-        "À choisir si les essais ci-dessous ressemblent à des cartes volées. Le compte garde ses crédits et peut toujours payer en crypto.",
+        "À choisir si les essais ressemblent à des cartes volées. Le compte garde ses crédits et peut toujours payer en crypto.",
       link: "Ouvrir le blocage",
       reason:
         "Plusieurs moyens de paiement en quelques minutes, on dirait des cartes volées.",

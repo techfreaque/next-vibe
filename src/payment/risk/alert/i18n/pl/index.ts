@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     refund: {
       title: "Zwróć {{amount}}",
       effect:
-        "Wybierz to, jeśli próby poniżej nie wyglądają na jedną prawdziwą osobę. Pieniądze wracają na kartę, abonament się kończy, niewykorzystane kredyty przepadają, płatności kartą zostają zablokowane, a klient dostaje maila. Tego nie da się cofnąć.",
+        "Wybierz to, jeśli próby nie wyglądają na jedną prawdziwą osobę. Pieniądze wracają na kartę, abonament się kończy, niewykorzystane kredyty przepadają, płatności kartą zostają zablokowane, a klient dostaje maila. Tego nie da się cofnąć.",
       link: "Otwórz zwrot",
     },
     keep: {
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       undoReason: "Sprawdzone: to jedna prawdziwa osoba.",
       title: "Zablokuj płatności kartą na tym koncie",
       effect:
-        "Wybierz to, jeśli próby poniżej wyglądają na kradzione karty. Konto zachowuje kredyty i nadal może płacić kryptowalutą.",
+        "Wybierz to, jeśli próby wyglądają na kradzione karty. Konto zachowuje kredyty i nadal może płacić kryptowalutą.",
       link: "Otwórz blokadę",
       reason:
         "Kilka metod płatności w kilka minut, wygląda na kradzione karty.",

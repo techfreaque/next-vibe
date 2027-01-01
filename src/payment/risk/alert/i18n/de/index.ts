@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     refund: {
       title: "{{amount}} erstatten",
       effect:
-        "Richtig, wenn die Versuche unten nicht nach einem einzelnen echten Menschen aussehen. Das Geld geht auf die Karte zurück, das Abo endet, ungenutzte Credits verfallen, Kartenzahlungen sind für das Konto gesperrt, und der Kunde bekommt eine Mail. Lässt sich nicht rückgängig machen.",
+        "Richtig, wenn die Versuche nicht nach einem einzelnen echten Menschen aussehen. Das Geld geht auf die Karte zurück, das Abo endet, ungenutzte Credits verfallen, Kartenzahlungen sind für das Konto gesperrt, und der Kunde bekommt eine Mail. Lässt sich nicht rückgängig machen.",
       link: "Erstattung öffnen",
     },
     keep: {
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       undoReason: "Geprüft: eine echte Person.",
       title: "Kartenzahlung für dieses Konto sperren",
       effect:
-        "Richtig, wenn die Versuche unten nach gestohlenen Karten aussehen. Das Konto behält seine Credits und kann weiter mit Krypto zahlen.",
+        "Richtig, wenn die Versuche nach gestohlenen Karten aussehen. Das Konto behält seine Credits und kann weiter mit Krypto zahlen.",
       link: "Sperre öffnen",
       reason:
         "Mehrere Zahlungsarten in wenigen Minuten, sieht nach gestohlenen Karten aus.",

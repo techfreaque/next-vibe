@@ -39,7 +39,7 @@ export const translations = {
     refund: {
       title: "Give back {{amount}}",
       effect:
-        "Choose this if the attempts below do not look like one real person. Sends the money back to the card, ends the plan, takes back the unused credits, blocks card payments on the account and tells the customer. Cannot be undone.",
+        "Choose this if the attempts do not look like one real person. Sends the money back to the card, ends the plan, takes back the unused credits, blocks card payments on the account and tells the customer. Cannot be undone.",
       link: "Open the refund",
     },
     keep: {
@@ -53,7 +53,7 @@ export const translations = {
       undoReason: "Checked: one real person.",
       title: "Stop card payments on this account",
       effect:
-        "Choose this if the attempts below look like stolen cards. The account keeps its credits and can still pay with crypto.",
+        "Choose this if the attempts look like stolen cards. The account keeps its credits and can still pay with crypto.",
       link: "Open the block",
       reason:
         "Several payment methods within minutes, looks like stolen cards.",

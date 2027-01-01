@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     refund: {
       title: "Kembalikan {{amount}}",
       effect:
-        "Pilih ini kalau percobaan di bawah tidak terlihat seperti satu orang sungguhan. Uang kembali ke kartu, langganan berakhir, kredit yang belum terpakai ditarik, akun tidak bisa lagi membayar dengan kartu, dan pelanggan mendapat email. Tidak bisa dibatalkan.",
+        "Pilih ini kalau percobaannya tidak terlihat seperti satu orang sungguhan. Uang kembali ke kartu, langganan berakhir, kredit yang belum terpakai ditarik, akun tidak bisa lagi membayar dengan kartu, dan pelanggan mendapat email. Tidak bisa dibatalkan.",
       link: "Buka pengembalian dana",
     },
     keep: {
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       undoReason: "Sudah diperiksa: satu orang sungguhan.",
       title: "Blokir pembayaran kartu untuk akun ini",
       effect:
-        "Pilih ini kalau percobaan di bawah terlihat seperti kartu curian. Kredit akun tetap ada dan akun masih bisa membayar dengan kripto.",
+        "Pilih ini kalau percobaannya terlihat seperti kartu curian. Kredit akun tetap ada dan akun masih bisa membayar dengan kripto.",
       link: "Buka pemblokiran",
       reason:
         "Beberapa metode pembayaran dalam hitungan menit, terlihat seperti kartu curian.",

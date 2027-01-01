@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     refund: {
       title: "Vrátiť {{amount}}",
       effect:
-        "Zvoľ to, ak pokusy nižšie nevyzerajú na jedného skutočného človeka. Peniaze sa vrátia na kartu, predplatné sa skončí, nevyužité kredity prepadnú, platby kartou sa na účte zablokujú a zákazník dostane mail. Nedá sa to vziať späť.",
+        "Zvoľ to, ak pokusy nevyzerajú na jedného skutočného človeka. Peniaze sa vrátia na kartu, predplatné sa skončí, nevyužité kredity prepadnú, platby kartou sa na účte zablokujú a zákazník dostane mail. Nedá sa to vziať späť.",
       link: "Otvoriť vrátenie",
     },
     keep: {
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       undoReason: "Overené: jeden skutočný človek.",
       title: "Zablokovať platby kartou na tomto účte",
       effect:
-        "Zvoľ to, ak pokusy nižšie vyzerajú na kradnuté karty. Účtu zostanú kredity a ďalej môže platiť kryptomenou.",
+        "Zvoľ to, ak pokusy vyzerajú na kradnuté karty. Účtu zostanú kredity a ďalej môže platiť kryptomenou.",
       link: "Otvoriť blokovanie",
       reason:
         "Viaceré spôsoby platby za pár minút, vyzerá to na kradnuté karty.",

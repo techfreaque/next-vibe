@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     refund: {
       title: "Devolver {{amount}}",
       effect:
-        "Escolha isto se as tentativas abaixo não parecem de uma única pessoa real. O dinheiro volta para o cartão, o plano termina, os créditos não usados são retirados, a conta não pode mais pagar com cartão e o cliente recebe um e-mail. Não dá para desfazer.",
+        "Escolha isto se as tentativas não parecem de uma única pessoa real. O dinheiro volta para o cartão, o plano termina, os créditos não usados são retirados, a conta não pode mais pagar com cartão e o cliente recebe um e-mail. Não dá para desfazer.",
       link: "Abrir o reembolso",
     },
     keep: {
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       undoReason: "Conferido: é uma pessoa real.",
       title: "Bloquear pagamentos com cartão desta conta",
       effect:
-        "Escolha isto se as tentativas abaixo parecem de cartões roubados. A conta mantém os créditos e ainda pode pagar com cripto.",
+        "Escolha isto se as tentativas parecem de cartões roubados. A conta mantém os créditos e ainda pode pagar com cripto.",
       link: "Abrir o bloqueio",
       reason:
         "Várias formas de pagamento em poucos minutos, parecem cartões roubados.",
