@@ -64,9 +64,6 @@ function overflow(page: Page): Promise<{
   culprits: string[];
 }> {
   return page.evaluate(async (containerId) => {
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    });
     // oxlint-disable-next-line restricted/no-browser-globals -- runs inside the test page
     const doc = document;
     const scroller = doc.getElementById(containerId);
