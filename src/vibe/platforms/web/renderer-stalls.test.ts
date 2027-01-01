@@ -51,6 +51,25 @@ describe("renderer stalls", () => {
     ).toBeUndefined();
   });
 
+  it("gives a stall to the host when the thread's own vCPU was stolen, whatever its CPU time says", () => {
+    // Prod S1 2027-01-01 06:55:01: 701 ms "on the thread", 910 ms stolen from one vCPU.
+    const row = {
+      hostCpuStealPct: 65,
+      hostCpuWindowMs: 1180,
+      mainThreadCpuMs: 701,
+    };
+    expect(rendererStallReport(935, true, row)).toEqual({
+      kind: "readiness-missed",
+    });
+    expect(
+      rendererStallReport(935, true, { ...row, mainThreadVcpuStealMs: 910 }),
+    ).toMatchObject({ kind: "host-steal", steal: { stolenAtLeastMs: 665 } });
+    // 245 of the 700 ms can have fallen outside the stall.
+    expect(
+      rendererStallReport(935, true, { ...row, mainThreadVcpuStealMs: 700 }),
+    ).toEqual({ kind: "readiness-missed" });
+  });
+
   it("keeps a stall unexplained when a value is missing", () => {
     for (const missing of [
       "hostCpuStealPct",

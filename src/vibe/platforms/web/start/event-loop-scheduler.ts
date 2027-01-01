@@ -160,6 +160,24 @@ export function vcpuStealMs(
   return stolen >= 0 ? stolen * PROC_STAT_TICK_MS : undefined;
 }
 
+/**
+ * Time a stalled thread lost for certain because the hypervisor held its own
+ * vCPU, if that was at least half of the stall. Steal outside the stall is
+ * taken off. The thread's CPU time cannot show this: guest kernels without
+ * paravirtual time accounting book the stolen time as the thread's own.
+ */
+export function stolenStallMs(
+  ownVcpuStealMs: number | undefined,
+  outsideStallMs: number | undefined,
+  stallMs: number,
+): number | undefined {
+  if (ownVcpuStealMs === undefined || outsideStallMs === undefined) {
+    return undefined;
+  }
+  const stolenMs = Math.floor(ownVcpuStealMs - outsideStallMs);
+  return stallMs > 0 && stolenMs >= stallMs / 2 ? stolenMs : undefined;
+}
+
 /** The vCPU a thread last ran on, from /proc/self/task/<tid>/stat. */
 export function parseThreadVcpu(stat: string): number | undefined {
   // The thread name can hold spaces and brackets; "processor" is field 39.
@@ -334,6 +352,8 @@ interface ThreadSchedulerSample {
   voluntarySwitches?: number;
   /** CPU time of the garbage collector's own threads, by thread id. */
   gcCpuNs?: ReadonlyMap<string, number>;
+  /** The vCPU the thread was on. */
+  vcpu?: number;
 }
 
 /**
@@ -460,6 +480,7 @@ export async function readThreadSchedulerSample(): Promise<
       voluntarySwitches: parseVoluntarySwitches(
         readProcFile(`${task}/status`) ?? "",
       ),
+      vcpu: parseThreadVcpu(readProcFile(`${task}/stat`) ?? ""),
       gcCpuNs: await readGcThreadCpu(),
     }
   );

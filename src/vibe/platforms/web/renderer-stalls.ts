@@ -31,6 +31,7 @@ import {
   parseThreadVcpu,
   peakVcpuStealMs,
   readHostCpuSample,
+  stolenStallMs,
   threadSchedulerDelta,
   vcpuStealMs,
 } from "./start/event-loop-scheduler";
@@ -153,8 +154,9 @@ interface RendererHostSteal {
  * With either value missing it stays an unexplained stall. The steal window
  * can start before the stall, so only what cannot have fallen outside counts.
  * Guest kernels without paravirtual time accounting book a part of the stolen
- * time as ours (35-40 % on prod, 2026-12-28), but not how much per thread. Such
- * a stall also stays unexplained: the row cannot tell the two apart.
+ * time as ours (35-40 % on prod, 2026-12-28), so steal measured on the
+ * thread's own vCPU counts whatever the thread's CPU time says. Without that
+ * measurement such a stall stays unexplained.
  */
 export function rendererStallHostSteal(
   stallMs: number,
@@ -166,6 +168,7 @@ export function rendererStallHostSteal(
     | "mainThreadCpuMs"
     | "mainThreadUserCpuMs"
     | "mainThreadSystemCpuMs"
+    | "mainThreadVcpuStealMs"
   >,
 ): RendererHostSteal | undefined {
   const { hostCpuStealPct, hostCpuWindowMs } = cpu;
@@ -178,12 +181,22 @@ export function rendererStallHostSteal(
   if (
     hostCpuStealPct === undefined ||
     hostCpuWindowMs === undefined ||
-    ownThreadCpuMs === undefined ||
-    ownThreadCpuMs >= stallMs / 2
+    ownThreadCpuMs === undefined
   ) {
     return undefined;
   }
   const outsideMs = Math.max(0, hostCpuWindowMs - stallMs);
+  const stolenMs = stolenStallMs(cpu.mainThreadVcpuStealMs, outsideMs, stallMs);
+  if (stolenMs !== undefined) {
+    return {
+      stallHostCpuStealPct: hostCpuStealPct,
+      stolenAtLeastMs: stolenMs,
+      ownThreadCpuMs,
+    };
+  }
+  if (ownThreadCpuMs >= stallMs / 2) {
+    return undefined;
+  }
   const minWindowMs = cpu.hostCpuMinWindowMs ?? hostCpuWindowMs;
   // The host percentage is rounded, and the interval includes time before
   // the missed tick and any delay while reading the counters after recovery.

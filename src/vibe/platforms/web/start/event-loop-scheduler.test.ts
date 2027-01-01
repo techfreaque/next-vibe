@@ -23,6 +23,7 @@ import {
   schedulerReadBeforeStall,
   schedulerReadWindow,
   schedulerStallBounds,
+  stolenStallMs,
   threadSchedulerDelta,
   vcpuStealMs,
 } from "./event-loop-scheduler";
@@ -222,6 +223,14 @@ describe("steal while the main thread slept past its timer", () => {
 });
 
 describe("host CPU steal attribution", () => {
+  it("counts only steal from the thread's own vCPU that fell inside the stall", () => {
+    // Prod 5UNrcYvC 2027-01-01 07:55:02: 178 ms, 160 ms stolen from one vCPU.
+    expect(stolenStallMs(160, 61, 178)).toBe(99);
+    expect(stolenStallMs(140, 61, 178)).toBeUndefined();
+    expect(stolenStallMs(undefined, 61, 178)).toBeUndefined();
+    expect(stolenStallMs(160, undefined, 178)).toBeUndefined();
+  });
+
   it("keeps a stall dominated by application CPU in the application path", () => {
     const steal = describeHostCpuSteal(38, 58);
     expect(isHostCpuStealLag(steal, "main-thread-cpu")).toBe(false);

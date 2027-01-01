@@ -154,7 +154,9 @@ import {
   schedulerReadBeforeStall,
   schedulerReadWindow,
   schedulerStallBounds,
+  stolenStallMs,
   threadSchedulerDelta,
+  vcpuStealMs,
 } from "./event-loop-scheduler";
 import { writeHealthSnapshot } from "./health-snapshot";
 import type { ServerStartT } from "./i18n";
@@ -891,6 +893,8 @@ export class ServerStartRepository {
           afterStartedAfterStall: boolean;
           stallHostCpuStealPct: number | undefined;
           stallPeakVcpuStealMs: number | undefined;
+          /** Missing when the main thread was seen on two vCPUs. */
+          stallThreadVcpuStealMs: number | undefined;
           bracketHostCpu: ReturnType<typeof hostCpuWindow>;
           bracketCgroupCpuMs: number | undefined;
           bracketCpuThrottle: ReturnType<typeof cpuThrottleWindow>;
@@ -983,6 +987,16 @@ export class ServerStartRepository {
                   stallPeakVcpuStealMs: bracketed
                     ? peakVcpuStealMs(before?.host, sample.host)
                     : undefined,
+                  stallThreadVcpuStealMs:
+                    bracketed &&
+                    before?.counters?.vcpu !== undefined &&
+                    before.counters.vcpu === sample.counters?.vcpu
+                      ? vcpuStealMs(
+                          before.host,
+                          sample.host,
+                          before.counters.vcpu,
+                        )
+                      : undefined,
                   bracketHostCpu: bracketed
                     ? hostCpuWindow(before?.host, sample.host)
                     : undefined,
@@ -1155,7 +1169,15 @@ export class ServerStartRepository {
               )
             : "no-timer-sample";
           const stallCounters = scheduler?.counters;
-          const hostCpuStealEvidence = describeHostCpuSteal(
+          const stallThreadVcpuStealMs = scheduler?.stallThreadVcpuStealMs;
+          const stolenMs = stall
+            ? stolenStallMs(
+                stallThreadVcpuStealMs,
+                scheduler?.outsideStallMs,
+                stall.ms,
+              )
+            : undefined;
+          const hostWideStealEvidence = describeHostCpuSteal(
             windowHostCpuStealPct,
             stallHostCpuStealPct,
             stall &&
@@ -1178,24 +1200,30 @@ export class ServerStartRepository {
                 }
               : undefined,
           );
-          const hostCpuStealLag = isHostCpuStealLag(
-            hostCpuStealEvidence,
-            schedulerEvidence,
-            stall
-              ? {
-                  stallMs: stall.ms,
-                  stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
-                  stealPct: Math.max(
-                    stallHostCpuStealPct ?? 0,
-                    windowHostCpuStealPct ?? 0,
-                  ),
-                  noJsSamples:
-                    stallProfile !== undefined &&
-                    "profileEvidence" in stallProfile &&
-                    stallProfile.profileEvidence === "no-js-samples",
-                }
-              : undefined,
-          );
+          const hostCpuStealEvidence =
+            stolenMs === undefined
+              ? hostWideStealEvidence
+              : `at least ${String(stolenMs)} ms of the ${String(Math.round(stall?.ms ?? 0))} ms stall were stolen from the vCPU of the main thread`;
+          const hostCpuStealLag =
+            stolenMs !== undefined ||
+            isHostCpuStealLag(
+              hostWideStealEvidence,
+              schedulerEvidence,
+              stall
+                ? {
+                    stallMs: stall.ms,
+                    stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
+                    stealPct: Math.max(
+                      stallHostCpuStealPct ?? 0,
+                      windowHostCpuStealPct ?? 0,
+                    ),
+                    noJsSamples:
+                      stallProfile !== undefined &&
+                      "profileEvidence" in stallProfile &&
+                      stallProfile.profileEvidence === "no-js-samples",
+                  }
+                : undefined,
+            );
           const hostCpuContentionEvidence = hostCpuStealLag
             ? undefined
             : describeHostCpuContention(
@@ -1250,6 +1278,7 @@ export class ServerStartRepository {
                   windowHostCpuStealPct,
                   stallHostCpuStealPct,
                   stallPeakVcpuStealMs,
+                  stallThreadVcpuStealMs,
                   bracketCgroupCpuMs: scheduler?.bracketCgroupCpuMs,
                   bracketCgroupThrottledPeriods:
                     scheduler?.bracketCpuThrottle?.throttledPeriods,
@@ -1318,6 +1347,7 @@ export class ServerStartRepository {
             ),
             stallHostCpuStealPct,
             stallPeakVcpuStealMs,
+            stallThreadVcpuStealMs,
             // Same scheduler bracket as the thread counters, with any
             // time outside the stall recorded in schedulerStallBounds.
             bracketCgroupCpuMs: scheduler?.bracketCgroupCpuMs,
