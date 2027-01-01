@@ -4,6 +4,8 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { companies } from "@/companies/db";
+
 import { InvoiceStatus } from "../../../enum";
 import { generateInvoiceViewToken } from "../../shared/view-token";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -18,11 +20,11 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   await pg.exec(`
- create table companies(id uuid primary key,name text,email text,country text);
+ ${looseTable(companies)}
  ${looseTable(companyPaymentSettings)}
  ${looseTable(paymentInvoices)}
  create table payment_invoice_lines(id uuid default gen_random_uuid(),invoice_id uuid,description text,product_id uuid,revenue_account_id uuid,dimension_id uuid,quantity numeric(12,4),unit_price numeric(12,4),tax_rate numeric(12,4),tax_amount numeric(12,4),line_total numeric(12,4),sort_order int,created_at timestamp,updated_at timestamp);
- insert into companies values ('${company}','Seller GmbH','billing@seller.example.com','DE');
+ insert into companies(id,name,email,country) values ('${company}','Seller GmbH','billing@seller.example.com','DE');
  insert into company_payment_settings values ('${company}','Seller GmbH','DE89370400440532013000','COBADEFFXXX');
  insert into payment_invoices(id,company_id,provider_invoice_id,invoice_number,amount,currency,status,notes,invoice_url) values
    ('${openId}','${company}','AR-1','INV-1',119,'EUR','${InvoiceStatus.OPEN}','Thanks','https://pay.example.com/1'),

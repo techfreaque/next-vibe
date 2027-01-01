@@ -1797,7 +1797,8 @@ describe("OpenUncensored chat model", () => {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
     const modelId = BILLING_ROUTE.providerModel;
-    const body = `data: {"choices":[{"index":0,"delta":{"reasoning":"partial reasoning text"}}]}\n\n${errorFrame}data: [DONE]\n\n`;
+    // Reasoning that can be signed rules out a second attempt, so one answer is billed.
+    const body = `data: {"choices":[{"index":0,"delta":{"reasoning":"partial reasoning text","reasoning_details":[{"type":"reasoning.text","text":"partial reasoning text"}]}}]}\n\n${errorFrame}data: [DONE]\n\n`;
     const providerWarn = mock<typeof logger.warn>();
     const providerInfo = mock<typeof logger.info>();
     const providerError = mock<typeof logger.error>();

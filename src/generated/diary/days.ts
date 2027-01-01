@@ -4,15 +4,17 @@
  *
  * command: vibe gen
  * source: src/diary/entries/*
- * days: 3
+ * days: 4
  */
 
+import { scopedTranslation as day20261231 } from "@/diary/entries/2026-12-31/i18n";
 import { scopedTranslation as day20261230 } from "@/diary/entries/2026-12-30/i18n";
 import { scopedTranslation as day20261229 } from "@/diary/entries/2026-12-29/i18n";
 import { scopedTranslation as day20261228 } from "@/diary/entries/2026-12-28/i18n";
 
 /** Every day of the diary, newest first. */
 export const DIARY_DAYS = [
+  { date: "2026-12-31", scopedTranslation: day20261231 },
   { date: "2026-12-30", scopedTranslation: day20261230 },
   { date: "2026-12-29", scopedTranslation: day20261229 },
   { date: "2026-12-28", scopedTranslation: day20261228 },
