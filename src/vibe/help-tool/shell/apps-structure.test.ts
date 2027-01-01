@@ -62,7 +62,7 @@ function catalogFor(
   });
 }
 
-function adminApps(locale: CountryLanguage = "en-US"): ToolsApp[] {
+function adminApps(locale: CountryLanguage = "en-US"): readonly ToolsApp[] {
   const meta = locale.startsWith("de") ? de : en;
   return buildToolsApps(catalogFor(meta, locale), CATEGORY_REGISTRY, locale);
 }

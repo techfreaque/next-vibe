@@ -29,7 +29,7 @@ const COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 /** The /tools launcher of a company owner on this site, for public pages. */
 export async function companyOwnerApps(
   locale: CountryLanguage,
-): Promise<ToolsApp[]> {
+): Promise<readonly ToolsApp[]> {
   const { endpointsMeta } = await loadEndpointsMeta(
     getLanguageFromLocale(locale),
   );

@@ -116,13 +116,28 @@ type MenuItem = NonNullable<
   NonNullable<CategoryDefinitionSerialized["subcategories"]>[string]["items"]
 >[number];
 
-/** Route or alias match; aliasless routes also match their path alias. */
-function matchesAlias(entry: LibraryCatalogEntry, alias: string): boolean {
-  return (
-    entry.route === alias ||
-    (entry.aliases?.includes(alias) ?? false) ||
-    entry.route.replaceAll(/[[\]]/gu, "").replaceAll("/", "_") === alias
-  );
+/** Tools by every name a category may use for them. */
+type EntriesByAlias = ReadonlyMap<string, LibraryCatalogEntry>;
+
+/**
+ * Route, alias, or the path alias of an aliasless route; the first tool with a
+ * name keeps it. A table, because the menus look up over a thousand names on
+ * every tool page.
+ */
+function indexByAlias(entries: readonly LibraryCatalogEntry[]): EntriesByAlias {
+  const byAlias = new Map<string, LibraryCatalogEntry>();
+  for (const entry of entries) {
+    for (const alias of [
+      entry.route,
+      ...(entry.aliases ?? []),
+      entry.route.replaceAll(/[[\]]/gu, "").replaceAll("/", "_"),
+    ]) {
+      if (!byAlias.has(alias)) {
+        byAlias.set(alias, entry);
+      }
+    }
+  }
+  return byAlias;
 }
 
 function menuItemAlias(item: MenuItem): string | undefined {
@@ -151,13 +166,11 @@ function menuLink(
 }
 
 function findMenuEntry(
-  entries: readonly LibraryCatalogEntry[],
+  byAlias: EntriesByAlias,
   item: MenuItem,
 ): LibraryCatalogEntry | undefined {
   const alias = menuItemAlias(item);
-  return alias === undefined
-    ? undefined
-    : entries.find((candidate) => matchesAlias(candidate, alias));
+  return alias === undefined ? undefined : byAlias.get(alias);
 }
 
 function hasDeclaredMenus(category: CategoryDefinitionSerialized): boolean {
@@ -202,8 +215,9 @@ function defaultEntry(
     ...(category?.defaultEntryAlias ? [category.defaultEntryAlias] : []),
     ...(category?.landing?.destinations ?? []),
   ];
+  const byAlias = indexByAlias(entries);
   for (const alias of declared) {
-    const entry = entries.find((candidate) => matchesAlias(candidate, alias));
+    const entry = byAlias.get(alias);
     if (entry) {
       return entry;
     }
@@ -304,12 +318,12 @@ const searchOnlyRoutes = new Set([
 ]);
 
 /**
- * Menus an app declares in its category.ts, in their order. `entries` is
+ * Menus an app declares in its category.ts, in their order. `byAlias` holds
  * every tool the viewer may open: a menu may list tools other apps own.
  */
 function declaredSections(
   category: CategoryDefinitionSerialized,
-  entries: readonly LibraryCatalogEntry[],
+  byAlias: EntriesByAlias,
   locale: CountryLanguage,
 ): ToolsAppSection[] {
   return Object.entries(category.subcategories ?? {})
@@ -332,7 +346,7 @@ function declaredSections(
               },
             ];
           }
-          const entry = findMenuEntry(entries, item);
+          const entry = findMenuEntry(byAlias, item);
           if (!entry) {
             return [];
           }
@@ -452,6 +466,30 @@ export function buildToolsApps(
   catalog: LibraryCatalog,
   registry: readonly CategoryDefinitionSerialized[],
   locale: CountryLanguage,
+): readonly ToolsApp[] {
+  const last = builtApps.get(catalog);
+  if (last?.registry === registry && last.locale === locale) {
+    return last.apps;
+  }
+  const apps = computeToolsApps(catalog, registry, locale);
+  builtApps.set(catalog, { registry, locale, apps });
+  return apps;
+}
+
+/** The tools page asks for its apps in every render, mostly unchanged. */
+const builtApps = new WeakMap<
+  LibraryCatalog,
+  {
+    registry: readonly CategoryDefinitionSerialized[];
+    locale: CountryLanguage;
+    apps: readonly ToolsApp[];
+  }
+>();
+
+function computeToolsApps(
+  catalog: LibraryCatalog,
+  registry: readonly CategoryDefinitionSerialized[],
+  locale: CountryLanguage,
 ): ToolsApp[] {
   const { t } = scopedTranslation.scopedT(locale);
   const overviewLabel = t("overview");
@@ -460,15 +498,21 @@ export function buildToolsApps(
     (entry) => isLibraryEntry(entry) && entry.category !== undefined,
   );
   const hidden = new Set(catalog.hiddenMenuRoutes);
-  const availableMenuEntries = libraryEntries.filter(
-    ({ route }) => !hidden.has(route) && !searchOnlyRoutes.has(route),
+  const libraryByAlias = indexByAlias(libraryEntries);
+  const libraryByRoute = new Map(
+    libraryEntries.toReversed().map((entry) => [entry.route, entry]),
+  );
+  const menuByAlias = indexByAlias(
+    libraryEntries.filter(
+      ({ route }) => !hidden.has(route) && !searchOnlyRoutes.has(route),
+    ),
   );
   // Menu claims: the first app (registry order) that lists a tool owns it.
   const claims = new Map<string, string>();
   for (const category of registry) {
     for (const section of Object.values(category.subcategories ?? {})) {
       for (const item of section.items ?? []) {
-        const entry = findMenuEntry(libraryEntries, item);
+        const entry = findMenuEntry(libraryByAlias, item);
         if (entry && !claims.has(entry.route)) {
           claims.set(entry.route, category.key);
         }
@@ -490,7 +534,7 @@ export function buildToolsApps(
       ({ route }) => !hidden.has(route) && !searchOnlyRoutes.has(route),
     );
     const sections = declared
-      ? declaredSections(category, availableMenuEntries, locale)
+      ? declaredSections(category, menuByAlias, locale)
       : derivedSections(
           key,
           appLabel,
@@ -511,10 +555,7 @@ export function buildToolsApps(
       continue;
     }
     const menuEntries = sections.flatMap((section) =>
-      section.entries.flatMap(
-        ({ route }) =>
-          libraryEntries.find((entry) => entry.route === route) ?? [],
-      ),
+      section.entries.flatMap(({ route }) => libraryByRoute.get(route) ?? []),
     );
     const owned = new Set(entries.map(({ route }) => route));
     const borrowedCategories = new Set(
