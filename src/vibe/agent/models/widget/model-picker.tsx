@@ -127,6 +127,8 @@ export interface ModelPickerProps {
   footer?: ReactElement;
   defaultSort?: typeof ModelPickerSortValue;
   defaultGroup?: typeof ModelPickerGroupValue;
+  /** Admins read who bills a refused generation. */
+  isAdmin?: boolean;
 }
 
 /** Models added this many days ago or less get a "New" badge. */
@@ -316,6 +318,7 @@ export function ModelPicker({
   footer,
   defaultSort = ModelPickerSort.PRICE,
   defaultGroup = ModelPickerGroup.CONTENT,
+  isAdmin,
 }: ModelPickerProps): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: licenseT } = commercialUseTranslation.scopedT(locale);
@@ -934,6 +937,7 @@ export function ModelPicker({
                                     <MediaRefusalWarning
                                       quote={item.refusalQuote}
                                       locale={locale}
+                                      isAdmin={isAdmin}
                                     />
                                   </>
                                 }

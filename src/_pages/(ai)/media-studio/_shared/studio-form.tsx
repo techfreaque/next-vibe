@@ -39,6 +39,7 @@ import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { useCreditSalesOn } from "next-vibe/core/installation-modules/client-modules";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -449,6 +450,9 @@ export function StudioForm({
       {leading}
       {showModelPicker && (
         <ModelPicker
+          isAdmin={
+            !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
+          }
           label={t(kind === "speech" ? "voice" : "model")}
           locale={locale}
           value={model?.id}
@@ -502,6 +506,9 @@ export function StudioForm({
       <MediaRefusalWarning
         quote={model && quoteModel?.(model)?.refusal}
         locale={locale}
+        isAdmin={
+          !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
+        }
       />
       {kind === "transcribe" && outOfCredits && <FormAlertWidget field={{}} />}
       {outOfCredits &&

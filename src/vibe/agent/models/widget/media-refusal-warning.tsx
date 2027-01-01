@@ -12,11 +12,11 @@ export function MediaRefusalWarning({
   quote,
   locale,
   className,
-  isAdmin,
+  isAdmin = false,
 }: {
   quote?: MediaRefusalQuote;
   /** Only an admin learns which provider bills the refusal. */
-  isAdmin: boolean;
+  isAdmin?: boolean;
   locale: CountryLanguage;
   className?: string;
 }): JSX.Element | null {
