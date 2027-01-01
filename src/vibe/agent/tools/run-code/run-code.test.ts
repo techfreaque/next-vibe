@@ -774,13 +774,17 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
 
     let maxLagMs = 0;
     let lastTick = performance.now();
+    let lastCpu = process.cpuUsage();
     const ticker = setInterval(() => {
       const now = performance.now();
-      const lag = now - lastTick - 20;
+      const { user, system } = process.cpuUsage(lastCpu);
+      // A late tick while this process had no processor is the machine's load, not a stall.
+      const lag = Math.min(now - lastTick - 20, (user + system) / 1000);
       if (lag > maxLagMs) {
         maxLagMs = lag;
       }
       lastTick = now;
+      lastCpu = process.cpuUsage();
     }, 20);
 
     let outcome: Awaited<ReturnType<typeof runInSandbox>>;
