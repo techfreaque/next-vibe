@@ -1,5 +1,6 @@
 import { expect, it } from "bun:test";
 
+import { MESSAGE_GIVEN_BACK } from "./error-monitor/client-log/constants";
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
 it("groups sandbox restrictions by cause while retaining separate module failures", () => {
@@ -49,6 +50,21 @@ it("groups sandbox restrictions by cause while retaining separate module failure
       missingImportScope: "submodule",
     }),
   ).not.toBe(moduleGroup);
+});
+
+it("groups messages given back by whether our hub still answered", () => {
+  const group = (sample: Record<string, string | number>): string | undefined =>
+    fingerprintFromEvidence("error", null, `[client] ${MESSAGE_GIVEN_BACK}`, [
+      { operation: "send", ...sample },
+    ]);
+  const dead = group({ questionsAnswered: 0, waitedMs: 121_982, route: "/a" });
+  expect(dead).toBeDefined();
+  expect(
+    group({ questionsAnswered: 0, waitedMs: 213_004, lostWriteAttempts: 1 }),
+  ).toBe(dead);
+  const answered = group({ questionsAnswered: 3 });
+  expect(answered).not.toBe(dead);
+  expect(group({ questionsAnswered: 31 })).toBe(answered);
 });
 
 it.each(["DescribeVideo", "DescribeAudio"])(

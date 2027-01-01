@@ -44,7 +44,10 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { shareLostWriteHold } from "next-vibe/unified-ui/hooks/lost-write-report";
+import {
+  type ReportLostWrite,
+  shareLostWriteHold,
+} from "next-vibe/unified-ui/hooks/lost-write-report";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useCallback, useMemo } from "react";
@@ -54,6 +57,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
+import { MESSAGE_GIVEN_BACK } from "../../../../logger/error-monitor/client-log/constants";
 import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatNavigationStoreApi } from "../../../chat/hooks/use-chat-navigation-store";
@@ -1081,6 +1085,7 @@ export function useAIStream(): UseAIStreamReturn {
       const wasGivenBack =
         !!data.userMessageId && sendGivenBackAgain(data.userMessageId);
       const giveUp = new AbortController();
+      let reportGivenBack: ReportLostWrite | null = null;
       const copies: AbortController[] = [];
       const sendPost = async (): ReturnType<
         typeof streamMutation.mutateAsync
@@ -1184,7 +1189,7 @@ export function useAIStream(): UseAIStreamReturn {
         },
         isConfirmed: () => hasCachedAdmission(requestData, logger),
         onGiveUp: (lineEvidence) => {
-          logger.error("Message given back, the connection did not carry it", {
+          const evidence = {
             threadId,
             userMessageId: sentMessageId,
             requestId: attempt.requestId,
@@ -1193,7 +1198,9 @@ export function useAIStream(): UseAIStreamReturn {
             copiesSent: copies.length,
             ...lineEvidence,
             online: isOnline(),
-          });
+          };
+          reportGivenBack = (loss) =>
+            logger.error(MESSAGE_GIVEN_BACK, { ...loss, ...evidence });
           giveUp.abort();
           abortController.abort();
         },
@@ -1212,6 +1219,7 @@ export function useAIStream(): UseAIStreamReturn {
         logger,
         locale,
         onUndelivered: sayNotArrived,
+        givenBack: () => reportGivenBack,
       });
       const postStarted = post.then(
         (response) => response.success,

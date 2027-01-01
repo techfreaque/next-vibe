@@ -48,6 +48,7 @@ import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { WidgetData } from "../../core/utils/json";
+import type { LostWriteEvidence } from "./lost-write-report";
 import { IDEMPOTENCY_KEY_HEADER_NAME } from "../../core/route/idempotency/constants";
 import { ErrorResponseTypes } from "../../core/route/response.schema";
 import { coreClientEnv, platform } from "../../core/env-client";
@@ -1410,6 +1411,28 @@ describe("request id propagation", () => {
         lostWritePageUnloadedAfterStartMs: null,
       }),
     );
+
+    // The caller gave the write back: it gets the evidence, no second row.
+    const givenBack: LogRow[] = [];
+    const givenBackSignal = new AbortController().signal;
+    const reports: (LostWriteEvidence | null)[] = [];
+    armLostWriteHold(givenBackSignal);
+    await lose(givenBack, givenBackSignal);
+    settleLostWrite(givenBackSignal, {
+      recovered: false,
+      settledBy: "given-back",
+      report: (loss) => reports.push(loss),
+    });
+    expect(transportRow(givenBack)).toBeUndefined();
+    expect(reports).toEqual([
+      expect.objectContaining({
+        lostWriteSettledBy: "given-back",
+        failurePhase: "fetch",
+        method: "POST",
+        requestId: expect.any(String),
+        error: expect.any(String),
+      }),
+    ]);
   });
 
   it("reports overlapping keepalive POST dispatches without the body", async () => {

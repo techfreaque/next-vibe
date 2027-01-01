@@ -2055,8 +2055,17 @@ function reportApiFailure(
             // never started on a visible, online page).
             lostWritePageUnloadedAfterStartMs:
               pageLifecycle().pageUnloadedSince(diag.startedAt),
-            ...(!settlement.recovered && settlement.evidence),
+            ...("evidence" in settlement && settlement.evidence),
           };
+          if (settlement.settledBy === "given-back") {
+            settlement.report({
+              ...settled,
+              error: lostWrite.message,
+              errorName: lostWrite.name,
+            });
+            onTransportFailureReported?.(diag.requestId);
+            return;
+          }
           if (settlement.recovered) {
             logger.info(
               OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,

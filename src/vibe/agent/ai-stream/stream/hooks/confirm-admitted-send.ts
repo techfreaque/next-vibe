@@ -22,6 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import {
   armLostWriteHold,
+  type ReportLostWrite,
   settleLostWrite,
 } from "next-vibe/unified-ui/hooks/lost-write-report";
 import {
@@ -207,6 +208,7 @@ export async function sendUntilAnswered<
   isThreadPendingCreate,
   locale,
   onUndelivered,
+  givenBack = () => null,
 }: {
   data: AiStreamPostRequestOutput;
   attempt: SendAttempt;
@@ -218,13 +220,31 @@ export async function sendUntilAnswered<
   locale?: CountryLanguage;
   /** The send was lost and goes out again: the server does not have it yet. */
   onUndelivered?: () => void;
+  /** Once the page gave the message back: writes the one report of that. */
+  givenBack?: () => ReportLostWrite | null;
 }): Promise<R> {
   // callApi holds the report of a send lost on the wire until this resend
   // settles (lost-write-report.ts): only a loss nothing recovered is an error.
   armLostWriteHold(signal);
   let settled = false;
+  let answered = false;
   const settle = (outcome: Parameters<typeof settleLostWrite>[1]): void => {
     settled = true;
+    const report = givenBack();
+    if (
+      report &&
+      !outcome.recovered &&
+      !answered &&
+      !attempt.lostResponseAdmitted &&
+      !attempt.serverRefusal
+    ) {
+      settleLostWrite(signal, {
+        recovered: false,
+        settledBy: "given-back",
+        report,
+      });
+      return;
+    }
     settleLostWrite(
       signal,
       !outcome.recovered &&
@@ -235,7 +255,7 @@ export async function sendUntilAnswered<
     );
   };
   try {
-    return await resendUntilAnswered({
+    const result = await resendUntilAnswered({
       data,
       attempt,
       signal,
@@ -246,6 +266,8 @@ export async function sendUntilAnswered<
       locale,
       onUndelivered,
     });
+    answered = result.success;
+    return result;
   } finally {
     if (!settled) {
       settle({

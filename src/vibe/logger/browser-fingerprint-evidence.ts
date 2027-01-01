@@ -4,6 +4,7 @@ import {
   isForeignErrorSource,
   X_IOS_CONFIG_INJECTOR,
 } from "./error-source";
+import { MESSAGE_GIVEN_BACK } from "./error-monitor/client-log/constants";
 import {
   type FingerprintField,
   fingerprintField,
@@ -47,6 +48,17 @@ const browserFailureEvidenceRules: readonly BrowserFailureEvidenceRule[] = [
         field("hiddenTabRecovered") === true,
         field("leadNetworkPattern") === "per-request-rotation",
       ];
+    },
+  },
+  {
+    // A hub that answered had the line and still missed the message: another
+    // fault than a dead line. Route, timings and counts vary per person.
+    matches: (message) => message === `[client] ${MESSAGE_GIVEN_BACK}`,
+    evidence: (field) => {
+      const answers = field("questionsAnswered");
+      return typeof answers === "number"
+        ? [field("operation"), answers > 0]
+        : undefined;
     },
   },
   {

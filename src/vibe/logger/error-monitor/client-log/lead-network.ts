@@ -19,6 +19,7 @@ import { db } from "../../../database";
 import { leadEngagements, leads } from "../../../identity/lead/db";
 import { ipSubnetKey } from "../../../identity/lead/ip-key";
 import type { LoggerMetadata } from "../../types";
+import { MESSAGE_GIVEN_BACK } from "./constants";
 
 /** Engagements this recent describe the reporting page's session. */
 export const LEAD_NETWORK_WINDOW_MS = 15 * 60_000;
@@ -27,6 +28,7 @@ const MAX_ENGAGEMENTS = 20;
 /** Client messages whose cause can be a per-request proxy. */
 const NETWORK_FAILURE_MESSAGES = [
   "Endpoint transport failed",
+  MESSAGE_GIVEN_BACK,
   "Onboarding tracking write unconfirmed",
   "Lead tracking: failed to record website visit",
 ] as const;

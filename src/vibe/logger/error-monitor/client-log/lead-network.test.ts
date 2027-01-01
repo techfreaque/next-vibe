@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { MESSAGE_GIVEN_BACK } from "./constants";
 import { classifyLeadNetwork, isNetworkFailureReport } from "./lead-network";
 
 describe("lead network evidence", () => {
@@ -54,6 +55,7 @@ describe("lead network evidence", () => {
     expect(isNetworkFailureReport("Onboarding tracking write unconfirmed")).toBe(
       true,
     );
+    expect(isNetworkFailureReport(MESSAGE_GIVEN_BACK)).toBe(true);
     expect(isNetworkFailureReport("Uncaught error")).toBe(false);
   });
 });

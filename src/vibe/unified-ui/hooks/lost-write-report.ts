@@ -18,11 +18,26 @@ import type { LoggerMetadata } from "../../logger/types";
  *   held loss is reported as the error row, with how the hold ended.
  */
 
+/** The last loss of a write, for a caller that reports the failure itself. */
+export type LostWriteEvidence = Record<string, LoggerMetadata>;
+export type ReportLostWrite = (loss: LostWriteEvidence | null) => void;
+
 export type LostWriteSettlement =
   | {
       recovered: true;
       settledBy: "resend-succeeded" | "send-admitted" | "server-answered";
       lostAttempts: number;
+    }
+  | {
+      /**
+       * The caller took the write back and told the person: its row is the
+       * one report of this failure and carries the evidence of the loss (prod
+       * b47a0908: one lost send, two error rows).
+       */
+      recovered: false;
+      settledBy: "given-back";
+      lostAttempts: number;
+      report: ReportLostWrite;
     }
   | {
       recovered: false;
@@ -117,6 +132,7 @@ export function settleLostWrite(
         recovered: true;
         settledBy: "resend-succeeded" | "send-admitted" | "server-answered";
       }
+    | { recovered: false; settledBy: "given-back"; report: ReportLostWrite }
     | {
         recovered: false;
         settledBy: LostWriteFailure;
@@ -130,10 +146,14 @@ export function settleLostWrite(
   holds().delete(signal);
   const lostAttempts = hold.flushes.length;
   if (lostAttempts === 0) {
+    // The browser never reported the request it still holds.
+    if (outcome.settledBy === "given-back") {
+      outcome.report(null);
+    }
     return;
   }
   const flush = hold.flushes[lostAttempts - 1];
-  if (outcome.recovered) {
+  if (outcome.recovered || outcome.settledBy === "given-back") {
     flush?.({ ...outcome, lostAttempts });
     return;
   }

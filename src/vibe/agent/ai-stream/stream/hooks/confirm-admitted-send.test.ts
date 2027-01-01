@@ -152,6 +152,47 @@ describe("sendUntilAnswered", () => {
     return { calls, result };
   };
 
+  it("reports a message given back once, and none that arrived after all", async () => {
+    const giveBack = async (
+      answer: typeof lost | typeof ok,
+      lostInBrowser: boolean,
+      admitted?: boolean,
+    ): Promise<{ rows: string[]; reports: number }> => {
+      const page = new AbortController();
+      const rows: string[] = [];
+      let reports = 0;
+      let isGivenBack = false;
+      await sendUntilAnswered({
+        data: send,
+        attempt: { lostResponseAdmitted: admitted },
+        signal: page.signal,
+        logger,
+        isThreadPendingCreate: notPending,
+        givenBack: () => (isGivenBack ? (): number => reports++ : null),
+        sendPost: async () => {
+          if (lostInBrowser) {
+            holdLostWriteReport(page.signal, (settlement) => {
+              if (settlement.settledBy === "given-back") {
+                settlement.report({});
+              } else {
+                rows.push(settlement.settledBy);
+              }
+            });
+          }
+          isGivenBack = true;
+          page.abort();
+          return answer;
+        },
+      });
+      return { rows, reports };
+    };
+    expect(await giveBack(lost, true)).toEqual({ rows: [], reports: 1 });
+    // The browser never reported the request that hangs on the dead line.
+    expect(await giveBack(lost, false)).toEqual({ rows: [], reports: 1 });
+    expect(await giveBack(ok, false)).toEqual({ rows: [], reports: 0 });
+    expect((await giveBack(lost, true, true)).reports).toBe(0);
+  });
+
   it("sends exactly once more, unchanged, when nothing was stored", async () => {
     const { calls, result } = await run(send, false);
     expect(calls).toBe(2);
