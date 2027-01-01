@@ -146,6 +146,7 @@ class App(BaseHTTPRequestHandler):
             server.calls.append((self.command, self.path))
             # Caddy sends the header empty when no lane decision set it.
             server.last_lane.append((self.path, self.headers.get("X-Vibe-Edge-Last-Lane") or None))
+            server.relayed.append((self.path, self.headers.get("X-Vibe-Edge-Relayed") or None))
             status = server.page_status
             if self.path == "/fixture-incomplete-response":
                 server.incomplete_edge_id = self.headers.get("X-Vibe-Edge-Request-Id")
@@ -223,6 +224,7 @@ def backend(name):
     server.capacity_retry_after = None
     server.calls = []
     server.last_lane = []
+    server.relayed = []
     server.probes = []
     server.probe_edge_ids = set()
     server.stream_started = threading.Event()
@@ -564,9 +566,10 @@ https://:{h2_ingress} {{
             assert json.loads(body) == ["POST", "/checkout?q=12", "signed-payload", "fixture=1"]
             assert own.calls == [("POST", "/checkout?q=12")] and not peer.calls
             # A first read remains replayable. Public requests cannot claim
-            # the last lane.
-            response, _ = request("/checkout?forged-last-lane", headers={"X-Vibe-Edge-Last-Lane": "1"})
+            # the last lane, nor that the other edge relayed them.
+            response, _ = request("/checkout?forged-last-lane", headers={"X-Vibe-Edge-Last-Lane": "1", "X-Vibe-Edge-Relayed": "1"})
             assert response.status == 200 and own.last_lane[-1] == ("/checkout?forged-last-lane", None), own.last_lane
+            assert own.relayed[-1] == ("/checkout?forged-last-lane", None), own.relayed
             # Once the edge forwards a write, this origin is its only attempt
             # even if both origins admitted traffic before dispatch.
             path = "/api/en-US/checkout?first-write"
@@ -801,6 +804,8 @@ https://:{h2_ingress} {{
             response, body = request("/checkout?relayed-under-steal", "POST", "relayed-once", port=origin, headers={"X-HA-Relayed-Data": "1"})
             assert response.status == 200 and json.loads(body)[2] == "relayed-once", (response.status, body)
             assert own.calls == [("POST", "/checkout?relayed-under-steal")] and not peer.calls
+            # The app counts it for the edge the visitor reached.
+            assert own.relayed[-1] == ("/checkout?relayed-under-steal", "1"), own.relayed
             # Selection passed but a new CPU-steal sample landed before the
             # chosen origin's second check. A dispatched write cannot move.
             response, body = request(

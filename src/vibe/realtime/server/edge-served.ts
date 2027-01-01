@@ -6,9 +6,9 @@
  *
  * Counted: every request an edge forwarded (a valid `x-vibe-edge-request-id`),
  * under the edge the visitor reached. A request the peer edge relayed here
- * carries `x-ha-relayed-data: 1` (set by the receiving edge's ingress after it
- * strips any client copy), so it counts for the PEER: that edge served the
- * visitor. Lanes do not matter: a last-lane request still proves its edge
+ * carries `x-vibe-edge-relayed: 1` (ha/edge-lb/routing/headers.caddy, which
+ * replaces any client copy and keeps every `x-ha-*` header from the app), so it
+ * counts for the PEER: that edge served the visitor. Lanes do not matter: a last-lane request still proves its edge
  * answered. Keying by the app instead missed every request of an edge that
  * prefers its peer (prod r1219o: S1 under `prefer-peer.s1` sent its traffic
  * to S2's app as relays, S1's app saw only last-lane fallbacks, and s1 read
@@ -32,7 +32,7 @@ export type EdgeNode = "s1" | "s2";
 
 const KEY_PREFIX = "edge-served:";
 /** Set by the receiving edge on a request the peer edge relayed. */
-const RELAYED_DATA_HEADER = "x-ha-relayed-data";
+const RELAYED_HEADER = "x-vibe-edge-relayed";
 const MINUTE_MS = 60_000;
 const FLUSH_MS = 10_000;
 /**
@@ -133,8 +133,7 @@ export function noteEdgeServedRequest(
   ) {
     return;
   }
-  const servedBy =
-    headers.get(RELAYED_DATA_HEADER) === "1" ? peerOf(node) : node;
+  const servedBy = headers.get(RELAYED_HEADER) === "1" ? peerOf(node) : node;
   const minute = Math.floor(now / MINUTE_MS);
   const counts = pending.get(servedBy) ?? new Map<number, number>();
   counts.set(minute, (counts.get(minute) ?? 0) + 1);

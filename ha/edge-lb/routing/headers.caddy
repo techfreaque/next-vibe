@@ -6,4 +6,7 @@ header_up X-Forwarded-Proto https
 header_up X-Forwarded-For {http.request.header.X-HA-Client}
 header_up X-Real-IP {http.request.header.X-HA-Client}
 header_up -Proxy-Authorization
+# The app counts a relayed request for the edge the visitor reached
+# (src/vibe/realtime/server/edge-served.ts). Empty when it was not relayed.
+header_up X-Vibe-Edge-Relayed {http.request.header.X-HA-Relayed-Data}
 header_up -X-HA-*

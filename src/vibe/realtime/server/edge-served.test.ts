@@ -65,7 +65,7 @@ describe("edge-served counts", () => {
     note(
       {
         "x-vibe-edge-request-id": EDGE_ID,
-        "x-ha-relayed-data": "1",
+        "x-vibe-edge-relayed": "1",
         [EDGE_LAST_LANE_HEADER]: "1",
       },
       store,
