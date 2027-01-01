@@ -86,6 +86,7 @@ const checkoutMetadataSchema = z.object({
   billingInterval: z.string().optional(),
   quantity: z.coerce.string().optional(),
   nowpaymentsCancelledAt: z.string().optional().catch(undefined),
+  checkoutSessionId: z.string().optional().catch(undefined),
   [PAY_ONCE_METADATA_KEY]: z.literal("true").optional().catch(undefined),
   [RISK_HOLD_METADATA_KEY]: z.string().optional().catch(undefined),
   [RISK_HOLD_PAYMENT_ID_KEY]: z.string().optional().catch(undefined),
@@ -211,17 +212,18 @@ export async function findUnpaidCheckout(
         eq(paymentTransactions.status, PaymentStatus.FAILED),
       ),
     );
+  const columns = {
+    status: paymentTransactions.status,
+    providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
+    provider: paymentTransactions.provider,
+    metadata: paymentTransactions.metadata,
+    failureCode: paymentTransactions.failureCode,
+    createdAt: paymentTransactions.createdAt,
+  };
   // Latest checkout the buyer opened (renewals are created paid, setup
   // sessions take no money); a paid one after it means nothing to retry.
   const [latest] = await db
-    .select({
-      status: paymentTransactions.status,
-      providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
-      provider: paymentTransactions.provider,
-      metadata: paymentTransactions.metadata,
-      failureCode: paymentTransactions.failureCode,
-      createdAt: paymentTransactions.createdAt,
-    })
+    .select(columns)
     .from(paymentTransactions)
     .where(
       and(
@@ -238,5 +240,34 @@ export async function findUnpaidCheckout(
     )
     .orderBy(desc(paymentTransactions.createdAt))
     .limit(1);
-  return toUnpaidCheckout(latest, now);
+  const reviewed = latest && (await findReviewedAttempt(latest));
+  return toUnpaidCheckout(reviewed ?? latest, now);
+
+  /**
+   * A second try on the same card page can be declined after our review held
+   * the first one. The review's verdict is what the buyer came back with.
+   */
+  async function findReviewedAttempt(
+    declined: CheckoutRow,
+  ): Promise<CheckoutRow | undefined> {
+    const parsed = checkoutMetadataSchema.safeParse(declined.metadata);
+    const session = parsed.success ? parsed.data.checkoutSessionId : undefined;
+    if (declined.status !== PaymentStatus.FAILED || !session) {
+      return undefined;
+    }
+    const [held] = await db
+      .select(columns)
+      .from(paymentTransactions)
+      .where(
+        and(
+          eq(paymentTransactions.userId, userId),
+          eq(paymentTransactions.provider, PaymentProvider.WHOP),
+          eq(paymentTransactions.providerSessionId, session),
+          gt(paymentTransactions.createdAt, since),
+          sql`${paymentTransactions.metadata}->>${RISK_HOLD_METADATA_KEY} is not null`,
+        ),
+      )
+      .limit(1);
+    return held;
+  }
 }

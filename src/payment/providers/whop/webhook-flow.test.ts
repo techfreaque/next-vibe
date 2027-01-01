@@ -38,6 +38,12 @@ import {
 } from "../../../subscription/enum";
 import { recoverWhopPlannedRenewal } from "../../../subscription/planned-change";
 import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key";
+import {
+  RISK_HOLD_METADATA_KEY,
+  RISK_HOLD_PAYMENT_ID_KEY,
+  RISK_HOLD_VOID_FAILURE_CODE,
+  RiskHoldState,
+} from "../../checkout/risk-hold";
 import { findUnpaidCheckout } from "../../checkout/unpaid";
 import { paymentDisputes, paymentRefunds, paymentTransactions, paymentWebhooks } from "../../db";
 import {
@@ -256,6 +262,62 @@ it.each(["Whop's page", "our own page"])(
   }
 },
 );
+
+it("keeps the review verdict when a second try on the same card page is declined", async () => {
+  const created = await createTestUser(
+    `whop-reviewed-${crypto.randomUUID()}@example.test`,
+  );
+  expect(created.success).toBe(true);
+  if (!created.success) {
+    return;
+  }
+  const userId = created.data.user.id;
+  const session = `ch_${crypto.randomUUID()}`;
+  const metadata = { type: "subscription", planId: SubscriptionPlan.SUBSCRIPTION };
+  const row: Pick<
+    typeof paymentTransactions.$inferInsert,
+    "userId" | "amount" | "currency" | "provider" | "mode" | "status"
+  > = {
+    userId,
+    amount: "20.00",
+    currency: "USD",
+    provider: PaymentProvider.WHOP,
+    mode: CheckoutMode.SUBSCRIPTION,
+    status: PaymentStatus.FAILED,
+  };
+  try {
+    await db.insert(paymentTransactions).values([
+      {
+        ...row,
+        providerSessionId: session,
+        failureCode: RISK_HOLD_VOID_FAILURE_CODE,
+        metadata: {
+          ...metadata,
+          [RISK_HOLD_METADATA_KEY]: RiskHoldState.VOIDED,
+          [RISK_HOLD_PAYMENT_ID_KEY]: "pay_reviewed",
+        },
+        createdAt: new Date(Date.now() - 120_000),
+      },
+      {
+        ...row,
+        providerSessionId: `pay_${crypto.randomUUID()}`,
+        failureCode: "insufficient_funds",
+        metadata: { ...metadata, checkoutSessionId: session },
+        createdAt: new Date(Date.now() - 60_000),
+      },
+    ]);
+    expect(await findUnpaidCheckout(userId)).toMatchObject({
+      status: "failed",
+      failureCode: RISK_HOLD_VOID_FAILURE_CODE,
+      paymentId: "pay_reviewed",
+    });
+  } finally {
+    await db
+      .delete(paymentTransactions)
+      .where(eq(paymentTransactions.userId, userId));
+    await deleteTestUser(userId);
+  }
+});
 
 it("keeps same-checkout failures separate and promotes the exact paid retry once", async () => {
   await pgliteReady;
