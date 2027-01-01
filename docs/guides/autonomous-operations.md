@@ -121,7 +121,7 @@ Parallel agents share one working tree full of uncommitted WIP. Whole-file stagi
 2. **Lock:** write a deploy lock file with the deploy shell's PID; agents treat a dead PID as stale. Pause heavy work (type checks, test suites, other builds) during the build.
 3. **Rollback pre-tag:** tag the image that is actually running in prod as the rollback tag before deploying. After the deploy, confirm the rollback tag still points at the previous good image.
 4. **Deploy from the commit:** `vibe image-push` (default HEAD, `--commit=<rev>`); it never ships the working tree.
-5. **Verify with a real browser on every edge:** an incognito tab (`browser-new-page` with `incognito`), so no cache and no login; hydration completes, no page or console errors, a known element is visible (home hero, a list page, the chat composer), in English plus at least one other locale. A curl 200 is never enough: an edge can serve 200 HTML that never hydrates. Also check migrations ran and the error log.
+5. **Verify with a real browser on every edge:** a guest nobody has seen (`browser-new-page` with `fresh`), so no cache and no login; hydration completes, no page or console errors, a known element is visible (home hero, a list page, the chat composer), in English plus at least one other locale. A curl 200 is never enough: an edge can serve 200 HTML that never hydrates. Also check migrations ran and the error log.
 6. **Re-check ~65 minutes later** (post-deploy smoke job), and keep a synthetic browser check running on prod that alerts on failure.
 7. **Rollback** = retag rollback -> current and recreate the app container. Record the deployed SHA.
 

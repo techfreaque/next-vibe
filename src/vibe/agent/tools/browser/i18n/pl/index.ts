@@ -927,7 +927,12 @@ export const translations: typeof enTranslations = {
         incognito: {
           label: "Incognito",
           description:
-            "Otwórz jako gość: bez ciasteczek, bez logowania, z pustą pamięcią. Sesja kończy się z ostatnią kartą",
+            "Otwórz jako gość, bez logowań zapisanych w przeglądarce. Wszyscy agenci mają jedno wspólne okno incognito i jego ciasteczka",
+        },
+        fresh: {
+          label: "Nowy gość",
+          description:
+            "Tylko gdy test wymaga gościa, którego nikt jeszcze nie widział. Najpierw czyści ciasteczka, pamięć i cache okna incognito",
         },
         background: {
           label: "Tło",
@@ -2463,6 +2468,15 @@ export const translations: typeof enTranslations = {
         "Na tym serwerze nie ma Chrome ani Chromium, więc narzędzia przeglądarki tu nie działają. Użyj ich na instancji z przeglądarką.",
       unreadableLogins:
         "Przeglądarka nie została uruchomiona, bo usunęłaby zapisane logowania, których nie może odczytać. Zapisano je w magazynie kluczy pulpitu. Ustaw CHROME_PASSWORD_STORE na ten magazyn (kwallet6 lub gnome-libsecret) i zaloguj się na pulpicie. Możesz też przenieść folder profilu i zalogować się na stronach od nowa.",
+    },
+    guest: {
+      inUse:
+        "Okno incognito nie zostało wyczyszczone, bo pracują w nim inni: {{tabs}}. Poczekaj, aż skończą, albo pomiń fresh i użyj sesji takiej, jaka jest (incognito=true).",
+      agentTab:
+        "{{url}} (agent {{agent}}, otwarta od {{since}}, ostatnio używana {{lastUse}})",
+      personTab: "{{url}} (otwarta przez człowieka)",
+      notCleared:
+        "Przeglądarka nie wyczyściła okna incognito. Spróbuj ponownie albo pomiń fresh i użyj sesji takiej, jaka jest (incognito=true).",
     },
     signIn: {
       signedIn: "Zalogowano. Strona przeszła dalej do: {{title}} ({{address}})",

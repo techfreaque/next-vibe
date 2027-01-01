@@ -913,7 +913,12 @@ export const translations: typeof enTranslations = {
         incognito: {
           label: "Inkognito",
           description:
-            "Otvorí kartu ako hosť: bez cookies, bez prihlásenia, s prázdnym úložiskom. Relácia sa skončí s poslednou kartou",
+            "Otvorí kartu ako hosť, bez prihlásení prehliadača. Všetci agenti majú jedno spoločné okno inkognito aj jeho cookies",
+        },
+        fresh: {
+          label: "Nový návštevník",
+          description:
+            "Len ak test potrebuje návštevníka, ktorého ešte nikto nevidel. Najprv vymaže cookies, úložisko a cache okna inkognito",
         },
         background: {
           label: "Na pozadí",
@@ -2422,6 +2427,15 @@ export const translations: typeof enTranslations = {
         "Na tomto serveri nie je nainštalovaný Chrome ani Chromium, preto tu nástroje prehliadača nefungujú. Použi ich na inštancii s prehliadačom.",
       unreadableLogins:
         "Prehliadač sa nespustil, lebo by zmazal uložené prihlásenia, ktoré nevie prečítať. Uložili sa cez úložisko kľúčov pracovnej plochy. Nastav CHROME_PASSWORD_STORE na toto úložisko (kwallet6 alebo gnome-libsecret) a prihlás sa na plochu. Alebo presuň priečinok profilu a prihlás sa na stránky znova.",
+    },
+    guest: {
+      inUse:
+        "Okno inkognito sa nevymazalo, lebo v ňom pracujú iní: {{tabs}}. Počkajte, kým skončia, alebo vynechajte fresh a použite reláciu takú, aká je (incognito=true).",
+      agentTab:
+        "{{url}} (agent {{agent}}, otvorená od {{since}}, naposledy použitá {{lastUse}})",
+      personTab: "{{url}} (otvoril človek)",
+      notCleared:
+        "Prehliadač nevymazal okno inkognito. Skúste to znova alebo vynechajte fresh a použite reláciu takú, aká je (incognito=true).",
     },
     signIn: {
       signedIn: "Prihlásené. Stránka pokračovala na: {{title}} ({{address}})",

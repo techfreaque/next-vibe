@@ -94,7 +94,21 @@ const { POST } = createEndpoint({
           .optional()
           .default(false)
           .describe(
-            "Open the page as a guest, in a session of your own without cookies, login or storage. All other browser tools work in it. Every new page starts clean. With replacePage=false it shares the session of your open incognito pages. The session ends when its last page closes.",
+            "Open the page as a guest, without the logins of the browser. It is a tab in the one incognito window that all agents share, so cookies and storage of earlier guests may still be there. All other browser tools work in it.",
+          ),
+      }),
+      fresh: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "new-page.form.fields.fresh.label",
+        description: "new-page.form.fields.fresh.description",
+        columns: 4,
+        schema: z
+          .boolean()
+          .optional()
+          .default(false)
+          .describe(
+            "Only if the test needs a visitor nobody has seen; otherwise leave it out. Opens the page as a guest after clearing cookies, storage, service workers and cache of the shared incognito window. Refused while another agent works there: the answer says who and since when.",
           ),
       }),
       background: requestField(scopedTranslation, {
@@ -169,6 +183,7 @@ const { POST } = createEndpoint({
     requests: {
       default: { url: "https://example.com", replacePage: true },
       guest: { url: "https://example.com", incognito: true },
+      newVisitor: { url: "https://example.com", fresh: true },
     },
     responses: {
       default: {

@@ -41,7 +41,7 @@ export const {
     schema: z.string().optional(),
     example: "/tmp/browser-tabs",
     comment:
-      "Folder that records which agent owns which tab. Defaults to .tmp/browser-tabs in the working folder.",
+      "Folder that records which agent owns which tab. Defaults to ~/.cache/chrome-devtools-mcp/tabs.",
     commented: true,
   },
   CHROME_SANDBOX: {

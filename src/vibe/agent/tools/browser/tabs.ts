@@ -6,6 +6,10 @@
  * record names the owning process. Once that process ended, anyone may close
  * the tab. A tab without a record belongs to a person and is never touched.
  *
+ * The browser has at most two windows: one for the signed-in session and one
+ * for guests. Agents only add tabs. {@link openTab} is the one place that opens
+ * a window, and a window stays when the last agent leaves it.
+ *
  * No "server-only" and no app env here: the native agent worker imports this.
  */
 
@@ -17,6 +21,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
@@ -27,10 +32,22 @@ import {
   processIdentity,
 } from "../../ai-stream/providers/native-agent/supervision/process-identity";
 import { sendCdp } from "./cdp";
+import { whileLocked } from "./lock";
 
-/** One folder per debugging port: target ids are only valid in one browser. */
+/**
+ * One folder per debugging port: target ids are only valid in one browser. It
+ * belongs to the user like the browser does: in the working folder, an agent
+ * that works elsewhere would neither see the tabs of the others nor wait for
+ * them.
+ */
 const TABS_ROOT =
-  process.env["CHROME_TABS_DIR"] ?? join(process.cwd(), ".tmp", "browser-tabs");
+  process.env["CHROME_TABS_DIR"] ??
+  join(homedir(), ".cache", "chrome-devtools-mcp", "tabs");
+
+export const BLANK_PAGE = "about:blank";
+
+/** An agent that did not use its tab for so long is not in the middle of it. */
+const IDLE_AFTER_MS = 10 * 60_000;
 
 /** Owner of the tabs a person opens from a plain terminal. It never ends. */
 export const TERMINAL_OWNER = "terminal";
@@ -49,9 +66,10 @@ const ownedTabSchema = z.object({
   owner: tabOwnerSchema,
   /** The page number the agent sees. It stays the same in every process. */
   pageId: z.number(),
-  /** Chrome's id of the incognito session, for a tab that belongs to one. */
+  /** Chrome's id of the guest session, for a tab that belongs to it. */
   contextId: z.string().optional(),
-  /** The tab with the latest value is the active one of its owner. */
+  openedAt: z.number().optional(),
+  /** Its last use. The tab with the latest one is the active one of its owner. */
   activeAt: z.number(),
   /** Arguments of the last `emulate`, which Chrome drops with its process. */
   emulation: z.record(z.string(), WidgetDataSchema).optional(),
@@ -143,20 +161,86 @@ async function listTargets(port: number): Promise<BrowserTarget[] | null> {
     : null;
 }
 
-/** End an incognito session: Chrome forgets its cookies, storage and window. */
-async function endSessionIfUnused(
+interface OpenBrowser {
+  tabs: BrowserTarget[];
+  /** Guest sessions, the one that new guest tabs join first. */
+  guestSessions: string[];
+}
+
+/**
+ * What is open now, asked of Chrome itself: it outlives every agent. More than
+ * one guest session is left from before guests shared one.
+ */
+async function readBrowser(port: number): Promise<OpenBrowser | null> {
+  const sessions = contextsSchema.safeParse(
+    await sendCdp(port, "Target.getBrowserContexts"),
+  );
+  const tabs = await listTargets(port);
+  if (!sessions.success || !tabs) {
+    return null;
+  }
+  const tabsIn = (session: string): number =>
+    tabs.filter(({ browserContextId }) => browserContextId === session).length;
+  return {
+    tabs,
+    guestSessions: sessions.data.browserContextIds.toSorted(
+      (first, second) =>
+        tabsIn(second) - tabsIn(first) || first.localeCompare(second),
+    ),
+  };
+}
+
+/** The tabs that share a window: of a guest session, or of the signed-in one. */
+function tabsOfWindow(
+  { tabs, guestSessions }: OpenBrowser,
+  session: string | undefined,
+): BrowserTarget[] {
+  return tabs.filter(({ browserContextId }) =>
+    session
+      ? browserContextId === session
+      : !browserContextId || !guestSessions.includes(browserContextId),
+  );
+}
+
+/** Agents open and close windows one after the other, so nobody opens a third. */
+function whileAlone<T>(
   port: number,
-  contextId: string | undefined,
+  work: () => Promise<T>,
+): Promise<T | null> {
+  return whileLocked(join(TABS_ROOT, `${port}.lock`), work);
+}
+
+/** End a guest session without a tab, whose window is gone. */
+async function endSessionIfEmpty(
+  port: number,
+  session: string | undefined,
 ): Promise<void> {
-  if (contextId && !readTabs(port).some((tab) => tab.contextId === contextId)) {
+  const browser = session ? await readBrowser(port) : null;
+  if (
+    session &&
+    browser?.guestSessions.includes(session) &&
+    tabsOfWindow(browser, session).length === 0
+  ) {
     await sendCdp(port, "Target.disposeBrowserContext", {
-      browserContextId: contextId,
+      browserContextId: session,
     });
   }
 }
 
 /** Close one tab by its own id. True once it is gone. */
 export async function closeTab(port: number, tab: OwnedTab): Promise<boolean> {
+  return (await whileAlone(port, () => closeTabAlone(port, tab))) ?? false;
+}
+
+async function closeTabAlone(port: number, tab: OwnedTab): Promise<boolean> {
+  const browser = await readBrowser(port);
+  const beside = browser ? tabsOfWindow(browser, tab.contextId) : [];
+  const isLast = beside.length === 1 && beside[0]?.targetId === tab.targetId;
+  // The window stays for the next agent: opening it again would show it again.
+  // Without a record the empty tab is nobody's, so no agent closes it.
+  if (isLast && (!tab.contextId || browser?.guestSessions.length === 1)) {
+    await createTab(port, tab.contextId, false);
+  }
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- local Chrome DevTools Protocol
     const response = await fetch(
@@ -180,7 +264,7 @@ export async function closeTab(port: number, tab: OwnedTab): Promise<boolean> {
       setTimeout(resolve, 50);
     });
   }
-  await endSessionIfUnused(port, tab.contextId);
+  await endSessionIfEmpty(port, tab.contextId);
   return true;
 }
 
@@ -224,11 +308,18 @@ async function reconcileTabs(port: number): Promise<OwnedTab[] | null> {
       }
     }
   }
-  // After the windows were assigned: one of them may keep the session alive.
-  for (const tab of records) {
-    if (!open.has(tab.targetId)) {
-      await endSessionIfUnused(port, tab.contextId);
-    }
+  // A person closed the window of the guests.
+  const left = new Set(
+    records.flatMap(({ targetId, contextId }) =>
+      contextId &&
+      !open.has(targetId) &&
+      !targets.some(({ browserContextId }) => browserContextId === contextId)
+        ? [contextId]
+        : [],
+    ),
+  );
+  for (const session of left) {
+    await whileAlone(port, () => endSessionIfEmpty(port, session));
   }
   return tabs;
 }
@@ -259,26 +350,40 @@ export function activeTab(tabs: readonly OwnedTab[]): OwnedTab | undefined {
   );
 }
 
+/** An empty tab behind the one a person looks at. Null when Chrome refused. */
+async function createTab(
+  port: number,
+  session: string | undefined,
+  newWindow: boolean,
+): Promise<string | null> {
+  const created = newTargetSchema.safeParse(
+    await sendCdp(port, "Target.createTarget", {
+      url: BLANK_PAGE,
+      background: true,
+      browserContextId: session,
+      ...(newWindow && { newWindow }),
+    }),
+  );
+  return created.success ? created.data.targetId : null;
+}
+
 /**
  * Open an empty tab, record it and make it the owner's active one. Null when
- * Chrome refused. It opens behind the tab a person looks at, and a window it
- * needs opens without the focus.
- *
- * An incognito tab joins the session of the owner's open incognito tabs, or
- * starts a clean one. Chrome gives each session a window of its own.
+ * Chrome refused. It opens in the window of its session, and a window that is
+ * not there yet opens without taking the focus.
  */
-export async function openTab(
+export function openTab(
   port: number,
   owner: TabOwner,
-  incognito: boolean,
+  asGuest: boolean,
 ): Promise<OwnedTab | null> {
-  const own = readTabs(port).filter((tab) => sameOwner(tab.owner, owner));
-  let contextId = incognito
-    ? own.find((tab) => tab.contextId)?.contextId
-    : undefined;
-  let needsWindow = false;
-  if (incognito) {
-    if (!contextId) {
+  return whileAlone(port, async () => {
+    const browser = await readBrowser(port);
+    if (!browser) {
+      return null;
+    }
+    let contextId = asGuest ? browser.guestSessions[0] : undefined;
+    if (asGuest && !contextId) {
       const created = newContextSchema.safeParse(
         await sendCdp(port, "Target.createBrowserContext"),
       );
@@ -286,43 +391,93 @@ export async function openTab(
         return null;
       }
       contextId = created.data.browserContextId;
-      needsWindow = true;
     }
-  } else {
-    const sessions = contextsSchema.safeParse(
-      await sendCdp(port, "Target.getBrowserContexts"),
+    const targetId = await createTab(
+      port,
+      contextId,
+      tabsOfWindow(browser, contextId).length === 0,
     );
-    const targets = await listTargets(port);
-    needsWindow =
-      sessions.success &&
-      targets !== null &&
-      targets.every(
-        ({ browserContextId }) =>
-          browserContextId !== undefined &&
-          sessions.data.browserContextIds.includes(browserContextId),
-      );
-  }
-  const created = newTargetSchema.safeParse(
-    await sendCdp(port, "Target.createTarget", {
-      url: "about:blank",
-      background: true,
-      browserContextId: contextId,
-      ...(needsWindow && { newWindow: true }),
-    }),
-  );
-  if (!created.success) {
-    await endSessionIfUnused(port, contextId);
-    return null;
-  }
-  const tab: OwnedTab = {
-    targetId: created.data.targetId,
-    owner,
-    pageId: nextPageId(own, owner),
-    contextId,
-    activeAt: Date.now(),
-  };
-  saveTab(port, tab);
-  return tab;
+    if (!targetId) {
+      await endSessionIfEmpty(port, contextId);
+      return null;
+    }
+    const own = readTabs(port).filter((tab) => sameOwner(tab.owner, owner));
+    const now = Date.now();
+    const tab: OwnedTab = {
+      targetId,
+      owner,
+      pageId: nextPageId(own, owner),
+      contextId,
+      openedAt: now,
+      activeAt: now,
+    };
+    saveTab(port, tab);
+    return tab;
+  });
+}
+
+/** A guest tab that stands in the way of a fresh session. */
+export interface GuestUse {
+  url: string;
+  /** Undefined: a person opened it. */
+  tab: OwnedTab | undefined;
+}
+
+/**
+ * Make the guest session forget everything, in its window. Nothing happens
+ * while somebody else uses it: the answer then lists those tabs. Null when the
+ * browser did not do it.
+ */
+export function clearGuestSession(
+  port: number,
+  owner: TabOwner,
+): Promise<GuestUse[] | null> {
+  const isDone = (tab: OwnedTab): boolean =>
+    sameOwner(tab.owner, owner) || hasEnded(tab.owner);
+  return whileAlone(port, async () => {
+    const browser = await readBrowser(port);
+    const session = browser?.guestSessions[0];
+    if (!browser || !session) {
+      return browser && [];
+    }
+    const records = new Map(readTabs(port).map((tab) => [tab.targetId, tab]));
+    const open = tabsOfWindow(browser, session).map(({ targetId, url }) => ({
+      url,
+      targetId,
+      tab: records.get(targetId),
+    }));
+    const inUse = open.filter(({ url, tab }) =>
+      tab ? !isDone(tab) && !isIdle(tab) : url !== BLANK_PAGE,
+    );
+    if (inUse.length > 0) {
+      return inUse;
+    }
+    for (const { targetId, url, tab } of open) {
+      if (tab && isDone(tab)) {
+        await closeTabAlone(port, tab);
+      } else if (url !== BLANK_PAGE) {
+        // Its idle owner keeps a guest tab. Without one the next call would
+        // open a tab that is signed in.
+        await sendCdp(port, "Page.navigate", { url: BLANK_PAGE }, { targetId });
+      }
+    }
+    const targetId = (await listTargets(port))?.find(
+      ({ browserContextId }) => browserContextId === session,
+    )?.targetId;
+    if (!targetId) {
+      return [];
+    }
+    const cleared = [
+      await sendCdp(
+        port,
+        "Storage.clearDataForOrigin",
+        { origin: "*", storageTypes: "all" },
+        { targetId, timeoutMs: 20_000 },
+      ),
+      await sendCdp(port, "Network.clearBrowserCache", {}, { targetId }),
+    ];
+    return cleared.includes(null) ? null : [];
+  });
 }
 
 /** The active tab this process opened under a name, without asking Chrome. */
@@ -350,15 +505,15 @@ export function otherThreadsWithTabs(port: number, owner: TabOwner): string[] {
 
 async function closeTabsWhere(
   port: number,
-  ended: (owner: TabOwner) => boolean,
+  isDone: (tab: OwnedTab) => boolean,
 ): Promise<number> {
-  if (!readTabs(port).some((tab) => ended(tab.owner))) {
+  if (!readTabs(port).some(isDone)) {
     return 0;
   }
   const tabs = await reconcileTabs(port);
   let closed = 0;
   for (const tab of tabs ?? []) {
-    if (ended(tab.owner) && (await closeTab(port, tab))) {
+    if (isDone(tab) && (await closeTab(port, tab))) {
       closed++;
     }
   }
@@ -369,9 +524,27 @@ function hasEnded(owner: TabOwner): boolean {
   return owner.process !== TERMINAL_OWNER && !isProcessLive(owner.process);
 }
 
-/** Close the tabs of every agent whose process no longer runs. */
-export function closeTabsOfEndedAgents(port: number): Promise<number> {
-  return closeTabsWhere(port, hasEnded);
+function isIdle(tab: OwnedTab): boolean {
+  return tab.activeAt < Date.now() - IDLE_AFTER_MS;
+}
+
+/**
+ * Close the tabs of every agent whose process no longer runs, and empty ones
+ * that a running agent left: it can work for hours and forget them.
+ */
+export async function closeAbandonedTabs(port: number): Promise<number> {
+  const empty = new Set(
+    (await listTargets(port))
+      ?.filter(({ url }) => url === BLANK_PAGE)
+      .map(({ targetId }) => targetId),
+  );
+  return closeTabsWhere(
+    port,
+    (tab) =>
+      hasEnded(tab.owner) ||
+      // A guest keeps it, or the next call would open a tab that is signed in.
+      (!tab.contextId && empty.has(tab.targetId) && isIdle(tab)),
+  );
 }
 
 /** Close the tabs that chats of this process opened. */
@@ -382,7 +555,7 @@ export function closeTabsOfThreads(
   const self = processOwner(process.pid);
   return closeTabsWhere(
     port,
-    (owner) =>
+    ({ owner }) =>
       owner.process === self &&
       owner.threadId !== undefined &&
       threadIds.includes(owner.threadId),
@@ -405,7 +578,7 @@ export async function closeTabsAtAgentEnd(threadId?: string): Promise<void> {
   for (const port of ports) {
     await closeTabsWhere(
       port,
-      (owner) =>
+      ({ owner }) =>
         owner.process === self ||
         (threadId !== undefined && owner.threadId === threadId) ||
         hasEnded(owner),

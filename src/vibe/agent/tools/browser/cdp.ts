@@ -155,6 +155,31 @@ export async function whileDrawing<T>(
   }
 }
 
+/**
+ * Let the page open its popups as tabs: a popup with a size would be one more
+ * window on the desktop. Runs again before each action, for a new document.
+ */
+export async function openPopupsAsTabs(
+  port: number,
+  targetId: string,
+): Promise<void> {
+  await sendCdp(
+    port,
+    "Runtime.evaluate",
+    {
+      expression: `if (!window.open.opensTabs) {
+        const open = window.open;
+        window.open = Object.assign(
+          (url, name, features) => open.call(window, url, name, String(features ?? "")
+            .split(",").filter((part) => /^\\s*no(opener|referrer)\\b/i.test(part)).join()),
+          { opensTabs: true },
+        );
+      }`,
+    },
+    { targetId },
+  );
+}
+
 /** Show a tab to the person: raise its window, also a minimized one. */
 export async function showTab(port: number, targetId: string): Promise<void> {
   const found = windowSchema.safeParse(

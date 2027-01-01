@@ -41,7 +41,7 @@ import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { codingAgentPid } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { sendCdp, showTab, whileDrawing } from "./cdp";
+import { openPopupsAsTabs, sendCdp, showTab, whileDrawing } from "./cdp";
 import {
   type ChromeStatus,
   ensureChrome,
@@ -54,11 +54,14 @@ import { BrowserTool, BrowserToolStatus } from "./enum";
 import type { BrowserT } from "./i18n";
 import {
   activeTab,
+  BLANK_PAGE,
+  clearGuestSession,
+  closeAbandonedTabs,
   closeTab,
-  closeTabsOfEndedAgents,
   closeTabsOfThreads,
   findOwnTab,
   giveToPerson,
+  type GuestUse,
   listOwnTabs,
   openTab,
   otherThreadsWithTabs,
@@ -584,11 +587,11 @@ function callerOf(
 }
 
 /** Close what ended agents and finished chats of this server left open. */
-async function closeAbandonedTabs(
+async function closeFinishedTabs(
   owner: TabOwner,
   logger: EndpointLogger,
 ): Promise<void> {
-  let closed = await closeTabsOfEndedAgents(CHROME_REMOTE_DEBUG_PORT);
+  let closed = await closeAbandonedTabs(CHROME_REMOTE_DEBUG_PORT);
   const threadIds = otherThreadsWithTabs(CHROME_REMOTE_DEBUG_PORT, owner);
   if (threadIds.length > 0) {
     // A chat keeps its tab for the next message until another chat needs one.
@@ -607,7 +610,7 @@ async function closeAbandonedTabs(
     );
   }
   if (closed > 0) {
-    logger.info("[Browser] Closed tabs of ended agents", { closed });
+    logger.info("[Browser] Closed abandoned tabs", { closed });
   }
 }
 
@@ -629,7 +632,7 @@ async function openPage(
     return { error: "Chrome opened no tab" };
   }
   let reply = await selectTab(mcp, tab, options.toFront ?? false);
-  if (reply.ok && url !== "about:blank") {
+  if (reply.ok && url !== BLANK_PAGE) {
     reply = await callMCPTool(mcp, "navigate_page", {
       type: "url",
       url,
@@ -724,6 +727,28 @@ function textResponse(
   return toolResponse(ok, [{ type: "text", text }]);
 }
 
+function timeOfDay(at: number): string {
+  return `${new Date(at).toISOString().slice(11, 16)} UTC`;
+}
+
+/** Who works in the guest session and since when, for the one who has to wait. */
+function describeGuestUse(uses: GuestUse[], t: BrowserT): string {
+  return uses
+    .map(({ url, tab }) =>
+      tab
+        ? t("repository.guest.agentTab", {
+            url: url.slice(0, 100),
+            agent: [tab.owner.name, tab.owner.threadId, tab.owner.process]
+              .filter(Boolean)
+              .join(" "),
+            since: timeOfDay(tab.openedAt ?? tab.activeAt),
+            lastUse: timeOfDay(tab.activeAt),
+          })
+        : t("repository.guest.personTab", { url: url.slice(0, 100) }),
+    )
+    .join("; ");
+}
+
 /** Why no tool can run, or null. "not-ready" shows in the connection itself. */
 function chromeProblem(
   status: ChromeStatus,
@@ -792,7 +817,10 @@ async function settledPage(targetId: string): Promise<SignInPage | null> {
   return last;
 }
 
-/** What a guest gets at the same address, or null: it did not load. */
+/**
+ * What a guest gets at the same address, or null: it did not load. An agent
+ * that signed in there as a guest hides a login, but never invents one.
+ */
 async function guestPage(
   owner: TabOwner,
   url: string,
@@ -841,6 +869,16 @@ const TOOL_NAME_MAP: Record<string, string> = {
   [BrowserTool.TAKE_SCREENSHOT]: "take_screenshot",
   [BrowserTool.TAKE_SNAPSHOT]: "take_snapshot",
 };
+
+/** What makes a page open a popup: it only may after an input. */
+const CAN_OPEN_POPUP = new Set([
+  "click",
+  "drag",
+  "evaluate_script",
+  "fill",
+  "fill_form",
+  "press_key",
+]);
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -1023,7 +1061,7 @@ export class BrowserRepository {
       await prev;
 
       try {
-        await closeAbandonedTabs(owner, logger);
+        await closeFinishedTabs(owner, logger);
 
         const tabs = await listOwnTabs(CHROME_REMOTE_DEBUG_PORT, owner);
         if (!tabs) {
@@ -1039,6 +1077,28 @@ export class BrowserRepository {
             : undefined;
 
         if (mcpToolName === "new_page") {
+          const isFresh = parsedArgs["fresh"] === true;
+          if (isFresh) {
+            const inUse = await clearGuestSession(
+              CHROME_REMOTE_DEBUG_PORT,
+              owner,
+            );
+            if (!inUse) {
+              logger.error("[Browser] The guest session was not cleared");
+              return fail({
+                message: t("repository.guest.notCleared"),
+                errorType: ErrorResponseTypes.INTERNAL_ERROR,
+              });
+            }
+            if (inUse.length > 0) {
+              return fail({
+                message: t("repository.guest.inUse", {
+                  tabs: describeGuestUse(inUse, t),
+                }),
+                errorType: ErrorResponseTypes.CONFLICT,
+              });
+            }
+          }
           if (parsedArgs["replacePage"] !== false) {
             for (const tab of tabs) {
               await closeTab(CHROME_REMOTE_DEBUG_PORT, tab);
@@ -1048,11 +1108,11 @@ export class BrowserRepository {
             owner,
             typeof parsedArgs["url"] === "string"
               ? parsedArgs["url"]
-              : "about:blank",
+              : BLANK_PAGE,
             mcp,
             logger,
             {
-              incognito: parsedArgs["incognito"] === true,
+              incognito: isFresh || parsedArgs["incognito"] === true,
               toFront: parsedArgs["background"] === false,
               timeout:
                 typeof parsedArgs["timeout"] === "number"
@@ -1117,7 +1177,7 @@ export class BrowserRepository {
           isSelectPage && requestedPageId !== undefined
             ? tabs.find((entry) => entry.pageId === requestedPageId)
             : (activeTab(tabs) ??
-              (await openPage(owner, "about:blank", mcp, logger)));
+              (await openPage(owner, BLANK_PAGE, mcp, logger)));
         if (!tab) {
           return isSelectPage && requestedPageId !== undefined
             ? textResponse(
@@ -1158,10 +1218,8 @@ export class BrowserRepository {
             errorType: ErrorResponseTypes.INTERNAL_ERROR,
           });
         }
-        if (isSelectPage) {
-          tab.activeAt = Date.now();
-          saveTab(CHROME_REMOTE_DEBUG_PORT, tab);
-        }
+        tab.activeAt = Date.now();
+        saveTab(CHROME_REMOTE_DEBUG_PORT, tab);
 
         const isResize = mcpToolName === "resize_page";
         const isEmulation = isResize || mcpToolName === "emulate";
@@ -1170,6 +1228,9 @@ export class BrowserRepository {
         const toolArgs = isResize
           ? viewportEmulation(tab, parsedArgs)
           : parsedArgs;
+        if (CAN_OPEN_POPUP.has(mcpToolName)) {
+          await openPopupsAsTabs(CHROME_REMOTE_DEBUG_PORT, tab.targetId);
+        }
         const run = (): Promise<MCPToolReply> =>
           callWithUids(mcp, isEmulation ? "emulate" : mcpToolName, toolArgs);
         const reply = isSelectPage

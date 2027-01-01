@@ -963,7 +963,12 @@ export const translations: typeof enTranslations = {
         incognito: {
           label: "In incognito",
           description:
-            "Apri come ospite: niente cookie, nessun accesso, memoria vuota. La sessione finisce con la sua ultima scheda",
+            "Apri come ospite, senza gli accessi salvati nel browser. Tutti gli agenti condividono una sola finestra in incognito e i suoi cookie",
+        },
+        fresh: {
+          label: "Nuovo visitatore",
+          description:
+            "Solo se il test richiede un visitatore mai visto. Prima cancella cookie, memoria e cache della finestra in incognito",
         },
         background: {
           label: "Sfondo",
@@ -2549,6 +2554,15 @@ export const translations: typeof enTranslations = {
         "Su questo server non è installato né Chrome né Chromium, quindi gli strumenti del browser qui non funzionano. Usali su un'istanza con un browser.",
       unreadableLogins:
         "Il browser non è stato avviato perché cancellerebbe accessi salvati che non riesce a leggere. Sono stati salvati con il portachiavi del desktop. Imposta CHROME_PASSWORD_STORE su quel portachiavi (kwallet6 o gnome-libsecret) e accedi al desktop. Oppure sposta la cartella del profilo e accedi di nuovo ai siti.",
+    },
+    guest: {
+      inUse:
+        "La finestra in incognito non è stata svuotata perché altri ci stanno lavorando: {{tabs}}. Aspetta che finiscano, oppure togli fresh e usa la sessione così com’è (incognito=true).",
+      agentTab:
+        "{{url}} (agente {{agent}}, aperta dalle {{since}}, ultimo uso {{lastUse}})",
+      personTab: "{{url}} (aperta da una persona)",
+      notCleared:
+        "Il browser non ha svuotato la finestra in incognito. Riprova, oppure togli fresh e usa la sessione così com’è (incognito=true).",
     },
     signIn: {
       signedIn:

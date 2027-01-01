@@ -924,7 +924,12 @@ export const translations: typeof enTranslations = {
         incognito: {
           label: "Samaran",
           description:
-            "Buka sebagai tamu: tanpa cookie, tanpa login, penyimpanan kosong. Sesi berakhir saat tab terakhirnya ditutup",
+            "Buka sebagai tamu, tanpa login yang tersimpan di browser. Semua agen berbagi satu jendela samaran beserta cookie-nya",
+        },
+        fresh: {
+          label: "Pengunjung baru",
+          description:
+            "Hanya jika pengujian butuh pengunjung yang belum pernah dikenal. Cookie, penyimpanan, dan cache jendela samaran dihapus dulu",
         },
         background: {
           label: "Latar belakang",
@@ -2460,6 +2465,15 @@ export const translations: typeof enTranslations = {
         "Server ini tidak punya Chrome atau Chromium, jadi alat browser tidak bisa jalan di sini. Pakai di instance yang punya browser.",
       unreadableLogins:
         "Browser tidak dijalankan karena akan menghapus login tersimpan yang tidak bisa dibacanya. Login itu disimpan dengan penyimpanan kunci desktop. Atur CHROME_PASSWORD_STORE ke penyimpanan itu (kwallet6 atau gnome-libsecret) dan masuk ke desktop. Atau pindahkan folder profil dan masuk lagi ke situs-situsnya.",
+    },
+    guest: {
+      inUse:
+        "Jendela samaran tidak dibersihkan karena masih dipakai: {{tabs}}. Tunggu sampai selesai, atau hapus fresh dan pakai sesi apa adanya (incognito=true).",
+      agentTab:
+        "{{url}} (agen {{agent}}, terbuka sejak {{since}}, terakhir dipakai {{lastUse}})",
+      personTab: "{{url}} (dibuka oleh seseorang)",
+      notCleared:
+        "Browser tidak membersihkan jendela samaran. Coba lagi, atau hapus fresh dan pakai sesi apa adanya (incognito=true).",
     },
     signIn: {
       signedIn: "Sudah masuk. Halaman berlanjut ke: {{title}} ({{address}})",

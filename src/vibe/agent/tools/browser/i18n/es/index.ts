@@ -951,7 +951,12 @@ export const translations: typeof enTranslations = {
         incognito: {
           label: "Incógnito",
           description:
-            "Abrir como invitado: sin cookies, sin sesión iniciada y con el almacenamiento vacío. La sesión termina al cerrar su última pestaña",
+            "Abrir como invitado, sin las sesiones iniciadas del navegador. Todos los agentes comparten una ventana de incógnito y sus cookies",
+        },
+        fresh: {
+          label: "Visitante nuevo",
+          description:
+            "Solo si la prueba necesita un visitante que nadie ha visto. Antes borra las cookies, el almacenamiento y la caché de la ventana de incógnito",
         },
         background: {
           label: "Antecedentes",
@@ -2518,6 +2523,15 @@ export const translations: typeof enTranslations = {
         "Este servidor no tiene Chrome ni Chromium instalado, así que las herramientas del navegador no funcionan aquí. Úsalas en una instancia con navegador.",
       unreadableLogins:
         "El navegador no se inició porque borraría sesiones guardadas que no puede leer. Se guardaron con el almacén de claves del escritorio. Pon CHROME_PASSWORD_STORE en ese almacén (kwallet6 o gnome-libsecret) e inicia sesión en el escritorio. O mueve la carpeta del perfil y vuelve a iniciar sesión en los sitios.",
+    },
+    guest: {
+      inUse:
+        "La ventana de incógnito no se ha vaciado porque otros trabajan en ella: {{tabs}}. Espera a que terminen o quita fresh y usa la sesión tal como está (incognito=true).",
+      agentTab:
+        "{{url}} (agente {{agent}}, abierta desde {{since}}, último uso {{lastUse}})",
+      personTab: "{{url}} (abierta por una persona)",
+      notCleared:
+        "El navegador no ha vaciado la ventana de incógnito. Inténtalo de nuevo o quita fresh y usa la sesión tal como está (incognito=true).",
     },
     signIn: {
       signedIn: "Sesión iniciada. La página llevó a: {{title}} ({{address}})",

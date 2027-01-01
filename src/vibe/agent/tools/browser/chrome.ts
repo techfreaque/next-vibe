@@ -12,14 +12,11 @@ import {
   copyFileSync,
   existsSync,
   lstatSync,
-  mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { CPU_WEIGHT } from "next-vibe/core/utils/cpu-share";
@@ -31,12 +28,12 @@ import {
 } from "next-vibe/tooling/testing/production-guard.mjs";
 import { z } from "zod";
 
-import { isProcessLive } from "../../ai-stream/providers/native-agent/supervision/process-identity";
 import { desktopSessionEnv, hasScreen } from "../desktop/shared/session-env";
 import { sendCdp } from "./cdp";
 import { CHROME_REMOTE_DEBUG_PORT } from "./config";
 import { browserEnv } from "./env";
-import { closeTabsOfEndedAgents, processOwner } from "./tabs";
+import { whileLocked } from "./lock";
+import { BLANK_PAGE, closeAbandonedTabs } from "./tabs";
 
 const CHROME_URL = `http://127.0.0.1:${CHROME_REMOTE_DEBUG_PORT}`;
 const SYSTEMD_RUN = "/usr/bin/systemd-run";
@@ -196,31 +193,8 @@ function hasUnreadableLogins(
 }
 
 /** One process at a time starts or restarts Chrome, the others wait for it. */
-async function whileStarting<T>(work: () => Promise<T>): Promise<T | null> {
-  const lock = `${profileDir()}.starting`;
-  mkdirSync(dirname(lock), { recursive: true });
-  for (let attempt = 0; attempt < 120; attempt++) {
-    try {
-      writeFileSync(lock, processOwner(process.pid), { flag: "wx" });
-    } catch {
-      try {
-        if (!isProcessLive(readFileSync(lock, "utf8"))) {
-          rmSync(lock, { force: true });
-          continue;
-        }
-      } catch {
-        // Released in between.
-      }
-      await sleep(250);
-      continue;
-    }
-    try {
-      return await work();
-    } finally {
-      rmSync(lock, { force: true });
-    }
-  }
-  return null;
+function whileStarting<T>(work: () => Promise<T>): Promise<T | null> {
+  return whileLocked(`${profileDir()}.starting`, work);
 }
 
 async function launch(
@@ -351,9 +325,9 @@ async function stopChrome(): Promise<boolean> {
 
 /** Tabs that an agent or a person still uses. An empty one holds nothing. */
 async function tabsInUse(): Promise<CDPTarget[]> {
-  await closeTabsOfEndedAgents(CHROME_REMOTE_DEBUG_PORT);
+  await closeAbandonedTabs(CHROME_REMOTE_DEBUG_PORT);
   const tabs = await listCDPTargets();
-  return tabs.filter(({ url }) => url !== "about:blank");
+  return tabs.filter(({ url }) => url !== BLANK_PAGE);
 }
 
 /** Chrome runs, or was started and came up. */

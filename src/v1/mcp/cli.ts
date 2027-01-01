@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { enableMcpSilentMode } from "next-vibe/logger/debug";
 import { z } from "zod";
 
-import { cacheDir, DEFAULT_ASK_ABOVE_CREDITS, keysPageUrl } from "./constants";
+import { DEFAULT_ASK_ABOVE_CREDITS, keysPageUrl } from "./constants";
 
 declare const VIBE_PACKAGE_NAME: string;
 
@@ -43,8 +42,7 @@ async function main(): Promise<void> {
     process.exitCode = option === "--help" || option === "-h" ? 0 : 1;
     return;
   }
-  // The browser tools read these when they are first loaded.
-  process.env["CHROME_TABS_DIR"] ??= join(cacheDir(), "browser-tabs");
+  // The browser tools read it when they are first loaded.
   process.env["CHROME_SANDBOX"] ??= "true";
   enableMcpSilentMode();
   const { startMcpServer } = await import("./server");

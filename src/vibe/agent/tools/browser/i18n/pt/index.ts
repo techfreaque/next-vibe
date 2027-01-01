@@ -924,7 +924,12 @@ export const translations: typeof enTranslations = {
         incognito: {
           label: "Anônima",
           description:
-            "Abra como visitante: sem cookies, sem login e com o armazenamento vazio. A sessão termina com a última aba",
+            "Abra como visitante, sem os logins do navegador. Todos os agentes compartilham uma única janela anônima e os cookies dela",
+        },
+        fresh: {
+          label: "Visitante novo",
+          description:
+            "Só se o teste precisar de um visitante que ninguém viu. Antes, limpa os cookies, o armazenamento e o cache da janela anônima",
         },
         background: {
           label: "Segundo plano",
@@ -2464,6 +2469,15 @@ export const translations: typeof enTranslations = {
         "Este servidor não tem Chrome nem Chromium instalado, então as ferramentas de navegador não rodam aqui. Use-as numa instância com navegador.",
       unreadableLogins:
         "O navegador não foi iniciado porque apagaria logins salvos que não consegue ler. Eles foram salvos com o cofre de chaves da área de trabalho. Defina CHROME_PASSWORD_STORE com esse cofre (kwallet6 ou gnome-libsecret) e entre na área de trabalho. Ou mova a pasta do perfil e entre nos sites de novo.",
+    },
+    guest: {
+      inUse:
+        "A janela anônima não foi limpa porque outros estão trabalhando nela: {{tabs}}. Espere até terminarem ou retire fresh e use a sessão como está (incognito=true).",
+      agentTab:
+        "{{url}} (agente {{agent}}, aberta desde {{since}}, último uso {{lastUse}})",
+      personTab: "{{url}} (aberta por uma pessoa)",
+      notCleared:
+        "O navegador não limpou a janela anônima. Tente de novo ou retire fresh e use a sessão como está (incognito=true).",
     },
     signIn: {
       signedIn: "Login feito. A página levou a: {{title}} ({{address}})",

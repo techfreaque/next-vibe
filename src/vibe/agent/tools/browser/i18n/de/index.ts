@@ -970,7 +970,12 @@ export const translations: typeof enTranslations = {
         incognito: {
           label: "Inkognito",
           description:
-            "Als Gast öffnen: keine Cookies, keine Anmeldung, leerer Speicher. Die Sitzung endet mit ihrem letzten Tab",
+            "Als Gast öffnen, ohne die Anmeldungen des Browsers. Alle Agenten teilen sich ein Inkognito-Fenster und dessen Cookies",
+        },
+        fresh: {
+          label: "Neuer Besucher",
+          description:
+            "Nur wenn der Test einen Besucher braucht, den noch niemand kennt. Löscht vorher Cookies, Speicher und Cache des Inkognito-Fensters",
         },
         background: {
           label: "Hintergrund",
@@ -2570,6 +2575,15 @@ export const translations: typeof enTranslations = {
         "Auf diesem Server ist weder Chrome noch Chromium installiert, daher laufen hier keine Browser-Tools. Nutze sie auf einer Instanz mit Browser.",
       unreadableLogins:
         "Der Browser wurde nicht gestartet, weil er gespeicherte Anmeldungen löschen würde, die er nicht lesen kann. Sie wurden mit dem Schlüsselspeicher des Desktops gesichert. Setze CHROME_PASSWORD_STORE auf diesen Speicher (kwallet6 oder gnome-libsecret) und melde dich am Desktop an. Oder verschiebe den Profilordner und melde dich bei den Websites neu an.",
+    },
+    guest: {
+      inUse:
+        "Das Inkognito-Fenster wurde nicht geleert, weil andere darin arbeiten: {{tabs}}. Warte, bis sie fertig sind, oder lass fresh weg und nutze die Sitzung, wie sie ist (incognito=true).",
+      agentTab:
+        "{{url}} (Agent {{agent}}, offen seit {{since}}, zuletzt benutzt {{lastUse}})",
+      personTab: "{{url}} (von einer Person geöffnet)",
+      notCleared:
+        "Der Browser hat das Inkognito-Fenster nicht geleert. Versuch es noch einmal, oder lass fresh weg und nutze die Sitzung, wie sie ist (incognito=true).",
     },
     signIn: {
       signedIn:

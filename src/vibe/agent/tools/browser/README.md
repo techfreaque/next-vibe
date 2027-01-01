@@ -142,12 +142,21 @@ On error:
 
 ### Tabs belong to agents
 
-All agents share one Chrome, and a person may use it as well. `tabs.ts` keeps one record per tab an agent opened, named by the tab's Chrome target id:
+All agents share one Chrome, and a person may use it as well. `tabs.ts` keeps one record per tab an agent opened, named by the tab's Chrome target id, in `~/.cache/chrome-devtools-mcp/tabs`:
 
 - An agent lists, selects and closes only its own tabs. Page numbers are its own and stay the same between CLI calls. Another agent's page number is refused.
 - A window that an agent's page opens belongs to the same agent.
 - When the agent ends, its tabs close. The next browser call closes what a killed agent left.
+- An empty tab that its agent has not used for ten minutes closes as well.
 - A tab without a record belongs to a person and is never touched.
+
+### Two windows, never more
+
+The browser has one regular window and one incognito window. Agents only add tabs to them, always in the background.
+
+- Both are normal, visible windows. They open once, without taking the focus, and stay where a person puts them. When the last agent leaves a window, an empty tab keeps it open.
+- `openTab` in `tabs.ts` is the one place that opens a window. It asks Chrome what is open, one process at a time.
+- A popup that a page opens with a size becomes a tab. Two gaps are left: a popup from a frame of another site still gets a window, and a tab that a page opens itself can bring its window to the front.
 
 ### One browser, whoever starts it
 
@@ -164,7 +173,8 @@ Only a person signs in. `browser-sign-in --url=https://github.com/login` opens t
 
 ### Guests, phones and pictures
 
-- `browser-new-page` with `incognito` opens a clean session: no cookies, login or storage. Every other tool works in it. Each agent has its own session, and it ends with its last tab. Chrome puts each session into a window of its own, which stays minimized.
+- `browser-new-page` with `incognito` opens a tab in the one incognito window. All agents share its cookies and storage, and every other tool works in it.
+- `fresh` clears that session first: cookies, storage, service workers and cache. Use it only if the test needs a visitor nobody has seen. It is refused while another agent used the window in the last ten minutes, or a person has a page open there. Idle agents keep an empty guest tab.
 - `browser-emulate` sets a phone size (`viewport`) and dark mode, and turns JavaScript off (`javaScript: false`). The settings stay with the tab, also between CLI calls. `browser-resize-page` changes the emulated size, never the shared window.
 - Tabs open in the background, and `browser-take-screenshot` works there. Only `bringToFront` and `background: false` raise the window.
 

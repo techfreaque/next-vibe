@@ -4,7 +4,15 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { Browser } from "playwright";
@@ -42,12 +50,14 @@ const CHAT_PAGE = `<!doctype html><title>Chat</title><div id="rows"></div>
     }
   });
 </script>`;
+const recordSchema = z.looseObject({ activeAt: z.number() });
 const targetSchema = z.object({
   id: z.string(),
   type: z.string(),
   url: z.string(),
 });
 
+const root = mkdtempSync(join(tmpdir(), "browser-tabs-"));
 let port = 0;
 let browser: Browser;
 let site: ReturnType<typeof Bun.serve>;
@@ -64,16 +74,17 @@ interface Agent {
 }
 
 /** `agentPid`: a command of that agent, as a CLI call is, not an agent itself. */
-function startAgent(agentPid?: number): Agent {
+function startAgent(agentPid?: number, folder = process.cwd()): Agent {
   const child = Bun.spawn(
     [
       process.execPath,
       "--no-env-file",
       "--preload",
-      "./src/vibe/platforms/cli/runtime/env-preload.ts",
+      join(process.cwd(), "src/vibe/platforms/cli/runtime/env-preload.ts"),
       join(import.meta.dir, "tabs.fixture.ts"),
     ],
     {
+      cwd: folder,
       stdin: "pipe",
       stdout: "pipe",
       stderr: "inherit",
@@ -87,6 +98,9 @@ function startAgent(agentPid?: number): Agent {
         VIBE_CODING_AGENT_PID: agentPid ? String(agentPid) : "",
         CLAUDE_PID: "",
         CHROME_REMOTE_DEBUG_PORT: String(port),
+        // The records must be found from every folder an agent works in.
+        HOME: root,
+        CHROME_TABS_DIR: undefined,
       },
     },
   );
@@ -145,6 +159,8 @@ beforeAll(async () => {
       }),
   });
   browser = await chromium.launch({
+    // The whole browser: the small headless one knows no windows.
+    channel: "chromium",
     args: [`--remote-debugging-port=${port}`],
   });
   // oxlint-disable-next-line restricted/no-raw-fetch -- the test's own Chromium
@@ -159,70 +175,175 @@ afterAll(async () => {
   await Promise.all(agents.map((agent) => agent.kill()));
   await browser?.close();
   await site?.stop(true);
-  if (port) {
-    rmSync(join(process.cwd(), ".tmp", "browser-tabs", String(port)), {
-      recursive: true,
-      force: true,
-    });
-  }
+  rmSync(root, { recursive: true, force: true });
 });
 
 const script = (body: string): { function: string } => ({
   function: `() => ${body}`,
 });
 
-async function openSessions(): Promise<number> {
+const tabSchema = z.object({
+  targetId: z.string(),
+  type: z.string(),
+  browserContextId: z.string().optional(),
+});
+
+/** The open tabs by window, as Chrome itself counts them. */
+async function openWindows(): Promise<{
+  windows: number[];
+  guestTabs: string[];
+}> {
   const session = await browser.newBrowserCDPSession();
   const { browserContextIds } = await session.send("Target.getBrowserContexts");
+  const { targetInfos } = await session.send("Target.getTargets");
+  const pages = z
+    .array(tabSchema)
+    .parse(targetInfos)
+    .filter(({ type }) => type === "page");
+  const ids = await Promise.all(
+    pages.map(({ targetId }) =>
+      session.send("Browser.getWindowForTarget", { targetId }),
+    ),
+  );
   await session.detach();
-  return browserContextIds.length;
+  return {
+    windows: [...new Set(ids.map(({ windowId }) => windowId))].toSorted(
+      (first, second) => first - second,
+    ),
+    guestTabs: pages
+      .filter(({ browserContextId }) =>
+        browserContextIds.includes(browserContextId ?? ""),
+      )
+      .map(({ targetId }) => targetId),
+  };
 }
 
-describe("incognito tabs", () => {
-  it("give each agent a clean session that ends with its last tab", async () => {
-    const [tabsBefore, sessionsBefore] = [
-      await openTabs(),
-      await openSessions(),
-    ];
-    const url = site.url.href;
-    const [first, second] = [startAgent(), startAgent()];
-    const signIn = script(`(document.cookie = "user=first; path=/")`);
-    const cookies = script(`"cookies:" + document.cookie`);
+describe("one regular and one incognito window", () => {
+  const cookies = script(`"cookies:" + document.cookie`);
+  const signIn = script(
+    `(localStorage.seen = "yes", document.cookie = "guest=known; path=/")`,
+  );
+  const state = script(`["state", document.cookie, localStorage.seen].join()`);
 
-    // The shared session is signed in. No guest may see that.
+  it("hold the tabs of all agents, popups too, and stay open", async () => {
+    const url = site.url.href;
+    const elsewhere = join(root, "elsewhere");
+    mkdirSync(elsewhere);
+    const [first, second, third] = [
+      startAgent(),
+      startAgent(undefined, elsewhere),
+      startAgent(),
+    ];
+    const all = [first, second, third];
     await first.call("new_page", { url });
-    await first.call("evaluate_script", signIn);
-    for (const agent of [first, second]) {
-      const opened = await agent.call("new_page", { url, incognito: true });
+    await first.call(
+      "evaluate_script",
+      script(`(document.cookie = "user=person; path=/")`),
+    );
+    for (const opened of await Promise.all(
+      all.map((agent) => agent.call("new_page", { url, incognito: true })),
+    )) {
       expect(opened).toEqual({
         ok: true,
         text: `1: Stock (${url}) [incognito] [selected]`,
       });
-      const seen = await agent.call("evaluate_script", cookies);
-      expect(seen.text).toContain('"cookies:"');
+    }
+    await second.call("new_page", { url, replacePage: false });
+    const { windows } = await openWindows();
+    expect(windows).toHaveLength(2);
+
+    // Guests share their session and never see the signed-in one.
+    expect((await first.call("evaluate_script", cookies)).text).toContain(
+      '"cookies:"',
+    );
+    await first.call("evaluate_script", signIn);
+    expect((await third.call("evaluate_script", cookies)).text).toContain(
+      '"cookies:guest=known"',
+    );
+    expect((await first.call("take_screenshot")).ok).toBe(true);
+
+    await first.call("evaluate_script", {
+      function: `() => { window.open("${url}popup", "_blank", "width=300,height=300"); }`,
+    });
+    expect((await first.call("list_pages")).text).toContain("2: ");
+    expect((await openWindows()).windows).toEqual(windows);
+
+    // Without any agent both windows wait for the next one.
+    await first.kill();
+    await second.end();
+    await third.call("list_pages");
+    await third.end();
+    expect((await openWindows()).windows).toEqual(windows);
+    const next = startAgent();
+    await next.call("new_page", { url, incognito: true });
+    expect((await openWindows()).windows).toEqual(windows);
+
+    // A person closes the incognito window: it opens once more, still one.
+    const session = await browser.newBrowserCDPSession();
+    for (const targetId of (await openWindows()).guestTabs) {
+      await session.send("Target.closeTarget", { targetId });
+    }
+    await session.detach();
+    await Promise.all(
+      [next, startAgent()].map((agent) =>
+        agent.call("new_page", { url, incognito: true }),
+      ),
+    );
+    expect((await openWindows()).windows).toHaveLength(2);
+    await Promise.all(agents.map((agent) => agent.end()));
+  }, 180_000);
+
+  it("give a visitor nobody has seen only while no other agent works there", async () => {
+    const url = site.url.href;
+    const [first, second] = [startAgent(), startAgent()];
+    await first.call("new_page", { url });
+    await first.call(
+      "evaluate_script",
+      script(`(document.cookie = "user=person; path=/")`),
+    );
+    await first.call("new_page", { url, incognito: true });
+    await first.call("evaluate_script", signIn);
+    await second.call("new_page", { url, incognito: true });
+    const { windows } = await openWindows();
+
+    const refused = await first.call("new_page", { url, fresh: true });
+    expect(refused.ok).toBe(false);
+    expect(refused.text).toContain(url);
+    expect(refused.text).toContain("last used");
+    for (const agent of [first, second]) {
+      expect((await agent.call("evaluate_script", state)).text).toContain(
+        '"state,guest=known,yes"',
+      );
     }
 
-    await first.call("evaluate_script", signIn);
-    const other = await second.call("evaluate_script", cookies);
-    expect(other.text).toContain('"cookies:"');
-    expect(await openSessions()).toBe(sessionsBefore + 2);
+    // The other agent has not used its tab for an hour.
+    const folder = join(root, ".cache/chrome-devtools-mcp/tabs", String(port));
+    for (const file of readdirSync(folder)) {
+      const path = join(folder, file);
+      const record = recordSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+      writeFileSync(
+        path,
+        JSON.stringify({ ...record, activeAt: Date.now() - 3_600_000 }),
+      );
+    }
+    const fresh = await first.call("new_page", { url, fresh: true });
+    expect(fresh).toEqual({
+      ok: true,
+      text: `1: Stock (${url}) [incognito] [selected]`,
+    });
+    expect((await first.call("evaluate_script", state)).text).toContain(
+      '"state,,"',
+    );
+    expect((await second.call("list_pages")).text).toContain(
+      "1: about:blank [incognito] [selected]",
+    );
+    expect((await openWindows()).windows).toEqual(windows);
 
-    // One more tab shares the session, a replaced one starts clean.
-    await first.call("new_page", { url, incognito: true, replacePage: false });
-    const shared = await first.call("evaluate_script", cookies);
-    expect(shared.text).toContain('"cookies:user=first"');
-    expect((await first.call("take_screenshot")).ok).toBe(true);
-    await first.call("new_page", { url, incognito: true });
-    const clean = await first.call("evaluate_script", cookies);
-    expect(clean.text).toContain('"cookies:"');
-    expect(await openSessions()).toBe(sessionsBefore + 2);
-
-    await first.kill();
-    await second.call("list_pages");
-    expect(await openSessions()).toBe(sessionsBefore + 1);
-    await second.end();
-    expect(await openSessions()).toBe(sessionsBefore);
-    expect((await openTabs()).toSorted()).toEqual(tabsBefore.toSorted());
+    // The signed-in session keeps its cookies.
+    await first.call("new_page", { url });
+    expect((await first.call("evaluate_script", cookies)).text).toContain(
+      '"cookies:user=person"',
+    );
   }, 180_000);
 });
 

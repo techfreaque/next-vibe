@@ -924,7 +924,12 @@ export const translations: typeof enTranslations = {
         incognito: {
           label: "Navigation privée",
           description:
-            "Ouvrir en invité : aucun cookie, aucune connexion, stockage vide. La session se termine avec son dernier onglet",
+            "Ouvrir en invité, sans les connexions du navigateur. Tous les agents partagent une seule fenêtre privée et ses cookies",
+        },
+        fresh: {
+          label: "Nouveau visiteur",
+          description:
+            "Seulement si le test exige un visiteur encore inconnu. Efface d’abord les cookies, le stockage et le cache de la fenêtre privée",
         },
         background: {
           label: "Arrière-plan",
@@ -2487,6 +2492,15 @@ export const translations: typeof enTranslations = {
         "Ni Chrome ni Chromium ne sont installés sur ce serveur : les outils navigateur ne peuvent pas tourner ici. Utilise-les sur une instance équipée d'un navigateur.",
       unreadableLogins:
         "Le navigateur n'a pas démarré, car il supprimerait des connexions enregistrées qu'il ne peut pas lire. Elles ont été enregistrées avec le trousseau du bureau. Règle CHROME_PASSWORD_STORE sur ce trousseau (kwallet6 ou gnome-libsecret) et ouvre une session sur le bureau. Ou déplace le dossier du profil et reconnecte-toi aux sites.",
+    },
+    guest: {
+      inUse:
+        "La fenêtre privée n’a pas été vidée, car d’autres y travaillent : {{tabs}}. Attendez qu’ils aient fini, ou retirez fresh et utilisez la session telle quelle (incognito=true).",
+      agentTab:
+        "{{url}} (agent {{agent}}, ouvert depuis {{since}}, dernière utilisation {{lastUse}})",
+      personTab: "{{url}} (ouvert par une personne)",
+      notCleared:
+        "Le navigateur n’a pas vidé la fenêtre privée. Réessayez, ou retirez fresh et utilisez la session telle quelle (incognito=true).",
     },
     signIn: {
       signedIn: "Connecté. La page a mené à : {{title}} ({{address}})",

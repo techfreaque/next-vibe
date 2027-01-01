@@ -924,7 +924,12 @@ export const translations = {
         incognito: {
           label: "Incognito",
           description:
-            "Open as a guest: no cookies, no login, empty storage. The session ends when its last tab closes",
+            "Open as a guest, without the logins of the browser. All agents share one incognito window and its cookies",
+        },
+        fresh: {
+          label: "New visitor",
+          description:
+            "Only if the test needs a visitor nobody has seen. Clears cookies, storage and cache of the incognito window first",
         },
         background: {
           label: "Background",
@@ -2451,6 +2456,15 @@ export const translations = {
         "No Chrome or Chromium is installed on this server, so browser tools cannot run here. Use them on an instance with a browser.",
       unreadableLogins:
         "The browser was not started, because it would delete saved logins it cannot read. They were saved with the key store of the desktop. Set CHROME_PASSWORD_STORE to that store (kwallet6 or gnome-libsecret) and sign in to the desktop. Or move the profile folder away and sign in to the sites again.",
+    },
+    guest: {
+      inUse:
+        "The incognito window was not cleared, because others work in it: {{tabs}}. Wait until they are done, or leave out fresh and use the session as it is (incognito=true).",
+      agentTab:
+        "{{url}} (agent {{agent}}, open since {{since}}, last used {{lastUse}})",
+      personTab: "{{url}} (opened by a person)",
+      notCleared:
+        "The browser did not clear the incognito window. Try again, or leave out fresh and use the session as it is (incognito=true).",
     },
     signIn: {
       signedIn: "Signed in. The page led on to: {{title}} ({{address}})",

@@ -20,6 +20,7 @@ export const { POST, tools } = endpointsHandler({
             url: data.url,
             replacePage: data.replacePage ?? true,
             incognito: data.incognito,
+            fresh: data.fresh,
             background: data.background,
             timeout: data.timeout,
           }),
