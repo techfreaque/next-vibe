@@ -1167,8 +1167,9 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
       )
     ).text();
     await attempts.flush();
-    // Submitted: recorded, but neither ended nor priced yet.
-    expect(rec.started).toHaveLength(1);
+    // Submitted: recorded again with the job's id, but neither ended nor priced.
+    expect(rec.started).toHaveLength(2);
+    expect(rec.started[1]).toMatchObject({ attempt: 1, generationId: VIDEO_ID });
     expect(rec.ended).toHaveLength(0);
 
     const pollUrl = `https://openrouter.ai/api/v1/videos/${VIDEO_ID}`;
@@ -1181,7 +1182,7 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
       await fetchImpl(`${pollUrl}/content?index=0`, { method: "GET" })
     ).text();
     await attempts.flush();
-    expect(rec.started).toHaveLength(1);
+    expect(rec.started).toHaveLength(2);
     expect(rec.ended).toHaveLength(1);
     expect(rec.ended[0]).toMatchObject({
       generationId: VIDEO_ID,
