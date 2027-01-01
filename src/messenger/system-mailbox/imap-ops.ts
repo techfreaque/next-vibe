@@ -1244,6 +1244,18 @@ export interface MailHeaderInfo {
   references: string[];
 }
 
+/**
+ * What a repeated scan of one folder already knows. A mail never changes under
+ * its UID, so the next scan reads only what arrived since.
+ */
+export interface DatedMailMemory {
+  /** The server numbers the folder anew under another value. */
+  uidValidity: number | null;
+  headers: Map<number, MailHeaderInfo>;
+  /** UIDs the caller is through with: nothing in them can change its answer. */
+  settled: Set<number>;
+}
+
 /** Max message size for batching bodies during dated scans. */
 const DATED_MAIL_MAX_BYTES = 1_000_000;
 const DATED_HEADER_FIELDS =
@@ -1312,8 +1324,9 @@ function anyOf(criteria: SearchCriterion[]): SearchCriterion {
  * keeps only mails to (To/Cc, `match: "recipient"`) or from (`match:
  * "sender"`) one of `addresses`; of those only the headers are read first.
  * `pick` returns the UIDs whose full raw mail is wanted, and `visit` gets
- * them oldest first. Large mails are fetched individually. Returns the
- * folder path and how many mails the search found.
+ * them oldest first. Large mails are fetched individually. With `memory`,
+ * headers read by an earlier scan are not read again. Returns the folder
+ * path and how many mails the search found.
  */
 export function visitMailSince(
   config: SystemMailboxConfig["imap"],
@@ -1323,6 +1336,7 @@ export function visitMailSince(
     match: "recipient" | "sender" | "all";
     addresses: readonly string[];
     before?: Date;
+    memory?: DatedMailMemory;
   },
   pick: (headers: MailHeaderInfo[]) => Promise<number[]>,
   visit: (header: MailHeaderInfo, raw: Buffer) => Promise<void>,
@@ -1336,12 +1350,19 @@ export function visitMailSince(
         options.folder === "sent"
           ? await getSpecialUseFolder(imap, "Sent")
           : "INBOX";
-      await new Promise<void>((resolve, reject) => {
-        imap.openBox(folder, true, (err) => (err ? reject(err) : resolve()));
+      const box = await new Promise<Imap.Box>((resolve, reject) => {
+        imap.openBox(folder, true, (err, opened) =>
+          err ? reject(err) : resolve(opened),
+        );
       });
+      const { memory } = options;
+      if (memory && memory.uidValidity !== box.uidvalidity) {
+        memory.uidValidity = box.uidvalidity;
+        memory.headers.clear();
+        memory.settled.clear();
+      }
       phase = "search";
       const found = new Set<number>();
-      const small = new Set<number>();
       const addressCriteria: SearchCriterion[] = [];
       if (options.match === "all") {
         addressCriteria.push("ALL");
@@ -1377,22 +1398,28 @@ export function visitMailSince(
         ])) {
           found.add(uid);
         }
-        for (const uid of await searchUids(imap, [
-          ...dates,
-          ["SMALLER", DATED_MAIL_MAX_BYTES],
-          addressCriterion,
-        ])) {
-          small.add(uid);
-        }
       }
       const uids = [...found].toSorted((a, b) => a - b);
-      const headers: MailHeaderInfo[] = [];
-      const byUid = new Map<number, MailHeaderInfo>();
-      for (let offset = 0; offset < uids.length; offset += DATED_FETCH_BATCH) {
+      const byUid = memory?.headers ?? new Map<number, MailHeaderInfo>();
+      if (memory) {
+        // Mails that left the folder or the time range.
+        for (const uid of [...byUid.keys(), ...memory.settled]) {
+          if (!found.has(uid)) {
+            byUid.delete(uid);
+            memory.settled.delete(uid);
+          }
+        }
+      }
+      const unread = uids.filter((uid) => !byUid.has(uid));
+      for (
+        let offset = 0;
+        offset < unread.length;
+        offset += DATED_FETCH_BATCH
+      ) {
         phase = "fetch";
         const batch = await fetchRaw(
           imap,
-          uids.slice(offset, offset + DATED_FETCH_BATCH),
+          unread.slice(offset, offset + DATED_FETCH_BATCH),
           DATED_HEADER_FIELDS,
         );
         phase = "parse";
@@ -1400,12 +1427,26 @@ export function visitMailSince(
           parseMailHeaderInfo(item.uid, item.raw, item.receivedAt),
         );
         for (const header of parsed) {
-          headers.push(header);
           byUid.set(header.uid, header);
         }
       }
+      const headers = uids.flatMap((uid) => byUid.get(uid) ?? []);
       const wanted = new Set(await pick(headers));
       const fetchUids = uids.filter((uid) => wanted.has(uid));
+      phase = "search";
+      const small = new Set<number>();
+      for (
+        let offset = 0;
+        offset < fetchUids.length;
+        offset += DATED_FETCH_BATCH
+      ) {
+        for (const uid of await searchUids(imap, [
+          ["UID", ...fetchUids.slice(offset, offset + DATED_FETCH_BATCH)],
+          ["SMALLER", DATED_MAIL_MAX_BYTES],
+        ])) {
+          small.add(uid);
+        }
+      }
       for (let offset = 0; offset < fetchUids.length;) {
         const batchUids = fetchUids.slice(offset, offset + 10);
         const firstLarge = batchUids.findIndex((uid) => !small.has(uid));

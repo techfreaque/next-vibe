@@ -24,6 +24,7 @@ import {
 } from "@/messenger/system-mailbox/forwarded-mail";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
 import {
+  type DatedMailMemory,
   describeInboxFailure,
   type MailHeaderInfo,
   parsedMailHeaderInfo,
@@ -74,6 +75,11 @@ export interface MailSyncDeps {
   loadMailboxes: (logger: EndpointLogger) => Promise<SupportMailbox[]>;
   visit: typeof visitMailSince;
   now: () => Date;
+  /**
+   * What earlier runs read, per mailbox and folder. Most mails never concern a
+   * ticket; every run fetched and parsed two days of them again.
+   */
+  memory?: Map<string, DatedMailMemory>;
 }
 
 export const defaultMailSyncDeps: MailSyncDeps = {
@@ -88,7 +94,27 @@ export const defaultMailSyncDeps: MailSyncDeps = {
   },
   visit: visitMailSince,
   now: () => new Date(),
+  memory: new Map(),
 };
+
+function folderMemory(
+  memories: Map<string, DatedMailMemory>,
+  address: string,
+  folder: "sent" | "inbox",
+): DatedMailMemory {
+  const key = `${folder} ${address}`;
+  const known = memories.get(key);
+  if (known) {
+    return known;
+  }
+  const memory: DatedMailMemory = {
+    uidValidity: null,
+    headers: new Map(),
+    settled: new Set(),
+  };
+  memories.set(key, memory);
+  return memory;
+}
 
 /** Tickets the sync can file on, with every address of their customer. */
 class TicketIndex {
@@ -505,17 +531,30 @@ export class SupportTicketMailSyncRepository {
         continue;
       }
 
+      // Only the plain scan sees the whole folder and judges every mail.
+      const memory =
+        deps.memory && !customer && !reviewedMatches && !newTicketsOnly
+          ? folderMemory(deps.memory, mailbox.address, folder)
+          : undefined;
       const picked = new Map<number, Contact | undefined>();
       const isForward = (header: MailHeaderInfo): boolean =>
         folder === "inbox" &&
         header.fromAddresses.length === 1 &&
         header.fromAddresses[0] === forwarder;
-      const pick = async (headers: MailHeaderInfo[]): Promise<number[]> => {
+      const pick = async (listed: MailHeaderInfo[]): Promise<number[]> => {
         try {
-          const filed = await loadFiledMessageIds(headers);
-          const unfiledHeaders = headers.filter(
-            (header) => !filed.has(header.messageId),
+          const headers = listed.filter(
+            (header) => !memory?.settled.has(header.uid),
           );
+          const filed = await loadFiledMessageIds(headers);
+          const unfiledHeaders: MailHeaderInfo[] = [];
+          for (const header of headers) {
+            if (filed.has(header.messageId)) {
+              memory?.settled.add(header.uid);
+            } else {
+              unfiledHeaders.push(header);
+            }
+          }
           if (unfiledHeaders.length === 0) {
             return [];
           }
@@ -566,21 +605,22 @@ export class SupportTicketMailSyncRepository {
         }
       };
 
+      /** True when no later run can do anything else with this mail. */
       const fileMail = async (
         outer: MailHeaderInfo,
         raw: Buffer,
-      ): Promise<void> => {
+      ): Promise<boolean> => {
         const parsed = await parseMail(raw, mailParserOptions);
         const outerMail = customerMail(parsed, raw);
         if (outerMail.automated) {
-          return;
+          return true;
         }
         const original =
           isForward(outer) && mailSender(parsed) === forwarder
             ? await forwardedOriginal(parsed)
             : null;
         if (isForward(outer) && !original) {
-          return;
+          return true;
         }
         const mail = original ? customerMail(original, raw) : outerMail;
         if (
@@ -591,7 +631,7 @@ export class SupportTicketMailSyncRepository {
               ownAddresses.has(mail.fromAddress) ||
               (customer && mail.fromAddress !== customer)))
         ) {
-          return;
+          return true;
         }
         let header = original
           ? parsedMailHeaderInfo(outer.uid, original, outer.date)
@@ -607,7 +647,7 @@ export class SupportTicketMailSyncRepository {
         }
         const messageId = header.messageId || mail.messageId;
         if (data.dryRun && seenInDryRun.has(messageId)) {
-          return;
+          return false;
         }
         if (
           folder === "inbox" &&
@@ -632,7 +672,7 @@ export class SupportTicketMailSyncRepository {
           );
           if (outcome.status === "failed") {
             run.failure = new Error(outcome.error);
-            return;
+            return false;
           }
           if (
             outcome.status === "unsubscribed" ||
@@ -643,7 +683,7 @@ export class SupportTicketMailSyncRepository {
             }
             counts.unsubscribed++;
           }
-          return;
+          return !data.dryRun;
         }
         let contact = picked.get(outer.uid);
         if (folder === "inbox") {
@@ -664,7 +704,7 @@ export class SupportTicketMailSyncRepository {
               `${formatTicketRef(contact.ticketNumber)} ${messageId}`,
             ))
         ) {
-          return;
+          return false;
         }
         const synced = {
           direction:
@@ -680,13 +720,14 @@ export class SupportTicketMailSyncRepository {
           now.getTime() - header.date.getTime() <=
           TICKET_MAIL_SYNC_NOTIFY_HOURS * 60 * 60 * 1000;
         if (!contact) {
+          // A ticket opened later can still claim it.
           if ((!intake && !original) || !mail.fromAddress) {
-            return;
+            return false;
           }
           if (data.dryRun) {
             seenInDryRun.add(messageId);
             counts.answersFiled++;
-            return;
+            return false;
           }
           const opened = await SupportTicketRepository.openFromMailbox(
             {
@@ -699,7 +740,8 @@ export class SupportTicketMailSyncRepository {
             logger,
           );
           if (!opened) {
-            return;
+            // Already filed under its Message-ID.
+            return true;
           }
           contact = opened.contact;
           index.add(contact, null);
@@ -707,7 +749,7 @@ export class SupportTicketMailSyncRepository {
           if (opened.created) {
             counts.answersFiled++;
             ticketRefs.add(formatTicketRef(contact.ticketNumber));
-            return;
+            return true;
           }
         }
         if (
@@ -715,7 +757,7 @@ export class SupportTicketMailSyncRepository {
           !mail.body &&
           !mail.attachments?.length
         ) {
-          return;
+          return true;
         }
         const outcome = await SupportTicketRepository.fileSyncedMail(
           contact,
@@ -737,6 +779,7 @@ export class SupportTicketMailSyncRepository {
             counts.answersFiled++;
           }
         }
+        return !data.dryRun;
       };
       try {
         const scan = await deps.visit(
@@ -751,13 +794,19 @@ export class SupportTicketMailSyncRepository {
                   ? "recipient"
                   : "sender",
             addresses,
+            ...(memory && { memory }),
           },
           pick,
           async (header, raw) => {
-            if (!run.failure) {
-              await fileMail(header, raw).catch((error) => {
-                run.failure = parseError(error);
-              });
+            if (run.failure) {
+              return;
+            }
+            try {
+              if (await fileMail(header, raw)) {
+                memory?.settled.add(header.uid);
+              }
+            } catch (error) {
+              run.failure = parseError(error);
             }
           },
         );

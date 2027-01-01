@@ -829,6 +829,69 @@ describe("support ticket mail sync", () => {
     expect(again.success && again.data).toMatchObject({ answersFiled: 0, repliesFiled: 0 });
   });
 
+  it("reads a mail that concerns no ticket once, and one a later ticket can claim again", async () => {
+    withoutSystemMailbox();
+    stubSmtp();
+    const automatic = rawMail({
+      from: "support@example.com",
+      to: "support@example.com",
+      subject: "Alert",
+      messageId: `<alert-${stamp}@example.com>`,
+      date: minutesFromNow(1),
+      headers: ["Auto-Submitted: auto-generated"],
+      body: "An alert of the app.",
+    });
+    const laterTitle = `Mail sync later ticket. ${stamp}`;
+    const reply = rawMail({
+      from: "Max <support@example.com>",
+      to: requesterEmail,
+      subject: `Re: ${laterTitle}`,
+      messageId: `<before-its-ticket-${stamp}@example.com>`,
+      date: minutesFromNow(1),
+      body: "Written before the ticket.",
+    });
+    fakeMailboxes({ "support@example.com": { sent: [], inbox: [automatic] } }, { intake: true });
+    const { deps } = SupportTicketMailSyncRepository;
+    const read: string[] = [];
+    SupportTicketMailSyncRepository.deps = {
+      ...deps,
+      memory: new Map(),
+      visit: (config, options, pick, visit) => {
+        if (options.folder === "sent" && config.username === "support@example.com") {
+          return parseMailHeaderInfo(1, reply, new Date()).then(async (header) => {
+            if ((await pick([header])).includes(1)) {
+              await visit(header, reply);
+            }
+            return { folder: "Sent", listed: 1 };
+          });
+        }
+        return deps.visit(config, options, pick, async (header, raw) => {
+          read.push(header.subject);
+          await visit(header, raw);
+        });
+      },
+    };
+    const sync = async (): Promise<number> => {
+      const result = await SupportTicketMailSyncRepository.run(
+        { dryRun: false, days: 2 },
+        adminCall(),
+        logger,
+        t,
+      );
+      expect(result.success, JSON.stringify(result)).toBe(true);
+      return result.success ? result.data.repliesFiled : -1;
+    };
+    // Two open tickets of this customer: neither title fits the reply.
+    await openTicket(`Mail sync first ticket. ${stamp}`);
+    await openTicket(`Mail sync second ticket. ${stamp}`);
+    expect(await sync()).toBe(0);
+    expect(read).toEqual(["Alert"]);
+    await openTicket(laterTitle);
+    expect(await sync()).toBe(1);
+    expect(await sync()).toBe(0);
+    expect(read).toEqual(["Alert"]);
+  });
+
   it("yields to the event loop and chunks SQL lookups across large header batches", async () => {
     withoutSystemMailbox();
     stubSmtp();

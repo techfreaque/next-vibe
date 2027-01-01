@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { afterEach, expect, it, mock } from "bun:test";
 
 import type { SystemMailboxConfig } from "./config";
+import type { DatedMailMemory } from "./imap-ops";
 
 interface Folder {
   attribs: string[];
@@ -12,6 +13,7 @@ interface Folder {
 
 const writes: { uids: number[]; flags: string }[] = [];
 const searches: (string | (string | number)[])[][] = [];
+const fetches: number[][] = [];
 const appends: { raw: Buffer; mailbox: string; flags: string[] }[] = [];
 const connection = {
   host: "mail.example.test",
@@ -53,6 +55,7 @@ class FixtureImap extends EventEmitter {
   }
 
   fetch(uids: number[]): EventEmitter {
+    fetches.push(uids);
     const emitter = new EventEmitter();
     queueMicrotask(() => {
       for (const uid of uids) {
@@ -491,4 +494,44 @@ it("reads a message with only From and marks its current inbox UID Answered", as
   await markInboxAnswered(connection, undefined, { uid: 42, uidValidity: 7 });
   expect(searches).toEqual([]);
   expect(writes).toEqual([{ uids: [42], flags: "\\Answered" }]);
+});
+
+it("reads each mail of a repeated dated scan once", async () => {
+  const { visitMailSince } = await import("./imap-ops");
+  const raw = Buffer.from("From: a@example.test\r\nMessage-ID: <m@example.test>\r\n\r\nHi");
+  expectedReadOnly = true;
+  fetchedRaw = new Map([1, 2, 3].map((uid) => [uid, raw]));
+  searchUidsOverride = [1, 2];
+  const memory: DatedMailMemory = {
+    uidValidity: null,
+    headers: new Map(),
+    settled: new Set(),
+  };
+  const scan = async (wanted: number[]): Promise<{ listed: number[]; read: number[][] }> => {
+    fetches.length = 0;
+    let listed: number[] = [];
+    await visitMailSince(
+      connection,
+      { folder: "inbox", since: new Date("2026-12-14"), match: "all", addresses: [], memory },
+      async (headers) => {
+        listed = headers.map(({ uid }) => uid);
+        return wanted;
+      },
+      async ({ uid }) => {
+        memory.settled.add(uid);
+      },
+    );
+    return { listed, read: [...fetches] };
+  };
+
+  // Headers of both, then the body of the one that was asked for.
+  expect(await scan([1])).toEqual({ listed: [1, 2], read: [[1, 2], [1]] });
+  // Mail 1 left the folder, 3 arrived.
+  searchUidsOverride = [2, 3];
+  expect(await scan([])).toEqual({ listed: [2, 3], read: [[3]] });
+  expect([...memory.headers.keys()]).toEqual([2, 3]);
+  expect(memory.settled.size).toBe(0);
+  // The server numbered the folder anew: nothing known is valid.
+  uidValidity = 8;
+  expect(await scan([])).toEqual({ listed: [2, 3], read: [[2, 3]] });
 });
