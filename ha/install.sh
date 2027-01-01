@@ -139,6 +139,7 @@ sources=()
 modes=()
 units=()
 stop_units=()
+live_units=()
 add() {
   sources+=("$1")
   files+=("$stage$2")
@@ -214,6 +215,8 @@ if (( failover )); then
   add "$failover_dir/ha-failover.sh" /usr/local/sbin/ha-failover 755
   unit "$failover_dir" ha-failover-watch.service
   units+=(ha-failover-watch.service)
+  # Watches until the files of the new version are in place, then changes over at once.
+  live_units+=(ha-failover-watch.service)
 fi
 if (( rollout_recovery )); then
   for source in ha-rollout-lock.sh ha-node-drain.sh; do
@@ -247,6 +250,22 @@ check_files() {
     fi
   done
   return "$problem"
+}
+
+# The watchdog of r0101c and older fails when a stop meets it inside a round, so its
+# stop waits for the start of a pause. Delete this once no rollback goes back that far.
+await_watchdog_pause() {
+  local pid expected status waited
+  grep -qs "trap 'stopping=1' TERM" "$snapshot"/* || return 0
+  pid="$(systemctl show -p MainPID --value ha-failover-watch.service)"
+  for expected in 1 0; do
+    for ((waited=0; waited<1200; waited++)); do
+      status=0
+      pgrep -P "$pid" -fx 'sleep [0-9]{2,}' >/dev/null || status=$?
+      [ "$status" -ne "$expected" ] || break
+      sleep 0.1
+    done
+  done
 }
 
 check_units() {
@@ -401,7 +420,7 @@ if [ "$dry_run" = 0 ]; then
     for name in "${units[@]}"; do
       if systemctl is-active --quiet "$name"; then
         paused+=("$name")
-        systemctl stop "$name"
+        [[ " ${live_units[*]} " == *" $name "* ]] || systemctl stop "$name"
       fi
     done
     for name in "${stop_units[@]}"; do
@@ -425,7 +444,9 @@ for i in "${!files[@]}"; do
   else
     content "${sources[i]}" > "$snapshot/$i.new"
     written+=("$i")
-    install -D -m "${modes[i]}" "$snapshot/$i.new" "${files[i]}"
+    # One step, so that a running service never meets half a file.
+    install -D -m "${modes[i]}" "$snapshot/$i.new" "${files[i]}.ha-new"
+    mv -fT -- "${files[i]}.ha-new" "${files[i]}"
   fi
 done
 if (( smoke )); then
@@ -464,6 +485,12 @@ if [ -z "$stage" ]; then
   fi
   run systemctl daemon-reload
   run systemctl enable --now "${units[@]}"
+  for name in "${live_units[@]}"; do
+    if [[ " ${paused[*]:-} " == *" $name "* ]]; then
+      await_watchdog_pause
+      systemctl restart "$name"
+    fi
+  done
   if (( failover )) && [ "$dry_run" = 0 ]; then
     # A service that fails at its start counts as active for a moment.
     sleep 3

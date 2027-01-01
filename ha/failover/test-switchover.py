@@ -264,6 +264,38 @@ cmd_watch
                 self.assertEqual((work / "rounds").read_text().split(), ["started", "answered"])
                 self.assertEqual((work / "sample").read_text(), "done\n")
 
+    def test_a_stop_inside_a_nested_substitution_is_no_syntax_error(self):
+        script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
+        script = script.replace('CONF=/etc/ha-failover/ha.env', 'CONF=/dev/null')
+        script += r'''
+INTERVAL=30
+role() { echo standby; }
+pg_conn_check() { :; }
+app_heal_check() { :; }
+log() { :; }
+pg_q() { echo "$1"; }
+watch_s2() {
+  for _ in {1..400}; do
+    if [ "$(pg_q "select ((select status||':'||(extract(epoch from now()) < ${X:-60}) from r),'none')")" = ok ]; then :; fi
+  done
+  echo done > "$STATE_DIR/round"
+}
+cmd_watch
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "HA_NODE": "s2", "HA_WG_ENDPOINTS": "",
+                   "HA_PEER_WG": "192.0.2.1", "HA_PEER_PUBLIC": "192.0.2.1", "HA_SELF_PUBLIC": "192.0.2.2",
+                   "HA_STATE_DIR": tmp, "HA_CADDY_DRAIN_DIR": tmp}
+            proc = subprocess.Popen(["bash", "-c", script], env=env, stderr=subprocess.PIPE)
+            time.sleep(0.1)
+            # Many signals, because one rarely meets the moment of the parsing.
+            while proc.poll() is None:
+                proc.terminate()
+                time.sleep(0.001)
+            self.assertEqual((proc.returncode, proc.stderr.read()), (0, b""))
+            proc.stderr.close()
+            self.assertEqual((Path(tmp) / "round").read_text(), "done\n")
+
     def test_durable_fence(self):
         script = (BASE / "ha-peer-cmd.sh").read_text().split('case "${SSH_ORIGINAL_COMMAND')[0]
         script = script.replace('/etc/ha-failover/ha.env', '/dev/null')

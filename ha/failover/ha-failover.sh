@@ -995,14 +995,27 @@ $(printf '%s\n' "$rows" | sed 's/^/  /')"
   return 0
 }
 
-# A stop (service restart, script install) ends the loop between two rounds. The
+# A stop (service restart, script install) ends the watchdog between two rounds. The
 # unit signals only this shell (KillMode=mixed), so a round that is asking or
 # promoting a database always gets to read the answer of its `docker exec`.
+# bash 5.2 runs a trap even while it parses a nested "$(...)" and then dies of a
+# syntax error, so this shell does nothing but wait for the signal. The rounds run in
+# a shell of their own that sees the closed pipe.
 cmd_watch() {
-  local sample_after=0 sample_pid="" zones_pid="" path_pid="" stopping=0 pause=""
-  trap 'stopping=1' TERM
+  local rounds stop
+  exec {stop}> >(watch_rounds)
+  rounds=$!
+  trap 'trap "" TERM; exec {stop}>&-' TERM
+  while kill -0 "$rounds" 2>/dev/null; do wait "$rounds"; done
+  wait "$rounds"
+}
+
+# Its standard input is the pipe of cmd_watch: nothing ever comes, and it ends with a stop.
+watch_rounds() {
+  local sample_after=0 sample_pid="" zones_pid="" path_pid=""
+  exec 3<&0 </dev/null
   log "watchdog start: role=$(role) auto=$AUTO interval=${INTERVAL}s failover_after=${FAILOVER_AFTER}s app_heal=$APP_HEAL"
-  while [ "$stopping" = 0 ]; do
+  while :; do
     if [ "$NODE" = s2 ] && [ "$SECONDS" -ge "$sample_after" ]; then
       sample_after=$((SECONDS + 60))
       if [ "$(role)" = standby ] && [ -n "$LOCAL_PG" ] && [ -s "$APP_DB_URL_FILE" ] &&
@@ -1025,12 +1038,10 @@ cmd_watch() {
     if [ "$NODE" = "s2" ]; then watch_s2; else watch_s1; fi
     pg_conn_check
     app_heal_check
-    [ "$stopping" = 0 ] || break
-    sleep "$INTERVAL" &
-    pause=$!
-    wait "$pause"
+    # Above 128: the pause is over. Anything else: the pipe is closed.
+    read -r -t "$INTERVAL" -u 3
+    [ $? -gt 128 ] || break
   done
-  [ -z "$pause" ] || kill "$pause" 2>/dev/null
   [ -z "$path_pid" ] || kill "$path_pid" 2>/dev/null
   # The database sample or an app restart that still runs in the background.
   wait
