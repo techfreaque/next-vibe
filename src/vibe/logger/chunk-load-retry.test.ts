@@ -879,6 +879,33 @@ describe("chunk load retry", () => {
       expect(await record?.settlement).toBe(true);
     });
 
+    it("asks for the second copy under the name Flight gave webpack after the install", async () => {
+      const { runtime, copies, end } = hangingRuntime();
+      // The runtime compares ids with ===, so a string id misses every entry.
+      runtime.u = (id): string =>
+        id === 111787
+          ? "static/chunks/111787.29ce893a04249802.js"
+          : `static/chunks/locales/build-x/${id}.js`;
+      installChunkLoadRetry(runtime, {
+        ...readyEnvironment(),
+        isLineAnswering: async () => true,
+      });
+      const runtimeName = runtime.u;
+      runtime.u = (id): string =>
+        id === "111787"
+          ? "static/chunks/111787.29ce893a04249802.js"
+          : (runtimeName?.(id) ?? "");
+      const loaded = runtime.e("111787");
+      await pass(5_100);
+      expect(copies).toEqual([
+        expect.stringMatching(
+          /^\/_next\/static\/chunks\/111787\.29ce893a04249802\.js\?vibe-retry=/,
+        ),
+      ]);
+      end[0]?.resolve();
+      await loaded;
+    });
+
     it("leaves a download alone that arrives in time or waits in the background", async () => {
       const { runtime, copies, end } = hangingRuntime();
       const isLineAnswering = mock(async () => true);

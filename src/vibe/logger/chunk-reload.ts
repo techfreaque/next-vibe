@@ -404,14 +404,15 @@ export function isChunkLoadError(error: {
 // webpack's module-scope runtime; `u` maps a chunk id to the file this
 // build serves for it. Absent outside webpack (Bun tests, TanStack/Vite).
 declare const __webpack_require__:
-  | { u?: (chunkId: string) => string }
+  | { u?: (chunkId: string | number) => string }
   | undefined;
 
 function runtimeChunkFile(chunkId: string): string | null {
   try {
     return typeof __webpack_require__ !== "undefined" &&
       typeof __webpack_require__.u === "function"
-      ? __webpack_require__.u(chunkId)
+      ? // The runtime compares ids with ===: a digit string matches no entry.
+        __webpack_require__.u(/^\d+$/.test(chunkId) ? Number(chunkId) : chunkId)
       : null;
   } catch {
     return null;

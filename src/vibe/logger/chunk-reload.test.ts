@@ -151,6 +151,23 @@ describe("buildSkewedBundleAsset", () => {
     ).toBe("/_next/static/chunks/274293-44eaf09fcde8c13f.js");
   });
 
+  it("asks the page's runtime with a numeric id, which is how it compares them", () => {
+    Object.assign(globalThis, {
+      __webpack_require__: {
+        u: (id: string | number): string =>
+          id === 274293
+            ? "static/chunks/274293-44eaf09fcde8c13f.js"
+            : `static/chunks/locales/build-x/${id}.js`,
+      },
+    });
+    try {
+      // The chunk is the page's own: a real bug, not another build.
+      expect(buildSkewedBundleAsset(skew)).toBeNull();
+    } finally {
+      Reflect.deleteProperty(globalThis, "__webpack_require__");
+    }
+  });
+
   const missingFactory = Object.assign(
     new TypeError("Cannot read properties of undefined (reading 'call')"),
     {

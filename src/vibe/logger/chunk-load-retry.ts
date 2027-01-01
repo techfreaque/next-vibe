@@ -678,7 +678,9 @@ export function installChunkLoadRetry(
       : undefined,
     chunkFileName && loadScript
       ? (chunkId): string | null => {
-          const url = `${runtime.p ?? ""}${chunkFileName(chunkId)}`;
+          // The name webpack asks for now: Flight wraps `u` after us and
+          // alone knows the files of the string ids it passes.
+          const url = `${runtime.p ?? ""}${(runtime.u ?? chunkFileName)(chunkId)}`;
           loadScript(
             bustChunkUrl(url, Date.now()),
             () => undefined,
