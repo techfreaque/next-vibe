@@ -844,6 +844,11 @@ function EditWidget({ field }: RemoteConnectionByIdWidgetProps): JSX.Element {
     return (
       <WidgetShell>
         <WidgetHeader title={t("patch.success.title")} />
+        {result.peerUpdated === false && (
+          <P className="px-4 text-sm text-muted-foreground">
+            {t("patch.success.peerPending")}
+          </P>
+        )}
         {saved && (
           <>
             <SectionGroup title={saved.instanceId}>

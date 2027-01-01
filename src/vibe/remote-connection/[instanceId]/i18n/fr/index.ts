@@ -273,6 +273,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Connexion mise à jour",
       description: "Paramètres enregistrés",
+      peerPending:
+        "Enregistré ici. L'autre côté n'a pas encore la modification. Reconnectez-vous pour l'envoyer.",
     },
   },
   delete: {

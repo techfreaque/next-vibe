@@ -211,16 +211,6 @@ function ReconnectButton({
         user,
         {
           reconnectNow: true,
-          // The list row carries no stored syncScope; the reconnect only
-          // re-establishes transport, so pass the sensible full default. The
-          // server keeps the persisted scope for anything not overridden.
-          syncScope: {
-            memories: true,
-            documents: true,
-            skills: true,
-            favorites: true,
-            threads: false,
-          },
         },
         { instanceId: conn.instanceId },
         locale,

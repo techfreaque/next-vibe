@@ -261,6 +261,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "कनेक्शन अपडेट हुआ",
       description: "सेटिंग्स सफलतापूर्वक सेव हुईं",
+      peerPending:
+        "यहाँ सेव हो गया। दूसरी तरफ़ यह बदलाव अभी नहीं पहुँचा है। इसे भेजने के लिए दोबारा साइन इन करें।",
     },
   },
   delete: {

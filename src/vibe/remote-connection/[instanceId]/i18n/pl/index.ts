@@ -258,6 +258,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Zaktualizowano połączenie",
       description: "Ustawienia zapisane pomyślnie",
+      peerPending:
+        "Zapisano tutaj. Druga strona nie ma jeszcze tej zmiany. Zaloguj się ponownie, aby ją wysłać.",
     },
   },
   delete: {

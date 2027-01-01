@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Koneksi diperbarui",
       description: "Pengaturan berhasil disimpan",
+      peerPending:
+        "Tersimpan di sini. Sisi lain belum menerima perubahan ini. Masuk lagi untuk mengirimnya.",
     },
   },
   delete: {

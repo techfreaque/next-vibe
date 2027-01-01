@@ -275,6 +275,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Actualización de conexión",
       description: "Ajustes guardados con éxito",
+      peerPending:
+        "Guardado aquí. El otro lado aún no tiene el cambio. Inicia sesión de nuevo para enviarlo.",
     },
   },
   delete: {

@@ -267,6 +267,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Verbindung aktualisiert",
       description: "Einstellungen erfolgreich gespeichert",
+      peerPending:
+        "Hier gespeichert. Die Gegenseite hat die Änderung noch nicht. Melde dich erneut an, um sie zu übertragen.",
     },
   },
   delete: {

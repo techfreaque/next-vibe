@@ -402,6 +402,11 @@ const { PATCH } = createEndpoint({
         type: WidgetType.TEXT,
         schema: z.boolean(),
       }),
+      // Absent when the change concerns this side only.
+      peerUpdated: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.boolean().optional(),
+      }),
       settings: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         schema: z
@@ -547,6 +552,19 @@ const { PATCH } = createEndpoint({
       },
     },
     responses: { default: { updated: true } },
+  },
+
+  options: {
+    mutationOptions: {
+      onSuccess: async (data) => {
+        if (data.responseData.peerUpdated !== false) {
+          return;
+        }
+        const { toast } = await import("next-vibe/ui/hooks/use-toast");
+        const { t } = scopedTranslation.scopedT(data.locale);
+        toast({ description: t("patch.success.peerPending") });
+      },
+    },
   },
 });
 

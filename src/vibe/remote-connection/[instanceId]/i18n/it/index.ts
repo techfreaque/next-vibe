@@ -281,6 +281,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Collegamento Aggiornato",
       description: "Impostazioni salvate con successo",
+      peerPending:
+        "Salvato qui. L'altro lato non ha ancora la modifica. Accedi di nuovo per inviarla.",
     },
   },
   delete: {

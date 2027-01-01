@@ -233,7 +233,8 @@ export class RemoteConnectionInstanceRepository {
     }
 
     // ── Reauth: refresh token from remote ────────────────────────────────────
-    if (email !== undefined && password !== undefined) {
+    const signsInAgain = email !== undefined && password !== undefined;
+    if (signsInAgain) {
       const reauthResult =
         await RemoteConnectionInstanceRepository.reauthenticate(
           user,
@@ -348,13 +349,19 @@ export class RemoteConnectionInstanceRepository {
       syncScope !== undefined || reconnectNow === true
         ? settings.syncScope
         : undefined;
+    const peerNeedsChange =
+      scopeToMirror !== undefined ||
+      transportMode !== undefined ||
+      remoteTransportMode !== undefined ||
+      reconnectNow === true;
+    // A signed-out link has no usable token: signing in again carries the
+    // stored settings to the peer.
     const shouldSignalPeer =
-      (scopeToMirror !== undefined ||
-        transportMode !== undefined ||
-        remoteTransportMode !== undefined ||
-        reconnectNow === true) &&
+      peerNeedsChange &&
+      (row.isActive || signsInAgain) &&
       row.token &&
       row.remoteUrl;
+    let peerUpdated = peerNeedsChange ? false : undefined;
 
     // AWAIT the mirror BEFORE the connector lifecycle below fires its pull.
     // The peer's stored syncScope is the authoritative serve-filter when WE pull
@@ -432,6 +439,8 @@ export class RemoteConnectionInstanceRepository {
             transportMode: transportMode ?? row.transportMode,
             reconnectNow,
           });
+        } else {
+          peerUpdated = true;
         }
       } catch (err) {
         logger.warn("[PATCH] Failed to mirror settings to peer", {
@@ -482,7 +491,7 @@ export class RemoteConnectionInstanceRepository {
       }
     }
 
-    return success({ updated: true, settings });
+    return success({ updated: true, peerUpdated, settings });
   }
 
   // ─── DELETE ─────────────────────────────────────────────────────────────────
@@ -794,6 +803,7 @@ export class RemoteConnectionInstanceRepository {
             // it (omission 400'd every reauth push, so the remote kept the stale
             // token and cloud→local calls 401'd).
             syncScope: row.syncScope,
+            remoteTransportMode: row.transportMode,
           },
           locale,
           timeoutMs: 15_000,

@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Conexão atualizada",
       description: "Configurações salvas",
+      peerPending:
+        "Salvo aqui. O outro lado ainda não tem a alteração. Entre novamente para enviá-la.",
     },
   },
   delete: {

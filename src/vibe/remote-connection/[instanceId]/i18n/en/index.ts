@@ -263,6 +263,8 @@ export const translations = {
     success: {
       title: "Connection Updated",
       description: "Settings saved successfully",
+      peerPending:
+        "Saved here. The other side does not have the change yet. Sign in again to send it.",
     },
   },
   delete: {

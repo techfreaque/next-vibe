@@ -267,6 +267,8 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Pripojenie sa aktualizovalo",
       description: "Nastavenia sa uložili.",
+      peerPending:
+        "Tu je to uložené. Druhá strana zmenu ešte nemá. Prihlás sa znova a odošle sa.",
     },
   },
   delete: {

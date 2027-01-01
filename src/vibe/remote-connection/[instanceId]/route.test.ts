@@ -32,6 +32,7 @@ import {
   deleteTestUser,
 } from "../../tooling/testing/testing-suite/test-users";
 import { remoteConnections, SyncScopeSchema } from "../db";
+import { RemoteTransport } from "../transport";
 import definitions from "./definition";
 
 const NONEXISTENT_INSTANCE = "does-not-exist-xyz";
@@ -146,9 +147,11 @@ describe("Remote Connection [instanceId]", () => {
         success: true,
         data: {
           updated: true,
+          peerUpdated: false,
           settings: { instanceId, syncScope: savedScope },
         },
       });
+      expect(mirror).not.toHaveBeenCalled();
       const [row] = await db
         .select({ syncScope: remoteConnections.syncScope })
         .from(remoteConnections)
@@ -160,7 +163,15 @@ describe("Remote Connection [instanceId]", () => {
         );
       expect(row?.syncScope).toEqual(savedScope);
 
-      mirror.mockClear();
+      await db
+        .update(remoteConnections)
+        .set({ isActive: true })
+        .where(
+          and(
+            eq(remoteConnections.userId, customerUser.id),
+            eq(remoteConnections.instanceId, instanceId),
+          ),
+        );
       const reconnected = await sendTestRequest({
         endpoint: definitions.PATCH,
         urlPathParams: { instanceId },
@@ -168,7 +179,10 @@ describe("Remote Connection [instanceId]", () => {
         data: { reconnectNow: true },
         toolExecutionContext: undefined,
       });
-      expect(reconnected.success).toBe(true);
+      expect(reconnected).toMatchObject({
+        success: true,
+        data: { updated: true, peerUpdated: true },
+      });
       expect(mirror).toHaveBeenCalledWith(
         expect.objectContaining({
           input: expect.objectContaining({
@@ -180,6 +194,70 @@ describe("Remote Connection [instanceId]", () => {
       expect(restart).toHaveBeenCalledWith(instanceId, customerUser.id);
     } finally {
       mirror.mockRestore();
+      restart.mockRestore();
+      await db
+        .delete(remoteConnections)
+        .where(
+          and(
+            eq(remoteConnections.userId, customerUser.id),
+            eq(remoteConnections.instanceId, instanceId),
+          ),
+        );
+    }
+  });
+
+  it("signing in again carries the settings saved while signed out", async () => {
+    const instanceId = `rc-reauth-${crypto.randomUUID().slice(0, 8)}`;
+    const syncScope = { ...SyncScopeSchema.parse({}), skills: false };
+    const lead = vi
+      .spyOn(RemoteTransport, "fetchLeadId")
+      .mockResolvedValue(undefined);
+    const direct = vi
+      .spyOn(RemoteTransport, "callEndpointDirect")
+      .mockImplementation(async ({ definition }) => ({
+        response: success(
+          definition.path.includes("login")
+            ? { token: "unused", leadId: "unused" }
+            : { registered: true, transportMode: "direct-http" },
+        ),
+        status: 200,
+        networkError: false,
+        networkErrorKind: null,
+      }));
+    const restart = vi
+      .spyOn(connector, "restartConnection")
+      .mockResolvedValue(undefined);
+    await db.insert(remoteConnections).values({
+      userId: customerUser.id,
+      instanceId,
+      remoteUrl: "http://localhost:3000",
+      localUrl: "http://localhost:3000",
+      token: "unused",
+      leadId: "unused",
+      isActive: false,
+      transportMode: "reverse-ws",
+      syncScope,
+    });
+    try {
+      const result = await sendTestRequest({
+        endpoint: definitions.PATCH,
+        urlPathParams: { instanceId },
+        user: { ...customerUser, roles: [UserPermissionRole.ADMIN] },
+        data: { email: "peer@example.com", password: "unused-password" },
+        toolExecutionContext: undefined,
+      });
+      expect(result.success).toBe(true);
+      expect(direct).toHaveBeenCalledWith(
+        expect.objectContaining({
+          input: expect.objectContaining({
+            syncScope,
+            remoteTransportMode: "reverse-ws",
+          }),
+        }),
+      );
+    } finally {
+      lead.mockRestore();
+      direct.mockRestore();
       restart.mockRestore();
       await db
         .delete(remoteConnections)
