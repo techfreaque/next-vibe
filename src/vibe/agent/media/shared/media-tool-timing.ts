@@ -186,7 +186,7 @@ export type MediaToolTiming =
       attempts: MediaProviderAttempt[];
     }
   | {
-      tool: "generate_sound_effect";
+      tool: "generate_sound_effect" | "upscale_image" | "upscale_video";
       attempts: MediaProviderAttempt[];
     }
   | {

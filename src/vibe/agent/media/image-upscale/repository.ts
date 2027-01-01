@@ -52,6 +52,7 @@ import {
   resolveMediaSource,
   withStoredFilesHint,
 } from "../shared/media-generation";
+import { recordMediaToolTiming } from "../shared/media-tool-timing";
 import { loadPageImage, webPageRefusal } from "../shared/own-media-file";
 import { UPSCALE_IMAGE_ALIAS } from "./constants";
 import type {
@@ -432,6 +433,7 @@ export class ImageUpscaleRepository {
       balance.data;
     let holdSettled = false;
     try {
+      const providerStartedAt = performance.now();
       const upscaled = await upscaleWithVenice({
         providerModel: model.providerModel,
         image: enlarged?.bytes ?? input,
@@ -440,6 +442,29 @@ export class ImageUpscaleRepository {
         t,
         fetchImpl,
         abortSignal: toolExecutionContext.abortSignal,
+      });
+      const providerJobId =
+        upscaled.success && upscaled.data.ok
+          ? upscaled.data.providerJobId
+          : undefined;
+      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        tool: UPSCALE_IMAGE_ALIAS,
+        attempts: [
+          {
+            provider: model.apiProvider,
+            model: model.providerModel,
+            elapsedMs: Math.round(performance.now() - providerStartedAt),
+            ...(providerJobId && { requestId: providerJobId }),
+            ...(!upscaled.success
+              ? { outcome: "failed" }
+              : !upscaled.data.ok && {
+                  outcome:
+                    upscaled.data.kind === "contentRejected"
+                      ? "content-refusal"
+                      : "failed",
+                }),
+          },
+        ],
       });
       if (!upscaled.success) {
         return upscaled;

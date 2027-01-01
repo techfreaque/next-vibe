@@ -33,6 +33,7 @@ import {
   collectMediaFailure,
   deductMediaCredits,
 } from "../shared/media-generation";
+import { recordMediaToolTiming } from "../shared/media-tool-timing";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import type { VideoUpscaleInput, VideoUpscaleOutput } from "./definition";
 import type { VideoUpscaleT } from "./i18n";
@@ -215,6 +216,8 @@ async function upscaleVideo(
       balance.data;
     let settled = false;
     try {
+      const providerStartedAt = performance.now();
+      let providerJobId: string | undefined;
       const result = await upscaleWithNano({
         apiKey,
         endUserId: withEndUserIdentifier(toolExecutionContext, user)
@@ -224,7 +227,23 @@ async function upscaleVideo(
         fetchImpl,
         signal: toolExecutionContext.abortSignal,
         logger,
-        recordProviderJobId,
+        recordProviderJobId: async (jobId, provider) => {
+          providerJobId = jobId;
+          await recordProviderJobId?.(jobId, provider);
+        },
+      });
+      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        tool: VIDEO_UPSCALE_ALIAS,
+        attempts: [
+          {
+            provider: VIDEO_UPSCALE_ROUTE.apiProvider,
+            model: VIDEO_UPSCALE_ROUTE.providerModel,
+            elapsedMs: Math.round(performance.now() - providerStartedAt),
+            clip: { seconds, resolution: data.resolution },
+            ...(providerJobId && { requestId: providerJobId }),
+            ...(!result && { outcome: "failed" }),
+          },
+        ],
       });
       if (!result) {
         return fail({
