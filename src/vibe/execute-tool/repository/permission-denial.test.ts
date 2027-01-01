@@ -588,3 +588,19 @@ it("names the closest tools first and stops at a readable number", async () => {
     "fetch-url",
   ]);
 });
+
+it("lets the subject of a guessed name decide, not its common words", () => {
+  const names = closestNames("tickets-list", [
+    "assets-list",
+    "companies-list",
+    "invoices-list",
+    "vendors-list",
+    "projects-list",
+    "support-tickets",
+    "support-tickets-admin",
+  ]);
+  expect(names.slice(0, 2)).toEqual([
+    "support-tickets",
+    "support-tickets-admin",
+  ]);
+});
