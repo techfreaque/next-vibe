@@ -1187,7 +1187,7 @@ export class SkillsRepository {
           requestHeaders?.get(PAGE_BUILD_HEADER_NAME) ?? null,
         );
         if (
-          reason === "missing" &&
+          (reason === "missing" || reason === "invalid-id-shape") &&
           source === "skill-landing-page" &&
           user.isPublic &&
           requestHeaders !== undefined &&

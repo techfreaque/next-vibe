@@ -358,7 +358,14 @@ const landingCallers: {
   label: string;
   headers: Record<string, string>;
   counted: boolean;
+  id?: string;
 }[] = [
+  {
+    label: "a script posing as Chrome that asks for no valid id",
+    headers: { "user-agent": chromeUserAgent, referer: "https://example.com/" },
+    counted: true,
+    id: "wp-login.php",
+  },
   {
     label: "a script posing as Chrome without fetch metadata",
     headers: { "user-agent": chromeUserAgent, referer: "https://example.com/" },
@@ -389,7 +396,7 @@ const landingCallers: {
   },
 ];
 
-it.each(landingCallers)("counts a missing landing id only from $label", async ({ headers, counted }) => {
+it.each(landingCallers)("counts a missing landing id only from $label", async ({ headers, counted, id = "async" }) => {
   const { SkillsRepository } = await import("../repository");
   limit.mockResolvedValueOnce([]);
   limit.mockResolvedValueOnce([]);
@@ -398,7 +405,7 @@ it.each(landingCallers)("counts a missing landing id only from $label", async ({
   const logger = createLogger(false, defaultLocale, persisted, undefined, outcome);
 
   const result = await SkillsRepository.getSkillById(
-    { id: "async" },
+    { id },
     {
       isPublic: true,
       leadId: crypto.randomUUID(),
