@@ -8,6 +8,7 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
+import { siteDefinitionFile } from "../../env/site";
 import type {
   GeneratorDefinition,
   GeneratorResult,
@@ -25,7 +26,9 @@ import type { SiteIdentity } from "./define-site";
 import { activeConfigFile, routeAddress, siteRouteFiles } from "./route-files";
 import {
   activeSiteConfig,
+  otherSiteMails,
   siteConfigProblem,
+  siteIds,
   siteImageFiles,
   siteSitemapFile,
   siteTextsFile,
@@ -138,6 +141,7 @@ export const generator: GeneratorDefinition = {
     return [
       import.meta.path,
       activeConfigFile(),
+      ...siteIds().map(siteDefinitionFile),
       ...siteImageFiles(),
       ...[siteTextsFile(), siteSitemapFile()].filter(
         (file) => file !== undefined,
@@ -166,6 +170,9 @@ export const generator: GeneratorDefinition = {
         'import type { SiteIdentity } from "next-vibe/core/site/define-site";',
         "",
         `export const SITE: SiteIdentity = ${JSON.stringify(siteIdentity())};`,
+        "",
+        "/** Where visitors of the other sites of this checkout write to. */",
+        `export const OTHER_SITE_MAILS: readonly string[] = ${JSON.stringify(otherSiteMails())};`,
         "",
         "/** Every page of the active site, without its locale. */",
         "export const SITE_PAGES: readonly string[] = [",

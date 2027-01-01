@@ -59,6 +59,15 @@ export function siteConfig(id: string): SiteConfig | undefined {
   return site;
 }
 
+/** Where visitors of the other sites of this checkout write to. */
+export function otherSiteMails(): string[] {
+  const own = activeSiteConfig()?.mail.toLowerCase();
+  const mails = siteIds().flatMap(
+    (id) => siteConfig(id)?.mail.toLowerCase() ?? [],
+  );
+  return [...new Set(mails)].filter((mail) => mail !== own).toSorted();
+}
+
 /** Project-relative page folders of the site, its own one first. */
 export function sitePageFolders(): string[] {
   const own = `(${getSiteId()})`;

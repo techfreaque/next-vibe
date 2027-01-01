@@ -16,6 +16,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { OTHER_SITE_MAILS } from "@/generated/site/pages";
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import {
   forwardedOriginal,
@@ -198,6 +199,20 @@ function matchesTicketTitle(contact: Contact, subject: string): boolean {
       comparableSubject(
         `${title.slice(0, TICKET_TITLE_MAX_CHARS - 1).trimEnd()}…`,
       ) === subject)
+  );
+}
+
+/**
+ * A mail to another site of this installation: its mailbox may be copied into
+ * ours for the people who read it, but its senders are not our customers.
+ */
+function isForOtherSite(
+  header: MailHeaderInfo,
+  ownAddresses: ReadonlySet<string>,
+): boolean {
+  return (
+    header.recipientAddresses.some((a) => OTHER_SITE_MAILS.includes(a)) &&
+    !header.recipientAddresses.some((a) => ownAddresses.has(a))
   );
 }
 
@@ -538,7 +553,10 @@ export class SupportTicketMailSyncRepository {
           const filed = await loadFiledMessageIds(headers);
           const unfiledHeaders: MailHeaderInfo[] = [];
           for (const header of headers) {
-            if (filed.has(header.messageId)) {
+            if (
+              filed.has(header.messageId) ||
+              (folder === "inbox" && isForOtherSite(header, ownAddresses))
+            ) {
               memory?.settled.add(header.uid);
             } else {
               unfiledHeaders.push(header);

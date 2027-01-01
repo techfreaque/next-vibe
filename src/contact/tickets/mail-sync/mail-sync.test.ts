@@ -62,6 +62,8 @@ import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 
+import { OTHER_SITE_MAILS } from "@/generated/site/pages";
+
 import { contacts } from "../../db";
 import { ContactStatus, ContactSubject } from "../../enum";
 import { scopedTranslation as contactScopedTranslation } from "../../i18n";
@@ -1111,6 +1113,52 @@ describe("support ticket mail sync", () => {
         .delete(newsletterSubscriptions)
         .where(eq(newsletterSubscriptions.email, unsubEmail));
     }
+  });
+
+  it("opens no ticket for a copied mail to another site", async () => {
+    const [otherSite] = OTHER_SITE_MAILS;
+    expect(otherSite).toBeDefined();
+    const mailTo = (to: string, name: string): Buffer =>
+      rawMail({
+        from: `${name}-${stamp}@example.com`,
+        to,
+        subject: "A question",
+        messageId: `<${name}-${stamp}@example.com>`,
+        date: new Date(),
+        body: "What does it cost?",
+      });
+    fakeMailboxes(
+      {
+        "support@example.com": {
+          sent: [],
+          inbox: [
+            mailTo(otherSite ?? "", "other-site"),
+            mailTo(`${otherSite}, support@example.com`, "both-sites"),
+          ],
+        },
+      },
+      { intake: true },
+    );
+    const result = await SupportTicketMailSyncRepository.run(
+      { days: 2, dryRun: false },
+      adminCall(),
+      logger,
+      t,
+    );
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    const opened = await db
+      .select({ id: contacts.id, email: contacts.email })
+      .from(contacts)
+      .where(
+        inArray(contacts.email, [
+          `other-site-${stamp}@example.com`,
+          `both-sites-${stamp}@example.com`,
+        ]),
+      );
+    createdContactIds.push(...opened.map(({ id }) => id));
+    expect(opened.map(({ email }) => email)).toEqual([
+      `both-sites-${stamp}@example.com`,
+    ]);
   });
 
   it("fails clearly when no support mailbox is set up", async () => {
