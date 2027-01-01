@@ -10,6 +10,7 @@ import {
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { AcceptSignals } from "next-vibe/execute-tool/repository/accept-signals";
@@ -144,7 +145,7 @@ export class PeerMediaCall implements MediaCallScope {
     return true;
   }
 
-  async run<T>(
+  async run<T extends WidgetData>(
     generate: () => Promise<ResponseType<T>>,
   ): Promise<ResponseType<T>> {
     const result = await Promise.race([generate(), this.released.promise]);

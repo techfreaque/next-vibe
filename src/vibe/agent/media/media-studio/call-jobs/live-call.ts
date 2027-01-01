@@ -23,6 +23,7 @@ import {
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import { persistRunHeartbeat } from "next-vibe/core/run-liveness";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
@@ -45,6 +46,7 @@ import type { CreateKind } from "../create-kinds";
 import { scopedTranslation } from "../i18n";
 import { mediaJobKind, mediaJobRoutes } from "../recover-job/repository";
 import { canRetrieveMediaJob } from "../recover-job/retrieve";
+import { hasStoredToolMessage, showCutOffResult } from "./cut-off-call";
 import { mediaCallJobs, type MediaCallReservation } from "./db";
 import { closeMediaCall, MEDIA_KIND_ALIAS, mediaCallTaskId } from "./park";
 
@@ -120,11 +122,51 @@ export class LiveMediaCall implements MediaCallScope {
     this.delivery ??= this.write.then(
       async () =>
         !this.enclosingCall?.handedOver &&
+        (await this.canBeShown()) &&
         (!this.stored ||
           this.backgroundTaskId !== undefined ||
           (await closeMediaCall(mediaCallTaskId(this.id), "completed"))),
     );
     return this.delivery;
+  }
+
+  /**
+   * The chat message of a call that was closed while it still ran. A detached
+   * call keeps its dispatch message, its result goes to the task.
+   */
+  private cutOffMessageId(): string | undefined {
+    return this.p.toolExecutionContext.abortSignal.aborted &&
+      !this.enclosingCall?.taskId
+      ? this.enclosingCall?.toolMessageId
+      : undefined;
+  }
+
+  private async canBeShown(): Promise<boolean> {
+    const messageId = this.cutOffMessageId();
+    return messageId === undefined || hasStoredToolMessage(messageId);
+  }
+
+  /** Whatever was charged for is shown, also after the call was closed. */
+  private async showIfCutOff<T extends WidgetData>(
+    result: ResponseType<T>,
+  ): Promise<void> {
+    const toolMessageId = this.cutOffMessageId();
+    if (!toolMessageId || !(await this.delivery)) {
+      return;
+    }
+    const { user, logger } = this.p;
+    await showCutOffResult({ toolMessageId, result, user, logger }).catch(
+      (error: Error) => {
+        logger.error(
+          "[MediaStudio] Could not show a finished chat media call",
+          {
+            kind: this.p.kind,
+            toolMessageId,
+            error: parseError(error).message,
+          },
+        );
+      },
+    );
   }
 
   async betweenPolls(): Promise<void> {
@@ -140,7 +182,7 @@ export class LiveMediaCall implements MediaCallScope {
    * The call's result, or a result-less answer once this process let the job
    * go: the caller sees `enclosingCall.handedOver` and parks the turn.
    */
-  async run<T>(
+  async run<T extends WidgetData>(
     generate: () => Promise<ResponseType<T>>,
   ): Promise<ResponseType<T>> {
     const { locale, toolExecutionContext } = this.p;
@@ -161,6 +203,7 @@ export class LiveMediaCall implements MediaCallScope {
         return toolCancelledResult(locale);
       }
       completed = result.success;
+      await this.showIfCutOff(result);
       return result;
     } finally {
       this.running = false;

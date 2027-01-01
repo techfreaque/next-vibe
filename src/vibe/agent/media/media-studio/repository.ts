@@ -11,6 +11,7 @@ import {
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import { persistRunHeartbeat } from "next-vibe/core/run-liveness";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -59,7 +60,7 @@ interface MediaOutput {
   modelUsed?: string;
 }
 
-interface StudioRunParams<T extends MediaOutput> {
+interface StudioRunParams<T extends MediaOutput & WidgetData> {
   save: boolean | undefined;
   user: JwtPayloadType;
   kind: CreateKind;
@@ -84,7 +85,7 @@ interface StudioRunOwner {
 
 export class MediaStudioRepository {
   /** Only Studio submissions opt in. Chat, incognito and API calls retain their own storage rules. */
-  static async run<T extends MediaOutput>(
+  static async run<T extends MediaOutput & WidgetData>(
     params: StudioRunParams<T>,
   ): Promise<ResponseType<T>> {
     const { kind, model, locale, logger, user, toolExecutionContext } = params;
@@ -217,7 +218,7 @@ export class MediaStudioRepository {
     });
   }
 
-  private static async runSaved<T extends MediaOutput>(
+  private static async runSaved<T extends MediaOutput & WidgetData>(
     params: StudioRunParams<T>,
     owner: StudioRunOwner,
   ): Promise<ResponseType<T>> {

@@ -130,8 +130,9 @@ export class LocalExecution {
     // target already produced is delivered anyway: it may be billed and stored
     // (a finished video, prod 2026-12-14: 395 and 20.6 credits charged for
     // clips that were then dropped as a "Validation Error"). The aborted
-    // stream does not continue the turn, so the result only lands on its tool
-    // message. A failure keeps its own reason.
+    // stream does not continue the turn, and a model-called tool's return value
+    // is dropped with it: a chat media call writes its own tool message
+    // (media-studio/call-jobs/cut-off-call.ts). A failure keeps its reason.
     if (toolExecutionContext.abortSignal.aborted) {
       logger.debug(
         "[RouteExecute] Stream was cancelled during tool execution - keeping the settled result",
