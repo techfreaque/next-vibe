@@ -257,6 +257,43 @@ it("records a cancel after the [DONE] marker as completed, also when the marker 
   }
 });
 
+it("lets other work run while output that arrived together is read", async () => {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  const sent = `data: ${"word ".repeat(20_000)}\n\n`.repeat(4);
+  const fetcher = fixtureFetch(() => Promise.resolve(new Response(sent, { headers: sseHeaders })));
+  const response = await waitForProviderStream(fetcher, timing)(input, {
+    method: "POST",
+    body: '{"stream":true}',
+  });
+  let turns = 0;
+  let reading = true;
+  const otherWork = (): void => {
+    turns += 1;
+    if (reading) {
+      setImmediate(otherWork);
+    }
+  };
+  setImmediate(otherWork);
+  const decoder = new TextDecoder();
+  let received = "";
+  const clock = spyOn(performance, "now");
+  let now = performance.now();
+  // Each piece takes 6 ms to handle, so every second one starts a new turn.
+  clock.mockImplementation(() => (now += 3));
+  try {
+    for await (const piece of response.body ?? []) {
+      expect(piece.byteLength).toBeLessThanOrEqual(16 * 1024);
+      received += decoder.decode(piece, { stream: true });
+    }
+  } finally {
+    reading = false;
+    clock.mockRestore();
+  }
+  expect(received).toBe(sent);
+  expect(turns).toBeGreaterThan(5);
+});
+
 it("keeps a cancel before the [DONE] marker as cancelled, even when the answer quotes [DONE]", async () => {
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);

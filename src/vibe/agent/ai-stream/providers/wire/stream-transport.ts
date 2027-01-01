@@ -1,5 +1,7 @@
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import type { JSONValue } from "ai";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { z } from "zod";
@@ -485,6 +487,11 @@ export class SseEndMarkerScanner {
   }
 }
 
+/** Output that arrived together is passed on in pieces of this size. */
+const STREAM_PIECE_BYTES = 16 * 1024;
+/** Passing on buffered output lets other work run after this long. */
+const STREAM_TURN_MS = 10;
+
 /**
  * How long a request waited in our provider concurrency gate before it was
  * sent (provider-concurrency-gate.ts). The gate wraps the timed fetch, so the
@@ -671,9 +678,33 @@ export function waitForProviderStream(
           }
           const reader = received.body.getReader();
           const endMarker = new SseEndMarkerScanner();
+          let rest: Uint8Array | undefined;
+          let turnStartedAt = performance.now();
+          const pass = (
+            controller: ReadableStreamDefaultController<Uint8Array>,
+            bytes: Uint8Array,
+          ): void => {
+            const piece = bytes.subarray(0, STREAM_PIECE_BYTES);
+            rest =
+              bytes.byteLength > piece.byteLength
+                ? bytes.subarray(piece.byteLength)
+                : undefined;
+            endMarker.scan(piece);
+            controller.enqueue(piece);
+          };
           const body = new ReadableStream<Uint8Array>(
             {
               async pull(controller): Promise<void> {
+                // Everything behind this body runs in microtasks, so output
+                // that is already here would hold every other request.
+                if (performance.now() - turnStartedAt >= STREAM_TURN_MS) {
+                  await yieldToEventLoop();
+                  turnStartedAt = performance.now();
+                }
+                if (rest) {
+                  pass(controller, rest);
+                  return;
+                }
                 const readStartedAt = performance.now();
                 let result: Awaited<ReturnType<typeof reader.read>>;
                 try {
@@ -698,8 +729,7 @@ export function waitForProviderStream(
                   attempt.end("eof");
                   controller.close();
                 } else {
-                  endMarker.scan(result.value);
-                  controller.enqueue(result.value);
+                  pass(controller, result.value);
                 }
               },
               async cancel(reason): Promise<void> {
