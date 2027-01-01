@@ -14,7 +14,7 @@ import {
   deleteE2EUser,
   type E2EAccount,
 } from "../vibe/agent/chat/testing/e2e-seed";
-import { ContactSubject } from "./enum";
+import { ContactPriority, ContactSubject } from "./enum";
 import { ContactRepository } from "./repository";
 
 const guest: JwtPayloadType = {
@@ -52,6 +52,41 @@ it("maps a model's subject text to a category without losing it", async () => {
       { subject: "Export broken" },
     ),
   ).toEqual({});
+});
+
+it("reads subject and priority a model wrote into the message", async () => {
+  const ai = { user: guest, platform: Platform.AI };
+  const text = "Title: Chat title is stale\n\nPriority: the title comes first.";
+  const headed = `Subject: subject.bugReport\nPriority: priority.urgent\n\n${text}`;
+  const filed = {
+    subject: ContactSubject.BUG_REPORT,
+    priority: ContactPriority.URGENT,
+    message: text,
+  };
+  for (const subject of [undefined, ContactSubject.HELP_SUPPORT, "bug report"]) {
+    expect(
+      await ContactRepository.getRequestDefaults(ai, {
+        subject,
+        message: headed,
+      }),
+    ).toEqual(filed);
+  }
+  expect(
+    await ContactRepository.getRequestDefaults(ai, {
+      message: `**Subject:** Bug Report\n**Priority:** Urgent\n${text}`,
+    }),
+  ).toEqual(filed);
+  // A chosen field wins, a line that names no option is text, and the text
+  // of a person is never rewritten.
+  for (const [platform, data] of [
+    [Platform.AI, { subject: ContactSubject.FEEDBACK, message: headed }],
+    [Platform.AI, { message: `Subject: Export broken\n\n${text}` }],
+    [Platform.NEXT_PAGE, { message: headed }],
+  ] as const) {
+    expect(
+      await ContactRepository.getRequestDefaults({ user: guest, platform }, data),
+    ).toEqual({});
+  }
 });
 
 it("fills a signed-in sender's missing name from the account", async () => {

@@ -37,7 +37,12 @@ import type {
   ContactRequestInput,
   ContactResponse,
 } from "./definition";
-import { ContactStatus, ContactSubject, ContactSubjectDB } from "./enum";
+import {
+  ContactPriorityDB,
+  ContactStatus,
+  ContactSubject,
+  ContactSubjectDB,
+} from "./enum";
 import type { ContactT } from "./i18n";
 import { consumePublicContactQuota } from "./intake-rate-limit";
 import { isContactMessageMissing } from "./message";
@@ -59,12 +64,74 @@ import {
   ticketCategoryForSubject,
 } from "./tickets/repository";
 
-/**
- * Contact Repository Implementation
- * Handles contact form submissions
- */
+/** The raw fields as a caller sent them, before the category is checked. */
+interface RawContactDefaultsInput {
+  name?: string;
+  subject?: string;
+  priority?: string;
+  message?: string;
+}
+
 const letters = (value: string): string =>
   value.toLowerCase().replaceAll(/[^a-z]/g, "");
+
+/** The option a model named by its id ("subject.bugReport") or in words ("bug report"). */
+function namedOption<T extends string>(
+  options: readonly T[],
+  text: string,
+): T | undefined {
+  const wanted = letters(text);
+  return options.find(
+    (value) =>
+      letters(value) === wanted ||
+      letters(value.slice(value.indexOf(".") + 1)) === wanted,
+  );
+}
+
+const HEADER_LINE = /^[\s*_#]*(subject|priority)[\s*_]*:(.*)$/i;
+
+/**
+ * Models also write subject and priority as the first lines of the message and
+ * leave the fields out (T-298: an urgent bug was filed as a question, and the
+ * ticket showed "Subject: subject.bugReport"). Such lines become the fields. A
+ * line that names no option, or contradicts a chosen field, stays text.
+ */
+function headerRepair(
+  requestData: RawContactDefaultsInput,
+): Partial<ContactRequestInput> {
+  const { subject, priority, message } = requestData;
+  if (typeof message !== "string") {
+    return {};
+  }
+  const patch: Partial<ContactRequestInput> = {};
+  const lines = message.trimStart().split("\n");
+  while (lines.length > 0) {
+    const [, field, text = ""] = HEADER_LINE.exec(lines[0] ?? "") ?? [];
+    if (field?.toLowerCase() === "subject") {
+      const named = namedOption(ContactSubjectDB, text);
+      // The form's default is no choice of the caller.
+      const open = !subject || subject === ContactSubject.HELP_SUPPORT;
+      if (!named || !(open || subject === named)) {
+        break;
+      }
+      patch.subject = named;
+    } else if (field) {
+      const named = namedOption(ContactPriorityDB, text);
+      if (!named || (priority && priority !== named)) {
+        break;
+      }
+      patch.priority = named;
+    } else {
+      break;
+    }
+    lines.shift();
+  }
+  const rest = lines.join("\n").trimStart();
+  // Nothing but header lines: the message stays as it was written.
+  return rest === "" || Object.keys(patch).length === 0
+    ? patch
+    : { ...patch, message: rest };
+}
 
 /**
  * A model's subject that is not one of the categories (prod 2026-12-19
@@ -72,31 +139,23 @@ const letters = (value: string): string =>
  * words ("bugReport", "bug report") maps to it; any other text becomes the
  * message's first line under the default category, so nothing is lost.
  */
-/** The raw fields as a caller sent them, before the category is checked. */
-interface RawContactDefaultsInput {
-  name?: string;
-  subject?: string;
-  message?: string;
-}
-
 function subjectRepair(
   requestData: RawContactDefaultsInput,
 ): Partial<ContactRequestInput> {
-  const subject = requestData.subject;
+  const { subject, message } = requestData;
   if (
     typeof subject !== "string" ||
     ContactSubjectDB.some((value) => value === subject)
   ) {
-    return {};
+    return headerRepair(requestData);
   }
-  const wanted = letters(subject);
-  const named = ContactSubjectDB.find(
-    (value) => letters(value.slice("subject.".length)) === wanted,
-  );
+  const named = namedOption(ContactSubjectDB, subject);
   if (named) {
-    return { subject: named };
+    return {
+      subject: named,
+      ...headerRepair({ ...requestData, subject: named }),
+    };
   }
-  const message = requestData.message;
   return typeof message === "string" && subject.trim() !== ""
     ? {
         subject: ContactSubject.HELP_SUPPORT,
@@ -105,6 +164,10 @@ function subjectRepair(
     : { subject: ContactSubject.HELP_SUPPORT };
 }
 
+/**
+ * Contact Repository Implementation
+ * Handles contact form submissions
+ */
 export class ContactRepository {
   /**
    * A signed-in sender's name comes from the account when the caller left it
