@@ -243,6 +243,9 @@ export function validateData<TSchema extends z.ZodType>(
 /** A dotted translation key such as `post.skillDescription.validation.minLength`. */
 const TRANSLATION_KEY_PATTERN = /^[A-Za-z][\w-]*(?:\.[\w-]+)+$/;
 
+/** A key of the endpoint's own texts, with or without dots, and no sentence. */
+const MESSAGE_KEY_PATTERN = /^[A-Za-z][\w-]*(?:\.[\w-]+)*$/;
+
 /**
  * Resolve issue messages that are translation keys of the endpoint's scope.
  * Zod's own text and keys outside the scope come back unchanged (the scoped
@@ -255,7 +258,7 @@ function translateIssueMessages(
 ): ZodIssue[] {
   const translator = endpoint.scopedTranslation.scopedT(locale);
   return issues.map((issue) =>
-    TRANSLATION_KEY_PATTERN.test(issue.message)
+    MESSAGE_KEY_PATTERN.test(issue.message)
       ? { ...issue, message: translator.t(issue.message) }
       : issue,
   );

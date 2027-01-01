@@ -1,6 +1,8 @@
 import { expect, mock, test } from "bun:test";
 import { z } from "zod";
 
+import cashBook from "@/finance/cash-book/definition";
+
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
@@ -369,4 +371,19 @@ test("names the shape of an over-long string without logging it (prod 0d0defd2)"
     }),
   );
   expect(JSON.stringify(error.mock.calls)).not.toContain("0d4a-4e5b");
+});
+
+test("a message named by a key without dots reaches the caller as its text", () => {
+  const result = validateData(
+    { code: "a b" },
+    z.object({ code: cashBook.POST.formSchema.shape.code }),
+    logger,
+    Platform.CLI,
+    "fixture/POST",
+    "de-DE",
+    cashBook.POST,
+  );
+  expect(result.success).toBe(false);
+  expect(JSON.stringify(result)).toContain("Nur Buchstaben");
+  expect(JSON.stringify(result)).not.toContain("deskFormat");
 });
