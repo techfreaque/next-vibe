@@ -51,6 +51,17 @@ import previewDefinition from "./preview/definition";
 import { TrialBalanceEditor } from "./trial-balance-editor";
 import { PreviewView, ReceiptView } from "./widget-parts";
 
+/** The text of a table file; the first sheet of an Excel file as CSV. */
+async function readTable(file: File): Promise<string> {
+  if (!/\.xlsx?$/iu.test(file.name)) {
+    return file.text();
+  }
+  const { read, utils } = await import("xlsx");
+  const book = read(await file.arrayBuffer(), { type: "array" });
+  const sheet = book.Sheets[book.SheetNames[0] ?? ""];
+  return sheet ? utils.sheet_to_csv(sheet, { FS: ";", rawNumbers: false }) : "";
+}
+
 function TableInput({
   id,
   label,
@@ -87,11 +98,11 @@ function TableInput({
         <Div className="flex flex-wrap items-center gap-2">
           <FileBox
             id={`${id}-file`}
-            accept=".csv,.txt,.json,text/csv,application/json"
+            accept=".csv,.txt,.json,.xlsx,.xls,text/csv,application/json"
             aria-label={t("file")}
             onFiles={([file]) => {
               if (file) {
-                void file.text().then(onChange);
+                void readTable(file).then(onChange);
               }
             }}
           />

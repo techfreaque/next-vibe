@@ -41,10 +41,48 @@ const headerAliases: Record<string, string> = {
   original: "originalAmount",
   exchangerate: "exchangeRate",
   rate: "exchangeRate",
+  // German lists, umlauts written out by canonicalHeader.
+  konto: "accountCode",
+  kontonummer: "accountCode",
+  soll: "debit",
+  haben: "credit",
+  art: "type",
+  typ: "type",
+  belegart: "type",
+  kunde: "partnerName",
+  lieferant: "partnerName",
+  geschaeftspartner: "partnerName",
+  firma: "partnerName",
+  ustid: "partnerVat",
+  ustidnr: "partnerVat",
+  umsatzsteuerid: "partnerVat",
+  rechnungsnummer: "documentNumber",
+  rechnungsnr: "documentNumber",
+  belegnummer: "documentNumber",
+  rechnungsdatum: "issueDate",
+  belegdatum: "issueDate",
+  datum: "issueDate",
+  faellig: "dueDate",
+  faelligam: "dueDate",
+  faelligkeit: "dueDate",
+  faelligkeitsdatum: "dueDate",
+  waehrung: "currency",
+  offen: "openAmount",
+  offenerbetrag: "openAmount",
+  betrag: "originalAmount",
+  rechnungsbetrag: "originalAmount",
+  bruttobetrag: "originalAmount",
+  kurs: "exchangeRate",
+  wechselkurs: "exchangeRate",
 };
 
 function canonicalHeader(header: string): string {
-  const key = header.toLowerCase().replace(/[^a-z0-9]/gu, "");
+  const key = header
+    .toLowerCase()
+    .replaceAll("ä", "ae")
+    .replaceAll("ö", "oe")
+    .replaceAll("ü", "ue")
+    .replace(/[^a-z0-9]/gu, "");
   return headerAliases[key] ?? key;
 }
 
@@ -155,7 +193,7 @@ export function parseTable(text: string): TableRow[] | null {
  * Empty means 0. Accepts "1234.56", "1234,56", "1.234,56" and "1,234.56".
  */
 export function parseCents(raw: string | undefined): number | null {
-  const value = (raw ?? "").replace(/[\s' ]/gu, "");
+  const value = (raw ?? "").replace(/[\s'’ €]|EUR/gu, "");
   if (value === "") {
     return 0;
   }
@@ -188,9 +226,15 @@ export function parseRate(raw: string | undefined): number | null | "invalid" {
   return rate > 0 && Number.isFinite(rate) ? rate : "invalid";
 }
 
-/** ISO calendar day (YYYY-MM-DD) as a UTC midnight date. */
+/** Calendar day (YYYY-MM-DD or DD.MM.YYYY) as a UTC midnight date. */
 export function parseIsoDay(raw: string | undefined): Date | null {
-  const value = (raw ?? "").trim();
+  const text = (raw ?? "").trim();
+  const [, day, month, year] =
+    /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/u.exec(text) ?? [];
+  const value =
+    day && month && year
+      ? `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`
+      : text;
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) {
     return null;
   }
@@ -203,7 +247,10 @@ export function parseIsoDay(raw: string | undefined): Date | null {
 
 export function parseItemType(raw: string | undefined): OpeningItemType | null {
   const value = (raw ?? "").trim().toUpperCase();
-  return value === "INVOICE" || value === "BILL" ? value : null;
+  if (["INVOICE", "RECHNUNG", "AUSGANGSRECHNUNG"].includes(value)) {
+    return "INVOICE";
+  }
+  return ["BILL", "EINGANGSRECHNUNG"].includes(value) ? "BILL" : null;
 }
 
 export function centsToAmount(cents: number): number {
