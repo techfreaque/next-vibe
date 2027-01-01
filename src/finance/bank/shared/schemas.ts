@@ -9,6 +9,18 @@ export const matchReasonSchema = z.enum([
   "reference",
 ]);
 
+const suggestionNotes = {
+  /** Early-payment discount that closes the rest of the bill. */
+  discount: z.number().optional(),
+  /** The match needs this account, and the company switched it off. */
+  blockedAccount: z
+    .object({
+      use: z.enum(["discount", "fee", "gain", "loss"]),
+      code: z.string(),
+    })
+    .optional(),
+};
+
 export const autoMatchItemSchema = z.object({
   lineId: z.uuid(),
   transactionId: z.string(),
@@ -23,15 +35,7 @@ export const autoMatchItemSchema = z.object({
   basis: z.enum(["reference", "iban", "amount_date", "fx_tolerance"]),
   fee: z.number(),
   fx: z.number(),
-  /** Early-payment discount that closes the rest of the bill. */
-  discount: z.number().optional(),
-  /** The match needs this account, and the company switched it off. */
-  blockedAccount: z
-    .object({
-      use: z.enum(["discount", "fee", "gain", "loss"]),
-      code: z.string(),
-    })
-    .optional(),
+  ...suggestionNotes,
   applied: z.boolean(),
 });
 
@@ -95,6 +99,7 @@ export const bankDocumentCandidateSchema = z.object({
     .enum(["reference", "iban", "amount_date", "fx_tolerance"])
     .optional(),
   reasons: z.array(matchReasonSchema).optional(),
+  ...suggestionNotes,
 });
 
 export const bankSplitRecordSchema = z.object({

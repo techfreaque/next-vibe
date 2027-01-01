@@ -298,9 +298,9 @@ export const translations: typeof enTranslations = {
     b32Required:
       "Die Vorsteuer aus vereinfachten Rechnungen hat 3.000 EUR erreicht. Melde sie vor der Abgabe je Lieferant in B.3.2.",
     waitingCorrections:
-      "{{count}} Rechnungen wurden mit Nachlass bezahlt, die berichtigte Rechnung fehlt noch. Die Vorsteuer geht zurück, sobald sie da ist. Trag sie bei der Rechnung ein.",
+      "Mit Nachlass bezahlte Rechnungen, zu denen die berichtigte Rechnung fehlt: {{count}}. Die Vorsteuer geht zurück, sobald sie da ist. Trag sie bei der Rechnung ein.",
     correctionsWithoutDocument:
-      "{{count}} Berichtigungen wurden ohne berichtigte Rechnung gebucht. Sie zählen in dieser Erklärung, stehen aber nicht in der Kontrollmeldung.",
+      "Ohne berichtigte Rechnung gebuchte Berichtigungen: {{count}}. Sie zählen in dieser Erklärung, stehen aber nicht in der Kontrollmeldung.",
     exemptDocuments:
       "{{count}} Verkaufsbelege wurden nach der früheren Regelung ohne Umsatzsteuer ausgestellt. Buche unter „Umsatzsteuerregelung des Unternehmens“ die Umsatzsteuer früherer Verkäufe, sonst fehlt sie hier.",
     missingRates:

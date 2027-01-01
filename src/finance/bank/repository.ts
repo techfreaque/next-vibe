@@ -32,6 +32,7 @@ import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repositor
 import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { z } from "zod";
 
 import {
   accountNodes,
@@ -73,8 +74,13 @@ import {
   documentSearchPattern,
 } from "@/finance/document-list";
 import { followSettledBills } from "@/payment/bill/payment-batch/[batchId]/shared/run-lines";
+import {
+  loadBillCredits,
+  loadSupplierTermLines,
+} from "@/payment/bill/shared/discount";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import type {
   BankAutoMatchRequest,
@@ -108,6 +114,8 @@ import { postBankAdjustment } from "./matching/adjustment";
 import {
   canAcceptBankSuggestion,
   dateDistanceDays,
+  discountKeptByLine,
+  findSwitchedOffAccount,
   getCompanyBankAccountStatuses,
   runBankAutoMatch,
 } from "./matching/engine";
@@ -116,6 +124,7 @@ import { getBankPaymentBasis } from "./matching/payment-basis";
 import { bankUnits, planBankMatch } from "./matching/plan";
 import { BankSplitRepository } from "./matching/split-repository";
 import { openBankLine } from "./shared/open-line";
+import type { bankDocumentCandidateSchema } from "./shared/schemas";
 import { parseStatementFile } from "./statement/file";
 import {
   type NormalizedBankImport,
@@ -1493,16 +1502,9 @@ export class BankReconciliationRepository {
             .where(eq(journalEntryLines.id, line.matchedJournalLineId))
         : [];
 
-      const documentCandidates: Array<{
-        id: string;
-        documentType: "invoice" | "bill";
-        documentNumber: string;
-        counterpartyName: string;
-        openAmount: string;
-        currency: string;
-        dueDate: string | null;
-        reasons: MatchReason[];
-      }> = [];
+      const documentCandidates: Array<
+        z.infer<typeof bankDocumentCandidateSchema> & { reasons: MatchReason[] }
+      > = [];
       if (!line.matchedJournalLineId && !line.matchedAt) {
         const lineUnits = bankUnits(line.amount);
         const balanceParts = getInvoiceOpenBalanceParts(
@@ -1576,6 +1578,8 @@ export class BankReconciliationRepository {
             id: paymentBills.id,
             billNumber: paymentBills.billNumber,
             supplierName: paymentBills.supplierName,
+            vendorId: paymentBills.vendorId,
+            billDate: paymentBills.billDate,
             total: paymentBills.total,
             paid: sql<string>`coalesce(${billPayments.paid}, 0)`,
             currency: paymentBills.currency,
@@ -1594,6 +1598,22 @@ export class BankReconciliationRepository {
             ),
           )
           .limit(30);
+        const supplierTerms = await loadSupplierTermLines(
+          db,
+          line.companyId,
+          openBills.map(({ vendorId }) => vendorId),
+        );
+        const billCredits = await loadBillCredits(
+          db,
+          line.companyId,
+          openBills.map(({ id }) => id),
+        );
+        const closedDiscountAccount = await findSwitchedOffAccount(
+          db,
+          line.companyId,
+          "discount",
+          getCountryProfile(company?.country).discountReceivedAccount,
+        );
         for (const row of openBills) {
           const open =
             Math.round(row.total * 10_000) -
@@ -1602,6 +1622,26 @@ export class BankReconciliationRepository {
             continue;
           }
           const bill = { ...row, total: open / 10_000 };
+          const kept = discountKeptByLine(
+            line,
+            row,
+            open,
+            supplierTerms,
+            billCredits,
+          );
+          const reasonsFor = (amount: boolean): MatchReason[] =>
+            matchReasons({
+              amount,
+              dayDistance: bill.dueDate
+                ? dateDistanceDays(line.bookedDate, bill.dueDate)
+                : undefined,
+              lineTexts: [line.counterparty, line.description],
+              candidateTexts: [bill.supplierName],
+              reference: bill.billNumber,
+            });
+          const plain = reasonsFor(lineUnits === -BigInt(open));
+          const discounted =
+            kept.full || (kept.cents > 0 && plain.includes("reference"));
           documentCandidates.push({
             id: bill.id,
             documentType: "bill",
@@ -1610,15 +1650,9 @@ export class BankReconciliationRepository {
             openAmount: bill.total.toFixed(4),
             currency: bill.currency,
             dueDate: bill.dueDate?.toISOString().slice(0, 10) ?? null,
-            reasons: matchReasons({
-              amount: lineUnits === -BigInt(open),
-              dayDistance: bill.dueDate
-                ? dateDistanceDays(line.bookedDate, bill.dueDate)
-                : undefined,
-              lineTexts: [line.counterparty, line.description],
-              candidateTexts: [bill.supplierName],
-              reference: bill.billNumber,
-            }),
+            reasons: discounted ? reasonsFor(true) : plain,
+            discount: discounted ? kept.cents / 100 : undefined,
+            blockedAccount: discounted ? closedDiscountAccount : undefined,
           });
         }
         // Strongest evidence first: the row the reconciliation screen preselects.

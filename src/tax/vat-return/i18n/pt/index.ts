@@ -294,9 +294,9 @@ export const translations: typeof enTranslations = {
     b32Required:
       "O IVA deduzido de faturas simplificadas chegou a 3.000 EUR. Liste as faturas por fornecedor na seção B.3.2 antes do envio.",
     waitingCorrections:
-      "{{count}} faturas foram pagas com desconto e falta a fatura corrigida. O IVA é devolvido quando ela chegar. Informe-a na fatura.",
+      "Faturas pagas com desconto sem a fatura corrigida: {{count}}. O IVA é devolvido quando ela chegar. Informe-a na fatura.",
     correctionsWithoutDocument:
-      "{{count}} correções de IVA foram lançadas sem fatura corrigida. Elas contam nesta declaração, mas não aparecem no demonstrativo de controle.",
+      "Correções de IVA lançadas sem fatura corrigida: {{count}}. Elas contam nesta declaração, mas não aparecem no demonstrativo de controle.",
     exemptDocuments:
       "{{count}} documentos de venda foram emitidos sem IVA no regime anterior. Lance o IVA de vendas passadas no regime de IVA da empresa; sem isso, ele falta aqui.",
     missingRates:

@@ -324,6 +324,73 @@ export function canAcceptBankSuggestion(
   return matchKind === "exact" && (basis === "reference" || basis === "iban");
 }
 
+type BlockedAccount = NonNullable<AutoMatchItem["blockedAccount"]>;
+
+/** The account behind a use (discounts by code, the others by id), if it is switched off. */
+export async function findSwitchedOffAccount(
+  client: Pick<LedgerTransaction, "select">,
+  companyId: string,
+  use: BlockedAccount["use"],
+  where: string,
+): Promise<BlockedAccount | undefined> {
+  const [account] = await client
+    .select({
+      code: accountNodes.code,
+      usable: sql<boolean>`${accountNodes.isActive} and ${accountNodes.isPostable}`,
+    })
+    .from(accountNodes)
+    .where(
+      and(
+        eq(accountNodes.companyId, companyId),
+        eq(use === "discount" ? accountNodes.code : accountNodes.id, where),
+      ),
+    )
+    .limit(1);
+  return account && !account.usable ? { use, code: account.code } : undefined;
+}
+
+/**
+ * The early-payment discount a bank line keeps back from a bill. Only the full
+ * discount is proof by its amount: for less, the line has to name the bill or
+ * the supplier's account.
+ */
+export function discountKeptByLine(
+  line: Pick<
+    typeof bankStatementLines.$inferSelect,
+    "amount" | "currency" | "feeAmount" | "bookedDate"
+  >,
+  bill: Pick<
+    typeof paymentBills.$inferSelect,
+    "id" | "vendorId" | "billDate" | "total" | "currency"
+  >,
+  openUnits: number,
+  terms: Awaited<ReturnType<typeof loadSupplierTermLines>>,
+  credits: Awaited<ReturnType<typeof loadBillCredits>>,
+): { cents: number; full: boolean } {
+  const paidCents = -Number(bankUnits(line.amount) ?? 0) / 100;
+  const openCents = Math.round(openUnits / 100);
+  const discount =
+    bill.currency === line.currency &&
+    !line.feeAmount &&
+    Number.isInteger(paidCents) &&
+    paidCents < openUnits / 100
+      ? earlyDiscount({
+          termLines: bill.vendorId ? (terms.get(bill.vendorId) ?? null) : null,
+          date: bill.billDate,
+          totalCents: Math.round(bill.total * 100),
+          creditedCents: credits.get(bill.id)?.cents ?? 0,
+          openCents,
+        })
+      : null;
+  const outcome = applyEarlyDiscount(discount, {
+    openCents,
+    paidCents,
+    paidOn: line.bookedDate,
+  });
+  const cents = outcome.kind === "taken" ? outcome.cents : 0;
+  return { cents, full: cents > 0 && cents === discount?.cents };
+}
+
 /** The account a match books to next to bank and document, if it is switched off. */
 async function findBlockedAccount(
   tx: Pick<LedgerTransaction, "select">,
@@ -356,21 +423,9 @@ async function findBlockedAccount(
     if (!where) {
       continue;
     }
-    const [account] = await tx
-      .select({
-        code: accountNodes.code,
-        usable: sql<boolean>`${accountNodes.isActive} and ${accountNodes.isPostable}`,
-      })
-      .from(accountNodes)
-      .where(
-        and(
-          eq(accountNodes.companyId, companyId),
-          eq(use === "discount" ? accountNodes.code : accountNodes.id, where),
-        ),
-      )
-      .limit(1);
-    if (account && !account.usable) {
-      return { use, code: account.code };
+    const blocked = await findSwitchedOffAccount(tx, companyId, use, where);
+    if (blocked) {
+      return blocked;
     }
   }
   return undefined;
@@ -868,28 +923,13 @@ export async function runBankAutoMatch(
           null;
         // A payment in time that keeps the agreed discount back settles the
         // bill as well: the line is then compared with what was to be paid.
-        const paidCents = Number(-bookedUnits) / 100;
-        const discount =
-          bill.currency === line.currency &&
-          !line.feeAmount &&
-          Number.isInteger(paidCents) &&
-          paidCents < openUnits / 100
-            ? earlyDiscount({
-                termLines: bill.vendorId
-                  ? (supplierTerms.get(bill.vendorId) ?? null)
-                  : null,
-                date: bill.billDate,
-                totalCents: Math.round(bill.total * 100),
-                creditedCents: billCredits.get(bill.id)?.cents ?? 0,
-                openCents: Math.round(openUnits / 100),
-              })
-            : null;
-        const outcome = applyEarlyDiscount(discount, {
-          openCents: Math.round(openUnits / 100),
-          paidCents,
-          paidOn: line.bookedDate,
-        });
-        const discountCents = outcome.kind === "taken" ? outcome.cents : 0;
+        const { cents: discountCents, full } = discountKeptByLine(
+          line,
+          bill,
+          openUnits,
+          supplierTerms,
+          billCredits,
+        );
         const signedOpen = formatUnits(BigInt(discountCents * 100 - openUnits));
 
         const scored = scoreDocumentMatch({
@@ -911,11 +951,9 @@ export async function runBankAutoMatch(
           windowDays,
           settings,
         });
-        // Less than the full discount was kept back: the amount alone proves
-        // nothing, the line has to name the bill or the supplier's account.
         const proven =
           discountCents === 0 ||
-          discountCents === discount?.cents ||
+          full ||
           scored?.basis === "reference" ||
           scored?.basis === "iban";
         if (scored && proven) {

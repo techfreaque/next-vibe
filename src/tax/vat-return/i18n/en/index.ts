@@ -283,9 +283,9 @@ export const translations = {
     b32Required:
       "Deducted VAT from simplified invoices reached 3,000 EUR. List them per supplier in B.3.2 before submitting.",
     waitingCorrections:
-      "{{count}} bills were paid with a discount and their corrected invoice is missing. Their VAT goes back once it arrives. Enter it on the bill.",
+      "Bills paid with a discount whose corrected invoice is missing: {{count}}. The VAT goes back once it arrives. Enter it on the bill.",
     correctionsWithoutDocument:
-      "{{count}} VAT corrections were booked without a corrected invoice. They count in this return, but the control statement does not list them.",
+      "VAT corrections booked without a corrected invoice: {{count}}. They count in this return, but the control statement does not list them.",
     exemptDocuments:
       "{{count}} sales documents were issued without VAT under an earlier scheme. Open “Company VAT regime” and book the VAT of past sales, otherwise it is missing here.",
     missingRates:

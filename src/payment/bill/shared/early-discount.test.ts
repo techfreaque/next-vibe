@@ -941,7 +941,25 @@ describe("early-payment discount of a supplier bill", () => {
   it("names the account that keeps a bank line from taking the discount", async () => {
     const target = await company();
     const billId = await approvedBill(target);
-    await bankLine(target, "-116.62", `RE-${key}-${billCount}`);
+    const lineId = await bankLine(
+      target,
+      "-116.62",
+      `RE-${key}-${billCount}`,
+    );
+    const suggested = async () => {
+      const found = await BankReconciliationRepository.findCandidates(
+        owner.user.id,
+        { companyId: target.companyId },
+        { lineId },
+        logger,
+        defaultLocale,
+      );
+      return found.success ? found.data.documentCandidates : found;
+    };
+    const named = { id: billId, openAmount: "119.0000", discount: 2.38 };
+    const open = await suggested();
+    expect(open).toMatchObject([named]);
+    expect(open).not.toMatchObject([{ blockedAccount: {} }]);
     await db.insert(accountNodes).values({
       companyId: target.companyId,
       code: "3730",
@@ -950,6 +968,9 @@ describe("early-payment discount of a supplier bill", () => {
       subtype: AccountSubtype.COGS,
       isActive: false,
     });
+    expect(await suggested()).toMatchObject([
+      { ...named, blockedAccount: { use: "discount", code: "3730" } },
+    ]);
     for (const dryRun of [true, false]) {
       expect(
         await BankReconciliationRepository.autoMatchAccount(

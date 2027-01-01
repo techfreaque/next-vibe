@@ -297,9 +297,9 @@ export const translations: typeof enTranslations = {
     b32Required:
       "La TVA déduite sur les factures simplifiées a atteint 3 000 EUR. Détaillez-les par fournisseur en B.3.2 avant le dépôt.",
     waitingCorrections:
-      "{{count}} factures ont été payées avec une remise et leur facture rectificative manque. La TVA est reversée dès son arrivée. Saisissez-la sur la facture.",
+      "Factures payées avec une remise dont la facture rectificative manque : {{count}}. La TVA est reversée dès son arrivée. Saisissez-la sur la facture.",
     correctionsWithoutDocument:
-      "{{count}} corrections de TVA ont été comptabilisées sans facture rectificative. Elles comptent dans cette déclaration, mais le relevé de contrôle ne les liste pas.",
+      "Corrections de TVA comptabilisées sans facture rectificative : {{count}}. Elles comptent dans cette déclaration, mais le relevé de contrôle ne les liste pas.",
     exemptDocuments:
       "{{count}} documents de vente ont été émis sans TVA sous l'ancien régime. Comptabilisez la TVA des ventes passées dans le régime de TVA de l'entreprise, sinon elle manque ici.",
     missingRates:

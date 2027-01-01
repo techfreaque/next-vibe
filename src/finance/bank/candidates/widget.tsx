@@ -61,6 +61,7 @@ import listDefinition from "../list/definition";
 import matchDefinition from "../match/definition";
 import { BankPageHeader } from "../shared/page-header";
 import type { matchReasonSchema } from "../shared/schemas";
+import { SuggestionNotes } from "../shared/suggestion-notes";
 import splitDefinition from "../split/definition";
 import { formatStatementMoney } from "../statement/display";
 import type definition from "./definition";
@@ -128,6 +129,7 @@ type Suggestion = {
   title: string;
   subtitle: string;
   amount?: string;
+  notes?: Parameters<typeof SuggestionNotes>[0]["item"];
   reasons: readonly MatchReason[];
   confirm?:
     | { kind: "journal"; id: string }
@@ -277,13 +279,15 @@ function ReconcileLine({
       subtitle: doc.counterpartyName,
       amount: formatStatementMoney(doc.openAmount, doc.currency, locale),
       reasons: doc.reasons ?? [],
-      confirm: (doc.reasons ?? []).includes("amount")
-        ? {
-            kind: "document",
-            type: doc.documentType,
-            id: doc.id,
-          }
-        : undefined,
+      notes: doc,
+      confirm:
+        (doc.reasons ?? []).includes("amount") && !doc.blockedAccount
+          ? {
+              kind: "document",
+              type: doc.documentType,
+              id: doc.id,
+            }
+          : undefined,
     })),
   ];
   // A date close by says nothing on its own: only what shares the amount, the
@@ -870,6 +874,7 @@ function ReconcileLine({
                     .filter(Boolean)
                     .join(" · ")}
                 </P>
+                {selected.notes && <SuggestionNotes item={selected.notes} />}
                 {selected.adjustments?.map((adjustment) => (
                   <P key={adjustment} className="text-sm">
                     {adjustment}

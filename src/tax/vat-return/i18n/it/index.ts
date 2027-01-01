@@ -293,9 +293,9 @@ export const translations: typeof enTranslations = {
     b32Required:
       "L’IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Indicala per fornitore in B.3.2 prima dell’invio.",
     waitingCorrections:
-      "{{count}} fatture sono state pagate con sconto e manca la fattura rettificativa. L'IVA torna indietro quando arriva. Inseriscila nella fattura.",
+      "Fatture pagate con sconto senza fattura rettificativa: {{count}}. L'IVA torna indietro quando arriva. Inseriscila nella fattura.",
     correctionsWithoutDocument:
-      "{{count}} rettifiche IVA sono state registrate senza fattura rettificativa. Contano in questa dichiarazione, ma il prospetto di controllo non le elenca.",
+      "Rettifiche IVA registrate senza fattura rettificativa: {{count}}. Contano in questa dichiarazione, ma il prospetto di controllo non le elenca.",
     exemptDocuments:
       "{{count}} documenti di vendita sono stati emessi senza IVA con il regime precedente. Registra l'IVA delle vendite passate nel regime IVA dell'azienda, altrimenti qui manca.",
     missingRates:
