@@ -2,7 +2,10 @@
 
 import "server-only";
 
-import { CRON_SCHEDULES, TASK_TIMEOUTS } from "next-vibe/tasks/constants";
+import {
+  CRON_SCHEDULE_HELPERS,
+  TASK_TIMEOUTS,
+} from "next-vibe/tasks/constants";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
 import {
   createCronTask,
@@ -17,7 +20,7 @@ export const tasks: Task[] = [
     id: "subscription-cancellation-report",
     name: "report.title",
     description: "report.description",
-    schedule: CRON_SCHEDULES.EVERY_5_MINUTES,
+    schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(5, 1),
     category: TaskCategory.MAINTENANCE,
     enabled: true,
     hidden: true,

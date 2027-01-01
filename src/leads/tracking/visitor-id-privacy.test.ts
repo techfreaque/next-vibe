@@ -95,6 +95,7 @@ const REVIEWED_WRITES: readonly string[] = [
   "POST newsletter/unsubscribe/oneclick/[token]",
   "POST payment/estimate/[estimateId]/public-accept",
   "POST payment/estimate/[estimateId]/public-decline",
+  "POST subscription/cancel/answer",
   "POST user/private/me",
   "POST user/public/login",
   "POST user/public/reset-password/confirm",
