@@ -22,16 +22,16 @@ export function IndustryCards({
         <Link
           key={field}
           href={`/${locale}/${INDUSTRIES_PATH}/${FIELD_FACTS[field].slug}`}
-          className="group flex flex-col border-t-2 border-foreground py-4 outline-offset-4 xl:pb-0"
+          className="group flex flex-col border-t border-border py-3 sm:border-t-2 sm:border-foreground sm:py-4 outline-offset-4 xl:pb-0"
         >
           <Span className="flex items-center justify-between text-base font-semibold text-primary">
             {industriesT(`items.${field}.name`)}
             <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
           </Span>
-          <Span className="mt-2 text-2xl leading-tight font-bold text-balance group-hover:underline group-hover:underline-offset-4 xl:text-3xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
+          <Span className="mt-0.5 text-xl leading-tight font-bold sm:mt-2 sm:text-2xl text-balance group-hover:underline group-hover:underline-offset-4 xl:text-3xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
             {industriesT(`items.${field}.hook`)}
           </Span>
-          <Span className="mt-2 text-base leading-relaxed text-pretty sm:text-lg">
+          <Span className="mt-2 hidden text-lg leading-relaxed text-pretty sm:block">
             {industriesT(`items.${field}.help`)}
           </Span>
         </Link>

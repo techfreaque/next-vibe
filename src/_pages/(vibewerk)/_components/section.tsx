@@ -57,7 +57,7 @@ export function Lead({
   return (
     <P
       className={cn(
-        "max-w-[38rem] text-lg leading-relaxed text-pretty sm:text-xl",
+        "max-w-[38rem] text-base leading-relaxed text-pretty sm:text-xl",
         className,
       )}
     >
@@ -80,7 +80,7 @@ export function Band({
 }): JSX.Element {
   return (
     <Section id={id} className={cn("scroll-mt-16", GROUNDS[ground])}>
-      <Div className={cn(CONTAINER, "py-10 md:py-20 xl:py-28", className)}>
+      <Div className={cn(CONTAINER, "py-9 md:py-20 xl:py-28", className)}>
         {children}
       </Div>
     </Section>

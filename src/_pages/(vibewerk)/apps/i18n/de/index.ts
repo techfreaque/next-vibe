@@ -84,13 +84,6 @@ export const translations: typeof enTranslations = {
       second: "Angebot, Rechnung und Bestellung nehmen denselben Kontakt.",
       third: "Kunden und Lieferanten haben je ihre eigene Liste.",
     },
-    pos: {
-      question: "Stimmt die Kasse heute Abend?",
-      answer: "Verkaufen, kassieren, Schicht abschließen.",
-      first: "Artikel wählen, Zahlung erfassen, fertig.",
-      second: "Jede Schicht hat einen Anfang und einen Abschluss.",
-      third: "Jeden Verkauf finden Sie über die Belegnummer wieder.",
-    },
     messenger: {
       question: "Was ist heute neu?",
       answer: "Hinweise aus Ihren Apps, in einer Liste.",

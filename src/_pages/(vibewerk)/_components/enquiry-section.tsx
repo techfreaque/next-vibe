@@ -25,12 +25,12 @@ export function EnquirySection({
     <Band
       id={CONTACT_ID}
       ground="muted"
-      className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+      className="grid gap-x-16 gap-y-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
     >
       <Div>
         <Headline size="section">{t("contact.title")}</Headline>
         <Lead className="mt-5">{t("contact.text")}</Lead>
-        <Ol className="my-6 ml-0 flex list-none flex-col gap-3 text-lg">
+        <Ol className="my-5 ml-0 flex list-none flex-col gap-2 text-base sm:gap-3 sm:text-lg">
           {STEPS.map((step, index) => (
             <Li key={step} className="grid grid-cols-[2rem_1fr]">
               <Span className="font-bold text-primary tabular-nums">

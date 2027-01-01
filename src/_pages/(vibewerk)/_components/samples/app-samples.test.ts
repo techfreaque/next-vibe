@@ -25,7 +25,6 @@ describe("the sample data", () => {
         ...samples.invoices.invoices.map(({ invoiceDate }) => invoiceDate),
         ...samples.bills.bills.map(({ billDate }) => billDate),
         ...samples.bank.lines.map(({ bookedDate }) => bookedDate),
-        ...samples.pos.orders.map(({ createdAt }) => createdAt),
         ...samples.salesOrders.orders.map(({ orderDate }) => orderDate),
         ...samples.purchasing.result.map(({ createdAt }) => createdAt),
         ...samples.expenses.reports.map(

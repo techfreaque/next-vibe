@@ -28,7 +28,8 @@ export interface AppSamples {
   bank: BankListResponse;
   reports: ProfitLossResponseOutput;
   crm: CrmPipelineResponseOutput;
-  pos: PosOrderListResponseOutput;
+  /** Missing where a site does not show the till. */
+  pos?: PosOrderListResponseOutput;
   projects: TaskListResponseOutput;
   employees: EmployeeListResponseOutput;
   payroll: PayrollImportListResponseOutput;

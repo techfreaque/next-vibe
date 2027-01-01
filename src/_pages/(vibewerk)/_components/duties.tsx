@@ -27,7 +27,7 @@ export function Duties({
     <Div className="grid items-start gap-x-16 lg:grid-cols-2">
       {duties.map((duty) => (
         <Details key={duty} className="group border-t border-border">
-          <Summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 text-lg [&::-webkit-details-marker]:hidden">
+          <Summary className="flex min-h-12 cursor-pointer list-none items-center gap-4 text-base sm:min-h-14 sm:text-lg [&::-webkit-details-marker]:hidden">
             <Span className="font-semibold">
               {t(`duties.items.${duty}.title`)}
             </Span>

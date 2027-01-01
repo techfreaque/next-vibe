@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     text: "Rechnungen, Lager, Einkauf und Stunden in einem. Für Handwerk, Büro und Rathaus. Fehlt Ihnen etwas, sagen Sie es, und die KI baut es dazu.",
     action: "Angebot anfragen",
     price: "Ein Preis für alle, nicht pro Mitarbeiter",
+    morning: "Heute im Betrieb",
   },
   day: {
     title: "Das bleibt sonst liegen.",
@@ -73,8 +74,8 @@ export const translations: typeof enTranslations = {
     },
     who: {
       title: "Wer dahintersteht",
-      text: "{{name}} wird betrieben von {{operator}}. Ihre Anfrage liest auch unsere KI-Assistentin Thea. Die Antwort kommt per E-Mail.",
-      imprint: "Name und Anschrift",
+      text: "{{name}} ist ein Softwarebetrieb mit Sitz in {{place}}, {{country}}. Ihre Anfrage lesen der Betreiber und unsere KI-Assistentin Thea. Die Antwort kommt per E-Mail.",
+      imprint: "Zum Impressum",
       source: "Quellcode ansehen",
     },
   },
@@ -248,7 +249,7 @@ export const translations: typeof enTranslations = {
       "Bevor wir Daten von Ihnen bekommen, schließen wir mit Ihnen einen Vertrag zur Auftragsverarbeitung.",
   },
   duties: {
-    title: "E-Rechnung? Ja.\nDATEV? Noch nicht.",
+    title: "Was Ihre Steuerberatung\nwissen will.",
     items: {
       eInvoice: {
         title: "E-Rechnung",
@@ -257,23 +258,18 @@ export const translations: typeof enTranslations = {
       },
       datev: {
         title: "DATEV",
-        state: "Noch nicht",
-        text: "Die Konten nach SKR03 oder SKR04 sind da, die DATEV-Schnittstelle fehlt noch. Ihr Steuerbüro bekommt das Buchungsjournal als CSV-Datei.",
+        state: "In Arbeit",
+        text: "Die Konten nach SKR03 oder SKR04 sind da. An der DATEV-Schnittstelle arbeiten wir. Bis dahin bekommt Ihr Steuerbüro das Buchungsjournal als CSV-Datei.",
       },
       elster: {
         title: "ELSTER",
         state: "Zum Teil",
-        text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. In ELSTER geben Sie sie selbst ab.",
+        text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. In ELSTER geben Sie sie selbst ein. Eine Datei zum Hochladen ist in Arbeit.",
       },
       gobd: {
         title: "GoBD",
         state: "Zum Teil",
-        text: "Rechnungsnummern laufen ohne Lücke. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Ein Prüfzertifikat und eine fertige Verfahrensdokumentation haben wir nicht.",
-      },
-      till: {
-        title: "Kasse mit TSE",
-        state: "Noch nicht",
-        text: "Die Kasse hat noch keine TSE. In Deutschland dürfen Sie damit deshalb noch nicht kassieren. Angebote und Rechnungen betrifft das nicht.",
+        text: "Rechnungsnummern laufen fortlaufend. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. An der Verfahrensdokumentation und der Datenausgabe für die Betriebsprüfung arbeiten wir. Ein Prüfzertifikat haben wir nicht.",
       },
       move: {
         title: "Umzug Ihrer Daten",
@@ -300,11 +296,10 @@ export const translations: typeof enTranslations = {
     },
     usage: "Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget.",
     all: "Alle Preise",
-    compare: {
-      title: "{{people}} Leute, pro Monat",
-      ours: "{{name}}, auf unserem Server",
-      source: "Preisliste",
-      note: "Listenpreise vom {{date}}, netto, bei jährlicher Zahlung, ohne Einrichtung und KI. Odoo kostet im ersten Jahr {{first}}. Beide können manches, was {{name}} nicht kann, und umgekehrt.",
+    perHead: {
+      title: "Das sind im Monat pro Kopf",
+      people: "{{people}} Leute",
+      note: "Der Betrieb zahlt immer {{price}}. Dazu kommt, was die KI verbraucht.",
     },
   },
   prices: {
@@ -366,24 +361,24 @@ export const translations: typeof enTranslations = {
       "Wir möchten das Security Pack nutzen, um unsere Systeme zu testen.",
   },
   contact: {
-    title: "Und was fehlt Ihnen?",
-    text: "Beschreiben Sie es in ein paar Sätzen. So geht es danach weiter:",
+    title: "Erzählen Sie uns\nvon Ihrem Betrieb.",
+    text: "Name und E-Mail-Adresse genügen. So geht es danach weiter:",
     steps: {
-      first: "Wir lesen, was Ihnen fehlt.",
+      first: "Wir lesen, was Sie brauchen.",
       second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
       third: "Nach Ihrem Ja richten wir alles ein und bauen Ihre erste App.",
     },
     direct: "Lieber direkt per E-Mail:",
     arrived: "Ihr Satz ist da. Jetzt fehlen nur noch Name und E-Mail-Adresse.",
-    hint: "Hilfreich für ein Angebot: wie viele Personen damit arbeiten und ob der Server bei Ihnen oder bei uns stehen soll.",
+    hint: "Hilft uns beim Angebot: wie viele Leute damit arbeiten und was Ihnen heute die meiste Zeit nimmt.",
+    plain: "Ich interessiere mich für {{name}}. Bitte melden Sie sich.",
     fields: {
-      message: "Worum geht es?",
+      message: "Was soll das Programm für Sie erledigen? (freiwillig)",
       name: "Ihr Name",
       email: "Ihre E-Mail-Adresse",
     },
     problems: {
-      message:
-        "Bitte beschreiben Sie in mindestens einem Satz, was Ihnen fehlt.",
+      message: "Der Text ist zu lang. Bitte kürzen Sie ihn.",
       name: "Bitte geben Sie Ihren Namen an.",
       email:
         "Bitte geben Sie eine gültige E-Mail-Adresse an, damit wir antworten können.",

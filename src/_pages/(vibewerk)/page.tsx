@@ -59,11 +59,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
-  const invoices = apps.find(({ key }) => key === "businessDocuments");
   return (
     <SiteFrame locale={locale} contact>
       <EnquiryDraftProvider>
-        {invoices && <Hero locale={locale} app={invoices} />}
+        <Hero locale={locale} />
         <Band>
           <Day locale={locale} apps={apps} />
         </Band>
@@ -81,7 +80,7 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
         </Band>
         <Band ground="muted">
           <Trust locale={locale} />
-          <Headline size="small" className="mt-14 mb-5 xl:mt-24 xl:mb-8">
+          <Headline size="small" className="mt-10 mb-4 xl:mt-24 xl:mb-8">
             {t("duties.title")}
           </Headline>
           <Duties locale={locale} folded />

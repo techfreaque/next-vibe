@@ -21,6 +21,7 @@ export const translations = {
     text: "Invoices, stock, purchasing and hours in one place. For trades, offices and town halls. If something is missing, say so, and the AI adds it.",
     action: "Ask for a quote",
     price: "One price for everyone, not per person",
+    morning: "Today at work",
   },
   day: {
     title: "This usually gets left.",
@@ -71,8 +72,8 @@ export const translations = {
     },
     who: {
       title: "Who is behind it",
-      text: "{{name}} is run by {{operator}}. Our AI assistant Thea reads your enquiry too. The answer comes by email.",
-      imprint: "Name and address",
+      text: "{{name}} is a software business based in {{place}}, {{country}}. The operator and our AI assistant Thea read your enquiry. The answer comes by email.",
+      imprint: "Legal notice",
       source: "View the source code",
     },
   },
@@ -248,7 +249,7 @@ export const translations = {
       "Before we receive any of your data, we sign a data processing agreement with you.",
   },
   duties: {
-    title: "E-invoicing? Yes.\nDATEV? Not yet.",
+    title: "What your accountant\nwill ask.",
     items: {
       eInvoice: {
         title: "E-invoicing",
@@ -257,23 +258,18 @@ export const translations = {
       },
       datev: {
         title: "DATEV",
-        state: "Not yet",
-        text: "The SKR03 and SKR04 charts of accounts are in, the DATEV interface is not. Your accountant gets the journal as a CSV file.",
+        state: "In progress",
+        text: "The SKR03 and SKR04 charts of accounts are in. We are working on the DATEV interface. Until then your accountant gets the journal as a CSV file.",
       },
       elster: {
         title: "ELSTER",
         state: "In part",
-        text: "{{name}} works out the German VAT return with its box numbers. You file it in ELSTER yourself.",
+        text: "{{name}} works out the German VAT return with its box numbers. You enter it in ELSTER yourself. A file to upload is in progress.",
       },
       gobd: {
         title: "GoBD",
         state: "In part",
-        text: "Invoice numbers run without gaps. Nobody can change an issued invoice, only cancel it. We have no audit certificate and no ready-made procedure documentation.",
-      },
-      till: {
-        title: "Till with TSE",
-        state: "Not yet",
-        text: "The till has no TSE security module yet, so you may not take payments with it in Germany. Quotes and invoices are not affected.",
+        text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. We are working on the procedure documentation and the data export for a tax audit. We have no audit certificate.",
       },
       move: {
         title: "Moving your data",
@@ -300,11 +296,10 @@ export const translations = {
     },
     usage: "You pay for the AI by what you use, up to the budget you set.",
     all: "All prices",
-    compare: {
-      title: "{{people}} people, per month",
-      ours: "{{name}}, on our server",
-      source: "Price list",
-      note: "The makers' list prices on {{date}}, net, paid yearly, without setup and AI usage. Odoo costs {{first}} in the first year. The scope is not the same everywhere: both can do things {{name}} can't, and the other way round.",
+    perHead: {
+      title: "What that is per head, per month",
+      people: "{{people}} people",
+      note: "The business always pays {{price}}. AI usage comes on top.",
     },
   },
   prices: {
@@ -365,23 +360,24 @@ export const translations = {
     enquiry: "We want to use the Security Pack to test our own systems.",
   },
   contact: {
-    title: "And what are you missing?",
-    text: "Describe it in a few sentences. This is what happens next:",
+    title: "Tell us about\nyour business.",
+    text: "Your name and email address are enough. This is what happens next:",
     steps: {
-      first: "We read what you are missing.",
+      first: "We read what you need.",
       second: "You get our questions by e-mail, or a quote right away.",
       third: "Once you say yes, we set everything up and build your first app.",
     },
     direct: "Prefer e-mail?",
     arrived: "Your sentence is here. Just add your name and e-mail address.",
-    hint: "Helpful for a quote: how many people will use it, and whether the server should be with you or with us.",
+    hint: "Helps us with the quote: how many people will use it, and what takes most of your time today.",
+    plain: "I'm interested in {{name}}. Please get in touch.",
     fields: {
-      message: "What is it about?",
+      message: "What should the program do for you? (optional)",
       name: "Your name",
       email: "Your e-mail address",
     },
     problems: {
-      message: "Please say in at least one sentence what you are missing.",
+      message: "The text is too long. Please shorten it.",
       name: "Please enter your name.",
       email: "Please enter a valid e-mail address so that we can answer.",
     },

@@ -23,7 +23,8 @@ export function formatPrice(locale: CountryLanguage, amount: number): string {
   return new Intl.NumberFormat(toIntlLocale(locale), {
     style: "currency",
     currency: prices.currency,
-    maximumFractionDigits: 0,
+    // 190 € stays short, 9,50 € keeps its cents.
+    trailingZeroDisplay: "stripIfInteger",
   }).format(amount);
 }
 

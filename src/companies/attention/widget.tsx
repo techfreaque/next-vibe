@@ -168,7 +168,8 @@ export function WorkspaceAttentionWidget(): JSX.Element {
                     disabled={!interactive}
                     onClick={() => open(item)}
                     aria-label={`${count} ${label}`}
-                    className="h-auto min-w-0 justify-start gap-3 whitespace-normal px-3 py-2 text-left"
+                    // Without a target it is a plain figure, not a switched off button.
+                    className="h-auto min-w-0 justify-start gap-3 whitespace-normal px-3 py-2 text-left disabled:opacity-100"
                   >
                     <Icon
                       icon={ITEM_ICONS[item.key]}

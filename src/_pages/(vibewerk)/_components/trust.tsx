@@ -23,27 +23,28 @@ export function Trust({ locale }: { locale: CountryLanguage }): JSX.Element {
   return (
     <>
       <Headline size="section">{t("trust.title")}</Headline>
-      <Div className="mt-8 grid gap-x-12 gap-y-7 lg:mt-14 lg:grid-cols-3">
+      <Div className="mt-8 grid gap-x-12 gap-y-5 lg:mt-14 lg:grid-cols-3">
         {PROMISES.map((promise) => (
           <Div key={promise}>
-            <H3 className="text-2xl leading-tight font-semibold tracking-tight xl:text-3xl">
+            <H3 className="text-xl leading-tight font-semibold sm:text-2xl tracking-tight xl:text-3xl">
               {t(`trust.promises.${promise}.title`)}
             </H3>
-            <P className="mt-2 text-lg leading-relaxed text-pretty">
+            <P className="mt-1.5 text-base leading-relaxed text-pretty sm:text-lg">
               {t(`trust.promises.${promise}.text`)}
             </P>
           </Div>
         ))}
       </Div>
-      <Div className="mt-10 grid gap-x-12 gap-y-2 rounded-3xl bg-card p-6 sm:p-9 lg:mt-14 lg:grid-cols-3">
-        <H3 className="text-2xl leading-tight font-semibold tracking-tight xl:text-3xl">
+      <Div className="mt-7 grid gap-x-12 gap-y-2 rounded-3xl bg-card p-5 sm:p-9 lg:mt-14 lg:grid-cols-3">
+        <H3 className="text-xl leading-tight font-semibold sm:text-2xl tracking-tight xl:text-3xl">
           {t("trust.who.title")}
         </H3>
         <Div className="lg:col-span-2">
-          <P className="text-lg leading-relaxed text-pretty">
+          <P className="text-base leading-relaxed text-pretty sm:text-lg">
             {t("trust.who.text", {
               name: site.name,
-              operator: configT("group.responsiblePerson.name"),
+              place: configT("group.address.city"),
+              country: configT("group.address.country"),
             })}
           </P>
           <Div className="mt-2 flex flex-wrap gap-x-8">

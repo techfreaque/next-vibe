@@ -19,12 +19,16 @@ import contactDefinitions from "@/contact/definition";
 import { ContactSubject } from "@/contact/enum";
 
 import { scopedTranslation } from "../i18n";
+import { site } from "../site";
 import { useEnquiryDraft, useTyped } from "./enquiry-draft";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
 
 export const ENQUIRY_FORM_ID = "enquiry-form";
 export const ENQUIRY_MESSAGE_ID = "enquiry-message";
+
+/** Below this the endpoint takes a message for a slip. */
+const ENOUGH_WORDS = 10;
 
 const neverChanges = (): (() => void) => () => undefined;
 
@@ -57,21 +61,21 @@ export function EnquiryForm({
     () => false,
   );
 
+  // The words are a help, not a duty: who only wants the program sends none.
+  const own = message.trim();
   const request = contactSchema.safeParse({
     name: name.trim(),
     email: email.trim(),
-    message: message.trim(),
+    message:
+      own.length < ENOUGH_WORDS ? `${t("contact.plain", site)} ${own}` : own,
     subject: ContactSubject.SALES_INQUIRY,
   });
   const invalid = new Set(
     request.success ? [] : request.error.issues.map(({ path }) => path[0]),
   );
-  // The endpoint allows both to be empty. An enquiry needs them.
+  // The endpoint allows none. An answer needs one.
   if (email.trim() === "") {
     invalid.add("email");
-  }
-  if (message.trim() === "") {
-    invalid.add("message");
   }
   const failed = create?.response?.success === false;
 
@@ -128,7 +132,7 @@ export function EnquiryForm({
           id={ENQUIRY_MESSAGE_ID}
           value={message}
           onChangeText={write}
-          rows={5}
+          rows={3}
           className={cn(
             "mt-1.5 text-base",
             arrived && "border-2 border-[var(--site-yours)]",

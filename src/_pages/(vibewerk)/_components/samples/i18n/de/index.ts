@@ -5,12 +5,11 @@ export const translations: typeof enTranslations = {
   account: "Geschäftskonto",
   fuel: "Tankstelle Süd",
   fuelNote: "Diesel",
-  till: "Ladenkasse",
   leasing: "Autoleasing Nord",
   revenue: {
     jobs: "Aufträge und Montage",
     service: "Wartung",
-    shop: "Ladenverkauf",
+    parts: "Material und Ersatzteile",
   },
   costs: {
     material: "Material",

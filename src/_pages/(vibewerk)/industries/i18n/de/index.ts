@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     trade: {
       name: "Handwerk",
       hook: "Der Zettel lag im Transporter.",
-      help: "Ihre Leute tragen Stunden und Material auf dem Handy ein. Das Büro sieht beides sofort.",
+      help: "Ihre Leute tragen ihre Stunden auf dem Handy ein. Im Büro tippt niemand mehr Zettel ab.",
       text: "Auftrag, Material, Stunden, Rechnung: alles an einem Platz. Auch auf dem Handy, auch mit kalten Fingern.",
       day: {
         first: {

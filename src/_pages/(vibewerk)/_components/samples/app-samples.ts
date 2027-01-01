@@ -5,6 +5,7 @@ import {
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import type { AppSamples } from "@/_pages/_components/samples/app-samples";
+import type { WorkspaceAttentionResponseOutput } from "@/companies/attention/definition";
 import { CompanyType } from "@/companies/enum";
 import { ContactPriority, ContactStatus } from "@/contact/enum";
 import { TicketAuthorType, TicketCategory } from "@/contact/tickets/enum";
@@ -22,7 +23,6 @@ import { EmploymentType } from "@/hr/enum";
 import { StockStatus } from "@/inventory/enum";
 import { NotificationType } from "@/notifications/enum";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { PosOrderStatus } from "@/pos/enum";
 import { ProductType } from "@/products/enum";
 import { ProjectTaskStatus, TaskPriority } from "@/projects/enum";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
@@ -226,7 +226,7 @@ function lastMonth({ monthEnd }: SampleCalendar): { from: string; to: string } {
 
 function reports(t: SamplesT, calendar: SampleCalendar): AppSamples["reports"] {
   const { from, to } = lastMonth(calendar);
-  const revenue = (["jobs", "service", "shop"] as const).map((key, index) => ({
+  const revenue = (["jobs", "service", "parts"] as const).map((key, index) => ({
     accountId: id(4100 + index),
     code: String(8400 + index * 10),
     name: t(`revenue.${key}`),
@@ -338,29 +338,6 @@ function crm(t: SamplesT, { day }: SampleCalendar): AppSamples["crm"] {
     ),
     stages,
     opportunities,
-  };
-}
-
-function pos(t: SamplesT, { day }: SampleCalendar): AppSamples["pos"] {
-  const midnight = Date.parse(day(-1));
-  const at = (hour: number, minute: number): Date =>
-    new Date(midnight + (hour * 60 + minute) * 60_000);
-  const totals = [48.9, 129, 16.5, 74.8, 239, 9.9];
-  return {
-    count: totals.length,
-    selectedCompanyId: company.companyId,
-    totals: [{ currency, amount: sum(totals) }],
-    orders: totals.map((total, index) => ({
-      id: id(6100 + index),
-      orderNumber: `K-${String(286 - index)}`,
-      total,
-      terminalName: t("till"),
-      sessionId: id(63),
-      status: PosOrderStatus.COMPLETED,
-      currency,
-      completedAt: at(15 - index, 20 + index * 6),
-      createdAt: at(15 - index, 18 + index * 6),
-    })),
   };
 }
 
@@ -962,6 +939,61 @@ function settings({ day }: SampleCalendar): AppSamples["settings"] {
   };
 }
 
+/** How many people have a job today on the first screen of the site. */
+const JOBS_TODAY = 3;
+
+/** One morning in the same business: money, jobs of the day, what runs out. */
+export function morningSamples(
+  t: SamplesT,
+  today?: Date,
+): Pick<AppSamples, "projects" | "inventory"> & {
+  attention: WorkspaceAttentionResponseOutput;
+} {
+  const calendar = sampleCalendar(today);
+  const late = invoices(calendar).invoices.filter(({ isOverdue }) => isOverdue);
+  const toPay = bills(calendar).bills.filter(
+    ({ status }) => status === BillStatus.APPROVED,
+  );
+  const work = projects(t, calendar);
+  const tasks = work.tasks.slice(0, JOBS_TODAY).map((task) => ({
+    ...task,
+    deadline: calendar.day(0),
+    dueDate: calendar.day(0),
+  }));
+  return {
+    attention: {
+      ...selected,
+      items: [
+        {
+          key: "overdueInvoices",
+          count: late.length,
+          amount: late.reduce((total, { amountDue }) => total + amountDue, 0),
+          currency,
+          alias: "payment-invoice-list",
+        },
+        {
+          key: "billsToPay",
+          count: toPay.length,
+          amount: toPay.reduce(
+            (total, { openAmount }) => total + (openAmount ?? 0),
+            0,
+          ),
+          currency,
+          alias: "payment-bill-list",
+        },
+        { key: "bankLinesToBook", count: 1, alias: "bank-statement-lines" },
+      ],
+    },
+    projects: {
+      ...work,
+      tasks,
+      total: tasks.length,
+      statusCounts: countBy(tasks.map(({ status }) => status)),
+    },
+    inventory: inventory(t, calendar, 1),
+  };
+}
+
 /** `today` is for the tests: they look at other days of the year. */
 export function appSamples(
   t: SamplesT,
@@ -977,7 +1009,6 @@ export function appSamples(
     bank: bank(t, calendar),
     reports: reports(t, calendar),
     crm: crm(t, calendar),
-    pos: pos(t, calendar),
     projects: projects(t, calendar),
     employees: employees(t, calendar),
     payroll: payroll(calendar),

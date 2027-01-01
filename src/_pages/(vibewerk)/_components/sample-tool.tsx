@@ -8,7 +8,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { EndpointFormValues } from "next-vibe/unified-ui/_shared/react-types";
 import { createFormResolver } from "next-vibe/unified-ui/hooks/form-resolver";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
@@ -60,13 +59,7 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
   });
   return (
     <Div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <Div
-        className={cn(
-          "border-border p-5 max-sm:order-last max-sm:border-t sm:border-b sm:p-6 lg:border-r lg:border-b-0",
-          // A phone has no room for it before the visitor's own entry is in.
-          added.length === 0 && "max-sm:hidden",
-        )}
-      >
+      <Div className="border-border p-5 sm:border-b sm:p-6 lg:border-r lg:border-b-0">
         <H3 className="mb-4 text-lg font-semibold tracking-tight">
           {listTitle}
         </H3>
@@ -84,7 +77,8 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
           })}
         </Div>
       </Div>
-      <Div className="p-5 sm:p-6">
+      {/* A phone shows the finished result only. */}
+      <Div className="max-sm:hidden sm:p-6">
         <H3 className="mb-4 text-lg font-semibold tracking-tight">
           {endpoint.scopedTranslation.scopedT(locale).t(endpoint.title)}
         </H3>

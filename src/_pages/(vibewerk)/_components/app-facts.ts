@@ -53,11 +53,6 @@ export const APP_FACTS = {
     worksWith: ["crm", "sales", "businessDocuments", "purchasing"],
     duties: ["move"],
   },
-  pos: {
-    sample: "pos",
-    worksWith: ["products", "inventory", "accounting"],
-    duties: ["till"],
-  },
   messenger: { sample: "notifications", worksWith: ["contracts", "support"] },
   support: { sample: "support", worksWith: ["messenger", "aiChat"] },
   newsletter: { sample: "newsletter", worksWith: ["aiChat", "messenger"] },
@@ -71,11 +66,11 @@ export const APP_FACTS = {
   },
   inventory: {
     sample: "inventory",
-    worksWith: ["purchasing", "sales", "pos", "products"],
+    worksWith: ["purchasing", "sales", "products"],
   },
   products: {
     sample: "products",
-    worksWith: ["sales", "pos", "inventory", "businessDocuments"],
+    worksWith: ["sales", "inventory", "businessDocuments"],
     duties: ["move"],
   },
   projects: {

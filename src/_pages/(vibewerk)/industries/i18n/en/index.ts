@@ -14,7 +14,7 @@ export const translations = {
     trade: {
       name: "Trades",
       hook: "The note was in the van.",
-      help: "Your people enter hours and material on the phone. The office sees both at once.",
+      help: "Your people enter their hours on the phone. Nobody in the office types up notes any more.",
       text: "Job, material, hours, invoice: all in one place. On the phone too, even with cold fingers.",
       day: {
         first: {

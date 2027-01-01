@@ -3,6 +3,7 @@ import { objectEntries } from "next-vibe/core/utils/object";
 import { AppTile } from "next-vibe/help-tool/apps/tile";
 import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
+import { Span } from "next-vibe/ui/components/span";
 import { H3 } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
@@ -41,9 +42,11 @@ export function Jobs({
                       <Link
                         key={key}
                         href={`/${locale}/${APPS_PATH}/${app.slug}`}
-                        className="inline-flex min-h-9 items-center gap-2 text-base underline decoration-border underline-offset-4 hover:decoration-current sm:min-h-10 sm:no-underline sm:hover:underline lg:min-h-11 lg:text-lg"
+                        className="inline-flex min-h-8 items-center gap-2 text-base underline decoration-border underline-offset-4 hover:decoration-current sm:min-h-10 sm:no-underline sm:hover:underline lg:min-h-11 lg:text-lg"
                       >
-                        <AppTile app={app} size="small" />
+                        <Span className="max-sm:hidden">
+                          <AppTile app={app} size="small" />
+                        </Span>
                         {app.name}
                       </Link>,
                     ]

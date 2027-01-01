@@ -3,12 +3,11 @@ export const translations = {
   account: "Business account",
   fuel: "South Station",
   fuelNote: "Diesel",
-  till: "Shop till",
   leasing: "North Leasing",
   revenue: {
     jobs: "Jobs and fitting",
     service: "Maintenance",
-    shop: "Shop sales",
+    parts: "Parts",
   },
   costs: {
     material: "Material",

@@ -80,13 +80,6 @@ export const translations = {
       second: "Quote, invoice and order all use the same contact.",
       third: "Customers and suppliers each have their own list.",
     },
-    pos: {
-      question: "Will the till add up tonight?",
-      answer: "Sell, take the money, close the shift.",
-      first: "Pick the items, record the payment, done.",
-      second: "Every shift has a start and a close.",
-      third: "Find any sale again by its receipt number.",
-    },
     messenger: {
       question: "What's new today?",
       answer: "Notices from your apps, in one list.",

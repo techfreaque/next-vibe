@@ -104,9 +104,13 @@ export function AppSample({
       );
     case "pos":
       return (
-        <DemoContext endpoint={pos.GET} data={samples.pos} locale={locale}>
-          <PosOrderListWidget field={pos.GET.fields} />
-        </DemoContext>
+        <>
+          {samples.pos && (
+            <DemoContext endpoint={pos.GET} data={samples.pos} locale={locale}>
+              <PosOrderListWidget field={pos.GET.fields} />
+            </DemoContext>
+          )}
+        </>
       );
     case "projects":
       return (
