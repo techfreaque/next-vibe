@@ -513,19 +513,36 @@ export class DescribeImageRepository {
         !sniffedImageType &&
         !downloaded.mediaType?.startsWith("image/")
       ) {
-        logger.warn("[DescribeImage] Remote media could not be loaded", {
-          mediaDownload: {
-            ...downloaded.evidence,
-            disposition: "policy-refusal",
-            policyReason: "URL returned non-image content",
-          },
-          ...describeOwnMediaPath(remoteUrl),
-        });
+        const ownPath = describeOwnMediaPath(remoteUrl);
+        // Picture hosts answer a missing file with status 200 and a "not
+        // found" page (prod oDGvxY3W1VelAV4j 2026-12-30). A page that named a
+        // picture which is none, and a page of our own, stay warnings.
+        const isForeignWebPage =
+          ownPath.ownPathKind === null &&
+          !downloaded.evidence.sharePageFollowed &&
+          isMediaHtmlDocument(downloaded.mediaType, downloaded.data);
+        if (isForeignWebPage) {
+          logger.info(OperationalOutcome.WEB_PAGE_GIVEN_AS_IMAGE, {
+            tool: "describe-image",
+            host: downloaded.evidence.host ?? null,
+            bytes: downloaded.data.byteLength,
+          });
+        } else {
+          logger.warn("[DescribeImage] Remote media could not be loaded", {
+            mediaDownload: {
+              ...downloaded.evidence,
+              disposition: "policy-refusal",
+              policyReason: "URL returned non-image content",
+            },
+            ...ownPath,
+          });
+        }
         const { t: tAgent } = agentScopedTranslation.scopedT(locale);
         return withRouteFailureSource(
           fail({
             message: tAgent("media.remoteImageMissing"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            ...(isForeignWebPage && { expected: true }),
           }),
           "handler-result",
           "describe-image-remote-non-image",

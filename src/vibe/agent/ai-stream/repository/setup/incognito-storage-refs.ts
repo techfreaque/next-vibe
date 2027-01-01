@@ -20,6 +20,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { attachmentStorageKeyTag } from "next-vibe/logger/attachment-target";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 type StorageRef = { threadId: string; fileId: string };
@@ -626,10 +627,19 @@ export async function restrictIncognitoHistoryStorage(
         { refusalDetail },
       );
     } else if (missingFiles > 0) {
-      logger.warn(
-        "[Setup] Removed references to storage files that no longer exist from incognito history",
-        { refusalDetail },
-      );
+      const allDeletedByOwner =
+        missingAttachments.length === missingFiles &&
+        missingAttachments.every(({ state }) => state === "deleted");
+      if (allDeletedByOwner) {
+        logger.info(OperationalOutcome.INCOGNITO_DELETED_FILES_DROPPED, {
+          refusalDetail,
+        });
+      } else {
+        logger.warn(
+          "[Setup] Removed references to storage files that no longer exist from incognito history",
+          { refusalDetail },
+        );
+      }
     }
   }
   return result;

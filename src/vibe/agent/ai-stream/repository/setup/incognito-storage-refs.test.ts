@@ -10,6 +10,7 @@ import { chatMessageTolerantSchema } from "next-vibe/agent/chat/message-schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { applyPartialToCache } from "next-vibe/unified-ui/hooks/cache-merger";
 
@@ -181,6 +182,7 @@ describe("restrictIncognitoHistoryStorage", () => {
 
   it("keeps owned files and other result data when one output is missing", async () => {
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const synced: Array<{
       threadId: string;
       patches: ReadonlyArray<{
@@ -235,8 +237,9 @@ describe("restrictIncognitoHistoryStorage", () => {
           ],
         },
       ]);
-      expect(warn).toHaveBeenCalledWith(
-        "[Setup] Removed references to storage files that no longer exist from incognito history",
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.INCOGNITO_DELETED_FILES_DROPPED,
         expect.objectContaining({
           refusalDetail: expect.objectContaining({
             missingFiles: 1,
@@ -249,7 +252,7 @@ describe("restrictIncognitoHistoryStorage", () => {
           }),
         }),
       );
-      expect(JSON.stringify(warn.mock.calls)).not.toContain(foreignFile);
+      expect(JSON.stringify(info.mock.calls)).not.toContain(foreignFile);
 
       // Applying the emitted tool-result-updated patch through the client
       // cache merger removes the missing URL so the next turn sends zero stale refs.
@@ -286,6 +289,7 @@ describe("restrictIncognitoHistoryStorage", () => {
       expect(warn).not.toHaveBeenCalled();
       expect(secondSync).toEqual([]);
     } finally {
+      info.mockRestore();
       warn.mockRestore();
     }
   });

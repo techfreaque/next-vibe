@@ -182,6 +182,8 @@ export const OperationalOutcome = {
     "Picture of an account named by a Studio link refused to a guest, the page says so",
   REFUSED_FILES_NOT_SIGNED:
     "Files of a deleted chat or another account refused a signed link, the page shows them as unavailable",
+  INCOGNITO_DELETED_FILES_DROPPED:
+    "[Setup] Deleted files dropped from incognito history",
   INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED:
     "App image of an expired incognito thread's file answered not found",
   IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED:
@@ -357,6 +359,8 @@ export const OperationalOutcome = {
   VIDEO_DESCRIBED_FROM_FRAMES:
     "[AI Media] Video described from still frames after the video models refused",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
+  WEB_PAGE_GIVEN_AS_IMAGE:
+    "[AI Media] Image link leads to a web page, the answer asks for the file",
   REMOTE_IMAGE_HOST_UNKNOWN: "[AI Media] Direct image link host does not exist",
   // The media link redirected to a sign-in page: the file is not public.
   REMOTE_MEDIA_SIGN_IN_REQUIRED:
@@ -709,6 +713,8 @@ export const OperationalOutcome = {
     "Chat: Provider-unavailable bubble shown during a provider account hold",
   CARD_CAPTURE_REFUNDED_BEFORE_FULFILLMENT:
     "Verified card payment refunded before fulfillment",
+  // The decision is stored in card_payment_block_decisions.
+  CARD_TESTING_BLOCKED: "Card checkout blocked after card testing",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */

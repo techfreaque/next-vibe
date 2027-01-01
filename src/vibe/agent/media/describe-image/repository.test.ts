@@ -1000,16 +1000,8 @@ it.each([
     expect(httpFailureSource(result)).toMatchObject({ denialCode });
   }
   if (mediaType === "text/html") {
-    expect(warn).toHaveBeenCalledWith(
-      "[DescribeImage] Remote media could not be loaded",
-      expect.objectContaining({
-        mediaDownload: expect.objectContaining({
-          host: "imgur.com",
-          disposition: "policy-refusal",
-          policyReason: "URL returned non-image content",
-        }),
-      }),
-    );
+    expect(warn).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ expected: true });
   }
 });
 
@@ -1084,6 +1076,76 @@ it("follows the preview image a share page names (one hop)", async () => {
       mediaDownload: expect.objectContaining({ sharePageFollowed: true }),
     }),
   );
+});
+
+it("counts a link to a web page that names no picture and asks for the file", async () => {
+  // Prod oDGvxY3W1VelAV4j 2026-12-30: a picture host answered a missing file
+  // with status 200 and its "404 - Not Found" page.
+  const logger = createEndpointLogger(false, "en-US");
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+    imageVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+  const body = Buffer.from(
+    "<!DOCTYPE html><html><head><title>404 - Not Found</title></head></html>",
+  );
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: true,
+    data: new Uint8Array(body),
+    mediaType: "text/html",
+    evidence: {
+      host: "i.pictures.example",
+      status: 200,
+      mimeType: "text/html",
+      container: "unrecognized",
+      elapsedMs: 8,
+      byteLength: body.byteLength,
+      disposition: "downloaded",
+      redirectHops: 0,
+    },
+  });
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: "https://i.pictures.example/gone.png" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    "en-US",
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    expected: true,
+  });
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.WEB_PAGE_GIVEN_AS_IMAGE,
+    expect.objectContaining({ host: "i.pictures.example" }),
+  );
+  expect(dispatch).not.toHaveBeenCalled();
 });
 
 it("refuses an ICO favicon with format guidance before paying for any vision call", async () => {

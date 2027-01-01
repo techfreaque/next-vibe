@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentTransactions } from "../../db";
@@ -52,7 +53,7 @@ export async function blockCardTestingAfterFailure(
     reason: cardPaymentBlockReasons.cardTesting,
     actorUserId: null,
   });
-  logger.warn("Card checkout blocked after card testing", {
+  logger.info(OperationalOutcome.CARD_TESTING_BLOCKED, {
     userId,
     names: activity.cardholderNames24h ?? 0,
     failedAttempts: activity.failedAttempts24h ?? 0,
