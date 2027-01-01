@@ -3,7 +3,10 @@
 /** Second line of a ledger entry: kind, where it was used, when. */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  clockParts,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { dayInTimeZone } from "next-vibe/core/utils/time-zone";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -37,8 +40,7 @@ export function EntryMeta({
   const time = new Intl.DateTimeFormat(toIntlLocale(locale), {
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...clockParts(locale),
     ...(yearOf(date) === yearOf(now) ? {} : { year: "numeric" }),
     timeZone,
   }).format(date);

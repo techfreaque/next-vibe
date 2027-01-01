@@ -11,7 +11,10 @@
 
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  clockParts,
+  stableIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
@@ -68,8 +71,7 @@ function formatDate(value: string | Date, locale: string): string {
     year: "numeric",
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...clockParts(locale),
     timeZoneName: "short",
   });
 }

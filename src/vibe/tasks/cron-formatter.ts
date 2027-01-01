@@ -5,7 +5,10 @@
  */
 
 import { CronExpressionParser as cronParser } from "cron-parser";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  clockParts,
+  stableIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 
 import { type CountryLanguage, Languages } from "../core/i18n/core/config";
 import { getLanguageFromLocale } from "../core/i18n/core/language-utils";
@@ -150,8 +153,7 @@ function generateDescription(
     /^(?:[01]?\d|2[0-3])$/u.test(hour) && /^[0-5]?\d$/u.test(minute)
       ? new Intl.DateTimeFormat(stableIntlLocale(locale), {
           timeZone: "UTC",
-          hour: "numeric",
-          minute: "2-digit",
+          ...clockParts(locale),
         }).format(Date.UTC(2000, 0, 1, Number(hour), Number(minute)))
       : undefined;
 

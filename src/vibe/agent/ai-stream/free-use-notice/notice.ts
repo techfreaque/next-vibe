@@ -6,6 +6,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  clockParts,
   getLanguageAndCountryFromLocale,
   stableIntlLocale,
 } from "next-vibe/core/i18n/core/language-utils";
@@ -68,9 +69,9 @@ function clock(date: Date, locale: CountryLanguage, timeZone: string): string {
   const own12Hours = language === "en" && country !== "GLOBAL";
   return new Intl.DateTimeFormat(stableIntlLocale(locale), {
     timeZone,
-    hour: own12Hours ? "numeric" : "2-digit",
-    minute: "2-digit",
-    ...(own12Hours ? {} : { hourCycle: "h23" as const }),
+    ...(own12Hours
+      ? clockParts(locale)
+      : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
   }).format(date);
 }
 

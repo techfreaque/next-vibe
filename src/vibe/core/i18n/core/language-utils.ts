@@ -305,6 +305,21 @@ export function stableIntlLocale(locale: string): string {
     : locale;
 }
 
+/**
+ * Hour and minute for Intl.DateTimeFormat. With `hour: "numeric"` a 24-hour
+ * language reads "9:05" on the server and in Chrome, but "09:05" in Firefox,
+ * so the page broke while it started (React #418, prod V3qyDzqucM1ExWIK).
+ */
+export function clockParts(locale: string): {
+  hour: "numeric" | "2-digit";
+  minute: "2-digit";
+} {
+  const { hour12 } = new Intl.DateTimeFormat(stableIntlLocale(locale), {
+    hour: "2-digit",
+  }).resolvedOptions();
+  return { hour: hour12 ? "numeric" : "2-digit", minute: "2-digit" };
+}
+
 const COUNTRY_LANGUAGES: ReadonlyMap<Countries, readonly Languages[]> = new Map(
   availableCountries.map((info) => [info.code, info.languages]),
 );

@@ -14,6 +14,8 @@ export interface ThreadsLayoutData {
   answerAverages: AnswerAverages | null;
   /** The browser's time zone from its cookie, null on a first visit. */
   timeZone: string | null;
+  /** When the server wrote the page, in ms. */
+  renderedAt: number;
   children?: ReactNode;
 }
 
@@ -32,16 +34,18 @@ export async function tanstackLoader({
       createEndpointLogger(false, locale),
     ),
     timeZone: await readViewerTimeZone(),
+    renderedAt: Date.now(),
   };
 }
 
 export function TanstackPage({
   answerAverages,
   timeZone,
+  renderedAt,
   children,
 }: ThreadsLayoutData): JSX.Element {
   return (
-    <ViewerTimeZoneProvider timeZone={timeZone}>
+    <ViewerTimeZoneProvider timeZone={timeZone} renderedAt={renderedAt}>
       <AnswerAveragesProvider value={answerAverages}>
         <PageLayout
           scrollable={false}

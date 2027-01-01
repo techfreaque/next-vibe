@@ -2825,6 +2825,35 @@ const noImplicitLocaleRule = createBanRule({
   }),
 });
 
+/** `hour: "numeric"` in an object, as Intl.DateTimeFormat takes it. */
+export function isNumericHour(node: OxlintASTNode): boolean {
+  return (
+    isProperty(node) &&
+    node.key !== undefined &&
+    isIdentifierNode(node.key) &&
+    node.key.name === "hour" &&
+    node.value !== undefined &&
+    isLiteralNode(node.value) &&
+    node.value.value === "numeric"
+  );
+}
+
+const noNumericHourRule = createBanRule({
+  name: "no-numeric-hour",
+  description: 'Disallow hour: "numeric" in date formats',
+  isEnabled: () => true,
+  createVisitors: ({ report }) => ({
+    Property: (node: OxlintASTNode): void => {
+      if (isNumericHour(node)) {
+        report(
+          node,
+          'hour: "numeric" reads "9:05" on the server and in Chrome but "09:05" in Firefox for 24-hour languages, which breaks hydration (React #418). Spread clockParts(locale) from core/i18n/core/language-utils instead.',
+        );
+      }
+    },
+  }),
+});
+
 // ============================================================
 // Plugin Export
 // ============================================================
@@ -2841,6 +2870,7 @@ export default {
     "no-jsx-in-object-literal": noJsxInObjectLiteralRule,
     "no-raw-fetch": noRawFetchRule,
     "no-implicit-locale": noImplicitLocaleRule,
+    "no-numeric-hour": noNumericHourRule,
     "no-tooltip-title": noTooltipTitleRule,
     "no-as-assertion": noAsAssertionRule,
     "no-browser-globals": noBrowserGlobalsRule,

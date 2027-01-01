@@ -3,9 +3,9 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import {
-  FALLBACK_TIME_ZONE,
-  getRuntimeTimeZone,
-} from "next-vibe/core/utils/time-zone";
+  useRenderedAt,
+  useViewerTimeZone,
+} from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { useSyncExternalStore } from "react";
 
 import { describeFreeUse, formatWait, type FreeUseNotice } from "./notice";
@@ -20,21 +20,12 @@ function everySecond(onChange: () => void): () => void {
 }
 
 /** Changes once a minute, so a waiting notice renders no more often than that. */
-function minutesUntil(opensAt: number): number {
-  const wait = opensAt - Date.now();
+function minutesUntil(opensAt: number, now = Date.now()): number {
+  const wait = opensAt - now;
   if (wait <= 0) {
     return 0;
   }
   return wait < MINUTE_MS ? 0.5 : Math.ceil(wait / MINUTE_MS);
-}
-
-/** The reader's zone; the server writes the fallback until the browser runs. */
-export function useReaderTimeZone(): string {
-  return useSyncExternalStore(
-    never,
-    getRuntimeTimeZone,
-    () => FALLBACK_TIME_ZONE,
-  );
 }
 
 interface NoticeOptions {
@@ -61,12 +52,13 @@ export function useFreeUseNotice(
   notice: FreeUseNotice | null;
   formatAt: (date: Date) => string;
 } {
-  const timeZone = useReaderTimeZone();
+  const { timeZone } = useViewerTimeZone();
+  const renderedAt = useRenderedAt();
   const opensAt = allowance ? new Date(allowance.resetsAt).getTime() : 0;
   const minutesLeft = useSyncExternalStore(
     opensAt > 0 ? everySecond : never,
     () => minutesUntil(opensAt),
-    () => minutesUntil(opensAt),
+    () => minutesUntil(opensAt, renderedAt ?? undefined),
   );
   const now = new Date(opensAt - minutesLeft * MINUTE_MS);
   return {

@@ -446,6 +446,7 @@ const oxlint: CheckConfig["oxlint"] = {
             restrictedSyntaxOptions,
           ],
           "oxlint-plugin-restricted/no-implicit-locale": "error",
+          "oxlint-plugin-restricted/no-numeric-hour": "error",
           "oxlint-plugin-restricted/no-tooltip-title": "error",
           "oxlint-plugin-restricted/no-raw-fetch": [
             "error",

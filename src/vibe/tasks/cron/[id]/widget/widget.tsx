@@ -5,7 +5,10 @@
  */
 
 "use client";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  clockParts,
+  stableIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { formatElapsedDuration } from "next-vibe/core/utils/format-elapsed-duration";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -145,8 +148,7 @@ function annualScheduleParts(
       timeZone: "UTC",
     }).format(date),
     time: new Intl.DateTimeFormat(stableIntlLocale(locale), {
-      hour: "numeric",
-      minute: "2-digit",
+      ...clockParts(locale),
       timeZone: "UTC",
     }).format(date),
   };

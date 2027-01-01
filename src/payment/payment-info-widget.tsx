@@ -1,6 +1,9 @@
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  clockParts,
+  stableIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -49,8 +52,7 @@ export function PaymentInfoWidget(): JSX.Element {
     year: "numeric",
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...clockParts(locale),
     timeZone: "UTC",
     timeZoneName: "short",
   });

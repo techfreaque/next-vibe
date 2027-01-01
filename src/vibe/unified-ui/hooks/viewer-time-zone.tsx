@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The reader's time zone. A script in the root layout keeps it in a cookie, so
+ * The reader's time zone and the moment of the render. A script in the root layout keeps it in a cookie, so
  * the server writes the same times as the browser and nothing moves when the
  * page starts to run. A page without the provider starts in UTC and changes to
  * the reader's zone after hydration, never during it.
@@ -13,6 +13,7 @@ import {
   type JSX,
   type ReactNode,
   useContext,
+  useMemo,
   useSyncExternalStore,
 } from "react";
 
@@ -24,25 +25,34 @@ import {
   getRuntimeTimeZone,
 } from "../../core/utils/time-zone";
 
-declare global {
-  var __vibeViewerTimeZoneContext: Context<string | null> | undefined;
+interface ServerClock {
+  /** The zone the server used; null when the browser had not told it yet. */
+  timeZone: string | null;
+  /** When the server wrote the page, in ms; null where no layout says it. */
+  renderedAt: number | null;
 }
 
-/** The zone the server used; null when the browser had not told it yet. */
+declare global {
+  var __vibeViewerTimeZoneContext: Context<ServerClock> | undefined;
+}
+
 const ViewerTimeZoneContext = (globalThis.__vibeViewerTimeZoneContext ??=
-  createContext<string | null>(null));
+  createContext<ServerClock>({ timeZone: null, renderedAt: null }));
 
 const subscribeNever = (): (() => void) => () => undefined;
 
 export function ViewerTimeZoneProvider({
   timeZone,
+  renderedAt = null,
   children,
-}: {
-  timeZone: string | null;
-  children: ReactNode;
-}): JSX.Element {
+}: Pick<ServerClock, "timeZone"> &
+  Partial<ServerClock> & { children: ReactNode }): JSX.Element {
+  const clock = useMemo(
+    () => ({ timeZone, renderedAt }),
+    [timeZone, renderedAt],
+  );
   return (
-    <ViewerTimeZoneContext.Provider value={timeZone}>
+    <ViewerTimeZoneContext.Provider value={clock}>
       {children}
     </ViewerTimeZoneContext.Provider>
   );
@@ -53,7 +63,7 @@ export function useViewerTimeZone(): {
   /** False only while a first visit still shows the server's guess. */
   known: boolean;
 } {
-  const fromServer = useContext(ViewerTimeZoneContext);
+  const { timeZone: fromServer } = useContext(ViewerTimeZoneContext);
   const timeZone = useSyncExternalStore(
     subscribeNever,
     getRuntimeTimeZone,
@@ -65,6 +75,14 @@ export function useViewerTimeZone(): {
     () => false,
   );
   return { timeZone, known: inBrowser || fromServer !== null };
+}
+
+/**
+ * The moment the server wrote the page. A text that counts down starts from it,
+ * so the browser takes over the same words and only then moves on.
+ */
+export function useRenderedAt(): number | null {
+  return useContext(ViewerTimeZoneContext).renderedAt;
 }
 
 /** Writes a moment as the reader's calendar day. */

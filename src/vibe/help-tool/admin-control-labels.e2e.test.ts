@@ -2,6 +2,7 @@ import "server-only";
 
 import { eq, inArray } from "drizzle-orm";
 import { Countries, Languages } from "next-vibe/core/i18n/core/config";
+import { clockParts } from "next-vibe/core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { SYSTEM_SETTINGS_ALIAS } from "next-vibe/env/settings/constants";
@@ -366,8 +367,7 @@ describe("E2E: accessible admin controls", () => {
                 timeZone: "UTC",
               }).format(date),
               time: new Intl.DateTimeFormat(locale, {
-                hour: "numeric",
-                minute: "2-digit",
+                ...clockParts(locale),
                 timeZone: "UTC",
               }).format(date),
             });

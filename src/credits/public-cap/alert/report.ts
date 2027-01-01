@@ -1,5 +1,8 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  clockParts,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import { LeadSourceDB } from "next-vibe/identity/lead/enum";
 import { scopedTranslation as leadTranslation } from "next-vibe/identity/lead/i18n";
@@ -108,8 +111,7 @@ function compose(facts: FreePoolFacts, context: AlertContext): AlertReport {
     maximumFractionDigits: 0,
   });
   const clock = new Intl.DateTimeFormat(intl, {
-    hour: "numeric",
-    minute: "2-digit",
+    ...clockParts(intl),
     timeZone: getDefaultTimezone(locale),
     timeZoneName: "short",
   });

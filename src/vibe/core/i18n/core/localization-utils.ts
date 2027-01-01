@@ -26,6 +26,7 @@ import {
   getCountryInfo,
 } from "./config";
 import {
+  clockParts,
   getCountryFromLocale,
   getLanguageFromLocale,
   toIntlLocale,
@@ -96,8 +97,7 @@ export function formatTimestamp(
     return new Intl.DateTimeFormat(localeString, {
       month: "short",
       day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
+      ...clockParts(localeString),
       timeZone,
     }).format(date);
   } catch {
