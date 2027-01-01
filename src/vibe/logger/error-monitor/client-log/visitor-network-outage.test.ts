@@ -433,6 +433,57 @@ describe("visitor network outage check", () => {
     expect(await judge(18_877, 600_000)).toBe("link-not-weak");
   });
 
+  it("counts a request that ran out as the line came back, on an iPhone that reports no link (prod 76VcMk1v9iafeBT3 01-01)", async () => {
+    const judge = async (
+      lastFailureAfterCloseMs: number,
+      edge = store(null),
+      edgeAnsweredNode: string | null = "s2",
+    ): Promise<string> => {
+      const reportedAtMs = Date.now() - 200;
+      const closedAtMs = reportedAtMs - 46_474;
+      const retry = (
+        requestId: string,
+        startedAfterMs: number,
+        durationMs: number,
+      ): { [key: string]: WidgetData } => ({
+        requestId,
+        startedAtMs: closedAtMs + startedAfterMs,
+        durationMs,
+      });
+      const check = await checkVisitorNetworkOutage(
+        report({
+          code: 4004,
+          closedAtMs,
+          reportedAtMs,
+          handshakeContext: { documentEdgeTimingNode: null },
+          browserTransportDetail: null,
+          httpAcrossClose: null,
+          httpAfterClose: {
+            lastFailureRequestId: "44792218-d240-43ec-84e5-981849f48d55",
+            lastFailureAfterCloseMs,
+            edgeAnsweredSinceClose: true,
+            edgeAnsweredAfterCloseMs: 46_443,
+            edgeAnsweredNode,
+          },
+          retryHandshakes: [
+            retry("4100fcf1-49a5-4230-be1e-4d60c8509f0c", 219, 5_006),
+            retry("3fd81544-380a-416c-b6bf-ac434641a6b5", 5_347, 6),
+            retry("30d0a142-4d20-4905-ad4a-1990785ec7e7", 8_696, 15_002),
+            retry("671326e1-de01-44af-9281-00519ae7a8b5", 24_161, 8),
+          ],
+        }),
+        edge,
+      );
+      return String(check.evidence["reason"] ?? check.verdict);
+    };
+    expect(await judge(46_472)).toBe("visitor-network");
+    // Lost long after our first answer: that line worked and broke again.
+    expect(await judge(46_900)).toBe("line-worked-and-link-unknown");
+    // We served nobody in a minute of it: that is ours.
+    expect(await judge(46_472, store(0))).toBe("edge-gap-minute");
+    expect(await judge(46_472, store(null), null)).toBe("edge-node-unknown");
+  });
+
   it("sees a line that broke again after the new connection opened (prod qaTnZ_kQ_hOiOdeF 01-01)", async () => {
     const post = "63488ac3-5287-4218-bb6b-81a435a8d244";
     const judge = async (

@@ -84,6 +84,8 @@ export const VISITOR_NETWORK_OUTAGE_MESSAGE =
 
 /** Rtt at or above this is a weak link. */
 const WEAK_RTT_MS = 1_000;
+/** Safari and Firefox report none: that of an ordinary mobile line. */
+const UNREPORTED_RTT_MS = 100;
 /** Downlink at or below this is a weak link. */
 const WEAK_DOWNLINK_MBPS = 0.5;
 /**
@@ -365,9 +367,10 @@ async function arrivedAttempts(
 
 /**
  * Our edge first answered the page after its last attempt and request had
- * failed. An attempt on its way when the line came back still needs a round
- * trip, so it can run out just after that answer (prod 8YJqDpD3i5wDO2Mv 01-01:
- * 2 ms after, at 100 ms).
+ * failed. An attempt or request on its way when the line came back still needs
+ * a round trip, so it can run out just after that answer (prod 8YJqDpD3i5wDO2Mv
+ * 01-01: 2 ms after, at 100 ms; 76VcMk1v9iafeBT3 01-01: 29 ms after, on an
+ * iPhone, which reports no round trip).
  */
 function cameBackAtTheEnd(
   drop: MetaRecord,
@@ -389,8 +392,8 @@ function cameBackAtTheEnd(
   });
   return (
     failedAfter.length > 0 &&
-    answeredAfter + roundTripMs >= Math.max(...failedAfter) &&
-    answeredAfter >= (num(after?.["lastFailureAfterCloseMs"]) ?? 0)
+    answeredAfter + roundTripMs >=
+      Math.max(...failedAfter, num(after?.["lastFailureAfterCloseMs"]) ?? 0)
   );
 }
 
@@ -496,7 +499,7 @@ export async function checkVisitorNetworkOutage(
     failedAcrossClose || failedAfterClose || httpAttemptLost || brokeAgain;
   const downUntilTheEnd =
     answeredAndLost === 0 &&
-    cameBackAtTheEnd(drop, closedAt, chosenLink.rtt ?? 0);
+    cameBackAtTheEnd(drop, closedAt, chosenLink.rtt ?? UNREPORTED_RTT_MS);
   const crawls = weakLink || slowestArrivalMs >= SLOW_ARRIVAL_MS;
   if (!httpFailed && answeredAtOnce === 0) {
     return kept("no-http-failure-across-close");
@@ -529,6 +532,7 @@ export async function checkVisitorNetworkOutage(
         str(lastFailed?.["documentEdgeTimingNode"]),
         str(asRecord(transport?.["edgeResponse"])?.["node"]),
         str(asRecord(transport?.["precedingEdgeResponse"])?.["node"]),
+        str(after?.["edgeAnsweredNode"]),
       ].filter((node): node is string => node !== null),
     ),
   ];

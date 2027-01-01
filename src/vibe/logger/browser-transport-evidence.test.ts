@@ -245,6 +245,7 @@ it("knows the first answer of our edge only while the kept answers reach back th
   answer(3_000);
   expect(browserHttpPathSince(1_000)).toMatchObject({
     firstEdgeAnswerAfterMs: 2_000,
+    firstEdgeAnswerNode: "s1",
     firstEdgeAnswerIsKnown: true,
   });
   for (let at = 4_000; at < 12_000; at += 1_000) {

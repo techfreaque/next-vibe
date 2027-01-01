@@ -2699,6 +2699,7 @@ function httpAfterCloseEvidence(): Record<string, LoggerMetadata> | null {
     edgeAnsweredAfterCloseMs: path.firstEdgeAnswerIsKnown
       ? path.firstEdgeAnswerAfterMs
       : null,
+    edgeAnsweredNode: path.firstEdgeAnswerNode,
   };
 }
 

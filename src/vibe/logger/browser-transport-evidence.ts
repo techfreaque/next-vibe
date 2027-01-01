@@ -397,6 +397,8 @@ export function browserHttpPathSince(since: number): {
   edgeAnswered: boolean;
   /** When the first answer from our edge arrived, after `since` (null: none). */
   firstEdgeAnswerAfterMs: number | null;
+  /** The server that gave it: an iPhone keeps no other trace of it. */
+  firstEdgeAnswerNode: string | null;
   /** False: older answers were dropped, an earlier one may have come. */
   firstEdgeAnswerIsKnown: boolean;
   lastEdgeAnswerAfterMs: number | null;
@@ -408,20 +410,22 @@ export function browserHttpPathSince(since: number): {
       lastFailure = failure;
     }
   }
-  let firstEdgeAnswerAt: number | null = null;
+  let firstEdgeAnswer: EdgeResponse | null = null;
   let lastEdgeAnswerAt: number | null = null;
-  for (const { at } of edgeResponses) {
+  for (const response of edgeResponses) {
+    const { at } = response;
     if (at >= since) {
       lastEdgeAnswerAt = Math.max(at, lastEdgeAnswerAt ?? at);
-    }
-    if (at >= since && (firstEdgeAnswerAt === null || at < firstEdgeAnswerAt)) {
-      firstEdgeAnswerAt = at;
+      if (firstEdgeAnswer === null || at < firstEdgeAnswer.at) {
+        firstEdgeAnswer = response;
+      }
     }
   }
   return {
-    edgeAnswered: firstEdgeAnswerAt !== null,
+    edgeAnswered: firstEdgeAnswer !== null,
     firstEdgeAnswerAfterMs:
-      firstEdgeAnswerAt === null ? null : firstEdgeAnswerAt - since,
+      firstEdgeAnswer === null ? null : firstEdgeAnswer.at - since,
+    firstEdgeAnswerNode: firstEdgeAnswer?.node ?? null,
     firstEdgeAnswerIsKnown:
       edgeResponses.length < TRANSPORT_SAMPLE_LIMIT ||
       edgeResponses.some(({ at }) => at < since),
