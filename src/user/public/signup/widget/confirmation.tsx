@@ -522,7 +522,7 @@ export function SignupConfirmationStep({
               ? "confirmation.link"
               : bounced
                 ? "confirmation.bouncedTitle"
-                : held
+                : isHeld
                   ? "confirmation.heldTitle"
                   : "confirmation.title",
           )}
