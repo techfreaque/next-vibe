@@ -135,7 +135,11 @@ export function PaymentBatchExportWidget({
         <Div className="flex flex-col gap-4">
           <ResultBanner
             variant="warning"
-            title={t("export.widget.disclaimerTitle")}
+            title={t(
+              data.alreadyMade
+                ? "fileAgain.title"
+                : "export.widget.disclaimerTitle",
+            )}
             message={data.disclaimer}
           />
 

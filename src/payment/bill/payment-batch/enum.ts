@@ -34,6 +34,13 @@ export function isOpenPaymentRun(status: PaymentRunStage): boolean {
   return OPEN_PAYMENT_RUN_STATUSES.some((open) => open === status);
 }
 
+/** What to do about a bill this run pays, before paying it another way. */
+export function payingRunTextKey(
+  status: PaymentRunStage,
+): "inRun.open" | "inRun.atBank" {
+  return isOpenPaymentRun(status) ? "inRun.open" : "inRun.atBank";
+}
+
 /** The steps of a run: each moves it on, back, or brings it up to date. */
 export const PaymentBatchApprovalActionDB = [
   "submit",

@@ -43,6 +43,7 @@ import {
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { unpaidRunCents } from "../../model";
+import { bankPayDay } from "../../problems";
 import { formatCentsDecimal } from "../../sepa-pain001";
 import {
   announcePaymentRun,
@@ -88,12 +89,6 @@ const NO_DECISION = {
   approvedByUserId: null,
   approvedAt: null,
   approvalNote: null,
-};
-
-/** A day that has passed moves to today: no bank pays into the past. */
-const notBeforeToday = (day: string): string => {
-  const today = todayIso();
-  return day < today ? today : day;
 };
 
 const stepResult = (
@@ -310,8 +305,9 @@ export class PaymentBatchApproveRepository {
             ...changes,
             ...(action === "submit" || action === "approve"
               ? {
-                  requestedExecutionDate: notBeforeToday(
+                  requestedExecutionDate: bankPayDay(
                     run.requestedExecutionDate,
+                    todayIso(),
                   ),
                 }
               : {}),

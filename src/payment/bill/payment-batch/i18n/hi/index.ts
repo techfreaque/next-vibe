@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     sent: "याद दिलाया गया: {{names}}",
     description:
       "रन मंज़ूर कर सकने वाले हर व्यक्ति को ऐप में सूचना मिलती है, दिन में ज़्यादा से ज़्यादा एक बार।",
-    titleShort: "याद दिलाएँ",
+    titleShort: "ऐप में याद दिलाएँ",
     title: "मंज़ूरी की याद दिलाएँ",
   },
   tags: {
@@ -303,6 +303,8 @@ export const translations: typeof enTranslations = {
       exportSha256: "निर्यात SHA-256",
     },
     widget: {
+      sharedConfirmed:
+        "{{names}} का बैंक खाता एक ही है। किसी ने पुष्टि की है कि यह सही है।",
       giveAccess: "एक्सेस दें",
       soleApproverBody:
         "कंपनी में आपके अलावा कोई मालिक या एडमिन नहीं है। अगर भुगतान कोई दूसरा भी जाँचे, तो किसी सहकर्मी को एक्सेस दें।",
@@ -328,7 +330,6 @@ export const translations: typeof enTranslations = {
       approvedBy: "किसने मंज़ूर किया",
       approvalNote: "नोट",
       exportedBy: "बैंक फ़ाइल किसने बनाई",
-      exportSha256: "फ़ाइल का चेकसम",
       itemsSection: "इस रन के बिल",
       supplier: "आपूर्तिकर्ता",
       billNumber: "बिल",
@@ -483,6 +484,16 @@ export const translations: typeof enTranslations = {
       nonEurNotice: "SEPA XML सिर्फ़ यूरो वाले रन में चलता है।",
       viewBatch: "पेमेंट रन पर वापस",
     },
+  },
+  payDay: {
+    over: "{{day}} बीत चुका है। बैंक सबसे पहले आज भुगतान करेगा।",
+    moved: "{{day}} बीत चुका है, इसलिए यहाँ अब आज की तारीख है।",
+    short: "दिन बीत चुका है",
+    otherwiseFine: "बिल ठीक हैं। अभी कुछ सहेजा नहीं गया है।",
+  },
+  fileAgain: {
+    title: "यह फ़ाइल पहले बन चुकी है",
+    body: "अगर बैंक के पास यह पहले से है, तो इसे दोबारा अपलोड न करें। नहीं तो बैंक दो बार भुगतान करेगा।",
   },
   inRun: {
     open: "यह बिल पेमेंट रन {{batchNumber}} में है। इसे किसी और तरीके से चुकाना हो, तो पहले इसे उस रन से निकालें।",

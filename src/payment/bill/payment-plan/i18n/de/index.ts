@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     ibanHint: "Sie steht auf der Rechnung des Lieferanten.",
     bic: "BIC (optional)",
     bicHint: "Für Konten in Europa nicht nötig.",
-    confirmShared: "Ja, sie nutzen wirklich dasselbe Konto",
+    confirmShared: "Ja, beide Lieferanten nutzen dieses Konto",
     confirmSharedHint:
       "Zum Beispiel zwei Firmen einer Gruppe. Für sie fragen wir dann nicht mehr.",
     sharedRefused:

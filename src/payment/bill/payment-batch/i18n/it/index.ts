@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     sent: "Promemoria inviato a: {{names}}",
     description:
       "Chi può approvare il lotto riceve una notifica nell'app, al massimo una volta al giorno.",
-    titleShort: "Ricorda",
+    titleShort: "Ricorda nell'app",
     title: "Ricorda l'approvazione",
   },
   tags: {
@@ -327,6 +327,8 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 esportazione",
     },
     widget: {
+      sharedConfirmed:
+        "{{names}} usano lo stesso conto bancario. Qualcuno ha confermato che è giusto.",
       giveAccess: "Dai accesso",
       soleApproverBody:
         "In azienda non ci sono altri titolari o amministratori. Se i pagamenti deve controllarli una seconda persona, dai accesso a un collega.",
@@ -353,7 +355,6 @@ export const translations: typeof enTranslations = {
       approvedBy: "Approvato da",
       approvalNote: "Nota",
       exportedBy: "File per la banca creato da",
-      exportSha256: "Checksum del file",
       itemsSection: "Fatture di questo lotto",
       supplier: "Fornitore",
       billNumber: "Fattura",
@@ -512,6 +513,16 @@ export const translations: typeof enTranslations = {
       nonEurNotice: "SEPA XML funziona solo per i lotti in euro.",
       viewBatch: "Torna al lotto",
     },
+  },
+  payDay: {
+    over: "Il {{day}} è passato. La banca paga oggi al più presto.",
+    moved: "Il {{day}} è passato, quindi ora qui c'è la data di oggi.",
+    short: "Giorno passato",
+    otherwiseFine: "Le fatture sono a posto. Non è ancora stato salvato nulla.",
+  },
+  fileAgain: {
+    title: "Questo file è già stato creato",
+    body: "Se la banca ce l'ha già, non caricarlo di nuovo. Pagherebbe due volte.",
   },
   inRun: {
     open: "Questa fattura è nel lotto {{batchNumber}}. Per pagarla in altro modo, toglila prima dal lotto.",

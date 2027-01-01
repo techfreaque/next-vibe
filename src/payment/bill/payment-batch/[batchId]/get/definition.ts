@@ -136,6 +136,17 @@ const { GET } = createEndpoint({
         label: "get.response.requestedExecutionDate" as const,
         schema: z.string(),
       }),
+      isPayDayOver: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "payDay.short" as const,
+        schema: z.boolean(),
+      }),
+      /** Suppliers somebody confirmed to share one bank account. */
+      sharedAccounts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.array(z.array(z.string())),
+      }),
       itemCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.itemCount" as const,
@@ -423,6 +434,8 @@ const { GET } = createEndpoint({
         canSubmit: false,
         canMarkPaid: false,
         canCreateAgain: false,
+        isPayDayOver: false,
+        sharedAccounts: [],
         items: [
           {
             id: "33333333-3333-4333-8333-333333333333",

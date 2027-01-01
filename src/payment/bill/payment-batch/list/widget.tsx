@@ -4,6 +4,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -37,6 +38,7 @@ export function PaymentBatchListControls({
   const t = useWidgetTranslation<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
   const { push } = useWidgetNavigation();
+  const locale = useWidgetLocale();
   const companyId = data?.selectedCompanyId;
   const create = data?.canPrepare ? (
     <Button
@@ -56,7 +58,18 @@ export function PaymentBatchListControls({
       wrapPresetTabs
       buttons={create ?? <Div />}
       emptyAction={create}
-      renderCell={(column, value) => {
+      renderCell={(...[column, value, row]) => {
+        if (
+          column === "requestedExecutionDate" &&
+          typeof value === "string" &&
+          row.isPayDayOver === true
+        ) {
+          return (
+            <Span className="text-warning">
+              {`${formatDocDate(value, locale)} · ${t("payDay.short")}`}
+            </Span>
+          );
+        }
         if (column === "debtorIban" && typeof value === "string") {
           return groupedIban(value);
         }

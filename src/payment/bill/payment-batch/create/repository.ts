@@ -46,7 +46,7 @@ import {
   nextPaymentBatchNumber,
   resolveCompanyDebtorBank,
 } from "../model";
-import { savingProblems } from "../problems";
+import { bankPayDay, savingProblems } from "../problems";
 import {
   amountToCents,
   formatCentsDecimal,
@@ -306,12 +306,8 @@ export class PaymentBatchCreateRepository {
           }
         }
 
-        // No bank pays into the past.
         const today = todayIso();
-        const executionDate =
-          data.requestedExecutionDate < today
-            ? today
-            : data.requestedExecutionDate;
+        const executionDate = bankPayDay(data.requestedExecutionDate, today);
         const plan = await loadPaymentPlan(
           tx,
           data.companyId,

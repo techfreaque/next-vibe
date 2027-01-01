@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     ibanHint: "Tercantum di tagihan pemasok.",
     bic: "BIC (opsional)",
     bicHint: "Tidak perlu untuk rekening di Eropa.",
-    confirmShared: "Ya, mereka memang memakai rekening yang sama",
+    confirmShared: "Ya, kedua pemasok memakai rekening ini",
     confirmSharedHint:
       "Misalnya dua perusahaan satu grup. Kami tidak akan bertanya lagi.",
     sharedRefused:

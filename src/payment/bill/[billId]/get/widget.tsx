@@ -51,6 +51,8 @@ import {
 import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i18n";
 
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
+import { isOpenPaymentRun, payingRunTextKey } from "../../payment-batch/enum";
+import { scopedTranslation as runTranslation } from "../../payment-batch/i18n";
 import { BillDuplicateEvidence } from "../../shared/duplicate-evidence";
 import { scopedTranslation as billApprovalCopy } from "../approve/i18n";
 import { scopedTranslation as payTranslation } from "../pay/i18n";
@@ -99,6 +101,7 @@ export function BillGetWidget({
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const { t: payT } = payTranslation.scopedT(locale);
+  const { t: runT } = runTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const platformAdmin =
@@ -202,6 +205,15 @@ export function BillGetWidget({
     })();
   };
 
+  const run = data.paymentRun;
+  const handleOpenRun = (): void => {
+    if (run) {
+      void import("../../payment-batch/[batchId]/get/definition").then(
+        ({ default: batch }) =>
+          navigate(batch.GET, { urlPathParams: { batchId: run.batchId } }),
+      );
+    }
+  };
   const handlePayBill = (e?: ButtonMouseEvent): void => {
     e?.stopPropagation();
     void (async (): Promise<void> => {
@@ -452,7 +464,9 @@ export function BillGetWidget({
           },
         ]
       : []),
-    ...(canManage && data.status === BillStatus.APPROVED
+    ...(canManage &&
+    data.status === BillStatus.APPROVED &&
+    (!run || isOpenPaymentRun(run.status))
       ? [
           {
             key: "advance",
@@ -496,7 +510,8 @@ export function BillGetWidget({
           [BillStatus.PAID]:
             isInteractive &&
             data.canManage &&
-            data.status === BillStatus.APPROVED
+            data.status === BillStatus.APPROVED &&
+            !run
               ? () => handlePayBill()
               : undefined,
         }}
@@ -525,12 +540,21 @@ export function BillGetWidget({
         }
         nextAction={
           isInteractive && data.canManage && data.status === BillStatus.APPROVED
-            ? {
-                key: "pay",
-                label: payT("post.widget.reviewPayment"),
-                detail: payDetail,
-                onClick: handlePayBill,
-              }
+            ? run
+              ? {
+                  key: "run",
+                  label: runT("problems.solve.run"),
+                  detail: runT(payingRunTextKey(run.status), {
+                    batchNumber: run.batchNumber,
+                  }),
+                  onClick: handleOpenRun,
+                }
+              : {
+                  key: "pay",
+                  label: payT("post.widget.reviewPayment"),
+                  detail: payDetail,
+                  onClick: handlePayBill,
+                }
             : isInteractive &&
                 data.canManage &&
                 canAdvance &&

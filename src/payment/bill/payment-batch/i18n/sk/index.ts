@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     sent: "Pripomienka odoslaná: {{names}}",
     description:
       "Každý, kto môže dávku schváliť, dostane upozornenie v aplikácii, najviac raz za deň.",
-    titleShort: "Pripomenúť",
+    titleShort: "Pripomenúť v aplikácii",
     title: "Pripomenúť schválenie",
   },
   tags: {
@@ -316,6 +316,8 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 exportu",
     },
     widget: {
+      sharedConfirmed:
+        "{{names}} používajú ten istý bankový účet. Niekto potvrdil, že je to správne.",
       giveAccess: "Dať prístup",
       soleApproverBody:
         "Okrem vás firma nemá iného vlastníka ani správcu. Ak má platby kontrolovať druhá osoba, dajte prístup kolegovi.",
@@ -342,7 +344,6 @@ export const translations: typeof enTranslations = {
       approvedBy: "Schválil(a)",
       approvalNote: "Poznámka",
       exportedBy: "Súbor pre banku vytvoril(a)",
-      exportSha256: "Kontrolný súčet súboru",
       itemsSection: "Faktúry v tejto dávke",
       supplier: "Dodávateľ",
       billNumber: "Faktúra",
@@ -499,6 +500,16 @@ export const translations: typeof enTranslations = {
       nonEurNotice: "SEPA XML funguje len pre dávky v eurách.",
       viewBatch: "Späť na dávku",
     },
+  },
+  payDay: {
+    over: "{{day}} už uplynul. Banka zaplatí najskôr dnes.",
+    moved: "{{day}} už uplynul, preto je tu teraz dnešný dátum.",
+    short: "Deň uplynul",
+    otherwiseFine: "Faktúry sú v poriadku. Zatiaľ nie je nič uložené.",
+  },
+  fileAgain: {
+    title: "Tento súbor už bol vytvorený",
+    body: "Ak ho banka už má, nenahrávajte ho znova. Zaplatila by dvakrát.",
   },
   inRun: {
     open: "Táto faktúra je v dávke {{batchNumber}}. Ak ju chcete zaplatiť inak, najprv ju z dávky vyberte.",

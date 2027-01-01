@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
     ibanHint: "यह सप्लायर के बिल पर लिखा है।",
     bic: "BIC (वैकल्पिक)",
     bicHint: "यूरोप के खातों के लिए ज़रूरी नहीं।",
-    confirmShared: "हां, वे सच में यही खाता इस्तेमाल करते हैं",
+    confirmShared: "हाँ, दोनों सप्लायर यही खाता इस्तेमाल करते हैं",
     confirmSharedHint: "जैसे एक ही समूह की दो कंपनियां। इनके लिए फिर नहीं पूछेंगे।",
     sharedRefused:
       "{{names}} का भी यही बैंक खाता है। IBAN सुधारें या नीचे पुष्टि करें कि खाता साझा है।",

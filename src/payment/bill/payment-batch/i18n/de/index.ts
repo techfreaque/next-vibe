@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     sent: "Erinnerung gesendet an: {{names}}",
     description:
       "Alle, die den Lauf freigeben können, bekommen eine Benachrichtigung in der App, höchstens einmal am Tag.",
-    titleShort: "Erinnern",
+    titleShort: "In der App erinnern",
     title: "An die Freigabe erinnern",
   },
   tags: {
@@ -328,6 +328,8 @@ export const translations: typeof enTranslations = {
       exportSha256: "Export-SHA-256",
     },
     widget: {
+      sharedConfirmed:
+        "{{names}} nutzen dasselbe Bankkonto. Jemand hat bestätigt, dass das stimmt.",
       giveAccess: "Zugang geben",
       soleApproverBody:
         "Außer dir gibt es im Unternehmen keinen Inhaber oder Admin. Soll eine zweite Person Zahlungen prüfen, gib jemandem aus dem Team Zugang.",
@@ -354,7 +356,6 @@ export const translations: typeof enTranslations = {
       approvedBy: "Freigegeben von",
       approvalNote: "Notiz",
       exportedBy: "Bankdatei erstellt von",
-      exportSha256: "Prüfsumme der Datei",
       itemsSection: "Rechnungen in diesem Lauf",
       supplier: "Lieferant",
       billNumber: "Rechnung",
@@ -516,6 +517,17 @@ export const translations: typeof enTranslations = {
       nonEurNotice: "SEPA-XML geht nur für Zahlungsläufe in Euro.",
       viewBatch: "Zurück zum Zahlungslauf",
     },
+  },
+  payDay: {
+    over: "Der {{day}} ist vorbei. Die Bank zahlt frühestens heute.",
+    moved: "Der {{day}} ist vorbei, deshalb steht hier jetzt heute.",
+    short: "Tag ist vorbei",
+    otherwiseFine:
+      "Die Rechnungen sind in Ordnung. Noch ist nichts gespeichert.",
+  },
+  fileAgain: {
+    title: "Diese Datei gab es schon einmal",
+    body: "Hat die Bank sie schon, lade sie nicht noch einmal hoch. Sonst zahlt sie doppelt.",
   },
   inRun: {
     open: "Diese Rechnung ist im Zahlungslauf {{batchNumber}}. Willst du sie anders bezahlen, nimm sie dort zuerst heraus.",

@@ -384,7 +384,11 @@ export function PaymentBatchGetWidget({
         );
       case "PAID":
         return (
-          <ResultBanner variant="success" title={t("get.widget.paidTitle")}>
+          <ResultBanner
+            variant="success"
+            title={t("get.widget.paidTitle")}
+            message={t("fileAgain.body")}
+          >
             {data.canExport
               ? action(t("get.widget.fileAgain"), openExport, "outline")
               : null}
@@ -446,6 +450,13 @@ export function PaymentBatchGetWidget({
         }
       />
       <FormAlertWidget field={{}} />
+      {data.isPayDayOver ? (
+        <P className="text-sm text-warning">
+          {t("payDay.over", {
+            day: formatDocDate(data.requestedExecutionDate, locale),
+          })}
+        </P>
+      ) : null}
       {nextStep()}
       {step.refusal ? (
         <ResultBanner variant="danger" title={step.refusal} />
@@ -517,6 +528,11 @@ export function PaymentBatchGetWidget({
             amount: formatMoney(data.controlSum, data.currency, locale),
           }}
         />
+        {data.sharedAccounts.map((suppliers) => (
+          <P key={suppliers.join()} className="text-sm text-muted-foreground">
+            {t("get.widget.sharedConfirmed", { names: suppliers.join(", ") })}
+          </P>
+        ))}
         {data.status === "APPROVED" || hasFile ? (
           <P className="text-sm text-muted-foreground">
             {t("get.widget.exportFormatHint", {
@@ -598,15 +614,6 @@ export function PaymentBatchGetWidget({
                       data.exportedByEmail,
                       data.exportedByUserId,
                     ),
-                  },
-                ]
-              : []),
-            ...(data.exportSha256
-              ? [
-                  {
-                    id: "exportSha256",
-                    label: t("get.widget.exportSha256"),
-                    value: data.exportSha256,
                   },
                 ]
               : []),

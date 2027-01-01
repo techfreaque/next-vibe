@@ -75,6 +75,7 @@ import {
   billLinesMatchHeader,
   hasBillSourceEvidence,
 } from "../../create/amounts";
+import { findPayingRuns } from "../../payment-batch/check-payments";
 import {
   billActualCost,
   billCreditAmounts,
@@ -524,6 +525,19 @@ export class BillGetRepository {
               )
           )[0]
         : undefined;
+      const openCents = Math.round(Math.max(0, totalUnits - paidUnits) / 100);
+      const run =
+        bill.status === BillStatus.APPROVED && openCents > 0
+          ? (
+              await db.transaction((tx) =>
+                findPayingRuns(
+                  tx,
+                  bill.companyId,
+                  new Map([[bill.id, openCents]]),
+                ),
+              )
+            ).get(bill.id)
+          : undefined;
       const tierDifferences = tierVendorId
         ? await BillGetRepository.reviewTierPrices(bill, lines, tierVendorId)
         : undefined;
@@ -681,6 +695,11 @@ export class BillGetRepository {
           ? unitsToAmount(Math.max(0, totalUnits - paidUnits))
           : null,
         supplierOpen: supplierBalance && Number(supplierBalance.open),
+        paymentRun: run && {
+          batchId: run.batchId,
+          batchNumber: run.batchNumber,
+          status: run.status,
+        },
         amountCredited: unitsToAmount(creditedUnits),
         costSummary: showCostSummary
           ? {

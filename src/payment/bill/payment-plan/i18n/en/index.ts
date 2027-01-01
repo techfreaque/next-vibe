@@ -161,7 +161,7 @@ export const translations = {
     ibanHint: "You find it on the supplier's bill.",
     bic: "BIC (optional)",
     bicHint: "Not needed for accounts in Europe.",
-    confirmShared: "Yes, they really share this account",
+    confirmShared: "Yes, both suppliers use this account",
     confirmSharedHint:
       "For example two companies of one group. We will not ask again for them.",
     sharedRefused:

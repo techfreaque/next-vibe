@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { P } from "next-vibe/ui/components/typography";
@@ -59,8 +60,11 @@ export function SupplierAccountWidget({
     .find(({ kind }) => kind === "sharedAccount")
     ?.names?.join(", ");
   // A new IBAN can turn out to be shared as well: then the server says so.
+  const refused = response?.success === false ? response : undefined;
   const asksShared =
-    !interactive || names !== undefined || response?.success === false;
+    !interactive ||
+    names !== undefined ||
+    refused?.errorType.errorKey === ErrorResponseTypes.CONFLICT.errorKey;
   const c = field.children;
 
   return (
@@ -84,7 +88,7 @@ export function SupplierAccountWidget({
         ) : undefined
       }
     >
-      {row && problems.length > 0 ? (
+      {row && problems.length > 0 && !refused ? (
         <ResultBanner
           variant="warning"
           title={problems

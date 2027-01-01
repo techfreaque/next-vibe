@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
     ibanHint: "Nájdete ho na faktúre dodávateľa.",
     bic: "BIC (nepovinné)",
     bicHint: "Pri účtoch v Európe netreba.",
-    confirmShared: "Áno, naozaj používajú ten istý účet",
+    confirmShared: "Áno, obaja dodávatelia používajú tento účet",
     confirmSharedHint:
       "Napríklad dve firmy jednej skupiny. Znova sa na ne nespýtame.",
     sharedRefused:

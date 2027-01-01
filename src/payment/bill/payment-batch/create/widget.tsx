@@ -42,7 +42,7 @@ import { useOpenBills } from "../../payment-plan/shared/use-open-bills";
 import runDefinition from "../[batchId]/get/definition";
 import { groupedIban } from "../grouped-iban";
 import { PaymentProblems } from "../problem-list";
-import { paymentProblemText } from "../problems";
+import { bankPayDay, paymentProblemText } from "../problems";
 import { RunBillRow } from "./bill-row";
 import type definition from "./definition";
 import { firstPayDay, runBills, runCurrencies, runItems } from "./run-bills";
@@ -83,12 +83,15 @@ export function PaymentBatchCreateWidget({
   // A change starts from the run as it is saved.
   const startedFrom = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!run || startedFrom.current === run.id) {
+    if (!run || !plan || startedFrom.current === run.id) {
       return;
     }
     startedFrom.current = run.id;
     form.setValue("expectedRevision", run.revision);
-    form.setValue("requestedExecutionDate", run.requestedExecutionDate);
+    form.setValue(
+      "requestedExecutionDate",
+      bankPayDay(run.requestedExecutionDate, plan.today),
+    );
     form.setValue("paymentCurrency", run.currency);
     form.setValue("debtorName", run.debtorName);
     form.setValue("debtorIban", run.debtorIban);
@@ -102,7 +105,7 @@ export function PaymentBatchCreateWidget({
         ),
       ),
     );
-  }, [form, run]);
+  }, [form, plan, run]);
 
   // Bills somebody ticked elsewhere count only for the company they belong to.
   const preselected = plan?.rows.some((bill) =>
@@ -189,6 +192,21 @@ export function PaymentBatchCreateWidget({
     </Button>
   ) : undefined;
 
+  const today = plan?.today ?? data?.requestedExecutionDateResponse;
+  const payDayOver =
+    today && payDate && bankPayDay(payDate, today) !== payDate
+      ? t("payDay.over", { day: formatDocDate(payDate, locale) })
+      : undefined;
+  const movedFrom =
+    run &&
+    plan &&
+    payDate === plan.today &&
+    run.requestedExecutionDate < payDate
+      ? t("payDay.moved", {
+          day: formatDocDate(run.requestedExecutionDate, locale),
+        })
+      : undefined;
+
   if (data && (!data.dryRunResult || !interactive)) {
     return (
       <WidgetShell layout="page">
@@ -234,6 +252,9 @@ export function PaymentBatchCreateWidget({
             ) : null}
           </Div>
         </ResultBanner>
+        {payDayOver ? (
+          <ResultBanner variant="warning" title={payDayOver} />
+        ) : null}
         {data.skipped.length > 0 ? (
           <ResultBanner
             variant="warning"
@@ -313,12 +334,17 @@ export function PaymentBatchCreateWidget({
       status={
         data?.dryRunResult && checked === request ? (
           <ResultBanner
-            variant="success"
-            title={t("create.widget.dryRunTitle")}
-            message={t("create.widget.dryRunMessage", {
-              count: data.itemCount,
-              total: formatMoney(data.controlSum, data.currency, locale),
-            })}
+            variant={payDayOver ? "warning" : "success"}
+            title={payDayOver ?? t("create.widget.dryRunTitle")}
+            message={[
+              payDayOver ? t("payDay.otherwiseFine") : null,
+              t("create.widget.dryRunMessage", {
+                count: data.itemCount,
+                total: formatMoney(data.controlSum, data.currency, locale),
+              }),
+            ]
+              .filter(Boolean)
+              .join(" ")}
           />
         ) : null
       }
@@ -414,6 +440,10 @@ export function PaymentBatchCreateWidget({
             date: formatDocDate(payDate, locale),
           })}
         </P>
+      ) : null}
+
+      {payDayOver || movedFrom ? (
+        <P className="text-sm text-warning">{payDayOver ?? movedFrom}</P>
       ) : null}
 
       <Div className="flex flex-col gap-1">

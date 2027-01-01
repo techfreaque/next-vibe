@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     sent: "Recordatorio enviado a: {{names}}",
     description:
       "Quienes pueden aprobar la remesa reciben un aviso en la aplicación, como máximo una vez al día.",
-    titleShort: "Recordar",
+    titleShort: "Recordar en la app",
     title: "Recordar la aprobación",
   },
   tags: {
@@ -325,6 +325,8 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 de exportación",
     },
     widget: {
+      sharedConfirmed:
+        "{{names}} usan la misma cuenta bancaria. Alguien confirmó que es correcto.",
       giveAccess: "Dar acceso",
       soleApproverBody:
         "Nadie más en la empresa es propietario o administrador. Si quieres que otra persona revise los pagos, da acceso a alguien de tu equipo.",
@@ -351,7 +353,6 @@ export const translations: typeof enTranslations = {
       approvedBy: "Aprobada por",
       approvalNote: "Nota",
       exportedBy: "Archivo para el banco creado por",
-      exportSha256: "Suma de control del archivo",
       itemsSection: "Facturas de esta remesa",
       supplier: "Proveedor",
       billNumber: "Factura",
@@ -509,6 +510,16 @@ export const translations: typeof enTranslations = {
       nonEurNotice: "SEPA XML solo sirve para remesas en euros.",
       viewBatch: "Volver a la remesa",
     },
+  },
+  payDay: {
+    over: "El {{day}} ya ha pasado. El banco paga hoy como muy pronto.",
+    moved: "El {{day}} ya ha pasado, por eso ahora pone hoy.",
+    short: "El día ya pasó",
+    otherwiseFine: "Las facturas están bien. Todavía no se ha guardado nada.",
+  },
+  fileAgain: {
+    title: "Este archivo ya se creó antes",
+    body: "Si el banco ya lo tiene, no lo subas otra vez. Pagaría dos veces.",
   },
   inRun: {
     open: "Esta factura está en la remesa {{batchNumber}}. Para pagarla de otra forma, sácala primero de la remesa.",

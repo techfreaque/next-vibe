@@ -34,6 +34,7 @@ import {
   buildPaymentBatchCsvExport,
   buildPaymentBatchJsonExport,
 } from "../../model";
+import { bankPayDay } from "../../problems";
 import {
   amountToCents,
   buildSepaPain001Xml,
@@ -139,9 +140,8 @@ export class PaymentBatchExportRepository {
         }
         // The first file names a day the bank can still pay on.
         const executionDate =
-          batch.status === "APPROVED" &&
-          batch.requestedExecutionDate < todayIso()
-            ? todayIso()
+          batch.status === "APPROVED"
+            ? bankPayDay(batch.requestedExecutionDate, todayIso())
             : batch.requestedExecutionDate;
 
         const currency = batch.currency.trim().toUpperCase();
@@ -156,6 +156,7 @@ export class PaymentBatchExportRepository {
         }
 
         const dated = { ...batch, requestedExecutionDate: executionDate };
+        const alreadyMade = batch.exportedAt !== null;
         const disclaimer = t("disclaimer");
         let content: string;
         let sha256: string;
@@ -274,7 +275,8 @@ export class PaymentBatchExportRepository {
           controlSum,
           sha256,
           content,
-          disclaimer,
+          disclaimer: alreadyMade ? t("fileAgain.body") : disclaimer,
+          alreadyMade,
           exportedAt: updated.exportedAt ?? exportedAt,
         });
       });

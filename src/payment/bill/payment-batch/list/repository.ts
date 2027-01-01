@@ -34,10 +34,12 @@ import {
 } from "@/finance/document-company-scope";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
+import { todayIso } from "../../payment-plan/shared/load-plan";
 import { paymentBatches, paymentBatchItems } from "../db";
 import type { PaymentRunStage } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { isPaidRun } from "../model";
+import { isPayDayOver } from "../problems";
 import type {
   PaymentBatchListRequestOutput,
   PaymentBatchListResponseOutput,
@@ -175,6 +177,7 @@ export class PaymentBatchListRepository {
         canPrepare,
         batches: rows.map((row) => ({
           ...row,
+          isPayDayOver: isPayDayOver(row, todayIso()),
           companyName: companyNames.get(row.companyId) ?? null,
         })),
       });

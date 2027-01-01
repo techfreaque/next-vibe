@@ -159,7 +159,7 @@ export class SupplierAccountRepository {
           if (own) {
             return fail({
               message: paymentProblemText(own, bill.currency, locale),
-              errorType: ErrorResponseTypes.CONFLICT,
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
             });
           }
           const shared = problems.find(({ kind }) => kind === "sharedAccount");

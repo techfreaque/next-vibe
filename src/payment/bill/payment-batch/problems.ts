@@ -9,6 +9,7 @@ import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translat
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { z } from "zod";
 
+import { isOpenPaymentRun, type PaymentRunStage } from "./enum";
 import { scopedTranslation } from "./i18n";
 
 /** In the order somebody has to solve them. Every one keeps the money back. */
@@ -140,6 +141,19 @@ export interface PaymentFacts {
   amountCents: number;
   openCents: number;
   otherRun: { batchId: string; batchNumber: string } | null;
+}
+
+/** No bank pays into the past: a day that is over becomes today. */
+export function bankPayDay(day: string, today: string): string {
+  return day < today ? today : day;
+}
+
+/** A run that still has to go to the bank, for a day that is already over. */
+export function isPayDayOver(
+  run: { status: PaymentRunStage; requestedExecutionDate: string },
+  today: string,
+): boolean {
+  return isOpenPaymentRun(run.status) && run.requestedExecutionDate < today;
 }
 
 const decimal = (cents: number): string => (cents / 100).toFixed(2);

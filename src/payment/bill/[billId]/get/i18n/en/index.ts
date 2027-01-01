@@ -89,6 +89,7 @@ export const translations = {
     costBreakdown: "Bill {{original}} · Paid {{paid}} · Refunded {{refunded}}",
     creditedAmount: "{{amount}} used on this bill",
     refundedAmount: "{{amount}} refunded",
+    paymentRun: "Payment run",
     supplierOpen: "Owed to this supplier in total",
     supplierOwedTotal: "You still owe this supplier {{amount}} in total.",
     showSupplierOpen: "Show open bills",

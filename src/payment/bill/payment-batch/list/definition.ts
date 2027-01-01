@@ -194,6 +194,11 @@ const fields = customWidgetObject({
             label: "list.response.requestedExecutionDate" as const,
             schema: z.string(),
           }),
+          isPayDayOver: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "payDay.short" as const,
+            schema: z.boolean(),
+          }),
           itemCount: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "list.response.itemCount" as const,
@@ -325,6 +330,11 @@ const { GET } = createEndpoint({
           title: "enums.batchStatus.PAID",
           request: { status: "PAID" as const },
         },
+        {
+          id: "cancelled",
+          title: "enums.batchStatus.CANCELLED",
+          request: { status: "CANCELLED" as const },
+        },
       ],
       empty: {
         title: "list.widget.emptyTitle",
@@ -415,6 +425,7 @@ const { GET } = createEndpoint({
             suppliers: "Danube Parts s.r.o.",
             debtorIban: "DE89370400440532013000",
             requestedExecutionDate: "2026-12-10",
+            isPayDayOver: false,
             itemCount: 2,
             controlSum: "350.50",
             preparedByUserId: "22222222-2222-4222-8222-222222222222",

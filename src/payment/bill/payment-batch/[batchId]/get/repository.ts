@@ -22,9 +22,12 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { todayIso } from "../../../payment-plan/shared/load-plan";
+import { findConfirmedShared } from "../../check-payments";
 import { paymentBatches } from "../../db";
 import { isOpenPaymentRun } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { isPayDayOver } from "../../problems";
 import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
 import { loadPaymentRunApprovers } from "../shared/approvers";
 import { checkRun } from "../shared/check-run";
@@ -73,9 +76,18 @@ export class PaymentBatchGetRepository {
         .where(eq(companies.id, batch.companyId))
         .limit(1);
 
-      const { items, bills, problems, stage } = await db.transaction((tx) =>
-        checkRun(tx, batch),
-      );
+      const { items, bills, problems, stage, sharedAccounts } =
+        await db.transaction(async (tx) => {
+          const checked = await checkRun(tx, batch);
+          return {
+            ...checked,
+            sharedAccounts: await findConfirmedShared(
+              tx,
+              batch.companyId,
+              checked.items,
+            ),
+          };
+        });
       const userIds = [
         batch.preparedByUserId,
         ...(batch.approvedByUserId ? [batch.approvedByUserId] : []),
@@ -135,6 +147,8 @@ export class PaymentBatchGetRepository {
         debtorIban: batch.debtorIban,
         debtorBic: batch.debtorBic,
         requestedExecutionDate: batch.requestedExecutionDate,
+        isPayDayOver: isPayDayOver({ ...batch, status: stage }, todayIso()),
+        sharedAccounts,
         itemCount: batch.itemCount,
         controlSum: formatCentsDecimal(amountToCents(batch.controlSum)),
         preparedByUserId: batch.preparedByUserId,

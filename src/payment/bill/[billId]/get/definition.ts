@@ -25,6 +25,7 @@ import { z } from "zod";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
+import { PaymentBatchStatusDB } from "../../payment-batch/enum";
 import { billDuplicatePairSchema } from "../../shared/duplicate-types";
 import { ExistingBookingStateDB } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -345,6 +346,19 @@ const { GET } = createEndpoint({
         label: "widget.supplierOpen" as const,
         hidden: true,
         schema: z.number().optional(),
+      }),
+      /** The payment run that pays this bill, until it is paid. */
+      paymentRun: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.paymentRun" as const,
+        hidden: true,
+        schema: z
+          .object({
+            batchId: z.uuid(),
+            batchNumber: z.string(),
+            status: z.enum(PaymentBatchStatusDB),
+          })
+          .optional(),
       }),
       /** Supplier credit set against this bill (live allocations). */
       amountCredited: responseField(scopedTranslation, {

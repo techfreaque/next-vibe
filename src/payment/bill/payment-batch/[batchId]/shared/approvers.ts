@@ -6,6 +6,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { memberColumns } from "@/companies/[companyId]/members/[memberId]/shared/read";
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { NotificationType } from "@/notifications/enum";
@@ -28,8 +29,8 @@ export async function loadPaymentRunApprovers(
     .select({
       userId: companyMembers.userId,
       role: companyMembers.role,
-      privateName: users.privateName,
-      email: users.email,
+      name: memberColumns.name,
+      email: memberColumns.email,
     })
     .from(companyMembers)
     .innerJoin(users, eq(users.id, companyMembers.userId))
@@ -46,8 +47,8 @@ export async function loadPaymentRunApprovers(
       ),
     )
     .orderBy(asc(users.email));
-  const others = rows.flatMap(({ userId, privateName, email }) =>
-    userId === makerId ? [] : [{ userId, name: privateName.trim() || email }],
+  const others = rows.flatMap(({ userId, name, email }) =>
+    userId === makerId ? [] : [{ userId, name: name.trim() || email }],
   );
   return {
     others,

@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     sent: "Pengingat dikirim ke: {{names}}",
     description:
       "Semua orang yang bisa menyetujui batch mendapat notifikasi di aplikasi, paling banyak sekali sehari.",
-    titleShort: "Ingatkan",
+    titleShort: "Ingatkan di aplikasi",
     title: "Ingatkan untuk menyetujui",
   },
   tags: {
@@ -320,6 +320,8 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 ekspor",
     },
     widget: {
+      sharedConfirmed:
+        "{{names}} memakai rekening bank yang sama. Seseorang sudah mengonfirmasi bahwa ini benar.",
       giveAccess: "Beri akses",
       soleApproverBody:
         "Tidak ada pemilik atau admin lain di perusahaan. Kalau pembayaran perlu diperiksa orang kedua, beri akses kepada rekan Anda.",
@@ -346,7 +348,6 @@ export const translations: typeof enTranslations = {
       approvedBy: "Disetujui oleh",
       approvalNote: "Catatan",
       exportedBy: "File bank dibuat oleh",
-      exportSha256: "Checksum file",
       itemsSection: "Tagihan dalam batch ini",
       supplier: "Pemasok",
       billNumber: "Tagihan",
@@ -504,6 +505,16 @@ export const translations: typeof enTranslations = {
       nonEurNotice: "SEPA XML hanya untuk batch dalam euro.",
       viewBatch: "Kembali ke batch",
     },
+  },
+  payDay: {
+    over: "{{day}} sudah lewat. Bank membayar paling cepat hari ini.",
+    moved: "{{day}} sudah lewat, jadi tanggal di sini sekarang hari ini.",
+    short: "Hari sudah lewat",
+    otherwiseFine: "Tagihannya sudah benar. Belum ada yang disimpan.",
+  },
+  fileAgain: {
+    title: "File ini sudah pernah dibuat",
+    body: "Jika bank sudah menerimanya, jangan unggah lagi. Bank akan membayar dua kali.",
   },
   inRun: {
     open: "Tagihan ini ada di batch {{batchNumber}}. Untuk membayarnya dengan cara lain, keluarkan dulu dari batch itu.",

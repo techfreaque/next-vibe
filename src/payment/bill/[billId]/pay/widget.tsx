@@ -66,6 +66,8 @@ import { useAutoBankAccount } from "@/finance/bank/shared/account-picker";
 import { BillStatus } from "@/payment/enum";
 import { useFxPaymentPreview } from "@/payment/fx-payment-hook";
 
+import { payingRunTextKey } from "../../payment-batch/enum";
+import { scopedTranslation as runCopy } from "../../payment-batch/i18n";
 import billDefinition from "../get/definition";
 import { scopedTranslation as billCopy } from "../get/i18n";
 import type definition from "./definition";
@@ -86,6 +88,7 @@ export function BillPayWidget({
   const logger = useWidgetLogger();
   const { t: frameworkT } = frameworkCopy.scopedT(locale);
   const { t: billT } = billCopy.scopedT(locale);
+  const { t: runT } = runCopy.scopedT(locale);
   const user = useWidgetUser();
   const [
     billId,
@@ -149,6 +152,15 @@ export function BillPayWidget({
     );
   };
 
+  const openRun = (batchId: string | undefined): void => {
+    if (batchId) {
+      void import("../../payment-batch/[batchId]/get/definition").then(
+        ({ default: run }) =>
+          navigation.replace(run.GET, { urlPathParams: { batchId } }),
+      );
+    }
+  };
+
   const openBill = interactive && billId && (
     <Button
       type="button"
@@ -162,7 +174,9 @@ export function BillPayWidget({
 
   const readError = response?.success === false ? response : undefined;
   const canPay =
-    bill?.status === BillStatus.APPROVED && (bill.openAmount ?? 0) > 0;
+    bill?.status === BillStatus.APPROVED &&
+    (bill.openAmount ?? 0) > 0 &&
+    !bill.paymentRun;
   const paidAt = form.watch("paidAt");
   const fx = useFxPaymentPreview({
     enabled: canPay && !complete,
@@ -509,6 +523,22 @@ export function BillPayWidget({
             </CollapsibleContent>
           </Collapsible>
         </>
+      ) : bill?.paymentRun ? (
+        <ResultBanner
+          variant="warning"
+          title={runT(payingRunTextKey(bill.paymentRun.status), {
+            batchNumber: bill.paymentRun.batchNumber,
+          })}
+        >
+          {interactive ? (
+            <Button
+              type="button"
+              onClick={() => openRun(bill.paymentRun?.batchId)}
+            >
+              {runT("problems.solve.run")}
+            </Button>
+          ) : null}
+        </ResultBanner>
       ) : bill ? (
         <ResultBanner
           variant={bill.status === BillStatus.PAID ? "success" : "warning"}

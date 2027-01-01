@@ -6,7 +6,7 @@ export const translations = {
     sent: "Reminder sent to: {{names}}",
     description:
       "Everyone who can approve the run gets a notification in the app, once a day at most.",
-    titleShort: "Remind",
+    titleShort: "Remind in the app",
     title: "Remind the approvers",
   },
   tags: {
@@ -313,6 +313,8 @@ export const translations = {
       exportSha256: "Export SHA-256",
     },
     widget: {
+      sharedConfirmed:
+        "{{names}} use the same bank account. Somebody confirmed that this is right.",
       giveAccess: "Give a colleague access",
       soleApproverBody:
         "Nobody else in the company is an owner or admin. If a second person should check payments, give a colleague access.",
@@ -338,7 +340,6 @@ export const translations = {
       approvedBy: "Approved by",
       approvalNote: "Note",
       exportedBy: "Bank file created by",
-      exportSha256: "Checksum of the file",
       itemsSection: "Bills in this run",
       supplier: "Supplier",
       billNumber: "Bill",
@@ -497,6 +498,16 @@ export const translations = {
       nonEurNotice: "SEPA XML only works for payment runs in euro.",
       viewBatch: "Back to the payment run",
     },
+  },
+  payDay: {
+    over: "{{day}} has passed. The bank pays today at the earliest.",
+    moved: "{{day}} has passed, so this now says today.",
+    short: "Day has passed",
+    otherwiseFine: "The bills are fine. Nothing is saved yet.",
+  },
+  fileAgain: {
+    title: "This file was made before",
+    body: "If the bank already has it, do not upload it again. It would pay twice.",
   },
   inRun: {
     open: "This bill is in payment run {{batchNumber}}. To pay it another way, take it out of that run first.",

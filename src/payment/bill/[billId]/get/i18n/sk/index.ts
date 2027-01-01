@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       "Faktúra {{original}} · Zaplatené {{paid}} · Vrátené {{refunded}}",
     creditedAmount: "{{amount}} započítaných na túto faktúru",
     refundedAmount: "Vrátených {{amount}}",
+    paymentRun: "Dávka platieb",
     supplierOpen: "Spolu dlžíte tomuto dodávateľovi",
     supplierOwedTotal: "Tomuto dodávateľovi ešte dlhujete spolu {{amount}}.",
     showSupplierOpen: "Zobraziť otvorené faktúry",

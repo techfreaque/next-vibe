@@ -92,6 +92,7 @@ export const translations: typeof enTranslations = {
     costBreakdown: "बिल {{original}} · चुकाया {{paid}} · वापस मिला {{refunded}}",
     creditedAmount: "इस बिल में {{amount}} घटाए गए",
     refundedAmount: "{{amount}} वापस मिले",
+    paymentRun: "पेमेंट रन",
     supplierOpen: "इस सप्लायर को कुल देना है",
     supplierOwedTotal: "इस सप्लायर को कुल {{amount}} देना अभी बाकी है।",
     showSupplierOpen: "बाकी बिल देखें",

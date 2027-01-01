@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     sent: "Przypomnienie wysłano do: {{names}}",
     description:
       "Każdy, kto może zatwierdzić paczkę, dostaje powiadomienie w aplikacji, najwyżej raz dziennie.",
-    titleShort: "Przypomnij",
+    titleShort: "Przypomnij w aplikacji",
     title: "Przypomnij o zatwierdzeniu",
   },
   tags: {
@@ -319,6 +319,8 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 eksportu",
     },
     widget: {
+      sharedConfirmed:
+        "{{names}} mają to samo konto bankowe. Ktoś potwierdził, że to się zgadza.",
       giveAccess: "Daj dostęp",
       soleApproverBody:
         "Poza Tobą firma nie ma innego właściciela ani administratora. Jeśli płatności ma sprawdzać druga osoba, daj dostęp komuś z zespołu.",
@@ -345,7 +347,6 @@ export const translations: typeof enTranslations = {
       approvedBy: "Zatwierdził(a)",
       approvalNote: "Notatka",
       exportedBy: "Plik dla banku utworzył(a)",
-      exportSha256: "Suma kontrolna pliku",
       itemsSection: "Faktury w tej paczce",
       supplier: "Dostawca",
       billNumber: "Faktura",
@@ -502,6 +503,16 @@ export const translations: typeof enTranslations = {
       nonEurNotice: "SEPA XML działa tylko dla paczek w euro.",
       viewBatch: "Wróć do paczki",
     },
+  },
+  payDay: {
+    over: "{{day}} już minął. Bank zapłaci najwcześniej dzisiaj.",
+    moved: "{{day}} już minął, dlatego wpisaliśmy dzisiejszą datę.",
+    short: "Dzień minął",
+    otherwiseFine: "Faktury są w porządku. Nic nie zostało jeszcze zapisane.",
+  },
+  fileAgain: {
+    title: "Ten plik był już utworzony",
+    body: "Jeśli bank już go ma, nie wgrywaj go ponownie. Zapłaciłby dwa razy.",
   },
   inRun: {
     open: "Ta faktura jest w paczce {{batchNumber}}. Żeby zapłacić inaczej, najpierw usuń ją z tej paczki.",

@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       "Tagihan {{original}} · Dibayar {{paid}} · Dikembalikan {{refunded}}",
     creditedAmount: "{{amount}} dipakai untuk tagihan ini",
     refundedAmount: "{{amount}} dikembalikan",
+    paymentRun: "Batch pembayaran",
     supplierOpen: "Total utang ke pemasok ini",
     supplierOwedTotal: "Total utang Anda ke pemasok ini masih {{amount}}.",
     showSupplierOpen: "Lihat tagihan terbuka",

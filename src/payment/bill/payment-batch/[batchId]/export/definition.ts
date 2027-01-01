@@ -142,6 +142,12 @@ const { POST } = createEndpoint({
         label: "export.response.disclaimer" as const,
         schema: z.string(),
       }),
+      alreadyMade: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fileAgain.title" as const,
+        hidden: true,
+        schema: z.boolean(),
+      }),
       exportedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "export.response.exportedAt" as const,
@@ -218,6 +224,7 @@ const { POST } = createEndpoint({
           '<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"></Document>\n',
         disclaimer:
           "Upload the file in your online banking. Check IBANs and amounts there before you confirm.",
+        alreadyMade: false,
         exportedAt: new Date("2026-12-07T11:30:00.000Z"),
       },
     },

@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     ibanHint: "Il figure sur la facture du fournisseur.",
     bic: "BIC (facultatif)",
     bicHint: "Inutile pour les comptes en Europe.",
-    confirmShared: "Oui, ils partagent bien ce compte",
+    confirmShared: "Oui, les deux fournisseurs utilisent ce compte",
     confirmSharedHint:
       "Par exemple deux sociétés d'un même groupe. Nous ne poserons plus la question.",
     sharedRefused:

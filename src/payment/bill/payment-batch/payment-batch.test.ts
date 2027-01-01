@@ -63,7 +63,7 @@ beforeAll(async () => {
     CREATE TABLE IF NOT EXISTS users (
       id uuid PRIMARY KEY,
       email text NOT NULL,
-      private_name text NOT NULL DEFAULT '',
+      public_name text NOT NULL DEFAULT '',
       locale text NOT NULL DEFAULT 'en-GLOBAL',
       is_active boolean NOT NULL DEFAULT true,
       is_banned boolean NOT NULL DEFAULT false
@@ -1862,6 +1862,20 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     expect(await step(makerAccountantId, "submit", 2)).toMatchObject({
       data: { status: "PENDING_APPROVAL", revision: 3 },
     });
+    expect(await read()).toMatchObject({
+      data: {
+        sharedAccounts: [
+          expect.arrayContaining(["Flow Paint", "Flow Paper"]),
+        ],
+        isPayDayOver: false,
+      },
+    });
+    // A day that passes while the run waits is named, not paid into the past.
+    await pg.query(
+      "UPDATE payment_batches SET requested_execution_date = '2026-01-02' WHERE id = $1",
+      [batchId],
+    );
+    expect(await read()).toMatchObject({ data: { isPayDayOver: true } });
 
     // The supplier's account is deleted: the money waits until one is saved.
     const keepAccount = (creditorIban?: string): Promise<object> =>
@@ -1911,7 +1925,19 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
         logger,
         defaultLocale,
       ),
-    ).toMatchObject({ data: { status: "EXPORTED", controlSum: "65.00" } });
+    ).toMatchObject({
+      data: { status: "EXPORTED", controlSum: "65.00", alreadyMade: false },
+    });
+    // Whoever gets the file again is told not to pay twice with it.
+    expect(
+      await PaymentBatchExportRepository.exportBatch(
+        makerAccountantId,
+        { batchId },
+        {},
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ data: { alreadyMade: true } });
 
     // Paid is what the books say, not what somebody clicked.
     const listed = async (): Promise<string[]> => {
@@ -1931,10 +1957,14 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
 
     // The bank statement was faster: entering the run as paid books nothing.
     const rows = await countJournalRows();
+    const paid = await read();
     const enteredAgain = await PaymentBatchApproveRepository.reviewBatch(
       makerAccountantId,
       { batchId },
-      { action: "paid" },
+      {
+        action: "paid",
+        expectedRevision: paid.success ? paid.data.revision : 0,
+      },
       logger,
       defaultLocale,
     );

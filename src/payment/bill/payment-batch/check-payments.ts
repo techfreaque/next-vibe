@@ -18,7 +18,7 @@ import {
   paymentBatchItems,
   type PaymentBatchStatusValue,
 } from "./db";
-import { isOpenPaymentRun } from "./enum";
+import { isOpenPaymentRun, payingRunTextKey } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { unpaidRunCents } from "./model";
 import {
@@ -139,17 +139,37 @@ export async function refuseBillInRun(
     return undefined;
   }
   return fail({
-    message: scopedTranslation
-      .scopedT(locale)
-      .t(isOpenPaymentRun(run.status) ? "inRun.open" : "inRun.atBank", {
-        batchNumber: run.batchNumber,
-      }),
+    message: scopedTranslation.scopedT(locale).t(payingRunTextKey(run.status), {
+      batchNumber: run.batchNumber,
+    }),
     errorType: ErrorResponseTypes.CONFLICT,
   });
 }
 
 const sameName = (left: string, right: string): boolean =>
   left.trim().toLowerCase() === right.trim().toLowerCase();
+
+/** Suppliers of these payments that somebody confirmed to share an account. */
+export async function findConfirmedShared(
+  tx: LedgerTransaction,
+  companyId: string,
+  payments: readonly { supplierName: string; creditorIban: string }[],
+): Promise<string[][]> {
+  const [settings] = await tx
+    .select({ shared: companyPaymentSettings.sharedSupplierAccounts })
+    .from(companyPaymentSettings)
+    .where(eq(companyPaymentSettings.companyId, companyId))
+    .limit(1);
+  return (settings?.shared ?? []).flatMap(({ iban, suppliers }) =>
+    payments.some(
+      (payment) =>
+        payment.creditorIban === iban &&
+        suppliers.some((name) => sameName(name, payment.supplierName)),
+    )
+      ? [suppliers]
+      : [],
+  );
+}
 
 /** Every problem of these payments by bill; a bill without one is absent. */
 export async function checkPayments(

@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
       "Fattura {{original}} · Pagato {{paid}} · Rimborsato {{refunded}}",
     creditedAmount: "{{amount}} scalati da questa fattura",
     refundedAmount: "{{amount}} rimborsati",
+    paymentRun: "Lotto di pagamenti",
     supplierOpen: "Da pagare a questo fornitore",
     supplierOwedTotal: "In totale devi ancora {{amount}} a questo fornitore.",
     showSupplierOpen: "Mostra fatture aperte",

@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
       "Faktura {{original}} · Zapłacono {{paid}} · Zwrócono {{refunded}}",
     creditedAmount: "{{amount}} odliczono od tej faktury",
     refundedAmount: "Zwrócono {{amount}}",
+    paymentRun: "Paczka płatności",
     supplierOpen: "Do zapłaty temu dostawcy łącznie",
     supplierOwedTotal: "Do zapłaty temu dostawcy zostało łącznie {{amount}}.",
     showSupplierOpen: "Pokaż otwarte faktury",
