@@ -136,7 +136,7 @@ describe("compute.cheap route selection", () => {
   it("leads text requests for DeepSeek V4.1 Flash Uncensored at its list price", () => {
     const route = getChatModelForUser(MODEL, user, availability);
     expect(route.apiProvider).toBe(ApiProvider.COMPUTE_CHEAP);
-    expect(route.providerModel).toBe("deepseek-v4.1-flash");
+    expect(route.providerModel).toBe("deepseek-v4.1-flash-1214-uncensored");
     expect(route.inputs).toEqual(["text"]);
     expect(route).toMatchObject({
       inputTokenCost: 0.0938,
@@ -226,7 +226,7 @@ describe("compute.cheap unavailability by status", () => {
               id: "cc",
               object: "chat.completion.chunk",
               created: 1,
-              model: "deepseek-v4.1-flash",
+              model: "deepseek-v4.1-flash-1214-uncensored",
               choices: [
                 { index: 0, delta: { content: "Hi" }, finish_reason: "stop" },
               ],
@@ -246,7 +246,7 @@ describe("compute.cheap unavailability by status", () => {
       model: createComputeCheap(
         createEndpointLogger(false, defaultLocale),
         Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
-      ).chat("deepseek-v4.1-flash"),
+      ).chat("deepseek-v4.1-flash-1214-uncensored"),
       prompt: "fixture",
       maxRetries: 0,
     });
@@ -257,7 +257,7 @@ describe("compute.cheap unavailability by status", () => {
     expect(headers.get("user-agent")).toMatch(/^next-vibe\//);
     expect(headers.get("authorization")).toMatch(/^Bearer /);
     expect(JSON.parse(body)).toMatchObject({
-      model: "deepseek-v4.1-flash",
+      model: "deepseek-v4.1-flash-1214-uncensored",
       stream: true,
       stream_options: { include_usage: true },
     });
@@ -371,7 +371,7 @@ describe("compute.cheap unavailability by status", () => {
       model: createComputeCheap(
         reporter,
         Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
-      ).chat("deepseek-v4.1-flash"),
+      ).chat("deepseek-v4.1-flash-1214-uncensored"),
       prompt: "fixture",
       maxRetries: 0,
       onError: () => undefined,
@@ -383,7 +383,7 @@ describe("compute.cheap unavailability by status", () => {
     expect(
       isRouteStalled({
         apiProvider: ApiProvider.COMPUTE_CHEAP,
-        providerModel: "deepseek-v4.1-flash",
+        providerModel: "deepseek-v4.1-flash-1214-uncensored",
       }),
     ).toBe(true);
     clearRouteStalls();

@@ -2,7 +2,7 @@
  * compute.cheap chat provider: OpenAI-compatible chat completions at
  * https://api.compute.cheap/v1 with native tool calling.
  *
- * It serves DeepSeek V4.1 Flash 1214 Uncensored (`deepseek-v4.1-flash`) below
+ * It serves DeepSeek V4.1 Flash 1214 Uncensored (`deepseek-v4.1-flash-1214-uncensored`) below
  * every other route's price (scratchpad evidence 2026-12-18: tools, refusal
  * probes and a 35k-token prompt passed).
  *
@@ -47,7 +47,7 @@ import {
   routeStallRequester,
 } from "./routing/route-stall-breaker";
 import { logProviderRequest } from "./wire/debug-file-logger";
-import { surfaceRefusalField } from "./wire/refusal-field";
+import { readNativeChatResponse } from "./wire/native-chat-response";
 import { wireMediaChars } from "./wire/request-media";
 import {
   summarizeUpstreamError,
@@ -183,10 +183,11 @@ export function createComputeCheap(
     }
     const response = fetched.response;
     if (response.ok) {
-      return surfaceRefusalField(response, {
+      return readNativeChatResponse(response, {
         logger,
         provider: COMPUTE_CHEAP_LABEL,
         model,
+        signal: init?.signal,
       });
     }
     const upstreamError = summarizeUpstreamError(

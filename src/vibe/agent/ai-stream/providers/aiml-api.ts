@@ -60,8 +60,8 @@ import {
 } from "./routing/route-stall-breaker";
 import { logProviderRequest } from "./wire/debug-file-logger";
 import { withGeminiThoughtSignatures } from "./wire/gemini-thought-signature";
+import { readNativeChatResponse } from "./wire/native-chat-response";
 import { markResponseFailureLogged } from "./wire/provider-failure-receipt";
-import { surfaceRefusalField } from "./wire/refusal-field";
 import { wireMediaChars } from "./wire/request-media";
 import { aimlApiCostExtractor, readAimlApiCostUsd } from "./wire/upstream-cost";
 import {
@@ -313,10 +313,11 @@ export function createAimlApi(
       // A model's `refusal` field (dropped by the SDK) ends as the
       // content-filter refusal it is (prod 12-15 06:58: GPT-6.1 Terra ended
       // a tool-results step with `stop`, 4 output tokens and no text).
-      return surfaceRefusalField(response, {
+      return readNativeChatResponse(response, {
         logger,
         provider: AIML_API_LABEL,
         model,
+        signal: init?.signal,
         ...(safetyIdentifier && model !== null
           ? {
               onRefusal: () => {

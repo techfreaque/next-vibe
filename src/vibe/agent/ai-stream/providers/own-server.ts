@@ -15,7 +15,7 @@ import {
   routeStallRequester,
 } from "./routing/route-stall-breaker";
 import { logProviderRequest } from "./wire/debug-file-logger";
-import { surfaceRefusalField } from "./wire/refusal-field";
+import { readNativeChatResponse } from "./wire/native-chat-response";
 import {
   summarizeUpstreamError,
   upstreamErrorResponse,
@@ -75,7 +75,12 @@ export function createOwnServer(
     }
     const { response } = fetched;
     if (response.ok) {
-      return surfaceRefusalField(response, { logger, provider: label, model });
+      return readNativeChatResponse(response, {
+        logger,
+        provider: label,
+        model,
+        signal: init?.signal,
+      });
     }
     const upstreamError = summarizeUpstreamError(
       label,
