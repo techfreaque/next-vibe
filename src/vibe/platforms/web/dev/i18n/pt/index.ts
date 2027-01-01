@@ -67,10 +67,6 @@ export const translations: typeof enTranslations = {
         title: "Pular migrações",
         description: "Pula as migrações do banco de dados",
       },
-      skipMigrationGeneration: {
-        title: "Pular geração de migrações",
-        description: "Pula a geração automática de migrações",
-      },
       skipSeeding: {
         title: "Pular população inicial",
         description: "Pula o preenchimento inicial do banco de dados",

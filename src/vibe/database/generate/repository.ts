@@ -3,7 +3,7 @@
  * Runs drizzle-kit generate to create migration files from schema changes
  */
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -34,14 +34,9 @@ import { scopedTranslation } from "./i18n";
 const NO_CHANGES = "No schema changes, nothing to migrate";
 
 export class DatabaseGenerateRepository {
-  /**
-   * @param silent - When true (vibe dev), suppress all output.
-   *                 When false (vibe dgen), show output and allow interactive prompts,
-   *                 but suppress if "No schema changes".
-   */
+  /** Shows the output and allows prompts, unless nothing has changed. */
   static async runGenerate(
     logger: EndpointLogger,
-    silent = false,
   ): Promise<ResponseType<GenerateResponseOutput>> {
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const startTime = Date.now();
@@ -103,55 +98,6 @@ export class DatabaseGenerateRepository {
         DATABASE_URL: databaseEnv.DATABASE_URL,
       };
 
-      if (silent) {
-        // Silent mode (vibe dev): capture and discard all output
-        const result = spawnSync(runner.command, runner.args, {
-          encoding: "utf8",
-          cwd: process.cwd(),
-          env: spawnEnv,
-          shell: runner.shell,
-        });
-
-        const duration = Date.now() - startTime;
-
-        if (result.error) {
-          // `post.errors.network.title` is the definition's declared
-          // NETWORK_ERROR label and renders param-free there, so the cause
-          // goes in its own key.
-          return fail({
-            message: t("post.errors.network.detail", {
-              error: result.error.message,
-            }),
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          });
-        }
-
-        if (result.status !== 0) {
-          return fail({
-            message: t("post.errors.network.exitCode", {
-              code: String(result.status),
-            }),
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          });
-        }
-
-        keepNewEntriesLast();
-        // Starting the dev server goes on: the release tests stop the file.
-        const problem = review(result.stdout);
-        if (problem) {
-          logger.warn(problem);
-        }
-        logger.info(
-          formatDatabase(
-            `${formatActionCommand("Generated migrations using:", invocation)} in ${formatDuration(duration)}`,
-            "⚙️ ",
-          ),
-        );
-
-        return success({ success: true, output: "", duration });
-      }
-
-      // Interactive mode (vibe dgen):
       // - stdin: inherit (real terminal - arrow keys, enter work)
       // - stdout/stderr: pipe + FORCE_COLOR so we get colors in buffer
       // - Wait up to 6s for "No schema changes" → suppress entirely

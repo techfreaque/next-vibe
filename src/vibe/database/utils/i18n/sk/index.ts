@@ -64,10 +64,6 @@ export const translations: typeof enTranslations = {
         title: "Vykonanie zlyhalo",
         description: "Príkaz Dockeru sa nepodarilo vykonať.",
       },
-      composeDownFailed: {
-        title: "Príkaz docker compose down zlyhal",
-        description: "Príkaz Docker Compose down zlyhal.",
-      },
       composeUpFailed: {
         title: "Príkaz docker compose up zlyhal",
         description: "Príkaz Docker Compose up zlyhal.",

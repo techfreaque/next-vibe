@@ -291,10 +291,6 @@ export const translations: typeof enTranslations = {
           title: "Salta le migrazioni",
           description: "Salta le migrazioni dei database",
         },
-        skipMigrationGeneration: {
-          title: "Skip Migration Generazione",
-          description: "Salta la generazione automatica di migrazione",
-        },
         skipSeeding: {
           title: "Skip Seeding",
           description:

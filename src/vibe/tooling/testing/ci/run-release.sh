@@ -126,9 +126,12 @@ run_job() { # <index> <command...>
   "${clean[@]}" ${database:+"DATABASE_URL=$database"} "$@" > "$logs/$name.log" 2>&1 &
   jobs_running[index]=$!
 }
+# Somebody works on a machine with a dev server: leave it a third of the workers.
+workers=3
+if pgrep -x vibe-dev > /dev/null; then workers=2; fi
 for shard in 1 2 3 4; do
   [[ "${names[$((shard - 1))]:-}" == "shard-$shard" ]] || continue
-  run_job $((shard - 1)) bun src/vibe/tooling/testing/ci/run.ts "--shard=$shard/4"
+  run_job $((shard - 1)) "VIBE_TEST_WORKERS=$workers" bun src/vibe/tooling/testing/ci/run.ts "--shard=$shard/4"
 done
 
 # What a new user does first: install a fresh clone. Each set of packages is tried once.

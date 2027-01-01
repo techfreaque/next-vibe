@@ -13,6 +13,7 @@
 import type { ChildProcess } from "node:child_process";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { coreEnv } from "../../../core/env";
 import { coreClientEnv } from "../../../core/env-client";
@@ -373,6 +374,10 @@ export class DevRepository {
             });
           }
         }
+        if (!data.skipDbSetup) {
+          const { DevDatabaseSetup } = await import("./db-setup");
+          await DevDatabaseSetup.seedPending(logger);
+        }
         const { startStaleRunWorker } =
           await import("../../../agent/ai-stream/stale-runs/worker");
         startStaleRunWorker(locale, logger, shutdownController.signal);
@@ -479,11 +484,6 @@ export class DevRepository {
       DevRepository.log(
         `    ${formatConfig("Migrations", data.skipMigrations ? "NO" : "YES")} ${formatHint(data.skipMigrations ? "(remove --skip-migrations)" : "(--skip-migrations)")}`,
       );
-      if (!data.skipMigrations) {
-        DevRepository.log(
-          `    ${formatConfig("Generation", data.skipMigrationGeneration ? "NO" : "YES")} ${formatHint(data.skipMigrationGeneration ? "(remove --skip-migration-generation)" : "(--skip-migration-generation)")}`,
-        );
-      }
       DevRepository.log(
         `    ${formatConfig("Seeding", data.skipSeeding ? "NO" : "YES")} ${formatHint(data.skipSeeding ? "(remove --skip-seeding to enable)" : "(--skip-seeding to disable)")}`,
       );
@@ -866,9 +866,17 @@ export class DevRepository {
       tanstackHandle.reportReady();
       startWhopListener();
 
-      // The first task pulse can publish events immediately. Wait until the
-      // proxy has registered its local broadcast sink before starting it.
-      taskRunnerStartup = startTaskRunner?.(tanstackHandle.dispatchPulse);
+      // Seeds, generators and scheduled tasks took the processor from the first
+      // page for over a minute: a restarted server answers first, then they run.
+      const stopped = shutdownController?.signal;
+      taskRunnerStartup = (async (): Promise<void> => {
+        while (tanstackHandle.isSsrPriming()) {
+          await delay(200);
+        }
+        if (!stopped?.aborted) {
+          await startTaskRunner?.(tanstackHandle.dispatchPulse);
+        }
+      })();
 
       // Keep the process alive - the Vite/Nitro server runs until SIGINT/SIGTERM
       // oxlint-disable-next-line no-empty-function -- intentional infinite wait; server runs until SIGINT/SIGTERM

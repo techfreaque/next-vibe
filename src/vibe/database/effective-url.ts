@@ -63,6 +63,11 @@ export function resolveEffectiveDatabaseUrl(raw: string): string {
   );
 }
 
+/** Whether a Postgres URL points to this machine. */
+export function isLoopbackDatabaseUrl(url: string): boolean {
+  return LOOPBACK_HOSTS.has(URL.parse(url)?.hostname ?? "");
+}
+
 /**
  * The Hermes database URL, regardless of the current process mode. Test
  * harnesses running as Atlas use it to reach the Hermes DB directly. Atlas's
@@ -74,8 +79,7 @@ export function resolveHermesDatabaseUrl(raw: string): string {
   if (hermesUrl && hermesUrl.length > 0) {
     return hermesUrl;
   }
-  const host = URL.parse(raw)?.hostname ?? "";
-  const atlasIsLocal = raw.startsWith("file:") || LOOPBACK_HOSTS.has(host);
+  const atlasIsLocal = raw.startsWith("file:") || isLoopbackDatabaseUrl(raw);
   return z
     .string({
       error:

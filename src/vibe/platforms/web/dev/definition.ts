@@ -137,14 +137,6 @@ const { POST } = createEndpoint({
         schema: z.boolean().default(false),
       }),
 
-      skipMigrationGeneration: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "post.fields.skipMigrationGeneration.title",
-        description: "post.fields.skipMigrationGeneration.description",
-        schema: z.boolean().default(false),
-      }),
-
       skipSeeding: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
@@ -236,7 +228,6 @@ const { POST } = createEndpoint({
         generatorWatcherInterval: 5000,
         skipTaskRunner: false,
         skipMigrations: false,
-        skipMigrationGeneration: false,
         skipSeeding: false,
         profile: false,
         framework: ServerFramework.TANSTACK,
@@ -251,7 +242,6 @@ const { POST } = createEndpoint({
         generatorWatcherInterval: 5000,
         skipTaskRunner: false,
         skipMigrations: false,
-        skipMigrationGeneration: false,
         skipSeeding: false,
         profile: false,
         framework: ServerFramework.TANSTACK,

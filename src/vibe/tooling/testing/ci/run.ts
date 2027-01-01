@@ -169,7 +169,11 @@ export async function runTests(
   if (testFiles.length === 0) {
     return 0;
   }
-  const first = await runOnce(testFiles, ["--parallel=3", ...args], env);
+  const first = await runOnce(
+    testFiles,
+    [`--parallel=${env["VIBE_TEST_WORKERS"] ?? "3"}`, ...args],
+    env,
+  );
   const { failures } = first;
   // A run that broke off or names no failure is red, whatever a repeat says.
   let failed =

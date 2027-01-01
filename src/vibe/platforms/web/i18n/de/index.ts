@@ -284,10 +284,6 @@ export const translations: typeof enTranslations = {
           title: "Migrationen überspringen",
           description: "Datenbankmigrationen überspringen",
         },
-        skipMigrationGeneration: {
-          title: "Migrationsgenerierung überspringen",
-          description: "Automatische Migrationsgenerierung überspringen",
-        },
         skipSeeding: {
           title: "Seeding überspringen",
           description: "Datenbank-Seeding mit Anfangsdaten überspringen",

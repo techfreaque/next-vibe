@@ -67,10 +67,6 @@ export const translations: typeof enTranslations = {
         title: "Lewati migrasi",
         description: "Lewati migrasi database",
       },
-      skipMigrationGeneration: {
-        title: "Lewati pembuatan migrasi",
-        description: "Lewati pembuatan migrasi otomatis",
-      },
       skipSeeding: {
         title: "Lewati seeding",
         description: "Lewati pengisian data awal database",

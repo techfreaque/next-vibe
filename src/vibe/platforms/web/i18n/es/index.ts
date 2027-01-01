@@ -286,10 +286,6 @@ export const translations: typeof enTranslations = {
           title: "Skip Migrations",
           description: "Saltar las migraciones de bases de datos",
         },
-        skipMigrationGeneration: {
-          title: "Skip Migration Generation",
-          description: "Pasar a la generación de migración automática",
-        },
         skipSeeding: {
           title: "Skip Seeding",
           description: "Skip database seeing with initial data",

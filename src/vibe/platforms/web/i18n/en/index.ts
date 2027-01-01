@@ -274,10 +274,6 @@ export const translations = {
           title: "Skip Migrations",
           description: "Skip database migrations",
         },
-        skipMigrationGeneration: {
-          title: "Skip Migration Generation",
-          description: "Skip automatic migration generation",
-        },
         skipSeeding: {
           title: "Skip Seeding",
           description: "Skip database seeding with initial data",

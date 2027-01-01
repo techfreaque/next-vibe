@@ -279,10 +279,6 @@ export const translations: typeof enTranslations = {
           title: "Pular migrações",
           description: "Não execute as migrações do banco de dados",
         },
-        skipMigrationGeneration: {
-          title: "Pular geração de migrações",
-          description: "Não gere migrações automaticamente",
-        },
         skipSeeding: {
           title: "Pular carga de dados iniciais",
           description: "Não carregue os dados iniciais no banco",

@@ -60,10 +60,6 @@ export const translations = {
       title: "Execution failed: {{error}}",
       description: "Docker command execution failed",
     },
-    composeDownFailed: {
-      title: "Compose down failed: {{error}}",
-      description: "Docker Compose down operation failed",
-    },
     composeUpFailed: {
       title: "Compose up failed: {{error}}",
       description: "Docker Compose up operation failed",

@@ -68,10 +68,6 @@ export const translations: typeof enTranslations = {
         title: "Preskočiť migrácie",
         description: "Preskočiť migrácie databázy",
       },
-      skipMigrationGeneration: {
-        title: "Preskočiť generovanie migrácií",
-        description: "Preskočiť automatické generovanie migrácií",
-      },
       skipSeeding: {
         title: "Preskočiť vloženie počiatočných dát",
         description: "Preskočiť vloženie počiatočných dát do databázy",

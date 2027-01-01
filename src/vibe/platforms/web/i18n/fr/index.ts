@@ -287,10 +287,6 @@ export const translations: typeof enTranslations = {
           title: "Ignorer les migrations",
           description: "Ne pas exécuter les migrations de base de données",
         },
-        skipMigrationGeneration: {
-          title: "Ignorer la génération des migrations",
-          description: "Ne pas générer automatiquement les migrations",
-        },
         skipSeeding: {
           title: "Ignorer le seeding",
           description:

@@ -63,10 +63,6 @@ export const translations: typeof enTranslations = {
       title: "Falha na execução. Detalhes: {{error}}",
       description: "Não foi possível executar o comando do Docker",
     },
-    composeDownFailed: {
-      title: "Falha no Compose down. Detalhes: {{error}}",
-      description: "A operação Docker Compose down falhou",
-    },
     composeUpFailed: {
       title: "Falha no Compose up. Detalhes: {{error}}",
       description: "A operação Docker Compose up falhou",

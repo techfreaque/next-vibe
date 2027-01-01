@@ -1,15 +1,15 @@
 /**
  * Dev-server database setup — the DB seam.
  *
- * Everything docker/drizzle/seed lives here: compose up/down, hard resets,
- * migration generation + run, db-function deploys, seeding and the
- * reverse-ws reconnect that follows a successful setup. DevRepository calls
+ * Everything docker/drizzle/seed lives here: compose up, resets, migrations,
+ * db-function deploys, seeding and the reverse-ws reconnect that follows a successful setup. DevRepository calls
  * {@link DevDatabaseSetup.setup} and imports nothing else from the database
  * layer, so a build without a database (e.g. pcvibe) omits this module and
  * the one call site behind `data.skipDbSetup` — a two-line fork diff.
  */
 
 import { basename } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -24,9 +24,12 @@ import {
   stepDownPgliteHost,
 } from "../../../database/client";
 import { databaseEnv } from "../../../database/env";
-import { DatabaseGenerateRepository } from "../../../database/generate/repository";
 import { closeDatabase, reopenDatabase } from "../../../database/index";
 import { DatabaseMigrationRepository } from "../../../database/migrate/repository";
+import {
+  databaseServerAnswers,
+  recreateDatabase,
+} from "../../../database/recreate";
 import { SeedRepository } from "../../../database/seed/repository";
 import { scopedTranslation as dockerScopedTranslation } from "../../../database/utils/docker-operations/i18n";
 import { DockerOperationsRepository } from "../../../database/utils/docker-operations/repository";
@@ -46,7 +49,11 @@ import type { EndpointLogger } from "../../../logger/types";
 import { cleanupPidFile, serverOfOtherSite } from "../pid";
 import type { DevRequestOutput } from "./definition";
 
+const DATABASE_START_TIMEOUT_MS = 30_000;
+
 export class DevDatabaseSetup {
+  private static seedsPending = false;
+
   private static readonly ATLAS_COMPOSE_FILE = "docker-compose-dev.yml";
   private static readonly PREVIEW_COMPOSE_FILE = "docker-compose.preview.yml";
 
@@ -222,8 +229,10 @@ export class DevDatabaseSetup {
     isPreview: boolean,
     activePidFile: string,
   ): Promise<boolean> {
+    let schemaChanged = false;
     try {
       if (data.dbReset || data.r) {
+        schemaChanged = true;
         if (isPreview) {
           logger.vibe(
             formatError(
@@ -242,11 +251,7 @@ export class DevDatabaseSetup {
         );
       } else {
         if (!isPglite) {
-          await DevDatabaseSetup.startDatabaseWithoutReset(
-            locale,
-            logger,
-            isPreview,
-          );
+          await DevDatabaseSetup.startDatabase(locale, logger, isPreview);
         }
 
         // CLI authentication may already have initialized PGlite as a client
@@ -259,26 +264,11 @@ export class DevDatabaseSetup {
           await healPgliteIfCorrupted();
         }
 
-        // Run migrations if not skipped (only when not resetting)
+        // `vibe dgen` writes migrations, a start only applies them: a half
+        // finished db.ts must not become a migration because a server started.
         if (data.skipMigrations) {
           logger.vibe(formatSkip("Migrations skipped"));
         } else {
-          // Hermes/preview never generates migrations: Atlas owns schema
-          // generation (`vibe dgen`); Hermes only applies the committed ones.
-          if (!data.skipMigrationGeneration && !isPglite && !isPreview) {
-            const generateResult = await DatabaseGenerateRepository.runGenerate(
-              logger,
-              true,
-            );
-            if (!generateResult.success) {
-              DevDatabaseSetup.logDatabaseError(
-                new Error(generateResult.message ?? "Generation failed"),
-                logger,
-              );
-              cleanupPidFile(activePidFile);
-              process.exit(1);
-            }
-          }
           const migrateResult =
             await DatabaseMigrationRepository.migrate(logger);
           if (!migrateResult.success) {
@@ -289,6 +279,7 @@ export class DevDatabaseSetup {
             cleanupPidFile(activePidFile);
             process.exit(1);
           }
+          schemaChanged = migrateResult.data.migrationsRun > 0;
         }
       }
 
@@ -307,10 +298,10 @@ export class DevDatabaseSetup {
       if (data.skipSeeding) {
         logger.vibe(formatSkip("Database seeding skipped"));
       } else {
-        try {
-          await SeedRepository.seed("dev", logger);
-        } catch (seedError) {
-          logger.warn("Seeding failed (non-fatal)", parseError(seedError));
+        DevDatabaseSetup.seedsPending = true;
+        // The pages of a new or changed database need their seeds.
+        if (schemaChanged) {
+          await DevDatabaseSetup.seedPending(logger);
         }
       }
 
@@ -326,26 +317,30 @@ export class DevDatabaseSetup {
     }
   }
 
+  /** Runs the seeds of this start, unless they ran already. */
+  static async seedPending(logger: EndpointLogger): Promise<void> {
+    if (!DevDatabaseSetup.seedsPending) {
+      return;
+    }
+    DevDatabaseSetup.seedsPending = false;
+    try {
+      await SeedRepository.seed("dev", logger);
+    } catch (error) {
+      logger.warn("Seeding failed (non-fatal)", parseError(error));
+    }
+  }
+
   /**
-   * Reset database with hard reset
+   * Empty this server's own database and migrate it again
    */
   private static async resetDatabase(
     locale: CountryLanguage,
     logger: EndpointLogger,
     data: DevRequestOutput,
     activePidFile: string,
-    isPreview = false,
   ): Promise<void> {
     const startTime = Date.now();
-    logger.debug(
-      `🔄 ${formatActionCommand("Resetting database using:", "docker compose down && docker volume rm")}`,
-    );
-    await DevDatabaseSetup.performHardDatabaseReset(
-      logger,
-      locale,
-      isPreview,
-      activePidFile,
-    );
+    await DevDatabaseSetup.performDatabaseReset(logger, locale, activePidFile);
     const duration = Date.now() - startTime;
     logger.info(`✓  Reset completed in ${formatDuration(duration)}`);
 
@@ -353,20 +348,6 @@ export class DevDatabaseSetup {
     if (data.skipMigrations) {
       logger.vibe(formatSkip("Migrations skipped"));
     } else {
-      if (!data.skipMigrationGeneration && !isPglite) {
-        const generateResult = await DatabaseGenerateRepository.runGenerate(
-          logger,
-          true,
-        );
-        if (!generateResult.success) {
-          DevDatabaseSetup.logDatabaseError(
-            new Error(generateResult.message ?? "Generation failed"),
-            logger,
-          );
-          cleanupPidFile(activePidFile);
-          process.exit(1);
-        }
-      }
       const migrateResult = await DatabaseMigrationRepository.migrate(logger);
       if (!migrateResult.success) {
         DevDatabaseSetup.logDatabaseError(
@@ -438,192 +419,47 @@ export class DevDatabaseSetup {
   }
 
   /**
-   * Perform hard database reset: stop containers, delete data, restart
+   * Replace this server's own database with an empty one. The container and
+   * the other databases in it stay.
    */
-  private static async performHardDatabaseReset(
+  private static async performDatabaseReset(
     logger: EndpointLogger,
     locale: CountryLanguage,
-    isPreview: boolean,
     activePidFile: string,
   ): Promise<void> {
     if (isPglite) {
       await DevDatabaseSetup.resetPgliteDatabase(logger, activePidFile);
       return;
     }
-
-    const { exec } = await import("node:child_process");
-    const { promisify } = await import("node:util");
-    const execAsync = promisify(exec);
-
-    const composeFile = isPreview
-      ? DevDatabaseSetup.PREVIEW_COMPOSE_FILE
-      : DevDatabaseSetup.ATLAS_COMPOSE_FILE;
-    const projectName = isPreview
-      ? DevDatabaseSetup.PREVIEW_PROJECT_NAME
-      : DevDatabaseSetup.ATLAS_PROJECT_NAME;
-    const containerName = isPreview
-      ? `${DevDatabaseSetup.projectSlug}-hermes-postgres`
-      : `${DevDatabaseSetup.projectSlug}-atlas-postgres`;
-
-    // 0. Close any open DB pool connections so docker compose down doesn't
-    //    produce "Connection terminated unexpectedly" errors.
+    await DevDatabaseSetup.startDatabase(locale, logger);
     await closeDatabase(logger);
-
-    // 1. Stop Docker containers
-    logger.debug("Stopping Docker containers...");
-    const { t: dockerT } = dockerScopedTranslation.scopedT(locale);
-    const downResult = await DockerOperationsRepository.dockerComposeDown(
-      logger,
-      dockerT,
-      composeFile,
-      30000,
-      projectName,
-    );
-
-    if (!downResult.success) {
-      logger.warn("Failed to stop Docker containers, continuing anyway");
-    }
-
-    // 2. Force-remove the container (hardcoded container_name in compose
-    //    means `docker compose down` may not clean it up properly)
-    try {
-      await execAsync(`docker rm -f ${containerName}`, { timeout: 10000 });
-      logger.debug(`Removed ${containerName} container`);
-    } catch {
-      logger.debug(`No ${containerName} container to remove`);
-    }
-
-    // 3. Delete postgres data volume
-    await DevDatabaseSetup.deletePostgresDataVolume(logger, isPreview);
-
-    // 4. Start Docker containers
-    logger.debug("Starting Docker containers...");
-    const upResult = await DockerOperationsRepository.dockerComposeUp(
-      logger,
-      dockerT,
-      composeFile,
-      60000,
-      projectName,
-    );
-
-    if (!upResult.success) {
-      logger.error("Failed to start Docker containers", {
-        error: upResult.message || "Unknown error",
-      });
-      // Continue execution - don't throw, let the process continue
-      logger.vibe(
-        formatError("Database startup failed, continuing without database"),
+    if (!(await recreateDatabase(databaseEnv.DATABASE_URL))) {
+      // eslint-disable-next-line restricted/restricted-syntax -- CLI fatal error requires throw to halt execution
+      throw new Error(
+        "Reset refused: DATABASE_URL points to another machine or names no database",
       );
     }
-    // 5. Wait for database to be ready
-    await DevDatabaseSetup.waitForDatabaseConnection(logger);
-
-    // 6. Reopen the shared pool/db client (closed in step 0 above)
     reopenDatabase();
   }
 
-  /**
-   * Delete postgres data volume for clean reset
-   */
-  private static async deletePostgresDataVolume(
-    logger: EndpointLogger,
-    isPreview = false,
-  ): Promise<void> {
-    try {
-      const { exec } = await import("node:child_process");
-      const { promisify } = await import("node:util");
-      const execAsync = promisify(exec);
-
-      const slug = DevDatabaseSetup.projectSlug;
-      const volumeName = isPreview
-        ? `${slug}-hermes_hermes_data`
-        : `${slug}-atlas_atlas_data`;
-      logger.debug(`Deleting postgres data volume: ${volumeName}...`);
-
-      try {
-        // Remove the Docker volume (this is much cleaner than dealing with file permissions)
-        await execAsync(`docker volume rm ${volumeName}`, { timeout: 10000 });
-        logger.debug("Postgres data volume deleted");
-      } catch {
-        logger.debug("Postgres data volume not found or already deleted");
+  /** A container that was just started takes a moment to accept connections. */
+  private static async waitForDatabaseServer(): Promise<void> {
+    const deadline = Date.now() + DATABASE_START_TIMEOUT_MS;
+    while (!(await databaseServerAnswers(databaseEnv.DATABASE_URL))) {
+      if (Date.now() > deadline) {
+        // eslint-disable-next-line restricted/restricted-syntax -- CLI fatal error requires throw to halt execution
+        throw new Error(
+          `The database server did not answer within ${formatDuration(DATABASE_START_TIMEOUT_MS)}`,
+        );
       }
-    } catch (error) {
-      logger.warn("Failed to delete postgres data volume", parseError(error));
-      // Don't throw - continue anyway
+      await delay(500);
     }
   }
 
   /**
-   * Wait for database connection to be ready using proper database ping
-   * Uses the same approach as CLI reset script for consistency
+   * Start the database server and wait until it answers
    */
-  private static async waitForDatabaseConnection(
-    logger: EndpointLogger,
-  ): Promise<void> {
-    const maxAttempts = 60; // 60 attempts = 30 seconds
-    const delayMs = 500; // 500ms between attempts
-
-    logger.debug("Waiting for database to be ready...");
-
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        // Wait a bit before checking
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, delayMs);
-        });
-
-        // Use proper database connection test
-        const { Pool } = await import("pg");
-
-        const pool = new Pool({
-          connectionString: databaseEnv.DATABASE_URL,
-          application_name: "vibe-dev-probe",
-          connectionTimeoutMillis: 5000,
-        });
-
-        try {
-          await pool.query("SELECT 1");
-          await pool.end();
-
-          logger.debug(
-            `✅ Database connection ready after ${attempt} attempts (${(attempt * delayMs) / 1000}s)`,
-          );
-          return;
-        } catch {
-          // Intentionally suppress pool.end() errors - pool might already be closed
-          // oxlint-disable-next-line no-empty-function
-          await pool.end().catch(() => {});
-          // Log progress every 10 attempts
-          if (attempt % 10 === 0) {
-            logger.debug(
-              `⏳ Still waiting for database... (${attempt}/${maxAttempts})`,
-            );
-          }
-        }
-      } catch {
-        if (attempt === maxAttempts) {
-          logger.error(
-            "❌ Database connection timeout - this will cause errors",
-          );
-          // eslint-disable-next-line restricted/restricted-syntax -- CLI fatal error requires throw to halt execution
-          throw new Error(
-            `Database connection timeout after ${maxAttempts} attempts (${(maxAttempts * delayMs) / 1000}s)`,
-          );
-        }
-
-        if (attempt % 10 === 0) {
-          logger.debug(
-            `⏳ Database not ready yet, retrying (${attempt}/${maxAttempts})...`,
-          );
-        }
-      }
-    }
-  }
-
-  /**
-   * Start database without reset
-   */
-  private static async startDatabaseWithoutReset(
+  private static async startDatabase(
     locale: CountryLanguage,
     logger: EndpointLogger,
     isPreview = false,
@@ -667,6 +503,7 @@ export class DevDatabaseSetup {
         "🐘",
       ),
     );
+    await DevDatabaseSetup.waitForDatabaseServer();
   }
 
   /**

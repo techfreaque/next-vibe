@@ -102,57 +102,6 @@ export class DockerOperationsRepository {
   }
 
   /**
-   * Execute Docker Compose down with timeout and log filtering
-   */
-  static async dockerComposeDown(
-    logger: EndpointLogger,
-    t: DockerOperationsT,
-    composeFile = "docker-compose-dev.yml",
-    timeout = 30000,
-    projectName?: string,
-  ): Promise<ResponseType<boolean>> {
-    try {
-      const startTime = Date.now();
-      const commandParts = [];
-      commandParts.push("docker");
-      commandParts.push("compose");
-      if (projectName) {
-        commandParts.push("--project-name");
-        commandParts.push(projectName);
-      }
-      commandParts.push(DockerOperationsRepository.DOCKER_CMD_FLAG_FILE);
-      commandParts.push(composeFile);
-      commandParts.push("down");
-      const command = commandParts.join(" ");
-      const result =
-        await DockerOperationsRepository.executeDockerCommandInternal(command, {
-          timeout,
-          hideStandardLogs: true,
-          description: "Stopping Docker containers...",
-          t,
-          logger,
-        });
-
-      const duration = Date.now() - startTime;
-      logger.info(
-        `🗄️  Docker Compose down completed in ${formatDuration(duration)}`,
-      );
-
-      return success(result.success);
-    } catch (error) {
-      const parsedError = parseError(error);
-      logger.error("🗄️ Docker Compose down failed", parsedError);
-
-      return fail({
-        message: t("errors.composeDownFailed.title", {
-          error: parsedError.message,
-        }),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-  }
-
-  /**
    * Execute Docker Compose up with timeout and log filtering
    */
   static async dockerComposeUp(

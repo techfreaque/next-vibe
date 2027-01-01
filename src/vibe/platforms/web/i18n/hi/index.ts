@@ -269,10 +269,6 @@ export const translations: typeof enTranslations = {
           title: "माइग्रेशन छोड़ें",
           description: "डेटाबेस माइग्रेशन छोड़ें",
         },
-        skipMigrationGeneration: {
-          title: "माइग्रेशन जनरेशन छोड़ें",
-          description: "ऑटोमैटिक माइग्रेशन जनरेशन छोड़ें",
-        },
         skipSeeding: {
           title: "सीडिंग छोड़ें",
           description: "शुरुआती डेटा से डेटाबेस सीडिंग छोड़ें",

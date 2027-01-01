@@ -40,7 +40,15 @@ import "./runtime/cli-bootstrap";
 import "./runtime/cli-widget-plugin";
 
 import { redirectToSideGeneratedFiles } from "../../core/site/generated-files";
+import { takeCpuShare } from "../../core/utils/cpu-share";
+import { cpuShareOf } from "./runtime/cpu-share";
 import { runCli } from "./runtime/run-cli";
 
 redirectToSideGeneratedFiles();
-runCli({ name: CLI_BINARY_NAME });
+const run = (): void => runCli({ name: CLI_BINARY_NAME });
+const cpuShare = cpuShareOf(process.argv);
+if (cpuShare) {
+  void takeCpuShare(cpuShare).then(run);
+} else {
+  run();
+}

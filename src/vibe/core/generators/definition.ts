@@ -22,6 +22,7 @@ import {
   Methods,
   WidgetType,
 } from "../definition/enums";
+import { GENERATE_ALIASES } from "./constants";
 
 const GenerateAllWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.GenerateAllWidget })),
@@ -44,7 +45,7 @@ const { POST } = createEndpoint({
     UserRole.AI_TOOL_OFF,
     UserRole.PRODUCTION_OFF,
   ],
-  aliases: ["generate-all", "gen", "generate"],
+  aliases: GENERATE_ALIASES,
   // A full run takes about a minute; --commit adds a repo export on top.
   timeoutMs: 0,
 

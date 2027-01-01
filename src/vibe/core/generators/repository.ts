@@ -30,6 +30,7 @@ import {
   success,
 } from "../route/response.schema";
 import { keepSideGeneratedFilesOutOfGit } from "../site/generated-files";
+import { takeCpuShare } from "../utils/cpu-share";
 import { parseError } from "../utils/parse-error";
 import type {
   GenerateAllRequestOutput,
@@ -661,20 +662,25 @@ if (isEntryPoint()) {
     .find((arg) => arg.startsWith("--only="))
     ?.slice("--only=".length)
     .split(",");
-  void GeneratorRunner.runGenerators({
-    logger,
-    force: !args.includes("--cached"),
-    viteOwnsRouteTree: args.includes("--vite-owns-route-tree"),
-    ...(only ? { only: new Set(only) } : {}),
-  }).then((r) => {
-    logger.info(r.output.join("\n"));
-    if (r.failed.length > 0) {
-      logger.error(
-        `Generation failed: ${r.failed.map((f) => f.key).join(", ")}`,
-      );
-      // Non-zero exit so callers (postinstall bootstrap loop) can retry.
-      process.exitCode = 1;
-    }
-    return undefined;
-  });
+  // Without its own share it would take that of the dev server it works for.
+  void takeCpuShare("work")
+    .then(() =>
+      GeneratorRunner.runGenerators({
+        logger,
+        force: !args.includes("--cached"),
+        viteOwnsRouteTree: args.includes("--vite-owns-route-tree"),
+        ...(only ? { only: new Set(only) } : {}),
+      }),
+    )
+    .then((r) => {
+      logger.info(r.output.join("\n"));
+      if (r.failed.length > 0) {
+        logger.error(
+          `Generation failed: ${r.failed.map((f) => f.key).join(", ")}`,
+        );
+        // Non-zero exit so callers (postinstall bootstrap loop) can retry.
+        process.exitCode = 1;
+      }
+      return undefined;
+    });
 }

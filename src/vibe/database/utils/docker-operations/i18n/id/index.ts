@@ -62,10 +62,6 @@ export const translations: typeof enTranslations = {
       title: "Gagal menjalankan perintah: {{error}}",
       description: "Gagal menjalankan perintah Docker",
     },
-    composeDownFailed: {
-      title: "Compose down gagal: {{error}}",
-      description: "Operasi Docker Compose down gagal",
-    },
     composeUpFailed: {
       title: "Compose up gagal: {{error}}",
       description: "Operasi Docker Compose up gagal",
