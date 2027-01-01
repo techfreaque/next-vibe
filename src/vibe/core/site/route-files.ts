@@ -18,7 +18,7 @@ import {
   getUiDir,
   ROOT_LAYOUT_DIR,
 } from "../project-paths";
-import { sitePageFolders } from "./site-config";
+import { isAllowedOnSite, sitePageFolders } from "./site-config";
 
 /** File names Next.js gives a meaning inside a route folder. */
 export const SITE_SPECIAL_FILES = [
@@ -95,8 +95,19 @@ export function siteRouteFiles(name: SiteRouteFileName): {
       }
     }
   }
+  // A layout whose pages are not built would still answer, as an empty page.
+  const pageDirs =
+    name === "page.tsx"
+      ? []
+      : siteRouteFiles("page.tsx").files.map((page) => page.dir);
+  const isUsed = (dir: string): boolean =>
+    name === "page.tsx"
+      ? isAllowedOnSite(routeAddress(dir))
+      : dir === "." ||
+        pageDirs.some((page) => page === dir || page.startsWith(`${dir}/`));
   return {
     files: [...files.values()]
+      .filter(({ dir, folder }) => folder === SHELL || isUsed(dir))
       .map(({ dir, file }) => ({ dir, file }))
       .toSorted((a, b) => a.dir.localeCompare(b.dir)),
     errors,

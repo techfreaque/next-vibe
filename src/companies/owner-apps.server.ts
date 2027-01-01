@@ -7,13 +7,13 @@ import { buildLibraryCatalog } from "next-vibe/help-tool/admin-catalog-model";
 import { classifyAdminCatalog } from "next-vibe/help-tool/admin-classification";
 import { scopeToolsPageCatalog } from "next-vibe/help-tool/jobs";
 import { filterMetaForUser } from "next-vibe/help-tool/repository/meta-filter";
-import { loadEndpointsMeta } from "next-vibe/help-tool/repository/meta-loader";
 import { buildToolsApps, type ToolsApp } from "next-vibe/help-tool/shell/apps";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
+import { loadShownEndpointsMeta } from "@/generated/endpoints/meta/shown";
 
 import { CompanyMemberRole } from "./enum";
 
@@ -26,11 +26,11 @@ const OWNER: JwtPayloadType = {
 };
 const COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 
-/** The /tools launcher of a company owner on this site, for public pages. */
+/** The /tools launcher of a company owner, for the public pages: every app the site presents. */
 export async function companyOwnerApps(
   locale: CountryLanguage,
 ): Promise<readonly ToolsApp[]> {
-  const { endpointsMeta } = await loadEndpointsMeta(
+  const { endpointsMeta } = await loadShownEndpointsMeta(
     getLanguageFromLocale(locale),
   );
   const navigation = new Map(

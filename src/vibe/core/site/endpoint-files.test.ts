@@ -6,11 +6,14 @@ import { afterEach, expect, test } from "bun:test";
 import { SITE_ENV_KEY } from "../../env/site";
 import { findFilesRecursively } from "../generators/shared/utils";
 import {
+  allowListProblem,
   endpointModuleProblem,
+  findShownFiles,
   findSiteFiles,
   isOnSite,
 } from "./endpoint-files";
-import { siteConfigProblem, siteIds } from "./site-config";
+import { routeAddress, siteRouteFiles } from "./route-files";
+import { allowListMatches, siteConfigProblem, siteIds } from "./site-config";
 
 const root = process.cwd();
 const activeSite = process.env[SITE_ENV_KEY];
@@ -32,6 +35,57 @@ test("a site builds the endpoints of the core and of the modules it lists", () =
   expect([assets, login, browser].map(isOnSite)).toEqual([false, true, false]);
 });
 
+test("an entry of the allow list is one folder, with a star also what is below it", () => {
+  const match = (entry: string): boolean[] =>
+    ["contact", "contact/tickets", "contacts"].map((path) =>
+      allowListMatches(entry, path),
+    );
+  expect(match("contact")).toEqual([true, false, false]);
+  expect(match("contact/*")).toEqual([true, true, false]);
+});
+
+test("a public site runs no job, seed or page that its list does not name", () => {
+  process.env[SITE_ENV_KEY] = "vibewerk";
+  const names = (files: readonly string[]): string[] =>
+    files.map((file) => file.slice(join(root, "src/").length)).toSorted();
+  // Each of these works on real money, mailboxes or paid models elsewhere.
+  expect(
+    names([...findSiteFiles("task.ts"), ...findSiteFiles("task-runner.ts")]),
+  ).toEqual([
+    "contact/tickets/staff-notifications/task-runner.ts",
+    "leads/retention-cleanup/task.ts",
+    "messenger/providers/email/smtp-client/waiting/task-runner.ts",
+    "user/session-cleanup/task.ts",
+    "vibe/core/route/idempotency/cleanup/task.ts",
+    "vibe/database/health/task.ts",
+    "vibe/logger/error-monitor/cleanup/task.ts",
+    "vibe/tasks/pulse/task-runner.ts",
+    "vibe/tasks/watchdog/task.ts",
+  ]);
+  expect(names(findSiteFiles("seeds.ts"))).toEqual([
+    "messenger/providers/email/smtp-client/seeds.ts",
+    "user/seeds.ts",
+    "vibe/tasks/pulse/seeds.ts",
+    "vibe/tasks/seeds.ts",
+    "vibe/tasks/watchdog/seeds.ts",
+  ]);
+  const pages = siteRouteFiles("page.tsx").files.map(({ dir }) =>
+    routeAddress(dir),
+  );
+  expect(pages).toContain("/user/login");
+  for (const closed of ["/setup", "/order", "/start", "/user/signup"]) {
+    expect(pages).not.toContain(closed);
+  }
+  // The layout of a closed page would open as an empty one.
+  expect(siteRouteFiles("layout.tsx").files.map(({ dir }) => dir)).not.toContain(
+    "user/(auth)/signup",
+  );
+  // The pages still present the apps of a customer.
+  expect(names(findShownFiles("definition.ts") ?? [])).toContain(
+    "payment/invoice/list/definition.ts",
+  );
+});
+
 test("every endpoint belongs to a module or the core", () => {
   process.env[SITE_ENV_KEY] = "unbottled";
   expect(endpointModuleProblem(findSiteFiles("definition.ts"))).toBeUndefined();
@@ -44,6 +98,7 @@ test("every site of this checkout can be built", () => {
   for (const id of siteIds()) {
     process.env[SITE_ENV_KEY] = id;
     expect([id, siteConfigProblem()]).toEqual([id, undefined]);
+    expect([id, allowListProblem()]).toEqual([id, undefined]);
   }
 });
 

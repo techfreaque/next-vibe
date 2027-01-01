@@ -296,7 +296,7 @@ export function buildLiveIndex(): LiveIndex {
   const clientRouteFiles = new Set(findSiteFiles("route-client.ts"));
   const taskFiles = new Set(findSiteFiles("task.ts"));
   const taskRunnerFiles = new Set(findSiteFiles("task-runner.ts"));
-  const seedFiles = new Set(findFilesRecursively(apiDir, "seeds.ts"));
+  const seedFiles = new Set(findSiteFiles("seeds.ts"));
 
   const emailTsxFiles = findFilesRecursively(apiDir, "email.tsx");
   // findFilesRecursively returns POSIX-style paths, so "/email.tsx" matches

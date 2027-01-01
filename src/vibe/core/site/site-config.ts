@@ -94,6 +94,22 @@ export function siteHasModule(id: InstallationModuleId): boolean {
   return activeSiteConfig()?.api.includes(id) ?? false;
 }
 
+/**
+ * Whether the site's `only` names `path`: a page with its leading slash, or the
+ * address of an endpoint. Everything is built when a site has no such list.
+ */
+export function isAllowedOnSite(path: string): boolean {
+  const only = activeSiteConfig()?.only;
+  return (
+    only === undefined || only.some((entry) => allowListMatches(entry, path))
+  );
+}
+
+export function allowListMatches(entry: string, path: string): boolean {
+  const folder = entry.replace(/\/\*$/, "");
+  return path === folder || (folder !== entry && path.startsWith(`${folder}/`));
+}
+
 /** Names nobody can send a mail to (RFC 2606 and 6761). */
 const RESERVED_DOMAIN =
   /(?:^|\.)(?:example(?:\.(?:com|net|org))?|test|invalid|localhost|local)$/iu;
@@ -126,7 +142,7 @@ export function siteConfigProblem(): string | undefined {
   if (noImage.length > 0) {
     return `${file} names a picture that does not exist: ${noImage.join(", ")}`;
   }
-  const unknown = config.api.filter(
+  const unknown = [...config.api, ...(config.shows ?? [])].filter(
     (module) => !isInstallationModuleId(module),
   );
   if (unknown.length > 0) {

@@ -16,7 +16,9 @@ import { API_ROUTE_PATH_INPUT } from "../../generators/shared/api-route-path";
 import type { GeneratorDefinition } from "../../generators/shared/shared-inputs";
 import { findFilesRecursively } from "../../generators/shared/utils";
 import {
+  allowListProblem,
   endpointModuleProblem,
+  findShownFiles,
   findSiteFiles,
 } from "../../site/endpoint-files";
 import { activeConfigFile } from "../../site/route-files";
@@ -57,6 +59,7 @@ export const generator: GeneratorDefinition = {
       `${VIBE_DIR}/core/permissions/registry.ts`,
       `${VIBE_DIR}/identity/roles/enum.ts`,
       `${VIBE_DIR}/platforms/platforms.ts`,
+      ...(findShownFiles("definition.ts") ?? []),
     ];
     if (live) {
       return [
@@ -89,6 +92,7 @@ export const generator: GeneratorDefinition = {
     `${getSiteGeneratedDir()}/endpoints/meta/admin-tool-count.ts`,
     `${getSiteGeneratedDir()}/endpoints/meta/featured-public-tools.ts`,
     `${getSiteGeneratedDir()}/endpoints/meta/no-deadline-routes.ts`,
+    `${getSiteGeneratedDir()}/endpoints/meta/shown.ts`,
     `${getSiteGeneratedDir()}/endpoints/alias-map.ts`,
     `${getSiteGeneratedDir()}/endpoints/alias-map-dev.ts`,
     `${getSiteGeneratedDir()}/endpoints/hot-paths.ts`,
@@ -103,7 +107,9 @@ export const generator: GeneratorDefinition = {
   ],
   async generate(ctx) {
     const problem =
-      siteConfigProblem() ?? endpointModuleProblem(ctx.files.definition);
+      siteConfigProblem() ??
+      endpointModuleProblem(ctx.files.definition) ??
+      allowListProblem();
     if (problem !== undefined) {
       return { summary: "endpoints (not generated)", failed: problem };
     }

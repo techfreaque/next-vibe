@@ -54,6 +54,18 @@ export interface SiteConfig {
    * tasks and menu entries are built. The core is always in.
    */
   api: readonly InstallationModuleId[];
+  /**
+   * For a public site that needs only a few doors: the pages (with a leading
+   * slash), endpoints, tasks and seeds that are built, out of the folders and
+   * modules above. `user/private` is this one, `user/private/*` also everything
+   * below it. Without it: all of them.
+   */
+  only?: readonly string[];
+  /**
+   * Modules whose apps the public pages present although this site does not run
+   * them. Without it: the modules in `api`.
+   */
+  shows?: readonly InstallationModuleId[];
 }
 
 /** What shared code may know about the active site. */

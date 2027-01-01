@@ -40,6 +40,15 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
 
 In a fork, add what you do not use to the ignore list in `check.config.ts`, for example `src/_pages/(vibewerk)/**`. Lint and types follow that list. A file that a checked file imports is still read for its types.
 
+## Build only a few doors
+
+A public site for a product people run elsewhere needs its pages, a contact form and one administrator. Two more fields cut it down:
+
+- `only` lists what is built out of `pages` and `api`. An entry with a leading slash is a page (`/prices`), any other one the address of an endpoint, with the tasks and seeds in its folder. `contact` is this folder only, `contact/*` also everything below it. What is not listed has no address and no job. An entry that names nothing stops `vibe gen`.
+- `shows` lists the modules whose apps the public pages present although this site does not run them (`companyOwnerApps`). Without it the pages present what is built.
+
+`src/env/sites/vibewerk.ts` is an example.
+
 ## Tell search engines about the pages
 
 The sitemap lists the shared pages the site has. A site with other pages writes `src/_pages/(<id>)/sitemap-pages.ts` with `sitemapPages`, a function that returns their paths. Its list takes the place of the shared one. `src/_pages/(vibewerk)/sitemap-pages.ts` is an example.

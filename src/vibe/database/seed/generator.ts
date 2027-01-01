@@ -8,16 +8,17 @@
 
 import "server-only";
 
-import { GENERATED_DIR, getApiDir, VIBE_DIR } from "@/env/paths";
+import { getSiteGeneratedDir, VIBE_DIR } from "@/env/paths";
 
 import type { GeneratorDefinition } from "../../core/generators/shared/shared-inputs";
 import {
-  findFilesRecursively,
   generateFileHeader,
   getRelativeImportPath,
   toPosixPath,
   writeGeneratedFile,
 } from "../../core/generators/shared/utils";
+import { findSiteFiles } from "../../core/site/endpoint-files";
+import { activeConfigFile } from "../../core/site/route-files";
 
 /**
  * Module name a seeds file belongs to.
@@ -41,7 +42,7 @@ function extractModuleName(filePath: string, coreMarker = "core"): string {
   return moduleParts.at(-1) || moduleParts.join("-");
 }
 
-const OUTPUT_FILE = `${GENERATED_DIR}/seeds/index.ts`;
+const OUTPUT_FILE = `${getSiteGeneratedDir()}/seeds/index.ts`;
 
 /**
  * Where EnvironmentSeeds actually lives. The emitted import resolves from the
@@ -114,11 +115,12 @@ export const generator: GeneratorDefinition = {
   phase: "default",
   needs: {},
   cacheKey: "seeds",
+  perSite: true,
   findInputs(live) {
-    if (live) {
-      return [...live.seedFiles].toSorted();
-    }
-    return findFilesRecursively(getApiDir(), "seeds.ts");
+    return [
+      activeConfigFile(),
+      ...(live?.seedFiles ?? findSiteFiles("seeds.ts")),
+    ].toSorted();
   },
   output: OUTPUT_FILE,
   async generate(ctx) {

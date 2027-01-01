@@ -49,6 +49,8 @@ import {
 import type { CountryLanguage } from "../../i18n/core/config";
 import { getLanguageFromLocale } from "../../i18n/core/language-utils";
 import { permissionsRegistry } from "../../permissions/registry";
+import { findShownFiles } from "../../site/endpoint-files";
+import { activeSiteConfig } from "../../site/site-config";
 import type { WidgetData } from "../../utils/json";
 import { parseError } from "../../utils/parse-error";
 import type { ApiSection, CreateApiEndpointAny } from "../endpoint-base";
@@ -162,33 +164,11 @@ class EndpointsMetaGenerator {
       logger.debug(`Found ${definitionFiles.length} definition files`);
 
       // ── 2. Filter to only definitions with a matching route ──────────────
-      const routeFilesSet = new Set(routeFiles);
-      const definitionsWithoutRoute: string[] = [];
-      const validDefinitionFiles: string[] = [];
-
-      for (const defFile of definitionFiles) {
-        const routePath = defFile.replace("/definition.ts", "/route.ts");
-        if (!routeFilesSet.has(routePath)) {
-          definitionsWithoutRoute.push(defFile);
-        } else {
-          validDefinitionFiles.push(defFile);
-        }
-      }
-
-      if (definitionsWithoutRoute.length > 0) {
-        const cwdPosix = toPosixPath(process.cwd());
-        const defList = definitionsWithoutRoute
-          .map(
-            (d) =>
-              `    • ${toPosixPath(d).replace(cwdPosix, "").replace(/^\//, "")}`,
-          )
-          .join("\n");
-        logger.warn(
-          formatWarning(
-            `Skipped ${formatCount(definitionsWithoutRoute.length, "definition")} without matching route:\n${defList}`,
-          ),
-        );
-      }
+      const validDefinitionFiles = EndpointsMetaGenerator.withRoute(
+        definitionFiles,
+        routeFiles,
+        logger,
+      );
 
       // ── 3. Load all definitions once ────────────────────────────────────
       const loadedEndpoints = await EndpointsMetaGenerator.loadDefinitions(
@@ -238,33 +218,18 @@ class EndpointsMetaGenerator {
 
       // ── 5. Generate one file per locale ─────────────────────────────────
 
-      let english: EndpointMeta[] | undefined;
-      for (const locale of EndpointsMetaGenerator.GENERATE_LOCALES) {
-        const fileName =
-          EndpointsMetaGenerator.LOCALE_FILE_NAMES[locale] ?? locale;
-        const outputFile = join(outputDir, `${fileName}.ts`);
+      filesWritten += await EndpointsMetaGenerator.writeLocales(
+        loadedEndpoints,
+        outputDir,
+        EndpointsMetaGenerator.GENERATE_LOCALES,
+        logger,
+      );
 
-        // Run collision detection only on the first locale pass (names are locale-independent)
-        const entries = EndpointsMetaGenerator.serializeForLocale(
-          loadedEndpoints,
-          locale,
-          logger,
-        );
-        const content = english
-          ? EndpointsMetaGenerator.renderTranslation(
-              entries,
-              english,
-              locale,
-              outputFile,
-            )
-          : EndpointsMetaGenerator.renderFile(entries, locale, outputFile);
-        english ??= entries;
-
-        await writeGeneratedFile(outputFile, content);
-        filesWritten++;
-
-        logger.debug(`Wrote ${entries.length} entries → ${outputFile}`);
-      }
+      // ── 6. The apps the public pages present ────────────────────────────
+      filesWritten += await EndpointsMetaGenerator.writeShown(
+        outputDir,
+        logger,
+      );
 
       return {
         summary: `endpoints meta (${loadedEndpoints.length} endpoints, ${filesWritten} files)`,
@@ -274,6 +239,140 @@ class EndpointsMetaGenerator {
   }
 
   // ─── Private helpers ────────────────────────────────────────────────────
+
+  /** A definition without a route is no endpoint yet. */
+  private static withRoute(
+    definitionFiles: readonly string[],
+    routeFiles: readonly string[],
+    logger: EndpointLogger,
+  ): string[] {
+    const routes = new Set(routeFiles);
+    const [valid, without] = [true, false].map((has) =>
+      definitionFiles.filter(
+        (file) =>
+          routes.has(file.replace("/definition.ts", "/route.ts")) === has,
+      ),
+    );
+    if (without && without.length > 0) {
+      const cwdPosix = toPosixPath(process.cwd());
+      const defList = without
+        .map(
+          (file) =>
+            `    • ${toPosixPath(file).replace(cwdPosix, "").replace(/^\//, "")}`,
+        )
+        .join("\n");
+      logger.warn(
+        formatWarning(
+          `Skipped ${formatCount(without.length, "definition")} without matching route:\n${defList}`,
+        ),
+      );
+    }
+    return valid ?? [];
+  }
+
+  /** One file per locale. Returns how many were written. */
+  private static async writeLocales(
+    loaded: LoadedEndpoint[],
+    dir: string,
+    locales: readonly CountryLanguage[],
+    logger: EndpointLogger,
+  ): Promise<number> {
+    let english: EndpointMeta[] | undefined;
+    for (const locale of locales) {
+      const fileName =
+        EndpointsMetaGenerator.LOCALE_FILE_NAMES[locale] ?? locale;
+      const outputFile = join(dir, `${fileName}.ts`);
+      const entries = EndpointsMetaGenerator.serializeForLocale(
+        loaded,
+        locale,
+        // Names do not depend on the locale: one pass looks for collisions.
+        english ? undefined : logger,
+      );
+      await writeGeneratedFile(
+        outputFile,
+        english
+          ? EndpointsMetaGenerator.renderTranslation(
+              entries,
+              english,
+              locale,
+              outputFile,
+            )
+          : EndpointsMetaGenerator.renderFile(entries, locale, outputFile),
+      );
+      english ??= entries;
+      logger.debug(`Wrote ${entries.length} entries → ${outputFile}`);
+    }
+    return locales.length;
+  }
+
+  /**
+   * What `shows` in the site config names gets a catalog of its own, so a site
+   * can present apps whose endpoints it does not build.
+   */
+  private static async writeShown(
+    outputDir: string,
+    logger: EndpointLogger,
+  ): Promise<number> {
+    const definitions = findShownFiles("definition.ts");
+    const header = generateFileHeader(
+      "AUTO-GENERATED FILE - DO NOT EDIT",
+      "generators/endpoints-meta",
+    );
+    const outputFile = join(outputDir, "shown.ts");
+    if (definitions === undefined) {
+      await writeGeneratedFile(
+        outputFile,
+        `${header}\n\nexport { loadEndpointsMeta as loadShownEndpointsMeta } from "next-vibe/help-tool/repository/meta-loader";\n`,
+      );
+      return 1;
+    }
+    const loaded = await EndpointsMetaGenerator.loadDefinitions(
+      EndpointsMetaGenerator.withRoute(
+        definitions,
+        findShownFiles("route.ts") ?? [],
+        logger,
+      ),
+      logger,
+    );
+    const languages = activeSiteConfig()?.languages;
+    const locales = EndpointsMetaGenerator.GENERATE_LOCALES.filter(
+      (locale, index) =>
+        // The first one is English: the others only add their texts to it.
+        index === 0 ||
+        languages === undefined ||
+        languages.includes(getLanguageFromLocale(locale)),
+    );
+    const files = await EndpointsMetaGenerator.writeLocales(
+      loaded,
+      join(outputDir, "shown"),
+      locales,
+      logger,
+    );
+    const cases = locales.slice(1).map((locale) => {
+      const language = getLanguageFromLocale(locale);
+      return `    case "${language}":\n      return import("./shown/${language}");`;
+    });
+    await writeGeneratedFile(
+      outputFile,
+      `${header}
+
+import type { EndpointMeta } from "${getRelativeImportPath(ENDPOINTS_META_MODULE, outputFile)}";
+import type { Languages } from "next-vibe/core/i18n/core/config";
+
+/** Apps the public pages present. This site does not build all of them. */
+export function loadShownEndpointsMeta(
+  language: Languages,
+): Promise<{ endpointsMeta: EndpointMeta[] }> {
+  switch (language) {
+${cases.join("\n")}
+    default:
+      return import("./shown/en");
+  }
+}
+`,
+    );
+    return files + 1;
+  }
 
   /**
    * Import a single definition file and safely access its default export,
@@ -446,7 +545,7 @@ class EndpointsMetaGenerator {
   private static serializeForLocale(
     loaded: LoadedEndpoint[],
     locale: CountryLanguage,
-    logger: EndpointLogger,
+    logger?: EndpointLogger,
   ): EndpointMeta[] {
     const entries: EndpointMetaDraft[] = loaded.map((loadedEndpoint) => {
       const { definition, ui, uiHints } = loadedEndpoint;

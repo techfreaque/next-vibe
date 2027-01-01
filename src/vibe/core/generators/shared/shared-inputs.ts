@@ -258,7 +258,7 @@ function scanFileLists(
     routeClient: siteFilesFromLive(live?.clientRouteFiles, "route-client.ts"),
     task: siteFilesFromLive(live?.taskFiles, "task.ts"),
     taskRunner: siteFilesFromLive(live?.taskRunnerFiles, "task-runner.ts"),
-    seed: filesFromLive(live?.seedFiles, apiDir, "seeds.ts"),
+    seed: siteFilesFromLive(live?.seedFiles, "seeds.ts"),
     skill: filesFromLive(live?.defaultSkillFiles, apiDir, "skill.ts"),
     email: live?.emailFiles
       ? [...live.emailFiles]
