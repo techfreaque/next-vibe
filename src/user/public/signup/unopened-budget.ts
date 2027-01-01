@@ -25,14 +25,12 @@ export async function unopenedSignupBudget(
   leadId: string,
   ip: string | null,
 ): Promise<[scope: string, budget: number][]> {
-  if (
-    !ip ||
-    isPrivateAddress(ip) ||
-    (await readPublicCapRule()) !== "plan" ||
-    (await appRanFor(leadId))
-  ) {
+  if (!ip || isPrivateAddress(ip) || (await appRanFor(leadId))) {
     return [];
   }
+  // The wave rule needs the mark whatever rule the shared pool runs on.
   await markUnopenedSignup(leadId);
-  return [["unopened:all", MAX_UNOPENED_SENDS]];
+  return (await readPublicCapRule()) === "plan"
+    ? [["unopened:all", MAX_UNOPENED_SENDS]]
+    : [];
 }

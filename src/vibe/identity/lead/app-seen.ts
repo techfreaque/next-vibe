@@ -22,11 +22,11 @@ const MAX_REMEMBERED = 100_000;
 const recorded = new Set<string>();
 
 /**
- * Calls a script has to make to get an account and use it. They prove nothing;
- * our pages make others first.
+ * Calls a script makes to get an account, its free credits and use it. They
+ * prove nothing; our pages open their socket and make others first.
  */
 const SCRIPTED_PATH =
-  /^(?:user\/public\/(?:signup|login)|vibe\/agent\/ai-stream|v1)(?:\/|$)/;
+  /^(?:(?:user\/public\/(?:signup|login)|user\/private\/me|newsletter\/credit-bonus|vibe\/agent\/ai-stream|v1)(?:\/|$)|credits$)/;
 
 /** A code was asked for before the app ever ran for the visitor. */
 const UNOPENED_SIGNUP = "signupBeforeAppAt";

@@ -218,10 +218,49 @@ it("keeps the details of whoever waits, says when, and sends the code later", as
   expect(rows[0]?.n).toBe(1);
 });
 
-it("holds nobody under the older rule", async () => {
+it("holds nobody under the older rule, and still marks who never ran our app", async () => {
   await setRule("hours");
+  const leads: string[] = [];
   for (let i = 0; i < 12; i++) {
-    await ask(await visitor());
+    const lead = await visitor();
+    leads.push(lead);
+    await ask(lead);
   }
-  expect(sent).toHaveLength(12);
+  const person = await visitor({ appSeenAt: "2027-01-10T03:59:00Z" });
+  await ask(person);
+  expect(sent).toHaveLength(13);
+  const { rows } = await pg.query<{ id: string }>(
+    "SELECT id FROM leads WHERE metadata ? 'signupBeforeAppAt' AND id = ANY($1)",
+    [[...leads, person]],
+  );
+  expect(rows.map(({ id }) => id).toSorted()).toEqual(leads.toSorted());
+});
+
+it("does not take the calls of a sign-up script for our app", async () => {
+  const { appCalledEndpoint } =
+    await import("next-vibe/identity/lead/app-seen");
+  const ran = async (lead: string): Promise<boolean> => {
+    const { rows } = await pg.query<{ ran: boolean }>(
+      "SELECT metadata ? 'appSeenAt' AS ran FROM leads WHERE id = $1",
+      [lead],
+    );
+    return rows[0]?.ran === true;
+  };
+  // What the wave of 2027-01-01 sent after its code, in this order.
+  const script = await visitor();
+  for (const path of [
+    ["user", "public", "signup"],
+    ["user", "private", "me"],
+    ["newsletter", "credit-bonus"],
+    ["credits"],
+  ]) {
+    appCalledEndpoint(script, path, logger);
+  }
+  const page = await visitor();
+  appCalledEndpoint(page, ["credits", "public-cap", "funnel"], logger);
+  for (let i = 0; i < 100 && !(await ran(page)); i++) {
+    await Bun.sleep(5);
+  }
+  expect(await ran(page)).toBe(true);
+  expect(await ran(script)).toBe(false);
 });
