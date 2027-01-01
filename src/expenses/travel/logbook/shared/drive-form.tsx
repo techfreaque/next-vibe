@@ -3,6 +3,7 @@
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { FieldProblemsProvider } from "next-vibe/unified-ui/_shared/field-problems";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -120,11 +121,12 @@ export function DriveFields({
           fieldName="odometerStart"
           field={withValue(c.odometerStart, undefined, null)}
         />
-        <IntFieldWidget
-          fieldName="odometerEnd"
-          field={withValue(c.odometerEnd, undefined, null)}
-          problem={problem}
-        />
+        <FieldProblemsProvider value={{ odometerEnd: problem }}>
+          <IntFieldWidget
+            fieldName="odometerEnd"
+            field={withValue(c.odometerEnd, undefined, null)}
+          />
+        </FieldProblemsProvider>
       </Div>
       {interactive && (
         <DriveDateFit

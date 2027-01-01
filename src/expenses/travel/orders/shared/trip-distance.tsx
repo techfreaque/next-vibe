@@ -2,6 +2,7 @@
 
 import { Div } from "next-vibe/ui/components/div";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { FieldProblemsProvider } from "next-vibe/unified-ui/_shared/field-problems";
 import {
   useWidgetForm,
   useWidgetLocale,
@@ -31,11 +32,16 @@ export function TripDistance({
   }, [form]);
   return (
     <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:col-span-2 @lg:grid-cols-2">
-      <IntFieldWidget
-        fieldName="distanceKm"
-        field={withValue(c.distanceKm, undefined, null)}
-        problem={missing ? t("errors.distanceRequired") : undefined}
-      />
+      <FieldProblemsProvider
+        value={{
+          distanceKm: missing ? t("errors.distanceRequired") : undefined,
+        }}
+      >
+        <IntFieldWidget
+          fieldName="distanceKm"
+          field={withValue(c.distanceKm, undefined, null)}
+        />
+      </FieldProblemsProvider>
       <SelectFieldWidget fieldName="distanceWay" field={c.distanceWay} />
     </Div>
   );

@@ -396,6 +396,40 @@ describe("a refused save", () => {
     form.remove();
   });
 
+  it("leads to the first field that is wrong and puts the cursor into it", async () => {
+    const { showWrongField } = await import("./refusal-notice");
+    const form = document.createElement("form");
+    const own = document.createElement("div");
+    const moved: string[] = [];
+    const inputs = ["date", "km", "route"].map((name) => {
+      const field = document.createElement("div");
+      field.dataset.field = name;
+      field.scrollIntoView = (): void => {
+        moved.push(name);
+      };
+      const input = document.createElement("input");
+      input.getClientRects = (): DOMRectList =>
+        Object.assign([new dom.window.DOMRect(0, 0, 9, 9)], {
+          item: () => null,
+        });
+      field.append(input);
+      form.append(field);
+      return input;
+    });
+    form.append(own);
+    document.body.append(form);
+    try {
+      expect(showWrongField(own)).toBe(false);
+      inputs[1]?.setAttribute("aria-invalid", "true");
+      inputs[2]?.setAttribute("aria-invalid", "true");
+      expect(showWrongField(own)).toBe(true);
+      expect(moved).toEqual(["km"]);
+      expect(document.activeElement).toBe(inputs[1] ?? null);
+    } finally {
+      form.remove();
+    }
+  });
+
   it("leaves when a slower message says the same", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");

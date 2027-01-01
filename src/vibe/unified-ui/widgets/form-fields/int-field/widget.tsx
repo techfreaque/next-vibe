@@ -43,15 +43,12 @@ export function IntFieldWidget<
 >({
   field,
   fieldName,
-  problem,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
   IntFieldWidgetConfig<TKey, TSchema, TUsage>
 > & {
   field: FieldValueSource;
-  /** What the form knows is wrong with the value, said while typing. */
-  problem?: string;
 }): JSX.Element {
   const { t: tField } = useWidgetContext();
   const locale = useWidgetLocale();
@@ -100,15 +97,12 @@ export function IntFieldWidget<
             theme={theme}
             styles={styleClassName}
             className={field.className}
-            validationMessage={
-              problem ??
-              rangeProblem(
-                field.schema,
-                formField.value,
-                fieldState.isTouched,
-                locale,
-              )
-            }
+            validationMessage={rangeProblem(
+              field.schema,
+              formField.value,
+              fieldState.isTouched,
+              locale,
+            )}
             t={tField}
           >
             {(accessibility) =>

@@ -87,6 +87,29 @@ export function showRefusalLine(message: string, own: Element): void {
 }
 
 /**
+ * A refusal that stands at a field is read there: brings the first such field
+ * into view and puts the cursor into it. False when no field is marked.
+ */
+export function showWrongField(own: Element): boolean {
+  const field = [
+    ...(formOf(own)?.querySelectorAll('[aria-invalid="true"]') ?? []),
+  ].find(isShown);
+  if (!field) {
+    return false;
+  }
+  // With its label, and the message that stands below it.
+  // Instant: the page's smooth scroll stops when the focus moves.
+  (field.closest("[data-field]") ?? field).scrollIntoView({
+    block: "center",
+    behavior: "instant",
+  });
+  if (field instanceof HTMLElement) {
+    field.focus({ preventScroll: true });
+  }
+  return true;
+}
+
+/**
  * Says why a save was refused when the form's widget has no place for it.
  * About a hundred widgets have a save button and no error line: the button
  * went back to normal and the person was told nothing (12-27).
@@ -121,9 +144,10 @@ export function RefusalNotice({
       const told = own
         ? isRefusalShown(refusal.message, own, alertsBefore.current)
         : lines.any();
+      const atField = own !== null && showWrongField(own);
       if (!told) {
         setShown(refusal);
-      } else if (own) {
+      } else if (own && !atField) {
         showRefusalLine(refusal.message, own);
       }
     }, OWN_MESSAGE_MS);
@@ -148,8 +172,10 @@ export function RefusalNotice({
       removeIfTold();
       return stop;
     }
-    // The wrapper has no box of its own, so that it adds no gap
-    own.firstElementChild?.scrollIntoView({ block: "nearest" });
+    if (!showWrongField(own)) {
+      // The wrapper has no box of its own, so that it adds no gap
+      own.firstElementChild?.scrollIntoView({ block: "nearest" });
+    }
     // A toast or error line that came later says it too: never twice
     const others = new MutationObserver(() => {
       if (isRefusalShown(refusal.message, own, alertsBefore.current)) {

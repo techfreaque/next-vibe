@@ -11,6 +11,7 @@ import {
   useWatch,
 } from "react-hook-form";
 
+import { useProblemState } from "../../../../unified-ui/_shared/field-problems";
 import {
   useWidgetOnSubmit,
   useWidgetResponseOnly,
@@ -241,15 +242,18 @@ export function useFormField(): UseFormFieldReturn {
   const id = itemCtx?.id ?? "cli-form-item";
   const name = fieldCtx?.name ?? "";
 
-  const fieldState = name
-    ? getFieldState(name, formState)
-    : {
-        invalid: false,
-        isDirty: false,
-        isTouched: false,
-        isValidating: false,
-        error: undefined,
-      };
+  const fieldState = useProblemState(
+    name,
+    name
+      ? getFieldState(name, formState)
+      : {
+          invalid: false,
+          isDirty: false,
+          isTouched: false,
+          isValidating: false,
+          error: undefined,
+        },
+  );
 
   return {
     id,

@@ -60,7 +60,6 @@ export function NumberFieldWidget<
   fieldName,
   presentation: chosenPresentation,
   currency,
-  problem,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
@@ -69,8 +68,6 @@ export function NumberFieldWidget<
   field: FieldValueSource;
   presentation?: DecimalPresentation;
   currency?: string | null;
-  /** What the form knows is wrong with the value, said while typing. */
-  problem?: string;
 }): JSX.Element {
   const { t: tField } = useWidgetContext();
   const locale = useWidgetLocale();
@@ -143,13 +140,12 @@ export function NumberFieldWidget<
                   12_345.6,
                 ),
               })
-            : (problem ??
-              rangeProblem(
+            : rangeProblem(
                 field.schema,
                 formField.value,
                 fieldState.isTouched,
                 locale,
-              ));
+              );
 
         return (
           <FieldFrame

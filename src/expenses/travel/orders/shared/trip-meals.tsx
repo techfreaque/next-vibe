@@ -1,6 +1,7 @@
 "use client";
 
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { FieldProblemsProvider } from "next-vibe/unified-ui/_shared/field-problems";
 import {
   useWidgetForm,
   useWidgetLocale,
@@ -35,22 +36,25 @@ export function TripMeals({
       ? t("create.tooManyMeals", { days })
       : undefined;
   return (
-    <>
+    <FieldProblemsProvider
+      value={{
+        breakfasts: problem(breakfasts),
+        lunches: problem(lunches),
+        dinners: problem(dinners),
+      }}
+    >
       <IntFieldWidget
         fieldName="breakfasts"
         field={withValue(c.breakfasts, undefined, null)}
-        problem={problem(breakfasts)}
       />
       <IntFieldWidget
         fieldName="lunches"
         field={withValue(c.lunches, undefined, null)}
-        problem={problem(lunches)}
       />
       <IntFieldWidget
         fieldName="dinners"
         field={withValue(c.dinners, undefined, null)}
-        problem={problem(dinners)}
       />
-    </>
+    </FieldProblemsProvider>
   );
 }

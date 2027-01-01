@@ -12,6 +12,7 @@ import type {
 import { Controller, FormProvider, useFormContext } from "react-hook-form";
 
 import { cn } from "../../../../unified-ui/_shared/cn";
+import { useProblemState } from "../../../../unified-ui/_shared/field-problems";
 import {
   FormNestingProvider,
   FormSlotProvider,
@@ -427,7 +428,10 @@ export const useFormField = (): UseFormFieldReturn => {
     throw new Error("useFormField should be used within <FormItem>");
   }
 
-  const fieldState = getFieldState(fieldContext.name, formState);
+  const fieldState = useProblemState(
+    fieldContext.name,
+    getFieldState(fieldContext.name, formState),
+  );
 
   const { id } = itemContext;
 
