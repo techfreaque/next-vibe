@@ -110,11 +110,21 @@ describe("run_code script outcome", () => {
       const gap = sandboxGap(
         trace(`ModuleNotFoundError: No module named '${module}'`),
       );
-      expect(gap && sandboxGapNote(gap, false)).toBe(note);
-      expect(gap && sandboxGapNote(gap, true)).toBe(
+      expect(gap && sandboxGapNote(gap, false, "")).toBe(note);
+      expect(gap && sandboxGapNote(gap, true, "")).toBe(
         note === "network" ? "networkIncognito" : note,
       );
     }
+  });
+
+  it("points a script that calls ffmpeg to the media tools", () => {
+    const gap = sandboxGap(
+      trace("OSError: [Errno 138] emscripten does not support processes."),
+    );
+    expect(gap && sandboxGapNote(gap, false, "ffmpeg, python3")).toBe(
+      "mediaProcess",
+    );
+    expect(gap && sandboxGapNote(gap, false, "git")).toBe("process");
   });
 
   it("classifies the initiating traceback frame without retaining paths", () => {

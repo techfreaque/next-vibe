@@ -161,7 +161,12 @@ export function sandboxGap(error: string | null): SandboxGap | null {
 export function sandboxGapNote(
   gap: SandboxGap,
   incognito: boolean,
-): SandboxGap["kind"] | "pdfModule" | "networkIncognito" {
+  programs: string,
+): SandboxGap["kind"] | "pdfModule" | "networkIncognito" | "mediaProcess" {
+  // Python cannot do this step at all, the media tools can (prod gYwTReZF).
+  if (gap.kind === "process" && /\bff(mpeg|probe)\b/.test(programs)) {
+    return "mediaProcess";
+  }
   if (gap.kind === "network" && incognito) {
     // No Cortex there: a downloaded file reaches the script only through files.
     return "networkIncognito";

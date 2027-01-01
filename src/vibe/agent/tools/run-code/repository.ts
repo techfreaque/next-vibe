@@ -53,6 +53,11 @@ import {
 
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { isFixtureRun } from "../../ai-stream/testing/fixture-run";
+import { AUDIO_TRIM_ALIAS } from "../../media/audio-trim/constants";
+import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../media/video-audio-extract/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../media/video-audio-mux/constants";
+import { VIDEO_CONCAT_ALIAS } from "../../media/video-concat/constants";
+import { VIDEO_TRIM_ALIAS } from "../../media/video-trim/constants";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_CWD,
@@ -488,7 +493,18 @@ export class RunCodeRepository {
     const gap = sandboxGap(result.error);
     if (gap !== null && result.error !== null) {
       // Python's own words ("Host is unreachable") read like an outage to retry.
-      notes.push(t(`post.notes.gap.${sandboxGapNote(gap, incognito)}`));
+      const programs = gap.kind === "process" ? programEvidence(code) : "";
+      notes.push(
+        t(`post.notes.gap.${sandboxGapNote(gap, incognito, programs)}`, {
+          tools: [
+            VIDEO_TRIM_ALIAS,
+            VIDEO_CONCAT_ALIAS,
+            VIDEO_AUDIO_MUX_ALIAS,
+            VIDEO_AUDIO_EXTRACT_ALIAS,
+            AUDIO_TRIM_ALIAS,
+          ].join(", "),
+        }),
+      );
       logger.error(`${LOG_TAG} The sandbox lacks what a script needed`, {
         gap: gap.kind,
         occurrenceEvidence: {
@@ -508,7 +524,7 @@ export class RunCodeRepository {
                   plan.files.map(({ path }) => path),
                 )
               : null,
-          programs: gap.kind === "process" ? programEvidence(code) : null,
+          programs: gap.kind === "process" ? programs : null,
           caller: sandboxGapCaller(result.error),
           platform,
           incognito,
