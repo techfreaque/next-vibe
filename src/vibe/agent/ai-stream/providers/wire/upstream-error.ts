@@ -11,6 +11,15 @@
 
 import { z } from "zod";
 
+/**
+ * 429 codes that say the model's own host is full, whoever asks. Another host
+ * can serve the same request; a caller's own rate limit is never among them.
+ */
+export const OVERLOADED_MODEL_CODES = [
+  "model_overloaded",
+  "upstream_rate_limited",
+] as const;
+
 const HTML_BODY_PATTERN = /^\s*(<!doctype html|<html)/i;
 const TITLE_PATTERN = /<title[^>]*>([^<]*)<\/title>/i;
 const MAX_TEXT_BODY_CHARS = 2000;

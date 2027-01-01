@@ -612,6 +612,7 @@ it("serves a non-streaming call on the next route after a 503", async () => {
 
 it.each([
   ["model_overloaded", true],
+  ["upstream_rate_limited", true],
   ["rate_limit_exceeded", false],
   ["api_key_usd_limit", false],
 ] satisfies [string, boolean][])(

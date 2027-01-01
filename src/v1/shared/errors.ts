@@ -11,6 +11,7 @@ import {
   isUnsupportedModelRoute,
 } from "next-vibe/agent/ai-stream/providers/routing/content-refusal-failover";
 import { isProviderFailureLogged } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
+import { OVERLOADED_MODEL_CODES } from "next-vibe/agent/ai-stream/providers/wire/upstream-error";
 import {
   PROVIDER_REQUEST_CONTEXT_CODE,
   ProviderRequestContextError,
@@ -177,7 +178,7 @@ export function extractUpstreamRateLimit(
   const providerBudgetExhausted =
     apiError.responseBody?.includes(PROVIDER_BUDGET_CODE) === true;
   const { code, providerRequestId } = upstreamHttpAttempt(apiError);
-  const modelOverloaded = code === "model_overloaded";
+  const modelOverloaded = OVERLOADED_MODEL_CODES.some((full) => full === code);
   return {
     retryAfter: extractRetryAfterHeader(apiError.responseHeaders),
     message: apiError.message,

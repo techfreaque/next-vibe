@@ -59,7 +59,10 @@ import {
 import { pauseBeforeSameHost } from "../wire/same-host-pause";
 import { UPSTREAM_COMPLETION_MISSING } from "../wire/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../wire/upstream-cost";
-import { parseContentPolicyRefusal } from "../wire/upstream-error";
+import {
+  OVERLOADED_MODEL_CODES,
+  parseContentPolicyRefusal,
+} from "../wire/upstream-error";
 import { endedRouteCode } from "./ended-route-code";
 
 const unsupportedModelErrorSchema = z.object({
@@ -78,7 +81,7 @@ const familyRestrictionErrorSchema = z.object({
 
 const overloadedErrorSchema = z.object({
   error: z.object({
-    code: z.enum(["model_overloaded", "upstream_rate_limited"]),
+    code: z.enum(OVERLOADED_MODEL_CODES),
   }),
 });
 
