@@ -36,11 +36,6 @@ export const translations: typeof enTranslations = {
       electric: "Elettrica",
       gas: "Gas (GPL, metano)",
     },
-    issue: {
-      gap: "Km mancanti tra due viaggi",
-      overlap: "Due viaggi riportano gli stessi km",
-      order: "Due viaggi sono nell'ordine sbagliato",
-    },
     tripChange: {
       corrected: "Corretto",
       cancelled: "Annullato",
@@ -52,8 +47,8 @@ export const translations: typeof enTranslations = {
       private: "Privata",
     },
     distanceWay: {
-      both: "Andata e ritorno",
-      oneWay: "Solo andata, conta doppio",
+      both: "Per tutto il viaggio",
+      oneWay: "Per l'andata, e altrettanti al ritorno",
     },
   },
   fields: {
@@ -69,7 +64,7 @@ export const translations: typeof enTranslations = {
     returnAt: "Rientro",
     transport: "Mezzo di trasporto",
     vehicleId: "Auto",
-    distanceKm: "Chilometri percorsi",
+    distanceKm: "Chilometri",
     breakfasts: "Colazioni offerte",
     lunches: "Pranzi offerti",
     dinners: "Cene offerte",
@@ -128,7 +123,6 @@ export const translations: typeof enTranslations = {
     privateKm: "Km privati",
     businessShare: "Quota aziendale",
     consumption: "Litri per 100 km",
-    findings: "Controllo contachilometri",
     vehicleName: "Auto",
     taxYear: "Anno d'imposta",
     advancesPaid: "Acconti già versati",
@@ -151,7 +145,6 @@ export const translations: typeof enTranslations = {
     ownership: "Titolo",
     firstOdometer: "Contachilometri",
     firstOdometerHelp: "Il libro di bordo parte da qui.",
-    firstOdometerOn: "Letto il",
     assetIdHelp: "Solo per un’auto comprata. Puoi collegarla anche dopo.",
     distanceWay: "I chilometri sono per",
   },
@@ -266,12 +259,6 @@ export const translations: typeof enTranslations = {
     more: "Bollo e contabilità",
   },
   logbook: {
-    check: "Qui qualcosa non torna ancora",
-    gapText:
-      "Mancano {{km}} km tra i viaggi del {{first}} e del {{second}} (da {{from}} a {{to}} km).",
-    overlapText:
-      "I viaggi del {{first}} e del {{second}} contano entrambi i km da {{from}} a {{to}}.",
-    showMore: "Mostra altri {{count}}",
     chooseVehicle: "Scegli un’auto",
     noVehicles: "Ancora nessuna auto",
     periodFrom: "Inizio del periodo",
@@ -284,11 +271,7 @@ export const translations: typeof enTranslations = {
     show: "Mostra libro di bordo",
     emptyCar: "Per quest'auto non c'è ancora nessun viaggio.",
     empty: "Nessun viaggio di quest'auto in questo periodo.",
-    noFindings: "Le letture del contachilometri tornano.",
     chooseCar: "Scegli un'auto",
-    orderText:
-      "Sul contachilometri il viaggio del {{second}} viene dopo quello del {{first}} (a {{to}} km), ma la data è precedente. Una data o un dato dei km è sbagliato.",
-    enterMissing: "Registra il viaggio mancante",
     nothingFound: "Nessun viaggio corrisponde alla ricerca.",
     search: "Cerca per luogo, cliente, conducente o data",
     driveCount: "Viaggi: {{count}}",
@@ -302,12 +285,20 @@ export const translations: typeof enTranslations = {
     copyCsv: "Copia come tabella",
     copiedCsv: "Copiato",
     copyFailed: "Copia non riuscita. Riprova.",
-    firstReading: "prima lettura",
-    gapFirst:
-      "Tra la prima lettura ({{from}} km il {{first}}) e il viaggio del {{second}} mancano {{km}} km.",
     askForCar:
       "Chiedi al titolare, a un amministratore o alla contabilità di aggiungerla.",
     period: "Periodo",
+    misfit: "Non si accorda con gli altri viaggi",
+    missing: "Manca ancora: {{what}}",
+    noEntry: "Km senza viaggio",
+    gaps: "Vuoti",
+    openGaps: "Vuoti: {{count}} ({{km}} km)",
+    whatWasIt: "Che cos'era?",
+    open: "Da chiarire",
+    nothingOpen: "Nessun vuoto, non manca nulla.",
+    stillOpen: "Ancora da chiarire",
+    showOpen: "Mostra solo questi",
+    showAll: "Mostra tutti i viaggi",
   },
   trip: {
     routeHelp: "Da dove a dove, per esempio Milano - Torino - Milano.",
@@ -317,38 +308,68 @@ export const translations: typeof enTranslations = {
       "Per un tragitto di lavoro, scegli una trasferta che corrisponda al veicolo, alla data e al conducente. Puoi registrare il tragitto anche dalla trasferta stessa.",
     orderIneligible:
       "La trasferta non corrisponde al tragitto. Controlla il veicolo, la data e il conducente.",
-    savedWithoutOrder:
-      "Il tragitto è stato salvato nel registro senza associarlo a una trasferta.",
     title: "Registra un viaggio",
     titleShort: "Nuovo viaggio",
     description:
-      "Parti dalla data. Se il libro conosce i chilometri di quel giorno, li trovi già inseriti.",
+      "Dove, perché e cosa segna l'auto alla fine. Il resto lo sa già il libro.",
     success: "Viaggio salvato",
     submit: "Salva il viaggio",
     fuel: "Rifornimento durante questo viaggio",
     occasionHelp:
       "Chi hai visitato o a cosa serviva il viaggio, per esempio: Rossi Srl, riparazione.",
-    readNone:
-      "Quest'auto non ha ancora viaggi. Leggi i due valori sul contachilometri.",
-    readFirst:
-      "Prima di questo giorno non c'è nessun viaggio. Quello dopo inizia a {{km}} km ({{date}}), quindi questo finisce lì al più tardi. Scrivi cosa segnava l'auto alla partenza.",
-    readClash:
-      "Le letture prima e dopo non tornano: {{beforeKm}} km il {{before}}, ma {{afterKm}} km il {{after}}. Inserisci quello che segnava il contachilometri, poi correggi il viaggio sbagliato.",
-    readBefore: "Prima l'auto segnava {{km}} km ({{date}}).",
-    readAfter: "Il viaggio dopo inizia a {{km}} km ({{date}}).",
-    distance: "Il tuo viaggio: {{km}} km.",
-    fitBefore: "Il {{date}} l'auto segnava già {{km}} km",
-    fitAfter: "Il {{date}} l'auto segnava solo {{km}} km",
-    fitHelp:
-      "Il viaggio non torna con questo giorno. Controlla data e km, oppure usa i km giusti.",
-    useStart: "Inizia da {{km}} km",
-    useEnd: "Finisci a {{km}} km",
-    saveAnyway: "I km sono giusti, salva così",
-    saveAnywayHelp:
-      "Va bene per esempio se il contachilometri è stato cambiato. Il libro continua a segnalare la differenza.",
-    openCar: "Apri l’auto",
-    endBelowStart: "È meno che alla partenza ({{km}} km). Controlla le cifre.",
-    longDrive: "Sarebbero {{km}} km in un solo viaggio. Controlla le cifre.",
+  },
+  entry: {
+    where: "In quale viaggio sono ora questi chilometri?",
+    whyInside:
+      "Qui il libro non ha vuoti, quindi questi km fanno parte di un altro viaggio. Scegli quale. Si accorcia di altrettanto e le vecchie letture restano nella cronologia.",
+    placeInside: "Nel viaggio del {{date}}",
+    placeGap: "Nel vuoto di {{km}} km",
+    placeBefore: "Prima dell'inizio del libro",
+    placeBeforeHint: "Il libro partirà allora sotto i {{km}} km.",
+    placeEnd: "Dopo l'ultimo viaggio",
+    placeEndHint: "Parte da dove è finito l'ultimo.",
+    placeManual: "Conosco entrambe le letture",
+    placeManualHint: "Le hai lette sul contachilometri.",
+    km: "Quanti km erano?",
+    startHelp:
+      "Lascia vuoto se il viaggio è partito da dove è finito il precedente.",
+    startsAfter: "Parte da {{km}} km, dove è finito il viaggio del {{date}}.",
+    startsAt: "Parte da {{km}} km, dove inizia il libro.",
+    otherStart: "Alla partenza l'auto segnava di più",
+    earlier: "È stato prima dell'ultimo viaggio",
+    takeBefore: "Aggiungi i {{km}} km prima",
+    takeAfter: "Aggiungi i {{km}} km dopo",
+    yours: "Il tuo viaggio: {{km}} km, da {{from}} a {{to}}.",
+    long: "Sarebbero {{km}} km in una volta sola. Controlla le cifre.",
+    otherDrive: "Il viaggio del {{date}} passa da {{before}} a {{after}} km.",
+    otherNow: "Il viaggio del {{date}} ora ha {{km}} km.",
+    newGap:
+      "Ai {{km}} km precedenti manca un viaggio. Nel libro compaiono come vuoto.",
+    kmRange: "da {{from}} a {{to}} km",
+    between: "tra il {{first}} e il {{second}}",
+    until: "prima del {{date}}",
+    stillMissing:
+      "Il fisco lo chiederà: {{what}}. Puoi salvare ora e aggiungerlo dopo.",
+    missingStart: "Scrivi cosa segnava l'auto alla partenza.",
+    missingEnd: "Scrivi cosa segna l'auto alla fine.",
+    missingKm: "Scrivi quanti km erano, anche all'incirca.",
+    missingRoute: "Scrivi dove sei andato.",
+    missingReason: "Scrivi perché lo cambi. Il fisco vuole vederlo.",
+    future: "Questo giorno deve ancora arrivare.",
+    below:
+      "Il {{date}} l'auto segnava già {{km}} km. I km finali devono essere di più.",
+    belowStart: "I km finali devono superare {{km}} km.",
+    taken: "I km da {{from}} a {{to}} sono già del viaggio del {{date}}.",
+    tooLong:
+      "Quel viaggio era di {{km}} km in tutto. Il tuo deve essere più corto.",
+    noRoom:
+      "In quel giorno non c'è spazio per un viaggio. Controlla la data o i km.",
+    dayBetween:
+      "Queste letture stanno tra il {{first}} e il {{second}}. Cambia la data o le letture.",
+    dayFrom:
+      "Queste letture sono del {{date}} o successive. Cambia la data o le letture.",
+    dayUntil:
+      "Queste letture sono del {{date}} o precedenti. Cambia la data o le letture.",
   },
   motorTax: {
     title: "Tassa automobilistica",
@@ -432,30 +453,25 @@ export const translations: typeof enTranslations = {
     notApprover:
       "Decidono sulla trasferta solo il responsabile del dipendente, un titolare o un amministratore.",
     accountInvalid: "Questo conto non esiste nel piano dei conti dell'azienda.",
-    odometerOrder:
-      "I km finali non possono essere inferiori a quelli iniziali.",
     orderInvalid: "Questa trasferta non appartiene all'azienda.",
     driveCancelled: "Questo viaggio è già annullato.",
     notYourDrive:
       "Possono modificarlo solo il conducente, chi l'ha registrato e la contabilità.",
     nothingChanged: "Non è cambiato nulla. Modifica prima un dato.",
-    driveBefore:
-      "Il {{date}} l'auto segnava già {{km}} km. Controlla data e km iniziali, oppure conferma che i km sono giusti.",
-    driveAfter:
-      "Il {{date}} l'auto segnava solo {{km}} km. Controlla data e km finali, oppure conferma che i km sono giusti.",
     firstOdometerRequired: "Inserisci i chilometri segnati.",
     assetInvalid: "Questo cespite non è dell’azienda.",
     assetTaken: "Questo cespite è già collegato a un’altra auto.",
     distanceRequired:
       "Inserisci i chilometri percorsi. Da questi dipende il rimborso.",
+    firstOdometerTooHigh:
+      "Il viaggio del {{date}} parte da {{km}} km, quindi il libro inizia al più tardi lì.",
   },
   drive: {
     title: "Viaggio",
     titleShort: "Viaggio",
     description:
-      "Un viaggio del libro con i km, ciò che non torna e ogni modifica.",
+      "Un viaggio del libro con le letture, ciò che manca ancora e ogni modifica.",
     success: "Viaggio caricato",
-    openOn: "Apri il viaggio del {{date}}",
     enteredBy: "Registrato da",
     enteredOn: "Registrato il",
     history: "Cronologia",
@@ -468,6 +484,16 @@ export const translations: typeof enTranslations = {
     cancelledTitle: "Questo viaggio è annullato",
     cancelledHelp:
       "Resta nel libro per il fisco e non conta più in nessun totale.",
+    privateRoute: "Viaggio privato",
+    misfitHelp:
+      "Data e letture contraddicono gli altri viaggi. Apri questo e indica dove va.",
+    findPlace: "Trova il suo posto",
+    missingHelp:
+      "Il viaggio conta comunque. Con questo dato il fisco non ha domande.",
+    complete: "Completa",
+    addedReason: "Aggiunto in seguito",
+    splitReason: "Da questo viaggio ne è stato separato un altro",
+    movedReason: "È stato corretto il viaggio accanto",
   },
   driveUpdate: {
     title: "Correggi un viaggio",
@@ -505,6 +531,8 @@ export const translations: typeof enTranslations = {
     perKm: "{{km}} km a {{rate}} ciascuno",
     receiptOf: "Ricevuta del {{day}}",
     companyPaid: "pagato dall’azienda, non conta nel totale",
+    noFile: "Manca ancora la ricevuta. Aprila e aggiungi una foto o un PDF.",
+    fewerFiles: "Ricevute: {{receipts}}, foto o PDF: {{files}}. Aprile e controlla quale manca.",
     advance: "Anticipo già versato",
     sum: "Totale da rimborsare",
     owed: "Torna all’azienda",

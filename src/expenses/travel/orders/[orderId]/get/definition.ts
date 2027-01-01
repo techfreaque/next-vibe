@@ -176,6 +176,7 @@ const { GET } = createEndpoint({
           distanceKm: 160,
           mileageCents: 4320,
           receipts: [],
+          receiptFiles: 0,
           totalCents: 7740,
           advanceCents: 0,
           dueCents: 7740,

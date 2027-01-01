@@ -1,6 +1,6 @@
 /**
  * What a person enters about a drive, when adding it and when correcting it,
- * and what the logbook says about readings that do not line up. Client-safe.
+ * and what the logbook says about it. Client-safe.
  */
 
 import { FieldDataType, WidgetType } from "next-vibe/core/definition/enums";
@@ -9,7 +9,12 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
-import { LogbookIssueDB, TripPurposeDB, TripPurposeOptions } from "../../enum";
+import {
+  TripChangeKindDB,
+  TripFields,
+  TripPurposeDB,
+  TripPurposeOptions,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { REQUIRED_MARK } from "../../shared/endpoint-basics";
 
@@ -23,13 +28,13 @@ export const driveRequestFields = {
     label: "fields.tripDate" as const,
     schema: accountingDateSchema,
   }),
+  /** A private drive needs none. */
   route: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
-    theme: REQUIRED_MARK,
     fieldType: FieldDataType.TEXT,
     label: "fields.route" as const,
     description: "trip.routeHelp" as const,
-    schema: z.string().trim().min(2).max(300),
+    schema: z.string().trim().max(300).optional(),
   }),
   occasion: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -46,19 +51,35 @@ export const driveRequestFields = {
     options: TripPurposeOptions,
     schema: z.enum(TripPurposeDB),
   }),
+  /** Left out, the drive starts where the one before ended. */
   odometerStart: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
-    theme: REQUIRED_MARK,
     fieldType: FieldDataType.INT,
     label: "fields.odometerStart" as const,
-    schema: readingSchema,
+    description: "entry.startHelp" as const,
+    schema: readingSchema.optional(),
   }),
   odometerEnd: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     theme: REQUIRED_MARK,
     fieldType: FieldDataType.INT,
     label: "fields.odometerEnd" as const,
-    schema: readingSchema,
+    schema: readingSchema.optional(),
+  }),
+  /** For a drive entered late, whose end nobody read off. */
+  km: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
+    fieldType: FieldDataType.INT,
+    label: "entry.km" as const,
+    schema: z.coerce.number().int().min(1).max(100_000).optional(),
+  }),
+  /** The drive its km were counted in so far. */
+  insideTripId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.UUID,
+    label: "entry.where" as const,
+    schema: z.uuid().optional(),
   }),
   driverEmployeeId: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -87,32 +108,31 @@ export const driveRequestFields = {
     label: "fields.fuelCost" as const,
     schema: z.coerce.number().min(0).max(100_000).optional(),
   }),
-  saveAnyway: requestField(scopedTranslation, {
-    type: WidgetType.FORM_FIELD,
-    fieldType: FieldDataType.BOOLEAN,
-    label: "trip.saveAnyway" as const,
-    description: "trip.saveAnywayHelp" as const,
-    schema: z.boolean().optional(),
-  }),
 };
 
-/** A drive named in a sentence about another one. */
-const namedDriveSchema = z.object({
-  id: z.uuid(),
-  tripDate: z.string(),
-  route: z.string(),
-  /** The first reading of the car: `id` is the car, no drive. */
-  isReading: z.boolean(),
-});
-
-export const logbookFindingSchema = z.object({
-  kind: z.enum(LogbookIssueDB),
-  /** The km nobody entered, that two drives claim, or where the days swap. */
+/** Km between two drives that no drive explains. */
+export const logbookGapSchema = z.object({
   fromKm: z.number().int(),
   toKm: z.number().int(),
-  trip: namedDriveSchema,
-  /** The drive it does not line up with; it comes first on the odometer. */
-  other: namedDriveSchema,
+  before: z.object({ id: z.uuid(), tripDate: z.string() }).nullable(),
+  after: z.object({ id: z.uuid(), tripDate: z.string() }).nullable(),
 });
 
-export type LogbookFindingView = z.output<typeof logbookFindingSchema>;
+export type LogbookGap = z.output<typeof logbookGapSchema>;
+
+export const driveHistorySchema = z.array(
+  z.object({
+    id: z.uuid(),
+    kind: z.enum(TripChangeKindDB),
+    reason: z.string(),
+    byName: z.string().nullable(),
+    at: z.string(),
+    changes: z.array(
+      z.object({
+        field: z.enum(TripFields),
+        from: z.string().nullable(),
+        to: z.string().nullable(),
+      }),
+    ),
+  }),
+);

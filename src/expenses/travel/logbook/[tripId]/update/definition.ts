@@ -16,6 +16,7 @@ import { z } from "zod";
 import { scopedTranslation } from "../../../i18n";
 import {
   EXAMPLE_DRIVE_ID,
+  REQUIRED_MARK,
   travelAllowedRoles,
   travelErrorTypes,
 } from "../../../shared/endpoint-basics";
@@ -44,10 +45,7 @@ const { POST } = createEndpoint({
     mutationOptions: {
       onSuccess: async ({ responseData, logger }) => {
         const { refreshLogbook } = await import("../../shared/refresh");
-        await refreshLogbook(logger, {
-          tripId: responseData.changedTripId,
-          travelOrderIds: responseData.travelOrderIds,
-        });
+        await refreshLogbook(logger, responseData.travelOrderIds);
       },
     },
   },
@@ -63,13 +61,14 @@ const { POST } = createEndpoint({
         schema: z.uuid(),
       }),
       ...driveRequestFields,
+      /** Asked only when the correction overwrites something. */
       changeReason: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "driveUpdate.reason" as const,
         description: "driveUpdate.reasonHelp" as const,
-        theme: { style: "asterisk" },
-        schema: z.string().trim().min(2).max(300),
+        theme: REQUIRED_MARK,
+        schema: z.string().trim().max(300).optional(),
       }),
 
       changedTripId: responseField(scopedTranslation, {

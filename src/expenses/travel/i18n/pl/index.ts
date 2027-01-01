@@ -36,11 +36,6 @@ export const translations: typeof enTranslations = {
       electric: "Elektryczny",
       gas: "Gaz (LPG, CNG)",
     },
-    issue: {
-      gap: "Brakujące km między dwoma przejazdami",
-      overlap: "Dwa przejazdy obejmują te same km",
-      order: "Dwa przejazdy są w złej kolejności",
-    },
     tripChange: {
       corrected: "Poprawiono",
       cancelled: "Anulowano",
@@ -52,8 +47,8 @@ export const translations: typeof enTranslations = {
       private: "Prywatny",
     },
     distanceWay: {
-      both: "Tam i z powrotem",
-      oneWay: "W jedną stronę, liczone podwójnie",
+      both: "Za całą podróż",
+      oneWay: "Za drogę tam, z powrotem drugie tyle",
     },
   },
   fields: {
@@ -69,7 +64,7 @@ export const translations: typeof enTranslations = {
     returnAt: "Powrót",
     transport: "Środek transportu",
     vehicleId: "Samochód",
-    distanceKm: "Przejechane kilometry",
+    distanceKm: "Kilometry",
     breakfasts: "Zapewnione śniadania",
     lunches: "Zapewnione obiady",
     dinners: "Zapewnione kolacje",
@@ -128,7 +123,6 @@ export const translations: typeof enTranslations = {
     privateKm: "Km prywatne",
     businessShare: "Udział służbowy",
     consumption: "Litry na 100 km",
-    findings: "Kontrola stanu licznika",
     vehicleName: "Samochód",
     taxYear: "Rok podatkowy",
     advancesPaid: "Zapłacone zaliczki",
@@ -151,7 +145,6 @@ export const translations: typeof enTranslations = {
     ownership: "Forma posiadania",
     firstOdometer: "Stan licznika",
     firstOdometerHelp: "Od tego stanu zaczyna się ewidencja przebiegu.",
-    firstOdometerOn: "Odczytano dnia",
     assetIdHelp: "Tylko dla kupionego samochodu. Możesz to zrobić później.",
     distanceWay: "Kilometry obejmują",
   },
@@ -266,12 +259,6 @@ export const translations: typeof enTranslations = {
     more: "Podatek od pojazdu i księgowość",
   },
   logbook: {
-    check: "Tu jeszcze coś się nie zgadza",
-    gapText:
-      "Między przejazdami z {{first}} i {{second}} brakuje {{km}} km (od {{from}} do {{to}} km).",
-    overlapText:
-      "Przejazdy z {{first}} i {{second}} obejmują te same km od {{from}} do {{to}}.",
-    showMore: "Pokaż jeszcze {{count}}",
     chooseVehicle: "Wybierz samochód",
     noVehicles: "Nie ma jeszcze żadnego samochodu",
     periodFrom: "Początek okresu",
@@ -284,11 +271,7 @@ export const translations: typeof enTranslations = {
     show: "Pokaż ewidencję",
     emptyCar: "Dla tego samochodu nie ma jeszcze żadnego przejazdu.",
     empty: "Brak przejazdów tego auta w tym okresie.",
-    noFindings: "Stany licznika się zgadzają.",
     chooseCar: "Wybierz samochód",
-    orderText:
-      "Na liczniku przejazd z {{second}} jest po przejeździe z {{first}} (przy {{to}} km), ale ma wcześniejszą datę. Któraś data albo stan licznika jest błędny.",
-    enterMissing: "Dodaj brakujący przejazd",
     nothingFound: "Żaden przejazd nie pasuje do wyszukiwania.",
     search: "Szukaj według miejsca, klienta, kierowcy lub daty",
     driveCount: "Przejazdy: {{count}}",
@@ -302,11 +285,19 @@ export const translations: typeof enTranslations = {
     copyCsv: "Kopiuj jako tabelę",
     copiedCsv: "Skopiowano",
     copyFailed: "Nie udało się skopiować. Spróbuj ponownie.",
-    firstReading: "pierwszy stan licznika",
-    gapFirst:
-      "Między pierwszym stanem licznika ({{from}} km, {{first}}) a przejazdem z {{second}} brakuje {{km}} km.",
     askForCar: "Poproś właściciela, administratora lub księgowość o dodanie.",
     period: "Okres",
+    misfit: "Nie pasuje do innych przejazdów",
+    missing: "Brakuje jeszcze: {{what}}",
+    noEntry: "Km bez przejazdu",
+    gaps: "Luki",
+    openGaps: "Luki: {{count}} ({{km}} km)",
+    whatWasIt: "Co to było?",
+    open: "Do wyjaśnienia",
+    nothingOpen: "Bez luk, niczego nie brakuje.",
+    stillOpen: "Jeszcze do wyjaśnienia",
+    showOpen: "Pokaż tylko te",
+    showAll: "Pokaż wszystkie przejazdy",
   },
   trip: {
     routeHelp: "Skąd i dokąd, na przykład Warszawa - Kraków - Warszawa.",
@@ -316,38 +307,67 @@ export const translations: typeof enTranslations = {
       "Przejazd służbowy możesz powiązać z delegacją, jeśli zgadzają się samochód, data i kierowca. Możesz też dodać przejazd bezpośrednio z delegacji.",
     orderIneligible:
       "Delegacja nie pasuje do przejazdu. Sprawdź samochód, datę i kierowcę.",
-    savedWithoutOrder:
-      "Przejazd zapisano w ewidencji bez powiązania z delegacją.",
     title: "Dodaj przejazd",
     titleShort: "Dodaj przejazd",
     description:
-      "Zacznij od daty. Jeśli ewidencja zna stan licznika z tego dnia, wpisze go sama.",
+      "Dokąd, po co i co licznik pokazuje na końcu. Resztę ewidencja już wie.",
     success: "Przejazd zapisany",
     submit: "Zapisz przejazd",
     fuel: "Tankowanie podczas tego przejazdu",
     occasionHelp:
       "Kogo odwiedzasz lub po co był przejazd, na przykład: Nowak sp. z o.o., naprawa.",
-    readNone:
-      "Ten samochód nie ma jeszcze żadnego przejazdu. Odczytaj oba stany z licznika.",
-    readFirst:
-      "Przed tym dniem nie ma żadnego przejazdu. Następny zaczyna się od {{km}} km ({{date}}), więc ten kończy się najpóźniej tam. Wpisz stan licznika z chwili wyjazdu.",
-    readClash:
-      "Stany licznika przed tym dniem i po nim się wykluczają: {{beforeKm}} km ({{before}}), a potem {{afterKm}} km ({{after}}). Wpisz, co pokazywał licznik, a potem popraw błędny przejazd.",
-    readBefore: "Wcześniej licznik pokazywał {{km}} km ({{date}}).",
-    readAfter: "Następny przejazd zaczyna się od {{km}} km ({{date}}).",
-    distance: "Twój przejazd: {{km}} km.",
-    fitBefore: "{{date}} licznik pokazywał już {{km}} km",
-    fitAfter: "{{date}} licznik pokazywał dopiero {{km}} km",
-    fitHelp:
-      "Przejazd nie pasuje do tego dnia. Sprawdź datę i stan licznika albo wstaw pasujący stan.",
-    useStart: "Zacznij od {{km}} km",
-    useEnd: "Zakończ na {{km}} km",
-    saveAnyway: "Stany są poprawne, zapisz tak",
-    saveAnywayHelp:
-      "Dobre na przykład po wymianie licznika. Ewidencja nadal będzie pokazywać tę niezgodność.",
-    openCar: "Otwórz samochód",
-    endBelowStart: "To mniej niż na początku ({{km}} km). Sprawdź cyfry.",
-    longDrive: "To {{km}} km w jednym przejeździe. Sprawdź cyfry.",
+  },
+  entry: {
+    where: "W którym przejeździe są teraz te kilometry?",
+    whyInside:
+      "W ewidencji nie ma tu luki, więc te km są częścią innego przejazdu. Wybierz którego. Skróci się o nie, a stare stany licznika zostaną w historii.",
+    placeInside: "W przejeździe z {{date}}",
+    placeGap: "W luce {{km}} km",
+    placeBefore: "Przed początkiem ewidencji",
+    placeBeforeHint: "Ewidencja zacznie się wtedy poniżej {{km}} km.",
+    placeEnd: "Po ostatnim przejeździe",
+    placeEndHint: "Zaczyna się tam, gdzie skończył się ostatni.",
+    placeManual: "Znam oba stany licznika",
+    placeManualHint: "Masz je odczytane z licznika.",
+    km: "Ile to było km?",
+    startHelp:
+      "Zostaw puste, jeśli przejazd zaczął się tam, gdzie skończył się poprzedni.",
+    startsAfter: "Start przy {{km}} km, tam skończył się przejazd z {{date}}.",
+    startsAt: "Start przy {{km}} km, tam zaczyna się ewidencja.",
+    otherStart: "Przy wyjeździe licznik pokazywał więcej",
+    earlier: "To było przed ostatnim przejazdem",
+    takeBefore: "Dolicz {{km}} km sprzed przejazdu",
+    takeAfter: "Dolicz {{km}} km po przejeździe",
+    yours: "Twój przejazd: {{km}} km, od {{from}} do {{to}}.",
+    long: "To byłoby {{km}} km za jednym razem. Sprawdź cyfry.",
+    otherDrive: "Przejazd z {{date}} zmienia się z {{before}} na {{after}} km.",
+    otherNow: "Przejazd z {{date}} ma teraz {{km}} km.",
+    newGap:
+      "Wcześniejsze {{km}} km nie mają jeszcze przejazdu. W ewidencji widać je jako lukę.",
+    kmRange: "od {{from}} do {{to}} km",
+    between: "między {{first}} a {{second}}",
+    until: "przed {{date}}",
+    stillMissing:
+      "O to zapyta urząd skarbowy: {{what}}. Możesz zapisać teraz i uzupełnić później.",
+    missingStart: "Wpisz, co pokazywał licznik przy wyjeździe.",
+    missingEnd: "Wpisz, co licznik pokazuje na końcu.",
+    missingKm: "Wpisz, ile to było km. Wystarczy w przybliżeniu.",
+    missingRoute: "Wpisz, dokąd jechałeś lub jechałaś.",
+    missingReason:
+      "Napisz, dlaczego to zmieniasz. Urząd skarbowy chce to widzieć.",
+    future: "Ten dzień jeszcze nie nadszedł.",
+    below:
+      "{{date}} samochód miał już {{km}} km. Stan końcowy musi być wyższy.",
+    belowStart: "Stan końcowy musi być wyższy niż {{km}} km.",
+    taken: "Km od {{from}} do {{to}} należą już do przejazdu z {{date}}.",
+    tooLong: "Tamten przejazd miał razem {{km}} km. Twój musi być krótszy.",
+    noRoom: "W tym dniu nie ma miejsca na przejazd. Sprawdź datę albo km.",
+    dayBetween:
+      "Te stany licznika należą między {{first}} a {{second}}. Zmień datę albo stany.",
+    dayFrom:
+      "Te stany licznika należą do {{date}} lub później. Zmień datę albo stany.",
+    dayUntil:
+      "Te stany licznika należą do {{date}} lub wcześniej. Zmień datę albo stany.",
   },
   motorTax: {
     title: "Podatek od środków transportowych",
@@ -431,30 +451,26 @@ export const translations: typeof enTranslations = {
     notApprover:
       "O delegacji decyduje tylko przełożony, właściciel lub administrator.",
     accountInvalid: "Tego konta nie ma w planie kont firmy.",
-    odometerOrder: "Stan końcowy nie może być niższy od początkowego.",
     orderInvalid: "Ta podróż służbowa nie należy do tej firmy.",
     driveCancelled: "Ten przejazd jest już anulowany.",
     notYourDrive:
       "Zmienić przejazd może tylko kierowca, osoba, która go wpisała, i księgowość.",
     nothingChanged:
       "Nic się jeszcze nie zmieniło. Najpierw zmień jakąś wartość.",
-    driveBefore:
-      "{{date}} licznik pokazywał już {{km}} km. Sprawdź datę i stan początkowy albo potwierdź, że stany są poprawne.",
-    driveAfter:
-      "{{date}} licznik pokazywał dopiero {{km}} km. Sprawdź datę i stan końcowy albo potwierdź, że stany są poprawne.",
     firstOdometerRequired: "Wpisz, co pokazuje licznik.",
     assetInvalid: "Ten środek trwały nie należy do firmy.",
     assetTaken: "Ten środek trwały jest już powiązany z innym samochodem.",
     distanceRequired:
       "Wpisz przejechane kilometry. Od nich zależy kilometrówka.",
+    firstOdometerTooHigh:
+      "Przejazd z {{date}} zaczyna się przy {{km}} km, więc ewidencja zaczyna się najpóźniej tam.",
   },
   drive: {
     title: "Przejazd",
     titleShort: "Przejazd",
     description:
-      "Jeden przejazd z ewidencji: stan licznika, niezgodności i każda zmiana.",
+      "Jeden przejazd ze stanem licznika, tym, czego jeszcze brakuje, i każdą zmianą.",
     success: "Wczytano przejazd",
-    openOn: "Otwórz przejazd z {{date}}",
     enteredBy: "Dodał(a)",
     enteredOn: "Dodano",
     history: "Historia",
@@ -467,6 +483,16 @@ export const translations: typeof enTranslations = {
     cancelledTitle: "Ten przejazd jest anulowany",
     cancelledHelp:
       "Zostaje w ewidencji dla urzędu skarbowego, ale nie wlicza się już do żadnej sumy.",
+    privateRoute: "Przejazd prywatny",
+    misfitHelp:
+      "Data i stan licznika nie zgadzają się z innymi przejazdami. Otwórz przejazd i wskaż jego miejsce.",
+    findPlace: "Znajdź jego miejsce",
+    missingHelp:
+      "Przejazd liczy się i tak. Z tą informacją urząd skarbowy nie będzie miał pytań.",
+    complete: "Uzupełnij",
+    addedReason: "Uzupełniono później",
+    splitReason: "Z tego przejazdu wydzielono inny",
+    movedReason: "Poprawiono sąsiedni przejazd",
   },
   driveUpdate: {
     title: "Popraw przejazd",
@@ -504,6 +530,8 @@ export const translations: typeof enTranslations = {
     perKm: "{{km}} km po {{rate}}",
     receiptOf: "Rachunek z {{day}}",
     companyPaid: "zapłaciła firma, nie wlicza się",
+    noFile: "Brakuje jeszcze samego dowodu. Otwórz i dodaj zdjęcie lub PDF.",
+    fewerFiles: "Dowody: {{receipts}}, zdjęcia lub pliki PDF: {{files}}. Otwórz je i sprawdź, czego brakuje.",
     advance: "Zaliczka już wypłacona",
     sum: "Razem do zwrotu",
     owed: "Wraca do firmy",

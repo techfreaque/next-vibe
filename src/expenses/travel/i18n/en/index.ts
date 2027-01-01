@@ -34,11 +34,6 @@ export const translations = {
       electric: "Electric",
       gas: "Gas (LPG, CNG)",
     },
-    issue: {
-      gap: "Missing km between two trips",
-      overlap: "Two trips claim the same km",
-      order: "Two drives are in the wrong order",
-    },
     tripChange: {
       corrected: "Corrected",
       cancelled: "Cancelled",
@@ -50,8 +45,8 @@ export const translations = {
       private: "Private",
     },
     distanceWay: {
-      both: "There and back",
-      oneWay: "One way, counted twice",
+      both: "For the whole trip",
+      oneWay: "For the way there, the same again back",
     },
   },
   fields: {
@@ -67,7 +62,7 @@ export const translations = {
     returnAt: "Return",
     transport: "Travelling by",
     vehicleId: "Car",
-    distanceKm: "Kilometres driven",
+    distanceKm: "Kilometres",
     breakfasts: "Breakfasts provided",
     lunches: "Lunches provided",
     dinners: "Dinners provided",
@@ -126,7 +121,6 @@ export const translations = {
     privateKm: "Private km",
     businessShare: "Business share",
     consumption: "Litres per 100 km",
-    findings: "Odometer checks",
     vehicleName: "Car",
     taxYear: "Tax year",
     advancesPaid: "Advances already paid",
@@ -149,7 +143,6 @@ export const translations = {
     ownership: "How you have it",
     firstOdometer: "Odometer reading",
     firstOdometerHelp: "The logbook starts from here.",
-    firstOdometerOn: "Read on",
     assetIdHelp: "Only for a car the company bought. You can link it later.",
     distanceWay: "The kilometres are for",
   },
@@ -265,12 +258,6 @@ export const translations = {
     more: "Motor tax and bookkeeping",
   },
   logbook: {
-    check: "This does not add up yet",
-    gapText:
-      "{{km}} km are missing between the drives on {{first}} and {{second}} ({{from}} to {{to}} km).",
-    overlapText:
-      "The drives on {{first}} and {{second}} both claim the km from {{from}} to {{to}}.",
-    showMore: "Show {{count}} more",
     chooseVehicle: "Choose a car",
     noVehicles: "No car yet",
     periodFrom: "Period start",
@@ -283,11 +270,7 @@ export const translations = {
     show: "Show logbook",
     emptyCar: "No drives entered for this car yet.",
     empty: "No drives for this car in this period.",
-    noFindings: "Odometer readings line up.",
     chooseCar: "Choose a car",
-    orderText:
-      "On the odometer, the drive on {{second}} comes after the one on {{first}} (at {{to}} km), but its date is earlier. One date or reading is wrong.",
-    enterMissing: "Enter the missing drive",
     nothingFound: "No drive matches your search.",
     search: "Search by place, customer, driver or date",
     driveCount: "Drives: {{count}}",
@@ -301,11 +284,19 @@ export const translations = {
     copyCsv: "Copy as a table",
     copiedCsv: "Copied",
     copyFailed: "Copying did not work. Try again.",
-    firstReading: "first reading",
-    gapFirst:
-      "{{km}} km are missing between the first reading ({{from}} km on {{first}}) and the drive on {{second}}.",
     askForCar: "Owners, admins and accountants can add one.",
     period: "Period",
+    misfit: "Does not fit the other drives",
+    missing: "Still missing: {{what}}",
+    noEntry: "Km without a drive",
+    gaps: "Gaps",
+    openGaps: "Gaps: {{count}} ({{km}} km)",
+    whatWasIt: "What was that?",
+    open: "To clear up",
+    nothingOpen: "No gaps, nothing missing.",
+    stillOpen: "Still to clear up",
+    showOpen: "Show only these",
+    showAll: "Show all drives",
   },
   trip: {
     routeHelp: "From where to where, for example Berlin - Munich - Berlin.",
@@ -315,38 +306,68 @@ export const translations = {
       "For a business drive, choose a trip that matches the vehicle, date and driver. You can also start the drive from the trip itself.",
     orderIneligible:
       "This business trip does not match the drive. Check the vehicle, date and driver.",
-    savedWithoutOrder:
-      "The drive was saved in the logbook without a link to a business trip.",
     title: "Enter a drive",
     titleShort: "Enter a drive",
     description:
-      "Enter the date first. If the logbook knows the reading for that day, it is already filled in.",
+      "Where to, why and what the dashboard shows at the end. The logbook knows the rest.",
     success: "Drive saved",
     submit: "Save the drive",
     fuel: "Refuelled on this drive",
     occasionHelp:
       "Who you visited or what the drive was for, for example: Miller Ltd, repair.",
-    readNone:
-      "This car has no drives yet. Read both figures from the odometer.",
-    readFirst:
-      "No drive is entered before this day. The next one starts at {{km}} km ({{date}}), so this one ends there at the latest. Enter the reading from when you set off.",
-    readClash:
-      "The readings around this day contradict each other: {{beforeKm}} km on {{before}}, but {{afterKm}} km on {{after}}. Enter what the dashboard showed, then correct the wrong drive.",
-    readBefore: "Before that, the car stood at {{km}} km ({{date}}).",
-    readAfter: "The next drive starts at {{km}} km ({{date}}).",
-    distance: "Your drive: {{km}} km.",
-    fitBefore: "The car already stood at {{km}} km on {{date}}",
-    fitAfter: "The car was only at {{km}} km on {{date}}",
-    fitHelp:
-      "Your drive does not fit this day. Check the date and the readings, or take over the matching reading.",
-    useStart: "Start at {{km}} km",
-    useEnd: "End at {{km}} km",
-    saveAnyway: "The readings are right, save it like this",
-    saveAnywayHelp:
-      "Right when the odometer was replaced, for example. The logbook keeps showing the contradiction.",
-    openCar: "Open the car",
-    endBelowStart: "The end is below the start ({{km}} km). Check the digits.",
-    longDrive: "That is {{km}} km in one drive. Check the digits.",
+  },
+  entry: {
+    where: "Where are its kilometres counted so far?",
+    whyInside:
+      "The logbook has no gap here, so these km are part of another drive. Choose which one. It becomes shorter by them and its old readings stay in the history.",
+    placeInside: "In the drive on {{date}}",
+    placeGap: "In the gap of {{km}} km",
+    placeBefore: "Before the logbook began",
+    placeBeforeHint: "The logbook then begins lower than {{km}} km.",
+    placeEnd: "After the last drive",
+    placeEndHint: "It starts where the last one ended.",
+    placeManual: "I know both readings",
+    placeManualHint: "You read them from the dashboard.",
+    km: "How many km was it?",
+    startHelp: "Leave it empty if the drive started where the last one ended.",
+    startsAfter: "Starts at {{km}} km, where the drive on {{date}} ended.",
+    startsAt: "Starts at {{km}} km, where the logbook begins.",
+    otherStart: "The dashboard showed more when I set off",
+    earlier: "It was before the last drive",
+    takeBefore: "Add the {{km}} km before it",
+    takeAfter: "Add the {{km}} km after it",
+    yours: "Your drive: {{km}} km, from {{from}} to {{to}}.",
+    long: "That would be {{km}} km in one drive. Check the digits.",
+    otherDrive:
+      "The drive on {{date}} changes from {{before}} to {{after}} km.",
+    otherNow: "The drive on {{date}} now has {{km}} km.",
+    newGap:
+      "{{km}} km before it have no drive yet. They appear as a gap in the logbook.",
+    kmRange: "{{from}} to {{to}} km",
+    between: "between {{first}} and {{second}}",
+    until: "before {{date}}",
+    stillMissing:
+      "The tax office will ask for this: {{what}}. You can save now and add it later.",
+    missingStart: "Enter what the dashboard showed when you set off.",
+    missingEnd: "Enter what the dashboard shows at the end.",
+    missingKm: "Enter how many km it was, roughly is fine.",
+    missingRoute: "Enter where you drove.",
+    missingReason:
+      "Say why you are changing it. The tax office wants to see that.",
+    future: "This day has not come yet.",
+    below:
+      "The car was already at {{km}} km on {{date}}. The end has to be higher.",
+    belowStart: "The end has to be higher than {{km}} km.",
+    taken: "The drive on {{date}} already covers {{from}} to {{to}} km.",
+    tooLong: "That drive was {{km}} km in total. Yours must be shorter.",
+    noRoom:
+      "There is no room for a drive on this day. Check the date or the km.",
+    dayBetween:
+      "These readings belong between {{first}} and {{second}}. Change the date or the readings.",
+    dayFrom:
+      "These readings belong to {{date}} or later. Change the date or the readings.",
+    dayUntil:
+      "These readings belong to {{date}} or earlier. Change the date or the readings.",
   },
   motorTax: {
     title: "Motor vehicle tax",
@@ -427,29 +448,25 @@ export const translations = {
     notApprover:
       "Only the traveller's manager, an owner or an admin decides on a trip.",
     accountInvalid: "This account does not exist in the company's chart.",
-    odometerOrder: "The end reading must not be below the start reading.",
     orderInvalid: "This business trip does not belong to the company.",
     driveCancelled: "This drive is already cancelled.",
     notYourDrive:
       "Only the driver, whoever entered the drive and the accountants can change it.",
     nothingChanged: "Nothing is different yet. Change a value first.",
-    driveBefore:
-      "The car already stood at {{km}} km on {{date}}. Check the date and the start reading, or confirm that the readings are right.",
-    driveAfter:
-      "The car was only at {{km}} km on {{date}}. Check the date and the end reading, or confirm that the readings are right.",
     firstOdometerRequired: "Enter what the odometer shows.",
     assetInvalid: "This asset does not belong to the company.",
     assetTaken: "This asset is already linked to another car.",
     distanceRequired:
       "Enter the kilometres you drove. The mileage allowance depends on them.",
+    firstOdometerTooHigh:
+      "The drive on {{date}} starts at {{km}} km, so the logbook begins there at the latest.",
   },
   drive: {
     title: "Drive",
     titleShort: "Drive",
     description:
-      "One drive in the logbook with its readings, what does not fit and every change made to it.",
+      "One drive in the logbook with its readings, what is still missing and every change.",
     success: "Drive loaded",
-    openOn: "Open the drive on {{date}}",
     enteredBy: "Entered by",
     enteredOn: "Entered on",
     history: "History",
@@ -462,6 +479,16 @@ export const translations = {
     cancelledTitle: "This drive is cancelled",
     cancelledHelp:
       "It stays in the logbook for the tax office and no longer counts in any total.",
+    privateRoute: "Private drive",
+    misfitHelp:
+      "Its date and its readings contradict the other drives. Open it and say where it belongs.",
+    findPlace: "Find its place",
+    missingHelp:
+      "The drive counts as it is. With this the tax office has no questions.",
+    complete: "Add it",
+    addedReason: "Added later",
+    splitReason: "Another drive was entered out of this one",
+    movedReason: "The drive next to it was corrected",
   },
   driveUpdate: {
     title: "Correct a drive",
@@ -499,6 +526,8 @@ export const translations = {
     perKm: "{{km}} km at {{rate}} each",
     receiptOf: "Receipt of {{day}}",
     companyPaid: "paid by the company, not in the sum",
+    noFile: "No picture or file of this receipt yet. Open it and add one.",
+    fewerFiles: "{{receipts}} receipts, but only {{files}} with a picture or file. Open them and check which one is missing.",
     advance: "Advance you already have",
     sum: "Money back",
     owed: "Goes back to the company",

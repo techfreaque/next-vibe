@@ -114,6 +114,8 @@ export interface TripPayback {
   distanceKm: number;
   mileageCents: number;
   receipts: TripReceipt[];
+  /** Their files. One file can hold several receipts. */
+  receiptFiles: number;
   totalCents: number;
   advanceCents: number;
   /** Below zero: the advance was higher than the costs. */

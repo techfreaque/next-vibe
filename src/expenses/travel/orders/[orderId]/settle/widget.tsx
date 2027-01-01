@@ -93,6 +93,7 @@ export function TravelOrderSettleWidget({
                 ...data.order,
                 days: data.days,
                 receipts: order?.payback.receipts ?? [],
+                receiptFiles: order?.payback.receiptFiles ?? 0,
               })}
               currency={data.order.currency}
               person={person}
@@ -118,7 +119,11 @@ export function TravelOrderSettleWidget({
       {order && data === undefined ? (
         <TripEstimate
           companyId={order.companyId}
-          saved={{ ...order, receipts: order.payback.receipts }}
+          saved={{
+            ...order,
+            receipts: order.payback.receipts,
+            receiptFiles: order.payback.receiptFiles,
+          }}
           person={person}
         />
       ) : null}

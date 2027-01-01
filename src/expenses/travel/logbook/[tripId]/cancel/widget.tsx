@@ -30,7 +30,7 @@ export function VehicleTripCancelWidget({
     <AdminForm
       about={
         drive
-          ? `${formatDocDate(drive.tripDate, locale)} · ${drive.route} · ${drive.odometerEnd - drive.odometerStart} km`
+          ? `${formatDocDate(drive.tripDate, locale)} · ${drive.route || t("drive.privateRoute")} · ${drive.odometerEnd - drive.odometerStart} km`
           : undefined
       }
       title={t("driveCancel.title")}

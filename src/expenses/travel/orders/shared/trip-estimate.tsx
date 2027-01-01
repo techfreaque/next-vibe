@@ -65,6 +65,7 @@ export function TripEstimate({
     foreignDailyRateCents: number | null;
     advanceCents: number;
     receipts: TripReceipt[];
+    receiptFiles: number;
   };
   person?: { you: true } | { name: string };
 }): JSX.Element | null {
@@ -136,6 +137,7 @@ export function TripEstimate({
         distanceKm,
         mileageCents: calculation.mileageCents,
         receipts: saved?.receipts ?? [],
+        receiptFiles: saved?.receiptFiles ?? 0,
         advanceCents:
           advance === undefined
             ? (saved?.advanceCents ?? 0)

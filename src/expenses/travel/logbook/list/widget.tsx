@@ -7,6 +7,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -32,32 +33,42 @@ import { type JSX, useEffect, useState } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
+import { TripPurpose } from "../../enum";
 import { carName } from "../../shared/car-name";
 import { money } from "../../shared/format";
 import { FleetVehiclePicker } from "../../vehicles/picker";
+import { missingInDrive } from "../shared/book";
+import { bookRows } from "../shared/book-rows";
 import { logbookCsv } from "../shared/csv";
-import { LogbookFindings } from "../shared/findings";
+import type { LogbookGap } from "../shared/drive-fields";
+import { missingText } from "../shared/missing-text";
 import { useOpenCar, useOpenDrive } from "../shared/open-drive";
 import type definition from "./definition";
+import type { VehicleLogbookResponse } from "./definition";
+
+type Trip = VehicleLogbookResponse["trips"][number];
 
 /** Fewer drives than this are read at a glance. */
 const SEARCH_FROM = 8;
 const PHONE_WIDTH = 640;
 
-function RouteCell({
-  route,
-  occasion,
-}: {
-  route: JSX.Element;
-  occasion: string | null;
-}): JSX.Element {
+const missingIn = (trip: Trip): ReturnType<typeof missingInDrive> =>
+  trip.cancelled
+    ? []
+    : missingInDrive({
+        business: trip.purpose === TripPurpose.BUSINESS,
+        occasion: trip.occasion,
+        driver: trip.driverName,
+      });
+
+/** A cancelled drive stays readable and struck out. */
+function driveText(trip: Trip, value: string): JSX.Element {
   return (
-    <Div>
-      {route}
-      {occasion ? (
-        <Div className="text-xs text-muted-foreground">{occasion}</Div>
-      ) : null}
-    </Div>
+    <Span
+      className={cn(trip.cancelled && "text-muted-foreground line-through")}
+    >
+      {value}
+    </Span>
   );
 }
 
@@ -82,6 +93,7 @@ export function VehicleLogbookWidget({
     "to",
   ]);
   const [search, setSearch] = useState("");
+  const [onlyOpen, setOnlyOpen] = useState(false);
   const number = (value: number, digits: number): string =>
     new Intl.NumberFormat(intlLocale, {
       minimumFractionDigits: digits,
@@ -113,14 +125,41 @@ export function VehicleLogbookWidget({
     }
   }, [form, from, savedIsHidden, to]);
   const wanted = search.trim().toLocaleLowerCase(intlLocale);
-  const trips = (book?.trips ?? []).filter((trip) =>
-    [
-      trip.route,
-      trip.occasion,
-      trip.driverName,
-      formatDocDate(trip.tripDate, locale),
-    ].some((text) => text?.toLocaleLowerCase(intlLocale).includes(wanted)),
+  const gaps = book?.gaps ?? [];
+  const misfits = (book?.trips ?? []).filter(({ fits }) => !fits);
+  const without = (what: "occasion" | "driver"): number =>
+    (book?.trips ?? []).filter((trip) => missingIn(trip).includes(what)).length;
+  const lacking = (["occasion", "driver"] as const)
+    .filter((what) => without(what) > 0)
+    .map(
+      (what) => `${missingText([what], locale)} (${number(without(what), 0)})`,
+    );
+  const open = [
+    gaps.length > 0 &&
+      t("logbook.openGaps", {
+        count: number(gaps.length, 0),
+        km: number(
+          gaps.reduce((sum, { fromKm, toKm }) => sum + toKm - fromKm, 0),
+          0,
+        ),
+      }),
+    misfits.length > 0 &&
+      `${t("logbook.misfit")}: ${number(misfits.length, 0)}`,
+    lacking.length > 0 && t("logbook.missing", { what: lacking.join(", ") }),
+  ].filter((text) => text !== false);
+  const showOnlyOpen = onlyOpen && open.length > 0;
+  const trips = (book?.trips ?? []).filter(
+    (trip) =>
+      (!showOnlyOpen || !trip.fits || missingIn(trip).length > 0) &&
+      [
+        trip.route,
+        trip.occasion,
+        trip.driverName,
+        formatDocDate(trip.tripDate, locale),
+      ].some((text) => text?.toLocaleLowerCase(intlLocale).includes(wanted)),
   );
+  // A search asks for drives; a gap has nothing to be found by.
+  const rows = bookRows(trips, wanted ? [] : gaps);
   const csv = book && book.trips.length > 0 ? logbookCsv(book, locale) : null;
 
   const openAdd = (): void => {
@@ -133,6 +172,66 @@ export function VehicleLogbookWidget({
       }),
     );
   };
+  const explain = (gap: LogbookGap): void => {
+    markJustSaved(undefined);
+    const sameDay = gap.before?.tripDate === gap.after?.tripDate;
+    void import("../add/definition").then(({ default: def }) =>
+      push(def.POST, {
+        data: {
+          companyId,
+          vehicleId,
+          odometerStart: gap.fromKm,
+          km: gap.toKm - gap.fromKm,
+          tripDate:
+            sameDay && gap.after ? new Date(gap.after.tripDate) : undefined,
+        },
+        popNavigationOnSuccess: 1,
+      }),
+    );
+  };
+  const gapDays = ({ before, after }: LogbookGap): string =>
+    before && after
+      ? t("entry.between", {
+          first: formatDocDate(before.tripDate, locale),
+          second: formatDocDate(after.tripDate, locale),
+        })
+      : after
+        ? t("entry.until", { date: formatDocDate(after.tripDate, locale) })
+        : "";
+  const explainButton = (gap: LogbookGap): JSX.Element | null =>
+    interactive ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => explain(gap)}
+      >
+        {t("logbook.whatWasIt")}
+      </Button>
+    ) : null;
+  /** What the book says under a drive: what is wrong or missing, then the rest. */
+  const note = (trip: Trip): JSX.Element | null => {
+    const missing = missingIn(trip);
+    const wrong = !trip.fits
+      ? t("logbook.misfit")
+      : missing.length > 0
+        ? t("logbook.missing", { what: missingText(missing, locale) })
+        : undefined;
+    return wrong ? <Span className="text-warning">{wrong}</Span> : null;
+  };
+  const route = (trip: Trip): JSX.Element => (
+    <Div>
+      {driveText(trip, trip.route || t("drive.privateRoute"))}
+      <Div className="text-xs text-muted-foreground">{trip.occasion}</Div>
+      <Div className="text-xs">{note(trip)}</Div>
+    </Div>
+  );
+  const gapRoute = (gap: LogbookGap): JSX.Element => (
+    <Div className="flex flex-row flex-wrap items-center gap-3">
+      <Span className="font-medium">{t("logbook.noEntry")}</Span>
+      {explainButton(gap)}
+    </Div>
+  );
   const openCar = useOpenCar();
   const nothingToFilter =
     Boolean(useToolCompanyId() && data && !vehicleId) && vehicles.length === 0;
@@ -184,9 +283,18 @@ export function VehicleLogbookWidget({
               <Button
                 type="button"
                 variant="outline"
+                onClick={() => openCar({ companyId, vehicleId: undefined })}
+              >
+                {t("vehicle.title")}
+              </Button>
+            ) : null}
+            {canManageCars && vehicleId ? (
+              <Button
+                type="button"
+                variant="outline"
                 onClick={() => openCar({ companyId, vehicleId })}
               >
-                {vehicleId ? t("vehicle.editTitle") : t("vehicle.title")}
+                {t("vehicle.editTitle")}
               </Button>
             ) : null}
             {csv ? (
@@ -212,7 +320,7 @@ export function VehicleLogbookWidget({
               field={c.companyId}
             />
             <FleetVehiclePicker companyId={companyId} />
-            {onPhone ? null : period}
+            {onPhone || !vehicleId ? null : period}
           </>
         )
       }
@@ -257,9 +365,16 @@ export function VehicleLogbookWidget({
                         ? undefined
                         : `${number(car.lastOdometer, 0)} km`
                     }
-                    details={t("logbook.driveCount", {
-                      count: number(car.tripCount, 0),
-                    })}
+                    details={[
+                      t("logbook.driveCount", {
+                        count: number(car.tripCount, 0),
+                      }),
+                      car.open > 0
+                        ? `${t("logbook.open")}: ${number(car.open, 0)}`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                     onOpen={() => form.setValue("vehicleId", car.id)}
                   />
                 ))}
@@ -274,6 +389,7 @@ export function VehicleLogbookWidget({
                 label: t("logbook.lastReading"),
                 numeric: true,
               },
+              { id: "open", label: t("logbook.open"), numeric: true },
             ]}
             rows={vehicles.map((car) => ({
               id: car.id,
@@ -287,6 +403,12 @@ export function VehicleLogbookWidget({
                   car.lastOdometer === null
                     ? t("logbook.noReading")
                     : `${number(car.lastOdometer, 0)} km`,
+                open:
+                  car.open > 0 ? (
+                    <Span className="text-warning">{number(car.open, 0)}</Span>
+                  ) : (
+                    number(0, 0)
+                  ),
               },
             }))}
           />
@@ -294,15 +416,29 @@ export function VehicleLogbookWidget({
       ) : null}
       {book ? (
         <Div className="flex min-w-0 flex-col gap-4">
-          {book.trips.length === 0 ? null : book.findings.length === 0 ? (
+          {book.trips.length === 0 ? null : open.length === 0 ? (
             <Div className="text-sm text-muted-foreground">
-              {t("logbook.noFindings")}
+              {t("logbook.nothingOpen")}
             </Div>
           ) : (
-            <LogbookFindings
-              findings={book.findings}
-              car={{ companyId, vehicleId }}
-            />
+            <ResultBanner
+              variant="warning"
+              title={t("logbook.stillOpen")}
+              message={open.join(" · ")}
+            >
+              {interactive ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="self-start"
+                  aria-pressed={showOnlyOpen}
+                  onClick={() => setOnlyOpen(!showOnlyOpen)}
+                >
+                  {t(showOnlyOpen ? "logbook.showAll" : "logbook.showOpen")}
+                </Button>
+              ) : null}
+            </ResultBanner>
           )}
           {/* On a phone the drives come first, the figures below them. */}
           {book.trips.length > 0 ? (
@@ -371,28 +507,52 @@ export function VehicleLogbookWidget({
             }}
             compact={
               <Div className="rounded-lg border bg-card px-3">
-                {trips.map((trip) => (
-                  <RecordCompactRow
-                    key={trip.id}
-                    saved={trip.id === savedId}
-                    title={trip.route}
-                    amount={
-                      trip.cancelled
-                        ? t("logbook.cancelled")
-                        : `${number(trip.km, 0)} km`
-                    }
-                    details={[
-                      formatDocDate(trip.tripDate, locale),
-                      t(trip.purpose),
-                      trip.driverName ?? t("logbook.noDriver"),
-                      trip.occasion,
-                      `${number(trip.odometerStart, 0)} → ${number(trip.odometerEnd, 0)}`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    onOpen={interactive ? () => openDrive(trip.id) : undefined}
-                  />
-                ))}
+                {rows.map(({ trip, gap }) =>
+                  trip ? (
+                    <RecordCompactRow
+                      key={trip.id}
+                      saved={trip.id === savedId}
+                      title={trip.route || t("drive.privateRoute")}
+                      amount={
+                        trip.cancelled
+                          ? t("logbook.cancelled")
+                          : `${number(trip.km, 0)} km`
+                      }
+                      details={
+                        <Div className="flex min-w-0 flex-col">
+                          <Span>
+                            {[
+                              formatDocDate(trip.tripDate, locale),
+                              t(trip.purpose),
+                              trip.driverName,
+                              trip.occasion,
+                              `${number(trip.odometerStart, 0)} → ${number(trip.odometerEnd, 0)}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </Span>
+                          {note(trip)}
+                        </Div>
+                      }
+                      onOpen={
+                        interactive ? () => openDrive(trip.id) : undefined
+                      }
+                    />
+                  ) : (
+                    <RecordCompactRow
+                      key={`gap-${gap.fromKm}`}
+                      title={t("logbook.noEntry")}
+                      amount={`${number(gap.toKm - gap.fromKm, 0)} km`}
+                      details={[
+                        gapDays(gap),
+                        `${number(gap.fromKm, 0)} → ${number(gap.toKm, 0)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      action={explainButton(gap)}
+                    />
+                  ),
+                )}
               </Div>
             }
             columns={[
@@ -403,36 +563,40 @@ export function VehicleLogbookWidget({
               { id: "odometer", label: t("fields.odometer") },
               { id: "km", label: t("fields.km"), numeric: true },
             ]}
-            rows={trips.map((trip) => {
-              const text = (value: string): JSX.Element => (
-                <Span
-                  className={cn(
-                    trip.cancelled && "text-muted-foreground line-through",
-                  )}
-                >
-                  {value}
-                </Span>
-              );
-              const route = (
-                <RouteCell route={text(trip.route)} occasion={trip.occasion} />
-              );
+            rows={rows.map(({ trip, gap }) => {
+              if (!trip) {
+                return {
+                  id: `gap-${gap.fromKm}`,
+                  marked: true,
+                  cells: {
+                    date: gapDays(gap),
+                    driver: "",
+                    route: gapRoute(gap),
+                    purpose: "",
+                    odometer: `${number(gap.fromKm, 0)} → ${number(gap.toKm, 0)}`,
+                    km: number(gap.toKm - gap.fromKm, 0),
+                  },
+                };
+              }
               return {
                 id: trip.id,
                 saved: trip.id === savedId,
+                marked: !trip.fits,
                 onOpen: interactive ? () => openDrive(trip.id) : undefined,
                 cells: {
-                  date: text(formatDocDate(trip.tripDate, locale)),
-                  driver: trip.driverName ?? t("logbook.noDriver"),
-                  route,
+                  date: driveText(trip, formatDocDate(trip.tripDate, locale)),
+                  driver: trip.driverName ?? "",
+                  route: route(trip),
                   purpose: trip.cancelled
                     ? t("logbook.cancelled")
-                    : trip.corrected
+                    : trip.history.length > 0
                       ? `${t(trip.purpose)} · ${t("logbook.corrected")}`
                       : t(trip.purpose),
-                  odometer: text(
+                  odometer: driveText(
+                    trip,
                     `${number(trip.odometerStart, 0)} → ${number(trip.odometerEnd, 0)}`,
                   ),
-                  km: text(number(trip.km, 0)),
+                  km: driveText(trip, number(trip.km, 0)),
                 },
               };
             })}

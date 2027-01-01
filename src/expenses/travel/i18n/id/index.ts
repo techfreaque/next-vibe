@@ -36,11 +36,6 @@ export const translations: typeof enTranslations = {
       electric: "Listrik",
       gas: "Gas (LPG, CNG)",
     },
-    issue: {
-      gap: "Ada km yang hilang di antara dua perjalanan",
-      overlap: "Dua perjalanan mencatat km yang sama",
-      order: "Dua perjalanan urutannya terbalik",
-    },
     tripChange: {
       corrected: "Dikoreksi",
       cancelled: "Dibatalkan",
@@ -52,8 +47,8 @@ export const translations: typeof enTranslations = {
       private: "Pribadi",
     },
     distanceWay: {
-      both: "Pulang pergi",
-      oneWay: "Sekali jalan, dihitung dua kali",
+      both: "Untuk seluruh perjalanan",
+      oneWay: "Untuk berangkat, pulangnya sama jauh",
     },
   },
   fields: {
@@ -69,7 +64,7 @@ export const translations: typeof enTranslations = {
     returnAt: "Kembali",
     transport: "Transportasi",
     vehicleId: "Mobil",
-    distanceKm: "Kilometer yang ditempuh",
+    distanceKm: "Kilometer",
     breakfasts: "Sarapan yang disediakan",
     lunches: "Makan siang yang disediakan",
     dinners: "Makan malam yang disediakan",
@@ -128,7 +123,6 @@ export const translations: typeof enTranslations = {
     privateKm: "Km pribadi",
     businessShare: "Porsi dinas",
     consumption: "Liter per 100 km",
-    findings: "Pemeriksaan odometer",
     vehicleName: "Mobil",
     taxYear: "Tahun pajak",
     advancesPaid: "Angsuran yang sudah dibayar",
@@ -151,7 +145,6 @@ export const translations: typeof enTranslations = {
     ownership: "Kepemilikan",
     firstOdometer: "Angka odometer",
     firstOdometerHelp: "Buku perjalanan dimulai dari angka ini.",
-    firstOdometerOn: "Dibaca pada",
     assetIdHelp: "Hanya untuk mobil yang dibeli. Bisa dihubungkan nanti.",
     distanceWay: "Kilometer ini untuk",
   },
@@ -269,12 +262,6 @@ export const translations: typeof enTranslations = {
     more: "Pajak kendaraan dan pembukuan",
   },
   logbook: {
-    check: "Masih ada yang belum cocok",
-    gapText:
-      "Ada {{km}} km yang belum tercatat antara perjalanan {{first}} dan {{second}} ({{from}} sampai {{to}} km).",
-    overlapText:
-      "Perjalanan {{first}} dan {{second}} sama-sama mencatat km {{from}} sampai {{to}}.",
-    showMore: "Tampilkan {{count}} lagi",
     chooseVehicle: "Pilih mobil",
     noVehicles: "Belum ada mobil",
     periodFrom: "Awal periode",
@@ -287,11 +274,7 @@ export const translations: typeof enTranslations = {
     show: "Tampilkan buku perjalanan",
     emptyCar: "Belum ada perjalanan untuk mobil ini.",
     empty: "Belum ada perjalanan mobil ini pada periode ini.",
-    noFindings: "Angka odometer sudah sesuai.",
     chooseCar: "Pilih mobil",
-    orderText:
-      "Di odometer, perjalanan {{second}} ada setelah perjalanan {{first}} (di {{to}} km), tetapi tanggalnya lebih awal. Ada tanggal atau angka yang salah.",
-    enterMissing: "Catat perjalanan yang terlewat",
     nothingFound: "Tidak ada perjalanan yang cocok dengan pencarian.",
     search: "Cari tempat, pelanggan, pengemudi, atau tanggal",
     driveCount: "Perjalanan: {{count}}",
@@ -305,11 +288,19 @@ export const translations: typeof enTranslations = {
     copyCsv: "Salin sebagai tabel",
     copiedCsv: "Tersalin",
     copyFailed: "Gagal menyalin. Coba lagi.",
-    firstReading: "angka pertama",
-    gapFirst:
-      "Ada {{km}} km yang hilang antara angka pertama ({{from}} km pada {{first}}) dan perjalanan {{second}}.",
     askForCar: "Minta pemilik, admin, atau akuntan untuk menambahkannya.",
     period: "Periode",
+    misfit: "Tidak cocok dengan perjalanan lain",
+    missing: "Masih kurang: {{what}}",
+    noEntry: "Km tanpa perjalanan",
+    gaps: "Celah",
+    openGaps: "Celah: {{count}} ({{km}} km)",
+    whatWasIt: "Itu apa?",
+    open: "Perlu dijelaskan",
+    nothingOpen: "Tidak ada celah, tidak ada yang kurang.",
+    stillOpen: "Masih perlu dijelaskan",
+    showOpen: "Tampilkan yang ini saja",
+    showAll: "Tampilkan semua perjalanan",
   },
   trip: {
     routeHelp: "Dari mana ke mana, misalnya Jakarta - Bandung - Jakarta.",
@@ -319,39 +310,68 @@ export const translations: typeof enTranslations = {
       "Untuk berkendara dalam rangka dinas, pilih perjalanan yang sesuai dengan kendaraan, tanggal, dan pengemudi. Kamu juga bisa mencatat kegiatan berkendara langsung dari perjalanan dinas.",
     orderIneligible:
       "Perjalanan dinas ini tidak cocok. Periksa kendaraan, tanggal, dan pengemudi.",
-    savedWithoutOrder:
-      "Catatan berkendara sudah disimpan di buku log tanpa dikaitkan dengan perjalanan dinas.",
     title: "Catat perjalanan",
     titleShort: "Catat perjalanan",
     description:
-      "Isi tanggalnya dulu. Kalau buku perjalanan tahu angka odometer hari itu, angkanya sudah terisi.",
+      "Ke mana, untuk apa, dan angka odometer di akhir. Sisanya sudah ada di buku.",
     success: "Perjalanan tersimpan",
     submit: "Simpan perjalanan",
     fuel: "Isi BBM di perjalanan ini",
     occasionHelp:
       "Siapa yang dikunjungi atau untuk apa perjalanannya, misalnya: PT Maju, perbaikan.",
-    readNone:
-      "Mobil ini belum punya perjalanan. Baca kedua angka dari odometer.",
-    readFirst:
-      "Belum ada perjalanan sebelum tanggal ini. Perjalanan berikutnya mulai di {{km}} km ({{date}}), jadi yang ini berakhir paling jauh di sana. Isi angka odometer saat berangkat.",
-    readClash:
-      "Angka sebelum dan sesudah hari ini tidak cocok: {{beforeKm}} km pada {{before}}, tetapi {{afterKm}} km pada {{after}}. Isi angka yang tampil di odometer, lalu perbaiki perjalanan yang salah.",
-    readBefore: "Sebelumnya mobil di angka {{km}} km ({{date}}).",
-    readAfter: "Perjalanan berikutnya mulai di {{km}} km ({{date}}).",
-    distance: "Perjalanan Anda: {{km}} km.",
-    fitBefore: "Pada {{date}} mobil sudah di angka {{km}} km",
-    fitAfter: "Pada {{date}} mobil baru di angka {{km}} km",
-    fitHelp:
-      "Perjalanan ini tidak cocok dengan harinya. Periksa tanggal dan angkanya, atau pakai angka yang sesuai.",
-    useStart: "Mulai di {{km}} km",
-    useEnd: "Selesai di {{km}} km",
-    saveAnyway: "Angkanya benar, simpan begini",
-    saveAnywayHelp:
-      "Benar misalnya kalau odometer pernah diganti. Buku perjalanan tetap menampilkan selisihnya.",
-    openCar: "Buka data mobil",
-    endBelowStart:
-      "Ini lebih kecil dari angka awal ({{km}} km). Periksa angkanya.",
-    longDrive: "Itu {{km}} km dalam satu perjalanan. Periksa angkanya.",
+  },
+  entry: {
+    where: "Kilometer ini sekarang terhitung di perjalanan mana?",
+    whyInside:
+      "Di sini buku tidak punya celah, jadi km ini bagian dari perjalanan lain. Pilih yang mana. Perjalanan itu berkurang sebanyak itu dan angka lamanya tetap ada di riwayat.",
+    placeInside: "Di perjalanan {{date}}",
+    placeGap: "Di celah {{km}} km",
+    placeBefore: "Sebelum buku dimulai",
+    placeBeforeHint: "Buku kemudian dimulai di bawah {{km}} km.",
+    placeEnd: "Setelah perjalanan terakhir",
+    placeEndHint: "Mulai dari tempat perjalanan terakhir berakhir.",
+    placeManual: "Saya tahu kedua angka odometer",
+    placeManualHint: "Angkanya kamu baca dari odometer.",
+    km: "Berapa km jaraknya?",
+    startHelp:
+      "Kosongkan jika perjalanan dimulai dari akhir perjalanan sebelumnya.",
+    startsAfter: "Mulai di {{km}} km, akhir perjalanan {{date}}.",
+    startsAt: "Mulai di {{km}} km, awal buku ini.",
+    otherStart: "Saat berangkat odometer sudah lebih tinggi",
+    earlier: "Ini sebelum perjalanan terakhir",
+    takeBefore: "Tambahkan {{km}} km sebelumnya",
+    takeAfter: "Tambahkan {{km}} km sesudahnya",
+    yours: "Perjalananmu: {{km}} km, dari {{from}} sampai {{to}}.",
+    long: "Itu {{km}} km sekali jalan. Periksa angkanya.",
+    otherDrive:
+      "Perjalanan {{date}} berubah dari {{before}} menjadi {{after}} km.",
+    otherNow: "Perjalanan {{date}} sekarang {{km}} km.",
+    newGap:
+      "{{km}} km sebelumnya belum punya perjalanan. Di buku tampil sebagai celah.",
+    kmRange: "{{from}} sampai {{to}} km",
+    between: "antara {{first}} dan {{second}}",
+    until: "sebelum {{date}}",
+    stillMissing:
+      "Kantor pajak akan menanyakan ini: {{what}}. Kamu bisa simpan sekarang dan melengkapinya nanti.",
+    missingStart: "Isi angka odometer saat berangkat.",
+    missingEnd: "Isi angka odometer di akhir perjalanan.",
+    missingKm: "Isi berapa km jaraknya, kira-kira juga boleh.",
+    missingRoute: "Isi ke mana kamu pergi.",
+    missingReason: "Tulis alasan perubahannya. Kantor pajak ingin melihatnya.",
+    future: "Hari ini belum tiba di kalender.",
+    below:
+      "Pada {{date}} mobil sudah di angka {{km}} km. Odometer akhir harus lebih tinggi.",
+    belowStart: "Odometer akhir harus lebih dari {{km}} km.",
+    taken: "Km {{from}} sampai {{to}} sudah milik perjalanan {{date}}.",
+    tooLong: "Perjalanan itu total {{km}} km. Punyamu harus lebih pendek.",
+    noRoom:
+      "Tidak ada tempat untuk perjalanan di hari ini. Periksa tanggal atau km.",
+    dayBetween:
+      "Angka ini berada di antara {{first}} dan {{second}}. Ubah tanggal atau angkanya.",
+    dayFrom:
+      "Angka ini untuk {{date}} atau sesudahnya. Ubah tanggal atau angkanya.",
+    dayUntil:
+      "Angka ini untuk {{date}} atau sebelumnya. Ubah tanggal atau angkanya.",
   },
   motorTax: {
     title: "Pajak kendaraan bermotor",
@@ -434,29 +454,25 @@ export const translations: typeof enTranslations = {
     notApprover:
       "Hanya atasan pegawai, pemilik, atau admin yang memutuskan perjalanan.",
     accountInvalid: "Akun ini tidak ada di bagan akun perusahaan.",
-    odometerOrder: "Angka akhir tidak boleh lebih kecil dari angka awal.",
     orderInvalid: "Perjalanan dinas ini bukan milik perusahaan.",
     driveCancelled: "Perjalanan ini sudah dibatalkan.",
     notYourDrive:
       "Hanya pengemudi, pencatat, dan bagian akuntansi yang bisa mengubahnya.",
     nothingChanged: "Belum ada yang berubah. Ubah dulu salah satu data.",
-    driveBefore:
-      "Pada {{date}} mobil sudah di angka {{km}} km. Periksa tanggal dan odometer awal, atau pastikan angkanya benar.",
-    driveAfter:
-      "Pada {{date}} mobil baru di angka {{km}} km. Periksa tanggal dan odometer akhir, atau pastikan angkanya benar.",
     firstOdometerRequired: "Isi angka yang tampil di odometer.",
     assetInvalid: "Aset ini bukan milik perusahaan.",
     assetTaken: "Aset ini sudah terhubung ke mobil lain.",
     distanceRequired:
       "Isi kilometer yang ditempuh. Penggantian per kilometer bergantung padanya.",
+    firstOdometerTooHigh:
+      "Perjalanan {{date}} mulai di {{km}} km, jadi buku dimulai paling lambat di situ.",
   },
   drive: {
     title: "Perjalanan",
     titleShort: "Perjalanan",
     description:
-      "Satu perjalanan di buku dengan angkanya, yang belum cocok, dan setiap perubahan.",
+      "Satu perjalanan di buku dengan odometernya, yang masih kurang, dan setiap perubahan.",
     success: "Perjalanan dimuat",
-    openOn: "Buka perjalanan {{date}}",
     enteredBy: "Dicatat oleh",
     enteredOn: "Dicatat pada",
     history: "Riwayat",
@@ -469,6 +485,16 @@ export const translations: typeof enTranslations = {
     cancelledTitle: "Perjalanan ini dibatalkan",
     cancelledHelp:
       "Tetap ada di buku untuk kantor pajak, tetapi tidak lagi dihitung.",
+    privateRoute: "Perjalanan pribadi",
+    misfitHelp:
+      "Tanggal dan odometernya bertentangan dengan perjalanan lain. Buka perjalanan ini dan tentukan tempatnya.",
+    findPlace: "Cari tempatnya",
+    missingHelp:
+      "Perjalanan ini tetap dihitung. Dengan data ini kantor pajak tidak akan bertanya lagi.",
+    complete: "Lengkapi",
+    addedReason: "Dilengkapi kemudian",
+    splitReason: "Perjalanan lain dipisahkan dari perjalanan ini",
+    movedReason: "Perjalanan di sebelahnya dikoreksi",
   },
   driveUpdate: {
     title: "Koreksi perjalanan",
@@ -506,6 +532,8 @@ export const translations: typeof enTranslations = {
     perKm: "{{km}} km, masing-masing {{rate}}",
     receiptOf: "Bukti tanggal {{day}}",
     companyPaid: "dibayar perusahaan, tidak dihitung",
+    noFile: "Foto atau PDF struk ini belum ada. Buka lalu tambahkan.",
+    fewerFiles: "Struk: {{receipts}}, foto atau PDF: {{files}}. Buka dan periksa mana yang belum ada.",
     advance: "Uang muka, sudah dibayar",
     sum: "Total uang kembali",
     owed: "Kembali ke perusahaan",

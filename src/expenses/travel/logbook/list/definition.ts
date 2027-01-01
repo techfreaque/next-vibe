@@ -28,7 +28,7 @@ import {
   travelErrorTypes,
   VEHICLE_LOGBOOK_ALIAS,
 } from "../../shared/endpoint-basics";
-import { logbookFindingSchema } from "../shared/drive-fields";
+import { driveHistorySchema, logbookGapSchema } from "../shared/drive-fields";
 
 const VehicleLogbookWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VehicleLogbookWidget })),
@@ -95,6 +95,8 @@ const { GET } = createEndpoint({
             ownership: z.enum(VehicleOwnershipDB),
             tripCount: z.number().int(),
             lastOdometer: z.number().int().nullable(),
+            /** Gaps and drives its book still has to clear up. */
+            open: z.number().int(),
           }),
         ),
       }),
@@ -115,7 +117,6 @@ const { GET } = createEndpoint({
             plate: z.string(),
             ownership: z.enum(VehicleOwnershipDB),
             firstOdometer: z.number().int().nullable(),
-            firstOdometerOn: z.string().nullable(),
             assetId: z.uuid().nullable(),
             assetName: z.string().nullable(),
             fuel: z.enum(VehicleFuelDB).nullable(),
@@ -156,8 +157,12 @@ const { GET } = createEndpoint({
             fuelCostCents: z.number().int(),
             /** Stays in the book and no longer counts. */
             cancelled: z.boolean(),
-            /** Changed after it was entered; its page says what and why. */
-            corrected: z.boolean(),
+            /** False for a drive no car can have driven in this order. */
+            fits: z.boolean(),
+            enteredAt: z.string(),
+            enteredByName: z.string().nullable(),
+            /** What it said before, and why it changed. */
+            history: driveHistorySchema,
           }),
         ),
       }),
@@ -191,10 +196,10 @@ const { GET } = createEndpoint({
         label: "fields.consumption" as const,
         schema: z.number().int().nullable(),
       }),
-      findings: responseField(scopedTranslation, {
+      gaps: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "fields.findings" as const,
-        schema: z.array(logbookFindingSchema),
+        label: "logbook.gaps" as const,
+        schema: z.array(logbookGapSchema),
       }),
     },
   }),
@@ -220,6 +225,7 @@ const { GET } = createEndpoint({
             ownership: VehicleOwnership.LEASED,
             tripCount: 1,
             lastOdometer: 41362,
+            open: 0,
           },
         ],
         ownEmployee: null,
@@ -229,7 +235,6 @@ const { GET } = createEndpoint({
           plate: "BA-123AB",
           ownership: VehicleOwnership.LEASED,
           firstOdometer: 41200,
-          firstOdometerOn: "2026-03-01",
           assetId: null,
           assetName: null,
           fuel: null,
@@ -256,7 +261,10 @@ const { GET } = createEndpoint({
             fuelLitresMilli: 0,
             fuelCostCents: 0,
             cancelled: false,
-            corrected: false,
+            fits: true,
+            enteredAt: "2026-03-10T17:05:00.000Z",
+            enteredByName: "Jana Nováková",
+            history: [],
           },
         ],
         lastOdometer: 41362,
@@ -265,7 +273,7 @@ const { GET } = createEndpoint({
         businessShareBps: 10000,
         fuelCostCents: 0,
         consumptionPer100KmCenti: null,
-        findings: [],
+        gaps: [],
       },
     },
   },

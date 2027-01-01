@@ -102,19 +102,6 @@ export const TripDistanceWayDB = [
   TripDistanceWay.ONE_WAY,
 ] as const;
 
-/** Logbook findings. */
-export const { enum: LogbookIssue, options: LogbookIssueOptions } =
-  createEnumOptions(scopedTranslation, {
-    GAP: "enums.issue.gap",
-    OVERLAP: "enums.issue.overlap",
-    ORDER: "enums.issue.order",
-  });
-export const LogbookIssueDB = [
-  LogbookIssue.GAP,
-  LogbookIssue.OVERLAP,
-  LogbookIssue.ORDER,
-] as const;
-
 /** What happened to a drive after it was entered. */
 export const { enum: TripChangeKind, options: TripChangeKindOptions } =
   createEnumOptions(scopedTranslation, {

@@ -4,6 +4,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { FieldProblemsProvider } from "next-vibe/unified-ui/_shared/field-problems";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -22,13 +23,12 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect } from "react";
-
-import { billDateToday } from "@/payment/bill/create/dates";
+import type { JSX } from "react";
 
 import { VehicleOwnership } from "../enum";
 import logbookDefinition from "../logbook/list/definition";
 import { useCarBook } from "../logbook/shared/use-car-book";
+import { carName } from "../shared/car-name";
 import type definition from "./definition";
 
 function day(iso: string | null): Date | undefined {
@@ -47,18 +47,25 @@ export function FleetVehicleWidget({
   const interactive = useWidgetIsInteractive();
   const { replace } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
-  const [companyId, vehicleId, ownership] = form.watch([
+  const { isSubmitted } = form.formState;
+  const [companyId, vehicleId, ownership, firstOdometer] = form.watch([
     "companyId",
     "vehicleId",
     "ownership",
+    "firstOdometer",
   ]);
-  const car = useCarBook(companyId, vehicleId)?.car ?? undefined;
+  const book = useCarBook(companyId, vehicleId);
+  const car = book?.car ?? undefined;
+  // A car from before this question: its book begins with its first drive.
+  const starts = (book?.trips ?? [])
+    .filter(({ cancelled }) => !cancelled)
+    .map(({ odometerStart }) => odometerStart);
+  const begins = starts.length > 0 ? Math.min(...starts) : undefined;
   useFillFromSaved(form, car, (fill, saved) => {
     fill("name", saved.name);
     fill("plate", saved.plate);
     fill("ownership", saved.ownership);
-    fill("firstOdometer", saved.firstOdometer ?? undefined);
-    fill("firstOdometerOn", day(saved.firstOdometerOn));
+    fill("firstOdometer", saved.firstOdometer ?? begins);
     fill("assetId", saved.assetId ?? undefined);
     fill("fuel", saved.fuel ?? undefined);
     fill("powerKw", saved.powerKw ?? undefined);
@@ -73,20 +80,15 @@ export function FleetVehicleWidget({
     fill("businessUseFrom", day(saved.businessUseFrom));
     fill("businessUseTo", day(saved.businessUseTo));
   });
-  useEffect(() => {
-    if (interactive && !vehicleId && !form.getValues("firstOdometerOn")) {
-      form.setValue("firstOdometerOn", billDateToday());
-    }
-  }, [form, interactive, vehicleId]);
   useOpenSaved(data?.id, (id) =>
     replace(logbookDefinition.GET, { data: { companyId, vehicleId: id } }),
   );
 
-  const title = t(vehicleId ? "vehicle.editTitle" : "vehicle.title");
+  const title = car ? carName(car) : t("vehicle.title");
   // Nobody types into fields that the saved car is about to fill.
   if (interactive && vehicleId && !car && !data) {
     return (
-      <AdminForm title={title}>
+      <AdminForm title={t("vehicle.editTitle")}>
         <LoadingBlock />
       </AdminForm>
     );
@@ -94,6 +96,7 @@ export function FleetVehicleWidget({
   return (
     <AdminForm
       title={title}
+      overrideTitle
       description={vehicleId ? undefined : t("vehicle.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
@@ -116,15 +119,19 @@ export function FleetVehicleWidget({
         <TextFieldWidget fieldName="name" field={c.name} />
         <TextFieldWidget fieldName="plate" field={c.plate} />
         <SelectFieldWidget fieldName="ownership" field={c.ownership} />
-        <IntFieldWidget
-          fieldName="firstOdometer"
-          field={withValue(c.firstOdometer, undefined, null)}
-        />
-        <DateFieldWidget
-          fieldName="firstOdometerOn"
-          utcCalendarDay
-          field={c.firstOdometerOn}
-        />
+        <FieldProblemsProvider
+          value={{
+            firstOdometer:
+              isSubmitted && firstOdometer === undefined
+                ? t("errors.firstOdometerRequired")
+                : undefined,
+          }}
+        >
+          <IntFieldWidget
+            fieldName="firstOdometer"
+            field={withValue(c.firstOdometer, undefined, null)}
+          />
+        </FieldProblemsProvider>
       </Div>
       <AdminFormMore title={t("vehicle.more")}>
         {ownership === VehicleOwnership.BOUGHT ? (

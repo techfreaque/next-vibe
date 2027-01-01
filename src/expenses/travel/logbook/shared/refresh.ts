@@ -1,12 +1,9 @@
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-/** Refetch the logbook, the drive's page and the trips it belongs to. */
+/** Refetch the logbook, the pages of its drives and the trips they belong to. */
 export async function refreshLogbook(
   logger: EndpointLogger,
-  touched: {
-    tripId?: string;
-    travelOrderIds?: readonly (string | null | undefined)[];
-  },
+  travelOrderIds: readonly string[],
 ): Promise<void> {
   const [{ apiClient }, list, detail, { refreshTravelOrders }] =
     await Promise.all([
@@ -15,16 +12,12 @@ export async function refreshLogbook(
       import("../[tripId]/get/definition"),
       import("../../orders/shared/refresh"),
     ]);
-  const { tripId, travelOrderIds = [] } = touched;
   await Promise.all([
     apiClient.refetchEndpointVariants(list.default.GET, logger),
-    tripId
-      ? apiClient.refetchEndpoint(detail.default.GET, logger, {
-          urlPathParams: { tripId },
-        })
-      : undefined,
+    // A change to one drive can move the one beside it.
+    apiClient.refetchEndpointVariants(detail.default.GET, logger),
     ...[...new Set(travelOrderIds)].map((orderId) =>
-      orderId ? refreshTravelOrders(logger, orderId) : undefined,
+      refreshTravelOrders(logger, orderId),
     ),
   ]);
 }

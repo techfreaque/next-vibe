@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   type ResponseType,
@@ -10,6 +11,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
 import { fixedAssets } from "@/assets/db";
 import { CompanyMemberRole } from "@/companies/enum";
@@ -17,6 +19,7 @@ import { isoDay } from "@/expenses/shared/endpoint-basics";
 
 import { fleetVehicles } from "../db";
 import type { TravelTranslationKey } from "../i18n";
+import { readCountedDrives } from "../logbook/shared/drive";
 import { carName } from "../shared/car-name";
 import {
   loadTravelCompany,
@@ -86,6 +89,29 @@ export class FleetVehicleRepository {
       ) {
         return invalid("errors.firstOdometerRequired");
       }
+      // The book begins with its first drive at the latest.
+      const earliest = saved
+        ? (await readCountedDrives(db, { vehicleId: saved.id })).toSorted(
+            (a, b) => a.odometerStart - b.odometerStart,
+          )[0]
+        : undefined;
+      if (
+        earliest &&
+        data.firstOdometer !== undefined &&
+        data.firstOdometer > earliest.odometerStart
+      ) {
+        return travelFail(
+          locale,
+          "errors.firstOdometerTooHigh",
+          ErrorResponseTypes.VALIDATION_ERROR,
+          {
+            km: new Intl.NumberFormat(toIntlLocale(locale)).format(
+              earliest.odometerStart,
+            ),
+            date: formatDocDate(earliest.tripDate, locale),
+          },
+        );
+      }
       const from = data.businessUseFrom ? isoDay(data.businessUseFrom) : null;
       const to = data.businessUseTo ? isoDay(data.businessUseTo) : null;
       if (from && to && to < from) {
@@ -105,7 +131,7 @@ export class FleetVehicleRepository {
         firstOdometerOn:
           data.firstOdometer === undefined
             ? null
-            : isoDay(data.firstOdometerOn ?? now),
+            : (saved?.firstOdometerOn ?? isoDay(now)),
         assetId: data.assetId ?? null,
         fuel: data.fuel ?? null,
         powerKw: data.powerKw ?? null,

@@ -12,7 +12,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { TripChangeKindDB, TripFields, TripPurposeDB } from "../../../enum";
+import { TripPurposeDB } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
   EXAMPLE_COMPANY_ID,
@@ -21,7 +21,7 @@ import {
   travelAllowedRoles,
   travelErrorTypes,
 } from "../../../shared/endpoint-basics";
-import { logbookFindingSchema } from "../../shared/drive-fields";
+import { driveHistorySchema } from "../../shared/drive-fields";
 
 const VehicleTripGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VehicleTripGetWidget })),
@@ -149,10 +149,11 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
-      findings: responseField(scopedTranslation, {
+      /** False for a drive no car can have driven in this order. */
+      fits: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "fields.findings" as const,
-        schema: z.array(logbookFindingSchema),
+        hidden: true,
+        schema: z.boolean(),
       }),
       enteredByName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -167,22 +168,7 @@ const { GET } = createEndpoint({
       history: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "drive.history" as const,
-        schema: z.array(
-          z.object({
-            id: z.uuid(),
-            kind: z.enum(TripChangeKindDB),
-            reason: z.string(),
-            byName: z.string().nullable(),
-            at: z.string(),
-            changes: z.array(
-              z.object({
-                field: z.enum(TripFields),
-                from: z.string().nullable(),
-                to: z.string().nullable(),
-              }),
-            ),
-          }),
-        ),
+        schema: driveHistorySchema,
       }),
     },
   }),
@@ -213,7 +199,7 @@ const { GET } = createEndpoint({
         currency: "EUR",
         cancelled: false,
         canChange: true,
-        findings: [],
+        fits: true,
         enteredByName: "Jana Nováková",
         enteredAt: "2026-03-10T17:05:00.000Z",
         history: [],

@@ -1,0 +1,273 @@
+"use client";
+
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
+import { ChoiceCards } from "next-vibe/ui/components/choice-cards";
+import { Div } from "next-vibe/ui/components/div";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetForm,
+  useWidgetLocale,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
+import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
+import type { JSX } from "react";
+
+import { scopedTranslation } from "../../i18n";
+import type update from "../[tripId]/update/definition";
+import { LONGEST_DRIVE_KM } from "./book";
+import type { driveRequestFields } from "./drive-fields";
+import type { DriveEntryState, PlaceOption } from "./use-drive-entry";
+
+function SmallButton({
+  text,
+  onClick,
+}: {
+  text: string;
+  onClick: () => void;
+}): JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="h-auto min-h-9 self-start whitespace-normal text-start"
+      onClick={onClick}
+    >
+      {text}
+    </Button>
+  );
+}
+
+/** When the drive was and how far it went: its place in the book. */
+export function DriveReadings({
+  fields: c,
+  state,
+}: {
+  fields: typeof driveRequestFields;
+  state: DriveEntryState;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const form = useWidgetForm<typeof update.POST>();
+  const format = new Intl.NumberFormat(toIntlLocale(locale));
+  const number = (value: number): string => format.format(value);
+  const day = (drive: { tripDate: string }): string =>
+    formatDocDate(drive.tripDate, locale);
+  const { shape, lastReading, lastDrive, openedGap, entry, gapsBeside } = state;
+  const noGap = !state.places.some(({ place }) => place?.kind === "GAP");
+
+  const card = ({
+    key,
+    place,
+  }: PlaceOption): { value: string; title: string; hint?: string } => {
+    if (!place) {
+      return {
+        value: key,
+        title: t("entry.placeManual"),
+        hint: t("entry.placeManualHint"),
+      };
+    }
+    switch (place.kind) {
+      case "END":
+        return {
+          value: key,
+          title: t("entry.placeEnd"),
+          hint: t("entry.placeEndHint"),
+        };
+      case "BEFORE":
+        return {
+          value: key,
+          title: t("entry.placeBefore"),
+          hint: t("entry.placeBeforeHint", { km: number(place.toKm) }),
+        };
+      case "GAP":
+        return {
+          value: key,
+          title: t("entry.placeGap", {
+            km: number(place.gap.toKm - place.gap.fromKm),
+          }),
+          hint: t("entry.kmRange", {
+            from: number(place.gap.fromKm),
+            to: number(place.gap.toKm),
+          }),
+        };
+      case "INSIDE":
+        break;
+    }
+    const { host } = place;
+    return {
+      value: key,
+      title: t("entry.placeInside", { date: day(host) }),
+      hint: [
+        host.route || t("drive.privateRoute"),
+        `${number(host.odometerEnd - host.odometerStart)} km`,
+      ].join(" · "),
+    };
+  };
+
+  const notes: string[] = [];
+  if (entry?.ok) {
+    const km = entry.odometerEnd - entry.odometerStart;
+    notes.push(
+      km > LONGEST_DRIVE_KM
+        ? t("entry.long", { km: number(km) })
+        : t("entry.yours", {
+            km: number(km),
+            from: number(entry.odometerStart),
+            to: number(entry.odometerEnd),
+          }),
+    );
+    if (entry.other) {
+      const { drive, odometerStart, odometerEnd } = entry.other;
+      notes.push(
+        t("entry.otherDrive", {
+          date: day(drive),
+          before: number(drive.odometerEnd - drive.odometerStart),
+          after: number(odometerEnd - odometerStart),
+        }),
+      );
+    }
+    if (
+      shape === "end" &&
+      lastReading !== undefined &&
+      entry.odometerStart > lastReading
+    ) {
+      notes.push(
+        t("entry.newGap", { km: number(entry.odometerStart - lastReading) }),
+      );
+    }
+  }
+  const start =
+    shape === "end" && lastReading !== undefined
+      ? lastDrive?.odometerEnd === lastReading
+        ? t("entry.startsAfter", {
+            km: number(lastReading),
+            date: day(lastDrive),
+          })
+        : t("entry.startsAt", { km: number(lastReading) })
+      : undefined;
+  return (
+    <Div className="flex min-w-0 flex-col gap-4">
+      {openedGap ? (
+        <ResultBanner
+          variant="info"
+          title={t("entry.placeGap", {
+            km: number(openedGap.toKm - openedGap.fromKm),
+          })}
+          message={[
+            t("entry.kmRange", {
+              from: number(openedGap.fromKm),
+              to: number(openedGap.toKm),
+            }),
+            openedGap.before && openedGap.after
+              ? t("entry.between", {
+                  first: day(openedGap.before),
+                  second: day(openedGap.after),
+                })
+              : openedGap.after
+                ? t("entry.until", { date: day(openedGap.after) })
+                : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        />
+      ) : null}
+      <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
+        <DateFieldWidget
+          fieldName="tripDate"
+          utcCalendarDay
+          field={{ ...c.tripDate, placeholder: "trip.chooseDate" }}
+        />
+        {state.places.length > 0 ? (
+          <Div className="flex min-w-0 flex-col gap-2 @lg:col-span-2">
+            <ChoiceCards
+              id="drive-place"
+              label={t("entry.where")}
+              value={state.place?.key}
+              options={state.places.map(card)}
+              onChange={state.choosePlace}
+            />
+            {noGap && state.place?.place?.kind === "INSIDE" ? (
+              <Div className="text-sm text-muted-foreground">
+                {t("entry.whyInside")}
+              </Div>
+            ) : null}
+          </Div>
+        ) : null}
+        {shape === "km" ? (
+          <IntFieldWidget
+            fieldName="km"
+            field={withValue(c.km, undefined, null)}
+          />
+        ) : null}
+        {shape === "both" || (shape === "end" && state.startShown) ? (
+          <IntFieldWidget
+            fieldName="odometerStart"
+            field={withValue(c.odometerStart, undefined, null)}
+          />
+        ) : null}
+        {shape === "km" ? null : (
+          <IntFieldWidget
+            fieldName="odometerEnd"
+            field={withValue(c.odometerEnd, undefined, null)}
+          />
+        )}
+      </Div>
+      {start || notes.length > 0 ? (
+        <Div
+          aria-live="polite"
+          className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground"
+        >
+          {start ? <Div>{start}</Div> : null}
+          {notes.map((note) => (
+            <Div key={note}>{note}</Div>
+          ))}
+        </Div>
+      ) : null}
+      {start && (!state.startShown || state.sayEarlier) ? (
+        <Div className="flex min-w-0 flex-row flex-wrap gap-2">
+          {state.startShown ? null : (
+            <SmallButton
+              text={t("entry.otherStart")}
+              onClick={state.showStart}
+            />
+          )}
+          {state.sayEarlier ? (
+            <SmallButton text={t("entry.earlier")} onClick={state.sayEarlier} />
+          ) : null}
+        </Div>
+      ) : null}
+      {gapsBeside.before || gapsBeside.after ? (
+        <Div className="flex min-w-0 flex-row flex-wrap gap-2">
+          {gapsBeside.before ? (
+            <SmallButton
+              text={t("entry.takeBefore", {
+                km: number(gapsBeside.before.toKm - gapsBeside.before.fromKm),
+              })}
+              onClick={() =>
+                form.setValue("odometerStart", gapsBeside.before?.fromKm, {
+                  shouldDirty: true,
+                })
+              }
+            />
+          ) : null}
+          {gapsBeside.after ? (
+            <SmallButton
+              text={t("entry.takeAfter", {
+                km: number(gapsBeside.after.toKm - gapsBeside.after.fromKm),
+              })}
+              onClick={() =>
+                form.setValue("odometerEnd", gapsBeside.after?.toKm, {
+                  shouldDirty: true,
+                })
+              }
+            />
+          ) : null}
+        </Div>
+      ) : null}
+    </Div>
+  );
+}

@@ -43,7 +43,7 @@ export function TravelOrderSelect({
 }: {
   companyId: string | undefined;
   vehicleId: string | undefined;
-}): JSX.Element {
+}): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const disabled = useWidgetDisabled();
   const form = useWidgetForm<typeof update.POST>();
@@ -80,6 +80,10 @@ export function TravelOrderSelect({
     travelOrderId &&
     !eligible.some((candidate) => candidate.id === travelOrderId),
   );
+  // Most drives belong to no trip: then there is nothing to ask.
+  if (eligible.length === 0 && !travelOrderId) {
+    return null;
+  }
   return (
     <FormField
       control={form.control}
@@ -91,7 +95,7 @@ export function TravelOrderSelect({
           </FormLabel>
           <Select
             value={input.value ?? NO_ORDER}
-            disabled={disabled || (!input.value && eligible.length === 0)}
+            disabled={disabled}
             onValueChange={(id) =>
               input.onChange(id === NO_ORDER ? undefined : id)
             }

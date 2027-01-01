@@ -16,6 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
+import { Span } from "next-vibe/ui/components/span";
+import { FieldProblemsProvider } from "next-vibe/unified-ui/_shared/field-problems";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -58,14 +60,12 @@ export function FleetVehiclePicker({
   owner,
   optional = false,
   canAdd = false,
-  onVehicleChange,
 }: {
   companyId: string | undefined;
   /** Only cars of the company, or only private ones. */
   owner?: "company" | "private";
   optional?: boolean;
   canAdd?: boolean;
-  onVehicleChange?: () => void;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const form = useWidgetForm<typeof logbook.GET>();
@@ -115,69 +115,84 @@ export function FleetVehiclePicker({
     return null;
   }
 
+  const missing = canAdd && form.formState.isSubmitted && !chosen;
   return (
-    <FormField
-      control={form.control}
-      name="vehicleId"
-      render={({ field }) => (
-        <FormItem className="min-w-0 space-y-1.5">
-          <FormLabel className="flex min-h-6 items-center">
-            {t("fields.vehicleId")}
-          </FormLabel>
-          {vehicles.length > 0 || !data ? (
-            <Select
-              value={
-                typeof field.value === "string"
-                  ? field.value
-                  : optional
-                    ? NO_CAR
-                    : ""
-              }
-              onValueChange={(id) => {
-                field.onChange(id === NO_CAR ? undefined : id);
-                onVehicleChange?.();
-              }}
-              disabled={disabled || !data}
-              name={field.name}
-            >
-              <FormControl>
-                <SelectTrigger
-                  className="h-10 min-w-0 [&>span]:truncate [&>svg]:shrink-0"
-                  ref={field.ref}
-                >
-                  <SelectValue placeholder={t("logbook.chooseVehicle")} />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                {optional ? (
-                  <SelectItem value={NO_CAR}>{t("create.noCar")}</SelectItem>
-                ) : null}
-                {vehicles.map((car) => (
-                  <SelectItem key={car.id} value={car.id}>
-                    {carName(car)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <Div className="text-sm text-muted-foreground">
-              {`${t("logbook.noVehicles")}. ${data.canManageCars ? "" : t("logbook.askForCar")}`.trim()}
-            </Div>
-          )}
-          {canAdd && data?.canManageCars ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="self-start"
-              onClick={addCar}
-            >
-              {t("vehicle.title")}
-            </Button>
-          ) : null}
-          <FormMessage t={t} />
-        </FormItem>
-      )}
-    />
+    <FieldProblemsProvider
+      value={{
+        vehicleId: missing
+          ? t(
+              owner === "company"
+                ? "errors.vehicleRequired"
+                : "logbook.chooseCar",
+            )
+          : undefined,
+      }}
+    >
+      <FormField
+        control={form.control}
+        name="vehicleId"
+        render={({ field }) => (
+          <FormItem className="min-w-0 space-y-1.5">
+            <FormLabel className="flex min-h-6 items-center">
+              {t("fields.vehicleId")}
+              {canAdd ? (
+                <Span className="ml-1 font-bold text-info">*</Span>
+              ) : null}
+            </FormLabel>
+            {vehicles.length > 0 || !data ? (
+              <Select
+                value={
+                  typeof field.value === "string"
+                    ? field.value
+                    : optional
+                      ? NO_CAR
+                      : ""
+                }
+                onValueChange={(id) => {
+                  field.onChange(id === NO_CAR ? undefined : id);
+                }}
+                disabled={disabled || !data}
+                name={field.name}
+              >
+                <FormControl>
+                  <SelectTrigger
+                    className="h-10 min-w-0 [&>span]:truncate [&>svg]:shrink-0"
+                    ref={field.ref}
+                  >
+                    <SelectValue placeholder={t("logbook.chooseVehicle")} />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {optional ? (
+                    <SelectItem value={NO_CAR}>{t("create.noCar")}</SelectItem>
+                  ) : null}
+                  {vehicles.map((car) => (
+                    <SelectItem key={car.id} value={car.id}>
+                      {carName(car)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Div className="text-sm text-muted-foreground">
+                {`${t("logbook.noVehicles")}. ${data.canManageCars ? "" : t("logbook.askForCar")}`.trim()}
+              </Div>
+            )}
+            {canAdd && data?.canManageCars ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={addCar}
+              >
+                {t("vehicle.title")}
+              </Button>
+            ) : null}
+            <FormMessage t={t} />
+          </FormItem>
+        )}
+      />
+    </FieldProblemsProvider>
   );
 }

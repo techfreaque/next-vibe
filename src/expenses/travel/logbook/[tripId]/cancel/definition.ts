@@ -43,10 +43,7 @@ const { POST } = createEndpoint({
     mutationOptions: {
       onSuccess: async ({ responseData, logger }) => {
         const { refreshLogbook } = await import("../../shared/refresh");
-        await refreshLogbook(logger, {
-          tripId: responseData.changedTripId,
-          travelOrderIds: responseData.travelOrderIds,
-        });
+        await refreshLogbook(logger, responseData.travelOrderIds);
       },
     },
   },

@@ -15,6 +15,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies, companyMembers } from "@/companies/db";
 import { ExpenseReportStatus } from "@/expenses/enum";
+import { receiptCount } from "@/expenses/shared/report";
 import { hrEmployees } from "@/hr/db";
 
 import { type TravelOrder, vehicleTrips } from "../../../db";
@@ -136,6 +137,9 @@ export class TravelOrderGetRepository {
         distanceKm: order.distanceKm,
         mileageCents: order.mileageCents,
         receipts: await readTripReceipts(db, order),
+        receiptFiles: order.expenseReportId
+          ? await receiptCount(db, order.companyId, order.expenseReportId)
+          : 0,
         advanceCents: order.advanceCents,
       });
       return success({

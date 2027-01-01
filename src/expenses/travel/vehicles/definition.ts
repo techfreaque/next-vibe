@@ -114,12 +114,6 @@ const { POST } = createEndpoint({
         description: "fields.firstOdometerHelp" as const,
         schema: readingSchema.optional(),
       }),
-      firstOdometerOn: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.DATE,
-        label: "fields.firstOdometerOn" as const,
-        schema: accountingDateSchema.optional(),
-      }),
       assetId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -205,7 +199,6 @@ const { POST } = createEndpoint({
         plate: "BA-123AB",
         ownership: VehicleOwnership.LEASED,
         firstOdometer: 12_400,
-        firstOdometerOn: new Date("2026-03-01"),
       },
     },
     responses: {

@@ -28,28 +28,12 @@ import {
 import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import type { JSX } from "react";
 
-import {
-  TripChangeKind,
-  type TripField,
-  TripPurpose,
-  TripPurposeDB,
-} from "../../../enum";
+import { TripChangeKind, TripPurpose } from "../../../enum";
 import { money } from "../../../shared/format";
-import { LogbookFindings } from "../../shared/findings";
+import { missingInDrive } from "../../shared/book";
+import { historyText } from "../../shared/history-text";
+import { missingText } from "../../shared/missing-text";
 import type definition from "./definition";
-
-const FIELD_LABELS = {
-  tripDate: "fields.tripDate",
-  route: "fields.route",
-  occasion: "fields.occasion",
-  purpose: "fields.tripPurpose",
-  odometerStart: "fields.odometerStart",
-  odometerEnd: "fields.odometerEnd",
-  driver: "fields.driverEmployeeId",
-  travelOrder: "fields.travelOrderId",
-  fuelLitres: "fields.fuelLitres",
-  fuelCost: "fields.fuelCost",
-} as const satisfies Record<TripField, string>;
 
 /** One drive: what is in the book, what does not fit, and every change. */
 export function VehicleTripGetWidget(): JSX.Element | null {
@@ -96,25 +80,7 @@ export function VehicleTripGetWidget(): JSX.Element | null {
     );
   };
 
-  /** A stored value as the page shows it. */
-  const shown = (field: TripField, value: string | null): string => {
-    if (!value) {
-      return t("drive.nothing");
-    }
-    if (field === "tripDate") {
-      return formatDocDate(value, locale);
-    }
-    if (field === "purpose") {
-      const purpose = TripPurposeDB.find((option) => option === value);
-      return purpose ? t(purpose) : value;
-    }
-    return field === "odometerStart" ||
-      field === "odometerEnd" ||
-      field === "fuelLitres" ||
-      field === "fuelCost"
-      ? number.format(Number(value))
-      : value;
-  };
+  const words = historyText(locale);
   const by = (name: string | null): string => name ?? t("drive.unknownPerson");
   const events: RecordChatterEvent[] = [
     {
@@ -135,11 +101,9 @@ export function VehicleTripGetWidget(): JSX.Element | null {
         tone: kind === TripChangeKind.CANCELLED ? "danger" : "warning",
         content: (
           <Div className="flex min-w-0 flex-col gap-0.5 text-xs text-muted-foreground">
-            <Div>{t("drive.because", { reason })}</Div>
-            {changes.map(({ field, from, to }) => (
-              <Div key={field}>
-                {`${t(FIELD_LABELS[field])}: ${shown(field, from)} → ${shown(field, to)}`}
-              </Div>
+            <Div>{t("drive.because", { reason: words.reason(reason) })}</Div>
+            {changes.map((changed) => (
+              <Div key={changed.field}>{words.change(changed)}</Div>
             ))}
           </Div>
         ),
@@ -172,11 +136,17 @@ export function VehicleTripGetWidget(): JSX.Element | null {
     ) : (
       text
     );
+  const title = drive.route || t("drive.privateRoute");
+  const missing = missingInDrive({
+    business: drive.purpose === TripPurpose.BUSINESS,
+    occasion: drive.occasion,
+    driver: drive.driverEmployeeId,
+  });
   const km = drive.odometerEnd - drive.odometerStart;
   const sheet = (
     <RecordSheet>
       <RecordSheetTitle
-        title={drive.route}
+        title={title}
         subtitle={[
           formatDocDate(drive.tripDate, locale),
           `${number.format(km)} km`,
@@ -189,16 +159,31 @@ export function VehicleTripGetWidget(): JSX.Element | null {
           title={t("drive.cancelledTitle")}
           message={t("drive.cancelledHelp")}
         />
-      ) : (
-        <LogbookFindings
-          findings={drive.findings}
-          car={{
-            companyId: drive.companyId,
-            vehicleId: drive.vehicleId,
-          }}
-          openedTripId={drive.id}
-        />
-      )}
+      ) : !drive.fits ? (
+        <ResultBanner
+          variant="warning"
+          title={t("logbook.misfit")}
+          message={t("drive.misfitHelp")}
+        >
+          {buttons ? (
+            <Button type="button" size="sm" variant="outline" onClick={change}>
+              {t("drive.findPlace")}
+            </Button>
+          ) : null}
+        </ResultBanner>
+      ) : missing.length > 0 ? (
+        <ResultBanner
+          variant="warning"
+          title={t("logbook.missing", { what: missingText(missing, locale) })}
+          message={t("drive.missingHelp")}
+        >
+          {buttons ? (
+            <Button type="button" size="sm" variant="outline" onClick={change}>
+              {t("drive.complete")}
+            </Button>
+          ) : null}
+        </ResultBanner>
+      ) : null}
       <RecordFieldGroups>
         <RecordFieldGroup
           title={t("drive.titleShort")}
@@ -234,7 +219,7 @@ export function VehicleTripGetWidget(): JSX.Element | null {
           fields={[
             {
               id: "vehicleName",
-              label: t("fields.vehicleName"),
+              label: t("fields.name"),
               value: link(drive.vehicleName, openBook),
             },
             {
@@ -268,7 +253,7 @@ export function VehicleTripGetWidget(): JSX.Element | null {
     return (
       <RecordFormView
         locale={locale}
-        title={drive.route}
+        title={title}
         buttons={buttons}
         chatter={history}
       >

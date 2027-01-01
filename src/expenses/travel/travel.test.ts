@@ -151,7 +151,7 @@ describe("logbook and motor tax math", () => {
     }
     const result = computeMotorTax(sk.motorTax, 2026, [
       {
-        assetId: "a",
+        id: "a",
         name: "A",
         plate: "A1",
         fuel: "DIESEL",
@@ -161,7 +161,7 @@ describe("logbook and motor tax math", () => {
         annualTaxBaseCents: 100_000,
       },
       {
-        assetId: "b",
+        id: "b",
         name: "B",
         plate: "B1",
         fuel: "PETROL",
@@ -171,7 +171,7 @@ describe("logbook and motor tax math", () => {
         annualTaxBaseCents: 60_000,
       },
       {
-        assetId: "c",
+        id: "c",
         name: "C",
         plate: "C1",
         fuel: "ELECTRIC",
@@ -272,6 +272,9 @@ beforeAll(async () => {
       created_by_user_id uuid,
       created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now()
+    );
+    CREATE TABLE record_attachments (
+      company_id uuid, record_type text, record_id uuid, deleted_at timestamp
     );
     CREATE TABLE expense_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -806,7 +809,7 @@ describe("company car logbook and motor tax", () => {
     );
     expect(withoutReading.success).toBe(false);
     const saved = await FleetVehicleRepository.save(
-      { ...leased, firstOdometer: 1000, firstOdometerOn: new Date("2026-03-01") },
+      { ...leased, firstOdometer: 1000 },
       ownerUser, logger, defaultLocale,
     );
     if (!saved.success) {
@@ -840,7 +843,7 @@ describe("company car logbook and motor tax", () => {
       logger,
       defaultLocale,
     );
-    expect(first.success && first.data.finding).toBe(null);
+    expect(first.success && first.data.tripKm).toBe(400);
     const second = await VehicleTripAddRepository.add(
       {
         companyId: companySk,
@@ -857,11 +860,7 @@ describe("company car logbook and motor tax", () => {
       logger,
       defaultLocale,
     );
-    expect(second.success && second.data.finding).toMatchObject({
-      fromKm: 1400,
-      toKm: 1450,
-      other: { tripDate: "2026-03-10" },
-    });
+    expect(second.success && second.data.tripKm).toBe(100);
 
     const book = await VehicleLogbookRepository.list(
       { companyId: companySk, vehicleId: car },
@@ -874,7 +873,9 @@ describe("company car logbook and motor tax", () => {
       expect(book.data.car?.plate).toBe("BA-123AB");
       expect(book.data.businessKm).toBe(400);
       expect(book.data.privateKm).toBe(100);
-      expect(book.data.findings).toHaveLength(1);
+      expect(book.data.gaps).toMatchObject([
+        { fromKm: 1400, toKm: 1450, before: { tripDate: "2026-03-10" } },
+      ]);
       expect(book.data.lastOdometer).toBe(1550);
       expect(book.data.trips.map((trip) => trip.odometerEnd)).toEqual([
         1550, 1400,
@@ -891,7 +892,7 @@ describe("company car logbook and motor tax", () => {
       {
         companyId: companySk, vehicleId: car, assetId: carAsset,
         name: "Octavia", plate: "ba-123ab", ownership: VehicleOwnership.BOUGHT,
-        firstOdometer: 1000, firstOdometerOn: new Date("2026-03-01"),
+        firstOdometer: 1000,
         fuel: VehicleFuel.DIESEL, powerKw: 110,
         firstRegistration: new Date("2024-06-01"),
         annualTaxBase: 1000, businessUseFrom: new Date("2024-06-01"),
@@ -912,7 +913,8 @@ describe("company car logbook and motor tax", () => {
       {
         id: car, name: "Octavia", plate: "BA-123AB",
         ownership: VehicleOwnership.BOUGHT,
-        tripCount: 2, lastOdometer: 1550,
+        // The gap, and the business drive without customer and driver.
+        tripCount: 2, lastOdometer: 1550, open: 2,
       },
     ]);
 
@@ -955,7 +957,7 @@ describe("company car logbook and motor tax", () => {
     const drive = {
       companyId: companySk, vehicleId: car, travelOrderId: orderId,
       tripDate: new Date("2026-03-12"), route: "Košice",
-      purpose: TripPurpose.BUSINESS, odometerStart: 1550, odometerEnd: 1585,
+      purpose: TripPurpose.BUSINESS, odometerStart: 1560, odometerEnd: 1595,
     };
     const open = async () => TravelOrderGetRepository.get(
       { orderId }, travellerUser, logger, defaultLocale,
@@ -981,16 +983,16 @@ describe("company car logbook and motor tax", () => {
       expect(result.success).toBe(false);
     }
     const standalone = await VehicleTripAddRepository.add(
-      { ...drive, travelOrderId: undefined, odometerStart: 1540, odometerEnd: 1550, saveAnyway: true },
+      { ...drive, travelOrderId: undefined, odometerStart: undefined, odometerEnd: 1560 },
       travellerUser, logger, defaultLocale,
     );
-    expect(standalone.success && standalone.data.km).toBe(10);
+    expect(standalone.success && standalone.data.tripKm).toBe(10);
     const afterStandalone = await open();
     expect(afterStandalone.success && afterStandalone.data.loggedDistanceKm).toBeNull();
 
 
     const saved = await VehicleTripAddRepository.add(drive, travellerUser, logger, defaultLocale);
-    expect(saved.success && saved.data.km).toBe(35);
+    expect(saved.success && saved.data.tripKm).toBe(35);
     const otherCar = await TravelOrderUpdateRepository.update(
       { ...plan, transport: TravelTransport.PRIVATE_CAR },
       { orderId },
@@ -1008,7 +1010,7 @@ describe("company car logbook and motor tax", () => {
     expect(reopened.success && reopened.data.expenseReportId).toBeNull();
   });
 
-  it("takes a late drive on its day, and a contradiction only when confirmed", async () => {
+  it("takes a late drive into its gap and refuses what no car can have driven", async () => {
     const late = {
       companyId: companySk, vehicleId: car,
       tripDate: new Date("2026-03-11"), route: "Nitra",
@@ -1023,23 +1025,58 @@ describe("company car logbook and motor tax", () => {
       { ...late, odometerEnd: 1700 }, travellerUser, logger, defaultLocale,
     );
     expect(tooHigh.success).toBe(false);
-    const confirmed = await VehicleTripAddRepository.add(
-      { ...late, tripDate: new Date("2026-03-20"), odometerStart: 1300, odometerEnd: 1310, saveAnyway: true },
-      travellerUser, logger, defaultLocale,
-    );
-    expect(confirmed.success).toBe(true);
-    if (!confirmed.success) {
-      return;
+    for (const impossible of [
+      { tripDate: new Date("2026-03-20"), odometerStart: 1300, odometerEnd: 1310 },
+      { odometerEnd: 1400 },
+      { tripDate: new Date("2027-12-31"), odometerStart: undefined, odometerEnd: 1700 },
+    ]) {
+      const result = await VehicleTripAddRepository.add(
+        { ...late, ...impossible }, travellerUser, logger, defaultLocale,
+      );
+      expect(result.success).toBe(false);
     }
-    const cancelled = await VehicleTripCancelRepository.cancel(
-      { changeReason: "never happened" }, { tripId: confirmed.data.tripId },
-      travellerUser, logger, defaultLocale,
-    );
-    expect(cancelled.success).toBe(true);
     const fits = await VehicleTripAddRepository.add(
       late, travellerUser, logger, defaultLocale,
     );
     expect(fits.success).toBe(true);
+  });
+
+  it("takes the km of a forgotten drive out of the drive that holds them", async () => {
+    const own = async () => {
+      const read = await VehicleLogbookRepository.list(
+        { companyId: companySk, vehicleId: car },
+        travellerUser, logger, defaultLocale,
+      );
+      return read.success ? read.data : expect.unreachable(read.message);
+    };
+    const before = await own();
+    const host = before.trips.find((trip) => trip.route === "Bratislava - Košice");
+    if (!host) {
+      return expect.unreachable("the first drive is missing");
+    }
+    const forgotten = {
+      companyId: companySk, vehicleId: car, insideTripId: host.id,
+      tripDate: new Date("2026-03-10"), route: "Trnava",
+      purpose: TripPurpose.BUSINESS, km: 60,
+    };
+    const tooLong = await VehicleTripAddRepository.add(
+      { ...forgotten, km: 400 }, travellerUser, logger, defaultLocale,
+    );
+    expect(tooLong.success).toBe(false);
+    const added = await VehicleTripAddRepository.add(
+      forgotten, travellerUser, logger, defaultLocale,
+    );
+    expect(added.success && added.data).toMatchObject({
+      tripKm: 60, other: { tripDate: "2026-03-10", km: 340 },
+    });
+    const after = await own();
+    expect(after.businessKm).toBe(before.businessKm);
+    expect(after.lastOdometer).toBe(before.lastOdometer);
+    expect(after.gaps).toEqual(before.gaps);
+    expect(after.trips.find(({ id }) => id === host.id)).toMatchObject({
+      odometerStart: 1060, odometerEnd: 1400,
+      history: [{ changes: [{ field: "odometerStart", from: "1000", to: "1060" }] }],
+    });
   });
 
   it("corrects and cancels a drive without hiding what it said before", async () => {
@@ -1060,7 +1097,7 @@ describe("company car logbook and motor tax", () => {
       odometerStart: late.odometerStart, odometerEnd: late.odometerEnd,
       changeReason: "typing error",
     };
-    const correct = async (change: Partial<typeof same>, user = travellerUser) =>
+    const correct = async (change: { [K in keyof typeof same]?: (typeof same)[K] | undefined }, user = travellerUser) =>
       VehicleTripUpdateRepository.update(
         { ...same, ...change }, { tripId: late.id }, user, logger, defaultLocale,
       );
@@ -1068,6 +1105,8 @@ describe("company car logbook and motor tax", () => {
     expect((await correct({ odometerStart: 1390 })).success).toBe(false);
     expect((await correct({ odometerEnd: 1445 }, managerUser)).success).toBe(false);
     expect((await correct({ odometerEnd: 1445 }, outsiderUser)).success).toBe(false);
+    // Overwriting needs a reason.
+    expect((await correct({ odometerEnd: 1445, changeReason: undefined })).success).toBe(false);
     const changed = await correct({ odometerEnd: 1445, route: "Nitra and back" });
     expect(changed.success || changed.message).toBe(true);
 
@@ -1086,7 +1125,13 @@ describe("company car logbook and motor tax", () => {
         { field: "odometerEnd", from: "1450", to: "1445" },
       ],
     });
-    expect(corrected.findings).toMatchObject([{ fromKm: 1445, toKm: 1450 }]);
+    // The next drive starts where this one ends now, and says why.
+    const next = (await book()).trips.find((trip) => trip.route === "Košice - home");
+    expect(next).toMatchObject({
+      odometerStart: 1445, odometerEnd: 1550,
+      history: [{ changes: [{ field: "odometerStart", from: "1450", to: "1445" }] }],
+    });
+    expect((await book()).gaps).toEqual([]);
 
     const cancel = async () => VehicleTripCancelRepository.cancel(
       { changeReason: "entered twice" }, { tripId: late.id },

@@ -19,10 +19,7 @@ import {
   travelAllowedRoles,
   travelErrorTypes,
 } from "../../shared/endpoint-basics";
-import {
-  driveRequestFields,
-  logbookFindingSchema,
-} from "../shared/drive-fields";
+import { driveRequestFields } from "../shared/drive-fields";
 
 const VehicleTripAddWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VehicleTripAddWidget })),
@@ -45,15 +42,13 @@ const { POST } = createEndpoint({
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {
-      onSuccess: async ({ requestData, responseData, logger }) => {
+      onSuccess: async ({ responseData, logger }) => {
         const [{ refreshLogbook }, { markJustSaved }] = await Promise.all([
           import("../shared/refresh"),
           import("next-vibe/unified-ui/hooks/use-just-saved"),
         ]);
         markJustSaved(responseData.tripId);
-        await refreshLogbook(logger, {
-          travelOrderIds: [requestData.travelOrderId],
-        });
+        await refreshLogbook(logger, responseData.travelOrderIds);
       },
     },
   },
@@ -83,15 +78,23 @@ const { POST } = createEndpoint({
         label: "fields.trips" as const,
         schema: z.uuid(),
       }),
-      km: responseField(scopedTranslation, {
+      tripKm: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.km" as const,
         schema: z.number().int(),
       }),
-      finding: responseField(scopedTranslation, {
+      /** The drive its km came from, which is shorter now. */
+      other: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "fields.findings" as const,
-        schema: logbookFindingSchema.nullable(),
+        hidden: true,
+        schema: z
+          .object({ tripDate: z.string(), km: z.number().int() })
+          .nullable(),
+      }),
+      travelOrderIds: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.array(z.uuid()),
       }),
     },
   }),
@@ -109,15 +112,15 @@ const { POST } = createEndpoint({
         route: "Bratislava - Vienna - Bratislava",
         occasion: "Customer visit",
         purpose: "enums.tripPurpose.business",
-        odometerStart: 41200,
         odometerEnd: 41362,
       },
     },
     responses: {
       default: {
         tripId: "00000000-0000-4000-8000-000000000006",
-        km: 162,
-        finding: null,
+        tripKm: 162,
+        other: null,
+        travelOrderIds: [],
       },
     },
   },

@@ -73,6 +73,7 @@ export const tripPaybackSchema = z.object({
       companyPaid: z.boolean(),
     }),
   ),
+  receiptFiles: z.number().int(),
   totalCents: z.number().int(),
   advanceCents: z.number().int(),
   dueCents: z.number().int(),

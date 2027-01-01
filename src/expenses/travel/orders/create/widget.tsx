@@ -69,6 +69,7 @@ export function TravelOrderCreateWidget({
                 ...data.order,
                 days: data.days,
                 receipts: [],
+                receiptFiles: 0,
               })}
               currency={data.order.currency}
               companyCar={

@@ -16,12 +16,15 @@ import type { TripPayback } from "./price";
 function Part({
   title,
   detail,
+  warning,
   amount,
   muted = false,
   onOpen,
 }: {
   title: string;
   detail?: string;
+  /** What is still missing. */
+  warning?: string;
   amount: string;
   muted?: boolean;
   onOpen?: () => void;
@@ -43,6 +46,9 @@ function Part({
         )}
         {detail ? (
           <Span className="text-xs text-muted-foreground">{detail}</Span>
+        ) : null}
+        {warning ? (
+          <Span className="text-xs text-warning">{warning}</Span>
         ) : null}
       </Div>
       <Span
@@ -164,11 +170,23 @@ export function TripPaybackView({
             ]
               .filter(Boolean)
               .join(" · ")}
+            warning={
+              payback.receiptFiles === 0 ? t("payback.noFile") : undefined
+            }
             amount={amount(receipt.amountCents)}
             muted={receipt.companyPaid}
             onOpen={onOpenReceipts}
           />
         ))}
+        {payback.receiptFiles > 0 &&
+        payback.receiptFiles < payback.receipts.length ? (
+          <Div className="py-2 text-xs text-warning">
+            {t("payback.fewerFiles", {
+              receipts: number.format(payback.receipts.length),
+              files: number.format(payback.receiptFiles),
+            })}
+          </Div>
+        ) : null}
         {companyCar ? (
           <Div className="py-2 text-xs text-muted-foreground">
             {t("get.companyCarHelp")}

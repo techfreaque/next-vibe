@@ -19,7 +19,12 @@ import {
 } from "../../../db";
 import { TripChangeKind, type TripField, TripFields } from "../../../enum";
 import { readVehicle, travelFail } from "../../../shared/company";
-import { loadDriveForChange, planDrive } from "../../shared/drive";
+import { loadDriveForChange, moveAround, planDrive } from "../../shared/drive";
+import {
+  type DriveValues,
+  OWN_REASONS,
+  replacesEntry,
+} from "../../shared/history-text";
 import type {
   VehicleTripUpdateRequest,
   VehicleTripUpdateResponse,
@@ -53,6 +58,21 @@ function readable(
     travelOrder: orderNumber,
     fuelLitres: String(trip.fuelLitresMilli / 1000),
     fuelCost: (trip.fuelCostCents / 100).toFixed(2),
+  };
+}
+
+function valuesOf(
+  trip: Pick<
+    VehicleTrip,
+    | Exclude<keyof DriveValues, "fuelLitres" | "fuelCost">
+    | "fuelLitresMilli"
+    | "fuelCostCents"
+  >,
+): DriveValues {
+  return {
+    ...trip,
+    fuelLitres: trip.fuelLitresMilli,
+    fuelCost: trip.fuelCostCents,
   };
 }
 
@@ -90,7 +110,7 @@ export class VehicleTripUpdateRepository {
           tx,
           car,
           data,
-          tripId,
+          trip,
           userId,
           logger,
           locale,
@@ -98,7 +118,7 @@ export class VehicleTripUpdateRepository {
         if (!plan.success) {
           return plan;
         }
-        const { values } = plan.data;
+        const { values, other } = plan.data;
         const before = readable(trip, driverName, orderNumber);
         const after = readable(
           values,
@@ -115,6 +135,24 @@ export class VehicleTripUpdateRepository {
             ErrorResponseTypes.VALIDATION_ERROR,
           );
         }
+        if (
+          !data.changeReason &&
+          replacesEntry(valuesOf(trip), valuesOf(values))
+        ) {
+          return travelFail(
+            locale,
+            "entry.missingReason",
+            ErrorResponseTypes.VALIDATION_ERROR,
+          );
+        }
+        await moveAround(
+          tx,
+          car,
+          values.odometerStart,
+          other,
+          data.insideTripId ? OWN_REASONS.split : OWN_REASONS.moved,
+          userId,
+        );
         await tx
           .update(vehicleTrips)
           .set(values)
@@ -122,16 +160,18 @@ export class VehicleTripUpdateRepository {
         await tx.insert(vehicleTripChanges).values({
           tripId,
           kind: TripChangeKind.CORRECTED,
-          reason: data.changeReason,
+          reason: data.changeReason || OWN_REASONS.added,
           changes,
           changedByUserId: userId,
         });
         logger.info("Vehicle trip corrected", { tripId });
         return success({
           changedTripId: tripId,
-          travelOrderIds: [trip.travelOrderId, values.travelOrderId].filter(
-            (id) => id !== null,
-          ),
+          travelOrderIds: [
+            trip.travelOrderId,
+            values.travelOrderId,
+            other?.drive.travelOrderId ?? null,
+          ].filter((id) => id !== null),
         });
       });
     } catch (error) {

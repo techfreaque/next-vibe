@@ -5,16 +5,17 @@
 
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import type { z } from "zod";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { isoDay } from "@/expenses/shared/endpoint-basics";
@@ -22,11 +23,14 @@ import { hrEmployees } from "@/hr/db";
 
 import {
   type FleetVehicle,
+  fleetVehicles,
   travelOrders,
+  type TripFieldChange,
   type VehicleTrip,
+  vehicleTripChanges,
   vehicleTrips,
 } from "../../db";
-import { LogbookIssue } from "../../enum";
+import { TripChangeKind, TripPurpose } from "../../enum";
 import { loadOrderAccess } from "../../orders/shared/order";
 import {
   isTravelFinance,
@@ -38,74 +42,134 @@ import {
   type TravelReader,
 } from "../../shared/company";
 import type { VehicleTripAddRequest } from "../add/definition";
-import type { LogbookFindingView } from "./drive-fields";
 import {
-  checkOdometer,
-  firstReading,
-  fitToDate,
-  type OdometerReading,
-} from "./odometer";
+  type BookDrive,
+  enterDrive,
+  type Entry,
+  latestDriveDay,
+  missingInDrive,
+  readBook,
+} from "./book";
+import type { driveHistorySchema, LogbookGap } from "./drive-fields";
+import type { OWN_REASONS } from "./history-text";
+import { entryProblemText } from "./problem-text";
 import { matchesTravelDrive } from "./trip-order";
 
-/** What a sentence needs to name a drive. */
-export type NamedReading = OdometerReading & {
-  route: string;
-  /** The first reading of the car, no drive. */
-  isReading: boolean;
-};
+type CountedDrive = BookDrive &
+  Pick<
+    VehicleTrip,
+    "vehicleId" | "travelOrderId" | "purpose" | "occasion" | "driverEmployeeId"
+  >;
 
-/** The drives of a car that count, after the reading its book began with. */
-export async function readCarDrives(
+/** The drives that count, of one car or of all cars of a company. */
+export async function readCountedDrives(
   reader: TravelReader,
-  car: Parameters<typeof firstReading>[0],
-): Promise<NamedReading[]> {
-  const drives = await reader
+  of: { vehicleId: string } | { companyId: string },
+): Promise<CountedDrive[]> {
+  return reader
     .select({
       id: vehicleTrips.id,
+      vehicleId: vehicleTrips.vehicleId,
+      travelOrderId: vehicleTrips.travelOrderId,
       tripDate: vehicleTrips.tripDate,
-      route: vehicleTrips.route,
       odometerStart: vehicleTrips.odometerStart,
       odometerEnd: vehicleTrips.odometerEnd,
+      purpose: vehicleTrips.purpose,
+      occasion: vehicleTrips.occasion,
+      driverEmployeeId: vehicleTrips.driverEmployeeId,
     })
     .from(vehicleTrips)
     .where(
-      and(eq(vehicleTrips.vehicleId, car.id), isNull(vehicleTrips.cancelledAt)),
+      and(
+        "vehicleId" in of
+          ? eq(vehicleTrips.vehicleId, of.vehicleId)
+          : eq(vehicleTrips.companyId, of.companyId),
+        isNull(vehicleTrips.cancelledAt),
+      ),
     );
-  return [
-    ...firstReading(car).map((reading) => ({
-      ...reading,
-      route: "",
-      isReading: true,
-    })),
-    ...drives.map((drive) => ({ ...drive, isReading: false })),
-  ];
 }
 
-/** What does not line up in a car's book, naming both drives. */
-export function logbookFindings(
-  drives: readonly NamedReading[],
-): LogbookFindingView[] {
-  const byId = new Map(
-    drives.map(({ id, tripDate, route, isReading }) => [
-      id,
-      { id, tripDate, route, isReading },
-    ]),
-  );
-  return checkOdometer(drives).flatMap((finding) => {
-    const trip = byId.get(finding.tripId);
-    const other = byId.get(finding.otherTripId);
-    return trip && other
-      ? [
-          {
-            kind: LogbookIssue[finding.kind],
-            fromKm: finding.fromKm,
-            toKm: finding.toKm,
-            trip,
-            other,
-          },
-        ]
-      : [];
-  });
+const named = (drive: BookDrive | undefined): LogbookGap["before"] =>
+  drive ? { id: drive.id, tripDate: drive.tripDate } : null;
+
+/** What a car's book still has to clear up. */
+export function openInBook(
+  drives: readonly CountedDrive[],
+  beginsAt: number | null,
+): {
+  gaps: LogbookGap[];
+  misfits: ReadonlySet<string>;
+  lastReading: number | undefined;
+  /** Gaps, drives out of line and drives a tax office would ask about. */
+  count: number;
+} {
+  const { gaps, misfits, lastReading } = readBook(drives, beginsAt);
+  return {
+    gaps: gaps.map(({ fromKm, toKm, before, after }) => ({
+      fromKm,
+      toKm,
+      before: named(before),
+      after: named(after),
+    })),
+    misfits: new Set(misfits.map(({ id }) => id)),
+    lastReading,
+    count:
+      gaps.length +
+      misfits.length +
+      drives.filter(
+        ({ purpose, occasion, driverEmployeeId }) =>
+          missingInDrive({
+            business: purpose === TripPurpose.BUSINESS,
+            occasion,
+            driver: driverEmployeeId,
+          }).length > 0,
+      ).length,
+  };
+}
+
+/** Every change to drives, oldest first, by drive. */
+export async function readDriveHistory(
+  reader: TravelReader,
+  of: { tripId: string } | { vehicleId: string },
+): Promise<Map<string, z.output<typeof driveHistorySchema>>> {
+  const rows = await reader
+    .select({ change: vehicleTripChanges, byName: users.privateName })
+    .from(vehicleTripChanges)
+    .innerJoin(vehicleTrips, eq(vehicleTrips.id, vehicleTripChanges.tripId))
+    .leftJoin(users, eq(users.id, vehicleTripChanges.changedByUserId))
+    .where(
+      "tripId" in of
+        ? eq(vehicleTripChanges.tripId, of.tripId)
+        : eq(vehicleTrips.vehicleId, of.vehicleId),
+    )
+    .orderBy(asc(vehicleTripChanges.changedAt));
+  const byTrip = new Map<string, z.output<typeof driveHistorySchema>>();
+  for (const { change, byName } of rows) {
+    byTrip.set(change.tripId, [
+      ...(byTrip.get(change.tripId) ?? []),
+      {
+        id: change.id,
+        kind: change.kind,
+        reason: change.reason,
+        byName,
+        at: change.changedAt.toISOString(),
+        changes: change.changes,
+      },
+    ]);
+  }
+  return byTrip;
+}
+
+/** One writer at a time per car: every place in its book depends on the others. */
+export async function lockCar(
+  tx: TravelReader,
+  vehicleId: string,
+): Promise<void> {
+  await tx
+    .select({ id: fleetVehicles.id })
+    .from(fleetVehicles)
+    .where(eq(fleetVehicles.id, vehicleId))
+    .for("update");
 }
 
 export interface DriveAccess {
@@ -173,7 +237,7 @@ export async function loadDrive(
   });
 }
 
-/** Loads the drive to correct or cancel it. It stays locked until the end. */
+/** Loads the drive to correct or cancel it. Its car stays locked until the end. */
 export async function loadDriveForChange(
   tx: TravelReader,
   tripId: string,
@@ -181,11 +245,13 @@ export async function loadDriveForChange(
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<ResponseType<DriveAccess>> {
-  await tx
-    .select({ id: vehicleTrips.id })
+  const [found] = await tx
+    .select({ vehicleId: vehicleTrips.vehicleId })
     .from(vehicleTrips)
-    .where(eq(vehicleTrips.id, tripId))
-    .for("update");
+    .where(eq(vehicleTrips.id, tripId));
+  if (found) {
+    await lockCar(tx, found.vehicleId);
+  }
   const access = await loadDrive(tx, tripId, userId, logger, locale);
   if (!access.success || access.data.canChange) {
     return access;
@@ -200,12 +266,17 @@ export type DriveRequest = Omit<
   "companyId" | "vehicleId"
 >;
 
+/** The drive whose readings changed with another one. */
+type OtherDrive = NonNullable<
+  Extract<Entry<CountedDrive>, { ok: true }>["other"]
+>;
+
 /** Checks what was entered about a drive: the values to store. */
 export async function planDrive(
   reader: TravelReader,
   car: FleetVehicle,
   data: DriveRequest,
-  tripId: string | undefined,
+  saved: VehicleTrip | undefined,
   userId: string,
   logger: EndpointLogger,
   locale: CountryLanguage,
@@ -226,13 +297,14 @@ export async function planDrive(
     >;
     driverName: string | null;
     orderNumber: string | null;
+    other: OtherDrive | undefined;
   }>
 > {
   const { companyId } = car;
-  if (data.odometerEnd < data.odometerStart) {
+  if (data.purpose === TripPurpose.BUSINESS && !data.route) {
     return travelFail(
       locale,
-      "errors.odometerOrder",
+      "entry.missingRoute",
       ErrorResponseTypes.VALIDATION_ERROR,
     );
   }
@@ -288,39 +360,95 @@ export async function planDrive(
     }
     ({ orderNumber } = order);
   }
-  const { conflict } = fitToDate(await readCarDrives(reader, car), {
-    ...data,
-    id: tripId,
-    tripDate,
-  });
-  if (conflict && !data.saveAnyway) {
-    const before = conflict.kind === "BEFORE";
-    return travelFail(
-      locale,
-      before ? "errors.driveBefore" : "errors.driveAfter",
-      ErrorResponseTypes.VALIDATION_ERROR,
-      {
-        date: formatDocDate(conflict.with.tripDate, locale),
-        km: new Intl.NumberFormat(toIntlLocale(locale)).format(
-          before ? conflict.with.odometerEnd : conflict.with.odometerStart,
-        ),
-      },
-    );
+  // A drive from before this rule keeps its readings while something else is added.
+  const entry: Entry<CountedDrive> =
+    saved &&
+    saved.tripDate === tripDate &&
+    saved.odometerStart === data.odometerStart &&
+    saved.odometerEnd === data.odometerEnd &&
+    !data.insideTripId
+      ? {
+          ok: true,
+          odometerStart: saved.odometerStart,
+          odometerEnd: saved.odometerEnd,
+        }
+      : enterDrive(
+          await readCountedDrives(reader, { vehicleId: car.id }),
+          car.firstOdometer,
+          {
+            id: saved?.id,
+            tripDate,
+            odometerStart: data.odometerStart,
+            odometerEnd: data.odometerEnd,
+            km: data.km,
+            insideTripId: data.insideTripId,
+          },
+          latestDriveDay(),
+        );
+  if (!entry.ok) {
+    const { key, params } = entryProblemText(entry.problem, locale);
+    return travelFail(locale, key, ErrorResponseTypes.VALIDATION_ERROR, params);
   }
   return success({
     values: {
       driverEmployeeId: data.driverEmployeeId ?? null,
       travelOrderId: data.travelOrderId ?? null,
       tripDate,
-      odometerStart: data.odometerStart,
-      odometerEnd: data.odometerEnd,
+      odometerStart: entry.odometerStart,
+      odometerEnd: entry.odometerEnd,
       purpose: data.purpose,
-      route: data.route,
+      route: data.route ?? "",
       occasion: data.occasion || null,
       fuelLitresMilli: Math.round((data.fuelLitres ?? 0) * 1000),
       fuelCostCents: toCents(data.fuelCost),
     },
     driverName: driver?.name ?? null,
     orderNumber,
+    other: entry.other,
+  });
+}
+
+/**
+ * What a new or corrected drive moves with it: the readings of the other
+ * drive, which say so in their history, and the beginning of the book.
+ */
+export async function moveAround(
+  tx: DbTransaction,
+  car: FleetVehicle,
+  start: number,
+  other: OtherDrive | undefined,
+  reason: (typeof OWN_REASONS)["split" | "moved"],
+  userId: string,
+): Promise<void> {
+  if (car.firstOdometer !== null && start < car.firstOdometer) {
+    await tx
+      .update(fleetVehicles)
+      .set({ firstOdometer: start })
+      .where(eq(fleetVehicles.id, car.id));
+  }
+  if (!other) {
+    return;
+  }
+  const { drive, odometerStart, odometerEnd } = other;
+  const changes: TripFieldChange[] = [
+    { field: "odometerStart" as const, to: odometerStart },
+    { field: "odometerEnd" as const, to: odometerEnd },
+  ]
+    .filter(({ field, to }) => drive[field] !== to)
+    .map(({ field, to }) => ({
+      field,
+      from: String(drive[field]),
+      to: String(to),
+    }));
+  await tx
+    .update(vehicleTrips)
+    .set({ odometerStart, odometerEnd })
+    .where(eq(vehicleTrips.id, drive.id));
+  await tx.insert(vehicleTripChanges).values({
+    tripId: drive.id,
+    kind: TripChangeKind.CORRECTED,
+    reason,
+    changes,
+    changedByUserId: userId,
   });
 }

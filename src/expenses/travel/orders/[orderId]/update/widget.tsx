@@ -92,7 +92,11 @@ export function TravelOrderUpdateWidget({
       {interactive && order ? (
         <TripEstimate
           companyId={order.companyId}
-          saved={{ ...order, receipts: order.payback.receipts }}
+          saved={{
+            ...order,
+            receipts: order.payback.receipts,
+            receiptFiles: order.payback.receiptFiles,
+          }}
           person={order.isOwn ? { you: true } : { name: order.employeeName }}
         />
       ) : null}

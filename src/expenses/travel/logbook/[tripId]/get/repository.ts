@@ -1,6 +1,6 @@
 import "server-only";
 
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,10 +12,15 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { travelOrders, vehicleTripChanges } from "../../../db";
+import { travelOrders } from "../../../db";
 import { carName } from "../../../shared/car-name";
 import { readVehicle, travelFail } from "../../../shared/company";
-import { loadDrive, logbookFindings, readCarDrives } from "../../shared/drive";
+import {
+  loadDrive,
+  openInBook,
+  readCountedDrives,
+  readDriveHistory,
+} from "../../shared/drive";
 import type {
   VehicleTripGetResponse,
   VehicleTripGetUrlParams,
@@ -34,34 +39,28 @@ export class VehicleTripGetRepository {
         return access;
       }
       const { trip, driverName, company, canChange } = access.data;
-      const [vehicle, [travelOrder], [enteredBy], history] = await Promise.all([
-        readVehicle(db, trip.companyId, trip.vehicleId),
-        trip.travelOrderId
-          ? db
-              .select({
-                id: travelOrders.id,
-                orderNumber: travelOrders.orderNumber,
-                destination: travelOrders.destination,
-              })
-              .from(travelOrders)
-              .where(eq(travelOrders.id, trip.travelOrderId))
-          : [],
-        trip.createdByUserId
-          ? db
-              .select({ name: users.privateName })
-              .from(users)
-              .where(eq(users.id, trip.createdByUserId))
-          : [],
-        db
-          .select({
-            change: vehicleTripChanges,
-            byName: users.privateName,
-          })
-          .from(vehicleTripChanges)
-          .leftJoin(users, eq(users.id, vehicleTripChanges.changedByUserId))
-          .where(eq(vehicleTripChanges.tripId, trip.id))
-          .orderBy(asc(vehicleTripChanges.changedAt)),
-      ]);
+      const [vehicle, [travelOrder], [enteredBy], history, drives] =
+        await Promise.all([
+          readVehicle(db, trip.companyId, trip.vehicleId),
+          trip.travelOrderId
+            ? db
+                .select({
+                  id: travelOrders.id,
+                  orderNumber: travelOrders.orderNumber,
+                  destination: travelOrders.destination,
+                })
+                .from(travelOrders)
+                .where(eq(travelOrders.id, trip.travelOrderId))
+            : [],
+          trip.createdByUserId
+            ? db
+                .select({ name: users.privateName })
+                .from(users)
+                .where(eq(users.id, trip.createdByUserId))
+            : [],
+          readDriveHistory(db, { tripId: trip.id }),
+          readCountedDrives(db, { vehicleId: trip.vehicleId }),
+        ]);
       return success({
         id: trip.id,
         companyId: trip.companyId,
@@ -81,21 +80,12 @@ export class VehicleTripGetRepository {
         currency: company.currency,
         cancelled: trip.cancelledAt !== null,
         canChange,
-        findings: logbookFindings(
-          vehicle ? await readCarDrives(db, vehicle) : [],
-        ).filter((finding) =>
-          [finding.trip.id, finding.other.id].includes(trip.id),
+        fits: !openInBook(drives, vehicle?.firstOdometer ?? null).misfits.has(
+          trip.id,
         ),
         enteredByName: enteredBy?.name ?? null,
         enteredAt: trip.createdAt.toISOString(),
-        history: history.map(({ change, byName }) => ({
-          id: change.id,
-          kind: change.kind,
-          reason: change.reason,
-          byName,
-          at: change.changedAt.toISOString(),
-          changes: change.changes,
-        })),
+        history: history.get(trip.id) ?? [],
       });
     } catch (error) {
       logger.error("Vehicle trip read failed", parseError(error));

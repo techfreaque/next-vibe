@@ -1,6 +1,5 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -13,13 +12,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { fleetVehicles, vehicleTrips } from "../../db";
+import { vehicleTrips } from "../../db";
 import {
   loadTravelCompany,
   readVehicle,
   travelFail,
 } from "../../shared/company";
-import { logbookFindings, planDrive, readCarDrives } from "../shared/drive";
+import { lockCar, moveAround, planDrive } from "../shared/drive";
+import { OWN_REASONS } from "../shared/history-text";
 import type {
   VehicleTripAddRequest,
   VehicleTripAddResponse,
@@ -45,11 +45,7 @@ export class VehicleTripAddRepository {
       }
       return await db.transaction(async (tx) => {
         // Two drives entered at once are checked against each other.
-        await tx
-          .select({ id: fleetVehicles.id })
-          .from(fleetVehicles)
-          .where(eq(fleetVehicles.id, data.vehicleId))
-          .for("update");
+        await lockCar(tx, data.vehicleId);
         const vehicle = await readVehicle(tx, data.companyId, data.vehicleId);
         if (!vehicle) {
           return travelFail(
@@ -86,9 +82,14 @@ export class VehicleTripAddRepository {
             ErrorResponseTypes.INTERNAL_ERROR,
           );
         }
-        // Km claimed twice count wherever this drive meets another one.
-        const finding = logbookFindings(await readCarDrives(tx, vehicle)).find(
-          ({ trip, other }) => [trip.id, other.id].includes(created.id),
+        const { values, other } = plan.data;
+        await moveAround(
+          tx,
+          vehicle,
+          values.odometerStart,
+          other,
+          OWN_REASONS.split,
+          userId,
         );
         logger.info("Vehicle trip logged", {
           tripId: created.id,
@@ -96,8 +97,17 @@ export class VehicleTripAddRepository {
         });
         return success({
           tripId: created.id,
-          km: data.odometerEnd - data.odometerStart,
-          finding: finding ?? null,
+          tripKm: values.odometerEnd - values.odometerStart,
+          other: other
+            ? {
+                tripDate: other.drive.tripDate,
+                km: other.odometerEnd - other.odometerStart,
+              }
+            : null,
+          travelOrderIds: [
+            values.travelOrderId,
+            other?.drive.travelOrderId ?? null,
+          ].filter((id) => id !== null),
         });
       });
     } catch (error) {
