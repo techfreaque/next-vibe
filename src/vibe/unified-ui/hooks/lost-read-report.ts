@@ -112,7 +112,7 @@ function flushWhere(
       requestId: null,
       lostAttempts: report.lostAttempts,
       hiddenBeforeSettle: report.hiddenBeforeSettle,
-readersOnReturn: report.readersOnReturn,
+      readersOnReturn: report.readersOnReturn,
     });
   }
 }
@@ -300,7 +300,7 @@ export function settleLostRead(
           requestId: outcome.requestId,
           lostAttempts: report.lostAttempts,
           hiddenBeforeSettle: report.hiddenBeforeSettle,
-readersOnReturn: report.readersOnReturn,
+          readersOnReturn: report.readersOnReturn,
         }
       : {
           recovered: false,
@@ -308,7 +308,7 @@ readersOnReturn: report.readersOnReturn,
           requestId: outcome.requestId,
           lostAttempts: report.lostAttempts,
           hiddenBeforeSettle: report.hiddenBeforeSettle,
-readersOnReturn: report.readersOnReturn,
+          readersOnReturn: report.readersOnReturn,
         },
   );
 }

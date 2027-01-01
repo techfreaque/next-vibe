@@ -9,6 +9,10 @@ import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  sendOrLeaveToNextPage,
+  takeWriteOfLastPage,
+} from "next-vibe/unified-ui/hooks/next-page-write";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
@@ -120,33 +124,11 @@ export function useChatSettings(
       ? { ...selected, selectedModel: null }
       : selected;
 
-  // Update settings handler - goes through endpoint (API or localStorage)
-  // Wrapped in useCallback to provide stable reference for dependent hooks
-  const updateSettings = useCallback(
+  // Saves to the account (API) or, for a guest, to localStorage.
+  const saveSettings = useCallback(
     async (
       updates: Partial<ChatSettingsUpdateRequestOutput>,
     ): Promise<ErrorResponseType | null> => {
-      const { activeFavoriteId, selectedSkill, selectedModel, ...preferences } =
-        updates;
-      if (
-        composer &&
-        (activeFavoriteId !== undefined ||
-          selectedSkill !== undefined ||
-          selectedModel !== undefined)
-      ) {
-        const error = await composer.select({
-          activeFavoriteId:
-            activeFavoriteId === undefined
-              ? composer.selection.activeFavoriteId
-              : activeFavoriteId,
-          selectedSkill: selectedSkill ?? composer.selection.selectedSkill,
-          selectedModel: selectedModel ?? composer.selection.selectedModel,
-        });
-        if (error || Object.keys(preferences).length === 0) {
-          return error;
-        }
-        updates = preferences;
-      }
       // Optimistic update: immediately update cache with submitted values
       apiClient.updateEndpointData(
         settingsDefinition.GET,
@@ -174,14 +156,21 @@ export function useChatSettings(
       // (or a reset racing a second quick toggle) re-sent
       // `dreamerEnabled: true` with an unrelated change and the off state
       // never stuck. The server treats absent fields as "leave as is".
-      const result = await apiClient.mutate(
-        settingsDefinition.POST,
-        logger,
-        user,
+      const result = await sendOrLeaveToNextPage(
+        "chat-settings",
+        user.isPublic ? user.leadId : user.id,
         updates,
-        undefined,
-        locale,
-        { retryIdempotentTransport: true },
+        logger,
+        (retry) =>
+          apiClient.mutate(
+            settingsDefinition.POST,
+            logger,
+            user,
+            updates,
+            undefined,
+            locale,
+            { retryPreRequestTransport: retry },
+          ),
       );
       const error = result.success ? null : result;
       if (error) {
@@ -191,7 +180,45 @@ export function useChatSettings(
       }
       return error;
     },
-    [logger, user, locale, composer],
+    [logger, user, locale],
+  );
+
+  useEffect(() => {
+    const left = takeWriteOfLastPage("chat-settings", user, logger);
+    const updates = settingsDefinition.POST.requestSchema.safeParse(left);
+    if (updates.success) {
+      void saveSettings(updates.data);
+    }
+  }, [logger, saveSettings, user]);
+
+  // A chat keeps its own model and skill; everything else is the account's.
+  const updateSettings = useCallback(
+    async (
+      updates: Partial<ChatSettingsUpdateRequestOutput>,
+    ): Promise<ErrorResponseType | null> => {
+      const { activeFavoriteId, selectedSkill, selectedModel, ...preferences } =
+        updates;
+      if (
+        !composer ||
+        (activeFavoriteId === undefined &&
+          selectedSkill === undefined &&
+          selectedModel === undefined)
+      ) {
+        return saveSettings(updates);
+      }
+      const error = await composer.select({
+        activeFavoriteId:
+          activeFavoriteId === undefined
+            ? composer.selection.activeFavoriteId
+            : activeFavoriteId,
+        selectedSkill: selectedSkill ?? composer.selection.selectedSkill,
+        selectedModel: selectedModel ?? composer.selection.selectedModel,
+      });
+      return error || Object.keys(preferences).length === 0
+        ? error
+        : saveSettings(preferences);
+    },
+    [composer, saveSettings],
   );
 
   const setTTSAutoplay = useCallback(

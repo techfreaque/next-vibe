@@ -1447,6 +1447,7 @@ function reportApiFailure(
   readKey: string | null = null,
   callerSignal?: AbortSignal,
   asksAboutLostWrite = false,
+  leftToNextPage?: () => boolean,
 ): void {
   const endpointPath = endpoint.path.join("/");
   if (diag.alreadyLogged) {
@@ -1832,7 +1833,7 @@ function reportApiFailure(
             : settlement.reason,
           lostReadSettlingRequestId: settlement.requestId,
           lostReadHiddenBeforeSettle: settlement.hiddenBeforeSettle,
-lostReadReadersOnReturn: settlement.readersOnReturn,
+          lostReadReadersOnReturn: settlement.readersOnReturn,
         };
         if (settlement.recovered) {
           logger.info(
@@ -1970,10 +1971,20 @@ lostReadReadersOnReturn: settlement.readersOnReturn,
           : settlement.reason,
         lostReadSettlingRequestId: settlement.requestId,
         lostReadHiddenBeforeSettle: settlement.hiddenBeforeSettle,
-lostReadReadersOnReturn: settlement.readersOnReturn,
+        lostReadReadersOnReturn: settlement.readersOnReturn,
       };
       if (settlement.recovered) {
-        logger.info(OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS, settled);
+        logger.info(
+          leftToNextPage === undefined
+            ? OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS
+            : OperationalOutcome.HTTP_WRITE_RECOVERED_AFTER_LOSS,
+          settled,
+        );
+        return;
+      }
+      if (leftToNextPage?.() === true) {
+        logger.info(OperationalOutcome.HTTP_WRITE_LEFT_TO_NEXT_PAGE, settled);
+        onTransportFailureReported?.(diag.requestId);
         return;
       }
       if (settlement.reason === "left-unseen") {
@@ -2284,8 +2295,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   const retryPreRequestTransport = unsentRetry !== false;
-  const nextPageFinishes =
-    unsentRetry !== false && unsentRetry.nextPageFinishes === true;
+  const leftToNextPage =
+    unsentRetry === false ? undefined : unsentRetry.leftToNextPage;
   // Every keyed write (usesIdempotencyKey) gets one key for this user
   // action, sent on every attempt: the server runs the action once per key,
   // so any network loss is resent (prod a_YdKZQAtIFQSIjI: an iOS image
@@ -2312,7 +2323,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   // hook's next read of it settles (lost-read-report.ts). A write the next
   // page finishes is repeated the same way, so its report waits the same way.
   const readKey =
-    nextPageFinishes ||
+    leftToNextPage !== undefined ||
     (refetchesOnReconnect &&
       (endpoint.method === Methods.GET || retryIdempotentTransport))
       ? lostReadKey(
@@ -2347,6 +2358,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         readKey,
         signal,
         asksAboutLostWrite,
+        leftToNextPage,
       );
     } catch {
       // Reporting must never turn a handled failure into a thrown one.

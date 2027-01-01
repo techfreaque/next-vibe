@@ -23,10 +23,11 @@
 export interface UnsentWriteRetry {
   idempotent: boolean;
   /**
-   * The caller hands the write to the next page when this one closes first:
-   * then a loss while the page leaves is not the end of the user's action.
+   * The next page finishes this write when its page closes first
+   * (next-page-write.ts). True once it was left there: then a loss is not the
+   * end of the user's action.
    */
-  nextPageFinishes?: boolean;
+  leftToNextPage?: () => boolean;
 }
 
 /**

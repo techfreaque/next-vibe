@@ -16,6 +16,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { ToastAction } from "next-vibe/ui/components/toast";
 import { useToast } from "next-vibe/ui/hooks/use-toast";
 import { assignUrl } from "next-vibe/ui/lib/location";
+import {
+  sendOrLeaveToNextPage,
+  takeWriteOfLastPage,
+} from "next-vibe/unified-ui/hooks/next-page-write";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { createElement, useCallback, useEffect, useRef } from "react";
@@ -29,10 +33,6 @@ import {
   savePendingLogoutRevoke,
 } from "./pending-revoke";
 import { logoutFailureAction } from "./session-gone";
-import {
-  handLogoutToNextPage,
-  takeUnfinishedLogout,
-} from "./unfinished-logout";
 
 const signingOut = new Set<string>();
 
@@ -165,21 +165,13 @@ export function useLogout(
     signingOut.add(identity);
     // A repeat of a logout that reached us answers "not signed in", which
     // counts as done, so every network loss is resent (after reconnect).
-    const sent = logout
-      .mutateAsync({
-        retryPreRequestTransport: {
-          idempotent: true,
-          nextPageFinishes: !platform.isReactNative,
-        },
-      })
-      .finally(() => signingOut.delete(identity));
-    if (!platform.isReactNative) {
-      void handLogoutToNextPage(identity, sent, logger);
-    }
+    void sendOrLeaveToNextPage("logout", identity, {}, logger, (retry) =>
+      logout.mutateAsync({ retryPreRequestTransport: retry }),
+    ).finally(() => signingOut.delete(identity));
   }, [logger, logout, user]);
   useEffect(() => {
     sendRef.current = send;
-    if (!platform.isReactNative && takeUnfinishedLogout(user, logger)) {
+    if (takeWriteOfLastPage("logout", user, logger) !== null) {
       send();
     }
   }, [logger, send, user]);

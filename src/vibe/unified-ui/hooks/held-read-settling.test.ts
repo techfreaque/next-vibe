@@ -120,19 +120,19 @@ function leavePage(afterMs: number): void {
 
 const failed = "error: Endpoint transport failed: GET request";
 
-// Prod alnFnL96Uy0GKg56: the page left 17 ms after it cut the logout.
-describe("a logout the page cut when it left", () => {
-  const cut = `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`;
+// Prod alnFnL96Uy0GKg56, eW8QIy93gxBz_2ga: the page left before the resend of
+// a logout or a setting was answered (next-page-write.ts).
+describe("a write lost before its page left", () => {
+  const left = `info: ${OperationalOutcome.HTTP_WRITE_LEFT_TO_NEXT_PAGE}`;
   const lost = "error: Endpoint transport failed: POST request";
   it.each([
-    ["refused", true, 17, [cut]],
-    ["still running", true, 17, [cut]],
-    ["refused", true, 1_500, [lost]],
-    ["still running", true, 1_500, [lost]],
-    ["still running", false, 17, [lost]],
+    ["refused", true, 17, [left]],
+    ["still running", true, 1_500, [left]],
+    ["refused", false, 1_500, [lost]],
+    ["still running", undefined, 17, [lost]],
   ])(
-    "with its retry %s, handed over: %p, page left %i ms later",
-    async (retry, nextPageFinishes, afterMs, expected) => {
+    "with its retry %s, left to the next page: %p, page left %i ms later",
+    async (retry, wasLeft, afterMs, expected) => {
       let calls = 0;
       Object.defineProperty(globalThis, "fetch", {
         configurable: true,
@@ -158,7 +158,13 @@ describe("a logout the page cut when it left", () => {
         undefined,
         undefined,
         undefined,
-        { retryPreRequestTransport: { idempotent: true, nextPageFinishes } },
+        {
+          retryPreRequestTransport: {
+            idempotent: true,
+            leftToNextPage:
+              wasLeft === undefined ? undefined : (): boolean => wasLeft,
+          },
+        },
       );
       for (let turn = 0; turn < 200; turn += 1) {
         await Promise.resolve();

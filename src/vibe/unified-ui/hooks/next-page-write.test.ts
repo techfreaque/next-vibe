@@ -1,4 +1,4 @@
-/** Which page finishes a logout the page before it could not. */
+/** Which page finishes a write the page before it could not. */
 
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -7,10 +7,8 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import {
-  handLogoutToNextPage,
-  takeUnfinishedLogout,
-} from "./unfinished-logout";
+import { sendOrLeaveToNextPage, takeWriteOfLastPage } from "./next-page-write";
+import type { UnsentWriteRetry } from "./unsent-write-retry";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const user: JwtPrivatePayloadType = {
@@ -74,33 +72,57 @@ function leavePage(persisted = false): number {
 
 const never = new Promise<{ success: boolean }>(() => undefined);
 
-describe("a logout its page could not finish", () => {
+function send(
+  owner: string,
+  sent: Promise<{ success: boolean }>,
+  changes: Record<string, string> = {},
+): UnsentWriteRetry {
+  let given: UnsentWriteRetry = { idempotent: false };
+  void sendOrLeaveToNextPage("test", owner, changes, logger, (retry) => {
+    given = retry;
+    return sent;
+  });
+  return given;
+}
+const take = (who: JwtPrivatePayloadType, startedAt: number): object | null =>
+  takeWriteOfLastPage("test", who, logger, startedAt);
+
+describe("a write its page could not finish", () => {
   it("is finished once, by the page that closed it", () => {
-    void handLogoutToNextPage(user.id, never, logger);
+    send(user.id, never);
     const leftAt = leavePage();
-    expect(takeUnfinishedLogout(user, logger, leftAt - 300)).toBe(true);
-    expect(takeUnfinishedLogout(user, logger, leftAt - 300)).toBe(false);
+    expect(take(user, leftAt - 300)).toEqual({});
+    expect(take(user, leftAt - 300)).toBeNull();
+  });
+
+  it("says when it was left, and leaves the later of two changes", () => {
+    const first = send(user.id, never, { view: "flat", voice: "on" });
+    send(user.id, never, { view: "threaded" });
+    expect(first.leftToNextPage?.()).toBe(false);
+    const leftAt = leavePage();
+    expect(first.leftToNextPage?.()).toBe(true);
+    expect(take(user, leftAt - 300)).toEqual({ view: "threaded", voice: "on" });
   });
 
   it("is dropped by a later page and by another user", () => {
-    void handLogoutToNextPage(user.id, never, logger);
+    send(user.id, never);
     let leftAt = leavePage();
-    expect(takeUnfinishedLogout(user, logger, leftAt + 5_000)).toBe(false);
+    expect(take(user, leftAt + 5_000)).toBeNull();
     expect(stored.size).toBe(0);
     leftAt = leavePage();
     const other = { ...user, id: "00000000-0000-4000-8000-0000000000b9" };
-    expect(takeUnfinishedLogout(other, logger, leftAt - 300)).toBe(false);
+    expect(take(other, leftAt - 300)).toBeNull();
     expect(stored.size).toBe(0);
   });
 
   it("is not handed over by a page that only goes to the back cache", () => {
-    void handLogoutToNextPage(user.id, never, logger);
+    send(user.id, never);
     leavePage(true);
     expect(stored.size).toBe(0);
   });
 });
 
-describe("a logout that was answered", () => {
+describe("a write that was answered", () => {
   beforeEach(() => {
     // The unanswered logouts above still listen on this page.
     leavePage();
@@ -109,11 +131,15 @@ describe("a logout that was answered", () => {
 
   it("is not repeated after a success, nor long after a failure", async () => {
     const id = "00000000-0000-4000-8000-0000000000c1";
-    await handLogoutToNextPage(id, Promise.resolve({ success: true }), logger);
+    send(id, Promise.resolve({ success: true }));
+    await Promise.resolve();
+    await Promise.resolve();
     leavePage();
     expect([...stored.values()].join()).not.toContain(id);
 
-    await handLogoutToNextPage(id, Promise.resolve({ success: false }), logger);
+    send(id, Promise.resolve({ success: false }));
+    await Promise.resolve();
+    await Promise.resolve();
     leavePage();
     expect([...stored.values()].join()).toContain(id);
     stored.clear();
@@ -123,9 +149,9 @@ describe("a logout that was answered", () => {
   });
 
   it("never undoes a sign-in made in the next page", () => {
-    void handLogoutToNextPage(user.id, never, logger);
+    send(user.id, never);
     const leftAt = leavePage();
     broadcastAuthChange("login", logger);
-    expect(takeUnfinishedLogout(user, logger, leftAt - 300)).toBe(false);
+    expect(take(user, leftAt - 300)).toBeNull();
   });
 });
