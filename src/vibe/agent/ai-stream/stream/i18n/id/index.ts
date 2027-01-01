@@ -434,6 +434,8 @@ export const translations: typeof enTranslations = {
           "Panggilan ini sudah diputuskan. Perubahanmu tidak dijalankan.",
         otherTool:
           "Kartu ini menyebut alat yang berbeda dari panggilan ini. Tidak ada yang dijalankan.",
+        olderPage:
+          "Situs diperbarui saat halaman ini terbuka, jadi tidak ada yang dijalankan. Muat ulang halaman dan periksa kartunya lagi.",
       },
     },
     resumeToken: {

@@ -432,6 +432,8 @@ export const translations: typeof enTranslations = {
           "Esta llamada ya está decidida. Tu cambio no se ha ejecutado.",
         otherTool:
           "La tarjeta indica otra herramienta distinta a la de esta llamada. No se ha ejecutado nada.",
+        olderPage:
+          "El sitio se actualizó mientras tenías la página abierta y no se ha ejecutado nada. Recárgala y revisa la tarjeta otra vez.",
       },
     },
     resumeToken: {

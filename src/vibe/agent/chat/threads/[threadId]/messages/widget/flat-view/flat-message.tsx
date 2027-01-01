@@ -58,6 +58,10 @@ import { ModelSkillSelectorModal } from "../model-skill-selector-modal";
 import { ReplyInput } from "../reply-input";
 import { SharePictureAction } from "../share-picture/action";
 import { ToolDisplay } from "../tool-display";
+import {
+  type ConfirmationSender,
+  useToolConfirmations,
+} from "../use-tool-confirmations";
 import { countPostsByUserId, countReplies, getDirectReplies } from "./helpers";
 
 /**
@@ -122,6 +126,8 @@ export interface FlatMessageProps {
     attachments: File[],
   ) => Promise<void>;
   onVoteMessage?: (messageId: string, vote: 1 | -1 | 0) => Promise<void>;
+  /** Takes the decisions on the cards of a turn. */
+  sendMessage: ConfirmationSender;
 }
 
 export const FlatMessage = memo(function FlatMessage({
@@ -145,6 +151,7 @@ export const FlatMessage = memo(function FlatMessage({
   onAnswerAsModel,
   onReplyMessage,
   onVoteMessage,
+  sendMessage,
 }: FlatMessageProps): JSX.Element | null {
   // Navigation state from Zustand store directly
   const rootFolderId = useChatNavigationStore((s) => s.currentRootFolderId);
@@ -329,6 +336,11 @@ export const FlatMessage = memo(function FlatMessage({
         : [message],
     [messageGroup, message],
   );
+  const { cardOf } = useToolConfirmations({
+    messages: allMessagesInSequence,
+    threadId: message.threadId,
+    sendMessage,
+  });
 
   // User ID logic
   const userId =
@@ -695,6 +707,7 @@ export const FlatMessage = memo(function FlatMessage({
               messageId={message.id}
               collapseState={collapseState}
               logger={logger}
+              {...cardOf(message.id)}
             />
           )}
         </Div>
@@ -736,6 +749,7 @@ export const FlatMessage = memo(function FlatMessage({
                   messageId={msg.id}
                   collapseState={collapseState}
                   logger={logger}
+                  {...cardOf(msg.id)}
                 />
               );
             }

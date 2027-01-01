@@ -43,7 +43,6 @@ import {
   isRetiredChatModel,
 } from "../../../../../ai-stream/models";
 import { useChatInputStore } from "../../../../../ai-stream/stream/hooks/input-store";
-import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import {
   isUnconfirmed,
   useAIStreamStore,
@@ -99,6 +98,7 @@ import { normalizeMessage } from "./normalize-message";
 import { findOpenApprovalId, getStreamProgressTarget } from "./stream-progress";
 import { buildThreadSegments } from "./threaded-view/thread-tree";
 import { ThreadedSegment } from "./threaded-view/view";
+import type { ConfirmationSender } from "./use-tool-confirmations";
 interface ChatMessagesProps {
   /** Whether to show the branding logo (sticky inside scroll container) */
   showBranding: boolean;
@@ -905,10 +905,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   );
   // Same function on every render: a new one would render every message of the
   // thread again for each piece of a streaming answer.
-  const answerConfirmation = useCallback(
-    (params: SendMessageParams): void => {
-      void sendMessage(params);
-    },
+  const answerConfirmation = useCallback<ConfirmationSender>(
+    (params) => sendMessage(params),
     [sendMessage],
   );
 
@@ -1201,6 +1199,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                         });
                       }}
                       onVoteMessage={voteMessage}
+                      sendMessage={answerConfirmation}
                     />
                   ) : viewMode === ViewMode.THREADED ? (
                     // Threaded view (Reddit style) - Show ALL messages, not just current path
@@ -1233,6 +1232,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                             });
                           }}
                           onVoteMessage={voteMessage}
+                          sendMessage={answerConfirmation}
                           user={user}
                           ttsAutoplay={effectiveSettings.ttsAutoplay}
                           voiceId={resolvedVoiceId}

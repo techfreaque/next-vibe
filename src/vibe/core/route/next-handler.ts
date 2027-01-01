@@ -258,6 +258,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     let responseStatus: number | null = null;
     let handlerCancelled: boolean | undefined;
     let expectedRefusal = false;
+    const serverBuild = await readServerBuildId();
     const respondWithError = (
       error: ErrorResponseType,
       refusalAlreadyReported = false,
@@ -272,6 +273,10 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       );
       if (response.status >= 500) {
         response.headers.set(REQUEST_ID_HEADER_NAME, requestId);
+      }
+      // A refusal can come from an older page: it has to learn that.
+      if (serverBuild !== null) {
+        response.headers.set(SERVER_BUILD_HEADER_NAME, serverBuild);
       }
       responseStatus = response.status;
       return response;
@@ -869,7 +874,6 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           .object({ cancelled: z.boolean() })
           .safeParse(result.data).data?.cancelled;
       }
-      const serverBuild = await readServerBuildId();
       return wrapSuccessResponse(result.data, 200, {
         ...result.headers,
         [TAKES_READ_IN_BODY_HEADER]: "1",

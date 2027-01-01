@@ -361,6 +361,15 @@ export async function emitSetupError(params: {
     });
     return;
   }
+  // A refused decision ran nothing and its card stays open. A stored message
+  // would take the card's place in the branch, also after a reload.
+  if (!isAnswered && data.toolConfirmations?.length) {
+    logger.debug("[AiStream] Refused decision: no thread error card", {
+      threadId,
+      errorKey: setupResult.errorType?.errorKey,
+    });
+    return;
+  }
   const isIncognito = data.rootFolderId === DefaultFolderId.INCOGNITO;
   // A credit refusal (FORBIDDEN / PAYMENT_REQUIRED) that the request itself
   // answers is not stored: the composer shows it with its recovery actions.

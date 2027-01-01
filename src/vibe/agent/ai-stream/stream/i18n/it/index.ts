@@ -434,6 +434,8 @@ export const translations: typeof enTranslations = {
           "Su questa chiamata è già stato deciso. La tua modifica non è stata eseguita.",
         otherTool:
           "La scheda indica uno strumento diverso da questa chiamata. Non è stato eseguito nulla.",
+        olderPage:
+          "Il sito è stato aggiornato mentre la pagina era aperta e non è stato eseguito nulla. Ricaricala e controlla di nuovo la scheda.",
       },
     },
     resumeToken: {

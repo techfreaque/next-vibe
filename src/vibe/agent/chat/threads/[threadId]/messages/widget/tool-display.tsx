@@ -51,7 +51,7 @@ interface ToolDisplayProps {
   /** Override the platform used for definition loading */
   platformOverride?: Platform;
   /** Optional batch mode handlers */
-  onConfirm?: (approved: ApprovedRequest) => void;
+  onConfirm?: (approved: ApprovedRequest | undefined) => void;
   onCancel?: () => void;
   defaultOpen?: boolean;
   /** Decision state for batch mode */

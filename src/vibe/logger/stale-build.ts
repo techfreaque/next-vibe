@@ -138,6 +138,11 @@ export function noteServerBuild(
   );
 }
 
+/** Whether the server answered last from another revision than this page. */
+export function isServedByOtherBuild(): boolean {
+  return stale !== null;
+}
+
 function triedBuilds(logger: EndpointLogger): string[] {
   return getSessionItem(TRIED_KEY, logger)?.split(",") ?? [];
 }

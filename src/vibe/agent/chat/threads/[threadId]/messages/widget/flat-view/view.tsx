@@ -22,6 +22,7 @@ import {
   groupMessagesBySequence,
   isFailedSummaryOnly,
 } from "../message-grouping";
+import type { ConfirmationSender } from "../use-tool-confirmations";
 import { FlatMessage } from "./flat-message";
 import { MessagePreview } from "./preview";
 import { UserIdHoverCard } from "./user-id-hover-card";
@@ -57,6 +58,8 @@ interface FlatMessageViewProps {
     attachments: File[],
   ) => Promise<void>;
   onVoteMessage?: (messageId: string, vote: 1 | -1 | 0) => Promise<void>;
+  /** Takes the decisions on the cards of a turn. */
+  sendMessage: ConfirmationSender;
 }
 
 export const FlatMessageView = React.memo(function FlatMessageView({
@@ -72,6 +75,7 @@ export const FlatMessageView = React.memo(function FlatMessageView({
   onAnswerAsModel,
   onReplyMessage,
   onVoteMessage,
+  sendMessage,
 }: FlatMessageViewProps): JSX.Element {
   // Get rootFolderId from navigation store (no context dependency)
   const rootFolderId = useChatNavigationStore((s) => s.currentRootFolderId);
@@ -207,6 +211,7 @@ export const FlatMessageView = React.memo(function FlatMessageView({
               onAnswerAsModel={onAnswerAsModel}
               onReplyMessage={onReplyMessage}
               onVoteMessage={onVoteMessage}
+              sendMessage={sendMessage}
             />
           </ErrorBoundary>
         );

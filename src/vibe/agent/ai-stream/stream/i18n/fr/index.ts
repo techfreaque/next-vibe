@@ -434,6 +434,8 @@ export const translations: typeof enTranslations = {
           "Cet appel a déjà été tranché. Ta modification n'a pas été exécutée.",
         otherTool:
           "La carte désigne un autre outil que cet appel. Rien n'a été exécuté.",
+        olderPage:
+          "Le site a été mis à jour pendant que la page était ouverte et rien n'a été exécuté. Recharge-la et vérifie de nouveau la carte.",
       },
     },
     resumeToken: {

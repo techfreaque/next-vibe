@@ -58,6 +58,8 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
 import { MESSAGE_GIVEN_BACK } from "../../../../logger/error-monitor/client-log/constants";
+import { isServedByOtherBuild } from "../../../../logger/stale-build";
+import { showUpdateNotice } from "../../../../logger/update-notice";
 import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatNavigationStoreApi } from "../../../chat/hooks/use-chat-navigation-store";
@@ -1408,11 +1410,22 @@ export function useAIStream(): UseAIStreamReturn {
             attempt.requestId,
             attempt.transportFailureReportedId,
           );
-        const userFailMessage = giveUp.signal.aborted
-          ? t("post.errors.connectionGone.description")
-          : isBrowserNetworkLoss
-            ? t("post.errors.network.description")
-            : failMessage;
+        // The page fills in a decision by itself: what the schema of another
+        // build refuses there is the page's format, not the person's input.
+        const isDecisionUnread =
+          isContinuation &&
+          errorType.errorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey &&
+          isServedByOtherBuild();
+        if (isDecisionUnread) {
+          showUpdateNotice(logger, "unreadable-request");
+        }
+        const userFailMessage = isDecisionUnread
+          ? t("post.toolConfirmation.errors.olderPage")
+          : giveUp.signal.aborted
+            ? t("post.errors.connectionGone.description")
+            : isBrowserNetworkLoss
+              ? t("post.errors.network.description")
+              : failMessage;
         // Only a request that never got a response is a "network error"; a
         // server answer (4xx/5xx) is labelled as such with its status.
         const label = isBrowserNetworkLoss

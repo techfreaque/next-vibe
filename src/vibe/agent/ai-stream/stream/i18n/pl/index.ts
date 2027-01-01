@@ -415,6 +415,8 @@ export const translations: typeof enTranslations = {
           "To wywołanie jest już rozstrzygnięte. Twoja zmiana nie została wykonana.",
         otherTool:
           "Karta wskazuje inne narzędzie niż to wywołanie. Nic nie uruchomiono.",
+        olderPage:
+          "Strona dostała aktualizację, kiedy była otwarta, więc nic nie uruchomiono. Odśwież ją i sprawdź kartę jeszcze raz.",
       },
     },
     response: {

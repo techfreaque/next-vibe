@@ -9,6 +9,7 @@ import "server-only";
 import { normalizeWaitingExecuteToolCall } from "../../agent/ai-stream/repository/tools/execute-tool-args";
 import type { ToolCall } from "../../agent/chat/db";
 import { getFullPath } from "../../core/core-utils/path";
+import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { WidgetData } from "../../core/utils/json";
 import { filterUserPermissionRoles } from "../../identity/roles/enum";
 import { generateInputSchema } from "../../platforms/ai/tool-input-schema";
@@ -16,11 +17,16 @@ import {
   readResourceRecord,
   type ResourceRecord,
 } from "../../unified-ui/templates/collection/projection";
-import { isSameValue } from "../call-input";
+import { changedNames } from "../call-input";
 import { callThatRuns } from "../card-request";
 import { EXECUTE_TOOL_ALIAS } from "../constants";
-import type { ApprovedRequest } from "../tool-confirmation";
+import {
+  approvedRequestSchema,
+  olderPageValuesSchema,
+  type ToolConfirmation,
+} from "../tool-confirmation";
 import { splitToolTarget } from "../tool-target";
+import { isOlderPageUnedited } from "./older-page";
 import { resolveCallerRequestDefaults } from "./transport/wire";
 import type { RouteExecuteContext } from "./types";
 
@@ -49,22 +55,19 @@ function dispatchOf(
   return { fixed: { callbackMode }, input };
 }
 
-function isSameDispatch(left: ResourceRecord, right: ResourceRecord): boolean {
-  return [...new Set([...Object.keys(left), ...Object.keys(right)])].every(
-    (name) => isSameValue(left[name], right[name]),
-  );
-}
-
-/** Reads an input like the tool of that name does. Undefined: not known here. */
-async function inputReader(
+/** The tool of that name and how it reads an input, as far as known here. */
+async function toolReader(
   ctx: ApprovalContext,
   toolName: string,
-): Promise<((input: ResourceRecord) => Promise<ResourceRecord>) | undefined> {
+): Promise<{
+  endpoint: CreateApiEndpointAny | undefined;
+  read: (input: ResourceRecord) => Promise<ResourceRecord>;
+}> {
   const path = getFullPath(toolName);
   const { getEndpoint } = await import("@/generated/endpoints/endpoint");
   const endpoint = path === null ? null : await getEndpoint(path);
   if (!endpoint) {
-    return undefined;
+    return { endpoint: undefined, read: async (input) => input };
   }
   const fields = new Set(
     Object.keys(
@@ -72,22 +75,28 @@ async function inputReader(
         .shape,
     ),
   );
-  return async (input) => {
-    const requested = await resolveCallerRequestDefaults({
-      ctx,
-      toolName,
-      input,
-    });
-    return callThatRuns(endpoint.formSchema, requested ?? input, fields).values;
+  return {
+    endpoint,
+    read: async (input) => {
+      const requested = await resolveCallerRequestDefaults({
+        ctx,
+        toolName,
+        input,
+      });
+      return callThatRuns(endpoint.formSchema, requested ?? input, fields)
+        .values;
+    },
   };
 }
 
-/** Undefined when the request does not belong to the stored call. */
+/** Why a decision cannot be read as one about the stored call. */
+export type UnreadableDecision = "other-tool" | "older-page";
+
 export async function readApprovedCall(
   ctx: ApprovalContext,
   stored: ToolCall,
-  approved: ApprovedRequest | undefined,
-): Promise<ApprovedCall | undefined> {
+  { confirmed, updatedArgs }: ToolConfirmation,
+): Promise<ApprovedCall | UnreadableDecision> {
   const argsOf = (args: ToolCall["args"]): ToolCall["args"] =>
     normalizeWaitingExecuteToolCall({
       ...stored,
@@ -95,7 +104,7 @@ export async function readApprovedCall(
       waitingForConfirmation: true,
     }).args;
   const waiting = normalizeWaitingExecuteToolCall(stored);
-  if (!approved) {
+  if (!confirmed) {
     return { toolCall: waiting, changed: [] };
   }
   const isWrapper = stored.toolName === EXECUTE_TOOL_ALIAS;
@@ -103,26 +112,39 @@ export async function readApprovedCall(
     readResourceRecord(argsOf(stored.args)) ?? {},
     isWrapper,
   );
-  const shown = dispatchOf(
-    readResourceRecord(argsOf(approved.request)) ?? {},
-    isWrapper,
-  );
-  if (!isSameDispatch(asked.fixed, shown.fixed)) {
-    return undefined;
+  const approved = approvedRequestSchema.safeParse(updatedArgs).data;
+  const shown = approved
+    ? dispatchOf(readResourceRecord(argsOf(approved.request)) ?? {}, isWrapper)
+    : asked;
+  if (changedNames(asked.fixed, shown.fixed).length > 0) {
+    return "other-tool";
   }
   const named: WidgetData = isWrapper ? asked.fixed.toolName : stored.toolName;
   const target = splitToolTarget(typeof named === "string" ? named : "");
   const runsElsewhere =
     target.instanceId !== undefined ||
     (isWrapper && typeof asked.fixed.instanceId === "string");
-  const read = await inputReader(ctx, target.toolName);
-  const before = read ? await read(asked.input) : asked.input;
-  const after = read ? await read(shown.input) : shown.input;
+  const { endpoint, read } = await toolReader(ctx, target.toolName);
+  const older = approved
+    ? undefined
+    : olderPageValuesSchema.safeParse(updatedArgs).data;
+  if (
+    older &&
+    !(await isOlderPageUnedited({
+      values: older,
+      fixed: asked.fixed,
+      asked: asked.input,
+      endpoint,
+      read,
+    }))
+  ) {
+    return "older-page";
+  }
+  const before = await read(asked.input);
+  const after = await read(shown.input);
   // Another instance reads the request with its own version of the tool.
   const input = runsElsewhere ? shown.input : after;
-  const changed = [
-    ...new Set([...Object.keys(before), ...Object.keys(after)]),
-  ].filter((name) => !isSameValue(before[name], after[name]));
+  const changed = changedNames(before, after);
   const { rawArgs: modelWords = waiting.args, ...call } = waiting;
   return {
     changed,

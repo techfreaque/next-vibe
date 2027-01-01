@@ -427,6 +427,8 @@ export const translations = {
           "This call was already decided. Your change did not run.",
         otherTool:
           "The card names a different tool than this call. Nothing was run.",
+        olderPage:
+          "This site got an update while the page was open, so nothing was run. Reload the page and check the card again.",
       },
     },
     resumeToken: {

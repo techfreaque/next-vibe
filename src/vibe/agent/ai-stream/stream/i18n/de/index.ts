@@ -423,6 +423,8 @@ export const translations: typeof enTranslations = {
           "Über diesen Aufruf ist schon entschieden. Deine Änderung wurde nicht ausgeführt.",
         otherTool:
           "Die Karte nennt ein anderes Tool als dieser Aufruf. Es wurde nichts ausgeführt.",
+        olderPage:
+          "Die Seite wurde aktualisiert, während du sie offen hattest. Es wurde nichts ausgeführt. Lade sie neu und prüf die Karte noch einmal.",
       },
     },
     response: {

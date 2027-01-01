@@ -19,7 +19,7 @@ import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import * as endpointRun from "next-vibe/execute-tool/repository/run-endpoint-by-name";
-import type { ApprovedRequest } from "next-vibe/execute-tool/tool-confirmation";
+import type { ToolConfirmation } from "next-vibe/execute-tool/tool-confirmation";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -90,7 +90,7 @@ async function askFor(
   threadId: string;
   ids: string[];
   decide: (
-    approved: (ApprovedRequest | undefined)[],
+    approved: ToolConfirmation["updatedArgs"][],
     user?: E2EAccount["user"],
   ) => Promise<boolean>;
   stored: () => Promise<(ToolCall | undefined)[]>;
@@ -357,6 +357,69 @@ describe("the card of a guest in an incognito chat", () => {
     });
     expect(messageHistory[0]?.metadata?.toolCall?.rawArgs).toBeUndefined();
   });
+});
+
+describe("a page from before the whole request", () => {
+  const unedited: [string, string, Args, ToolConfirmation["updatedArgs"]][] = [
+    ["text", "cortex-edit", { path: "/a.md", find: "a", replace: "b" }, { path: "/a.md", find: "a", replace: "b" }],
+    ["fields nobody filled", "cortex-delete", { path: "/a.md" }, { path: "/a.md", recursive: false, changeId: "" }],
+    ["a tool with an empty list", "generate_video", { prompt: "A boat", duration: 5 }, { prompt: "A boat", duration: 5 }],
+  ];
+  const unclear: [string, string, Args, ToolConfirmation["updatedArgs"]][] = [
+    ["changed text", "cortex-edit", { path: "/a.md", find: "a", replace: "b" }, { path: "/a.md", find: "a", replace: "c" }],
+    ["emptied text", "cortex-write", { path: "/a.md", content: "a" }, { path: "/a.md", content: "" }],
+    ["emptied number", "generate_video", { prompt: "A boat", duration: 5 }, { prompt: "A boat", duration: null }],
+    ["yes/no switched on", "cortex-delete", { path: "/a.md" }, { path: "/a.md", recursive: true }],
+    ["filled field", "cortex-delete", { path: "/a.md" }, { path: "/a.md", changeId: crypto.randomUUID() }],
+    ["a list, whose edit it left out", "cortex-exists", { paths: ["/a.md"] }, {}],
+    ["a tool that reads, whose edit it left out", "cortex-search", { query: "a" }, { query: "a" }],
+  ];
+  const wrap = (toolName: string, args: Args, isWrapped: boolean) =>
+    isWrapped
+      ? { toolName: EXECUTE_TOOL_ALIAS, args: { toolName, input: args } }
+      : { toolName, args };
+
+  it.each(unedited)("runs an unedited card: %s", async (_name, tool, args, sent) => {
+    for (const isWrapped of [false, true]) {
+      const card = await askFor([wrap(tool, args, isWrapped)]);
+      expect(await card.decide([sent])).toBe(true);
+      expect(ran).toHaveLength(1);
+      expect(ran[0]?.input).toMatchObject(args);
+      expect(JSON.stringify((await card.stored())[0]?.result)).not.toContain(
+        "The user changed",
+      );
+    }
+  }, 60_000);
+
+  it.each(unclear)("runs nothing and keeps the card open: %s", async (_name, tool, args, sent) => {
+    for (const isWrapped of [false, true]) {
+      const card = await askFor([wrap(tool, args, isWrapped)]);
+      expect(await card.decide([sent])).toBe(false);
+      expect(ran).toEqual([]);
+      const [call] = await card.stored();
+      expect(call?.waitingForConfirmation).toBe(true);
+      // Nothing stands beside the card, where it would hide it.
+      const rows = await db
+        .select({ role: chatMessages.role })
+        .from(chatMessages)
+        .where(eq(chatMessages.threadId, card.threadId));
+      expect(rows.map(({ role }) => role)).not.toContain(ChatMessageRole.ERROR);
+      // The same card, confirmed after the reload.
+      expect(await card.decide([undefined])).toBe(true);
+      expect(ran).toHaveLength(1);
+    }
+  }, 60_000);
+});
+
+describe("a card nobody edited", () => {
+  it("runs as it was asked, with what the tool fills in", async () => {
+    const card = await askFor([
+      { toolName: "cortex-search", args: { query: "a" } },
+    ]);
+    expect(await card.decide([undefined])).toBe(true);
+    expect(ran[0]?.input).toEqual({ query: "a", path: "/", maxResults: 20 });
+    expect((await card.stored())[0]?.args).toEqual(ran[0]?.input);
+  }, 30_000);
 });
 
 describe("an edit the server refuses", () => {

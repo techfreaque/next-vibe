@@ -435,6 +435,8 @@ export const translations: typeof enTranslations = {
           "Esta chamada já foi decidida. Sua alteração não foi executada.",
         otherTool:
           "O cartão indica uma ferramenta diferente da desta chamada. Nada foi executado.",
+        olderPage:
+          "O site foi atualizado enquanto a página estava aberta e nada foi executado. Recarregue-a e confira o cartão de novo.",
       },
     },
     resumeToken: {

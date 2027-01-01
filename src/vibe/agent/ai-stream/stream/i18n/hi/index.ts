@@ -421,6 +421,8 @@ export const translations: typeof enTranslations = {
         toolCallMissing: "ToolCall मेटाडेटा नहीं है",
         alreadyDecided: "इस कॉल पर फ़ैसला पहले ही हो चुका है। आपका बदलाव नहीं चला।",
         otherTool: "कार्ड में इस कॉल से अलग टूल लिखा है। कुछ भी नहीं चलाया गया।",
+        olderPage:
+          "पेज खुला रहते हुए साइट अपडेट हो गई, इसलिए कुछ भी नहीं चला। पेज रीलोड करें और कार्ड फिर से देखें।",
       },
     },
     resumeToken: {

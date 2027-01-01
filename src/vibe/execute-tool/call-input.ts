@@ -15,6 +15,16 @@ export function isSameValue(left: WidgetData, right: WidgetData): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
+/** Names of the values that differ between two requests. */
+export function changedNames(
+  before: ResourceRecord,
+  after: ResourceRecord,
+): string[] {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (name) => !isSameValue(before[name], after[name]),
+  );
+}
+
 /** A form draws these like a field nobody touched. */
 export function isEmptyValue(value: WidgetData): boolean {
   if (Array.isArray(value)) {

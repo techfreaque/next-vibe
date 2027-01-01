@@ -140,15 +140,24 @@ class ToolConfirmationHandler {
         logger,
       },
       storedToolCall,
-      toolConfirmation.confirmed ? toolConfirmation.updatedArgs : undefined,
+      toolConfirmation,
     );
-    if (!approved) {
-      logger.warn("[Tool Confirmation] The card names another tool", {
-        messageId: toolConfirmation.messageId,
-        toolName: storedToolCall.toolName,
-      });
+    if (approved === "other-tool" || approved === "older-page") {
+      logger.warn(
+        approved === "other-tool"
+          ? "[Tool Confirmation] The card names another tool"
+          : "[Tool Confirmation] An older page cannot say what it changed",
+        {
+          messageId: toolConfirmation.messageId,
+          toolName: storedToolCall.toolName,
+        },
+      );
       return fail({
-        message: t("post.toolConfirmation.errors.otherTool"),
+        message: t(
+          approved === "other-tool"
+            ? "post.toolConfirmation.errors.otherTool"
+            : "post.toolConfirmation.errors.olderPage",
+        ),
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }

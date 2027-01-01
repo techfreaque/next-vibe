@@ -112,6 +112,9 @@ async function openCard(
   text: string;
   all: string;
   unshown: string | undefined;
+  /** How often Confirm went out. */
+  confirmations: number;
+  /** The request it carried: none when nobody edited the card. */
   confirmed: Record<string, WidgetData> | undefined;
 }> {
   const { act } = await import("react");
@@ -125,7 +128,7 @@ async function openCard(
     dom.window.document.createElement("div"),
   );
   const root = createRoot(container);
-  const confirmations: Record<string, WidgetData>[] = [];
+  const confirmations: (Record<string, WidgetData> | undefined)[] = [];
   await act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
@@ -144,7 +147,7 @@ async function openCard(
           user={user}
           locale={defaultLocale}
           logger={logger}
-          onConfirm={({ request }) => confirmations.push(request)}
+          onConfirm={(approved) => confirmations.push(approved?.request)}
         />
         </LoggerProvider>
       </QueryClientProvider>,
@@ -179,14 +182,21 @@ async function openCard(
   );
   await act(async () => root.unmount());
   container.remove();
-  return { text, all, unshown, confirmed: confirmations[0] };
+  return {
+    text,
+    all,
+    unshown,
+    confirmations: confirmations.length,
+    confirmed: confirmations[0],
+  };
 }
 
-it("shows the value a short word stands for and confirms that value", async () => {
+it("shows the value a short word stands for and sends no request without an edit", async () => {
   const card = await openCard({ ticketId: "T-1", priority: "high" });
   expect(card.text).toContain("High");
   expect(card.unshown ?? "").not.toContain("does not accept");
-  expect(String(card.confirmed?.priority)).toEndWith(".high");
+  expect(card.confirmations).toBe(1);
+  expect(card.confirmed).toBeUndefined();
 });
 
 it("names a value the tool cannot read and one it has no field for", async () => {
@@ -260,7 +270,8 @@ it("judges the values for another instance by what that instance says", async ()
   described = undefined;
   const unknown = await open();
   expect(unknown.unshown).toContain("Only that instance can say");
-  expect(unknown.confirmed).toEqual(args);
+  expect(unknown.confirmations).toBe(1);
+  expect(unknown.confirmed).toBeUndefined();
 
   const paths = { type: "array", items: { type: "string" } };
   described = { type: "object", properties: { paths } };
@@ -280,5 +291,6 @@ it("judges the values for another instance by what that instance says", async ()
   expect(known.unshown).not.toContain("does not accept");
   // A default only the other version has is on the card as well.
   expect(known.unshown).toContain("depth");
-  expect(known.confirmed).toEqual({ ...args, depth: 4 });
+  expect(known.confirmations).toBe(1);
+  expect(known.confirmed).toBeUndefined();
 });

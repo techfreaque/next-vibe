@@ -1,5 +1,6 @@
 "use client";
 
+import type { SendMessageResult } from "next-vibe/agent/ai-stream/stream/hooks/send-message";
 import type { ChatMessage } from "next-vibe/agent/chat/db";
 import type { CollapseStateStore } from "next-vibe/agent/chat/threads/[threadId]/messages/hooks/use-collapse-state";
 import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/grouped-assistant-message";
@@ -120,8 +121,10 @@ function SampleChat({
           user={SAMPLE_USER}
           sendMessage={
             onDecision
-              ? ({ toolConfirmations }): void =>
-                  onDecision(toolConfirmations?.[0]?.confirmed === true)
+              ? async ({ toolConfirmations }): Promise<SendMessageResult> => {
+                  onDecision(toolConfirmations?.[0]?.confirmed === true);
+                  return { success: true, createdThreadId: null };
+                }
               : null
           }
           ttsAutoplay={false}

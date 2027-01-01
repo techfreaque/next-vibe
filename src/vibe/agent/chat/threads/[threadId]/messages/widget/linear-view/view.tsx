@@ -16,7 +16,6 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import React, { memo, useMemo } from "react";
 
-import type { SendMessageParams } from "../../../../../../ai-stream/stream/hooks/send-message";
 import type { TtsModelId } from "../../../../../../media/text-to-speech/models";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
@@ -37,6 +36,7 @@ import {
   isFailedSummaryOnly,
 } from "../message-grouping";
 import { ModelSkillSelectorModal } from "../model-skill-selector-modal";
+import type { ConfirmationSender } from "../use-tool-confirmations";
 import { UserMessageBubble } from "../user-message-bubble";
 
 export interface LinearMessageViewProps {
@@ -83,7 +83,7 @@ export interface LinearMessageViewProps {
   selectedSkill: string | null;
   selectedModel: string | null;
   /** Send message for tool confirmations (null in read-only mode) */
-  sendMessage: ((params: SendMessageParams) => void) | null;
+  sendMessage: ConfirmationSender | null;
   /** Load newer history chunk (called when BOUNDARY_NEWER sentinel is clicked) */
   onLoadNewerHistory: ((anchorId: string) => void) | null;
   /** Whether newer history is currently loading */

@@ -432,6 +432,8 @@ export const translations: typeof enTranslations = {
           "O tomto volaní je už rozhodnuté. Tvoja zmena sa nevykonala.",
         otherTool:
           "Karta uvádza iný nástroj než toto volanie. Nič sa nespustilo.",
+        olderPage:
+          "Stránka sa medzitým aktualizovala, preto sa nič nespustilo. Obnov ju a skontroluj kartu ešte raz.",
       },
     },
     resumeToken: {

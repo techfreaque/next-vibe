@@ -38,6 +38,7 @@ import { MessageEditor } from "../message-editor";
 import type { MessageGroup } from "../message-grouping";
 import { ModelSkillSelectorModal } from "../model-skill-selector-modal";
 import { ReplyInput } from "../reply-input";
+import type { ConfirmationSender } from "../use-tool-confirmations";
 import { UserProfileCard } from "../user-profile-card";
 import { ThreadedMessageActions } from "./actions";
 import { ThreadedMessageContent } from "./content";
@@ -76,6 +77,8 @@ interface ThreadedSharedProps {
     attachments: File[],
   ) => Promise<void>;
   onVoteMessage?: (messageId: string, vote: 1 | -1 | 0) => Promise<void>;
+  /** Takes the decisions on the cards of a turn. */
+  sendMessage: ConfirmationSender;
   user: JwtPayloadType;
   ttsAutoplay: boolean;
   voiceId: TtsModelId | undefined;
@@ -135,6 +138,7 @@ function ThreadedMessage({
   onAnswerAsModel,
   onReplyMessage,
   onVoteMessage,
+  sendMessage,
   user,
   ttsAutoplay,
   voiceId,
@@ -498,6 +502,7 @@ function ThreadedMessage({
                 collapseState={collapseState}
                 currentUserId={currentUserId}
                 onUserIdHover={handleUserIdHover}
+                sendMessage={sendMessage}
                 logger={logger}
                 characterName={characterName}
                 rootFolderId={rootFolderId}
@@ -605,6 +610,7 @@ function ThreadedMessage({
                       onAnswerAsModel={onAnswerAsModel}
                       onReplyMessage={onReplyMessage}
                       onVoteMessage={onVoteMessage}
+                      sendMessage={sendMessage}
                       user={user}
                       ttsAutoplay={ttsAutoplay}
                       voiceId={voiceId}

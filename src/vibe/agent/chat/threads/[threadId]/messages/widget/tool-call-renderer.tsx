@@ -37,7 +37,7 @@ import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { endpoints as cancelCallEndpoints } from "next-vibe/execute-tool/call-control/cancel/definition";
 import { endpoints as detachCallEndpoints } from "next-vibe/execute-tool/call-control/detach/definition";
 import { endpoints as resumeWhenDoneEndpoints } from "next-vibe/execute-tool/call-control/resume-when-done/definition";
-import { readCallInput } from "next-vibe/execute-tool/call-input";
+import { changedNames, readCallInput } from "next-vibe/execute-tool/call-input";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type {
   ApprovedRequest,
@@ -158,8 +158,8 @@ interface ToolCallRendererProps {
       currentState: boolean,
     ) => void;
   };
-  /** Gets the whole request the card shows when it is approved. */
-  onConfirm?: (approved: ApprovedRequest) => void;
+  /** Gets the whole request the card shows, or nothing when nobody edited it. */
+  onConfirm?: (approved: ApprovedRequest | undefined) => void;
   onCancel?: () => void;
   /** Decision state for batch mode - used to style buttons and manage collapse */
   decision?: ToolDecision;
@@ -1513,11 +1513,20 @@ export function ToolCallRenderer({
                       // Its form goes away: the decided card shows this one.
                       confirmationForm.reset(values);
                     }
-                    onConfirm?.({
-                      request: askedDefinition
-                        ? { ...toolArgs, input: values }
-                        : values,
-                    });
+                    const isEdited =
+                      changedNames(
+                        card.run(card.read(card.initial)).values,
+                        values,
+                      ).length > 0;
+                    onConfirm?.(
+                      isEdited
+                        ? {
+                            request: askedDefinition
+                              ? { ...toolArgs, input: values }
+                              : values,
+                          }
+                        : undefined,
+                    );
                   };
 
                   const approvalBanner = (

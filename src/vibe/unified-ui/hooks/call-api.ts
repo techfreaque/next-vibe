@@ -4142,6 +4142,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     );
     const json: WidgetData = parsedJson.success ? parsedJson.data : undefined;
     readingJsonResponse = undefined;
+    const serverBuildId = readPageBuildId(
+      response.headers.get(SERVER_BUILD_HEADER_NAME),
+    );
+    // A tab left on an older build switches by itself (stale-build.ts).
+    noteServerBuild(serverBuildId, logger);
     let parsedError = errorResponseSchema.safeParse(json);
     // Rolling-deploy skew tolerance (prod 2026-12-14 _zBSqYEqKLIkCKoS,
     // 8VMlxVoemJTYvfUs): when a newer server adds a structured refusal enum
@@ -4230,15 +4235,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       // A server on another build than this page answered: a shape mismatch
       // is build skew (prod 81ArtwX5ZHttvtgH 12-19: a tab open since 12-07
       // expected apiUnlock fields that f6f8adeb35 removed on 12-13).
-      const serverBuildId = readPageBuildId(
-        response.headers.get(SERVER_BUILD_HEADER_NAME),
-      );
       const buildSkew = isResponseBuildSkew(
         serverBuildId,
         diag.reportedPageBuildId,
       );
-      // A tab left on an older build switches by itself (stale-build.ts).
-      noteServerBuild(serverBuildId, logger);
       const validationResponse = validateData(
         json.data,
         endpoint.responseSchema,

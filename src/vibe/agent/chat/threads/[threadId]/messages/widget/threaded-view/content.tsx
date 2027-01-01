@@ -28,6 +28,10 @@ import { useMessageGroupName } from "../embedded-context";
 import { ErrorMessageBubble } from "../error-message-bubble";
 import type { groupMessagesBySequence } from "../message-grouping";
 import { ToolDisplay } from "../tool-display";
+import {
+  type ConfirmationSender,
+  useToolConfirmations,
+} from "../use-tool-confirmations";
 
 interface ThreadedMessageContentProps {
   message: ChatMessage;
@@ -42,6 +46,8 @@ interface ThreadedMessageContentProps {
     userId: string | null,
     position: { x: number; y: number } | null,
   ) => void;
+  /** Takes the decisions on the cards of a turn. */
+  sendMessage: ConfirmationSender;
   logger: EndpointLogger;
   characterName: string | null;
   rootFolderId: DefaultFolderId;
@@ -56,6 +62,7 @@ export function ThreadedMessageContent({
   user,
   collapseState,
   onUserIdHover,
+  sendMessage,
   logger,
   characterName,
   rootFolderId,
@@ -68,6 +75,11 @@ export function ThreadedMessageContent({
   const allMessagesInSequence = messageGroup
     ? [messageGroup.primary, ...messageGroup.continuations]
     : [message];
+  const { cardOf } = useToolConfirmations({
+    messages: allMessagesInSequence,
+    threadId: message.threadId,
+    sendMessage,
+  });
 
   return (
     <>
@@ -196,6 +208,7 @@ export function ThreadedMessageContent({
                   messageId={msg.id}
                   collapseState={collapseState}
                   logger={logger}
+                  {...cardOf(msg.id)}
                 />
               );
             }

@@ -41,15 +41,10 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 
 import { getChatModelById } from "../../../../../ai-stream/models";
-import type {
-  SendMessageParams,
-  SendMessageResult,
-} from "../../../../../ai-stream/stream/hooks/send-message";
 import {
   processMessageGroupForCopy,
   processMessageGroupForTTS,
@@ -88,10 +83,10 @@ import { StepsGroup } from "./steps-group";
 import { getTurnIndicator } from "./stream-progress";
 import { ToolDisplay } from "./tool-display";
 import { useImageLoadRetry } from "./use-image-load-retry";
-
-type ConfirmationSender = (
-  params: SendMessageParams,
-) => Promise<SendMessageResult> | void;
+import {
+  type ConfirmationSender,
+  useToolConfirmations,
+} from "./use-tool-confirmations";
 
 interface GroupedAssistantMessageProps {
   showStreamProgress?: boolean;
@@ -133,7 +128,7 @@ interface GroupedAssistantMessageProps {
  * Batch Confirmation Banner - memoized to prevent re-renders
  */
 interface BatchConfirmationBannerProps {
-  batchDecisions: Map<string, ToolDecision>;
+  batchDecisions: ReadonlyMap<string, ToolDecision>;
   locale: CountryLanguage;
 }
 
@@ -180,7 +175,7 @@ interface ToolMessageProps {
   locale: CountryLanguage;
   user: JwtPayloadType;
   decision: ToolDecision | null;
-  onConfirm: ((approved: ApprovedRequest) => void) | null;
+  onConfirm: ((approved: ApprovedRequest | undefined) => void) | null;
   onCancel: (() => void) | null;
   collapseState: CollapseStateStore | null;
   logger: EndpointLogger;
@@ -633,127 +628,11 @@ const MessagesList = memo(function MessagesList({
   turnInProgress,
 }: MessagesListProps): JSX.Element {
   // Find tools waiting for confirmation
-  const toolsWaitingForConfirmation = useMemo(
-    () =>
-      allMessages
-        .filter(
-          (msg) =>
-            msg.role === ChatMessageRole.TOOL &&
-            msg.metadata?.toolCall?.waitingForConfirmation,
-        )
-        .map((msg) => ({
-          messageId: msg.id,
-          parentId: msg.parentId,
-          toolCall: msg.metadata!.toolCall!,
-        })),
-    [allMessages],
-  );
-
-  const hasToolWaitingForConfirmation = toolsWaitingForConfirmation.length > 0;
-
-  // Confirmation state - used for both single and multiple tools
-  const [batchDecisions, setBatchDecisions] = useState<
-    Map<string, ToolDecision>
-  >(new Map());
-
-  // Track if we've already submitted to prevent double submission
-  const hasSubmittedRef = useRef(false);
-
-  // Initialize/update batch decisions when tools arrive (adjusted during render).
-  // Runs whenever the tool list changes so that tools arriving after the
-  // first one (sequential streaming) are also added to the batch map.
-  const hasNewTools = toolsWaitingForConfirmation.some(
-    (tool) => !batchDecisions.has(tool.messageId),
-  );
-  if (hasNewTools) {
-    const next = new Map(batchDecisions);
-    for (const tool of toolsWaitingForConfirmation) {
-      if (!next.has(tool.messageId)) {
-        next.set(tool.messageId, { type: "pending" });
-      }
-    }
-    setBatchDecisions(next);
-  }
-
-  const setBatchDecision = useCallback(
-    (messageId: string, decision: ToolDecision): void => {
-      const next = new Map(batchDecisions);
-      next.set(messageId, decision);
-      setBatchDecisions(next);
-      if (!sendMessage || hasSubmittedRef.current) {
-        return;
-      }
-
-      const toolConfirmations = toolsWaitingForConfirmation.flatMap((tool) => {
-        const choice = next.get(tool.messageId);
-        return !choice || choice.type === "pending"
-          ? []
-          : [
-              {
-                messageId: tool.messageId,
-                confirmed: choice.type === "confirmed",
-                updatedArgs:
-                  choice.type === "confirmed" ? choice.updatedArgs : undefined,
-              },
-            ];
-      });
-      if (
-        toolConfirmations.length === 0 ||
-        toolConfirmations.length !== toolsWaitingForConfirmation.length
-      ) {
-        return;
-      }
-
-      hasSubmittedRef.current = true;
-      // All decisions share the assistant parent that issued their tool calls.
-      const parentId = toolsWaitingForConfirmation[0]?.parentId ?? undefined;
-      void Promise.resolve(
-        sendMessage({
-          content: "",
-          attachments: [],
-          threadId: primaryThreadId,
-          parentId,
-          toolConfirmations,
-        }),
-      ).then((result) => {
-        hasSubmittedRef.current = false;
-        if (result?.success === false) {
-          setBatchDecisions((current) => {
-            const reset = new Map(current);
-            for (const confirmation of toolConfirmations) {
-              reset.set(confirmation.messageId, { type: "pending" });
-            }
-            return reset;
-          });
-        }
-        return undefined;
-      });
-    },
-    [batchDecisions, toolsWaitingForConfirmation, sendMessage, primaryThreadId],
-  );
-
-  const handleBatchCancel = useCallback(
-    (messageId: string): void =>
-      setBatchDecision(messageId, { type: "declined" }),
-    [setBatchDecision],
-  );
-
-  // Create stable callback references for tool handlers
-  const createConfirmHandler = useCallback(
-    (messageId: string): ((approved: ApprovedRequest) => void) =>
-      (updatedArgs) =>
-        setBatchDecision(messageId, { type: "confirmed", updatedArgs }),
-    [setBatchDecision],
-  );
-
-  const createCancelHandler = useCallback(
-    (messageId: string): (() => void) => {
-      return (): void => {
-        handleBatchCancel(messageId);
-      };
-    },
-    [handleBatchCancel],
-  );
+  const { waitingCount, decisions, cardOf } = useToolConfirmations({
+    messages: allMessages,
+    threadId: primaryThreadId,
+    sendMessage,
+  });
 
   const detailsDisplay = useDetailsDisplay();
   const answersOnly = detailsDisplay === DetailsDisplay.ANSWERS_ONLY;
@@ -793,33 +672,20 @@ const MessagesList = memo(function MessagesList({
     key: string,
     showBatchBanner: boolean,
   ): JSX.Element => {
-    const decision = hasToolWaitingForConfirmation
-      ? (batchDecisions.get(message.id) ?? null)
-      : null;
+    const { decision, onConfirm, onCancel } = cardOf(message.id);
     return (
       <Div key={key}>
         {/* Batch confirmation status banner - rendered just above the first pending tool */}
-        {toolsWaitingForConfirmation.length > 1 && showBatchBanner && (
-          <BatchConfirmationBanner
-            batchDecisions={batchDecisions}
-            locale={locale}
-          />
+        {waitingCount > 1 && showBatchBanner && (
+          <BatchConfirmationBanner batchDecisions={decisions} locale={locale} />
         )}
         <ToolMessage
           message={message}
           locale={locale}
           user={user}
-          decision={decision}
-          onConfirm={
-            hasToolWaitingForConfirmation
-              ? createConfirmHandler(message.id)
-              : null
-          }
-          onCancel={
-            hasToolWaitingForConfirmation
-              ? createCancelHandler(message.id)
-              : null
-          }
+          decision={decision ?? null}
+          onConfirm={onConfirm ?? null}
+          onCancel={onCancel ?? null}
           collapseState={collapseState}
           logger={logger}
           platformOverride={platformOverride}
