@@ -784,7 +784,7 @@ export const translations: typeof enTranslations = {
       title: "Chargé",
       description: "La semaine est à jour.",
     },
-    summary: "{{day}} : {{there}} présents sur {{total}}, {{away}} absents",
+    summary: "{{day}} : présents : {{there}} sur {{total}}, absents : {{away}}",
     holiday: "{{day}} est un jour férié",
     nobodyWorks: "{{day}} : personne n'est prévu",
     day: {

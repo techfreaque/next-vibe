@@ -775,7 +775,7 @@ export const translations: typeof enTranslations = {
     previousWeek: "Predchádzajúci týždeň",
     nextWeek: "Ďalší týždeň",
     today: "Dnes",
-    away: "Chýbajú ({{count}})",
+    away: "Chýba ({{count}})",
     there: "V práci ({{count}})",
     off: "V ten deň nepracujú ({{count}})",
     awayUntil: "{{type}} do {{date}}",
