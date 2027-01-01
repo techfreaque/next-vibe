@@ -8,7 +8,13 @@ import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 
 import { apiProviderDisplayNames } from "../models";
-import { composeReportText, isUnderPriced, priceRiseTexts } from "./diff";
+import { EMAIL_SECTION_LIMIT } from "./constants";
+import {
+  composeReportText,
+  isUnderPriced,
+  priceFieldUsd,
+  priceRiseTexts,
+} from "./diff";
 import { scopedTranslation } from "./i18n";
 import type { CatalogReport } from "./schema";
 
@@ -37,7 +43,7 @@ export function buildModelCatalogScanMail(
   const usd = new Intl.NumberFormat(intl, {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 4,
+    maximumFractionDigits: 6,
   });
   const timeZone = getDefaultTimezone(locale);
   const day = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeZone });
@@ -101,7 +107,7 @@ export function buildModelCatalogScanMail(
         {
           title: t("reportEmail.rises"),
           columns: ["", t("reportEmail.riseRates")],
-          rows: rises.map((rise) => {
+          rows: rises.slice(0, EMAIL_SECTION_LIMIT).map((rise) => {
             const { prices, ownCost } = priceRiseTexts(rise, locale);
             return [
               displayName(rise.modelId, rise.apiProvider),
@@ -136,11 +142,14 @@ export function buildModelCatalogScanMail(
           title: t("widget.sections.priceChanges"),
           columns: ["", t("widget.metrics.priceChanges")],
           rows: priceChanges.slice(0, MAIL_ROWS).map((change) => {
-            const format = change.field === "contextWindow" ? number : usd;
+            const format = (value: number): string =>
+              change.field === "contextWindow"
+                ? number.format(value)
+                : usd.format(priceFieldUsd(change.field, value));
             return [
               displayName(change.modelId, change.apiProvider),
               [
-                `${format.format(change.oldValue)} → ${format.format(change.newValue)} (${percent.format(change.changePercent / 100)})`,
+                `${format(change.oldValue)} → ${format(change.newValue)} (${percent.format(change.changePercent / 100)})`,
                 change.field === "contextWindow" ? t("widget.context") : "",
                 change.suspect ? t("widget.suspect") : "",
                 isUnderPriced(change) ? t("reportEmail.belowLive") : "",

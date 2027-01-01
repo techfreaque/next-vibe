@@ -5,9 +5,9 @@
 
 import "server-only";
 
+import { ApiProvider } from "../models";
 import { AimlApiPriceFetcher } from "./providers/aiml-api";
 import type { PriceFetcher } from "./providers/base";
-import { DeepgramPriceFetcher } from "./providers/deepgram";
 import { EdenAiPriceFetcher } from "./providers/eden-ai";
 import { ElevenLabsPriceFetcher } from "./providers/elevenlabs";
 import { FalAiPriceFetcher } from "./providers/fal-ai";
@@ -28,10 +28,14 @@ import { UncensoredAiPriceFetcher } from "./providers/uncensored-ai";
 import { VenicePriceFetcher } from "./providers/venice-ai";
 import { WebSearchToolPriceFetcher } from "./providers/web-search-tools";
 
+/** Their price page refuses automated readers, so a person checks the prices. */
+export const HAND_CHECKED_PROVIDERS: readonly ApiProvider[] = [
+  ApiProvider.DEEPGRAM,
+];
+
 /** Without the relay fetcher: it needs the results of all others first. */
 export const PRICE_FETCHERS: readonly PriceFetcher[] = [
   new AimlApiPriceFetcher(),
-  new DeepgramPriceFetcher(),
   new EdenAiPriceFetcher(),
   new ElevenLabsPriceFetcher(),
   new FalAiPriceFetcher(),

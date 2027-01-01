@@ -2209,6 +2209,11 @@ export function providerUsdToCredits(usd: number, route?: PricedRoute): number {
   );
 }
 
+/** Provider USD of a price the catalog lists in credits, no markup. */
+export function listedCreditsToUsd(credits: number): number {
+  return credits * CREDIT_VALUE_USD;
+}
+
 /** Unrounded retail credits for a published USD tariff. */
 export function listedTokenRateToCredits(
   usd: number,

@@ -43,7 +43,7 @@ import type { Modality } from "../enum";
 import type { ModelDefinition } from "../models";
 import { ApiProvider } from "../models";
 import type { ModelPricesGetResponseOutput } from "./definition";
-import { PRICE_FETCHERS } from "./fetchers";
+import { HAND_CHECKED_PROVIDERS, PRICE_FETCHERS } from "./fetchers";
 import { applyHostTariffChanges, planHostTariffChanges } from "./host-tariffs";
 import type { ModelPricesT } from "./i18n";
 import type {
@@ -869,7 +869,6 @@ export class ModelPricesRepository {
         agentEnv.OPENAI_API_KEY,
         agentEnv.FAL_AI_API_KEY,
         agentEnv.ELEVENLABS_API_KEY,
-        agentEnv.DEEPGRAM_API_KEY,
         agentEnv.EDEN_AI_API_KEY,
         resolveWalletProviderApiKey("modelsLab"),
         resolveUncensoredAiApiKey(),
@@ -1344,9 +1343,10 @@ export class ModelPricesRepository {
       // means "we could not check", NOT "genuinely delisted" - so we must not
       // auto-disable it. Without this guard, one provider outage silently
       // disabled every model routed through it on the next run.
-      const failedApiProviders = new Set<ApiProvider>(
-        providerResults.flatMap((r) => r.failedApiProviders ?? []),
-      );
+      const failedApiProviders = new Set<ApiProvider>([
+        ...HAND_CHECKED_PROVIDERS,
+        ...providerResults.flatMap((r) => r.failedApiProviders ?? []),
+      ]);
 
       // Map each model to its primary (first non-UNBOTTLED) provider so we can
       // tell whether that provider could be reached this run.

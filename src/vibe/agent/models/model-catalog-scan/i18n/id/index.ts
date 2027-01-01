@@ -103,7 +103,16 @@ export const translations: typeof enTranslations = {
     underPriced: "{{count}} harga terlalu rendah",
     belowLive: "Harga katalog lebih rendah dari harga saat ini",
     rises: "Kenaikan harga hingga rilis berikutnya",
-    riseRates: "input / output / cache, USD per 1 juta token",
+    riseRates: "harga lama → baru",
+    riseUnits: {
+      tokens: "input / output / cache, USD per 1 juta token",
+      imageTokens: "per 1 juta token gambar",
+      image: "per gambar",
+      clip: "per lagu",
+      second: "per detik",
+      character: "per 1.000 karakter",
+      request: "per permintaan",
+    },
     riseCost:
       "dengan pemakaian saat ini, biayanya bagi kita sekitar {{cost}} per hari",
     riseCostUnknown: "biaya per hari belum diketahui",

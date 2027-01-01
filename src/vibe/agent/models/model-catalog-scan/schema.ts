@@ -53,21 +53,50 @@ const tokenRatesSchema = z.object({
   cached: z.number().nullable(),
 });
 
-/**
- * A model whose provider now asks more than we list. Until a release takes the
- * new price, people pay the listed one and the difference is ours.
- */
-export const catalogPriceRiseSchema = z.object({
+const priceRiseBaseSchema = z.object({
   modelId: z.string(),
   apiProvider: z.string(),
   providerModel: z.string(),
-  /** USD per 1M tokens */
-  oldRates: tokenRatesSchema,
-  newRates: tokenRatesSchema,
   suspect: z.boolean(),
   /** What the difference costs us a day at the present use, null = not known */
   ownCostUsdPerDay: z.number().nullable(),
 });
+
+const tokenPriceRiseSchema = priceRiseBaseSchema.extend({
+  /** USD per 1M tokens */
+  oldRates: tokenRatesSchema,
+  newRates: tokenRatesSchema,
+});
+export type CatalogTokenPriceRise = z.infer<typeof tokenPriceRiseSchema>;
+
+/** What one price of a picture, video, song, voice or recording buys. */
+const catalogPriceUnitSchema = z.enum([
+  "request",
+  "image",
+  "clip",
+  "second",
+  "character",
+  "imageTokens",
+]);
+export type CatalogPriceUnit = z.infer<typeof catalogPriceUnitSchema>;
+
+const unitPriceRiseSchema = priceRiseBaseSchema.extend({
+  unit: catalogPriceUnitSchema,
+  /** Resolution, size or quality with its own price, null = the base price */
+  tier: z.string().nullable(),
+  oldUsd: z.number(),
+  newUsd: z.number(),
+});
+export type CatalogUnitPriceRise = z.infer<typeof unitPriceRiseSchema>;
+
+/**
+ * A model whose provider now asks more than we list. Until a release takes the
+ * new price, people pay the listed one and the difference is ours.
+ */
+export const catalogPriceRiseSchema = z.union([
+  unitPriceRiseSchema,
+  tokenPriceRiseSchema,
+]);
 export type CatalogPriceRise = z.infer<typeof catalogPriceRiseSchema>;
 
 /**

@@ -22,6 +22,7 @@ import {
   findObservedCostGaps,
   findPriceChanges,
   findPriceRises,
+  findTierPriceChanges,
   hasNews,
   priceRiseTexts,
   routeUseKey,
@@ -606,7 +607,9 @@ describe("findPriceRises", () => {
       })),
       [route],
     );
-  const use = new Map([[routeUseKey(modelId, apiProvider), 10]]);
+  const use = new Map([
+    [routeUseKey(modelId, apiProvider), { usd: 10, listPricedUsd: 0 }],
+  ]);
   /** An answer that only wrote: the output price alone counts. */
   const writer: ObservedCostSample = {
     modelId,
@@ -637,7 +640,7 @@ describe("findPriceRises", () => {
   });
 
   it("tells no use from an unread ledger", () => {
-    const cost = (perDay: ReadonlyMap<string, number> | null) =>
+    const cost = (perDay: typeof use | null) =>
       findPriceRises(updates(2, 2), [route], [], perDay)[0]?.ownCostUsdPerDay;
     expect(cost(new Map())).toBe(0);
     expect(cost(null)).toBeNull();
@@ -650,7 +653,9 @@ describe("findPriceRises", () => {
       ...change,
       apiProvider: openUncensored,
     }));
-    const pooledSpend = new Map([[routeUseKey(modelId, openUncensored), 60]]);
+    const pooledSpend = new Map([
+      [routeUseKey(modelId, openUncensored), { usd: 60, listPricedUsd: 60 }],
+    ]);
     expect(findPriceRises(changes, [routed], [], pooledSpend)).toEqual([
       expect.objectContaining({
         apiProvider: openUncensored,
@@ -689,5 +694,121 @@ describe("findPriceRises", () => {
 
   it("leaves falls to the other price changes", () => {
     expect(findPriceRises(updates(0.5, 0.5), [route], [], use)).toEqual([]);
+  });
+});
+
+describe("findPriceRises outside token prices", () => {
+  const unitRoutes = collectCatalogRefs().filter(
+    (route) => route.apiProvider !== ApiProvider.UNBOTTLED,
+  );
+  const use = (route: CatalogProviderRef, listPricedUsd: number) =>
+    new Map([
+      [
+        routeUseKey(route.modelId, route.apiProvider),
+        { usd: 10, listPricedUsd },
+      ],
+    ]);
+
+  for (const [field, unit, words] of [
+    ["creditCostPerCharacter", "character", "per 1,000 characters"],
+    ["creditCostPerImage", "image", "per picture"],
+    ["creditCostPerClip", "clip", "per song"],
+    ["creditCostPerSecond", "second", "per second"],
+  ] as const) {
+    it(`reports a doubled price ${words}`, () => {
+      const route = unitRoutes.find(
+        ({ config }) =>
+          Boolean(config[field]) &&
+          !["pricingByResolution", "pricingBySize", "pricingByQuality"].some(
+            (tiers) => tiers in config,
+          ),
+      );
+      const listed = route?.config[field];
+      if (!route || !listed) {
+        return expect.unreachable(`a route is priced ${words}`);
+      }
+      const changes = findPriceChanges(
+        [
+          {
+            modelId: route.modelId,
+            name: "fixture",
+            provider: route.apiProvider,
+            providerModel: route.providerModel,
+            field,
+            value: listed * 2,
+            source: "fixture",
+          },
+        ],
+        [route],
+      );
+      const [rise] = findPriceRises(changes, [route], [], use(route, 4));
+      // 4 of the 10 USD a day are charged from our list: only they cost us.
+      expect(rise).toMatchObject({
+        modelId: route.modelId,
+        unit,
+        tier: null,
+        oldUsd: listed / 100,
+        newUsd: (listed * 2) / 100,
+      });
+      expect(rise?.ownCostUsdPerDay).toBeCloseTo(
+        4 * cashPerTariffUsd(route.apiProvider),
+        2,
+      );
+      expect(rise && priceRiseTexts(rise, "en-US").prices).toContain(words);
+      expect(
+        findPriceRises(changes, [route], [], use(route, 0))[0]
+          ?.ownCostUsdPerDay,
+      ).toBe(0);
+      expect(
+        findPriceRises(changes, [route], [], null)[0]?.ownCostUsdPerDay,
+      ).toBeNull();
+    });
+  }
+
+  it("names the resolution whose price rose, without a guess at its use", () => {
+    const route = unitRoutes.find(
+      ({ role, config }) =>
+        role === "video" &&
+        "pricingByResolution" in config &&
+        Boolean(config.pricingByResolution?.["1080p"]),
+    );
+    const prices =
+      route && "pricingByResolution" in route.config
+        ? route.config.pricingByResolution
+        : undefined;
+    const listed = prices?.["1080p"];
+    if (!route || !listed) {
+      return expect.unreachable("a video route has a 1080p price");
+    }
+    const changes = findTierPriceChanges(
+      [
+        {
+          apiProvider: route.apiProvider,
+          providerModel: route.providerModel,
+          field: "pricingByResolution",
+          tsLiteral: JSON.stringify({ ...prices, "1080p": listed * 2 }),
+          source: "fixture",
+        },
+        {
+          providerModel: route.providerModel,
+          field: "supportedResolutions",
+          tsLiteral: '["1080p"]',
+          source: "fixture",
+        },
+      ],
+      [route],
+    );
+    expect(changes).toMatchObject([
+      { field: "pricingByResolution.1080p", changePercent: 100 },
+    ]);
+    const [rise] = findPriceRises(changes, [route], [], use(route, 10));
+    expect(rise).toMatchObject({
+      unit: "second",
+      tier: "1080p",
+      ownCostUsdPerDay: null,
+    });
+    expect(rise && priceRiseTexts(rise, "en-US").prices).toContain(
+      "per second, 1080p",
+    );
   });
 });

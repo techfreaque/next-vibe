@@ -103,7 +103,16 @@ export const translations: typeof enTranslations = {
     underPriced: "{{count}} tarifs sous-évalués",
     belowLive: "Tarif affiché inférieur au tarif actuel",
     rises: "Hausses de prix jusqu'à la prochaine version",
-    riseRates: "entrée / sortie / cache, USD par million de tokens",
+    riseRates: "ancien → nouveau prix",
+    riseUnits: {
+      tokens: "entrée / sortie / cache, USD par million de tokens",
+      imageTokens: "par million de tokens d’image",
+      image: "par image",
+      clip: "par morceau",
+      second: "par seconde",
+      character: "pour 1 000 caractères",
+      request: "par requête",
+    },
     riseCost:
       "nous coûte environ {{cost}} par jour au niveau d'utilisation actuel",
     riseCostUnknown: "coût par jour inconnu",

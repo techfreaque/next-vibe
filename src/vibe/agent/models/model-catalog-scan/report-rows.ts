@@ -7,7 +7,7 @@ import {
 import type { SenseTableColumn } from "next-vibe/dataflow/views/table/widget";
 import type { CollectionRow } from "next-vibe/unified-ui/templates/collection/workspace";
 
-import { priceRiseTexts } from "./diff";
+import { priceFieldUsd, priceRiseTexts } from "./diff";
 import type { ModelCatalogScanT } from "./i18n";
 import type { CatalogReport, CatalogScanSummary } from "./schema";
 
@@ -146,7 +146,11 @@ export function scanViews(
       columns: modelColumns,
       rows: report.priceChanges.map((change, index) => {
         const delta = `${change.changePercent > 0 ? "+" : ""}${number.format(change.changePercent)}%`;
-        const amount = `${number.format(change.oldValue)} → ${number.format(change.newValue)} (${delta})`;
+        const format = (value: number): string =>
+          change.field === "contextWindow"
+            ? number.format(value)
+            : price(priceFieldUsd(change.field, value));
+        const amount = `${format(change.oldValue)} → ${format(change.newValue)} (${delta})`;
         const summary = join(amount, change.suspect ? t("widget.suspect") : "");
         return modelRow(
           change,

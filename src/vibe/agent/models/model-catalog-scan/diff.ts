@@ -9,6 +9,8 @@ import {
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { parseJsonData } from "next-vibe/core/utils/json";
+import { z } from "zod";
 
 import { chatModelDefinitions } from "../../ai-stream/models";
 import { imageGenModelDefinitions } from "../../media/image-generation/models";
@@ -17,7 +19,10 @@ import { sttModelDefinitions } from "../../media/speech-to-text/models";
 import { ttsModelDefinitions } from "../../media/text-to-speech/models";
 import { videoGenModelDefinitions } from "../../media/video-generation/models";
 import { ModelUtility } from "../enum";
-import type { PriceUpdate } from "../model-prices/providers/base";
+import type {
+  PriceUpdate,
+  SettingsUpdate,
+} from "../model-prices/providers/base";
 import type {
   ModelDefinition,
   ModelProviderConfig,
@@ -26,6 +31,7 @@ import type {
 import {
   ApiProvider,
   calculateTokenCostUsd,
+  listedCreditsToUsd,
   PRICE_REFERENCE_INPUT_TOKENS,
   PRICE_REFERENCE_OUTPUT_TOKENS,
   providerUsdToCredits,
@@ -48,7 +54,10 @@ import type {
   CatalogObservedCostGap,
   CatalogPriceChange,
   CatalogPriceRise,
+  CatalogPriceUnit,
   CatalogReport,
+  CatalogTokenPriceRise,
+  CatalogUnitPriceRise,
 } from "./schema";
 import type { UpstreamListing } from "./sources";
 
@@ -434,6 +443,112 @@ export function findPriceChanges(
   );
 }
 
+const TIER_FIELDS = [
+  "pricingByResolution",
+  "pricingBySize",
+  "pricingByQuality",
+] as const;
+type TierField = (typeof TIER_FIELDS)[number];
+const tierPricesSchema = z.record(z.string(), z.number());
+
+function tierPrices(
+  config: ModelProviderConfig,
+  field: TierField,
+): Partial<Record<string, number>> {
+  switch (field) {
+    case "pricingByResolution":
+      return (
+        ("pricingByResolution" in config && config.pricingByResolution) || {}
+      );
+    case "pricingBySize":
+      return ("pricingBySize" in config && config.pricingBySize) || {};
+    case "pricingByQuality":
+      return ("pricingByQuality" in config && config.pricingByQuality) || {};
+    default: {
+      const exhaustive: never = field;
+      return exhaustive;
+    }
+  }
+}
+
+/**
+ * The same comparison for resolutions, sizes and qualities with a price of
+ * their own. The field names the tier: "pricingByResolution.1080p".
+ */
+export function findTierPriceChanges(
+  updates: readonly SettingsUpdate[],
+  refs: readonly CatalogProviderRef[],
+): CatalogPriceChange[] {
+  const result = new Map<string, CatalogPriceChange>();
+  for (const update of updates) {
+    const field = TIER_FIELDS.find((name) => name === update.field);
+    if (!field) {
+      continue;
+    }
+    const live = tierPricesSchema.safeParse(
+      parseJsonData(update.tsLiteral),
+    ).data;
+    for (const ref of refs) {
+      if (
+        !live ||
+        ref.apiProvider !== update.apiProvider ||
+        ref.providerModel !== update.providerModel
+      ) {
+        continue;
+      }
+      const listed = tierPrices(ref.config, field);
+      for (const [tier, newValue] of Object.entries(live)) {
+        const oldValue = listed[tier];
+        if (oldValue === undefined) {
+          continue;
+        }
+        const percent = changePercent(oldValue, newValue);
+        if (Math.abs(percent) < PRICE_CHANGE_THRESHOLD_PERCENT) {
+          continue;
+        }
+        const change: CatalogPriceChange = {
+          modelId: ref.modelId,
+          apiProvider: ref.apiProvider,
+          providerModel: ref.providerModel,
+          field: `${field}.${tier}`,
+          oldValue,
+          newValue,
+          changePercent: percent,
+          suspect: Math.abs(percent) >= PRICE_CHANGE_SUSPECT_PERCENT,
+          source: update.source,
+        };
+        result.set(
+          [ref.apiProvider, ref.providerModel, ref.modelId, change.field].join(
+            "|",
+          ),
+          change,
+        );
+      }
+    }
+  }
+  return [...result.values()].toSorted(
+    (a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent),
+  );
+}
+
+/** Prices outside the token rates: what one unit buys. All but the last in credits. */
+const UNIT_PRICE_FIELDS: ReadonlyMap<string, CatalogPriceUnit> = new Map([
+  ["creditCost", "request"],
+  ["creditCostPerImage", "image"],
+  ["creditCostPerClip", "clip"],
+  ["creditCostPerSecond", "second"],
+  ["creditCostPerCharacter", "character"],
+  ["imageOutputTokenCost", "imageTokens"],
+]);
+
+/** A changed price in USD: most fields outside the token rates hold credits. */
+export function priceFieldUsd(field: string, value: number): number {
+  const isCredits =
+    TIER_FIELDS.some((tier) => field.startsWith(`${tier}.`)) ||
+    (field !== "imageOutputTokenCost" && UNIT_PRICE_FIELDS.has(field));
+  return isCredits ? listedCreditsToUsd(value) : value;
+}
+
 type TokenRateField = Extract<
   PriceUpdate["field"],
   "inputTokenCost" | "outputTokenCost" | "cacheReadTokenCost"
@@ -443,102 +558,180 @@ type TokenRateField = Extract<
 export const routeUseKey = (modelId: string, apiProvider: string): string =>
   `${modelId}|${apiProvider}`;
 
+/** What the use of one route costs at its provider a day. */
+export interface DailyProviderUse {
+  usd: number;
+  /** The part charged from our list, not from a cost the provider reported. */
+  listPricedUsd: number;
+}
+
+/** Whether the ledger pools this route with another one of the same model. */
+const sharesLedgerSpend = (
+  ref: CatalogProviderRef,
+  refs: readonly CatalogProviderRef[],
+): boolean =>
+  // OpenUncensored's reference follows host availability. The ledger pools
+  // hosts there and can already include the new tariff.
+  ref.apiProvider === ApiProvider.OPENUNCENSORED ||
+  refs.some(
+    (other) =>
+      other.modelId === ref.modelId &&
+      other.apiProvider === ref.apiProvider &&
+      other.providerModel !== ref.providerModel,
+  );
+
 /**
- * The token prices that rose, with a historical spend projection where the
- * reference tariff and spend describe the same provider route.
+ * Every price that rose, of any kind of model, with a historical spend
+ * projection where the reference tariff and spend describe the same route.
  */
 export function findPriceRises(
   changes: readonly CatalogPriceChange[],
   refs: readonly CatalogProviderRef[],
   samples: readonly ObservedCostSample[],
-  providerUsdPerDay: ReadonlyMap<string, number> | null,
+  dailyUse: ReadonlyMap<string, DailyProviderUse> | null,
 ): CatalogPriceRise[] {
-  return refs
-    .flatMap((ref): CatalogPriceRise[] => {
-      const { config } = ref;
-      const own = changes.filter(
-        (change) =>
-          routeUseKey(change.modelId, change.apiProvider) ===
-            routeUseKey(ref.modelId, ref.apiProvider) &&
-          change.providerModel === ref.providerModel,
+  return [
+    ...findTokenPriceRises(changes, refs, samples, dailyUse),
+    ...findUnitPriceRises(changes, refs, dailyUse),
+  ].toSorted((a, b) => (b.ownCostUsdPerDay ?? 0) - (a.ownCostUsdPerDay ?? 0));
+}
+
+/** Pictures, videos, songs, voices and recordings: one row per risen price. */
+function findUnitPriceRises(
+  changes: readonly CatalogPriceChange[],
+  refs: readonly CatalogProviderRef[],
+  dailyUse: ReadonlyMap<string, DailyProviderUse> | null,
+): CatalogUnitPriceRise[] {
+  return changes.filter(isUnderPriced).flatMap((change) => {
+    const ref = refs.find(
+      (candidate) =>
+        routeUseKey(candidate.modelId, candidate.apiProvider) ===
+          routeUseKey(change.modelId, change.apiProvider) &&
+        candidate.providerModel === change.providerModel,
+    );
+    const tierField = TIER_FIELDS.find((field) =>
+      change.field.startsWith(`${field}.`),
+    );
+    const unit = tierField
+      ? ref?.config.creditCostPerSecond === undefined
+        ? "image"
+        : "second"
+      : UNIT_PRICE_FIELDS.get(change.field);
+    if (!ref || !unit) {
+      return [];
+    }
+    // The ledger does not say which tier was used, nor how much of a token
+    // charge was picture tokens.
+    const isMixed =
+      unit === "imageTokens" ||
+      TIER_FIELDS.some(
+        (field) => Object.keys(tierPrices(ref.config, field)).length > 0,
       );
-      const now = (field: TokenRateField): number | undefined =>
-        own.find((change) => change.field === field)?.newValue ??
-        readPriceField(config, field);
-      const input = now("inputTokenCost");
-      const output = now("outputTokenCost");
-      if (
-        typeof config.creditCost !== "function" ||
-        typeof config.inputTokenCost !== "number" ||
-        typeof config.outputTokenCost !== "number" ||
-        input === undefined ||
-        output === undefined ||
-        !own.some(isTokenRateRise)
-      ) {
-        return [];
-      }
-      const cached = now("cacheReadTokenCost");
-      const answers = samples.filter(
-        (sample) =>
-          sample.modelId === ref.modelId &&
-          sample.apiProvider === ref.apiProvider &&
-          sample.providerModel === ref.providerModel &&
-          sample.promptTokens > 0 &&
-          sample.cachedInputTokens <= sample.promptTokens,
-      );
-      const sum = (
-        field: "promptTokens" | "completionTokens" | "cachedInputTokens",
-      ): number => answers.reduce((total, answer) => total + answer[field], 0);
-      const prompt = sum("promptTokens") || PRICE_REFERENCE_INPUT_TOKENS;
-      const completion =
-        answers.length > 0
-          ? sum("completionTokens")
-          : PRICE_REFERENCE_OUTPUT_TOKENS;
-      const fromCache = sum("cachedInputTokens");
-      const cost = (rates: CatalogPriceRise["oldRates"]): number =>
-        (prompt - fromCache) * rates.input +
-        fromCache * (rates.cached ?? rates.input) +
-        completion * rates.output;
-      const oldRates = {
-        input: config.inputTokenCost,
-        output: config.outputTokenCost,
-        cached: readPriceField(config, "cacheReadTokenCost") ?? null,
-      };
-      const newRates = { input, output, cached: cached ?? null };
-      const oldCost = cost(oldRates);
-      const sharesLedgerSpend = refs.some(
-        (other) =>
-          other.modelId === ref.modelId &&
-          other.apiProvider === ref.apiProvider &&
-          other.providerModel !== ref.providerModel,
-      );
-      return [
-        {
-          modelId: ref.modelId,
-          apiProvider: ref.apiProvider,
-          providerModel: ref.providerModel,
-          oldRates,
-          newRates,
-          suspect: own.some((change) => change.suspect),
-          ownCostUsdPerDay:
-            // OpenUncensored's reference follows host availability. The
-            // ledger here pools hosts and can already include the new tariff.
-            providerUsdPerDay === null ||
-            ref.apiProvider === ApiProvider.OPENUNCENSORED ||
-            sharesLedgerSpend ||
-            oldCost <= 0
-              ? null
-              : round4(
-                  (providerUsdPerDay.get(
-                    routeUseKey(ref.modelId, ref.apiProvider),
-                  ) ?? 0) *
-                    Math.max(0, cost(newRates) / oldCost - 1) *
-                    cashPerTariffUsd(ref.apiProvider),
-                ),
-        },
-      ];
-    })
-    .toSorted((a, b) => (b.ownCostUsdPerDay ?? 0) - (a.ownCostUsdPerDay ?? 0));
+    const use = dailyUse?.get(routeUseKey(ref.modelId, ref.apiProvider));
+    return [
+      {
+        modelId: ref.modelId,
+        apiProvider: ref.apiProvider,
+        providerModel: ref.providerModel,
+        unit,
+        tier: tierField ? change.field.slice(tierField.length + 1) : null,
+        oldUsd: priceFieldUsd(change.field, change.oldValue),
+        newUsd: priceFieldUsd(change.field, change.newValue),
+        suspect: change.suspect,
+        ownCostUsdPerDay:
+          dailyUse === null ||
+          isMixed ||
+          change.oldValue <= 0 ||
+          sharesLedgerSpend(ref, refs)
+            ? null
+            : round4(
+                (use?.listPricedUsd ?? 0) *
+                  (change.newValue / change.oldValue - 1) *
+                  cashPerTariffUsd(ref.apiProvider),
+              ),
+      },
+    ];
+  });
+}
+
+function findTokenPriceRises(
+  changes: readonly CatalogPriceChange[],
+  refs: readonly CatalogProviderRef[],
+  samples: readonly ObservedCostSample[],
+  dailyUse: ReadonlyMap<string, DailyProviderUse> | null,
+): CatalogTokenPriceRise[] {
+  return refs.flatMap((ref): CatalogTokenPriceRise[] => {
+    const { config } = ref;
+    const own = changes.filter(
+      (change) =>
+        routeUseKey(change.modelId, change.apiProvider) ===
+          routeUseKey(ref.modelId, ref.apiProvider) &&
+        change.providerModel === ref.providerModel,
+    );
+    const now = (field: TokenRateField): number | undefined =>
+      own.find((change) => change.field === field)?.newValue ??
+      readPriceField(config, field);
+    const input = now("inputTokenCost");
+    const output = now("outputTokenCost");
+    if (
+      typeof config.creditCost !== "function" ||
+      typeof config.inputTokenCost !== "number" ||
+      typeof config.outputTokenCost !== "number" ||
+      input === undefined ||
+      output === undefined ||
+      !own.some(isTokenRateRise)
+    ) {
+      return [];
+    }
+    const cached = now("cacheReadTokenCost");
+    const answers = samples.filter(
+      (sample) =>
+        sample.modelId === ref.modelId &&
+        sample.apiProvider === ref.apiProvider &&
+        sample.providerModel === ref.providerModel &&
+        sample.promptTokens > 0 &&
+        sample.cachedInputTokens <= sample.promptTokens,
+    );
+    const sum = (
+      field: "promptTokens" | "completionTokens" | "cachedInputTokens",
+    ): number => answers.reduce((total, answer) => total + answer[field], 0);
+    const prompt = sum("promptTokens") || PRICE_REFERENCE_INPUT_TOKENS;
+    const completion =
+      answers.length > 0
+        ? sum("completionTokens")
+        : PRICE_REFERENCE_OUTPUT_TOKENS;
+    const fromCache = sum("cachedInputTokens");
+    const cost = (rates: CatalogTokenPriceRise["oldRates"]): number =>
+      (prompt - fromCache) * rates.input +
+      fromCache * (rates.cached ?? rates.input) +
+      completion * rates.output;
+    const oldRates = {
+      input: config.inputTokenCost,
+      output: config.outputTokenCost,
+      cached: readPriceField(config, "cacheReadTokenCost") ?? null,
+    };
+    const newRates = { input, output, cached: cached ?? null };
+    const oldCost = cost(oldRates);
+    return [
+      {
+        modelId: ref.modelId,
+        apiProvider: ref.apiProvider,
+        providerModel: ref.providerModel,
+        oldRates,
+        newRates,
+        suspect: own.some((change) => change.suspect),
+        ownCostUsdPerDay:
+          dailyUse === null || sharesLedgerSpend(ref, refs) || oldCost <= 0
+            ? null
+            : round4(
+                (dailyUse.get(routeUseKey(ref.modelId, ref.apiProvider))?.usd ??
+                  0) *
+                  Math.max(0, cost(newRates) / oldCost - 1) *
+                  cashPerTariffUsd(ref.apiProvider),
+              ),
+      },
+    ];
+  });
 }
 
 const isTokenRateRise = (change: CatalogPriceChange): boolean =>
@@ -741,12 +934,17 @@ export function priceRiseTexts(
     input,
     output,
     cached,
-  }: CatalogPriceRise["oldRates"]): string =>
+  }: CatalogTokenPriceRise["oldRates"]): string =>
     [input, output, ...(cached === null ? [] : [cached])]
       .map((rate) => usd(rate, 6))
       .join(" / ");
+  // One character costs too little to read.
+  const scale = "unit" in rise && rise.unit === "character" ? 1000 : 1;
   return {
-    prices: `${rates(rise.oldRates)} → ${rates(rise.newRates)}`,
+    prices:
+      "unit" in rise
+        ? `${usd(rise.oldUsd * scale, 6)} → ${usd(rise.newUsd * scale, 6)} ${[t(`reportEmail.riseUnits.${rise.unit}`), ...(rise.tier === null ? [] : [rise.tier])].join(", ")}`
+        : `${rates(rise.oldRates)} → ${rates(rise.newRates)} (${t("reportEmail.riseUnits.tokens")})`,
     ownCost:
       rise.ownCostUsdPerDay === null
         ? t("reportEmail.riseCostUnknown")
@@ -827,7 +1025,7 @@ export function composeReportText(
         `  ${model.uncensored ? "[U] " : ""}${model.kind} ${model.apiProvider}: ${model.providerModel} (${model.name}) ${t("reportEmail.input")} ${price(model.inputUsdPer1M)} ${t("reportEmail.output")} ${price(model.outputUsdPer1M)} ${t("widget.perMillion")}, ${t("widget.context")} ${model.contextWindow === null ? "?" : number(model.contextWindow)}, ${model.createdAt ? date(model.createdAt) : "?"}`,
     ),
     "",
-    `${t("reportEmail.rises")} (${number(report.priceRises?.length ?? 0)}, ${t("reportEmail.riseRates")})`,
+    `${t("reportEmail.rises")} (${number(report.priceRises?.length ?? 0)})`,
     ...capped(report.priceRises ?? [], (rise) => {
       const { prices, ownCost } = priceRiseTexts(rise, locale);
       return `  ${rise.suspect ? `[${t("widget.suspect")}] ` : ""}${rise.modelId} ${rise.apiProvider}: ${prices}, ${ownCost}`;
@@ -835,7 +1033,10 @@ export function composeReportText(
     "",
     `${t("widget.sections.priceChanges")} (${number(report.priceChanges.length)}, ≥ ${number(PRICE_CHANGE_THRESHOLD_PERCENT)}%)`,
     ...capped(report.priceChanges, (change) => {
-      const format = change.field === "contextWindow" ? number : price;
+      const format = (value: number): string =>
+        change.field === "contextWindow"
+          ? number(value)
+          : price(priceFieldUsd(change.field, value));
       return `  ${change.suspect ? `[${t("widget.suspect")}] ` : ""}${isUnderPriced(change) ? `[${t("reportEmail.belowLive")}] ` : ""}${change.modelId} ${change.apiProvider} ${change.providerModel} ${change.field}: ${format(change.oldValue)} → ${format(change.newValue)} (${change.changePercent > 0 ? "+" : ""}${number(change.changePercent)}%)`;
     }),
     "",

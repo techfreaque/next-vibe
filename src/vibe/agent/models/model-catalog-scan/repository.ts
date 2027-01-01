@@ -60,6 +60,7 @@ import type {
 import {
   collectCatalogRefs,
   composeReportText,
+  type DailyProviderUse,
   findDeprecations,
   findMissingUpstream,
   findNewlyGone,
@@ -67,6 +68,7 @@ import {
   findObservedCostGaps,
   findPriceChanges,
   findPriceRises,
+  findTierPriceChanges,
   hasNews,
   type ObservedCostSample,
   routeUseKey,
@@ -118,19 +120,22 @@ function finiteOrZero(value: number | undefined): number {
 }
 
 /** What each model's use costs at its provider a day, from the ledger. */
-async function loadProviderUsdPerDay(
+async function loadDailyUse(
   now: Date,
   logger: EndpointLogger,
-): Promise<Map<string, number> | null> {
+): Promise<Map<string, DailyProviderUse> | null> {
   const apiProvider = sql<string>`${creditTransactions.metadata}->>'apiProvider'`;
+  const usd = sql`SUM(COALESCE((${creditTransactions.metadata}->>'upstreamCostUsd')::numeric, 0) + COALESCE((${creditTransactions.metadata}->>'fallbackCostUsd')::numeric, 0))`;
   try {
     const rows = await db
       .select({
         modelId: creditTransactions.modelId,
         apiProvider,
-        usd: sql<number>`SUM(COALESCE((${creditTransactions.metadata}->>'upstreamCostUsd')::numeric, 0) + COALESCE((${creditTransactions.metadata}->>'fallbackCostUsd')::numeric, 0))`.mapWith(
-          Number,
-        ),
+        usd: sql<number>`${usd}`.mapWith(Number),
+        listPricedUsd:
+          sql<number>`COALESCE(${usd} FILTER (WHERE ${creditTransactions.metadata}->>'billingBasis' IS DISTINCT FROM 'upstream_cost'), 0)`.mapWith(
+            Number,
+          ),
       })
       .from(creditTransactions)
       .where(
@@ -148,7 +153,10 @@ async function loadProviderUsdPerDay(
     return new Map(
       rows.map((row) => [
         routeUseKey(row.modelId ?? "", row.apiProvider),
-        row.usd / PRICE_RISE_USE_DAYS,
+        {
+          usd: row.usd / PRICE_RISE_USE_DAYS,
+          listPricedUsd: row.listPricedUsd / PRICE_RISE_USE_DAYS,
+        },
       ]),
     );
   } catch (error) {
@@ -404,7 +412,7 @@ export class ModelCatalogScanRepository {
       const [listings, costSamples, dailyUse] = await Promise.all([
         fetchUpstreamListings(logger),
         loadObservedCostSamples(now, logger),
-        loadProviderUsdPerDay(now, logger),
+        loadDailyUse(now, logger),
       ]);
       // One after another: 21 price lists parsed at once held the main thread
       // for 0.6 s, one alone for at most 0.1 s (2kUJ_y6gGsGEaGsz).
@@ -428,10 +436,16 @@ export class ModelCatalogScanRepository {
           error: r.error ?? null,
         })),
       ];
-      const priceChanges = findPriceChanges(
-        priceResults.flatMap((r) => r.updates),
-        refs,
-      );
+      const priceChanges = [
+        ...findPriceChanges(
+          priceResults.flatMap((r) => r.updates),
+          refs,
+        ),
+        ...findTierPriceChanges(
+          priceResults.flatMap((r) => r.settingsUpdates ?? []),
+          refs,
+        ),
+      ];
       const report: CatalogReport = {
         newSince: since.toISOString(),
         newModels: findNewModels(listings, refs, since),

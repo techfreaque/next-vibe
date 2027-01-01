@@ -125,6 +125,7 @@ export const sttModelDefinitions: Record<SttModelId, ModelDefinition> = {
         id: SttModelId.DEEPGRAM_NOVA_2,
         apiProvider: ApiProvider.DEEPGRAM,
         providerModel: "nova-2",
+        // Checked by hand: deepgram.com admits no automated reader since 2026-12-31.
         creditCostPerSecond: 0.0098, // updated: 2026-11-15 from deepgram.com/pricing ($0.35/hour, rounded up)
       },
       {
