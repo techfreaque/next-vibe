@@ -2,6 +2,7 @@ import {
   AI_PLATFORMS_LIST_DARK,
   AI_PLATFORMS_LIST_LIGHT,
 } from "./ai-platforms-list-badge-assets";
+import { ANOTHER_DIRECTORY_COPY, LAUNCHNEST_COPY } from "./hotlinked-badge-copies";
 import {
   POSTMAKE_BADGE_DARK,
   POSTMAKE_BADGE_LIGHT,
@@ -741,7 +742,7 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
   // hotlinking launchnest.io's badge URLs (verify at launchnest.io/badges
   // after deploy). Their badge host answers slowly or not at all at times
   // (prod 2026-12-08: no response after 38.6 s, a 500 on HEAD), so a
-  // self-hosted copy of the same badge replaces a failed load.
+  // copy of the same badge replaces a failed load.
   {
     kind: "image",
     slug: "launchnest",
@@ -750,10 +751,7 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     rel: "noopener",
     img: "https://launchnest.io/badge/unbottled-ai.svg?variant=featured&theme=light",
     imgDark: "https://launchnest.io/badge/unbottled-ai.svg?variant=featured",
-    fallbackImg: {
-      light: "/images/badges/launchnest-light.svg",
-      dark: "/images/badges/launchnest-dark.svg",
-    },
+    fallbackImg: LAUNCHNEST_COPY,
     alt: "unbottled.ai on LaunchNest",
     width: 590,
     height: 150,
@@ -795,11 +793,8 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://another.directory/tools/unbottled-ai",
     rel: "noopener",
     img: "https://another.directory/badges/listed-light.svg",
-    imgDark: "/images/badges/anotherdirectory-dark.svg",
-    fallbackImg: {
-      light: "/images/badges/anotherdirectory-light.svg",
-      dark: "/images/badges/anotherdirectory-dark.svg",
-    },
+    imgDark: ANOTHER_DIRECTORY_COPY.dark,
+    fallbackImg: ANOTHER_DIRECTORY_COPY,
     alt: "Listed on Another Directory",
     width: 214,
     height: 48,
