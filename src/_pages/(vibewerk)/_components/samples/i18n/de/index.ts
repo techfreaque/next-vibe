@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     material: "Material",
     wages: "Löhne",
     vans: "Fahrzeuge",
-    office: "Büro und Telefon",
+    office: "Bürobedarf",
   },
   stages: {
     new: "Anfrage",

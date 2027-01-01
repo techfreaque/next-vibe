@@ -10,10 +10,6 @@ export const translations: typeof enTranslations = {
   pageTitle: "{{app}}: {{question}}",
   all: "Alle Apps",
   worksWith: "Arbeitet zusammen mit",
-  yours: {
-    title: "Fehlt hier etwas?",
-    text: "Sagen Sie es in einem Satz. Die KI baut es dazu.",
-  },
   duties: "Gut zu wissen",
   enquiry: "In der App {{app}} fehlt uns: ",
   items: {
@@ -85,7 +81,7 @@ export const translations: typeof enTranslations = {
           text: "Sie gehen die Umsätze durch und ordnen sie zu. Daraus entsteht die Buchhaltung.",
         },
         third: {
-          title: "Dem Steuerbüro alles geben",
+          title: "Alles fürs Steuerbüro",
           text: "Ein Download im DATEV-Format, mit Buchungen und Belegen. Was noch fehlt, sehen Sie vorher.",
         },
       },
@@ -110,7 +106,7 @@ export const translations: typeof enTranslations = {
     },
     expenses: {
       question: "Wer hat den Diesel bezahlt?",
-      answer: "Auslagen, Dienstreisen und Fahrtenbuch an einem Platz.",
+      answer: "Auslagen, Dienstreisen und Fahrtenbuch in einer App.",
       things: {
         first: {
           title: "Auslagen zurückbekommen",
@@ -127,20 +123,20 @@ export const translations: typeof enTranslations = {
       },
     },
     sales: {
-      question: "Was ist geliefert und noch nicht berechnet?",
+      question: "Wer hat Ihr Angebot noch nicht beantwortet?",
       answer: "Angebot, Auftrag, Lieferung, Rechnung: ein Vorgang.",
       things: {
         first: {
-          title: "Aufträge verfolgen",
-          text: "Was ist bestätigt, was geliefert, was berechnet? Das steht in einer Zeile.",
+          title: "Angebote nachverfolgen",
+          text: "Sie sehen, wer zugesagt hat und welches Angebot bald abläuft. Der Kunde sagt direkt aus der E-Mail zu.",
         },
         second: {
-          title: "Vor der Zusage ins Lager sehen",
-          text: "Sie sehen, was frei ist und was schon für andere Aufträge zurückgelegt wurde.",
-        },
-        third: {
           title: "Berechnen, was geliefert ist",
           text: "Aus dem Auftrag wird die Rechnung. Eine Anzahlung zieht die Schlussrechnung wieder ab.",
+        },
+        third: {
+          title: "Vor der Zusage ins Lager sehen",
+          text: "Sie sehen, was frei ist und was schon für andere Aufträge zurückgelegt wurde.",
         },
       },
     },
@@ -311,16 +307,16 @@ export const translations: typeof enTranslations = {
       answer: "Mitarbeiter, Abteilungen, Urlaub.",
       things: {
         first: {
-          title: "Ihre Leute kennen",
-          text: "Aufgabe, Abteilung und Eintritt in einer Liste. Wer sich anmelden darf, legen Sie fest.",
-        },
-        second: {
           title: "Urlaub freigeben",
           text: "Antrag stellen, freigeben, fertig. Bevor Sie einteilen, sehen Sie, wer fehlt.",
         },
+        second: {
+          title: "Alle Mitarbeiter in einer Liste",
+          text: "Mit Aufgabe, Abteilung und Eintritt. Wer sich anmelden darf, legen Sie fest.",
+        },
         third: {
-          title: "Die Löhne dazu sehen",
-          text: "Die Abrechnung vom Lohnbüro lesen Sie ein. Brutto, netto und offener Betrag stehen Monat für Monat da.",
+          title: "Löhne einlesen",
+          text: "Die Abrechnung kommt als Datei vom Lohnbüro. Brutto, netto und offener Betrag stehen Monat für Monat da.",
         },
       },
     },

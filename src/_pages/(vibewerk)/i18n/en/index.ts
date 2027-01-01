@@ -24,10 +24,11 @@ export const translations = {
     morning: "Today at work",
   },
   day: {
-    title: "This usually gets left.",
+    title: "The jobs that keep waiting.",
     label: "Moments from a working day",
     letter: "Here is the reminder:",
     approve: "Looks good, send it",
+    decline: "No, don't send it",
     moments: {
       remind: {
         title: "Dr Vogel's practice hasn't paid.",
@@ -50,7 +51,7 @@ export const translations = {
       customers: "Customers",
       stock: "Stock and purchasing",
       people: "People",
-      projects: "Projects",
+      projects: "Projects and office",
     },
     all: "See all {{count}} apps",
   },
@@ -59,20 +60,22 @@ export const translations = {
     promises: {
       data: {
         title: "Your data belongs to you.",
-        text: "Every business gets its own system. On our server in Germany or on yours.",
+        text: "Every business has its own server with its own database. We provide it in Germany, or you use yours.",
       },
       ask: {
         title: "You have the last word.",
-        text: "You decide where it has to ask. It never sees more than the person it works for.",
+        text: "You decide what the AI needs your yes for. What an employee may not see, the AI does not show them either.",
       },
       leave: {
-        title: "You are not tied to us.",
-        text: "The source code is open. With your database, everything keeps running without us.",
+        title: "You can leave again.",
+        text: "Ask, and you take everything with you: the database and all files. We keep them for another 90 days after the end.",
       },
     },
     who: {
       title: "Who is behind it",
-      text: "{{name}} is a software business based in {{place}}, {{country}}. The operator and our AI assistant Thea read your enquiry. The answer comes by email.",
+      text: "{{name}} is a small software business in {{place}}, {{country}}. The owner and our AI assistant Thea read your enquiry. The answer comes by e-mail.",
+      without:
+        "And if we are gone one day? Your program keeps running. The source code is open, your business has its own server, and the data belongs to you. Any IT company can take over.",
       imprint: "Legal notice",
       source: "View the source code",
       technology: "The technical details",
@@ -232,7 +235,7 @@ export const translations = {
       eInvoice: {
         title: "E-invoicing",
         state: "Yes",
-        text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You read in your suppliers' invoices in both formats, also from an email attachment. Sending through Peppol is not there yet.",
+        text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You read in your suppliers' invoices in both formats, also from an e-mail attachment. Sending through Peppol is not there yet.",
       },
       datev: {
         title: "DATEV",
@@ -260,7 +263,7 @@ export const translations = {
     title: "Something missing?\nSay it in one sentence.",
     label: "Examples from four fields",
     builds: "The AI turns it into",
-    own: "Write your sentence",
+    own: "Describe your own",
   },
   cost: {
     title: "One price.\nHowever many you are.",
@@ -272,6 +275,8 @@ export const translations = {
       hours:
         "{{hours}} hours for your wishes, such as moving your data or the first app of your own",
     },
+    firstYear: "{{total}} in total for the first year.",
+    yourServer: "On a server of your own it is {{price}} a month.",
     usage: "You pay for the AI by what you use, up to the budget you set.",
     all: "All prices",
     perHead: {
@@ -288,7 +293,7 @@ export const translations = {
     perMonthNet: "a month, net",
     cloud: {
       name: "On our server",
-      text: "Your own installation at yourname.{{domain}}. We set it up personally and keep it running.",
+      text: "A server of its own, just for your business. We set it up personally. Running it, updates and maintenance are included.",
       cta: "Get a quote",
       enquiry: "We want to run {{name}} on your server.",
     },
@@ -304,6 +309,27 @@ export const translations = {
     },
     setup: "Setup, once",
     firstYear: "First year, without AI",
+    safety: {
+      title: "What if …",
+      items: {
+        backup: {
+          title: "the server fails?",
+          text: "Backups are part of the setup. The quote says how often and where they are stored. Before you start, we restore one as a test.",
+        },
+        help: {
+          title: "something does not work?",
+          text: "You write us an e-mail and we look after it. We have no phone hotline.",
+        },
+        leave: {
+          title: "you want to stop?",
+          text: "Ask, and you take everything with you: the database and all files. We keep your data for another 90 days after the end, then we delete it.",
+        },
+        gone: {
+          title: "{{name}} no longer exists?",
+          text: "The source code is open and the data belongs to you. Any IT company can keep the program running for you.",
+        },
+      },
+    },
     detailsTitle: "Questions about the price?",
     details: {
       hour: {
@@ -316,7 +342,7 @@ export const translations = {
       },
       pay: {
         title: "How do you pay?",
-        text: "By bank transfer on invoice, by card or in cryptocurrency.",
+        text: "On a monthly invoice: by bank transfer, by card or in cryptocurrency. The first month starts on the day your system is ready.",
       },
       who: {
         title: "Who can become a customer?",
@@ -324,17 +350,11 @@ export const translations = {
       },
     },
   },
-  security: {
-    title: "Security Pack",
-    text: "If you test your own systems, you need answers, not lectures. That is what the uncensored models are for. Your administrators decide who may use them. Each of those people then switches them on.",
-    cta: "Ask about the Security Pack",
-    enquiry: "We want to use the Security Pack to test our own systems.",
-  },
   contact: {
     title: "Tell us about\nyour business.",
-    text: "Your name and email address are enough. This is what happens next:",
+    text: "Your name and e-mail address are enough. This is what happens next:",
     steps: {
-      first: "We read what you need.",
+      first: "We read your enquiry.",
       second: "You get our questions by e-mail, or a quote right away.",
       third: "Once you say yes, we set everything up and build your first app.",
     },

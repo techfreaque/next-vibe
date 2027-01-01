@@ -1,6 +1,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
@@ -25,12 +26,19 @@ export function OperatorAddress({
 }
 
 /** From the config of the site, so that no environment can show another one. */
-export function OperatorMail(): JSX.Element {
+export function OperatorMail({
+  className,
+}: {
+  className?: string;
+}): JSX.Element {
   const { mail } = site;
   return (
     <ExternalLink
       href={`mailto:${mail}`}
-      className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
+      className={cn(
+        "inline-flex min-h-11 items-center text-primary underline underline-offset-4",
+        className,
+      )}
     >
       {mail}
     </ExternalLink>

@@ -20,7 +20,6 @@ import { Band, Headline } from "../../_components/section";
 import type { SiteApp } from "../../_components/site-app";
 import { readSiteApps } from "../../_components/site-apps.server";
 import { Things } from "../../_components/things";
-import { YoursStrip } from "../../_components/yours-strip";
 import { scopedTranslation } from "../../i18n";
 import { APPS_PATH } from "../../offer";
 import { scopedTranslation as appsTranslation } from "../i18n";
@@ -119,9 +118,7 @@ export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
           </Link>
         </Band>
 
-        <YoursStrip locale={locale} />
-
-        <EnquirySection locale={locale} />
+        <EnquirySection locale={locale} missing />
       </EnquiryDraftProvider>
     </SiteFrame>
   );

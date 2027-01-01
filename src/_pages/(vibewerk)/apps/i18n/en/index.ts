@@ -8,10 +8,6 @@ export const translations = {
   pageTitle: "{{app}}: {{question}}",
   all: "All apps",
   worksWith: "Works with",
-  yours: {
-    title: "Something missing here?",
-    text: "Say it in one sentence. The AI adds it.",
-  },
   duties: "Good to know",
   enquiry: "In the {{app}} app we are missing: ",
   items: {
@@ -124,20 +120,20 @@ export const translations = {
       },
     },
     sales: {
-      question: "What is delivered but not billed?",
+      question: "Who has not answered your quote yet?",
       answer: "Quote, order, delivery, invoice: one thread.",
       things: {
         first: {
-          title: "Follow your orders",
-          text: "What is confirmed, what is delivered, what is billed? It is all on one line.",
+          title: "Follow up on quotes",
+          text: "See who said yes and which quote runs out soon. Your customer accepts it straight from the e-mail.",
         },
         second: {
-          title: "Check the stock before you promise",
-          text: "You see what is free and what is already set aside for other orders.",
-        },
-        third: {
           title: "Bill what you delivered",
           text: "The order becomes the invoice. A deposit is taken off again on the final one.",
+        },
+        third: {
+          title: "Check the stock before you promise",
+          text: "You see what is free and what is already set aside for other orders.",
         },
       },
     },
@@ -308,12 +304,12 @@ export const translations = {
       answer: "People, departments, holidays.",
       things: {
         first: {
-          title: "Know your people",
-          text: "Job, department and start date in one list. You decide who may sign in.",
-        },
-        second: {
           title: "Approve leave",
           text: "Request it, approve it, done. You see who is away before you plan the day.",
+        },
+        second: {
+          title: "Know your people",
+          text: "Job, department and start date in one list. You decide who may sign in.",
         },
         third: {
           title: "See the wages with it",

@@ -12,8 +12,8 @@ interface FieldFacts {
   /** Its address below /industries. */
   slug: string;
   /** The screens that solve what hurts there. Their texts are in i18n. */
-  screens: { first: Screen; second: Screen };
-  /** The apps it has open every day. */
+  screens: { first: Screen; second: Screen; third: Screen };
+  /** The apps it has open every day, the one that solves its hook first. */
   apps: readonly AppKey[];
   /** What its people ask about law and accountant. */
   duties: readonly Duty[];
@@ -22,7 +22,7 @@ interface FieldFacts {
 export const FIELD_FACTS: Record<Field, FieldFacts> = {
   trade: {
     slug: "trades",
-    screens: { first: "timesheets", second: "replenishment" },
+    screens: { first: "quotes", second: "timesheets", third: "invoices" },
     apps: [
       "projects",
       "sales",
@@ -37,10 +37,10 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
   },
   townHall: {
     slug: "town-hall",
-    screens: { first: "projects", second: "timeOff" },
+    screens: { first: "projects", second: "timeOff", third: "bills" },
     apps: [
-      "projects",
       "contracts",
+      "projects",
       "documents",
       "hr",
       "purchasing",
@@ -52,13 +52,13 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
   },
   office: {
     slug: "office",
-    screens: { first: "projects", second: "chat" },
+    screens: { first: "projects", second: "chat", third: "taxAdviser" },
     apps: [
-      "projects",
-      "aiChat",
-      "documents",
       "contracts",
+      "aiChat",
       "businessDocuments",
+      "documents",
+      "projects",
       "contacts",
       "bank",
       "accounting",
@@ -67,8 +67,8 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
   },
   security: {
     slug: "security",
-    screens: { first: "projects", second: "approval" },
-    apps: ["projects", "aiChat", "documents", "hr", "contracts", "messenger"],
+    screens: { first: "projects", second: "schedule", third: "approval" },
+    apps: ["projects", "documents", "contracts", "aiChat", "hr", "messenger"],
     duties: [],
   },
 };

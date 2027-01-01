@@ -9,6 +9,7 @@ import {
 } from "next-vibe/tasks/enum";
 
 import { mkCronTaskRow } from "@/_pages/_components/samples/demo-cron-task";
+import type { TimeOffRequestListResponseOutput } from "@/hr/time-off/request/list/definition";
 import { ProjectTaskStatus, TaskPriority } from "@/projects/enum";
 import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
 import type { TaskListResponseOutput } from "@/projects/task/list/definition";
@@ -32,21 +33,47 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Job = TaskListResponseOutput["tasks"][number];
 
-const PEOPLE = {
-  lang: ["00000000-0000-4000-8000-000000000221", "Petra Lang"],
-  weber: ["00000000-0000-4000-8000-000000000222", "Jonas Weber"],
+const PEOPLE_IDS = {
+  first: "00000000-0000-4000-8000-000000000221",
+  second: "00000000-0000-4000-8000-000000000222",
 } as const;
+
+/** Each field is another house with other people. */
+const PEOPLE: Record<Field, Record<keyof typeof PEOPLE_IDS, string>> = {
+  trade: { first: "Jonas Weber", second: "Mehmet Aydin" },
+  townHall: { first: "Sabine Koller", second: "Markus Ertl" },
+  office: { first: "Claudia Reiter", second: "Tobias Frank" },
+  security: { first: "Nadine Wolf", second: "Emre Kaya" },
+};
+
+/** The same list of absences with the people of a field. */
+export function absencesOf(
+  field: Field,
+  absences: TimeOffRequestListResponseOutput,
+): TimeOffRequestListResponseOutput {
+  const names = Object.values(PEOPLE[field]);
+  return {
+    ...absences,
+    requests: absences.requests
+      .slice(0, names.length)
+      .map((request, index) => ({
+        ...request,
+        employeeName: names[index] ?? request.employeeName,
+      })),
+    total: names.length,
+  };
+}
 
 function job(
   id: string,
   text: { title: string; project: string },
-  person: keyof typeof PEOPLE,
+  person: readonly [id: string, name: string],
   dueIn: number,
   hours: readonly [logged: number, planned: number],
   status: Job["status"],
   priority: Job["priority"],
 ): Job {
-  const [assigneeEmployeeId, assigneeName] = PEOPLE[person];
+  const [assigneeEmployeeId, assigneeName] = person;
   const calendar = sampleCalendar();
   const due = calendar.day(dueIn);
   return {
@@ -98,12 +125,23 @@ export function openJobs(
   });
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
+  const person = (
+    which: keyof typeof PEOPLE_IDS,
+  ): readonly [string, string] => [PEOPLE_IDS[which], PEOPLE[field][which]];
   return jobList([
-    job(SAMPLE_TASK_ID, text("first"), "lang", 2, [1, 3], IN_PROGRESS, HIGH),
+    job(
+      SAMPLE_TASK_ID,
+      text("first"),
+      person("first"),
+      2,
+      [1, 3],
+      IN_PROGRESS,
+      HIGH,
+    ),
     job(
       "00000000-0000-4000-8000-000000000212",
       text("second"),
-      "weber",
+      person("second"),
       4,
       [0, 2],
       TODO,
@@ -112,7 +150,7 @@ export function openJobs(
     job(
       "00000000-0000-4000-8000-000000000213",
       text("third"),
-      "lang",
+      person("first"),
       9,
       [0, 1],
       TODO,

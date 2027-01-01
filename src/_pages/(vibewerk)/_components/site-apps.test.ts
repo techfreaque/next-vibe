@@ -21,12 +21,12 @@ function isShown(route: string): boolean {
     ([key, alias]) => alias === route && key.endsWith("_GET"),
   )?.[0];
   const id = path && getEndpointModule(path.split("_"));
-  return !id || id === "core" || (site.shows?.includes(id) ?? false);
+  return !id || id === "core" || (site.shows?.some((shown) => shown === id) ?? false);
 }
 
 describe("the apps on the site", () => {
   it.each(["en-US", "de-DE"] as const)(
-    "are the ones of the /tools launcher without the settings, in its order (%s)",
+    "are the ones of the /tools launcher without the settings, each in one group (%s)",
     async (locale) => {
       const launcher = (await companyOwnerApps(locale)).filter(
         ({ group, defaultRoute }) =>
@@ -37,8 +37,10 @@ describe("the apps on the site", () => {
         launcher.map(({ label }) => label),
       );
       expect(
-        groupApps(apps).flatMap((group) => group.apps.map(({ key }) => key)),
-      ).toEqual(launcher.map(({ key }) => key));
+        groupApps(apps)
+          .flatMap((group) => group.apps.map(({ key }): string => key))
+          .toSorted(),
+      ).toEqual(launcher.map(({ key }) => key).toSorted());
     },
   );
 

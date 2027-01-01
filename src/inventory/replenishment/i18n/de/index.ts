@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     onHand: "Auf Lager",
     reserved: "Reserviert",
     onOrder: "Nachbestellt oder unterwegs",
-    projected: "Nach Lieferungen",
+    projected: "Voraussichtlicher Bestand",
     reorderPoint: "Mindestbestand",
     reorderQuantity: "Bestellmenge",
     suggestedQuantity: "Zu bestellen",

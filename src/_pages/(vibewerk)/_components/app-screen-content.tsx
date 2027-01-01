@@ -15,7 +15,7 @@ import {
   ReminderSample,
   ScheduleChatSample,
 } from "./sample-chat";
-import { openJobs } from "./sample-data";
+import { absencesOf, openJobs } from "./sample-data";
 import { appSamples } from "./samples/app-samples";
 import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 
@@ -39,7 +39,17 @@ export default function AppScreenContent({
       rows,
     );
     const { t: industriesT } = industriesTranslation.scopedT(locale);
-    return field ? { ...all, projects: openJobs(industriesT, field) } : all;
+    return field
+      ? {
+          ...all,
+          projects: openJobs(industriesT, field),
+          // The trade is the company of all other samples.
+          timeOff:
+            all.timeOff && field !== "trade"
+              ? absencesOf(field, all.timeOff)
+              : all.timeOff,
+        }
+      : all;
   }, [locale, field, rows]);
   switch (screen) {
     case "chat":

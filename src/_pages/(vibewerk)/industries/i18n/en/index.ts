@@ -7,6 +7,7 @@ export const translations = {
   pageTitle: "{{name}} for {{field}}",
   apps: "The apps that go with it",
   know: "Good to know",
+  notYet: "Not possible yet:",
   built: "One sentence becomes your app",
   duties: "Accountant and moving your data",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
@@ -15,15 +16,19 @@ export const translations = {
       name: "Trades",
       hook: "The note was in the van.",
       help: "Your people enter their hours on the phone. Nobody in the office types up notes any more.",
-      text: "Job, material, hours, invoice: all in one place. On the phone too, even with cold fingers.",
+      text: "Quote, order, hours, material, invoice: one job, from the office to the site.",
       things: {
         first: {
-          title: "Hours come from the site",
-          text: "Your people enter them on the phone. Open hours become the draft invoice.",
+          title: "First the quote",
+          text: "Your customer gets it by e-mail and accepts it there. The quote becomes the order, nothing is typed twice.",
         },
         second: {
-          title: "The van is a warehouse too",
-          text: "You see what is on board. When something runs low, it shows up here with quantity, supplier and price.",
+          title: "Then the hours",
+          text: "Your people enter them on the phone, on site. Hours you have not billed yet stay on the list.",
+        },
+        third: {
+          title: "Finally the invoice",
+          text: "It comes from the order or from the hours. When the money arrives, you match it here.",
         },
       },
       know: {
@@ -37,7 +42,7 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It does not read GAEB files or wholesale catalogues (DATANORM). If you need them, say so in your enquiry.",
+          text: "It does not read GAEB files or wholesale catalogues (DATANORM). There is no site measurement and no weekly planning board either. If you need one of them, say so in your enquiry.",
         },
       },
       sentence:
@@ -72,13 +77,17 @@ export const translations = {
         },
         second: {
           title: "Leave without a circular",
-          text: "Request it, approve it, done. You see beforehand who has to cover for whom.",
+          text: "Request it, approve it, done. You see at once who else is away.",
+        },
+        third: {
+          title: "No bill gets lost",
+          text: "Each one is here with supplier, amount and date. Only what is approved gets paid.",
         },
       },
       know: {
         first: {
           title: "E-invoices from your suppliers",
-          text: "You read in XRechnung files, or take them straight from an email attachment. The amount is already there.",
+          text: "You read in XRechnung files, or take them straight from an e-mail attachment. The amount is already there.",
         },
         second: {
           title: "Where the data is",
@@ -115,12 +124,16 @@ export const translations = {
       text: "For law firms, planners and everyone with more files than shelves.",
       things: {
         first: {
-          title: "Every file has a next date",
+          title: "The next step for every file",
           text: "Who does what, and by when? It stands with the task and not in one colleague's head.",
         },
         second: {
           title: "Ask instead of searching",
           text: "Write what you want to know. The AI looks it up and shows where the answer comes from.",
+        },
+        third: {
+          title: "The month goes to your accountant",
+          text: "One download in DATEV format, with entries and documents. You see beforehand what is still missing.",
         },
       },
       know: {
@@ -161,15 +174,19 @@ export const translations = {
       name: "Security team",
       hook: "The audit report is in a drawer.",
       help: "Every finding becomes a task with a date and a name.",
-      text: "Every finding gets a deadline and someone to look after it. Next year it is gone.",
+      text: "Here every finding becomes a task with a deadline and a name. None of them waits for the next audit.",
       things: {
         first: {
           title: "Every finding becomes a task",
-          text: "With a name, a deadline and a status. So next year's report does not say the same thing again.",
+          text: "Who does it, by when, and how far along is it? One line tells you.",
         },
         second: {
+          title: "Know what is open every morning",
+          text: "The AI goes through the open tasks at 7. Nobody has to remember it.",
+        },
+        third: {
           title: "The AI asks before it acts",
-          text: "You decide where it needs a yes. It never has more rights than the person it works for.",
+          text: "You decide what it needs a yes for. Here it wants to send an e-mail and waits. Try it.",
         },
       },
       know: {

@@ -4,6 +4,7 @@ import { Li } from "next-vibe/ui/components/li";
 import { Ol } from "next-vibe/ui/components/ol";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
@@ -14,38 +15,46 @@ import { Band, Headline, Lead } from "./section";
 
 const STEPS = ["first", "second", "third"] as const;
 
-/** The end of every public page: say what is missing, a person answers. */
+/**
+ * The end of every public page: say what you need, a person answers. Below the
+ * apps it is the free place for what is missing, in the colour that stands for it.
+ */
 export function EnquirySection({
   locale,
+  missing = false,
 }: {
   locale: CountryLanguage;
+  missing?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const accent = missing ? "text-current" : "text-primary";
   return (
     <Band
       id={CONTACT_ID}
-      ground="muted"
+      ground={missing ? "yours" : "muted"}
       className="grid gap-x-16 gap-y-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
     >
       <Div>
-        <Headline size="section">{t("contact.title")}</Headline>
+        <Headline size="section">
+          {t(missing ? "wish.title" : "contact.title")}
+        </Headline>
         <Lead className="mt-5">{t("contact.text")}</Lead>
         <Ol className="my-5 ml-0 flex list-none flex-col gap-2 text-base sm:gap-3 sm:text-lg">
           {STEPS.map((step, index) => (
             <Li key={step} className="grid grid-cols-[2rem_1fr]">
-              <Span className="font-bold text-primary tabular-nums">
+              <Span className={cn("font-bold tabular-nums", accent)}>
                 {index + 1}
               </Span>
               <Span>{t(`contact.steps.${step}`)}</Span>
             </Li>
           ))}
         </Ol>
-        <P className="text-base text-muted-foreground">{t("contact.direct")}</P>
-        <OperatorMail />
+        <P className="text-base">{t("contact.direct")}</P>
+        <OperatorMail className={accent} />
       </Div>
       <Div
         id={ENQUIRY_FORM_ID}
-        className="scroll-mt-6 rounded-2xl bg-card p-5 sm:p-8"
+        className="scroll-mt-6 rounded-2xl bg-card p-5 text-foreground sm:p-8"
       >
         <EnquiryForm locale={locale} />
       </Div>

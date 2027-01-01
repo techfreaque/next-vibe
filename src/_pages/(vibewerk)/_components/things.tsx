@@ -17,6 +17,7 @@ const ROWS = 3;
 
 /** Tables too wide to stand beside a text. As cards they fit. */
 const AS_CARDS: readonly Screen[] = [
+  "quotes",
   "invoices",
   "bills",
   "tax",

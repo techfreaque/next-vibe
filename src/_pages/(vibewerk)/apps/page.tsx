@@ -14,7 +14,6 @@ import { SiteFrame } from "../_components/frame";
 import { Band, Headline, Lead } from "../_components/section";
 import { groupApps, type SiteApp } from "../_components/site-app";
 import { readSiteApps } from "../_components/site-apps.server";
-import { YoursStrip } from "../_components/yours-strip";
 import { scopedTranslation } from "../i18n";
 import { APPS_PATH } from "../offer";
 import { site } from "../site";
@@ -79,10 +78,7 @@ function AppLinks({ locale, apps }: AppsPageData): JSX.Element {
 
 export function TanstackPage({ locale, apps }: AppsPageData): JSX.Element {
   const { t: appsT } = appsTranslation.scopedT(locale);
-  const groups = groupApps(apps);
-  // Groups of one or two apps share a row, so no row is mostly empty.
-  const large = groups.filter((group) => group.apps.length > 2);
-  const small = groups.filter((group) => group.apps.length <= 2);
+  const { t } = scopedTranslation.scopedT(locale);
   return (
     <SiteFrame locale={locale} contact>
       <EnquiryDraftProvider>
@@ -92,34 +88,20 @@ export function TanstackPage({ locale, apps }: AppsPageData): JSX.Element {
           </Headline>
           <Lead className="mt-6">{appsT("text")}</Lead>
           <Div className="mt-12 flex flex-col gap-12 xl:mt-16 xl:gap-16">
-            {large.map((group) => (
+            {groupApps(apps).map((group) => (
               <Div
-                key={group.id}
+                key={group.job}
                 className="grid gap-x-12 gap-y-5 border-t-2 border-foreground pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"
               >
-                <Headline size="small">{group.name}</Headline>
+                <Headline size="small">{t(`jobs.names.${group.job}`)}</Headline>
                 <Div className="grid gap-x-8 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
                   <AppLinks locale={locale} apps={group.apps} />
                 </Div>
               </Div>
             ))}
-            <Div className="grid gap-x-12 gap-y-12 sm:grid-cols-2 xl:grid-cols-4">
-              {small.map((group) => (
-                <Div
-                  key={group.id}
-                  className="flex flex-col gap-5 border-t-2 border-foreground pt-5"
-                >
-                  <Headline size="small">{group.name}</Headline>
-                  <Div>
-                    <AppLinks locale={locale} apps={group.apps} />
-                  </Div>
-                </Div>
-              ))}
-            </Div>
           </Div>
         </Band>
-        <YoursStrip locale={locale} />
-        <EnquirySection locale={locale} />
+        <EnquirySection locale={locale} missing />
       </EnquiryDraftProvider>
     </SiteFrame>
   );

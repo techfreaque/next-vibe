@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   pageTitle: "{{name}} für {{field}}",
   apps: "Diese Apps passen dazu",
   know: "Gut zu wissen",
+  notYet: "Geht noch nicht:",
   built: "Aus einem Satz wird Ihre App",
   duties: "Steuerbüro und Umzug",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
@@ -17,15 +18,19 @@ export const translations: typeof enTranslations = {
       name: "Handwerk",
       hook: "Der Zettel lag im Transporter.",
       help: "Ihre Leute tragen ihre Stunden auf dem Handy ein. Im Büro tippt niemand mehr Zettel ab.",
-      text: "Auftrag, Material, Stunden, Rechnung: alles an einem Platz. Auch auf dem Handy, auch mit kalten Fingern.",
+      text: "Angebot, Auftrag, Stunden, Material, Rechnung: ein Vorgang, vom Büro bis auf die Baustelle.",
       things: {
         first: {
-          title: "Stunden kommen von der Baustelle",
-          text: "Ihre Leute tragen sie auf dem Handy ein. Aus den offenen Stunden wird der Rechnungsentwurf.",
+          title: "Erst das Angebot",
+          text: "Der Kunde bekommt es per E-Mail und sagt dort zu. Aus dem Angebot wird der Auftrag, ohne Abtippen.",
         },
         second: {
-          title: "Der Transporter ist auch ein Lager",
-          text: "Sie sehen, was im Wagen liegt. Wird etwas knapp, steht es hier mit Menge, Lieferant und Preis.",
+          title: "Dann die Stunden",
+          text: "Ihre Leute tragen sie auf der Baustelle am Handy ein. Was noch nicht berechnet ist, bleibt stehen.",
+        },
+        third: {
+          title: "Am Ende die Rechnung",
+          text: "Sie entsteht aus dem Auftrag oder aus den Stunden. Kommt das Geld, ordnen Sie es hier zu.",
         },
       },
       know: {
@@ -39,7 +44,7 @@ export const translations: typeof enTranslations = {
         },
         missing: {
           title: "Das geht noch nicht",
-          text: "GAEB-Dateien und die Kataloge vom Großhandel (DATANORM) liest das Programm noch nicht ein. Brauchen Sie das, schreiben Sie es in die Anfrage.",
+          text: "GAEB-Dateien und die Kataloge vom Großhandel (DATANORM) liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
         },
       },
       sentence:
@@ -75,7 +80,11 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Urlaub ohne Umlaufmappe",
-          text: "Antrag stellen, freigeben, fertig. Wer wen vertreten muss, sehen Sie vorher.",
+          text: "Antrag stellen, freigeben, fertig. Sie sehen gleich, wer in der Zeit noch fehlt.",
+        },
+        third: {
+          title: "Rechnungen gehen nicht unter",
+          text: "Jede steht hier mit Lieferant, Betrag und Termin. Bezahlt wird erst, was freigegeben ist.",
         },
       },
       know: {
@@ -116,15 +125,19 @@ export const translations: typeof enTranslations = {
       name: "Büro",
       hook: "Steht im Vertrag. Nur in welchem?",
       help: "Jeder Vertrag steht in einer Liste, mit Partner und Frist. Sie fragen, die KI sieht nach.",
-      text: "Für Kanzleien, Planungsbüros und alle, die mehr Akten haben als Regal.",
+      text: "Für Kanzleien, Planungsbüros und alle, bei denen die Regale nicht mehr reichen.",
       things: {
         first: {
-          title: "Jede Akte hat ein nächstes Datum",
+          title: "Zu jeder Akte der nächste Schritt",
           text: "Wer macht was, und bis wann? Das steht bei der Aufgabe und nicht im Kopf einer Kollegin.",
         },
         second: {
           title: "Fragen statt suchen",
           text: "Sie schreiben, was Sie wissen wollen. Die KI sieht nach und zeigt, woher die Antwort kommt.",
+        },
+        third: {
+          title: "Der Monat geht ans Steuerbüro",
+          text: "Ein Download im DATEV-Format, mit Buchungen und Belegen. Was noch fehlt, sehen Sie vorher.",
         },
       },
       know: {
@@ -165,15 +178,19 @@ export const translations: typeof enTranslations = {
       name: "Sicherheitsteam",
       hook: "Der Prüfbericht liegt in der Schublade.",
       help: "Aus jedem Befund wird eine Aufgabe mit Frist und Namen.",
-      text: "Jeder Befund bekommt eine Frist und jemanden, der sich kümmert. Nächstes Jahr ist er weg.",
+      text: "Hier wird aus jedem Befund eine Aufgabe, mit Frist und Namen. So bleibt keiner bis zur nächsten Prüfung liegen.",
       things: {
         first: {
           title: "Aus jedem Befund wird eine Aufgabe",
-          text: "Mit einem Namen, einer Frist und einem Stand. So liegt der Bericht nächstes Jahr nicht noch einmal da.",
+          text: "Wer macht es, bis wann, und wie weit ist es? Das steht in einer Zeile.",
         },
         second: {
+          title: "Jeden Morgen wissen, was offen ist",
+          text: "Die KI geht die offenen Aufgaben um 7 Uhr durch. Niemand muss daran denken.",
+        },
+        third: {
           title: "Die KI fragt, bevor sie etwas tut",
-          text: "Sie legen fest, wo sie ein Ja braucht. Mehr Rechte als der Mensch, für den sie arbeitet, hat sie nie.",
+          text: "Sie legen fest, wofür sie ein Ja braucht. Hier will sie eine E-Mail verschicken und wartet. Probieren Sie es aus.",
         },
       },
       know: {
@@ -183,7 +200,7 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Jemand verlässt das Team",
-          text: "Sie nehmen ihn heraus, und sein Zugang zu Ihrem Unternehmen endet.",
+          text: "Sie entfernen den Zugang, und damit endet auch der Zugriff auf alle Daten.",
         },
         missing: {
           title: "Das geht noch nicht",

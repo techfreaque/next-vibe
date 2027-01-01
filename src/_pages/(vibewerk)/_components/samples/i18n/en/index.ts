@@ -13,7 +13,7 @@ export const translations = {
     material: "Material",
     wages: "Wages",
     vans: "Vans",
-    office: "Office and phone",
+    office: "Office supplies",
   },
   stages: { new: "Enquiry", visit: "Site visit", quote: "Quote sent" },
   requests: {

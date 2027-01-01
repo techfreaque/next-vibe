@@ -1,7 +1,6 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { scopedTranslation as launcherTranslation } from "next-vibe/help-tool/shell/i18n";
 
 import { companyOwnerApps } from "@/companies/owner-apps.server";
 
@@ -15,7 +14,6 @@ import type { SiteApp } from "./site-app";
 export async function readSiteApps(
   locale: CountryLanguage,
 ): Promise<SiteApp[]> {
-  const { t } = launcherTranslation.scopedT(locale);
   const apps = await companyOwnerApps(locale);
   return apps.flatMap(({ key, label, icon, group, sections }) =>
     group !== "system" && hasAppFacts(key)
@@ -25,8 +23,6 @@ export async function readSiteApps(
             slug: appSlug(key),
             name: label,
             icon,
-            group,
-            groupName: t(`launcherGroups.${group}`),
             menus: sections.map((section) => section.label),
           },
         ]

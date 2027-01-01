@@ -30,6 +30,7 @@ export const translations = {
         "Versuchen Sie es noch einmal oder schreiben Sie uns, wenn es weiter hakt.",
     },
   },
+  "companies/attention": { title: "Das wartet auf Sie" },
   "chart-of-accounts/datev": {
     unsupported:
       "DATEV arbeitet mit den Kontenrahmen SKR03 und SKR04. Diese Firma nutzt einen anderen, geben Sie deshalb den Journal-Export weiter.",

@@ -28,7 +28,7 @@ export function Hero({ locale }: { locale: CountryLanguage }): JSX.Element {
       <Headline size="hero" first>
         {t("hero.title")}
       </Headline>
-      <Div className="mt-5 flex flex-col gap-x-16 gap-y-5 lg:flex-row lg:items-end lg:justify-between xl:mt-7">
+      <Div className="mt-5 flex flex-col gap-y-6 xl:mt-7">
         <Lead className="text-white/90">{t("hero.text")}</Lead>
         <YellowActions locale={locale}>
           <Link

@@ -59,11 +59,14 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
   });
   return (
     <Div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <Div className="border-border p-5 sm:border-b sm:p-6 lg:border-r lg:border-b-0">
+      <Div className="border-border p-5 max-lg:order-last max-lg:border-t sm:p-6 lg:border-r">
         <H3 className="mb-4 text-lg font-semibold tracking-tight">
           {listTitle}
         </H3>
-        <Div aria-live="polite" className="flex flex-col gap-2">
+        <Div
+          aria-live="polite"
+          className="flex flex-col gap-2 max-sm:[&>*:nth-child(n+3)]:hidden"
+        >
           {[...added, ...entries].slice(0, 3).map((values, position) => {
             const { title, facts } = describe(values);
             return (
@@ -77,8 +80,7 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
           })}
         </Div>
       </Div>
-      {/* A phone shows the finished result only. */}
-      <Div className="max-sm:hidden sm:p-6">
+      <Div className="p-5 sm:p-6">
         <H3 className="mb-4 text-lg font-semibold tracking-tight">
           {endpoint.scopedTranslation.scopedT(locale).t(endpoint.title)}
         </H3>
@@ -171,7 +173,7 @@ export function SampleTool({
           entries={[
             {
               key: t("tools.keys.entries.first.key"),
-              holder: "Petra Lang",
+              holder: "Sabine Koller",
               back: day(4),
               deposit: 10,
             },

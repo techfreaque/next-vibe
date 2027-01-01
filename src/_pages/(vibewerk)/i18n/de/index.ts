@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     title: "Ein Programm\nfür den ganzen Betrieb.",
-    text: "Rechnungen, Lager, Einkauf und Stunden in einem. Für Handwerk, Büro und Rathaus. Fehlt Ihnen etwas, sagen Sie es, und die KI baut es dazu.",
+    text: "Rechnungen, Lager, Einkauf und Stunden in einem. Für Handwerksbetriebe, Büros und Rathäuser. Fehlt Ihnen etwas, sagen Sie es, und die KI baut es dazu.",
     action: "Angebot anfragen",
     price: "Ein Preis für alle, nicht pro Mitarbeiter",
     morning: "Heute im Betrieb",
@@ -30,6 +30,7 @@ export const translations: typeof enTranslations = {
     label: "Momente aus einem Arbeitstag",
     letter: "So kann sie raus:",
     approve: "Passt, raus damit",
+    decline: "Nein, nicht senden",
     moments: {
       remind: {
         title: "Praxis Dr. Vogel hat nicht bezahlt.",
@@ -52,7 +53,7 @@ export const translations: typeof enTranslations = {
       customers: "Kunden",
       stock: "Lager und Einkauf",
       people: "Leute",
-      projects: "Projekte",
+      projects: "Projekte und Büro",
     },
     all: "Alle {{count}} Apps ansehen",
   },
@@ -61,20 +62,22 @@ export const translations: typeof enTranslations = {
     promises: {
       data: {
         title: "Ihre Daten gehören Ihnen.",
-        text: "Jeder Betrieb bekommt sein eigenes System. Auf unserem Server in Deutschland oder auf Ihrem.",
+        text: "Jeder Betrieb hat seinen eigenen Server mit eigener Datenbank. Wir stellen ihn in Deutschland bereit, oder Sie nehmen Ihren.",
       },
       ask: {
         title: "Das letzte Wort haben Sie.",
-        text: "Wo sie fragen muss, legen Sie fest. Sie sieht nie mehr als der Mensch, für den sie arbeitet.",
+        text: "Sie legen fest, wofür die KI Ihr Ja braucht. Was ein Mitarbeiter nicht sehen darf, zeigt ihm auch die KI nicht.",
       },
       leave: {
-        title: "Sie hängen nicht an uns.",
-        text: "Der Quellcode ist offen. Mit Ihrer Datenbank läuft alles auch ohne uns weiter.",
+        title: "Sie können wieder gehen.",
+        text: "Auf Wunsch bekommen Sie alles mit: die Datenbank und alle Dateien. Nach dem Ende bewahren wir sie noch 90 Tage auf.",
       },
     },
     who: {
       title: "Wer dahintersteht",
-      text: "{{name}} ist ein Softwarebetrieb mit Sitz in {{place}}, {{country}}. Ihre Anfrage lesen der Betreiber und unsere KI-Assistentin Thea. Die Antwort kommt per E-Mail.",
+      text: "{{name}} ist ein kleiner Softwarebetrieb in {{place}}, {{country}}. Ihre Anfrage lesen der Inhaber und unsere KI-Assistentin Thea. Die Antwort kommt per E-Mail.",
+      without:
+        "Und wenn es uns einmal nicht mehr gibt? Dann läuft Ihr Programm weiter. Der Quellcode ist offen, Ihr Betrieb hat seinen eigenen Server, und die Daten gehören Ihnen. Jeder IT-Betrieb kann übernehmen.",
       imprint: "Zum Impressum",
       source: "Quellcode ansehen",
       technology: "Technik im Detail",
@@ -194,7 +197,7 @@ export const translations: typeof enTranslations = {
     items: {
       server: {
         title: "Server",
-        text: "Jeder Betrieb bekommt seine eigene Installation mit eigener Datenbank. Sie läuft in Docker mit PostgreSQL, auf unserem Server in Deutschland oder auf Ihrem.",
+        text: "Jeder Betrieb bekommt seinen eigenen Server mit eigener Datenbank. Dort läuft das Programm in Docker mit PostgreSQL. Den Server stellen wir in Deutschland bereit, oder Sie nehmen Ihren.",
       },
       models: {
         title: "Was an die KI geht",
@@ -202,7 +205,7 @@ export const translations: typeof enTranslations = {
       },
       rights: {
         title: "Rechte",
-        text: "Sie legen fest, wer was darf. Die KI darf nie mehr als der Mensch, für den sie arbeitet.",
+        text: "Sie legen fest, wer was darf. Die KI hat nie mehr Rechte als der Mitarbeiter, der sie fragt.",
       },
       ask: {
         title: "Freigaben",
@@ -218,7 +221,7 @@ export const translations: typeof enTranslations = {
       },
       exit: {
         title: "Ausstieg",
-        text: "Die Datenbank gehört Ihnen, der Quellcode liegt offen (GPL-3.0 für den Kern, MIT für den Rest). Mit beidem läuft das System auch ohne uns weiter.",
+        text: "Sie bekommen die Datenbank und alle Dateien. Der Quellcode liegt offen (GPL-3.0 für den Kern, MIT für den Rest). Mit beidem betreiben Sie das System ohne uns weiter.",
       },
       contract: {
         title: "Auftragsverarbeitung",
@@ -259,8 +262,8 @@ export const translations: typeof enTranslations = {
   wish: {
     title: "Fehlt etwas?\nSagen Sie es in einem Satz.",
     label: "Beispiele aus vier Berufen",
-    builds: "Daraus baut die KI",
-    own: "Ihren Satz schreiben",
+    builds: "Das baut die KI daraus",
+    own: "Eigenen Wunsch beschreiben",
   },
   cost: {
     title: "Ein Preis.\nEgal, wie viele Sie\u00a0sind.",
@@ -272,10 +275,12 @@ export const translations: typeof enTranslations = {
       hours:
         "{{hours}} Stunden für Ihre Wünsche, etwa den Umzug Ihrer Daten oder die erste eigene App",
     },
+    firstYear: "Im ersten Jahr zusammen {{total}}.",
+    yourServer: "Auf Ihrem eigenen Server sind es {{price}} im Monat.",
     usage: "Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget.",
     all: "Alle Preise",
     perHead: {
-      title: "Das sind im Monat pro Kopf",
+      title: "Umgerechnet auf jeden im Betrieb",
       people: "{{people}} Leute",
       note: "Der Betrieb zahlt immer {{price}}. Dazu kommt, was die KI verbraucht.",
     },
@@ -288,7 +293,7 @@ export const translations: typeof enTranslations = {
     perMonthNet: "im Monat, netto",
     cloud: {
       name: "Auf unserem Server",
-      text: "Ihre eigene Installation unter ihrname.{{domain}}. Wir richten sie persönlich ein und halten sie am Laufen.",
+      text: "Ein eigener Server nur für Ihren Betrieb. Wir richten ihn persönlich ein. Betrieb, Updates und Wartung sind im Preis enthalten.",
       cta: "Angebot anfragen",
       enquiry: "Wir möchten {{name}} auf Ihrem Server nutzen.",
     },
@@ -304,6 +309,27 @@ export const translations: typeof enTranslations = {
     },
     setup: "Einrichtung, einmalig",
     firstYear: "Erstes Jahr, ohne KI",
+    safety: {
+      title: "Was ist, wenn …",
+      items: {
+        backup: {
+          title: "der Server ausfällt?",
+          text: "Die Datensicherung gehört zur Einrichtung. Wie oft und wohin gesichert wird, steht im Angebot. Bevor Sie anfangen, spielen wir eine Sicherung zur Probe zurück.",
+        },
+        help: {
+          title: "etwas nicht funktioniert?",
+          text: "Dann schreiben Sie uns eine E-Mail, und wir kümmern uns darum. Eine Telefonhotline haben wir nicht.",
+        },
+        leave: {
+          title: "Sie aufhören wollen?",
+          text: "Sie bekommen auf Wunsch alles mit: die Datenbank und alle Dateien. Wir bewahren Ihre Daten nach dem Ende noch 90 Tage auf, dann löschen wir sie.",
+        },
+        gone: {
+          title: "es {{name}} nicht mehr gibt?",
+          text: "Der Quellcode ist offen, und die Daten gehören Ihnen. Jeder IT-Betrieb kann das Programm für Sie weiterbetreiben.",
+        },
+      },
+    },
     detailsTitle: "Noch Fragen zum Preis?",
     details: {
       hour: {
@@ -316,7 +342,7 @@ export const translations: typeof enTranslations = {
       },
       pay: {
         title: "Wie zahlen Sie?",
-        text: "Per Überweisung auf Rechnung, mit Karte oder in Kryptowährung.",
+        text: "Jeden Monat auf Rechnung: per Überweisung, mit Karte oder in Kryptowährung. Der erste Monat beginnt an dem Tag, an dem Ihr System bereit ist.",
       },
       who: {
         title: "Wer kann Kunde werden?",
@@ -324,18 +350,11 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-  security: {
-    title: "Security Pack",
-    text: "Wer eigene Systeme prüft, braucht Antworten und keine Belehrung. Dafür gibt es unzensierte Modelle. Ihre Administratoren bestimmen, wer sie nutzen darf. Danach schaltet sie jeder für sich frei.",
-    cta: "Security Pack anfragen",
-    enquiry:
-      "Wir möchten das Security Pack nutzen, um unsere Systeme zu testen.",
-  },
   contact: {
     title: "Erzählen Sie uns\nvon Ihrem Betrieb.",
     text: "Name und E-Mail-Adresse genügen. So geht es danach weiter:",
     steps: {
-      first: "Wir lesen, was Sie brauchen.",
+      first: "Wir lesen Ihre Anfrage.",
       second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
       third: "Nach Ihrem Ja richten wir alles ein und bauen Ihre erste App.",
     },

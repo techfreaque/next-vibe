@@ -14,6 +14,7 @@ export const SCREENS = {
   taxAdviser: "accounting",
   tax: "tax",
   expenses: "expenses",
+  quotes: "sales",
   salesOrders: "sales",
   crm: "crm",
   contacts: "contacts",
@@ -90,7 +91,7 @@ export const APP_FACTS = {
     worksWith: ["hr", "accounting", "bank"],
   },
   sales: {
-    screens: ["salesOrders", "inventory", "invoices"],
+    screens: ["quotes", "salesOrders", "inventory"],
     worksWith: ["crm", "inventory", "products", "businessDocuments"],
   },
   crm: {
@@ -132,7 +133,7 @@ export const APP_FACTS = {
     worksWith: ["sales", "bills"],
   },
   hr: {
-    screens: ["employees", "timeOff", "payroll"],
+    screens: ["timeOff", "employees", "payroll"],
     worksWith: ["projects", "payroll", "expenses"],
   },
   payroll: {
@@ -157,5 +158,7 @@ export const JOBS = {
   customers: ["crm", "sales", "contacts"],
   stock: ["purchasing", "inventory", "products", "contracts"],
   people: ["hr", "payroll", "expenses"],
-  projects: ["projects", "documents", "aiChat"],
+  projects: ["projects", "documents", "messenger", "aiChat"],
 } as const satisfies Record<string, readonly AppKey[]>;
+
+export type Job = keyof typeof JOBS;

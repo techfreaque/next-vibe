@@ -25,6 +25,7 @@ import { site } from "../site";
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
+const SAFETY = ["backup", "help", "leave", "gone"] as const;
 const DETAILS = ["usage", "hour", "pay", "who"] as const;
 
 interface Props {
@@ -99,6 +100,15 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
 
         <Band>
           <Headline size="section" className="mb-10">
+            {t("prices.safety.title")}
+          </Headline>
+          <Facts
+            items={SAFETY.map((item) => ({
+              title: t(`prices.safety.items.${item}.title`, site),
+              text: t(`prices.safety.items.${item}.text`),
+            }))}
+          />
+          <Headline size="section" className="mt-16 mb-10 xl:mt-28">
             {t("prices.detailsTitle")}
           </Headline>
           <Facts

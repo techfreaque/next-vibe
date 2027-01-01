@@ -8,15 +8,13 @@ import { useMemo } from "react";
 import { DemoContext } from "@/_pages/_components/samples/demo-context";
 import attention from "@/companies/attention/definition";
 import { WorkspaceAttentionWidget } from "@/companies/attention/widget";
-import stock from "@/inventory/stock/list/definition";
-import { InventoryStockListWidget } from "@/inventory/stock/list/widget";
 import tasks from "@/projects/task/list/definition";
 import { TaskListWidget } from "@/projects/task/list/widget";
 
 import { morningSamples } from "./samples/app-samples";
 import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 
-/** Three real screens on one morning: money, who is where, what runs out. */
+/** Two real screens on one morning: what waits for the owner, who is where. */
 export default function Morning({
   locale,
 }: {
@@ -27,28 +25,17 @@ export default function Morning({
     [locale],
   );
   return (
-    <Div className="grid lg:grid-cols-2">
-      <Div className="lg:col-span-2 [&_*]:max-w-none">
-        <DemoContext
-          endpoint={attention.GET}
-          data={samples.attention}
-          locale={locale}
-        >
-          <WorkspaceAttentionWidget />
-        </DemoContext>
-      </Div>
+    <Div className="[&_*]:max-w-none">
+      <DemoContext
+        endpoint={attention.GET}
+        data={samples.attention}
+        locale={locale}
+      >
+        <WorkspaceAttentionWidget />
+      </DemoContext>
       <DemoContext endpoint={tasks.GET} data={samples.projects} locale={locale}>
         <TaskListWidget />
       </DemoContext>
-      <Div className="max-sm:hidden">
-        <DemoContext
-          endpoint={stock.GET}
-          data={samples.inventory}
-          locale={locale}
-        >
-          <InventoryStockListWidget />
-        </DemoContext>
-      </Div>
     </Div>
   );
 }

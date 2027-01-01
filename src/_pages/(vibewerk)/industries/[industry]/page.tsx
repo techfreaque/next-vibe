@@ -21,9 +21,8 @@ import {
 import { SiteFrame } from "../../_components/frame";
 import { PageHead } from "../../_components/page-head";
 import { Band, Headline } from "../../_components/section";
-import { SecurityPack } from "../../_components/security-pack";
 import { SentenceToApp } from "../../_components/sentence-to-app";
-import type { SiteApp } from "../../_components/site-app";
+import { pickApps, type SiteApp } from "../../_components/site-app";
 import { readSiteApps } from "../../_components/site-apps.server";
 import { Things } from "../../_components/things";
 import { scopedTranslation } from "../../i18n";
@@ -129,18 +128,13 @@ export function TanstackPage({
               <Duties locale={locale} duties={facts.duties} folded />
             </Div>
           )}
-          {field === "security" && (
-            <Div className="mt-16">
-              <SecurityPack locale={locale} />
-            </Div>
-          )}
         </Band>
 
         <Band ground="muted" className="py-9 md:py-12 xl:py-16">
           <Headline size="small">{industriesT("apps")}</Headline>
           <AppLinks
             locale={locale}
-            apps={apps.filter(({ key }) => facts.apps.includes(key))}
+            apps={pickApps(apps, facts.apps)}
             className="mt-4"
           />
         </Band>

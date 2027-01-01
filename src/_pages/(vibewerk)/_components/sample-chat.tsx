@@ -271,7 +271,7 @@ export function ReminderSample({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const [approved, setApproved] = useState(false);
+  const [approved, setApproved] = useState<boolean>();
   const { customer, letter, sent } = useReminder(locale);
   return (
     <Div aria-live="polite" className="pb-4">
@@ -282,17 +282,15 @@ export function ReminderSample({
         answer={`${t("day.letter")}\n\n${letter}`}
         platform={Platform.CLI}
       />
-      {approved ? (
-        <SampleChat
-          locale={locale}
-          id="sample-sent"
-          request={t("day.approve")}
-          tool={sent}
-          answer={t("talk.confirmed", { customer })}
-          platform={Platform.CLI}
-        />
-      ) : (
-        <Div className="flex justify-end px-4">
+      {approved === undefined ? (
+        <Div className="flex flex-wrap justify-end gap-2 px-4">
+          <Button
+            variant="outline"
+            onClick={() => setApproved(false)}
+            className="h-12 bg-card px-6 text-base font-semibold"
+          >
+            {t("day.decline")}
+          </Button>
           <Button
             onClick={() => setApproved(true)}
             className="h-12 px-6 text-base font-semibold"
@@ -300,6 +298,15 @@ export function ReminderSample({
             {t("day.approve")}
           </Button>
         </Div>
+      ) : (
+        <SampleChat
+          locale={locale}
+          id="sample-sent"
+          request={t(approved ? "day.approve" : "day.decline")}
+          tool={approved ? sent : undefined}
+          answer={t(approved ? "talk.confirmed" : "talk.denied", { customer })}
+          platform={Platform.CLI}
+        />
       )}
     </Div>
   );

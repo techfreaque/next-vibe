@@ -1,7 +1,7 @@
-import type { LauncherGroup } from "next-vibe/help-tool/category-types";
+import { objectEntries } from "next-vibe/core/utils/object";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
-import type { AppKey } from "./app-facts";
+import { type AppKey, type Job, JOBS } from "./app-facts";
 
 /** An app of /tools, as the public pages need it. */
 export interface SiteApp {
@@ -10,23 +10,24 @@ export interface SiteApp {
   slug: string;
   name: string;
   icon: IconKey;
-  group: LauncherGroup;
-  groupName: string;
   /** What its top bar says. */
   menus: readonly string[];
 }
 
-export interface SiteAppGroup {
-  id: LauncherGroup;
-  name: string;
-  apps: readonly SiteApp[];
+/** The apps behind these keys, in the order of the keys. */
+export function pickApps(
+  apps: readonly SiteApp[],
+  keys: readonly AppKey[],
+): SiteApp[] {
+  return keys.flatMap((key) => apps.find((app) => app.key === key) ?? []);
 }
 
-/** The groups of /tools, in the order the apps come in. */
-export function groupApps(apps: readonly SiteApp[]): SiteAppGroup[] {
-  return [...new Set(apps.map(({ group }) => group))].flatMap((id) => {
-    const members = apps.filter(({ group }) => group === id);
-    const [first] = members;
-    return first ? [{ id, name: first.groupName, apps: members }] : [];
-  });
+/** The apps by the job they do: the one grouping of the whole site. */
+export function groupApps(
+  apps: readonly SiteApp[],
+): { job: Job; apps: SiteApp[] }[] {
+  return objectEntries(JOBS).map(([job, keys]) => ({
+    job,
+    apps: pickApps(apps, keys),
+  }));
 }

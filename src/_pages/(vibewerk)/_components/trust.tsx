@@ -48,6 +48,9 @@ export function Trust({ locale }: { locale: CountryLanguage }): JSX.Element {
               country: configT("group.address.country"),
             })}
           </P>
+          <P className="mt-3 text-base leading-relaxed text-pretty sm:text-lg">
+            {t("trust.who.without")}
+          </P>
           <Div className="mt-2 flex flex-wrap gap-x-8">
             <Link href={`/${locale}/imprint`} className={LINK}>
               {t("trust.who.imprint")}

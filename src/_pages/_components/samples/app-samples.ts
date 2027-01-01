@@ -16,6 +16,7 @@ import type { InventoryStockListGetResponseOutput } from "@/inventory/stock/list
 import type { NewsletterRecipientsOutput } from "@/newsletter/recipients/definition";
 import type { NotificationsListGetResponseOutput } from "@/notifications/list/definition";
 import type { BillListResponseOutput } from "@/payment/bill/list/definition";
+import type { EstimateListResponseOutput } from "@/payment/estimate/list/definition";
 import type { InvoiceListResponseOutput } from "@/payment/invoice/list/definition";
 import type { PosOrderListResponseOutput } from "@/pos/order/list/definition";
 import type { CatalogListGetResponseOutput } from "@/products/catalog/list/definition";
@@ -53,6 +54,7 @@ export interface AppSamples {
   newsletter?: NewsletterRecipientsOutput;
   timesheets?: TimesheetListResponseOutput;
   timeOff?: TimeOffRequestListResponseOutput;
+  quotes?: EstimateListResponseOutput;
   taxAdviser?: DatevResponseOutput;
   replenishment?: ReplenishmentResponseOutput;
 }

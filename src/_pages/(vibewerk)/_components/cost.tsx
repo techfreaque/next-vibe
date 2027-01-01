@@ -20,7 +20,7 @@ const INCLUDES = ["install", "access", "hours"] as const;
 const AMOUNT =
   "font-bold tracking-tight tabular-nums [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]";
 
-/** The price, what the start pays for, and what it comes to per head. */
+/** The price, what the start pays for, and what the first year comes to. */
 export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
@@ -39,7 +39,22 @@ export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
           </P>
           <P className="mt-2 text-lg text-white/85">{t("cost.setup")}</P>
           <StartIncludes locale={locale} />
-          <P className="text-base text-white/85">{t("cost.usage")}</P>
+        </Div>
+        <Div className="flex flex-col gap-3 text-lg leading-relaxed text-pretty sm:text-xl lg:self-end lg:pb-4">
+          <P className="font-semibold">
+            {t("cost.firstYear", {
+              total: formatPrice(
+                locale,
+                prices.setup + 12 * prices.ourServerMonthly,
+              ),
+            })}
+          </P>
+          <P>
+            {t("cost.yourServer", {
+              price: formatPrice(locale, prices.yourServerMonthly),
+            })}
+          </P>
+          <P>{t("cost.usage")}</P>
           <Link
             href={`/${locale}/${PRICES_PATH}`}
             className="mt-2 inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4"
@@ -47,7 +62,6 @@ export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
             {t("cost.all")}
           </Link>
         </Div>
-        <PricePerHead locale={locale} />
       </Div>
     </>
   );
@@ -74,38 +88,32 @@ export function StartIncludes({
   );
 }
 
-/** What the one price comes to per head. A phone has the headline for it. */
+/** What the one price comes to per head. */
 export function PricePerHead({
   locale,
 }: {
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const [fewest] = TEAMS;
   return (
-    <Div className="max-sm:hidden">
+    <Div>
       <H3 className="text-2xl font-semibold tracking-tight">
         {t("cost.perHead.title")}
       </H3>
-      <Div className="mt-5 flex flex-col gap-5">
+      <Div className="mt-4">
         {TEAMS.map((people) => (
-          <Div key={people}>
-            <Div className="flex items-baseline justify-between gap-4 text-lg">
-              <Span>{t("cost.perHead.people", { people })}</Span>
-              <Span className={`${AMOUNT} text-2xl xl:text-3xl`}>
-                {formatPrice(locale, prices.ourServerMonthly / people)}
-              </Span>
-            </Div>
-            <Div
-              aria-hidden={true}
-              style={{ width: `${(fewest / people) * 100}%` }}
-            >
-              <Div className="mt-2 h-5 rounded-sm bg-[var(--site-yours)]" />
-            </Div>
+          <Div
+            key={people}
+            className="flex items-baseline justify-between gap-4 border-t border-[var(--site-ground-line)] py-3 text-lg"
+          >
+            <Span>{t("cost.perHead.people", { people })}</Span>
+            <Span className={`${AMOUNT} text-2xl xl:text-3xl`}>
+              {formatPrice(locale, prices.ourServerMonthly / people)}
+            </Span>
           </Div>
         ))}
       </Div>
-      <P className="mt-6 text-base leading-relaxed text-white/85">
+      <P className="mt-4 text-base leading-relaxed text-white/85">
         {t("cost.perHead.note", {
           price: formatPrice(locale, prices.ourServerMonthly),
         })}

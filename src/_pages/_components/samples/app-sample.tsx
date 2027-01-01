@@ -41,6 +41,8 @@ import notifications from "@/notifications/list/definition";
 import { NotificationsListContainer } from "@/notifications/list/widget";
 import bills from "@/payment/bill/list/definition";
 import { BillListWidget } from "@/payment/bill/list/widget";
+import quotes from "@/payment/estimate/list/definition";
+import { EstimateListWidget } from "@/payment/estimate/list/widget";
 import invoices from "@/payment/invoice/list/definition";
 import { InvoiceListWidget } from "@/payment/invoice/list/widget";
 import pos from "@/pos/order/list/definition";
@@ -149,6 +151,20 @@ export function AppSample({
         >
           <PayrollImportListWidget />
         </DemoContext>
+      );
+    case "quotes":
+      return (
+        <>
+          {samples.quotes && (
+            <DemoContext
+              endpoint={quotes.GET}
+              data={samples.quotes}
+              locale={locale}
+            >
+              <EstimateListWidget />
+            </DemoContext>
+          )}
+        </>
       );
     case "salesOrders":
       return (

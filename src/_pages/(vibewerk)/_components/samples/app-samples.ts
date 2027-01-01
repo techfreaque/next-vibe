@@ -17,7 +17,7 @@ import { BANK_LIST_ALIAS } from "@/finance/bank/list/layout";
 import { EmploymentType, TimeOffRequestStatus, TimeOffUnit } from "@/hr/enum";
 import { StockStatus } from "@/inventory/enum";
 import { NotificationType } from "@/notifications/enum";
-import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import { BillStatus, EstimateStatus, InvoiceStatus } from "@/payment/enum";
 import { ProductType } from "@/products/enum";
 import {
   ProjectTaskStatus,
@@ -231,6 +231,7 @@ function bank(
 
 const REVENUE = [18_400, 6250, 1980] as const;
 /** Material first: it alone comes off the gross profit. */
+const COST_ACCOUNTS = ["3400", "4100", "4530", "4930"] as const;
 const COSTS = [7120, 9300, 640, 410] as const;
 
 /** The month before this one, as a span of days. */
@@ -242,14 +243,14 @@ function reports(t: SamplesT, calendar: SampleCalendar): AppSamples["reports"] {
   const { from, to } = lastMonth(calendar);
   const revenue = (["jobs", "service", "parts"] as const).map((key, index) => ({
     accountId: id(4100 + index),
-    code: String(8400 + index * 10),
+    code: String(8400 + index),
     name: t(`revenue.${key}`),
     amount: REVENUE[index] ?? 0,
   }));
   const expenses = (["material", "wages", "vans", "office"] as const).map(
     (key, index) => ({
       accountId: id(4200 + index),
-      code: String(3400 + index * 300),
+      code: COST_ACCOUNTS[index] ?? "",
       name: t(`costs.${key}`),
       amount: COSTS[index] ?? 0,
     }),
@@ -522,6 +523,41 @@ function payroll(
         status: isOpen ? "RECONCILED" : "POSTED",
       };
     }),
+  };
+}
+
+/** What customers have on the table, and what they already said yes to. */
+function quotes({ day }: SampleCalendar, count?: number): AppSamples["quotes"] {
+  const { SENT, ACCEPTED } = EstimateStatus;
+  const rows = (
+    [
+      [331, VOGEL, 7400, SENT, -4, 10, 6],
+      [330, HUBER, 4100, SENT, -9, 5, 4],
+      [329, LINDNER, 12_600, ACCEPTED, -12, 18, 9],
+      [328, BERGER, 1890, ACCEPTED, -15, 15, 3],
+    ] as const
+  ).slice(0, count);
+  return {
+    hasFilters: false,
+    ...paging,
+    ...selected,
+    total: rows.length,
+    estimates: rows.map(
+      ([number, customerName, total, status, from, until, lineCount]) => ({
+        ...company,
+        id: id(2000 + number),
+        estimateNumber: `AN-${number}`,
+        status,
+        customerId: null,
+        customerName,
+        currency,
+        total,
+        validUntil: noon(day(until)),
+        lineCount,
+        createdAt: noon(day(from)),
+        updatedAt: noon(day(from)),
+      }),
+    ),
   };
 }
 
@@ -864,7 +900,7 @@ function inventory(
   const rows = [
     ["cable", "NYM-3x15", "store", 140, 120, 500, 200, 0.64],
     ["socket", "SD-W1", "store", 86, 24, 0, 40, 3.1],
-    ["lamp", "LED-120", "store", 12, 8, 40, 10, 31],
+    ["lamp", "LED-120", "store", 12, 8, 40, 3, 31],
     ["wallbox", "WB-11", "store", 2, 1, 0, 2, 610],
     ["cable", "NYM-3x15", "van", 60, 12, 0, 50, 0.64],
   ] as const;
@@ -1155,7 +1191,7 @@ const JOBS_TODAY = 3;
 export function morningSamples(
   t: SamplesT,
   today?: Date,
-): Pick<AppSamples, "projects" | "inventory"> & {
+): Pick<AppSamples, "projects"> & {
   attention: WorkspaceAttentionResponseOutput;
 } {
   const calendar = sampleCalendar(today);
@@ -1199,7 +1235,6 @@ export function morningSamples(
       total: tasks.length,
       statusCounts: countBy(tasks.map(({ status }) => status)),
     },
-    inventory: inventory(t, calendar, 1),
   };
 }
 
@@ -1233,6 +1268,7 @@ export function appSamples(
     notifications: notifications(t, calendar, locale),
     timesheets: timesheets(t, calendar, rows),
     timeOff: timeOff(t, calendar, rows),
+    quotes: quotes(calendar, rows),
     taxAdviser: taxAdviser(calendar),
     replenishment: replenishment(t, calendar),
     settings: settings(calendar),

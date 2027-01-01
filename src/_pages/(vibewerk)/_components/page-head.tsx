@@ -32,7 +32,7 @@ export function PageHead({
       <Headline size="page" first className="mt-5 xl:mt-7">
         {title}
       </Headline>
-      <Div className="mt-5 flex flex-col gap-x-16 gap-y-5 lg:flex-row lg:items-end lg:justify-between xl:mt-7">
+      <Div className="mt-5 flex flex-col gap-y-6 xl:mt-7">
         <Lead className="text-white/90">{text}</Lead>
         <YellowActions locale={locale}>
           <Link
@@ -57,7 +57,7 @@ export function YellowActions({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
-    <Div className="flex shrink-0 flex-col gap-x-6 gap-y-1 sm:flex-row-reverse sm:items-center sm:justify-end">
+    <Div className="flex flex-col gap-x-6 gap-y-1 sm:flex-row sm:items-center">
       <Button
         asChild
         className={cn(
