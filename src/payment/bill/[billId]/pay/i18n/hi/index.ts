@@ -98,6 +98,7 @@ export const translations: typeof enTranslations = {
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "इस दिन की कोई सहेजी गई दर नहीं है। दर दर्ज करें।",
       discountTaken: "{{amount}} की छूट घटाई गई।",
+      discountOffer: "{{date}} तक {{amount}} चुकाएं",
       partialRecorded: "आंशिक भुगतान दर्ज हुआ। {{amount}} अभी बकाया है।",
       openAmount: "{{amount}} बकाया",
       difference: "अंतर",

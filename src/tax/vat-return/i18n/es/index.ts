@@ -253,6 +253,7 @@ export const translations: typeof enTranslations = {
     r21: "de las cuales facturas nacionales al 23 %",
     r24: "Rectificaciones de base (facturas rectificativas, § 25)",
     r25: "Rectificaciones de IVA (facturas rectificativas, § 25)",
+    r28: "Rectificación del IVA deducido (§ 53)",
     r32: "IVA a ingresar",
     r33: "IVA a devolver (exceso de deducción)",
   },
@@ -293,6 +294,10 @@ export const translations: typeof enTranslations = {
       "{{count}} importes llevan un tipo de IVA que no tiene casilla en esta declaración. Faltan en las cifras de abajo.",
     b32Required:
       "El IVA deducido de las facturas simplificadas ha llegado a 3.000 EUR. Detállalo por proveedor en B.3.2 antes de presentar la declaración.",
+    waitingCorrections:
+      "{{count}} facturas se pagaron con descuento y falta su factura rectificativa. El IVA se devuelve cuando llegue. Introdúcela en la factura.",
+    correctionsWithoutDocument:
+      "{{count}} rectificaciones de IVA se contabilizaron sin factura rectificativa. Cuentan en esta declaración, pero no aparecen en el estado de control.",
     exemptDocuments:
       "{{count}} documentos de venta se emitieron sin IVA con el régimen anterior. Contabiliza el IVA de ventas pasadas en el régimen de IVA de la empresa; si no, falta aquí.",
     missingRates:

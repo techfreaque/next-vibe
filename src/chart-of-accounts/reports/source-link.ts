@@ -59,6 +59,7 @@ export const journalSourceTargets: Partial<
   [JournalSourceType.AR_REFUND]: { kind: "invoice", via: "direct" },
   [JournalSourceType.AP_BILL]: { kind: "bill", via: "direct" },
   [JournalSourceType.AP_PAYMENT]: { kind: "bill", via: "direct" },
+  [JournalSourceType.AP_VAT_CORRECTION]: { kind: "bill", via: "direct" },
   [JournalSourceType.AP_CREDIT_NOTE]: { kind: "vendorCredit", via: "direct" },
   [JournalSourceType.AP_CREDIT_REFUND]: { kind: "vendorCredit", via: "direct" },
   [JournalSourceType.EXPENSE_REPORT]: { kind: "expenseReport", via: "direct" },

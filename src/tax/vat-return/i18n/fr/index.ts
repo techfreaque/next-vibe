@@ -255,6 +255,7 @@ export const translations: typeof enTranslations = {
     r21: "dont factures nationales à 23 %",
     r24: "Régularisations de base (avoirs, § 25)",
     r25: "Régularisations de TVA (avoirs, § 25)",
+    r28: "Régularisation de la TVA déduite (§ 53)",
     r32: "TVA à payer",
     r33: "Crédit de TVA (remboursement)",
   },
@@ -295,6 +296,10 @@ export const translations: typeof enTranslations = {
       "{{count}} montants ont un taux de TVA sans ligne dans cette déclaration. Ils manquent dans les chiffres ci-dessous.",
     b32Required:
       "La TVA déduite sur les factures simplifiées a atteint 3 000 EUR. Détaillez-les par fournisseur en B.3.2 avant le dépôt.",
+    waitingCorrections:
+      "{{count}} factures ont été payées avec une remise et leur facture rectificative manque. La TVA est reversée dès son arrivée. Saisissez-la sur la facture.",
+    correctionsWithoutDocument:
+      "{{count}} corrections de TVA ont été comptabilisées sans facture rectificative. Elles comptent dans cette déclaration, mais le relevé de contrôle ne les liste pas.",
     exemptDocuments:
       "{{count}} documents de vente ont été émis sans TVA sous l'ancien régime. Comptabilisez la TVA des ventes passées dans le régime de TVA de l'entreprise, sinon elle manque ici.",
     missingRates:

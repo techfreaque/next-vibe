@@ -85,7 +85,9 @@ import {
 } from "./expense-vat";
 import { taxReportDashboard } from "./layout";
 import {
+  billReverseChargeScope,
   billSettlementPostingJoin,
+  billSettlementRest,
   billSettlementScope,
   billSettlementVatCorrection,
   billVatTotal,
@@ -561,6 +563,41 @@ export class TaxReportRepository {
         .innerJoin(journalEntries, billSettlementPostingJoin)
         .where(billSettlementScope(company.id, currency, start, end));
 
+      // A reverse-charge bill settled for less lowers what the buyer owes.
+      const reverseChargeSettlementRows = db
+        .select({
+          ...documentFields(
+            "bill",
+            paymentBills.id,
+            sql`coalesce(${paymentBills.billNumber}, ${paymentBills.supplierName})`,
+            journalEntries.date,
+          ),
+          direction: sql<
+            typeof TaxReportDirectionValue
+          >`${TaxReportDirection.REVERSE_CHARGE}::text`.as("direction"),
+          rate: sql<
+            number | null
+          >`(${paymentBills.metadata}->'reverseCharge'->>'ratePercent')::numeric / 100`
+            .mapWith(Number)
+            .as("rate"),
+          taxableAmount:
+            sql`round(- ${billSettlementRest} * (${paymentBills.metadata}->'reverseCharge'->>'base')::numeric / ${paymentBills.total}, 2)`.as(
+              "taxable_amount",
+            ),
+          taxAmount:
+            sql`round(- ${billSettlementRest} * (${paymentBills.metadata}->'reverseCharge'->>'amount')::numeric / ${paymentBills.total}, 2)`.as(
+              "tax_amount",
+            ),
+        })
+        .from(paymentBills)
+        .innerJoin(journalEntries, billSettlementPostingJoin)
+        .where(
+          and(
+            billReverseChargeScope(company.id, start, end),
+            eq(paymentBills.currency, currency),
+          ),
+        );
+
       // An issued invoice with saved lines is the document for a shared sale.
       // The exact journal link avoids guessing from dates or amounts.
       const linkedInvoice = db
@@ -667,6 +704,7 @@ export class TaxReportRepository {
         .unionAll(expenseRows)
         .unionAll(settlementRows)
         .unionAll(billSettlementRows)
+        .unionAll(reverseChargeSettlementRows)
         .unionAll(posLines)
         .unionAll(posRefundRows)
         .as("document_lines");

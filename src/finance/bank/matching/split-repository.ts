@@ -48,6 +48,7 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { applyEarlyDiscount } from "@/payment/payment-terms/early-discount";
 import {
   buildResidualLines,
+  buildReverseChargeLines,
   remainingControlFunctionalUnits,
 } from "@/payment/settlement";
 
@@ -606,6 +607,7 @@ export class BankSplitRepository {
                         }),
                   },
                   ...residual,
+                  ...buildReverseChargeLines(closing.writeOff),
                 ];
                 discountEntries.push({ bill, lines });
               }

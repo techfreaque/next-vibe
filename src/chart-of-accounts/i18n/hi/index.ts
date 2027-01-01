@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       AR_REFUND: "ग्राहक को रिफ़ंड",
       AP_BILL: "सप्लायर का बिल",
       AP_PAYMENT: "सप्लायर को भुगतान",
+      AP_VAT_CORRECTION: "घटाया गया VAT लौटाया",
       SUPPLIER_EVIDENCE: "सप्लायर का दस्तावेज़",
       BANK_RECONCILIATION: "बैंक रिकंसिलिएशन",
       POS_ORDER: "काउंटर बिक्री",

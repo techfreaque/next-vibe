@@ -107,6 +107,15 @@ export interface CountryProfile {
    * taken back from output VAT in the settlement period.
    */
   settlementVatCorrection: boolean;
+  /**
+   * The period in which a buyer gives deducted VAT back when a bill is settled
+   * for less: the one of the payment, or the one in which the supplier's
+   * corrected invoice arrives. Without that document: this many days after
+   * the payment.
+   */
+  inputVatCorrectionPeriod:
+    | { kind: "payment" }
+    | { kind: "document"; daysWithoutDocument: number };
   /** Account of the chart template for early-payment discounts from suppliers. */
   discountReceivedAccount: string;
   /** Statutory VAT return layout prepared by the ERP for this country. */
@@ -293,6 +302,9 @@ const SK_PROFILE: CountryProfile = {
   eInvoicing: { mandatoryFrom: "2027-01-01", formats: ["sk-efaktura"] },
   // § 25 ods. 1 ZDPH: lower consideration corrects the tax base.
   settlementVatCorrection: true,
+  // § 53 ods. 2 písm. a) ZDPH: "dostal doklad o oprave základu dane" or
+  // "uplynulo 30 dní odo dňa, keď nastala skutočnosť podľa § 25 ods. 1".
+  inputVatCorrectionPeriod: { kind: "document", daysWithoutDocument: 30 },
   // Ostatné finančné výnosy (rámcová účtová osnova, 23054/2002-92).
   discountReceivedAccount: "668",
   vatReturn: "SK_DPH",
@@ -379,6 +391,8 @@ const DE_PROFILE: CountryProfile = {
   },
   // § 17 Abs. 1 and 2 UStG.
   settlementVatCorrection: true,
+  // § 17 Abs. 1 S. 8 UStG: the period in which the taxable amount changed.
+  inputVatCorrectionPeriod: { kind: "payment" },
   // DATEV SKR03: Erhaltene Skonti.
   discountReceivedAccount: "3730",
   vatReturn: "DE_USTVA",
@@ -474,6 +488,8 @@ const AT_PROFILE: CountryProfile = {
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   // § 16 Abs. 1 and 3 UStG.
   settlementVatCorrection: true,
+  // § 16 Abs. 1 UStG: the period in which the consideration changed.
+  inputVatCorrectionPeriod: { kind: "payment" },
   // Einheitskontenrahmen: Skontoerträge auf Materialaufwand.
   discountReceivedAccount: "5880",
   vatReturn: "AT_UVA",
@@ -550,6 +566,7 @@ const GENERIC_PROFILE: CountryProfile = {
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   // Art. 90 VAT Directive: a price reduction after supply lowers the base.
   settlementVatCorrection: true,
+  inputVatCorrectionPeriod: { kind: "payment" },
   // Cost of purchase, IFRIC agenda decision November 2004 on IAS 2.
   discountReceivedAccount: "5110",
   vatReturn: "GENERIC",

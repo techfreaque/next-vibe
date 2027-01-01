@@ -42,6 +42,7 @@ import { getBillPaymentsSubquery } from "@/finance/document-balance";
 
 import { paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
+import { findVatCorrection } from "../../shared/vat-correction";
 import {
   billSupplierKey,
   getSupplierAdvanceBalance,
@@ -222,8 +223,13 @@ export class BillReversePaymentRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+    // VAT given back after the payment goes with it, never before its own day.
+    const vat = await findVatCorrection(tx, bill);
+    const vatDate =
+      vat && vat.entry.date > reversalDate ? vat.entry.date : reversalDate;
+    const vatPeriod = vat && (await findOpenPeriod(tx, companyId, vatDate));
     const period = await findOpenPeriod(tx, companyId, reversalDate);
-    if (!period) {
+    if (!period || (vat && !vatPeriod)) {
       return fail({
         message: t("noPeriod"),
         errorType: ErrorResponseTypes.CONFLICT,
@@ -312,6 +318,20 @@ export class BillReversePaymentRepository {
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
+    }
+
+    if (vat && vatPeriod) {
+      const vatLines = await tx
+        .select()
+        .from(journalEntryLines)
+        .where(eq(journalEntryLines.journalEntryId, vat.entry.id))
+        .orderBy(journalEntryLines.sortOrder);
+      await writeJournalReversal(tx, vat.entry, vatLines, {
+        periodId: vatPeriod.id,
+        date: vatDate,
+        userId,
+        memo: reason,
+      });
     }
 
     const reversal = await writeJournalReversal(tx, original, lines, {

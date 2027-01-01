@@ -53,14 +53,21 @@ import {
   applyEarlyDiscount,
   earlyDiscount,
 } from "@/payment/payment-terms/early-discount";
-import { buildResidualLines } from "@/payment/settlement";
+import {
+  buildResidualLines,
+  buildReverseChargeLines,
+} from "@/payment/settlement";
+import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import {
   bankAccountReconciliationSettings,
   bankStatementLines,
   bankStatementLineSplits,
 } from "../db";
-import type { selectedBankSuggestionSchema } from "../shared/schemas";
+import type {
+  autoMatchItemSchema,
+  selectedBankSuggestionSchema,
+} from "../shared/schemas";
 import { postBankAdjustment } from "./adjustment";
 import { getBankPaymentBasis } from "./payment-basis";
 import {
@@ -71,29 +78,14 @@ import {
 } from "./plan";
 import { resolveBankLineSettlementAccount } from "./private-settlement";
 
-export type AutoMatchTargetType = "journal_line" | "invoice" | "bill";
+export type AutoMatchTargetType = AutoMatchItem["targetType"];
 export type AutoMatchBasis =
   | "reference"
   | "iban"
   | "amount_date"
   | "fx_tolerance";
 
-export interface AutoMatchItem {
-  lineId: string;
-  transactionId: string;
-  bookedDate: string;
-  amount: string;
-  currency: string;
-  targetType: AutoMatchTargetType;
-  targetId: string;
-  targetLabel: string;
-  targetDescription?: string;
-  matchKind: "exact" | "fee" | "fx";
-  basis: AutoMatchBasis;
-  fee: number;
-  fx: number;
-  applied: boolean;
-}
+export type AutoMatchItem = z.infer<typeof autoMatchItemSchema>;
 
 export interface AutoMatchSummary {
   matchedCount: number;
@@ -330,6 +322,58 @@ export function canAcceptBankSuggestion(
   basis: AutoMatchBasis,
 ): boolean {
   return matchKind === "exact" && (basis === "reference" || basis === "iban");
+}
+
+/** The account a match books to next to bank and document, if it is switched off. */
+async function findBlockedAccount(
+  tx: Pick<LedgerTransaction, "select">,
+  companyId: string,
+  match: {
+    plan: BankMatchPlan;
+    settings?: typeof bankAccountReconciliationSettings.$inferSelect;
+    /** Code of the account for discounts, when the match takes one. */
+    discountCode?: string;
+  },
+): Promise<AutoMatchItem["blockedAccount"]> {
+  const { plan, settings, discountCode } = match;
+  const zero = BigInt(0);
+  const needed = [
+    { use: "discount" as const, where: discountCode },
+    {
+      use: "fee" as const,
+      where: plan.fee === zero ? undefined : settings?.feeAccountId,
+    },
+    {
+      use: "gain" as const,
+      where: plan.fx > zero ? settings?.gainAccountId : undefined,
+    },
+    {
+      use: "loss" as const,
+      where: plan.fx < zero ? settings?.lossAccountId : undefined,
+    },
+  ];
+  for (const { use, where } of needed) {
+    if (!where) {
+      continue;
+    }
+    const [account] = await tx
+      .select({
+        code: accountNodes.code,
+        usable: sql<boolean>`${accountNodes.isActive} and ${accountNodes.isPostable}`,
+      })
+      .from(accountNodes)
+      .where(
+        and(
+          eq(accountNodes.companyId, companyId),
+          eq(use === "discount" ? accountNodes.code : accountNodes.id, where),
+        ),
+      )
+      .limit(1);
+    if (account && !account.usable) {
+      return { use, code: account.code };
+    }
+  }
+  return undefined;
 }
 
 export async function runBankAutoMatch(
@@ -622,7 +666,11 @@ export async function runBankAutoMatch(
           continue;
         }
         let applied = false;
-        if (!scope.dryRun) {
+        const blockedAccount = await findBlockedAccount(tx, scope.companyId, {
+          plan: best.plan,
+          settings,
+        });
+        if (!scope.dryRun && !blockedAccount) {
           let adjustmentJournalEntryId: string | null = null;
           if (best.plan.kind !== "exact" && settings) {
             adjustmentJournalEntryId = await postBankAdjustment(
@@ -651,7 +699,7 @@ export async function runBankAutoMatch(
           applied = true;
         }
         claimedJournalLines.add(best.candidate.id);
-        journalMatches += 1;
+        journalMatches += blockedAccount ? 0 : 1;
         const description = best.candidate.description?.trim();
         const targetDescription = description
           ? readableEntryText(description, scope.locale)
@@ -671,6 +719,7 @@ export async function runBankAutoMatch(
           basis: best.basis,
           fee: Number(best.plan.fee) / 10_000,
           fx: Number(best.plan.fx) / 10_000,
+          blockedAccount,
           applied,
         });
         continue;
@@ -747,7 +796,11 @@ export async function runBankAutoMatch(
             continue;
           }
           let applied = false;
-          if (!scope.dryRun) {
+          const blockedAccount = await findBlockedAccount(tx, scope.companyId, {
+            plan: best.plan,
+            settings,
+          });
+          if (!scope.dryRun && !blockedAccount) {
             const settled = await settleInvoiceFromBankLine(tx, {
               companyId: scope.companyId,
               line,
@@ -763,7 +816,7 @@ export async function runBankAutoMatch(
             applied = true;
           }
           claimedInvoices.add(best.invoice.id);
-          invoiceMatches += 1;
+          invoiceMatches += blockedAccount ? 0 : 1;
           items.push({
             lineId: line.id,
             transactionId: line.transactionId,
@@ -778,6 +831,7 @@ export async function runBankAutoMatch(
             basis: best.basis,
             fee: Number(best.plan.fee) / 10_000,
             fx: Number(best.plan.fx) / 10_000,
+            blockedAccount,
             applied,
           });
           continue;
@@ -878,7 +932,15 @@ export async function runBankAutoMatch(
             continue;
           }
           let applied = false;
-          if (!scope.dryRun) {
+          const blockedAccount = await findBlockedAccount(tx, scope.companyId, {
+            plan: best.plan,
+            settings,
+            discountCode:
+              best.discountCents > 0
+                ? getCountryProfile(company?.country).discountReceivedAccount
+                : undefined,
+          });
+          if (!scope.dryRun && !blockedAccount) {
             const settled = await settleBillFromBankLine(tx, {
               companyId: scope.companyId,
               line,
@@ -896,7 +958,7 @@ export async function runBankAutoMatch(
             applied = true;
           }
           claimedBills.add(best.bill.id);
-          billMatches += 1;
+          billMatches += blockedAccount ? 0 : 1;
           items.push({
             lineId: line.id,
             transactionId: line.transactionId,
@@ -910,6 +972,8 @@ export async function runBankAutoMatch(
             basis: best.basis,
             fee: Number(best.plan.fee) / 10_000,
             fx: Number(best.plan.fx) / 10_000,
+            discount: best.discountCents / 100 || undefined,
+            blockedAccount,
             applied,
           });
           continue;
@@ -1134,6 +1198,7 @@ async function settleBillFromBankLine(
   if (closing) {
     lines.push(
       ...buildResidualLines("AP", params.line.currency, closing.writeOff),
+      ...buildReverseChargeLines(closing.writeOff),
     );
   }
   if (params.plan.fee !== BigInt(0)) {

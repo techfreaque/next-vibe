@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       AR_REFUND: "Pengembalian dana pelanggan",
       AP_BILL: "Tagihan pemasok",
       AP_PAYMENT: "Pembayaran utang",
+      AP_VAT_CORRECTION: "PPN yang dikreditkan dikembalikan",
       SUPPLIER_EVIDENCE: "Bukti dari pemasok",
       BANK_RECONCILIATION: "Rekonsiliasi bank",
       POS_ORDER: "Pesanan POS",

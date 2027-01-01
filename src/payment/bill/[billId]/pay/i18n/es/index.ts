@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "Falta el tipo de cambio para esta fecha. Indícalo aquí.",
       discountTaken: "Descuento de {{amount}} aplicado.",
+      discountOffer: "Pagar {{amount}} hasta el {{date}}",
       partialRecorded: "Pago parcial registrado. Quedan pendientes {{amount}}.",
       openAmount: "{{amount}} pendiente",
       difference: "Diferencia",

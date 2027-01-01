@@ -357,6 +357,14 @@ export const translations: typeof enTranslations = {
     difference: "Diferença",
   },
   autoMatch: {
+    withDiscount: "Desconto de {{amount}} deduzido",
+    blocked: {
+      discount:
+        "A conta {{code}} para descontos recebidos está desativada. Ative a conta no plano de contas e depois aceite a correspondência.",
+      fee: "A conta {{code}} para tarifas bancárias está desativada. Ative a conta no plano de contas e depois aceite a correspondência.",
+      gain: "A conta {{code}} para ganhos cambiais está desativada. Ative a conta no plano de contas e depois aceite a correspondência.",
+      loss: "A conta {{code}} para perdas cambiais está desativada. Ative a conta no plano de contas e depois aceite a correspondência.",
+    },
     undoReason: "Sugestão aceita e desfeita",
     undoChanged:
       "Uma destas transações mudou desde então. Nada foi desfeito. Abra-a e remova a associação ali.",

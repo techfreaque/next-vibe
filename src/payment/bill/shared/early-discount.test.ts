@@ -46,6 +46,8 @@ import { companyTaxRegimes } from "@/tax/regime/db";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 import { TaxReportDirection } from "@/tax/report/enum";
 import { TaxReportRepository } from "@/tax/report/repository";
+import { loadGermanReverseCharge } from "@/tax/vat-return/de-purchases";
+import { VatReturnRepository } from "@/tax/vat-return/repository";
 
 import { companyPaymentSettings, paymentBills } from "../../db";
 import { BillStatus } from "../../enum";
@@ -61,10 +63,12 @@ import { BillGetRepository } from "../[billId]/get/repository";
 import type { BillGetResponseOutput } from "../[billId]/get/definition";
 import { BillPayRepository } from "../[billId]/pay/repository";
 import { BillReversePaymentRepository } from "../[billId]/reverse-payment/repository";
+import { BillVatCorrectionRepository } from "../[billId]/vat-correction/repository";
 import { BillCreateRepository } from "../create/repository";
 import { PaymentBatchApproveRepository } from "../payment-batch/[batchId]/approve/repository";
 import { PaymentBatchCreateRepository } from "../payment-batch/create/repository";
 import { paymentBatches, paymentBatchItems } from "../payment-batch/db";
+import { OverdueVatCorrectionsRepository } from "../vat-corrections/repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const key = crypto.randomUUID().slice(0, 8);
@@ -81,9 +85,10 @@ interface Company {
   accounts: Record<string, string>;
 }
 
-/** A German company, a VAT payer unless said otherwise, whose chart has no account for discounts yet. */
+/** A company, a VAT payer unless said otherwise, whose chart has no account for discounts yet. */
 async function company(
   regime: typeof companyTaxRegimes.$inferInsert.regime = CompanyTaxRegime.STANDARD,
+  country: "DE" | "SK" = "DE",
 ): Promise<Company> {
   const companyId = crypto.randomUUID();
   companyIds.push(companyId);
@@ -93,7 +98,7 @@ async function company(
     type: CompanyType.INDIVIDUAL,
     ownerUserId: owner.user.id,
     currency: "EUR",
-    country: "DE",
+    country,
   });
   await db.insert(companyMembers).values({
     companyId,
@@ -160,7 +165,7 @@ async function company(
       companyId,
       name: "Papier Nord",
       // The small business buys a service from abroad and owes its VAT.
-      country: regime === CompanyTaxRegime.STANDARD ? "DE" : "US",
+      country: regime === CompanyTaxRegime.STANDARD ? country : "US",
       reverseChargeServices: regime !== CompanyTaxRegime.STANDARD,
       isVendor: true,
       vendorPaymentTermsId: term.id,
@@ -462,7 +467,7 @@ describe("early-payment discount of a supplier bill", () => {
     });
   }, 60_000);
 
-  it("corrects no VAT on a bill without VAT or with reverse charge", async () => {
+  it("corrects no VAT on a bill without VAT", async () => {
     const target = await company();
     const plain = await approvedBill(target, [{ net: 100, taxRate: 0 }]);
     expect(await pay(target, plain, 98)).toMatchObject({
@@ -473,7 +478,9 @@ describe("early-payment discount of a supplier bill", () => {
       "3730": -2,
       "4900": 100,
     });
+  }, 60_000);
 
+  it("lowers the reverse charge with a discount and with a write-off, in the month of the payment", async () => {
     const abroad = await company(CompanyTaxRegime.DE_SMALL_BUSINESS);
     const service = await approvedBill(abroad, [{ net: 100, taxRate: 0 }]);
     expect(await pay(abroad, service, 98)).toMatchObject({
@@ -481,9 +488,231 @@ describe("early-payment discount of a supplier bill", () => {
     });
     expect(await balances(abroad.companyId)).toEqual({
       "1200": -98,
-      "1787": -19,
+      "1787": -18.62,
       "3730": -2,
-      "4900": 119,
+      "4900": 118.62,
+    });
+    const november = await loadGermanReverseCharge(
+      abroad.companyId,
+      date("2025-11-01"),
+      date("2025-12-01"),
+    );
+    expect(
+      november.rows.map(({ taxableAmount, taxAmount }) => [
+        taxableAmount,
+        taxAmount,
+      ]),
+    ).toEqual([
+      [100, 19],
+      [-2, -0.38],
+    ]);
+    expect(november.bookedExpense).toBeCloseTo(18.62, 4);
+
+    const [paymentEntryId] = await paymentEntries(service);
+    expect(
+      await BillReversePaymentRepository.reversePayment(
+        service,
+        {
+          paymentEntryId,
+          reversalDate: date("2025-12-01"),
+          reason: "Returned by the bank",
+        },
+        owner.user.id,
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true });
+    const december = await loadGermanReverseCharge(
+      abroad.companyId,
+      date("2025-12-01"),
+      date("2026-01-01"),
+    );
+    expect(december.rows).toMatchObject([
+      { taxableAmount: 2, taxAmount: 0.38 },
+    ]);
+
+    const written = await company(CompanyTaxRegime.DE_SMALL_BUSINESS);
+    const short = await approvedBill(written, [{ net: 100, taxRate: 0 }]);
+    expect(
+      await BillPayRepository.payBill(
+        owner.user.id,
+        { billId: short },
+        {
+          amount: 97,
+          accountNodeId: written.accounts["1200"],
+          paidAt: date("2025-12-20"),
+          writeOffAccountId: written.accounts["2660"],
+          writeOffReason: "Agreed by phone",
+        },
+        logger,
+      ),
+    ).toMatchObject({ data: { status: BillStatus.PAID, writtenOff: 3 } });
+    expect(await balances(written.companyId)).toEqual({
+      "1200": -97,
+      "1787": -18.43,
+      "2660": -3,
+      "4900": 118.43,
+    });
+  }, 60_000);
+
+  it("waits in Slovakia for the corrected invoice before the VAT goes back", async () => {
+    const target = await company(CompanyTaxRegime.STANDARD, "SK");
+    const bill = (): Promise<string> =>
+      approvedBill(target, [{ net: 100, taxRate: 0.23 }]);
+    const state = async (
+      billId: string,
+    ): Promise<BillGetResponseOutput["vatCorrection"]> => {
+      const read = await BillGetRepository.getBill(
+        owner.user.id,
+        { billId },
+        logger,
+      );
+      return read.success
+        ? read.data.vatCorrection
+        : expect.unreachable(read.message);
+    };
+    const arrived = (
+      billId: string,
+      receivedOn: string,
+    ): ReturnType<typeof BillVatCorrectionRepository.documentArrived> =>
+      BillVatCorrectionRepository.documentArrived(
+        billId,
+        { documentNumber: "OF-1", receivedOn: date(receivedOn) },
+        owner.user.id,
+        logger,
+        defaultLocale,
+      );
+    const filing = async (): Promise<{
+      r19?: number;
+      r28?: number;
+      r32?: number;
+      c2?: number;
+      warnings: string[];
+    }> => {
+      const made = await VatReturnRepository.prepare(
+        { companyId: target.companyId, period: "2025-12" },
+        owner.user.id,
+        logger,
+        defaultLocale,
+      );
+      if (!made.success) {
+        return expect.unreachable(made.message);
+      }
+      const line = (wanted: string): number | undefined =>
+        made.data.lines.find((row) => row.line === wanted)?.amount;
+      return {
+        r19: line("r19"),
+        r28: line("r28"),
+        r32: line("r32"),
+        c2: made.data.sections.find(({ section }) => section === "C2")?.count,
+        warnings: made.data.warnings.flatMap(({ code, count }) =>
+          count === undefined ? [] : [`${code} ${count}`],
+        ),
+      };
+    };
+
+    const first = await bill();
+    expect(await pay(target, first, 120.54)).toMatchObject({
+      data: { status: BillStatus.PAID, discount: 2.46 },
+    });
+    // The whole discount is income, the VAT stays until the document is here.
+    expect(await balances(target.companyId)).toEqual({
+      "1200": -120.54,
+      "1576": 23,
+      "4900": 100,
+      "668": -2.46,
+    });
+    expect(await state(first)).toEqual({
+      state: "waiting",
+      amount: 0.46,
+      day: "2025-12-13",
+    });
+    expect((await filing()).warnings).toContain(
+      "warnings.waitingCorrections 1",
+    );
+    expect(await arrived(first, "2025-11-12")).toMatchObject({
+      success: false,
+    });
+    expect(await arrived(first, "2025-12-02")).toMatchObject({
+      success: true,
+      data: { amount: 0.46, bookedOn: "2025-12-02" },
+    });
+    expect(await arrived(first, "2025-12-02")).toMatchObject({
+      success: false,
+    });
+    expect(await balances(target.companyId)).toEqual({
+      "1200": -120.54,
+      "1576": 22.54,
+      "4900": 100,
+      "668": -2,
+    });
+    expect(await inputVat(target.companyId, "11")).toEqual({ "0.23": 23 });
+    expect(await inputVat(target.companyId, "12")).toEqual({ "0.23": -0.46 });
+    expect(await state(first)).toEqual({
+      state: "booked",
+      amount: 0.46,
+      day: "2025-12-02",
+      documentNumber: "OF-1",
+    });
+    expect(await filing()).toMatchObject({ r19: 0, r28: 0.46, r32: 0.46 });
+
+    // A document after the 30 days does not move the period.
+    const late = await bill();
+    await pay(target, late, 120.54);
+    expect(await arrived(late, "2025-12-20")).toMatchObject({
+      data: { bookedOn: "2025-12-13" },
+    });
+
+    // No document at all: the daily task books it, and only once.
+    const silent = await bill();
+    await pay(target, silent, 120.54);
+    const runOn = (
+      day: string,
+    ): ReturnType<typeof OverdueVatCorrectionsRepository.runDue> =>
+      OverdueVatCorrectionsRepository.runDue(
+        logger,
+        defaultLocale,
+        date(day),
+        target.companyId,
+      );
+    expect(await runOn("2025-12-13")).toMatchObject({ data: { booked: 0 } });
+    expect(await runOn("2025-12-14")).toMatchObject({
+      data: { booked: 1, blocked: 0 },
+    });
+    expect(await runOn("2025-12-15")).toMatchObject({ data: { booked: 0 } });
+    expect(await state(silent)).toEqual({
+      state: "booked",
+      amount: 0.46,
+      day: "2025-12-13",
+    });
+    expect(await filing()).toMatchObject({
+      r28: 1.38,
+      warnings: ["warnings.correctionsWithoutDocument 1"],
+    });
+
+    // A cancelled payment takes its correction with it, not before its day.
+    const [paymentEntryId] = await paymentEntries(first);
+    expect(
+      await BillReversePaymentRepository.reversePayment(
+        first,
+        {
+          paymentEntryId,
+          reversalDate: date("2025-11-20"),
+          reason: "Returned by the bank",
+        },
+        owner.user.id,
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true });
+    expect(await state(first)).toBeUndefined();
+    expect(await inputVat(target.companyId, "12")).toEqual({ "0.23": -0.92 });
+    expect(await balances(target.companyId)).toEqual({
+      "1200": -241.08,
+      "1576": 68.08,
+      "1600": -123,
+      "4900": 300,
+      "668": -4,
     });
   }, 60_000);
 
@@ -677,7 +906,7 @@ describe("early-payment discount of a supplier bill", () => {
       );
     expect(await match({})).toMatchObject({
       success: true,
-      data: { billMatches: 1, items: [{ targetId: billId }] },
+      data: { billMatches: 1, items: [{ targetId: billId, discount: 2.38 }] },
     });
     expect(await billStatus(billId)).toBe(BillStatus.PAID);
     expect(await balances(target.companyId)).toEqual({
@@ -707,6 +936,47 @@ describe("early-payment discount of a supplier bill", () => {
       "4900": 100,
     });
     expect(await inputVat(target.companyId, "11")).toEqual({ "0.19": 19 });
+  }, 60_000);
+
+  it("names the account that keeps a bank line from taking the discount", async () => {
+    const target = await company();
+    const billId = await approvedBill(target);
+    await bankLine(target, "-116.62", `RE-${key}-${billCount}`);
+    await db.insert(accountNodes).values({
+      companyId: target.companyId,
+      code: "3730",
+      name: "Erhaltene Skonti",
+      type: AccountType.EXPENSE,
+      subtype: AccountSubtype.COGS,
+      isActive: false,
+    });
+    for (const dryRun of [true, false]) {
+      expect(
+        await BankReconciliationRepository.autoMatchAccount(
+          owner.user.id,
+          {
+            companyId: target.companyId,
+            accountId: target.accounts["1200"],
+            dryRun,
+          },
+          logger,
+          defaultLocale,
+        ),
+      ).toMatchObject({
+        success: true,
+        data: {
+          matchedCount: 0,
+          items: [
+            {
+              discount: 2.38,
+              blockedAccount: { use: "discount", code: "3730" },
+              applied: false,
+            },
+          ],
+        },
+      });
+    }
+    expect(await billStatus(billId)).toBe(BillStatus.APPROVED);
   }, 60_000);
 
   it("pays a run with the discount, and the full amount once the discount is over", async () => {
@@ -874,7 +1144,10 @@ describe("early-payment discount of a supplier bill", () => {
     const taken = await approvedBill(target);
     expect(await read(taken)).toEqual({
       amountPaid: 0,
-      discount: { taken: 0 },
+      discount: {
+        taken: 0,
+        offer: { amount: 116.62, discount: 2.38, until: "2025-11-13" },
+      },
       payments: [],
     });
     await pay(target, taken, 116.62);

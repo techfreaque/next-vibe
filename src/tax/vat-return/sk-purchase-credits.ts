@@ -1,5 +1,6 @@
 /**
- * Received supplier credit notes for the Slovak control statement (KV DPH).
+ * Received supplier credit notes and the corrected invoices of discounts for
+ * the Slovak control statement (KV DPH) and row 28 of the return.
  * A note on a reverse-charge bill is a negative B.1 row; a note from a
  * Slovak VAT payer is a C.2 correction of the original B.2 invoice; any
  * other domestic VAT credit lowers the B.3.1 totals. Expense report
@@ -12,10 +13,14 @@ import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
-import { journalEntries } from "@/chart-of-accounts/db";
+import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import { expenseLines, expenseReports } from "@/expenses/db";
 import { roundToTwoDecimals } from "@/finance/money";
-import { paymentBills } from "@/payment/db";
+import {
+  CORRECTED_INVOICE_TEXT,
+  correctedInvoiceNumber,
+} from "@/payment/bill/shared/vat-correction";
+import { paymentBillLines, paymentBills } from "@/payment/db";
 import {
   vendorCreditNoteLines,
   vendorCreditNotes,
@@ -28,6 +33,13 @@ import {
   expensePostingJoin,
   postedExpenseScope,
 } from "../report/expense-vat";
+import {
+  billSettlementPostingJoin,
+  billSettlementScope,
+  billSettlementVatCorrection,
+  billVatTotal,
+} from "../report/settlement-vat";
+import type { DeductionCorrection } from "./sk-dph";
 import type { KvCorrectionRow, KvInvoiceRow } from "./sk-kvdph";
 
 const percent = (rate: number): number => Math.round(rate * 100);
@@ -47,6 +59,10 @@ export interface SlovakSupplierCredits {
   b1: KvInvoiceRow[];
   c2: KvCorrectionRow[];
   b31: { base: number; tax: number; deducted: number };
+  /** Everything of it that lowers deducted VAT: row 28 of the return. */
+  corrections: DeductionCorrection[];
+  /** Discount corrections booked without the supplier's document. */
+  withoutDocument: number;
 }
 
 export async function loadSlovakSupplierCredits(
@@ -109,6 +125,8 @@ export async function loadSlovakSupplierCredits(
     b1: [],
     c2: [],
     b31: { base: 0, tax: 0, deducted: 0 },
+    corrections: [],
+    withoutDocument: 0,
   };
   const reverseSeen = new Set<string>();
   for (const row of rows) {
@@ -137,6 +155,9 @@ export async function loadSlovakSupplierCredits(
     }
     const base = roundToTwoDecimals(row.base);
     const tax = roundToTwoDecimals(row.tax);
+    if (deductible) {
+      result.corrections.push({ rate: row.rate, tax });
+    }
     if (vatIdCountry(supplierVatId) === "SK" && supplierVatId) {
       result.c2.push({
         partnerVatId: supplierVatId,
@@ -154,6 +175,54 @@ export async function loadSlovakSupplierCredits(
       result.b31.deducted -= deductible ? tax : 0;
     }
   }
+  const settlementTax = sql<number>`round(${billSettlementVatCorrection} * ${paymentBillLines.taxAmount} / ${billVatTotal}, 4)`;
+  const settlements = await db
+    .select({
+      entryId: journalEntries.id,
+      text: sql<string | null>`(
+        select line.description from ${journalEntryLines} line
+        where line.journal_entry_id = ${journalEntries.id}
+          and line.description like ${`${CORRECTED_INVOICE_TEXT}%`}
+        limit 1
+      )`,
+      supplierVatId: paymentBills.supplierVatNumber,
+      originalNumber: paymentBills.billNumber,
+      originalId: paymentBills.id,
+      rate: paymentBillLines.taxRate,
+      tax: sql<number>`sum(${settlementTax})`.mapWith(Number),
+    })
+    .from(paymentBillLines)
+    .innerJoin(paymentBills, eq(paymentBillLines.billId, paymentBills.id))
+    .innerJoin(journalEntries, billSettlementPostingJoin)
+    .where(billSettlementScope(companyId, "EUR", start, end))
+    .groupBy(journalEntries.id, paymentBills.id, paymentBillLines.taxRate)
+    .orderBy(journalEntries.date, journalEntries.id);
+  const unproven = new Set<string>();
+  for (const row of settlements) {
+    const tax = roundToTwoDecimals(row.tax);
+    const base = roundToTwoDecimals(row.tax / row.rate);
+    const supplierVatId = normalizeIdentifier(row.supplierVatId);
+    const number = correctedInvoiceNumber(row.text);
+    result.corrections.push({ rate: row.rate, tax });
+    if (!number) {
+      unproven.add(row.entryId);
+    } else if (vatIdCountry(supplierVatId) === "SK" && supplierVatId) {
+      result.c2.push({
+        partnerVatId: supplierVatId,
+        number,
+        originalNumber: row.originalNumber ?? row.originalId.slice(0, 8),
+        baseDifference: -base,
+        taxDifference: -tax,
+        ratePercent: percent(row.rate),
+        deductedDifference: -tax,
+      });
+    } else {
+      result.b31.base -= base;
+      result.b31.tax -= tax;
+      result.b31.deducted -= tax;
+    }
+  }
+  result.withoutDocument = unproven.size;
   result.b31 = {
     base: roundToTwoDecimals(result.b31.base),
     tax: roundToTwoDecimals(result.b31.tax),

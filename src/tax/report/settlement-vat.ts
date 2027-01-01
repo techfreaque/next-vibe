@@ -27,6 +27,7 @@ import {
   paymentInvoiceLines,
   paymentInvoices,
 } from "@/payment/db";
+import { RESIDUAL_TEXT } from "@/payment/settlement";
 
 /**
  * Entries that count: a cancelled payment keeps its correction in its own
@@ -44,7 +45,7 @@ const paidDocumentId = sql`coalesce(${journalEntries.sourceId}, (
   where original.id = ${journalEntries.reversalOfId}
 ))`;
 
-/** VAT payable the AR payment entry takes back; negative when it is cancelled. */
+/** VAT payable a payment entry takes back; negative when it is cancelled. */
 export const settlementVatCorrection: SQL<number> = sql<number>`(
   select coalesce(sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end), 0)
   from ${journalEntryLines}
@@ -87,8 +88,9 @@ export function settlementScope(
 
 /**
  * Input VAT given back when a supplier bill is settled for less: the VAT
- * receivable credit of the AP payment entry, in the payment period. Negative
- * when the payment is cancelled.
+ * receivable credit of the AP payment entry, or of the entry that followed
+ * when the country waits for the corrected invoice, in the period of that
+ * entry. Negative when it is cancelled.
  */
 export const billSettlementVatCorrection: SQL<number> = sql<number>`(
   select coalesce(sum(case when ${journalEntryLines.type} = ${LineType.CREDIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end), 0)
@@ -104,11 +106,14 @@ export const billVatTotal: SQL<number> = sql<number>`(
   where bl.bill_id = ${paymentBills.id}
 )`;
 
-/** Join: AP payment entries of the bill. */
+/** Join: AP payment entries of the bill and the VAT corrections after them. */
 export const billSettlementPostingJoin: SQL | undefined = and(
   sql`${paidDocumentId} = ${paymentBills.id}`,
   eq(journalEntries.companyId, paymentBills.companyId),
-  eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
+  inArray(journalEntries.sourceType, [
+    JournalSourceType.AP_PAYMENT,
+    JournalSourceType.AP_VAT_CORRECTION,
+  ]),
   bookedEntry,
 );
 
@@ -125,6 +130,33 @@ export function billSettlementScope(
     sql`${paymentBillLines.taxAmount} <> 0`,
     sql`${paymentBillLines.taxRate} > 0`,
     sql`${billSettlementVatCorrection} <> 0`,
+    gte(journalEntries.date, start),
+    lt(journalEntries.date, end),
+  );
+}
+
+/** The rest that payment closed without money, in the currency of the bill. */
+export const billSettlementRest: SQL<number> = sql<number>`(
+  select coalesce(sum(case when ${journalEntryLines.type} = ${LineType.CREDIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end), 0)
+  from ${journalEntryLines}
+  where ${journalEntryLines.journalEntryId} = ${journalEntries.id}
+    and (${journalEntryLines.description} like ${`${RESIDUAL_TEXT.writeOff}%`}
+      or ${journalEntryLines.description} like ${`${RESIDUAL_TEXT.discount}%`})
+)`;
+
+/**
+ * Bill payment entries of [start, end) that took reverse charge back. The side
+ * that owes the VAT corrects it in the payment period (DE § 17 (1) S. 5 UStG).
+ */
+export function billReverseChargeScope(
+  companyId: string,
+  start: Date,
+  end: Date,
+): SQL | undefined {
+  return and(
+    eq(paymentBills.companyId, companyId),
+    sql`jsonb_typeof(${paymentBills.metadata}->'reverseCharge'->'amount') = 'number'`,
+    sql`${settlementVatCorrection} <> 0`,
     gte(journalEntries.date, start),
     lt(journalEntries.date, end),
   );

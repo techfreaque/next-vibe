@@ -251,6 +251,7 @@ export const translations: typeof enTranslations = {
     r21: "bagian faktur domestik 23 %",
     r24: "Koreksi dasar pengenaan pajak (nota kredit, § 25)",
     r25: "Koreksi PPN (nota kredit, § 25)",
+    r28: "Koreksi PPN yang dikreditkan (§ 53)",
     r32: "PPN kurang bayar",
     r33: "PPN lebih bayar (pengembalian)",
   },
@@ -291,6 +292,10 @@ export const translations: typeof enTranslations = {
       "{{count}} jumlah memakai tarif PPN yang tidak punya baris di laporan ini. Jumlah itu tidak termasuk dalam angka di bawah.",
     b32Required:
       "PPN masukan yang dikreditkan dari faktur sederhana sudah mencapai 3.000 EUR. Rinci per pemasok di B.3.2 sebelum mengirim laporan.",
+    waitingCorrections:
+      "{{count}} tagihan dibayar dengan potongan dan faktur koreksinya belum ada. PPN dikembalikan setelah faktur itu tiba. Masukkan di tagihannya.",
+    correctionsWithoutDocument:
+      "{{count}} koreksi PPN dibukukan tanpa faktur koreksi. Koreksi itu masuk laporan ini, tetapi tidak tercantum di laporan kontrol.",
     exemptDocuments:
       "{{count}} dokumen penjualan terbit tanpa PPN dengan aturan lama. Catat PPN penjualan lama di rezim PPN perusahaan, jika tidak PPN itu tidak masuk di sini.",
     missingRates:

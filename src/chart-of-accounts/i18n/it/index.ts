@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       AR_REFUND: "Rimborso al cliente",
       AP_BILL: "Fattura fornitore",
       AP_PAYMENT: "Pagamento al fornitore",
+      AP_VAT_CORRECTION: "IVA detratta restituita",
       SUPPLIER_EVIDENCE: "Giustificativo fornitore",
       BANK_RECONCILIATION: "Riconciliazione bancaria",
       POS_ORDER: "Vendita in cassa",

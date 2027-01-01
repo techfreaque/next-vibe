@@ -57,6 +57,7 @@ import { scopedTranslation as runTranslation } from "../../payment-batch/i18n";
 import { BillDuplicateEvidence } from "../../shared/duplicate-evidence";
 import { scopedTranslation as billApprovalCopy } from "../approve/i18n";
 import { scopedTranslation as payTranslation } from "../pay/i18n";
+import { BillVatCorrectionNote } from "../vat-correction/widget";
 import type definition from "./definition";
 import { ExistingBookingState } from "./enum";
 
@@ -957,6 +958,7 @@ export function BillGetWidget({
             )}
           </P>
         )}
+        <BillVatCorrectionNote bill={data} />
         {data.reverseCharge && (
           <Div className="flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm">
             <Div>

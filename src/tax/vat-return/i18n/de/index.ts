@@ -256,6 +256,7 @@ export const translations: typeof enTranslations = {
     r21: "davon Inlandsrechnungen 23 %",
     r24: "Berichtigung der Bemessungsgrundlage (Gutschriften, § 25)",
     r25: "Berichtigung der Steuer (Gutschriften, § 25)",
+    r28: "Berichtigung der abgezogenen Vorsteuer (§ 53)",
     r32: "Zahllast",
     r33: "Vorsteuerüberhang (Erstattung)",
   },
@@ -296,6 +297,10 @@ export const translations: typeof enTranslations = {
       "{{count}} Beträge haben einen Steuersatz, der nicht zum Formular passt. Sie fehlen im Betrag oben. Klär sie vor der Abgabe mit deiner Steuerberatung.",
     b32Required:
       "Die Vorsteuer aus vereinfachten Rechnungen hat 3.000 EUR erreicht. Melde sie vor der Abgabe je Lieferant in B.3.2.",
+    waitingCorrections:
+      "{{count}} Rechnungen wurden mit Nachlass bezahlt, die berichtigte Rechnung fehlt noch. Die Vorsteuer geht zurück, sobald sie da ist. Trag sie bei der Rechnung ein.",
+    correctionsWithoutDocument:
+      "{{count}} Berichtigungen wurden ohne berichtigte Rechnung gebucht. Sie zählen in dieser Erklärung, stehen aber nicht in der Kontrollmeldung.",
     exemptDocuments:
       "{{count}} Verkaufsbelege wurden nach der früheren Regelung ohne Umsatzsteuer ausgestellt. Buche unter „Umsatzsteuerregelung des Unternehmens“ die Umsatzsteuer früherer Verkäufe, sonst fehlt sie hier.",
     missingRates:

@@ -34,6 +34,7 @@ export const SK_DPH_LINES = [
   "r21",
   "r24",
   "r25",
+  "r28",
   "r32",
   "r33",
 ] as const;
@@ -91,6 +92,13 @@ export interface SalesWithoutVat extends ZeroRatedSales {
   taxableAbroad: number;
 }
 
+/** Deducted VAT that goes back under § 53, at the rate of the purchase. */
+export interface DeductionCorrection {
+  rate: number;
+  /** Positive when the deduction falls. */
+  tax: number;
+}
+
 export interface SkDphReturn {
   lines: { line: SkDphLine; amount: number }[];
   /** Rows the return could not place (rates outside 23 / 19 / 5 %). */
@@ -102,6 +110,8 @@ const cents = (value: number): number => Math.round(value * 100);
 export function buildSkDphReturn(
   rows: readonly VatReportRow[],
   zeroRated: ZeroRatedSales,
+  /** Contained in the purchase rows; the form wants them in row 28. */
+  corrections: readonly DeductionCorrection[] = [],
 ): SkDphReturn {
   const sums = new Map<SkDphLine, number>();
   const add = (line: SkDphLine, amount: number): void => {
@@ -164,6 +174,18 @@ export function buildSkDphReturn(
     }
   }
 
+  // Rows 18, 18a and 19 show the deduction without § 53 corrections; row 28
+  // takes them "with a plus sign if the deducted tax falls" (instructions).
+  for (const { rate, tax } of corrections) {
+    const target = bucket(rate);
+    if (target) {
+      const [deducted, domestic] = inputLines[target];
+      add(deducted, tax);
+      add(domestic, tax);
+      add("r28", tax);
+    }
+  }
+
   add("r14", zeroRated.euGoods);
   add("r15", zeroRated.exports);
   add("r13", zeroRated.euGoods + zeroRated.exports + zeroRated.otherExempt);
@@ -177,7 +199,8 @@ export function buildSkDphReturn(
     get("r10a") +
     get("r10b");
   sums.set("r17", output);
-  const result = output - get("r18") - get("r18a") - get("r19") + get("r25");
+  const result =
+    output - get("r18") - get("r18a") - get("r19") + get("r25") + get("r28");
   sums.set("r32", result > 0 ? result : 0);
   sums.set("r33", result < 0 ? -result : 0);
 

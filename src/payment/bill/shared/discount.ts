@@ -36,6 +36,8 @@ import {
   decimalToUnits,
   findWriteOffAccount,
   RESIDUAL_TEXT,
+  REVERSE_CHARGE_TEXT,
+  type ReverseChargeRelief,
   type SettlementInput,
 } from "@/payment/settlement";
 import {
@@ -47,6 +49,12 @@ import {
   VendorCreditStatus,
 } from "@/payment/vendor-credit/enum";
 import { getCountryProfile } from "@/tax/compliance/profiles";
+
+import {
+  billSnapshot,
+  readBillPosting,
+  reverseChargeLegs,
+} from "./posted-bill";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -259,42 +267,33 @@ export async function readMissedDiscount(
   return outcome?.kind === "missed" ? outcome : undefined;
 }
 
+type PostedBill = Pick<
+  typeof paymentBills.$inferSelect,
+  "id" | "companyId" | "journalEntryId" | "currency" | "total" | "metadata"
+>;
+
 /**
- * The share of the deducted input VAT in an amount that is never paid: it goes
- * back in the month of the payment (e.g. DE § 17 UStG). The share is the VAT
+ * The share of the deducted input VAT in an amount that is never paid: the VAT
  * booked with the bill over its payable, both less what credit notes took back.
- * Reverse charge bills (self-assessed VAT payable) are left as they are.
  */
-export async function billVatShareUnits(
-  tx: LedgerTransaction,
-  country: string | null | undefined,
-  bill: Pick<
-    PaymentBill,
-    "id" | "companyId" | "journalEntryId" | "currency" | "total"
-  >,
+export async function inputVatShareUnits(
+  tx: Reader,
+  bill: PostedBill,
   residualUnits: number,
 ): Promise<number> {
+  const receivable = (await readBillPosting(tx, bill)).reduce(
+    (units, line) =>
+      line.subtype === AccountSubtype.VAT_RECEIVABLE &&
+      line.type === LineType.DEBIT &&
+      line.currency === bill.currency
+        ? units + decimalToUnits(line.amount)
+        : units,
+    0,
+  );
   if (
-    !getCountryProfile(country).settlementVatCorrection ||
-    !bill.journalEntryId
+    receivable <= 0 ||
+    billSnapshot.safeParse(bill.metadata).data?.reverseCharge
   ) {
-    return 0;
-  }
-  const [vat] = await tx
-    .select({
-      receivable: sql<string>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_RECEIVABLE} and ${journalEntryLines.type} = ${LineType.DEBIT}), 0)`,
-      selfAssessed: sql<string>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_PAYABLE} and ${journalEntryLines.type} = ${LineType.CREDIT}), 0)`,
-    })
-    .from(journalEntryLines)
-    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
-    .where(
-      and(
-        eq(journalEntryLines.journalEntryId, bill.journalEntryId),
-        eq(journalEntryLines.currency, bill.currency),
-      ),
-    );
-  const receivable = decimalToUnits(vat?.receivable ?? 0);
-  if (receivable <= 0 || decimalToUnits(vat?.selfAssessed ?? 0) > 0) {
     return 0;
   }
   const credit = (await loadBillCredits(tx, bill.companyId, [bill.id])).get(
@@ -307,6 +306,47 @@ export async function billVatShareUnits(
     : 0;
 }
 
+/**
+ * What the payment that closes a bill for less takes back of its VAT. A
+ * reverse charge falls with the price on the side that owes it (DE § 17 (1)
+ * S. 5 UStG). Deducted input VAT goes back at once, unless the country waits
+ * for the supplier's corrected invoice: see vat-correction.ts.
+ */
+export async function billVatCorrection(
+  tx: LedgerTransaction,
+  country: string | null | undefined,
+  bill: PostedBill,
+  residualUnits: number,
+): Promise<{ taxUnits?: number; reverseCharge?: ReverseChargeRelief }> {
+  const profile = getCountryProfile(country);
+  if (!profile.settlementVatCorrection) {
+    return {};
+  }
+  const charge = billSnapshot.safeParse(bill.metadata).data?.reverseCharge;
+  if (charge) {
+    const { tax, cost } = reverseChargeLegs(await readBillPosting(tx, bill));
+    const units =
+      Math.round(
+        (decimalToUnits(tax?.amount ?? 0) * residualUnits) /
+          decimalToUnits(bill.total) /
+          100,
+      ) * 100;
+    return tax && units > 0
+      ? {
+          reverseCharge: {
+            units,
+            currency: tax.currency,
+            vatAccountId: tax.accountId,
+            costAccountId: cost?.accountId,
+          },
+        }
+      : {};
+  }
+  return profile.inputVatCorrectionPeriod.kind === "payment"
+    ? { taxUnits: await inputVatShareUnits(tx, bill, residualUnits) }
+    : {};
+}
+
 export type DiscountWriteOff = NonNullable<SettlementInput["writeOff"]>;
 
 /**
@@ -316,16 +356,7 @@ export type DiscountWriteOff = NonNullable<SettlementInput["writeOff"]>;
 export async function billDiscountWriteOff(
   tx: LedgerTransaction,
   country: string | null | undefined,
-  bill: Pick<
-    PaymentBill,
-    | "id"
-    | "companyId"
-    | "journalEntryId"
-    | "currency"
-    | "total"
-    | "billNumber"
-    | "supplierName"
-  >,
+  bill: PostedBill & Pick<PaymentBill, "billNumber" | "supplierName">,
   cents: number,
 ): Promise<{ writeOff: DiscountWriteOff } | { missingAccount: string }> {
   const { chartTemplate, discountReceivedAccount } = getCountryProfile(country);
@@ -343,7 +374,7 @@ export async function billDiscountWriteOff(
           accountId,
           units: cents * 100,
           description: `${RESIDUAL_TEXT.discount}${bill.billNumber ?? bill.supplierName}`,
-          taxUnits: await billVatShareUnits(tx, country, bill, cents * 100),
+          ...(await billVatCorrection(tx, country, bill, cents * 100)),
         },
       }
     : { missingAccount: discountReceivedAccount };
@@ -376,7 +407,7 @@ export async function findDiscountOnlyEntry(
     )
     .groupBy(journalEntries.id)
     .having(
-      sql`bool_and(${journalEntryLines.type} = ${LineType.DEBIT} or ${journalEntryLines.description} like ${`${RESIDUAL_TEXT.discount}%`} or ${journalEntryLines.description} like ${`${RESIDUAL_TEXT.vatCorrection}${RESIDUAL_TEXT.discount}%`})`,
+      sql`bool_and(${journalEntryLines.type} = ${LineType.DEBIT} or ${journalEntryLines.description} like ${`${RESIDUAL_TEXT.discount}%`} or ${journalEntryLines.description} like ${`${RESIDUAL_TEXT.vatCorrection}${RESIDUAL_TEXT.discount}%`} or ${journalEntryLines.description} like ${`${REVERSE_CHARGE_TEXT}${RESIDUAL_TEXT.discount}%`})`,
     )
     .limit(1);
   return entry?.id;

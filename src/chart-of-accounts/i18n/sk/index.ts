@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       AR_REFUND: "Vrátenie zákazníkovi",
       AP_BILL: "Prijatá faktúra",
       AP_PAYMENT: "Úhrada dodávateľovi",
+      AP_VAT_CORRECTION: "Vrátená odpočítaná DPH",
       SUPPLIER_EVIDENCE: "Doklad od dodávateľa",
       BANK_RECONCILIATION: "Odsúhlasenie banky",
       POS_ORDER: "Pokladničná objednávka",

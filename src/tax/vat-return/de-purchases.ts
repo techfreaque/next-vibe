@@ -15,10 +15,17 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { roundToTwoDecimals } from "@/finance/money";
 import { paymentBills } from "@/payment/db";
 import { vendorCreditNotes } from "@/payment/vendor-credit/db";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
+import {
+  billReverseChargeScope,
+  billSettlementPostingJoin,
+  billSettlementRest,
+  settlementVatCorrection,
+} from "../report/settlement-vat";
 import type { VatReportRow } from "./sk-dph";
 
 const snapshotSchema = z.object({
@@ -164,6 +171,39 @@ export async function loadGermanReverseCharge(
         taxAmount: -(eurAmount ?? 0),
       });
     }
+  }
+
+  // A discount or write-off takes its share back in the month of the payment.
+  const settlements = await db
+    .select({
+      metadata: paymentBills.metadata,
+      currency: paymentBills.currency,
+      total: paymentBills.total,
+      tax: settlementVatCorrection.mapWith(Number),
+      rest: billSettlementRest.mapWith(Number),
+    })
+    .from(paymentBills)
+    .innerJoin(journalEntries, billSettlementPostingJoin)
+    .where(billReverseChargeScope(companyId, start, end));
+  for (const settlement of settlements) {
+    const parsed = snapshotSchema.safeParse(settlement.metadata).data;
+    if (!parsed) {
+      continue;
+    }
+    const charge = parsed.reverseCharge;
+    const eurBase =
+      charge.eurBase ?? (settlement.currency === "EUR" ? charge.base : null);
+    bookedExpense -= settlement.tax;
+    rows.push({
+      direction: "reverseCharge",
+      reverseChargeScope: eurBase === null ? null : (charge.scope ?? null),
+      reverseChargeDeductible: parsed.inputVatDeductible === true,
+      rate: charge.ratePercent / 100,
+      taxableAmount: -roundToTwoDecimals(
+        ((eurBase ?? 0) * settlement.rest) / settlement.total,
+      ),
+      taxAmount: -settlement.tax,
+    });
   }
   return { rows, bookedExpense };
 }

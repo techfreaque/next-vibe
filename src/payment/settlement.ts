@@ -42,6 +42,9 @@ export const RESIDUAL_TEXT = {
   vatCorrection: "VAT correction: ",
 } as const;
 
+/** Beginning of the two lines that lower the reverse charge with a rest. */
+export const REVERSE_CHARGE_TEXT = "Reverse charge correction: ";
+
 /** A posting line that closes a rest without money: write-off, discount, their VAT. */
 export function isResidualLine(description: string | null): boolean {
   return Object.values(RESIDUAL_TEXT).some(
@@ -227,6 +230,15 @@ function functionalAmount(units: number, rate: number | undefined): number {
   return Math.round(units * (rate ?? 1)) / UNITS_PER_MAJOR;
 }
 
+/** The part of a self-assessed VAT that a rest takes back, where the bill booked it. */
+export interface ReverseChargeRelief {
+  units: number;
+  currency: string;
+  vatAccountId: string;
+  /** The cost the VAT was added to; without one the default expense account. */
+  costAccountId?: string;
+}
+
 export interface SettlementInput {
   /** AR: money in from a customer. AP: money out to a supplier. */
   side: "AR" | "AP";
@@ -250,6 +262,7 @@ export interface SettlementInput {
     units: number;
     description: string;
     taxUnits?: number;
+    reverseCharge?: ReverseChargeRelief;
   };
   /** Excess parked on the advance account (AR: credit, AP: debit). */
   advance?: { accountId: string; units: number; description: string };
@@ -321,6 +334,38 @@ export function buildResidualLines(
     });
   }
   return lines;
+}
+
+/**
+ * The lines that lower what the buyer owes as reverse charge: they balance
+ * between themselves and never touch the payable.
+ */
+export function buildReverseChargeLines(
+  writeOff: NonNullable<SettlementInput["writeOff"]>,
+): AutoPostLine[] {
+  const relief = writeOff.reverseCharge;
+  if (!relief) {
+    return [];
+  }
+  const shared = {
+    amount: unitsToAmount(relief.units),
+    currency: relief.currency,
+    description: `${REVERSE_CHARGE_TEXT}${writeOff.description}`,
+  };
+  return [
+    {
+      ...shared,
+      subtype: AccountSubtype.VAT_PAYABLE,
+      accountNodeId: relief.vatAccountId,
+      type: LineType.DEBIT,
+    },
+    {
+      ...shared,
+      subtype: AccountSubtype.OPEX,
+      accountNodeId: relief.costAccountId,
+      type: LineType.CREDIT,
+    },
+  ];
 }
 
 /**
@@ -488,6 +533,10 @@ export function buildSettlementLines(
             : `Realized FX loss (${pair})`,
       });
     }
+  }
+
+  if (input.writeOff) {
+    lines.push(...buildReverseChargeLines(input.writeOff));
   }
 
   return lines;

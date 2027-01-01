@@ -100,6 +100,7 @@ export const translations = {
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "No stored rate for this day. Enter the rate.",
       discountTaken: "{{amount}} discount deducted.",
+      discountOffer: "Pay {{amount}} until {{date}}",
       partialRecorded: "Part payment recorded. {{amount}} is still open.",
       openAmount: "{{amount}} open",
       difference: "Difference",

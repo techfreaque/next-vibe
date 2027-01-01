@@ -36,6 +36,7 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { roundToTwoDecimals } from "@/finance/money";
+import { loadWaitingVatCorrections } from "@/payment/bill/shared/vat-correction";
 import {
   paymentBillLines,
   paymentBills,
@@ -1017,7 +1018,7 @@ export class VatReturnRepository {
         }
       }
 
-      const dph = buildSkDphReturn(rows, zeroRated);
+      const dph = buildSkDphReturn(rows, zeroRated, credits.corrections);
       const vatId = normalizeIdentifier(company.vatNumber);
       const kvInput: KvDphInput = {
         identity: {
@@ -1059,6 +1060,21 @@ export class VatReturnRepository {
       }
       if (b31.tax >= 3000) {
         warnings.push({ code: "warnings.b32Required" });
+      }
+      const waiting = (
+        await loadWaitingVatCorrections(db, { companyId: company.id })
+      ).filter(({ paidOn }) => paidOn <= periodTo).length;
+      if (waiting > 0) {
+        warnings.push({
+          code: "warnings.waitingCorrections",
+          count: waiting,
+        });
+      }
+      if (credits.withoutDocument > 0) {
+        warnings.push({
+          code: "warnings.correctionsWithoutDocument",
+          count: credits.withoutDocument,
+        });
       }
 
       const skCsv = [

@@ -352,6 +352,14 @@ export const translations: typeof enTranslations = {
     difference: "Rozdiel",
   },
   autoMatch: {
+    withDiscount: "Odpočítané skonto {{amount}}",
+    blocked: {
+      discount:
+        "Účet {{code}} pre prijaté skontá je vypnutý. Zapnite ho v účtovej osnove a potom potvrďte priradenie.",
+      fee: "Účet {{code}} pre bankové poplatky je vypnutý. Zapnite ho v účtovej osnove a potom potvrďte priradenie.",
+      gain: "Účet {{code}} pre kurzové zisky je vypnutý. Zapnite ho v účtovej osnove a potom potvrďte priradenie.",
+      loss: "Účet {{code}} pre kurzové straty je vypnutý. Zapnite ho v účtovej osnove a potom potvrďte priradenie.",
+    },
     undoReason: "Prijatý návrh vrátený späť",
     undoChanged:
       "Jedna z týchto transakcií sa medzitým zmenila. Nič sa nevrátilo späť. Otvorte ju a zrušte priradenie tam.",

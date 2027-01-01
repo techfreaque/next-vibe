@@ -352,6 +352,14 @@ export const translations: typeof enTranslations = {
     difference: "Differenz",
   },
   autoMatch: {
+    withDiscount: "{{amount}} Skonto abgezogen",
+    blocked: {
+      discount:
+        "Konto {{code}} für erhaltene Skonti ist abgeschaltet. Schalte es im Kontenplan ein und übernimm dann die Zuordnung.",
+      fee: "Konto {{code}} für Bankgebühren ist abgeschaltet. Schalte es im Kontenplan ein und übernimm dann die Zuordnung.",
+      gain: "Konto {{code}} für Kursgewinne ist abgeschaltet. Schalte es im Kontenplan ein und übernimm dann die Zuordnung.",
+      loss: "Konto {{code}} für Kursverluste ist abgeschaltet. Schalte es im Kontenplan ein und übernimm dann die Zuordnung.",
+    },
     undoReason: "Übernommener Vorschlag zurückgenommen",
     undoChanged:
       "Einer dieser Umsätze wurde inzwischen geändert. Es wurde nichts zurückgenommen. Öffne den Umsatz und löse die Zuordnung dort.",

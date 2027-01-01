@@ -113,6 +113,7 @@ export const translations: typeof enTranslations = {
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "Belum ada kurs tersimpan untuk tanggal ini. Isi kursnya.",
       discountTaken: "Diskon {{amount}} dipotong.",
+      discountOffer: "Bayar {{amount}} sampai {{date}}",
       partialRecorded:
         "Pembayaran sebagian tercatat. Masih terbuka {{amount}}.",
       openAmount: "{{amount}} terbuka",

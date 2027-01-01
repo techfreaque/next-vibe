@@ -251,6 +251,7 @@ export const translations: typeof enTranslations = {
     r21: "di cui fatture nazionali al 23 %",
     r24: "Rettifiche dell'imponibile (note di credito, § 25)",
     r25: "Rettifiche dell'IVA (note di credito, § 25)",
+    r28: "Rettifica dell'IVA detratta (§ 53)",
     r32: "IVA da versare",
     r33: "Eccedenza detraibile (rimborso)",
   },
@@ -291,6 +292,10 @@ export const translations: typeof enTranslations = {
       "{{count}} importi hanno un’aliquota senza rigo in questa dichiarazione. Mancano nelle cifre qui sotto.",
     b32Required:
       "L’IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Indicala per fornitore in B.3.2 prima dell’invio.",
+    waitingCorrections:
+      "{{count}} fatture sono state pagate con sconto e manca la fattura rettificativa. L'IVA torna indietro quando arriva. Inseriscila nella fattura.",
+    correctionsWithoutDocument:
+      "{{count}} rettifiche IVA sono state registrate senza fattura rettificativa. Contano in questa dichiarazione, ma il prospetto di controllo non le elenca.",
     exemptDocuments:
       "{{count}} documenti di vendita sono stati emessi senza IVA con il regime precedente. Registra l'IVA delle vendite passate nel regime IVA dell'azienda, altrimenti qui manca.",
     missingRates:

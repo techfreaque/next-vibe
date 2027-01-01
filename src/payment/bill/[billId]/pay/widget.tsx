@@ -62,6 +62,7 @@ import {
   paymentSourceName,
   usePostingAccounts,
 } from "@/chart-of-accounts/account/account-field";
+import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
 import { useAutoBankAccount } from "@/finance/bank/shared/account-picker";
 import { BillStatus } from "@/payment/enum";
 import { useFxPaymentPreview } from "@/payment/fx-payment-hook";
@@ -240,6 +241,21 @@ export function BillPayWidget({
       form.setValue("paidAt", today);
     }
   }, [billId, canPay, complete, form, openAmount, prefilledBill, today]);
+  // The full amount stays the default. The discounted one is taken with a
+  // click, and goes again when the payment day is past the discount.
+  const offer =
+    canPay && !fx.foreign && !writeOffAccount
+      ? (bill?.discount.offer ?? undefined)
+      : undefined;
+  const payDay = formatAccountingDateInput(paidAt ?? today);
+  const offerOpen =
+    offer !== undefined && payDay !== undefined && payDay <= offer.until;
+  const offerTaken = offer !== undefined && requestedAmount === offer.amount;
+  useEffect(() => {
+    if (offerTaken && !offerOpen) {
+      form.setValue("amount", openAmount);
+    }
+  }, [form, offerOpen, offerTaken, openAmount]);
   useAutoBankAccount(
     {
       companyId,
@@ -408,6 +424,38 @@ export function BillPayWidget({
                 currency={bill.currency}
                 field={{ ...field.children.amount, description: undefined }}
               />
+            )}
+            {offer && offerOpen && (
+              <Div className="col-span-full flex flex-wrap items-center gap-2 text-sm">
+                {offerTaken ? (
+                  <Span className="text-muted-foreground">
+                    {t("post.widget.discountTaken", {
+                      amount: formatMoney(
+                        offer.discount,
+                        bill.currency,
+                        locale,
+                      ),
+                    })}
+                  </Span>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={submitting}
+                    onClick={() =>
+                      form.setValue("amount", offer.amount, {
+                        shouldDirty: true,
+                      })
+                    }
+                  >
+                    {t("post.widget.discountOffer", {
+                      amount: formatMoney(offer.amount, bill.currency, locale),
+                      date: formatDocDate(offer.until, locale),
+                    })}
+                  </Button>
+                )}
+              </Div>
             )}
             <AccountFieldWidget
               fieldName="accountNodeId"

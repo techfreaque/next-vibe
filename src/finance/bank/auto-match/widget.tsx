@@ -31,6 +31,7 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import { BankAccountPicker } from "../shared/account-picker";
 import { BankPageHeader } from "../shared/page-header";
+import { SuggestionNotes } from "../shared/suggestion-notes";
 import type definition from "./definition";
 
 function TargetPill({
@@ -110,12 +111,18 @@ export function BankAutoMatchWidget(): JSX.Element {
     const amountDisplay = AmountCell({
       value: formatMoney(item.amount, item.currency, locale),
     });
+    const targetLabel = (
+      <Div className="flex min-w-0 flex-col gap-0.5">
+        <Span>{item.targetLabel}</Span>
+        <SuggestionNotes item={item} />
+      </Div>
+    );
     return {
       id: `${item.lineId}-${item.targetId}`,
       cells: {
         date: formatDocDate(item.bookedDate, locale),
         targetType: targetBadge,
-        targetLabel: item.targetLabel,
+        targetLabel,
         basis: t(`autoMatch.basis.${item.basis}`),
         amount: amountDisplay,
       },
@@ -241,12 +248,14 @@ export function BankAutoMatchWidget(): JSX.Element {
               compact={
                 <Div className="flex flex-col gap-2">
                   {rows.map(({ id, item }) => (
-                    <ListItem
-                      key={id}
-                      title={item.targetLabel}
-                      subtitle={`${formatDocDate(item.bookedDate, locale)} · ${t(`autoMatch.basis.${item.basis}`)}`}
-                      meta={formatMoney(item.amount, item.currency, locale)}
-                    />
+                    <Div key={id} className="flex flex-col gap-1">
+                      <ListItem
+                        title={item.targetLabel}
+                        subtitle={`${formatDocDate(item.bookedDate, locale)} · ${t(`autoMatch.basis.${item.basis}`)}`}
+                        meta={formatMoney(item.amount, item.currency, locale)}
+                      />
+                      <SuggestionNotes item={item} />
+                    </Div>
                   ))}
                 </Div>
               }

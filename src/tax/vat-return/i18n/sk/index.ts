@@ -245,6 +245,7 @@ export const translations: typeof enTranslations = {
     r21: "z toho z tuzemských faktúr, sadzba 23 %",
     r24: "Oprava základu dane (dobropisy, § 25)",
     r25: "Oprava dane (dobropisy, § 25)",
+    r28: "Oprava odpočítanej dane (§ 53)",
     r32: "Vlastná daňová povinnosť",
     r33: "Nadmerný odpočet",
   },
@@ -285,6 +286,10 @@ export const translations: typeof enTranslations = {
       "{{count}} súm má sadzbu DPH, pre ktorú v tomto priznaní nie je riadok. V číslach nižšie chýbajú.",
     b32Required:
       "Odpočítaná daň zo zjednodušených faktúr dosiahla 3 000 EUR. Pred podaním ich uveďte v časti B.3.2 podľa dodávateľov.",
+    waitingCorrections:
+      "Faktúry uhradené so zľavou, ku ktorým chýba opravná faktúra: {{count}}. DPH sa vráti, keď príde. Zadajte ju pri faktúre.",
+    correctionsWithoutDocument:
+      "Opravy DPH zaúčtované bez opravnej faktúry: {{count}}. V tomto priznaní sú, v kontrolnom výkaze nie.",
     exemptDocuments:
       "Predajné doklady vystavené bez DPH v predošlom režime: {{count}}. Zaúčtujte DPH z minulých predajov v režime DPH firmy, inak tu bude chýbať.",
     missingRates:

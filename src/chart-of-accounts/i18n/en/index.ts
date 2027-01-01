@@ -64,6 +64,7 @@ export const translations = {
       AR_REFUND: "Refund to customer",
       AP_BILL: "Supplier bill",
       AP_PAYMENT: "Payment to supplier",
+      AP_VAT_CORRECTION: "VAT given back on a bill",
       SUPPLIER_EVIDENCE: "Supplier evidence",
       BANK_RECONCILIATION: "Bank reconciliation",
       POS_ORDER: "Till sale",

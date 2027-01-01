@@ -55,6 +55,7 @@ export const PAYMENT_SOURCES = [
 export const BILL_SOURCES = [
   JournalSourceType.AP_BILL,
   JournalSourceType.AP_PAYMENT,
+  JournalSourceType.AP_VAT_CORRECTION,
   JournalSourceType.SUPPLIER_EVIDENCE,
 ] as const;
 

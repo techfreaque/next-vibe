@@ -79,7 +79,7 @@ import { BillStatus } from "../../../enum";
 import { refuseBillInRun } from "../../payment-batch/check-payments";
 import {
   billDiscountWriteOff,
-  billVatShareUnits,
+  billVatCorrection,
   type DiscountWriteOff,
   loadBillDiscount,
 } from "../../shared/discount";
@@ -475,12 +475,12 @@ export class BillPayRepository {
             accountId: writeOffAccountId,
             units: residualUnits,
             description: `${RESIDUAL_TEXT.writeOff}${data.writeOffReason}`,
-            taxUnits: await billVatShareUnits(
+            ...(await billVatCorrection(
               tx,
               companyRow?.country,
               bill,
               residualUnits,
-            ),
+            )),
           };
         }
 

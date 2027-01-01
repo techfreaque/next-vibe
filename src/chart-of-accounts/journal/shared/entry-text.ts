@@ -6,7 +6,11 @@ import { scopedTranslation } from "./i18n";
 type EntryTextT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 type EntryTextKey = Exclude<
   Parameters<EntryTextT>[0],
-  "reversalOf" | "leftSide" | "rightSide" | "vatCorrection"
+  | "reversalOf"
+  | "leftSide"
+  | "rightSide"
+  | "vatCorrection"
+  | "reverseChargeCorrected"
 >;
 
 /**
@@ -31,6 +35,8 @@ const CODES: readonly (readonly [RegExp, EntryTextKey])[] = [
   [/^Supplier advance: (.+)$/u, "supplierAdvance"],
   [/^Write-off: (.+)$/u, "writeOff"],
   [/^Early-payment discount: (.+)$/u, "earlyDiscount"],
+  [/^Corrected invoice: (.+)$/u, "correctedInvoice"],
+  [/^No corrected invoice: (.+)$/u, "noCorrectedInvoice"],
   [/^Bank split(?: reconciliation:)? (.+)$/u, "bankSplit"],
   [/^Expense report (.+)$/u, "expenseReport"],
   [/^Expense reimbursement (.+)$/u, "expensePaidBack"],
@@ -44,6 +50,12 @@ const CODES: readonly (readonly [RegExp, EntryTextKey])[] = [
   [/^(\S+) COGS$/u, "costOfGoods"],
   [/^Mutual offset (.+)$/u, "offset"],
 ];
+
+/** Corrections that name the text of what they correct. */
+const CORRECTIONS = [
+  [/^VAT correction: (.+)$/u, "vatCorrection"],
+  [/^Reverse charge correction: (.+)$/u, "reverseChargeCorrected"],
+] as const;
 
 const RECORD_ID =
   /^(?:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}|hash:[\da-f]+)$/iu;
@@ -63,9 +75,11 @@ export function readableEntryText(
       description: readableEntryText(reversedDescription, locale),
     });
   }
-  const corrected = /^VAT correction: (.+)$/u.exec(text)?.[1];
-  if (corrected) {
-    return `${t("vatCorrection")}: ${readableEntryText(corrected, locale)}`;
+  for (const [code, key] of CORRECTIONS) {
+    const corrected = code.exec(text)?.[1];
+    if (corrected) {
+      return `${t(key)}: ${readableEntryText(corrected, locale)}`;
+    }
   }
   for (const [code, key] of CODES) {
     const reference = code.exec(text)?.[1];

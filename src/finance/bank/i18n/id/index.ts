@@ -359,6 +359,14 @@ export const translations: typeof enTranslations = {
     difference: "Selisih",
   },
   autoMatch: {
+    withDiscount: "Potongan {{amount}} dikurangkan",
+    blocked: {
+      discount:
+        "Akun {{code}} untuk potongan yang diterima dinonaktifkan. Aktifkan di bagan akun, lalu terima pencocokannya.",
+      fee: "Akun {{code}} untuk biaya bank dinonaktifkan. Aktifkan di bagan akun, lalu terima pencocokannya.",
+      gain: "Akun {{code}} untuk laba selisih kurs dinonaktifkan. Aktifkan di bagan akun, lalu terima pencocokannya.",
+      loss: "Akun {{code}} untuk rugi selisih kurs dinonaktifkan. Aktifkan di bagan akun, lalu terima pencocokannya.",
+    },
     undoReason: "Saran yang diterima diurungkan",
     undoChanged:
       "Salah satu transaksi ini sudah berubah. Tidak ada yang diurungkan. Buka transaksi itu dan lepaskan kecocokannya di sana.",

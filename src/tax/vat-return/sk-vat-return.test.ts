@@ -77,6 +77,25 @@ describe("Slovak DPH return lines", () => {
     expect(result.unmapped).toHaveLength(1);
   });
 
+  it("shows a correction of the deduction in row 28 and not in the deduction", () => {
+    const corrected = buildSkDphReturn(
+      [
+        {
+          direction: "purchases",
+          rate: 0.23,
+          taxableAmount: 98,
+          taxAmount: 22.54,
+        },
+      ],
+      { euGoods: 0, exports: 0, otherExempt: 0 },
+      [{ rate: 0.23, tax: 0.46 }],
+    );
+    expect(dphLineAmount(corrected, "r19")).toBe(23);
+    expect(dphLineAmount(corrected, "r21")).toBe(23);
+    expect(dphLineAmount(corrected, "r28")).toBe(0.46);
+    expect(dphLineAmount(corrected, "r33")).toBe(22.54);
+  });
+
   it("reports an excess deduction", () => {
     const refund = buildSkDphReturn(
       [

@@ -62,6 +62,7 @@ import {
 } from "@/finance/supplier-evidence/awaiting-bank";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { BillStatus } from "@/payment/enum";
+import { lastDiscountDay } from "@/payment/payment-terms/early-discount";
 import {
   decimalToUnits,
   isResidualLine,
@@ -86,7 +87,7 @@ import {
   readBillCreditNotes,
   readBillWriteOffUnits,
 } from "../../shared/credit-cost";
-import { readMissedDiscount } from "../../shared/discount";
+import { loadBillDiscount, readMissedDiscount } from "../../shared/discount";
 import { readBillDuplicates } from "../../shared/duplicates";
 import { findExistingBankBookings } from "../../shared/existing-booking";
 import {
@@ -95,6 +96,7 @@ import {
 } from "../../shared/existing-booking-match";
 import { owedBill } from "../../shared/overdue";
 import { getBillReverseChargeSupplier } from "../../shared/reverse-charge";
+import { readVatCorrection } from "../../shared/vat-correction";
 import type { BillGetResponseOutput, BillGetUrlPathParams } from "./definition";
 import { ExistingBookingState } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -544,6 +546,10 @@ export class BillGetRepository {
           )[0]
         : undefined;
       const openCents = Math.round(Math.max(0, totalUnits - paidUnits) / 100);
+      const discountOffer =
+        bill.status === BillStatus.APPROVED && openCents > 0
+          ? await loadBillDiscount(db, bill, openCents)
+          : null;
       const run =
         bill.status === BillStatus.APPROVED && openCents > 0
           ? (
@@ -726,7 +732,16 @@ export class BillGetRepository {
           taken: unitsToAmount(discountUnits),
           missed: missedDiscount?.reason,
           until: missedDiscount?.until,
+          offer: discountOffer && {
+            amount: (openCents - discountOffer.cents) / 100,
+            discount: discountOffer.cents / 100,
+            until: lastDiscountDay(discountOffer.until),
+          },
         },
+        vatCorrection:
+          bill.status === BillStatus.PAID
+            ? await readVatCorrection(db, bill)
+            : undefined,
         openAmount: settles
           ? unitsToAmount(Math.max(0, totalUnits - paidUnits))
           : null,

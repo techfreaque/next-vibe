@@ -23,6 +23,15 @@ export const autoMatchItemSchema = z.object({
   basis: z.enum(["reference", "iban", "amount_date", "fx_tolerance"]),
   fee: z.number(),
   fx: z.number(),
+  /** Early-payment discount that closes the rest of the bill. */
+  discount: z.number().optional(),
+  /** The match needs this account, and the company switched it off. */
+  blockedAccount: z
+    .object({
+      use: z.enum(["discount", "fee", "gain", "loss"]),
+      code: z.string(),
+    })
+    .optional(),
   applied: z.boolean(),
 });
 

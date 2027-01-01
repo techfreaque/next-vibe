@@ -355,6 +355,14 @@ export const translations: typeof enTranslations = {
     difference: "Écart",
   },
   autoMatch: {
+    withDiscount: "{{amount}} d'escompte déduit",
+    blocked: {
+      discount:
+        "Le compte {{code}} pour les escomptes obtenus est désactivé. Activez-le dans le plan comptable, puis acceptez le rapprochement.",
+      fee: "Le compte {{code}} pour les frais bancaires est désactivé. Activez-le dans le plan comptable, puis acceptez le rapprochement.",
+      gain: "Le compte {{code}} pour les gains de change est désactivé. Activez-le dans le plan comptable, puis acceptez le rapprochement.",
+      loss: "Le compte {{code}} pour les pertes de change est désactivé. Activez-le dans le plan comptable, puis acceptez le rapprochement.",
+    },
     undoReason: "Suggestion acceptée puis annulée",
     undoChanged:
       "L'une de ces opérations a été modifiée entre-temps. Rien n'a été annulé. Ouvrez-la et retirez-y le rapprochement.",

@@ -117,6 +117,7 @@ export const translations: typeof enTranslations = {
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "Aucun taux enregistré pour ce jour. Saisissez le taux.",
       discountTaken: "{{amount}} d'escompte déduit.",
+      discountOffer: "Payer {{amount}} jusqu'au {{date}}",
       partialRecorded: "Paiement partiel enregistré. Il reste {{amount}}.",
       openAmount: "{{amount}} ouvert",
       difference: "Écart",

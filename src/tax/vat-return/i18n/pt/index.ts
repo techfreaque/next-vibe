@@ -252,6 +252,7 @@ export const translations: typeof enTranslations = {
     r21: "inclui faturas nacionais com IVA a 23%",
     r24: "Ajustes na base de cálculo (notas de crédito, § 25)",
     r25: "Ajustes no IVA (notas de crédito, § 25)",
+    r28: "Correção do IVA deduzido (§ 53)",
     r32: "IVA a pagar",
     r33: "Excedente da dedução (reembolso)",
   },
@@ -292,6 +293,10 @@ export const translations: typeof enTranslations = {
       "{{count}} valores usam uma taxa de IVA sem linha nesta declaração. Eles faltam nos números abaixo.",
     b32Required:
       "O IVA deduzido de faturas simplificadas chegou a 3.000 EUR. Liste as faturas por fornecedor na seção B.3.2 antes do envio.",
+    waitingCorrections:
+      "{{count}} faturas foram pagas com desconto e falta a fatura corrigida. O IVA é devolvido quando ela chegar. Informe-a na fatura.",
+    correctionsWithoutDocument:
+      "{{count}} correções de IVA foram lançadas sem fatura corrigida. Elas contam nesta declaração, mas não aparecem no demonstrativo de controle.",
     exemptDocuments:
       "{{count}} documentos de venda foram emitidos sem IVA no regime anterior. Lance o IVA de vendas passadas no regime de IVA da empresa; sem isso, ele falta aqui.",
     missingRates:

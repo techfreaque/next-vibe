@@ -353,6 +353,14 @@ export const translations: typeof enTranslations = {
     difference: "Differenza",
   },
   autoMatch: {
+    withDiscount: "Sconto di {{amount}} detratto",
+    blocked: {
+      discount:
+        "Il conto {{code}} per gli sconti ricevuti è disattivato. Attivalo nel piano dei conti, poi accetta l'abbinamento.",
+      fee: "Il conto {{code}} per le commissioni bancarie è disattivato. Attivalo nel piano dei conti, poi accetta l'abbinamento.",
+      gain: "Il conto {{code}} per gli utili su cambi è disattivato. Attivalo nel piano dei conti, poi accetta l'abbinamento.",
+      loss: "Il conto {{code}} per le perdite su cambi è disattivato. Attivalo nel piano dei conti, poi accetta l'abbinamento.",
+    },
     undoReason: "Suggerimento accettato e poi annullato",
     undoChanged:
       "Uno di questi movimenti è cambiato nel frattempo. Non è stato annullato nulla. Apri il movimento e rimuovi l'abbinamento da lì.",

@@ -349,6 +349,14 @@ export const translations = {
     difference: "Difference",
   },
   autoMatch: {
+    withDiscount: "{{amount}} discount deducted",
+    blocked: {
+      discount:
+        "Account {{code}} for discounts received is switched off. Switch it on in the chart of accounts, then accept the match.",
+      fee: "Account {{code}} for bank fees is switched off. Switch it on in the chart of accounts, then accept the match.",
+      gain: "Account {{code}} for exchange rate gains is switched off. Switch it on in the chart of accounts, then accept the match.",
+      loss: "Account {{code}} for exchange rate losses is switched off. Switch it on in the chart of accounts, then accept the match.",
+    },
     undoReason: "Accepted suggestion taken back",
     undoChanged:
       "One of these transactions was changed since. Nothing was undone. Open it and release its match there.",

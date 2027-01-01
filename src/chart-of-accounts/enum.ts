@@ -112,6 +112,8 @@ export const {
   AR_REFUND: "enums.journalSourceType.AR_REFUND",
   AP_BILL: "enums.journalSourceType.AP_BILL",
   AP_PAYMENT: "enums.journalSourceType.AP_PAYMENT",
+  /** Deducted VAT given back after a bill was settled for less (sourceId = bill). */
+  AP_VAT_CORRECTION: "enums.journalSourceType.AP_VAT_CORRECTION",
   SUPPLIER_EVIDENCE: "enums.journalSourceType.SUPPLIER_EVIDENCE",
   BANK_RECONCILIATION: "enums.journalSourceType.BANK_RECONCILIATION",
   POS_ORDER: "enums.journalSourceType.POS_ORDER",
@@ -212,6 +214,7 @@ export const JournalSourceTypeDB = [
   JournalSourceType.AR_REFUND,
   JournalSourceType.AP_BILL,
   JournalSourceType.AP_PAYMENT,
+  JournalSourceType.AP_VAT_CORRECTION,
   JournalSourceType.SUPPLIER_EVIDENCE,
   JournalSourceType.BANK_RECONCILIATION,
   JournalSourceType.POS_ORDER,

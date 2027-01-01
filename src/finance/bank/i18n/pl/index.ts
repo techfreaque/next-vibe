@@ -349,6 +349,14 @@ export const translations: typeof enTranslations = {
     difference: "Różnica",
   },
   autoMatch: {
+    withDiscount: "Odjęto {{amount}} skonta",
+    blocked: {
+      discount:
+        "Konto {{code}} do otrzymanych skont jest wyłączone. Włącz je w planie kont, a potem zatwierdź dopasowanie.",
+      fee: "Konto {{code}} do opłat bankowych jest wyłączone. Włącz je w planie kont, a potem zatwierdź dopasowanie.",
+      gain: "Konto {{code}} do dodatnich różnic kursowych jest wyłączone. Włącz je w planie kont, a potem zatwierdź dopasowanie.",
+      loss: "Konto {{code}} do ujemnych różnic kursowych jest wyłączone. Włącz je w planie kont, a potem zatwierdź dopasowanie.",
+    },
     undoReason: "Cofnięto przyjętą propozycję",
     undoChanged:
       "Jedna z tych transakcji zmieniła się w międzyczasie. Niczego nie cofnięto. Otwórz ją i usuń tam przypisanie.",

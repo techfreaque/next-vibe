@@ -249,6 +249,7 @@ export const translations: typeof enTranslations = {
     r21: "w tym faktury krajowe 23 %",
     r24: "Korekty podstawy (faktury korygujące, § 25)",
     r25: "Korekty VAT (faktury korygujące, § 25)",
+    r28: "Korekta odliczonego VAT (§ 53)",
     r32: "VAT do zapłaty",
     r33: "Nadwyżka VAT naliczonego (zwrot)",
   },
@@ -289,6 +290,10 @@ export const translations: typeof enTranslations = {
       "{{count}} kwot ma stawkę VAT, dla której w tej deklaracji nie ma pozycji. Brakuje ich w liczbach poniżej.",
     b32Required:
       "VAT odliczony z faktur uproszczonych osiągnął 3000 EUR. Przed złożeniem wykaż je w B.3.2 osobno dla każdego dostawcy.",
+    waitingCorrections:
+      "Liczba faktur opłaconych z rabatem bez faktury korygującej: {{count}}. VAT wróci, gdy ona dotrze. Wpisz ją przy fakturze.",
+    correctionsWithoutDocument:
+      "Liczba korekt VAT bez faktury korygującej: {{count}}. Są w tej deklaracji, ale nie ma ich w wykazie kontrolnym.",
     exemptDocuments:
       "Dokumenty sprzedaży wystawione bez VAT według wcześniejszych zasad: {{count}}. Zaksięguj VAT od wcześniejszej sprzedaży w ustawieniach VAT firmy, inaczej tu go zabraknie.",
     missingRates:

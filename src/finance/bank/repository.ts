@@ -1123,7 +1123,9 @@ export class BankReconciliationRepository {
           item.lineId,
           {
             ...item,
-            canAccept: canAcceptBankSuggestion(item.matchKind, item.basis),
+            canAccept:
+              !item.blockedAccount &&
+              canAcceptBankSuggestion(item.matchKind, item.basis),
           },
         ]),
       );

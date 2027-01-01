@@ -110,6 +110,7 @@ export const translations: typeof enTranslations = {
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "Na tento deň nie je uložený kurz. Zadajte kurz.",
       discountTaken: "Odpočítané skonto {{amount}}.",
+      discountOffer: "Uhradiť {{amount}} do {{date}}",
       partialRecorded: "Čiastočná úhrada zaznamenaná. Zostáva {{amount}}.",
       openAmount: "{{amount}} otvorené",
       difference: "Rozdiel",

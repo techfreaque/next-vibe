@@ -27,9 +27,10 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid, supplier_name text, supplier_vat_number text,
-      bill_number text, bill_date timestamp, currency text, status text,
+      bill_number text, bill_date timestamp, currency text, status text, total numeric(14,4),
       journal_entry_id uuid, metadata jsonb
     );
+    CREATE TABLE payment_bill_lines (bill_id uuid, tax_rate numeric(8,4), tax_amount numeric(14,4));
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid, date timestamp, status text,
       source_type text, source_id uuid, reversal_of_id uuid
@@ -40,7 +41,7 @@ beforeAll(async () => {
       status text, journal_entry_id uuid, metadata jsonb
     );
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
-    CREATE TABLE journal_entry_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid, account_id uuid);
+    CREATE TABLE journal_entry_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid, account_id uuid, type text, amount numeric(14,4), description text);
     CREATE TABLE expense_reports (id uuid PRIMARY KEY, company_id uuid, currency text, status text, journal_entry_id uuid);
     CREATE TABLE expense_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), report_id uuid, amount numeric(14,4), tax_amount numeric(14,4));
     CREATE TABLE vendor_credit_note_lines (

@@ -241,6 +241,7 @@ export const translations = {
     r21: "of which domestic invoices at 23 %",
     r24: "Base corrections (credit notes, § 25)",
     r25: "VAT corrections (credit notes, § 25)",
+    r28: "Correction of deducted VAT (§ 53)",
     r32: "VAT payable",
     r33: "Excess deduction (refund)",
   },
@@ -281,6 +282,10 @@ export const translations = {
       "{{count}} amounts use a VAT rate this return has no line for. They are missing from the figures below.",
     b32Required:
       "Deducted VAT from simplified invoices reached 3,000 EUR. List them per supplier in B.3.2 before submitting.",
+    waitingCorrections:
+      "{{count}} bills were paid with a discount and their corrected invoice is missing. Their VAT goes back once it arrives. Enter it on the bill.",
+    correctionsWithoutDocument:
+      "{{count}} VAT corrections were booked without a corrected invoice. They count in this return, but the control statement does not list them.",
     exemptDocuments:
       "{{count}} sales documents were issued without VAT under an earlier scheme. Open “Company VAT regime” and book the VAT of past sales, otherwise it is missing here.",
     missingRates:

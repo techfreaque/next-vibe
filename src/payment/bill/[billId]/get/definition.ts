@@ -350,7 +350,30 @@ const { GET } = createEndpoint({
           taken: z.number(),
           missed: z.enum(DISCOUNT_MISS_REASONS).optional(),
           until: z.string().optional(),
+          /** What settles the bill until that day, while the discount is open. */
+          offer: z
+            .object({
+              amount: z.number(),
+              discount: z.number(),
+              until: z.iso.date(),
+            })
+            .nullish(),
         }),
+      }),
+      /** VAT the discount or write-off takes back, where that waits for a document. */
+      vatCorrection: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.discount" as const,
+        hidden: true,
+        schema: z
+          .object({
+            state: z.enum(["waiting", "booked"]),
+            amount: z.number(),
+            /** Waiting: the last day. Booked: the day of the entry. */
+            day: z.iso.date(),
+            documentNumber: z.string().optional(),
+          })
+          .optional(),
       }),
       /** Still to pay to this supplier over all bills, this one included. */
       supplierOpen: responseField(scopedTranslation, {

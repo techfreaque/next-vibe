@@ -72,6 +72,7 @@ import autoMatchDefinition from "../auto-match/definition";
 import { scopedTranslation } from "../i18n";
 import { BankAccountPicker } from "../shared/account-picker";
 import { BankPageHeader } from "../shared/page-header";
+import { SuggestionNotes } from "../shared/suggestion-notes";
 import {
   formatStatementMoney,
   formatStatementPeriod,
@@ -491,6 +492,7 @@ export function BankListWidget(): JSX.Element {
         <Span className="text-xs text-muted-foreground">
           {t(`autoMatch.basis.${suggestion.basis}`)}
         </Span>
+        <SuggestionNotes item={suggestion} />
       </Div>
     ) : (
       <Span className="text-muted-foreground">{t("workList.none")}</Span>
@@ -922,6 +924,9 @@ export function BankListWidget(): JSX.Element {
                         </Span>
                         {cells.date}
                       </Span>
+                      {line.suggestion && (
+                        <SuggestionNotes item={line.suggestion} />
+                      )}
                     </>
                   );
                   return onOpen ? (
@@ -1149,6 +1154,7 @@ export function BankListWidget(): JSX.Element {
                         }),
                       ].join(" · ")}
                     </Span>
+                    <SuggestionNotes item={suggestion} />
                   </Label>
                 </Div>
               );
