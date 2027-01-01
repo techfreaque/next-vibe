@@ -193,6 +193,7 @@ export const translations: typeof enTranslations = {
     url: "Wpisz pełny link, np. https://example.com",
     choose: "Wybierz z listy",
     confirm: "Zaznacz to pole, aby przejść dalej",
+    date: "Takiej daty nie ma albo jest niepełna. Wpisz ją tak: {{example}}.",
   },
   localstorage: {
     noCallback: "Brak callbacka dla operacji localStorage",

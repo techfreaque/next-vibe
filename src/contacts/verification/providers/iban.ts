@@ -46,15 +46,3 @@ export function czechAccountToIban(
     `${cleanBank}${cleanPrefix.padStart(6, "0")}${cleanNumber.padStart(10, "0")}`,
   );
 }
-
-/** True when the IBAN check digits are right. */
-export function isValidIban(iban: string): boolean {
-  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/u.test(iban)) {
-    return false;
-  }
-  const rearranged = `${iban.slice(4)}${iban.slice(0, 4)}`
-    .split("")
-    .map((char) => letterValue(char))
-    .join("");
-  return mod97(rearranged) === 1;
-}

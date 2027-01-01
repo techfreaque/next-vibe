@@ -133,6 +133,13 @@ export function DateFieldWidget<
                         cleared,
                     )
                   }
+                  onUnreadable={formField.onChange}
+                  unreadable={
+                    typeof formField.value === "string" &&
+                    !parseFormDate(formField.value)
+                      ? formField.value
+                      : undefined
+                  }
                   ref={formField.ref}
                   onBlur={formField.onBlur}
                   locale={locale}

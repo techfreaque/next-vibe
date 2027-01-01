@@ -8,4 +8,15 @@ export const translations: typeof enTranslations = {
   percentEntry: "19% के लिए 19 लिखें।",
   jsonSyntax: "मान्य JSON दर्ज करें।",
   companyCurrency: "कंपनी की मुद्रा",
+  ibanWrong:
+    "इस IBAN में टाइपिंग की गलती है। इसे बैंक स्टेटमेंट या इनवॉइस से लिखें, जैसे {{example}}।",
+  emailWrong: "ईमेल पता ऐसा होता है: {{example}}।",
+  phoneNoNumber: "फ़ोन नंबर में अंक होते हैं, जैसे {{example}}।",
+  phoneOdd: "नंबर जाँचें। फ़ोन नंबर ऐसा होता है: {{example}}।",
+  postcodeOdd:
+    "{{country}} में पिन कोड ऐसा होता है: {{example}}। जाँच लें, सहेज फिर भी सकते हैं।",
+  vatWrong: "यह VAT आईडी नहीं है। वह ऐसी होती है: {{example}}।",
+  vatOdd: "{{country}} की VAT आईडी ऐसी होती है: {{example}}। जाँच लें।",
+  vatNoPrefix:
+    "VAT आईडी देश के अक्षरों से शुरू होती है, जैसे {{example}}। टैक्स नंबर अलग चीज़ है।",
 };

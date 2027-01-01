@@ -28,6 +28,13 @@ export type DatePickerProps = {
   value?: Date;
   onChange: (date: Date | undefined) => void;
   onBlur?: () => void;
+  /**
+   * Text that names no day, on leaving the box. The form keeps it, so saving
+   * says what is wrong instead of using the day that stood there before.
+   */
+  onUnreadable?: (text: string) => void;
+  /** The text the form holds when it is not a day. */
+  unreadable?: string;
   placeholder?: string;
   minDate?: Date;
   maxDate?: Date;
@@ -64,6 +71,8 @@ export function DatePicker({
   value,
   onChange,
   onBlur,
+  onUnreadable,
+  unreadable,
   placeholder,
   minDate,
   maxDate,
@@ -89,6 +98,7 @@ export function DatePicker({
     : undefined;
   const inputValue =
     draft ??
+    unreadable ??
     (value && displayFormatter
       ? displayFormatter.format(value)
       : formatDate(value));
@@ -96,19 +106,36 @@ export function DatePicker({
   const handleSelect = (date: Date | undefined): void => {
     onChange(date);
     setDraft(undefined);
+    setRefused(false);
     setOpen(false);
   };
 
   const handleInputChange = (newValue: string): void => {
     setDraft(newValue);
+    setRefused(false);
     const parsed = parseCalendarDate(newValue, formatter);
     if (parsed || !newValue) {
       onChange(parsed);
     }
   };
 
-  const handleInputBlur = (): void => {
+  const isUnreadable = (text: string): boolean =>
+    text.trim() !== "" && !parseCalendarDate(text, formatter);
+  const [refused, setRefused] = useState(false);
+  const [exampleYear] = useState(() => new Date().getFullYear());
+
+  /** What was typed and is no day stays in the box. */
+  const keepOrDrop = (): void => {
+    if (draft !== undefined && isUnreadable(draft)) {
+      setRefused(true);
+      onUnreadable?.(draft);
+      return;
+    }
     setDraft(undefined);
+  };
+
+  const handleInputBlur = (): void => {
+    keepOrDrop();
     if (onBlur) {
       onBlur();
     }
@@ -124,8 +151,12 @@ export function DatePicker({
     return false;
   };
 
+  // The form says it itself once it has checked the value.
+  const showRefusal =
+    (refused || unreadable !== undefined) && !inputProps["aria-invalid"];
+
   return (
-    <div className={cn("flex min-w-0", className)} style={style}>
+    <div className={cn("flex min-w-0 flex-wrap", className)} style={style}>
       {/* Date input */}
       <div className="relative min-w-0 flex-1">
         <Input
@@ -135,10 +166,14 @@ export function DatePicker({
           value={inputValue}
           onChange={(e) => handleInputChange(e.target.value)}
           onBlur={handleInputBlur}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              keepOrDrop();
+            }
+          }}
           placeholder={
-            placeholder ??
-            formatter?.format(new Date(2000, 11, 31)) ??
-            t("widgets.formFields.common.selectDate")
+            // An example date reads like a value that is already there.
+            placeholder ?? t("widgets.formFields.common.selectDate")
           }
           disabled={disabled}
           className={cn("px-2 pr-9 h-10 w-full", inputClassName)}
@@ -170,6 +205,16 @@ export function DatePicker({
           </PopoverContent>
         </Popover>
       </div>
+
+      {showRefusal && (
+        <p role="alert" className="w-full pt-1 text-sm text-destructive">
+          {t("formErrors.date", {
+            example: (formatter ?? new Intl.DateTimeFormat("sv")).format(
+              new Date(exampleYear, 11, 31),
+            ),
+          })}
+        </p>
+      )}
 
       {/* Hidden input for form submission */}
       {name && <input type="hidden" name={name} value={formatDate(value)} />}

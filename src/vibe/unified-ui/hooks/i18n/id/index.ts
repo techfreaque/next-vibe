@@ -192,6 +192,7 @@ export const translations: typeof enTranslations = {
     url: "Masukkan tautan lengkap, seperti https://example.com",
     choose: "Silakan pilih",
     confirm: "Centang kotak ini untuk melanjutkan",
+    date: "Tanggal ini tidak ada atau belum lengkap. Tulis seperti ini: {{example}}.",
   },
   localstorage: {
     noCallback: "Operasi localStorage tidak menerima callback",

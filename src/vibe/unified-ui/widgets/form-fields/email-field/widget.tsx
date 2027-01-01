@@ -24,6 +24,7 @@ import {
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
 import { FieldFrame } from "../_shared/field-frame";
+import { useInputKindNote } from "../_shared/input-kind-note";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
@@ -53,6 +54,7 @@ export function EmailFieldWidget<
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
 
   const theme = getTheme(field.theme);
+  const noteOf = useInputKindNote(fieldName);
   // What the browser refused: the message goes once the value changes.
   const [refused, setRefused] = useState<string>();
 
@@ -72,6 +74,7 @@ export function EmailFieldWidget<
           isRequired,
         );
         const styleClassName = getFieldStyleClassName(validationState, theme);
+        const note = noteOf(String(formField.value ?? ""), fieldState);
 
         return (
           <FieldFrame
@@ -86,8 +89,9 @@ export function EmailFieldWidget<
             validationMessage={
               refused !== undefined && refused === formField.value
                 ? sharedTranslation.scopedT(locale).t("validation.invalidEmail")
-                : undefined
+                : note.error
             }
+            hint={note.hint}
             t={tField}
           >
             {(accessibility) =>

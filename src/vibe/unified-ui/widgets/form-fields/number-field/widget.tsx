@@ -136,8 +136,9 @@ export function NumberFieldWidget<
           (fieldState.isTouched || fieldState.invalid) &&
           Number.isNaN(formField.value)
             ? fieldT("numberFormat", {
+                // A count of days needs no thousands and no decimals.
                 example: new Intl.NumberFormat(stableIntlLocale(locale)).format(
-                  12_345.6,
+                  allowDecimals ? 12_345.6 : 14,
                 ),
               })
             : rangeProblem(

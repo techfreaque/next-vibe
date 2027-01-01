@@ -32,6 +32,7 @@ import {
   type FieldValueSource,
   useFieldReadRole,
 } from "../_shared/field-value";
+import { useInputKindNote } from "../_shared/input-kind-note";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
@@ -100,6 +101,7 @@ export function TextFieldWidget<
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
 
   const theme = getTheme(field.theme);
+  const noteOf = useInputKindNote(fieldName);
   const fieldType = field.fieldType;
   const inputType =
     fieldType === FieldDataType.EMAIL ||
@@ -147,6 +149,7 @@ export function TextFieldWidget<
         );
 
         const styleClassName = getFieldStyleClassName(validationState, theme);
+        const note = noteOf(String(formField.value ?? ""), fieldState);
 
         return (
           <FieldFrame
@@ -160,6 +163,8 @@ export function TextFieldWidget<
             theme={theme}
             styles={styleClassName}
             className={field.className}
+            validationMessage={note.error}
+            hint={note.hint}
             t={tField}
           >
             {(accessibility) =>
@@ -181,6 +186,12 @@ export function TextFieldWidget<
                     formField.onChange(isoDayFromPickerDate(date))
                   }
                   onBlur={formField.onBlur}
+                  onUnreadable={formField.onChange}
+                  unreadable={
+                    formField.value && !parseFormDate(formField.value)
+                      ? String(formField.value)
+                      : undefined
+                  }
                   locale={locale}
                   aria-label={label ? withoutDateFormat(label) : undefined}
                   placeholder={datePlaceholder}

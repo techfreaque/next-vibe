@@ -34,6 +34,7 @@ import {
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
 import { FieldInfoTooltip } from "../_shared/field-info-tooltip";
+import { useInputKindNote } from "../_shared/input-kind-note";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
@@ -60,6 +61,7 @@ export function PhoneFieldWidget<
   const isDisabled = useWidgetDisabled();
 
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
+  const noteOf = useInputKindNote(fieldName);
 
   if (!form || !fieldName) {
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
@@ -85,6 +87,7 @@ export function PhoneFieldWidget<
         );
         const styleClassName = getFieldStyleClassName(validationState, theme);
         const { style } = theme;
+        const note = noteOf(String(formField.value ?? ""), fieldState);
 
         return (
           <FormItem
@@ -151,6 +154,17 @@ export function PhoneFieldWidget<
                 />
               )}
             </FormControl>
+
+            {!fieldState.error && (note.error || note.hint) && (
+              <Span
+                className={cn(
+                  "text-sm",
+                  note.error ? "text-destructive" : "text-muted-foreground",
+                )}
+              >
+                {note.error ?? note.hint}
+              </Span>
+            )}
 
             {fieldState.error && (
               <Div className={styleClassName.errorClassName}>

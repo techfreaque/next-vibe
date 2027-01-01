@@ -8,4 +8,17 @@ export const translations: typeof enTranslations = {
   percentEntry: "Gib für 19 % die Zahl 19 ein.",
   jsonSyntax: "Gib gültiges JSON ein.",
   companyCurrency: "Unternehmenswährung",
+  ibanWrong:
+    "In dieser IBAN steckt ein Tippfehler. Übernimm sie vom Kontoauszug oder von der Rechnung, zum Beispiel {{example}}.",
+  emailWrong: "Eine E-Mail-Adresse sieht so aus: {{example}}.",
+  phoneNoNumber:
+    "Eine Telefonnummer besteht aus Ziffern, zum Beispiel {{example}}.",
+  phoneOdd: "Prüf die Nummer. Eine Telefonnummer sieht so aus: {{example}}.",
+  postcodeOdd:
+    "Postleitzahlen in {{country}} sehen so aus: {{example}}. Prüf sie, speichern geht trotzdem.",
+  vatWrong: "Das ist keine USt-IdNr. Sie sieht so aus: {{example}}.",
+  vatOdd:
+    "USt-IdNrn. aus {{country}} sehen so aus: {{example}}. Prüf die Nummer.",
+  vatNoPrefix:
+    "Eine USt-IdNr. beginnt mit dem Länderkürzel, zum Beispiel {{example}}. Die Steuernummer ist etwas anderes.",
 };

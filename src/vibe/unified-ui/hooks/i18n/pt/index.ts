@@ -194,6 +194,7 @@ export const translations: typeof enTranslations = {
     url: "Informe um link completo, como https://example.com",
     choose: "Escolha uma opção",
     confirm: "Marque esta caixa para continuar",
+    date: "Esta data não existe ou está incompleta. Escreva assim: {{example}}.",
   },
   localstorage: {
     noCallback: "Nenhum callback foi informado para a operação de localStorage",

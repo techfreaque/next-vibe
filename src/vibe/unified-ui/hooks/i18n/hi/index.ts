@@ -189,6 +189,7 @@ export const translations: typeof enTranslations = {
     url: "पूरा लिंक लिखें, जैसे https://example.com",
     choose: "कृपया चुनें",
     confirm: "आगे बढ़ने के लिए यहाँ टिक करें",
+    date: "यह तारीख मौजूद नहीं है या अधूरी है। ऐसे लिखें: {{example}}।",
   },
   localstorage: {
     noCallback: "localStorage ऑपरेशन के लिए कोई कॉलबैक नहीं दिया गया",

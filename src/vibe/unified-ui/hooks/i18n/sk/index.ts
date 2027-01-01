@@ -192,6 +192,7 @@ export const translations: typeof enTranslations = {
     url: "Zadaj celý odkaz, napríklad https://example.com",
     choose: "Vyberte zo zoznamu",
     confirm: "Zaškrtni toto políčko a pokračuj",
+    date: "Takýto dátum neexistuje alebo je neúplný. Napíšte ho takto: {{example}}.",
   },
   localstorage: {
     noCallback: "Operácii localStorage chýba spätné volanie",

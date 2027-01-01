@@ -8,6 +8,18 @@ type FormErrorMap = NonNullable<
   NonNullable<Parameters<z.ZodType["safeParse"]>[1]>["error"]
 >;
 
+/** How a day is written here, shown to whoever typed none. */
+function dateMessage(locale: CountryLanguage): string {
+  const { t } = scopedTranslation.scopedT(locale);
+  return t("formErrors.date", {
+    example: new Intl.DateTimeFormat(stableIntlLocale(locale), {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(new Date().getFullYear(), 11, 31)),
+  });
+}
+
 /**
  * Per-form zod error map: says what to do ("Enter a value") instead of
  * schema text ("Too small: expected string to have >=1 characters").
@@ -30,6 +42,9 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
       t(empty ? "formErrors.required" : "formErrors.invalid");
     switch (issue.code) {
       case "invalid_type":
+        if (!empty && issue.expected === "date") {
+          return dateMessage(locale);
+        }
         return empty && issue.expected === "boolean"
           ? t("formErrors.confirm")
           : general();
@@ -59,6 +74,9 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
         }
         return general();
       case "invalid_format":
+        if (issue.format === "date" && !empty) {
+          return dateMessage(locale);
+        }
         if (issue.format === "email") {
           return t("formErrors.email");
         }

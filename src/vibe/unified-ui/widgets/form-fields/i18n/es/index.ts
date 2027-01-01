@@ -8,4 +8,15 @@ export const translations: typeof enTranslations = {
   percentEntry: "Escribe 19 para el 19 %.",
   jsonSyntax: "Introduce un JSON válido.",
   companyCurrency: "Moneda de la empresa",
+  ibanWrong:
+    "Este IBAN tiene una errata. Cópialo de un extracto o una factura, como {{example}}.",
+  emailWrong: "Una dirección de correo es así: {{example}}.",
+  phoneNoNumber: "Un número de teléfono lleva cifras, como {{example}}.",
+  phoneOdd: "Revisa el número. Un teléfono es así: {{example}}.",
+  postcodeOdd:
+    "Los códigos postales de {{country}} son así: {{example}}. Revísalo; puedes guardar igualmente.",
+  vatWrong: "Esto no es un NIF-IVA. Es así: {{example}}.",
+  vatOdd: "Los NIF-IVA de {{country}} son así: {{example}}. Revísalo.",
+  vatNoPrefix:
+    "Un NIF-IVA empieza por las letras del país, como {{example}}. El número fiscal es otra cosa.",
 };

@@ -20,7 +20,9 @@ import { resolveVerificationSource } from "./shared/profile";
 import { czAdisAdapter, parseCzAdisAnswer } from "./providers/cz-adis";
 import { czAresAdapter } from "./providers/cz-ares";
 import { czIsirAdapter } from "./providers/cz-isir";
-import { czechAccountToIban, isValidIban } from "./providers/iban";
+import { isValidIban } from "next-vibe/core/utils/iban";
+
+import { czechAccountToIban } from "./providers/iban";
 import { createSkFsDebtorsAdapter } from "./providers/sk-fs-debtors";
 import { skRpoAdapter } from "./providers/sk-rpo";
 import { skRuzAdapter } from "./providers/sk-ruz";

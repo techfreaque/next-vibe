@@ -38,6 +38,8 @@ interface FieldFrameProps {
   className?: string;
   persistentHelp?: boolean;
   validationMessage?: string;
+  /** May be right, but worth a second look. */
+  hint?: string;
   t(key: string): string;
   children(accessibility: FieldAccessibility): ReactNode;
 }
@@ -118,6 +120,9 @@ function FieldFrameContent(props: FieldFrameProps): JSX.Element {
         <FormDescription className={inline ? "wrap-break-word" : "sr-only"}>
           {description}
         </FormDescription>
+      )}
+      {props.hint && !hasError && (
+        <Span className="text-sm text-muted-foreground">{props.hint}</Span>
       )}
       <FormMessage t={(key) => validationMessage ?? props.t(key)}>
         {validationMessage}
