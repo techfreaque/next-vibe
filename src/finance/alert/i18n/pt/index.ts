@@ -131,7 +131,8 @@ export const translations: typeof enTranslations = {
     absorbed:
       "{{absorbed}} foram para respostas que ninguém pagou. Os preços não são a causa.",
     onePerson: "Uma única conta responde por {{share}}.",
-    manyPeople: "Várias pessoas usam mais ao mesmo tempo: {{accounts}} contas.",
+    manyPeople:
+      "Várias pessoas usam mais ao mesmo tempo. Contas: {{accounts}}.",
     nothingBooked: "Não registramos nada para estes modelos naquele dia.",
     bookedLess: "O provedor cobrou mais do que registramos.",
     bookedMore: "Registramos mais do que o provedor cobrou.",
@@ -142,9 +143,9 @@ export const translations: typeof enTranslations = {
     free: "{{freeShare}} disso usou créditos grátis, e esses quem paga somos nós.",
   },
   ifNothing: {
-    stop: "{{stopCount}} modelos param de responder, porque nenhum outro provedor os tem: {{stopNames}}.",
+    stop: "Modelos que param de responder, porque nenhum outro provedor os tem ({{stopCount}}): {{stopNames}}.",
     noStop: "Nenhum modelo para, outros provedores têm todos.",
-    move: "{{moveCount}} modelos passam para outro provedor, o que pode custar mais.",
+    move: "Modelos que passam para outro provedor, o que pode custar mais: {{moveCount}}.",
     unreadable:
       "Não veríamos o dinheiro acabar lá, e as chamadas falhariam sem aviso.",
     hosts:
@@ -160,7 +161,7 @@ export const translations: typeof enTranslations = {
       "A busca na web para, porque não há outro buscador configurado.",
   },
   proof: {
-    calls: "{{calls}} chamadas de {{accounts}} contas",
+    calls: "Chamadas: {{calls}}, contas: {{accounts}}",
     split:
       "Explicado pelos nossos registros: {{explained}}. Ainda sendo registrado: {{timing}}. Sem explicação: {{unexplained}}",
     estimate:
@@ -225,6 +226,11 @@ export const translations: typeof enTranslations = {
       summary:
         "Restam {{left}} em {{provider}}, que gasta {{rate}}. Isso dura {{lasts}}.",
     },
+    spent: {
+      subject: "{{provider}} está sem saldo",
+      summary:
+        "O saldo em {{provider}} é {{left}}. As chamadas falham até recarregarmos.",
+    },
     empty: {
       subject: "{{provider}} recusa nossas chamadas: o dinheiro acabou",
       summary:
@@ -244,6 +250,11 @@ export const translations: typeof enTranslations = {
       summary:
         "{{provider}} custou {{spend}} em {{hours}}, o normal é {{normal}}. Nossos usuários pagaram {{billed}}, então não perdemos nada.",
     },
+    coveredNew: {
+      subject: "{{provider}}: {{spend}} em {{hours}}, coberto",
+      summary:
+        "{{provider}} custou {{spend}} em {{hours}}. Na semana anterior ninguém o usou. Nossos usuários pagaram {{billed}}, então não perdemos nada.",
+    },
     loss: {
       subject: "{{provider}}: {{loss}} perdidos em {{hours}}",
       summary:
@@ -257,7 +268,7 @@ export const translations: typeof enTranslations = {
     margin: {
       subject: "{{name}} rende {{margin}} em vez de {{target}}",
       summary:
-        "Em {{day}}, {{count}} provedores ou modelos renderam menos de {{target}}. Faltam {{missing}} para a meta.",
+        "Em {{day}} faltam {{missing}} para a meta de {{target}}. Provedores ou modelos abaixo: {{count}}.",
       cause: "Os preços não cobrem o custo.",
       ifNothing:
         "O mesmo prejuízo volta todo dia em que estes modelos são usados.",
@@ -266,7 +277,7 @@ export const translations: typeof enTranslations = {
       subject:
         "{{name}} custa mais que nosso preço de lista, {{missing}} por dia",
       summary:
-        "Em {{day}}, {{count}} hosts cobraram mais que o preço que mostramos. Os usuários pagam o preço mostrado, então pagamos {{missing}}.",
+        "Hosts que em {{day}} cobraram mais que o preço que mostramos: {{count}}. Os usuários pagam o preço mostrado, então pagamos {{missing}}.",
       cause: "O provedor mudou o preço e nossa lista ainda tem o antigo.",
       ifNothing: "Pagamos a diferença em cada resposta.",
     },
@@ -281,7 +292,7 @@ export const translations: typeof enTranslations = {
     billingGap: {
       subject: "{{provider}} e nossos registros diferem em {{amount}}",
       summary:
-        "Em {{day}}, a conta de {{provider}} e nossos registros diferem em {{count}} modelos. A maior diferença: {{name}}.",
+        "A conta de {{provider}} de {{day}} e nossos registros não batem. Modelos: {{count}}. A maior diferença: {{name}}.",
       cause: "Algumas chamadas foram cobradas, mas não registradas.",
       ifNothing:
         "A margem que mostramos está errada nesse valor, e essas chamadas ficam sem pagamento.",

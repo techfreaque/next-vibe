@@ -216,6 +216,11 @@ export const translations: typeof enTranslations = {
       summary:
         "{{provider}} में {{left}} बचे हैं और {{rate}} खर्च हो रहे हैं। यह {{lasts}} चलेगा।",
     },
+    spent: {
+      subject: "{{provider}} खाली है",
+      summary:
+        "{{provider}} में बैलेंस {{left}} है। टॉप-अप होने तक वहाँ की कॉल फ़ेल होंगी।",
+    },
     empty: {
       subject: "{{provider}} हमारी कॉल ठुकरा रहा है: पैसा खत्म",
       summary:
@@ -234,6 +239,11 @@ export const translations: typeof enTranslations = {
       subject: "{{provider}}: सामान्य से {{ratio}} गुना खर्च, पूरा वसूल",
       summary:
         "{{provider}} पर {{hours}} में {{spend}} खर्च हुए, सामान्य {{normal}} है। हमारे यूज़र ने इसके {{billed}} चुकाए, इसलिए कोई नुकसान नहीं।",
+    },
+    coveredNew: {
+      subject: "{{provider}}: {{hours}} में {{spend}}, पूरा वसूल",
+      summary:
+        "{{provider}} पर {{hours}} में {{spend}} खर्च हुए। पिछले हफ़्ते इसे किसी ने इस्तेमाल नहीं किया। हमारे यूज़र ने इसके {{billed}} चुकाए, इसलिए कोई नुकसान नहीं।",
     },
     loss: {
       subject: "{{provider}}: {{hours}} में {{loss}} का नुकसान",

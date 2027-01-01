@@ -224,6 +224,11 @@ export const translations: typeof enTranslations = {
       summary:
         "U {{provider}} zostáva {{left}} a minie sa {{rate}}. Vystačí to na {{lasts}}.",
     },
+    spent: {
+      subject: "{{provider}} je prázdny",
+      summary:
+        "Zostatok u {{provider}} je {{left}}. Volania zlyhajú, kým ho nedobijeme.",
+    },
     empty: {
       subject: "{{provider}} odmieta naše volania: peniaze sa minuli",
       summary:
@@ -243,6 +248,11 @@ export const translations: typeof enTranslations = {
         "{{provider}}: {{ratio}}-krát vyššie výdavky ako zvyčajne, pokryté",
       summary:
         "{{provider}} stál {{spend}} za {{hours}}, bežne je to {{normal}}. Naši používatelia za to zaplatili {{billed}}, takže nič nestrácame.",
+    },
+    coveredNew: {
+      subject: "{{provider}}: {{spend}} za {{hours}}, pokryté",
+      summary:
+        "{{provider}} stál {{spend}} za {{hours}}. Týždeň predtým ho nikto nepoužil. Naši používatelia za to zaplatili {{billed}}, takže nič nestrácame.",
     },
     loss: {
       subject: "{{provider}}: strata {{loss}} za {{hours}}",

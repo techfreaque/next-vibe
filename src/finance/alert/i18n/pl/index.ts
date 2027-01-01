@@ -226,6 +226,11 @@ export const translations: typeof enTranslations = {
       summary:
         "U {{provider}} zostało {{left}}, a zużycie to {{rate}}. Starczy na {{lasts}}.",
     },
+    spent: {
+      subject: "{{provider}}: saldo jest puste",
+      summary:
+        "Saldo u {{provider}} wynosi {{left}}. Wywołania nie przejdą, dopóki nie doładujemy konta.",
+    },
     empty: {
       subject: "{{provider}} odrzuca nasze zapytania: skończyły się pieniądze",
       summary:
@@ -246,6 +251,11 @@ export const translations: typeof enTranslations = {
         "{{provider}}: wydatki {{ratio}} razy większe niż zwykle, pokryte",
       summary:
         "{{provider}} kosztował {{spend}} w {{hours}}, zwykle {{normal}}. Nasi użytkownicy zapłacili za to {{billed}}, więc nic nie tracimy.",
+    },
+    coveredNew: {
+      subject: "{{provider}}: {{spend}} w {{hours}}, pokryte",
+      summary:
+        "{{provider}} kosztował {{spend}} w {{hours}}. W poprzednim tygodniu nikt z niego nie korzystał. Nasi użytkownicy zapłacili za to {{billed}}, więc nic nie tracimy.",
     },
     loss: {
       subject: "{{provider}}: strata {{loss}} w {{hours}}",

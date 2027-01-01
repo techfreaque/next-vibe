@@ -130,7 +130,7 @@ export const translations = {
       "{{absorbed}} went into answers that nobody was charged for. The prices are not the cause.",
     onePerson: "One account makes {{share}} of it.",
     manyPeople:
-      "Several people use more at the same time: {{accounts}} accounts.",
+      "Several people use more at the same time. Accounts: {{accounts}}.",
     nothingBooked: "We booked nothing for these models on that day.",
     bookedLess: "The provider billed more than we booked.",
     bookedMore: "We booked more than the provider billed.",
@@ -141,9 +141,9 @@ export const translations = {
     free: "{{freeShare}} of it ran on free credits, which we pay for.",
   },
   ifNothing: {
-    stop: "{{stopCount}} models stop answering, because no other provider has them: {{stopNames}}.",
+    stop: "Models that stop, because no other provider has them ({{stopCount}}): {{stopNames}}.",
     noStop: "No model stops, because other providers have them all.",
-    move: "{{moveCount}} models switch to another provider, which can cost more.",
+    move: "Models that switch to another provider, which can cost more: {{moveCount}}.",
     unreadable:
       "We would not see it if the money there ran out, and calls would fail without a warning.",
     hosts: "The models keep answering, but each answer costs us more.",
@@ -157,7 +157,7 @@ export const translations = {
     searchStops: "Web search stops, because no other search engine is set up.",
   },
   proof: {
-    calls: "{{calls}} calls from {{accounts}} accounts",
+    calls: "Calls: {{calls}}, accounts: {{accounts}}",
     split:
       "Explained by our own records: {{explained}}. Still being booked: {{timing}}. Unexplained: {{unexplained}}",
     estimate:
@@ -222,6 +222,11 @@ export const translations = {
       summary:
         "{{provider}} has {{left}} left and uses {{rate}}. That lasts {{lasts}}.",
     },
+    spent: {
+      subject: "{{provider}} is empty",
+      summary:
+        "The balance at {{provider}} is {{left}}. Calls there fail until we top up.",
+    },
     empty: {
       subject: "{{provider}} refuses our calls: the money is used up",
       summary:
@@ -242,6 +247,11 @@ export const translations = {
       summary:
         "{{provider}} cost {{spend}} in {{hours}}, {{normal}} is normal. Our users paid {{billed}} for it, so we lose nothing.",
     },
+    coveredNew: {
+      subject: "{{provider}}: {{spend}} in {{hours}}, covered",
+      summary:
+        "{{provider}} cost {{spend}} in {{hours}}. In the week before, nobody used it. Our users paid {{billed}} for it, so we lose nothing.",
+    },
     loss: {
       subject: "{{provider}}: {{loss}} lost in {{hours}}",
       summary:
@@ -255,14 +265,14 @@ export const translations = {
     margin: {
       subject: "{{name}} earns {{margin}} instead of {{target}}",
       summary:
-        "On {{day}}, {{count}} providers or models earned less than {{target}}. {{missing}} is missing to the target.",
+        "On {{day}}, {{missing}} is missing to the target of {{target}}. Providers or models below it: {{count}}.",
       cause: "The prices do not cover the cost.",
       ifNothing: "The same loss comes back every day these models are used.",
     },
     listPrice: {
       subject: "{{name}} costs more than our list price, {{missing}} a day",
       summary:
-        "On {{day}}, {{count}} hosts billed more than the price we show. Our users pay the shown price, so we paid {{missing}}.",
+        "On {{day}}, hosts billed more than the price we show: {{count}}. Our users pay the shown price, so we paid {{missing}}.",
       cause:
         "The provider changed its price, and our list still has the old one.",
       ifNothing: "We pay the difference for every answer.",
@@ -278,7 +288,7 @@ export const translations = {
     billingGap: {
       subject: "{{provider}} and our books differ by {{amount}}",
       summary:
-        "On {{day}}, the bill of {{provider}} and our records differ for {{count}} models. The largest difference: {{name}}.",
+        "The bill of {{provider}} for {{day}} and our records differ. Models: {{count}}. The largest difference: {{name}}.",
       cause: "Some calls were billed but not booked.",
       ifNothing:
         "The margin we show is wrong by this amount, and such calls stay unpaid.",

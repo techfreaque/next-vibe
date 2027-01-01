@@ -230,6 +230,11 @@ export const translations: typeof enTranslations = {
       summary:
         "Sisa di {{provider}} {{left}}, terpakai {{rate}}. Cukup untuk {{lasts}}.",
     },
+    spent: {
+      subject: "{{provider}} kosong",
+      summary:
+        "Saldo di {{provider}} {{left}}. Panggilan ke sana gagal sampai kita isi ulang.",
+    },
     empty: {
       subject: "{{provider}} menolak panggilan kita: uangnya habis",
       summary:
@@ -248,6 +253,11 @@ export const translations: typeof enTranslations = {
       subject: "{{provider}}: pengeluaran {{ratio}} kali biasanya, tertutup",
       summary:
         "{{provider}} menghabiskan {{spend}} dalam {{hours}}, biasanya {{normal}}. Pengguna kita membayar {{billed}}, jadi kita tidak rugi.",
+    },
+    coveredNew: {
+      subject: "{{provider}}: {{spend}} dalam {{hours}}, tertutup",
+      summary:
+        "{{provider}} menghabiskan {{spend}} dalam {{hours}}. Seminggu sebelumnya tidak ada yang memakainya. Pengguna kita membayar {{billed}}, jadi kita tidak rugi.",
     },
     loss: {
       subject: "{{provider}}: rugi {{loss}} dalam {{hours}}",

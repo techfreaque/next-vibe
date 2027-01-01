@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
       "{{absorbed}} gingen in Antworten, die niemandem berechnet wurden. Die Preise sind nicht die Ursache.",
     onePerson: "Ein einzelnes Konto verursacht {{share}} davon.",
     manyPeople:
-      "Mehrere Personen nutzen gleichzeitig mehr: {{accounts}} Konten.",
+      "Mehrere Personen nutzen gleichzeitig mehr. Konten: {{accounts}}.",
     nothingBooked: "Wir haben für diese Modelle an dem Tag nichts gebucht.",
     bookedLess: "Der Anbieter hat mehr berechnet, als wir gebucht haben.",
     bookedMore: "Wir haben mehr gebucht, als der Anbieter berechnet hat.",
@@ -146,9 +146,9 @@ export const translations: typeof enTranslations = {
     free: "{{freeShare}} davon liefen über kostenlose Credits, und die zahlen wir.",
   },
   ifNothing: {
-    stop: "{{stopCount}} Modelle antworten nicht mehr, weil kein anderer Anbieter sie hat: {{stopNames}}.",
+    stop: "Modelle, die ausfallen, weil kein anderer Anbieter sie hat ({{stopCount}}): {{stopNames}}.",
     noStop: "Kein Modell fällt aus, andere Anbieter haben sie alle.",
-    move: "{{moveCount}} Modelle wechseln zu einem anderen Anbieter. Das kann mehr kosten.",
+    move: "Modelle, die zu einem anderen Anbieter wechseln: {{moveCount}}. Das kann mehr kosten.",
     unreadable:
       "Wir würden nicht merken, wenn das Geld dort ausgeht. Anfragen schlügen dann ohne Vorwarnung fehl.",
     hosts: "Die Modelle antworten weiter, aber jede Antwort kostet uns mehr.",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       "Die Websuche fällt aus, weil keine andere Suchmaschine eingerichtet ist.",
   },
   proof: {
-    calls: "{{calls}} Aufrufe von {{accounts}} Konten",
+    calls: "Aufrufe: {{calls}}, Konten: {{accounts}}",
     split:
       "Durch unsere Buchungen erklärt: {{explained}}. Wird noch gebucht: {{timing}}. Ungeklärt: {{unexplained}}",
     estimate:
@@ -229,6 +229,11 @@ export const translations: typeof enTranslations = {
       summary:
         "{{provider}} hat noch {{left}} und verbraucht {{rate}}. Das reicht {{lasts}}.",
     },
+    spent: {
+      subject: "{{provider}} ist leer",
+      summary:
+        "Der Kontostand bei {{provider}} ist {{left}}. Aufrufe dort scheitern, bis wir aufladen.",
+    },
     empty: {
       subject:
         "{{provider}} lehnt unsere Anfragen ab: das Geld ist aufgebraucht",
@@ -252,6 +257,11 @@ export const translations: typeof enTranslations = {
       summary:
         "{{provider}} kostete in {{hours}} {{spend}}, normal sind {{normal}}. Unsere Nutzer haben dafür {{billed}} bezahlt, wir verlieren also nichts.",
     },
+    coveredNew: {
+      subject: "{{provider}}: {{spend}} in {{hours}}, gedeckt",
+      summary:
+        "{{provider}} kostete in {{hours}} {{spend}}. In der Woche davor hat es niemand genutzt. Unsere Nutzer haben dafür {{billed}} bezahlt, wir verlieren also nichts.",
+    },
     loss: {
       subject: "{{provider}}: {{loss}} Verlust in {{hours}}",
       summary:
@@ -265,7 +275,7 @@ export const translations: typeof enTranslations = {
     margin: {
       subject: "{{name}} bringt {{margin}} statt {{target}}",
       summary:
-        "Am {{day}} blieben {{count}} Anbieter oder Modelle unter {{target}}. Bis zum Ziel fehlen {{missing}}.",
+        "Am {{day}} fehlen {{missing}} bis zum Ziel von {{target}}. Anbieter oder Modelle darunter: {{count}}.",
       cause: "Die Preise decken die Kosten nicht.",
       ifNothing:
         "Der gleiche Verlust entsteht an jedem Tag, an dem diese Modelle genutzt werden.",
@@ -273,7 +283,7 @@ export const translations: typeof enTranslations = {
     listPrice: {
       subject: "{{name}} kostet mehr als unser Listenpreis, {{missing}} am Tag",
       summary:
-        "Am {{day}} haben {{count}} Hoster mehr berechnet, als wir anzeigen. Unsere Nutzer zahlen den angezeigten Preis, also haben wir {{missing}} bezahlt.",
+        "Hoster, die am {{day}} mehr berechnet haben, als wir anzeigen: {{count}}. Unsere Nutzer zahlen den angezeigten Preis, also haben wir {{missing}} bezahlt.",
       cause:
         "Der Anbieter hat seinen Preis geändert, unsere Liste hat noch den alten.",
       ifNothing: "Wir zahlen den Unterschied bei jeder Antwort.",
@@ -289,7 +299,7 @@ export const translations: typeof enTranslations = {
     billingGap: {
       subject: "{{provider}} und unsere Bücher weichen um {{amount}} ab",
       summary:
-        "Am {{day}} unterscheiden sich die Rechnung von {{provider}} und unsere Buchungen bei {{count}} Modellen. Größter Unterschied: {{name}}.",
+        "Die Rechnung von {{provider}} für den {{day}} und unsere Buchungen weichen ab. Modelle: {{count}}. Größter Unterschied: {{name}}.",
       cause: "Einige Aufrufe wurden berechnet, aber nicht gebucht.",
       ifNothing:
         "Die angezeigte Marge ist um diesen Betrag falsch, und solche Aufrufe bleiben unbezahlt.",

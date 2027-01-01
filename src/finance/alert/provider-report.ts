@@ -182,7 +182,9 @@ async function compose(
     absorbed: usd.format(absorbed),
     unexplained: usd.format(evidence.unexplainedUsd),
     share: Number.isNaN(share) ? "" : percent.format(share / 100),
-    accounts: number.format(num("ledgerWallets") ?? 0),
+    accounts: num("ledgerWallets")
+      ? number.format(num("ledgerWallets") ?? 0)
+      : t("unknown"),
     calls: number.format(num("ledgerCalls") ?? 0),
     stopCount: number.format(stop.length),
     stopNames,
@@ -390,7 +392,15 @@ async function compose(
         })
       : t("proof.estimate"),
   ];
-  const text = kind === "low" && runway === undefined ? "lowUnknown" : kind;
+  const text = ((): Case | "spent" | "lowUnknown" | "coveredNew" => {
+    if (kind === "low" && balance !== null && balance <= 0) {
+      return "spent";
+    }
+    if (kind === "low" && runway === undefined) {
+      return "lowUnknown";
+    }
+    return kind === "covered" && !normalHour ? "coveredNew" : kind;
+  })();
   const overText =
     isMoneyCase(kind) && runway !== undefined ? "over.money" : "over";
   return {
