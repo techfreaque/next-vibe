@@ -1,4 +1,12 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
@@ -181,7 +189,6 @@ it("reports a formatter that failed, and accepts a check with nothing to format"
     prettier: {
       enabled: true,
       configPath: formatPath,
-      ignoreFilePath: ".tmp/no-such-ignore-file",
     },
     typecheck: { enabled: false },
     vscode: { enabled: false },
@@ -213,6 +220,75 @@ it("reports a formatter that failed, and accepts a check with nothing to format"
     writeFileSync(formatPath, "{ broken");
     expect(await rules()).toEqual(["oxfmt"]);
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("formats nothing the project's .prettierignore or the check config ignores", async () => {
+  const root = process.cwd();
+  const dir = mkdtempSync(join(tmpdir(), "vibe-oxfmt-ignore-"));
+  const logger: EndpointLogger = {
+    info: discard,
+    error: discard,
+    warn: discard,
+    vibe: discard,
+    debug: discard,
+    isDebugEnabled: false,
+  };
+  const config: CheckConfig = {
+    oxlint: {
+      enabled: true,
+      configPath: ".oxlintrc.json",
+      cachePath: "cache",
+      lintableExtensions: [".ts"],
+      nonExtensiveIgnorePatterns: ["src/generated/**"],
+    },
+    eslint: { enabled: false },
+    prettier: { enabled: true, configPath: ".oxfmtrc.json" },
+    typecheck: { enabled: false },
+    vscode: { enabled: false },
+  };
+  const unformatted = "export const   one=1\n";
+  const snapshot = join("drizzle", "meta", "0000_snapshot.json");
+  const generated = join("src", "generated", "routes.ts");
+  const source = join("src", "source.ts");
+  const read = (file: string): string => readFileSync(file, "utf8");
+  try {
+    // The real root rules, in a folder of their own.
+    copyFileSync(".prettierignore", join(dir, ".prettierignore"));
+    symlinkSync(join(root, "node_modules"), join(dir, "node_modules"));
+    process.chdir(dir);
+    mkdirSync(join("drizzle", "meta"), { recursive: true });
+    mkdirSync(join("src", "generated"), { recursive: true });
+    writeFileSync(".oxlintrc.json", '{"categories":{"correctness":"off"}}');
+    writeFileSync(".oxfmtrc.json", "{}");
+    writeFileSync(snapshot, '{"tables":{},"id":["a"]}');
+    writeFileSync(generated, unformatted);
+    writeFileSync(source, unformatted);
+    // Folders and single files, as both ways of naming them must hold.
+    for (const path of [["drizzle", "src"], [snapshot, generated, source]]) {
+      const result = await OxlintRepository.execute(
+        {
+          path,
+          fix: true,
+          timeout: 15,
+          page: 1,
+          limit: 10,
+          summaryOnly: false,
+        },
+        logger,
+        Platform.CLI,
+        new AbortController().signal,
+        config,
+      );
+      expect(result.success).toBe(true);
+      expect(read(snapshot)).toBe('{"tables":{},"id":["a"]}');
+      expect(read(generated)).toBe(unformatted);
+      expect(read(source)).toBe("export const one = 1;\n");
+      writeFileSync(source, unformatted);
+    }
+  } finally {
+    process.chdir(root);
     rmSync(dir, { recursive: true, force: true });
   }
 });

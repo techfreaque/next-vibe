@@ -258,8 +258,6 @@ interface PrettierConfigEnabled extends PrettierConfigOptions {
   enabled: true;
   /** Path to generated prettier/oxfmt config file */
   configPath: string;
-  /** Path to generated .prettierignore file for oxfmt --ignore-path */
-  ignoreFilePath?: string;
 }
 
 export type PrettierConfig = PrettierConfigDisabled | PrettierConfigEnabled;

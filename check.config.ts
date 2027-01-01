@@ -820,7 +820,6 @@ const oxlint: CheckConfig["oxlint"] = {
 const prettier: CheckConfig["prettier"] = {
   enabled: true,
   configPath: ".tmp/.oxfmtrc.json",
-  ignoreFilePath: ".tmp/.prettierignore",
   semi: true,
   singleQuote: false,
   trailingComma: "all",

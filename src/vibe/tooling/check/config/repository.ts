@@ -592,19 +592,6 @@ export default checkConfig.eslint?.buildFlatConfig?.(
           logger,
           config.prettier,
         );
-
-        // Generate .prettierignore from oxlint ignore patterns for oxfmt --ignore-path.
-        // Always include nonExtensiveIgnorePatterns (generated/test files should never
-        // be auto-formatted regardless of --extensive flag).
-        const ignorePatterns =
-          ConfigRepositoryImpl.formatIgnorePatterns(config);
-        if (config.prettier.ignoreFilePath && ignorePatterns.length > 0) {
-          await ConfigRepositoryImpl.generatePrettierIgnore(
-            logger,
-            config.prettier.ignoreFilePath,
-            ignorePatterns,
-          );
-        }
       }
 
       // Generate ESLint config if enabled
@@ -863,15 +850,6 @@ export default checkConfig.eslint?.buildFlatConfig?.(
   // --------------------------------------------------------
   // Private Methods
   // --------------------------------------------------------
-
-  private static formatIgnorePatterns(config: CheckConfig): string[] {
-    return config.oxlint.enabled
-      ? [
-          ...(config.oxlint.ignorePatterns ?? []),
-          ...(config.oxlint.nonExtensiveIgnorePatterns ?? []),
-        ]
-      : [];
-  }
 
   static async loadCheckConfig(
     logger: EndpointLogger,
@@ -1145,17 +1123,6 @@ export default checkConfig.eslint?.buildFlatConfig?.(
     logger.debug("Generated .oxfmtrc.json", { path: configPath });
 
     return configPath;
-  }
-
-  private static async generatePrettierIgnore(
-    logger: EndpointLogger,
-    ignoreFilePath: string,
-    ignorePatterns: string[],
-  ): Promise<void> {
-    const filePath = `${process.cwd()}/${ignoreFilePath}`;
-    await fs.mkdir(dirname(filePath), { recursive: true });
-    await fs.writeFile(filePath, `${ignorePatterns.join("\n")}\n`, "utf8");
-    logger.debug("Generated .prettierignore", { path: filePath });
   }
 
   private static async generateEslintConfig(

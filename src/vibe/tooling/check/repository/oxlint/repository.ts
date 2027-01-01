@@ -313,13 +313,11 @@ export class OxlintRepository {
       // so another typed check cannot start reading them mid-rewrite.
       if (shouldFormat && !signal?.aborted) {
         try {
-          await OxlintRepository.runOxfmt(
-            paths,
-            logger,
-            prettier.configPath,
-            prettier.ignoreFilePath,
-            extraIgnorePatterns,
-          );
+          await OxlintRepository.runOxfmt(paths, logger, prettier.configPath, [
+            ...(config.oxlint.ignorePatterns ?? []),
+            // Generated and test files are never formatted, also when linted.
+            ...(config.oxlint.nonExtensiveIgnorePatterns ?? []),
+          ]);
         } catch (error) {
           // Unformatted files must not pass as a clean check.
           formatIssues.push({
@@ -531,21 +529,18 @@ export class OxlintRepository {
     paths: string[],
     logger: EndpointLogger,
     configPath: string,
-    ignoreFilePath?: string,
-    extraIgnorePatterns?: string[],
+    ignorePatterns: string[],
   ): Promise<void> {
     if (paths.length === 0) {
       return;
     }
-    const ignoreArgs =
-      ignoreFilePath && existsSync(`${process.cwd()}/${ignoreFilePath}`)
-        ? ["--ignore-path", `${process.cwd()}/${ignoreFilePath}`]
-        : [];
-    // oxfmt supports exclude patterns via "!pattern" positional args
-    const excludeArgs =
-      extraIgnorePatterns && extraIgnorePatterns.length > 0
-        ? extraIgnorePatterns.map((p) => `!${p}`)
-        : [];
+    // oxfmt reads an ignore file relative to that file's folder, so the
+    // project's own stays at the root and ours go as "!pattern" arguments.
+    const projectIgnore = resolvePath(".prettierignore");
+    const ignoreArgs = existsSync(projectIgnore)
+      ? ["--ignore-path", projectIgnore]
+      : [];
+    const excludeArgs = ignorePatterns.map((pattern) => `!${pattern}`);
     const command = [
       "--config",
       configPath,
