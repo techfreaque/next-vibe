@@ -111,6 +111,12 @@ describe("editing with formatting", () => {
       "---\npinned: true\n---\n\n",
       "Always short.\n",
     ]);
+    // Four dashes are a header too, a text without one stays whole.
+    expect(splitHeader(`-${text}`.replace("\n---\n", "\n----\n"))).toEqual([
+      "----\npinned: true\n----\n\n",
+      "Always short.\n",
+    ]);
+    expect(splitHeader("\n\nNo header.")).toEqual(["", "\n\nNo header."]);
   });
 });
 

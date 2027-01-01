@@ -22,6 +22,7 @@ import { formatSkillId, SKILL_VARIANT_SEPARATOR } from "../../chat/slugify";
 import { refuseLoosenedGuardrails } from "../../skills/[id]/guardrail-changes";
 import { publishFavoritesListChange } from "../../skills/favorites/list-invalidation";
 import { publishSkillListChange } from "../../skills/list/list-invalidation";
+import { splitFrontmatter } from "../_shared/text-utils";
 import type {
   LiveMountIndex,
   MountWriteContext,
@@ -349,25 +350,11 @@ function parseSkillMarkdown(content: string): {
   description?: string;
   tagline?: string;
 } {
-  const match = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!match) {
-    return { body: content.trim() };
-  }
+  const { meta, body } = splitFrontmatter(content);
+  const result: ReturnType<typeof parseSkillMarkdown> = { body: body.trim() };
 
-  const yamlBlock = match[1];
-  const body = (match[2] ?? "").trim();
-  const result: ReturnType<typeof parseSkillMarkdown> = { body };
-
-  for (const line of yamlBlock.split("\n")) {
-    const colonIdx = line.indexOf(":");
-    if (colonIdx === -1) {
-      continue;
-    }
-    const key = line.slice(0, colonIdx).trim();
-    const rawValue = line
-      .slice(colonIdx + 1)
-      .trim()
-      .replace(/^"(.*)"$/, "$1");
+  for (const { key, value } of meta) {
+    const rawValue = value.replace(/^"(.*)"$/, "$1");
 
     switch (key) {
       case "name":

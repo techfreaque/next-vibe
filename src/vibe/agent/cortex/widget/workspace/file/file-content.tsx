@@ -1,7 +1,10 @@
 "use client";
 
 import { linkedFileIds } from "next-vibe/agent/cortex/_shared/file-link";
-import { splitFrontmatter } from "next-vibe/agent/cortex/_shared/text-utils";
+import {
+  noteHeader,
+  splitFrontmatter,
+} from "next-vibe/agent/cortex/_shared/text-utils";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
@@ -28,8 +31,9 @@ import { type JSX, useEffect, useRef, useState } from "react";
 
 /** The header of a note and its text, so that both together are the file again. */
 export function splitHeader(content: string): [header: string, body: string] {
-  const [header = ""] = /^---\n[\s\S]*?\n---\n*/.exec(content) ?? [];
-  return [header, content.slice(header.length)];
+  const found = noteHeader(content);
+  const body = (found?.body ?? content).replace(found ? /^\n+/ : "", "");
+  return [content.slice(0, content.length - body.length), body];
 }
 
 export function isNote(path: string): boolean {

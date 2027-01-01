@@ -36,6 +36,7 @@ import {
   MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
+  parseFrontmatter,
 } from "../../../cortex/repository";
 import { ModelSelectionType } from "../../../skills/enum";
 import { probeMediaBytes } from "../../shared/ffmpeg";
@@ -78,7 +79,6 @@ import { scopedTranslation, type VoicesT } from "./i18n";
 import type { VoiceForSynthesis } from "./types";
 
 const VOICE_LOG_TAG = "[Voices]";
-const FRONTMATTER_MEDIA_URL = /^---\n[\s\S]*?^mediaUrl:\s*"?([^"\n]+)"?\s*$/m;
 
 interface ResolvedClipSource {
   bytes: Buffer;
@@ -140,10 +140,10 @@ export class VoicesRepository {
     ) {
       const canonical = normalizeToCanonicalPath(normalizePath(rawUrl), locale);
       const node = await getNode(user.id, canonical);
-      const match = node?.content
-        ? FRONTMATTER_MEDIA_URL.exec(node.content)
-        : null;
-      targetUrl = match?.[1]?.trim() ?? null;
+      const mediaUrl = parseFrontmatter(node?.content ?? "").frontmatter[
+        "mediaUrl"
+      ];
+      targetUrl = typeof mediaUrl === "string" ? mediaUrl.trim() : null;
     }
 
     if (!targetUrl) {
