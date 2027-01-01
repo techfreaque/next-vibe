@@ -23,6 +23,9 @@ BEGIN
     ) INTO batch_users;
     EXIT WHEN cardinality(batch_users) = 0;
     last_user := batch_users[cardinality(batch_users)];
+    -- All rows at once: taken one by one they could deadlock with a person who
+    -- reorders favorites at the same moment.
+    PERFORM 1 FROM chat_favorites WHERE user_id = ANY(batch_users) FOR UPDATE;
 
     WITH targets AS (
       -- One insert per companion, above its first saved row.
@@ -106,7 +109,9 @@ BEGIN
         old.custom_variant_name, old.custom_icon, old.color,
         old.model_selection, old.voice_model_selection, old.stt_model_selection,
         old.image_vision_model_selection, old.video_vision_model_selection,
-        old.audio_vision_model_selection, old.image_gen_model_selection,
+        -- Creating a favorite stored this default of the mode in nearly every row.
+        NULLIF(old.audio_vision_model_selection, '{"selectionType": "enums.selectionType.filters", "sortBy": "sort.price", "sortDirection": "modelSelection.sortDirection.asc"}'::jsonb),
+        old.image_gen_model_selection,
         old.music_gen_model_selection, old.video_gen_model_selection,
         old.compact_trigger, old.memory_limit, old.active_tools,
         old.visible_tools, old.denied_tools, old.prompt_append,

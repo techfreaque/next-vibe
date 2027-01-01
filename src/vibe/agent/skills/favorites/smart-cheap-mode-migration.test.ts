@@ -2,6 +2,8 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it } from "bun:test";
 import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 
+import { AUDIO_VISION } from "../default-skills/_shared/media-presets";
+
 const MODEL = "deepseek-v4.1-flash-1214";
 const ALL = "enums.variantsMode.all";
 const SOME = "enums.variantsMode.some";
@@ -59,6 +61,11 @@ beforeAll(async () => {
   await favorite(1, "coder", "cheap", 4);
   await account(1, "thea-cheap", "thea__cheap", "kimi-k3");
   await chat(1, "kimi-k3", "thea__cheap");
+  // What creating a favorite stores by itself is no choice of the person.
+  await pg.query(
+    `UPDATE chat_favorites SET audio_vision_model_selection = $1 WHERE user_id = $2`,
+    [JSON.stringify(AUDIO_VISION.cheap), id(1)],
+  );
   // 2: keeps some modes, own order, own name, color and model; active elsewhere.
   await favorite(2, "coder", "cheap", 0, { mode: SOME });
   await favorite(2, "thea", "brilliant", 1, { mode: SOME, name: "Mine", color: "red" });
