@@ -388,7 +388,7 @@ it("writes off a 0.50 residual and refuses a 10.00 one", async () => {
   });
 });
 
-it("gives the input VAT share of a Skonto back (SK profile)", async () => {
+it("keeps the input VAT of a Skonto until the corrected invoice arrives (SK profile)", async () => {
   const { BillPayRepository } = await import("./repository");
   // 119.00 bill: 100.00 expense + 19.00 deducted input VAT.
   const id = crypto.randomUUID();
@@ -408,7 +408,8 @@ it("gives the input VAT share of a Skonto back (SK profile)", async () => {
      VALUES ($1, $2, 'Supplier', '2026-11-01', 'EUR', $3, 100, 19, 119, $4)`,
     [id, companyId, BillStatus.APPROVED, entryId],
   );
-  // 2% Skonto: pay 116.62, 2.38 written off = 2.00 net + 0.38 VAT.
+  // 2% Skonto: pay 116.62, 2.38 written off. Its 0.38 of VAT goes back with
+  // the supplier's corrected invoice (§ 53 of the Slovak VAT act), not now.
   const paid = await BillPayRepository.payBill(
     accountantId,
     { billId: id },
@@ -425,7 +426,7 @@ it("gives the input VAT share of a Skonto back (SK profile)", async () => {
     status: BillStatus.PAID,
     unbalanced: 0,
     payable: "0.00",
-    discount: "2.00",
+    discount: "2.38",
   });
   const { rows } = await pg.query<{ vat: string }>(
     `SELECT coalesce(sum(CASE WHEN l.type = '${LineType.CREDIT}' THEN l.amount ELSE -l.amount END), 0)::numeric(14,2)::text AS vat
@@ -433,7 +434,7 @@ it("gives the input VAT share of a Skonto back (SK profile)", async () => {
       WHERE e.source_id = $1 AND e.source_type = '${JournalSourceType.AP_PAYMENT}' AND l.account_id = '${vatReceivableId}'`,
     [id],
   );
-  expect(rows[0]?.vat).toBe("0.38");
+  expect(rows[0]?.vat).toBe("0.00");
 });
 
 it("rejects a write-off without a reason or combined with an advance", async () => {

@@ -1174,14 +1174,19 @@ describe("early-payment discount of a supplier bill", () => {
     await pay(target, taken, 116.62);
     expect(await read(taken)).toEqual({
       amountPaid: 116.62,
-      discount: { taken: 2.38 },
+      discount: { taken: 2.38, offer: null },
       payments: [116.62],
     });
     const late = await approvedBill(target);
     await pay(target, late, 116.62, "2025-11-14");
     expect(await read(late)).toEqual({
       amountPaid: 116.62,
-      discount: { taken: 0, missed: "late", until: "2025-11-13" },
+      discount: {
+        taken: 0,
+        missed: "late",
+        until: "2025-11-13",
+        offer: null,
+      },
       payments: [116.62],
     });
     const short = await approvedBill(target);
