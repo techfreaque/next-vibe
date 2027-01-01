@@ -11,6 +11,8 @@
  * - the same read succeeds: the loss is counted as a recovered read;
  * - it fails with an HTTP answer (5xx, refusal): the loss is reported;
  * - it is lost again: the loss streak grows, still one report;
+ * - its caller cancels it (view closed, newer filter): the report stays held
+ *   (prod tHvHh-pPMRUFkeyn: reported as "failed" after such a read);
  * - the page goes hidden first: the report stays held. Mobile browsers kill
  *   reads of a hidden page and the network often needs a moment after the
  *   return (prod oJ0W725R, 42EF_zBN, tHvHh-pP 2026-12-17/18: read lost right
@@ -56,6 +58,8 @@ export type LostReadSettlement =
       recovered: false;
       reason: LostReadFailureReason;
       requestId: string | null;
+      /** HTTP status of the answer that settled it; null: there was none. */
+      status: number | null;
       lostAttempts: number;
       hiddenBeforeSettle: boolean;
       /** Views waiting for a lost read when the page last came back. */
@@ -110,6 +114,7 @@ function flushWhere(
       recovered: false,
       reason,
       requestId: null,
+      status: null,
       lostAttempts: report.lostAttempts,
       hiddenBeforeSettle: report.hiddenBeforeSettle,
       readersOnReturn: report.readersOnReturn,
@@ -171,6 +176,14 @@ export function noteLostReadStarted(key: string): void {
   const report = held().get(key);
   if (report) {
     report.readingAgain = true;
+  }
+}
+
+/** The read that was to settle a held loss was cancelled before its answer. */
+export function noteLostReadCancelled(key: string): void {
+  const report = held().get(key);
+  if (report) {
+    report.readingAgain = false;
   }
 }
 
@@ -285,7 +298,9 @@ export function holdLostReadReport(
 /** The read `key` settled again; report or count a held loss of it. */
 export function settleLostRead(
   key: string,
-  outcome: { recovered: boolean; requestId: string },
+  outcome:
+    | { recovered: true; requestId: string }
+    | { recovered: false; requestId: string; status: number | null },
 ): void {
   const reports = held();
   const report = reports.get(key);
@@ -306,6 +321,7 @@ export function settleLostRead(
           recovered: false,
           reason: "failed",
           requestId: outcome.requestId,
+          status: outcome.status,
           lostAttempts: report.lostAttempts,
           hiddenBeforeSettle: report.hiddenBeforeSettle,
           readersOnReturn: report.readersOnReturn,

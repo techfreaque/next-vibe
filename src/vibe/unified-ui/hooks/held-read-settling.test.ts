@@ -396,4 +396,57 @@ describe("a lost read that was held", () => {
       `info: ${OperationalOutcome.HTTP_READ_LOST_VIEW_CLOSED}`,
     ]);
   });
+
+  // Prod tHvHh-pPMRUFkeyn: lost twice after a wake, then reported as failed.
+  it("keeps waiting when the view cancels the read that was to settle it", async () => {
+    const settle = async (pending: Promise<boolean>): Promise<boolean> => {
+      for (let second = 0; second < 10; second++) {
+        for (let turn = 0; turn < 50; turn++) {
+          await Promise.resolve();
+        }
+        jest.advanceTimersByTime(1_000);
+      }
+      return pending;
+    };
+    const answerWith = (
+      fetch: (url: string, init?: RequestInit) => Promise<Response>,
+    ): void => {
+      Object.defineProperty(globalThis, "fetch", {
+        configurable: true,
+        writable: true,
+        value: fetch,
+      });
+    };
+    expect(await settle(read())).toBe(false);
+    expect(rows).toEqual([]);
+
+    answerWith(
+      (...[, init]) =>
+        new Promise((...[, reject]) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          );
+        }),
+    );
+    const view = new AbortController();
+    const cancelled = read(view.signal);
+    for (let turn = 0; turn < 50; turn++) {
+      await Promise.resolve();
+    }
+    view.abort();
+    expect(await cancelled).toBe(false);
+    expect(rows).toEqual([]);
+
+    answerWith(async () =>
+      Response.json({ success: false, message: "x" }, { status: 503 }),
+    );
+    await settle(read());
+    expect(rows).toContain(failed);
+    expect(rowMetadata).toContainEqual(
+      expect.objectContaining({
+        lostReadSettledBy: "failed",
+        lostReadSettlingStatus: 503,
+      }),
+    );
+  });
 });

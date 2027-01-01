@@ -150,6 +150,7 @@ import { scopedTranslation as hooksTranslation } from "./i18n";
 import {
   holdLostReadReport,
   lostReadKey,
+  noteLostReadCancelled,
   noteLostReadStarted,
   settleLostRead,
 } from "./lost-read-report";
@@ -1976,6 +1977,7 @@ function reportApiFailure(
           ? "read-succeeded"
           : settlement.reason,
         lostReadSettlingRequestId: settlement.requestId,
+        lostReadSettlingStatus: settlement.recovered ? null : settlement.status,
         lostReadHiddenBeforeSettle: settlement.hiddenBeforeSettle,
         lostReadReadersOnReturn: settlement.readersOnReturn,
       };
@@ -3273,9 +3275,17 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.status < 300;
     // Lost again (before the response or mid-body): the held report keeps
     // waiting (its streak grew). Any other failure ends the wait and reports
-    // the held loss.
+    // the held loss. A read its caller cancelled says nothing about the line.
     if (readKey !== null && !lostBeforeResponse && !lostReadBody) {
-      settleLostRead(readKey, { recovered: false, requestId });
+      if (diag.callerAborted && diag.thrown?.name === "AbortError") {
+        noteLostReadCancelled(readKey);
+      } else {
+        settleLostRead(readKey, {
+          recovered: false,
+          requestId,
+          status: diag.status ?? null,
+        });
+      }
     }
     // The app receipt or the caller’s lookup proved the write was stored.
     const admitted = diag.lostResponseAdmitted
