@@ -328,6 +328,44 @@ it("slows down when the hub answers but no connection opens", async () => {
   leave();
 });
 
+it("gives a retry as long as this line just needed to connect", async () => {
+  // Prod 76VcMk1v9iafeBT3: opened after 10.9 s, retries cut at 5 and 10.3 s.
+  const { socket, leave } = await openPage();
+  const openAfter = async (ms: number, previous: TestSocket): Promise<void> => {
+    await pass(1_500);
+    const retry = latest();
+    expect(retry).not.toBe(previous);
+    await pass(ms);
+    expect(retry.closeRequest).toBeNull();
+    retry.open();
+    await pass(200);
+  };
+  socket.drop();
+  await openAfter(3_000, socket);
+  const slow = latest();
+  slow.drop();
+  // Longer than the 5 s a first retry gets on a line that connects quickly.
+  await openAfter(6_000, slow);
+  const slower = latest();
+  slower.drop();
+  // The hub answers all the while, which cuts an upgrade at 8 s elsewhere.
+  await openAfter(11_000, slower);
+
+  // Connects quickly again: a stuck first retry is renewed after 5 s again.
+  const quick = latest();
+  quick.drop();
+  await openAfter(0, quick);
+  const last = latest();
+  last.drop();
+  await pass(1_500);
+  const stuck = latest();
+  await pass(5_000);
+  expect(stuck.closeRequest?.code).toBe(4003);
+  latest().open();
+  await pass(500);
+  leave();
+});
+
 it("a click or key press tries at once, at most every 2 s", async () => {
   const { socket, leave } = await openPage();
   await cutFor(90_000, socket);

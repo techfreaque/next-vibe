@@ -387,6 +387,20 @@ let pendingHandshake: {
   hiddenBeforeDeadlineAt: number | null;
 } | null = null;
 let handshakeTimer: ReturnType<typeof setTimeout> | null = null;
+/** How long the last connection took to open with the tab in front throughout. */
+let lineOpenMs: number | null = null;
+
+/**
+ * A short retry limit renews a stuck connection early. On a line that just
+ * needed longer than that to connect, it only cuts attempts that were on their
+ * way (prod 76VcMk1v9iafeBT3: opened after 10.9 s, retries cut at 5 and 10.3 s).
+ */
+function limitForLine(limitMs: number): number {
+  return Math.max(
+    limitMs,
+    Math.min(HANDSHAKE_TIMEOUT_MS, (lineOpenMs ?? 0) * 2),
+  );
+}
 let reconnectAttempts = 0;
 // Once fast retries run out, an active tab retries at a slower rate.
 let reconnectPaused = false;
@@ -1700,6 +1714,7 @@ function dropEvidence(
     ...(raceFailures.length > 0 && { raceFailures: [...raceFailures] }),
     lastFailedHandshakeRequestId,
     lastFailedHandshakeMs,
+    lineOpenMs,
     lastFailedHandshakeCode,
     lastFailedHandshakeContext,
     slowestFailedHandshake,
@@ -2857,6 +2872,16 @@ function handleOpen(
 ): void {
   pageLifecycle().checkDeviceSleep();
   openedAt = Date.now();
+  const openMs = openedAt - connectStartedAt;
+  if (
+    handshakeVisibleAtStart &&
+    isTabVisible() &&
+    (lastVisibilityChangeAt ?? 0) < connectStartedAt &&
+    // After a failed attempt a long wait measured the outage, not the line.
+    (failedHandshakesDuringDrop === 0 || openMs < (lineOpenMs ?? 0))
+  ) {
+    lineOpenMs = openMs;
+  }
   if (readHandshakeContext().csrfCookieReadable === true) {
     sessionCookieSocketOpenedAt = openedAt;
   }
@@ -3674,7 +3699,7 @@ function reconnectOnProvenLine(askedAt: number): void {
     if (
       !handshake.timedOut &&
       askedAt > handshake.startedAt &&
-      now - handshake.startedAt >= PROVEN_LINE_HANDSHAKE_MS
+      now - handshake.startedAt >= limitForLine(PROVEN_LINE_HANDSHAKE_MS)
     ) {
       handshake.timedOut = true;
       handshake.expire();
@@ -4594,16 +4619,17 @@ function refreshHandshakeDeadline(
       lastFailedHandshakeContext?.visibleAtStart !== true);
   const firstDropRetry =
     pendingDrop !== null && failedHandshakesDuringDrop === 0;
-  const timeout =
+  const timeout = limitForLine(
     (pendingDrop?.plannedRestart ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
-    failedHandshakesDuringDrop === 0
+      failedHandshakesDuringDrop === 0
       ? FIRST_RESTART_HANDSHAKE_MS
       : firstWakeRetry
         ? FIRST_WAKE_HANDSHAKE_MS
         : firstDropRetry
           ? FIRST_DROP_RETRY_HANDSHAKE_MS
-          : HANDSHAKE_TIMEOUT_MS;
+          : HANDSHAKE_TIMEOUT_MS,
+  );
   const budget =
     handshake.streamingBody && handshake.edgeAnswered
       ? Math.min(timeout, BUFFERED_STREAM_MIN_WAIT_MS)
