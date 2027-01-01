@@ -336,6 +336,11 @@ const { GET } = createEndpoint({
           },
         }),
       }),
+      currency: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "currency",
+        schema: z.string().nullable(),
+      }),
       fiscalReceipts: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fiscalReceipt",
@@ -368,6 +373,7 @@ const { GET } = createEndpoint({
         desks: [deskExample],
         accounts: [],
         cashLimits: [],
+        currency: "EUR",
         fiscalReceipts: false,
         vouchers: [],
         total: 0,

@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
   fields: {
     invoiceName: {
       label: "Penerima",
-      description: "Nama di faktur. Jika kosong, dipakai nama kontak.",
+      description: "Tercetak di faktur di bawah nama kontak, misalnya departemen atau orang.",
       placeholder: "PT Wijaya, bagian keuangan",
     },
     lastName: {

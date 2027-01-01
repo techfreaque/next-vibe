@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
   fields: {
     invoiceName: {
       label: "प्राप्तकर्ता",
-      description: "इनवॉइस पर नाम। खाली हो तो संपर्क का नाम लगेगा।",
+      description: "इनवॉइस पर संपर्क के नाम के नीचे छपता है, जैसे कोई विभाग या व्यक्ति।",
       placeholder: "शर्मा ट्रेडर्स, लेखा विभाग",
     },
     lastName: {

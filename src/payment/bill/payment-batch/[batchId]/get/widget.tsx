@@ -467,7 +467,11 @@ export function PaymentBatchGetWidget({
       />
       <RecordSheetTitle
         title={formatMoney(data.controlSum, data.currency, locale)}
-        subtitle={`${t("get.widget.metricExecutionDate")}: ${formatDocDate(data.requestedExecutionDate, locale)}`}
+        subtitle={
+          data.paidAt
+            ? `${t("get.widget.paidOn")}: ${formatDocDate(data.paidAt, locale)}`
+            : `${t("get.widget.metricExecutionDate")}: ${formatDocDate(data.requestedExecutionDate, locale)}`
+        }
         badges={
           recordPage ? undefined : (
             <StatusPill

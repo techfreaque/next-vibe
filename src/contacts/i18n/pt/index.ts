@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
   fields: {
     invoiceName: {
       label: "Destinatário",
-      description: "Nome na fatura. Vazio usa o nome do contato.",
+      description: "Aparece na fatura abaixo do nome do contato, por exemplo um departamento ou uma pessoa.",
       placeholder: "Silva Ltda., financeiro",
     },
     lastName: {

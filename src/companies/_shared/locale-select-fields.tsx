@@ -149,7 +149,7 @@ export function CompanyCountrySelect({
               ]
             : options;
         return (
-          <FormItem className="min-w-0 gap-1.5 space-y-0">
+          <FormItem className="flex min-w-0 flex-col gap-1.5 space-y-0">
             <SelectLabel label={label} />
             <CountryCombobox
               locale={locale}
@@ -212,7 +212,7 @@ export function CompanyCurrencySelect({
               ]
             : options;
         return (
-          <FormItem className="min-w-0 gap-1.5 space-y-0">
+          <FormItem className="flex min-w-0 flex-col gap-1.5 space-y-0">
             <SelectLabel label={label} />
             <FormControl>
               <Select
@@ -277,7 +277,7 @@ export function FiscalYearStartSelect({
               ? field.value.trim()
               : "";
         return (
-          <FormItem className="min-w-0 gap-1.5 space-y-0">
+          <FormItem className="flex min-w-0 flex-col gap-1.5 space-y-0">
             <SelectLabel label={label} />
             <FormControl>
               <Div>

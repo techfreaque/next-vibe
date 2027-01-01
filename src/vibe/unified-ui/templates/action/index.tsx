@@ -54,7 +54,7 @@ export function ActionTemplate(props: EndpointTemplateProps): JSX.Element {
             className={
               showAction
                 ? cn(
-                    "min-w-0 [&_[data-testid=endpoint-submit]]:min-h-10 @max-md:[&_[data-testid=endpoint-submit]]:w-full",
+                    "min-w-0 [&_[data-testid=endpoint-submit]]:min-h-10 @max-md:[&_:not([data-form-actions])>[data-testid=endpoint-submit]]:w-full",
                     sheetCardWhenBare,
                   )
                 : "contents"

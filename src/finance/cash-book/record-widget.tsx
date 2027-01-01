@@ -214,6 +214,20 @@ export function CashBookRecordWidget({
     }
   }, [action, code, form, interactive, onlyDesk, opening]);
 
+  const onlyAccount = accounts?.length === 1 ? accounts[0]?.code : undefined;
+  const companyCurrency = book?.currency;
+  useEffect(() => {
+    if (!form || !interactive || !opening || receipt) {
+      return;
+    }
+    if (onlyAccount && !form.getValues("accountCode")) {
+      form.setValue("accountCode", onlyAccount);
+    }
+    if (companyCurrency && !form.getValues("currency")) {
+      form.setValue("currency", companyCurrency);
+    }
+  }, [companyCurrency, form, interactive, onlyAccount, opening, receipt]);
+
   const chosenDesk = desks.find(
     (item) => item.code === code && item.currency === currency,
   );
@@ -285,7 +299,7 @@ export function CashBookRecordWidget({
               </>
             )}
             {action && !opening && (
-              <Div className="flex flex-col gap-1">
+              <Div className="flex flex-col gap-1.5">
                 <Label
                   htmlFor="cash-desk"
                   className="flex min-h-6 items-center"
@@ -372,7 +386,7 @@ export function CashBookRecordWidget({
                     />
                   </>
                 )}
-                <Div className="flex flex-col gap-1">
+                <Div className="flex flex-col gap-1.5">
                   <Label
                     htmlFor="cash-account"
                     className="flex min-h-6 items-center"

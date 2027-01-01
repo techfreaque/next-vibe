@@ -22,7 +22,10 @@ import {
 } from "next-vibe/ui/components/select";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  documentDateFormatter,
+  formatDocDate,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -202,7 +205,12 @@ export function Voucher({
             value={voucher.statutoryQuotePerEuro}
           />
         )}
-        <DetailField label={t("recordedAt")} value={voucher.recordedAt} />
+        <DetailField
+          label={t("recordedAt")}
+          value={documentDateFormatter(locale, { includeTime: true }).format(
+            new Date(voucher.recordedAt),
+          )}
+        />
         <DetailField label={t("postedBy")} value={voucher.postedBy} />
       </DetailGrid>
     </SectionGroup>

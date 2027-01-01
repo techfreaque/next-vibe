@@ -93,6 +93,7 @@ export function AdminForm({
   const footer = (primaryAction || secondaryActions || selection) && (
     <Div
       data-form-footer={keepInView ? "" : undefined}
+      data-form-actions=""
       className={cn(
         "flex flex-wrap items-center gap-2 [&>*]:flex-auto @md:[&>*]:flex-none [&_button]:min-h-11 @md:[&_button]:min-h-0",
         inTools

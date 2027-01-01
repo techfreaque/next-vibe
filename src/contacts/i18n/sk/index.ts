@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
   fields: {
     invoiceName: {
       label: "Príjemca",
-      description: "Meno na faktúre. Prázdne znamená meno kontaktu.",
+      description: "Na faktúre je pod menom kontaktu, napríklad oddelenie alebo osoba.",
       placeholder: "Novák s. r. o., učtáreň",
     },
     lastName: {

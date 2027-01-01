@@ -169,7 +169,7 @@ export const category: CategoryDefinition = {
       order: 0,
       label: menuLabel({
         en: "Company",
-        de: "Firma",
+        de: "Unternehmen",
         pl: "Firma",
         fr: "Entreprise",
         it: "Azienda",

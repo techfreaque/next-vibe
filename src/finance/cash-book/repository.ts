@@ -157,6 +157,7 @@ export class CashBookRepository {
               name: accountNodes.name,
               subtype: accountNodes.subtype,
               country: companies.country,
+              currency: companies.currency,
             })
             .from(accountNodes)
             .innerJoin(companies, eq(companies.id, accountNodes.companyId))
@@ -218,6 +219,7 @@ export class CashBookRepository {
                 validTo,
               }),
             ),
+            currency: accounts[0]?.currency?.toUpperCase() ?? null,
             fiscalReceipts: profile.fiscalReceipts !== null,
             vouchers: active
               ? entries.map((entry) => this.presentVoucher(active.desk, entry))

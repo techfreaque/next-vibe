@@ -21,6 +21,7 @@ import { Wallet } from "next-vibe/ui/components/icons/Wallet";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
@@ -412,9 +413,16 @@ export function CompanyGetWidget(_props: {
             ].map(({ key, label, value, missing, add, change, run }) => (
               <Div
                 key={key}
-                className="flex flex-wrap items-center justify-between gap-3 py-4"
+                className={cn(
+                  "flex items-center justify-between gap-3 py-4",
+                  value ? "" : "flex-wrap",
+                )}
               >
-                <DetailField label={label} value={value || missing} />
+                <DetailField
+                  className="min-w-0 break-words"
+                  label={label}
+                  value={value || missing}
+                />
                 {interactive ? (
                   <Button
                     type="button"
