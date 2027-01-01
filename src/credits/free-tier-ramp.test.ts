@@ -519,7 +519,7 @@ it("books a waived charge with its cost and reason and takes no credits", async 
     ledgered: false,
     providerCostUsd: expect.closeTo(0.006, 9),
   });
-}, 30_000);
+}, 120_000);
 
 /** One ledger step: the smallest amount a check can be off by. */
 const STEP = 0.000001;

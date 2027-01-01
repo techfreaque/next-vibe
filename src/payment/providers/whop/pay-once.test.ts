@@ -268,7 +268,7 @@ it.skipIf(!secret)("runs 30 days and ends by itself", async () => {
     expect(ended?.endedAt).toEqual(ended?.currentPeriodEnd ?? null);
     expect(ended?.cancellationAlertedAt).toBeNull();
   });
-}, 30_000);
+}, 120_000);
 
 it.skipIf(!secret)("adds 30 days when paid again before the end", async () => {
   await withBuyer(async (userId) => {

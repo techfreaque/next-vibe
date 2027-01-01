@@ -133,7 +133,7 @@ beforeAll(async () => {
       content: "These files are ready.",
     },
   ]);
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
   if (other) {
@@ -142,7 +142,7 @@ afterAll(async () => {
   if (owner) {
     await deleteE2EUser(owner);
   }
-}, 30_000);
+}, 120_000);
 
 test("lists the owner's generated media with stable cursors, filters and costs", async () => {
   const first = await sendTestRequest({

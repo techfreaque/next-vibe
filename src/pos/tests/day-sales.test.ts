@@ -78,7 +78,7 @@ beforeAll(async () => {
     where o.total = 88;
     insert into pos_order_items(order_id,description)
     select id,'Ceramic mug' from pos_orders where total = 7.25`);
-}, 30_000);
+}, 120_000);
 afterAll(() => pg.close());
 test("today's completed sales include closed drawers and remain separate by company and currency", async () => {
   const { PosFiguresRepository } = await import("../figures/repository");

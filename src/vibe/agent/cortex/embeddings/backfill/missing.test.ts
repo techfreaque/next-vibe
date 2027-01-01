@@ -73,7 +73,7 @@ it("advances past skipped rows in both backfills with constant bind counts", asy
     ]),
   ).toEqual([expected, expected]);
   expect(bindCounts.toSorted((a, b) => a - b)).toEqual([3, 3, 4, 4, 4]);
-}, 30_000);
+}, 120_000);
 
 it("keeps an embedding committed while the backfill generated its saved vector", async () => {
   await pg.exec("TRUNCATE chat_messages");

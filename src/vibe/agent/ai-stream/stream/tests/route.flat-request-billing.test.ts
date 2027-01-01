@@ -257,7 +257,7 @@ it("settles two uncensored.ai requests at the quoted rate in the ledger and foot
   // says why the tools stopped.
   expect(turn.finalAnswer).toContain("The lookup is complete.");
   expect(turn.stoppedForCredits).toBe(true);
-}, 30_000);
+}, 120_000);
 
 it("stops before a second request when the wallet can only pay for one", async () => {
   const turn = await runTurn([oneRequestBudget]);

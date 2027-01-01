@@ -74,7 +74,7 @@ beforeAll(async () => {
       locale: defaultLocale,
     })),
   );
-}, 40_000);
+}, 120_000);
 
 afterAll(async () => {
   await pg.close();

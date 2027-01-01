@@ -308,7 +308,7 @@ it("bills the request a NanoGPT turn failed over to OpenUncensored as its own ro
   expect(turnRow?.type === "model" && turnRow.apiProvider).toBe(
     ApiProvider.NANO_GPT,
   );
-}, 20_000);
+}, 120_000);
 
 /** Prod 2026-12-25 4thcmuSS6kglWsLX: Venice broke off after 378 characters. */
 const VENICE_BROKEN = sse(

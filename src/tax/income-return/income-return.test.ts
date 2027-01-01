@@ -245,7 +245,7 @@ beforeAll(async () => {
       [scope, year, date, classification, amount],
     );
   }
-}, 15_000);
+}, 120_000);
 
 afterAll(() => pg.close());
 

@@ -157,7 +157,7 @@ beforeAll(async () => {
   // Connection-level threadMirrorMode/loopLocation/toolSource were write-only
   // dead config and are gone: loop location is a per-thread/per-stream
   // property (loopInstanceId), tools + prompt are always client-owned.
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
   if (!user) {

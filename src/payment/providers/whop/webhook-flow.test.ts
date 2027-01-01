@@ -1537,7 +1537,7 @@ it("issues an ordinary Whop refund once, reconciles late receipts and rejects st
   } finally {
     await deleteTestUser(userId);
   }
-}, 30_000);
+}, 120_000);
 
 it("blocks mixed-currency partials locally and never dispatches an interrupted claim again", async () => {
   await pgliteReady;

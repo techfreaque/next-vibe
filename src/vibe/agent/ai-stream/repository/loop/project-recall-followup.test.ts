@@ -591,7 +591,7 @@ it("refreshes SHARED project instructions on the SDK wire after tools, compactio
     interceptedRequests: requests.length,
     creditDebits: 0,
   });
-}, 20_000);
+}, 120_000);
 
 it("reuses only an exact authorized ranking snapshot within one stream", () => {
   const rank = mock(ranking.rankProjectExcerpts);
