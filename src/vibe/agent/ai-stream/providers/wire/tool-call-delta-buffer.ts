@@ -860,7 +860,8 @@ export interface ToolCallBufferOptions {
    * Re-send the same request once after a malformed-tool-call error part.
    * Absent = no retry. `replaceVisible` = the consumer understands the
    * replace marker (chat loop); without it a retry only happens while no
-   * visible text was forwarded.
+   * answer text was forwarded. Plain reasoning may stay: the new attempt
+   * goes on after it.
    */
   readonly retry?: {
     /** `failedHost`: the upstream host that served the failed attempt, if known. */
@@ -1198,6 +1199,9 @@ async function* transformEvents(
   let visibleForwarded = false;
   /** Answer text (not reasoning) went to the consumer. */
   let answerForwarded = false;
+  // `reasoning_details` can be signed: an API client sends the block back as
+  // it came, so two attempts must never end up in one.
+  let signableReasoningForwarded = false;
   /** A complete tool call went to the consumer. */
   let toolCallsForwarded = false;
   let failedOver = false;
@@ -1227,6 +1231,15 @@ async function* transformEvents(
     template = null;
     visibleForwarded = false;
     answerForwarded = false;
+    signableReasoningForwarded = false;
+  }
+
+  /** Output of this attempt that the consumer can neither keep nor take back. */
+  function outputBlocksReplacement(): boolean {
+    return (
+      opts.retry?.replaceVisible !== true &&
+      (answerForwarded || signableReasoningForwarded)
+    );
   }
 
   function* exposeActiveReceipt(): Generator<string> {
@@ -1428,9 +1441,7 @@ async function* transformEvents(
     if (failedOver) {
       return "already-failed-over";
     }
-    return visibleForwarded && !opts.retry.replaceVisible
-      ? "cannot-replace-forwarded-output"
-      : null;
+    return outputBlocksReplacement() ? "cannot-replace-forwarded-output" : null;
   }
 
   function bodyRetryBlockedBy(): string | null {
@@ -1657,7 +1668,7 @@ async function* transformEvents(
     readProgress = newReadProgress(readProgress.attempt + 1);
     textMarkers = newTextArgMarkers();
     textMarkerTail = "";
-    if (visibleForwarded) {
+    if (visibleForwarded && opts.retry?.replaceVisible) {
       yield sseData({
         choices: [],
         [ATTEMPT_REPLACED_MARKER_KEY]: {
@@ -2510,7 +2521,7 @@ async function* transformEvents(
           failedFinish &&
           !(
             (nanoGptRetryableCause || billingUncertain) &&
-            (!visibleForwarded || opts.retry?.replaceVisible === true) &&
+            !outputBlocksReplacement() &&
             !toolCallsForwarded &&
             readProgress.finishBoundary === null
           );
@@ -2628,7 +2639,7 @@ async function* transformEvents(
           !failedOver &&
           !brokenCallNoteSent &&
           retryBlockedBy === "attempt-already-retried" &&
-          (!visibleForwarded || retry?.replaceVisible === true)
+          !outputBlocksReplacement()
             ? retry?.resendWithBrokenCallNote
             : undefined;
         if (
@@ -2946,6 +2957,9 @@ async function* transformEvents(
       }
       if (nonEmpty(choice?.delta?.content)) {
         answerForwarded = true;
+      }
+      if ((choice?.delta?.reasoning_details ?? []).length > 0) {
+        signableReasoningForwarded = true;
       }
       if (toolDeltas.length === 0) {
         if (nonEmpty(choice?.finish_reason)) {

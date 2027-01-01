@@ -1483,13 +1483,63 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
-  it("reports a v1-style busy failure after reasoning and preserves terminal usage", async () => {
+  it.each(["malformed call", "dropped body"])(
+    "asks again for an API client that has only seen plain reasoning (%s)",
+    async (failure) => {
+      const error = mock<typeof logger.error>(() => undefined);
+      const reasoning = data({
+        choices: [{ index: 0, delta: { reasoning_content: "First thought." } }],
+      });
+      const broken =
+        failure === "malformed call"
+          ? sse([
+              reasoning,
+              data({
+                choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+                error: { code: "malformed_tool_call", message: "Malformed tool call" },
+                usage: { prompt_tokens: 104, completion_tokens: 3 },
+              }),
+            ])
+          : new Response(
+              new ReadableStream<Uint8Array>({
+                start(controller): void {
+                  controller.enqueue(encoder.encode(reasoning));
+                },
+                pull(controller): void {
+                  controller.error(new TypeError("ECONNRESET"));
+                },
+              }),
+              { headers: { "content-type": "text/event-stream" } },
+            );
+      const resend = mock(async () =>
+        sse([text("The whole answer."), finish("stop")]),
+      );
+
+      const body = await withBufferedToolCalls(broken, {
+        provider: "NanoGPT",
+        providerModel: "tencent/hy4.1-flash",
+        logger: { ...logger, error },
+        retry: { resend, replaceVisible: false },
+      }).text();
+
+      expect(resend).toHaveBeenCalledTimes(1);
+      expect(body).toContain("First thought.");
+      expect(body).toContain("The whole answer.");
+      expect(body).not.toContain("Malformed tool call");
+      // Only the chat understands the marker that takes old output back.
+      expect(body).not.toContain("unbottled_attempt_replaced");
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0]?.[1]).toMatchObject({ recovered: true });
+    },
+  );
+
+  it("reports a v1-style busy failure after signable reasoning and preserves terminal usage", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const resend = mock(async () => sse([text("Unexpected retry.")]));
     const original = sse([
       data({
         provider: "Alibaba",
-        choices: [{ index: 0, delta: { reasoning_content: "Reasoning" } }],
+        choices: [{ index: 0, delta: { reasoning_details: [{ type: "reasoning.text", text: "Reasoning" }] } }],
       }),
       data({ error: { message: "Upstream request timed out (HTTP 504)" } }),
       finish("stop"),
