@@ -57,6 +57,20 @@ describe("free use notice", () => {
     );
   });
 
+  it("lets a person ask again when the named time is only the latest one", () => {
+    const mayAskAgain = (rest: Partial<AllowanceRefusal>): boolean =>
+      describeFreeUse({
+        allowance: refusal("2026-12-31T00:00:00.000Z", rest),
+        locale: defaultLocale,
+        timeZone: zone,
+        now,
+      }).mayAskAgain;
+    expect(mayAskAgain({})).toBe(true);
+    expect(mayAskAgain({ paced: true })).toBe(false);
+    expect(mayAskAgain({ scope: "pool" })).toBe(false);
+    expect(mayAskAgain({ scope: "inFlight" })).toBe(true);
+  });
+
   it("has a true sentence for every balance once the own share is used", () => {
     const credits = (balance: number | undefined, resetsAt: string): string =>
       describeFreeUse({

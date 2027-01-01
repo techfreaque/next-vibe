@@ -610,8 +610,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       ? refusedAllowance
       : undefined;
   const { notice: pause } = useFreeUseNotice(pausedAllowance, locale);
-  const sendingPaused =
-    pause !== null && !pause.open && pause.kind !== "running";
+  const sendingPaused = pause !== null && !pause.mayAskAgain;
   // A closed notice comes back when the person tries to send again.
   const [closedPause, setClosedPause] = useState<AllowanceRefusal>();
   const creditRefusal =

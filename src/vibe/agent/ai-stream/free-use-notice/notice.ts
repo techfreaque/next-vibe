@@ -41,6 +41,8 @@ export interface FreeUseNotice {
   when: TranslatedKeyType | null;
   /** The wait is over. */
   open: boolean;
+  /** Free use can return any moment: only the server knows, so sending stays on. */
+  mayAskAgain: boolean;
   /** Less than an hour away: worth keeping the page open for. */
   shortWait: boolean;
 }
@@ -170,6 +172,7 @@ export function describeFreeUse({
       lines: [t("reason.runningWhy")],
       when: null,
       open: false,
+      mayAskAgain: true,
       shortWait: false,
     };
   }
@@ -181,6 +184,7 @@ export function describeFreeUse({
       lines: aboutPerson ? [] : [t("reason.wasPaused")],
       when: null,
       open: true,
+      mayAskAgain: true,
       shortWait: false,
     };
   }
@@ -212,6 +216,7 @@ export function describeFreeUse({
       when: formatWait(opensAt, now, locale, timeZone, zoneLabel),
     }),
     open: false,
+    mayAskAgain: !knowsTime,
     shortWait: wait < HOUR_MS,
   };
 }
