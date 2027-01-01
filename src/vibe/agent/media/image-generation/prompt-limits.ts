@@ -103,15 +103,11 @@ export const IMAGE_PROMPT_LIMITS: Readonly<
   [ImageGenModelId.RECRAFT_V4_1]: { maxChars: 10000 },
   [ImageGenModelId.RECRAFT_V4_1_PRO]: { maxChars: 10000 },
   [ImageGenModelId.RECRAFT_V4_1_FLASH]: { maxChars: 10000 },
-  // Venice: the create endpoint caps at 1,500; mai-image-2-7(-flash)-edit
-  // takes 32,000.
-  [ImageGenModelId.MAI_IMAGE_2_7]: {
-    maxChars: VENICE_GENERATION_PROMPT_LIMIT,
-    maxEditChars: 32000,
-  },
+  // Venice: the create endpoint caps at 1,500. We have no edit route for them:
+  // an edit limit here told chat models that they can edit.
+  [ImageGenModelId.MAI_IMAGE_2_7]: { maxChars: VENICE_GENERATION_PROMPT_LIMIT },
   [ImageGenModelId.MAI_IMAGE_2_7_FLASH]: {
     maxChars: VENICE_GENERATION_PROMPT_LIMIT,
-    maxEditChars: 32000,
   },
   // Venice catalog: lustify-v8 1,500 (the endpoint cap is the same).
   [ImageGenModelId.LUSTIFY_V8]: { maxChars: VENICE_GENERATION_PROMPT_LIMIT },

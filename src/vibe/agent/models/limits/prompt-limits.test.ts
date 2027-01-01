@@ -21,7 +21,10 @@ import v1Videos from "@/v1/videos/definition";
 import * as envAvailability from "../../availability/env-availability";
 import imageDefinition from "../../media/image-generation/definition";
 import { scopedTranslation as imageTranslation } from "../../media/image-generation/i18n";
-import { ImageGenModelId } from "../../media/image-generation/models";
+import {
+  ImageGenModelId,
+  imageGenModelDefinitions,
+} from "../../media/image-generation/models";
 import {
   getImagePromptLimit,
   IMAGE_PROMPT_LIMITS,
@@ -127,6 +130,17 @@ describe("media prompt limit tables", () => {
     }
   });
 
+  it("gives an edit limit only to models that take a picture", () => {
+    for (const id of Object.values(ImageGenModelId)) {
+      if (IMAGE_PROMPT_LIMITS[id].maxEditChars !== undefined) {
+        expect({ id, inputs: imageGenModelDefinitions[id].inputs }).toEqual({
+          id,
+          inputs: expect.arrayContaining(["image"]),
+        });
+      }
+    }
+  });
+
   it("keeps the documented limit per model", () => {
     const image: [ImageGenModelId, boolean, number][] = [
       [ImageGenModelId.SEEDREAM_5_5_UNCENSORED, false, 10000],
@@ -136,7 +150,6 @@ describe("media prompt limit tables", () => {
       [ImageGenModelId.QWEN_EDIT, true, 1500],
       [ImageGenModelId.FIRERED_IMAGE_EDIT, true, 1500],
       [ImageGenModelId.MAI_IMAGE_2_7, false, 1500],
-      [ImageGenModelId.MAI_IMAGE_2_7, true, 32000],
       [ImageGenModelId.GEN4_IMAGE, false, 1000],
       [ImageGenModelId.FLUX_2_PRO, false, 3000],
       [ImageGenModelId.FLUX_3_1_IMAGE, false, 32000],
