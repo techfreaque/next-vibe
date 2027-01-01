@@ -20,6 +20,25 @@ export const amountSchema = z
   .regex(/^\d{1,10}(?:[.,]\d{1,4})?$/u)
   .transform((value) => cashDecimal(cashUnits(value.replace(",", "."))));
 
+/** The next free account number after the last cash account: 1000 gives 1001. */
+export function nextAccountCode(
+  accounts: readonly { code: string; cash: boolean }[],
+): string | undefined {
+  const last = accounts.findLast(({ cash }) => cash)?.code;
+  const [, prefix = "", digits] = last?.match(/^(.*?)(\d+)$/u) ?? [];
+  if (!digits) {
+    return undefined;
+  }
+  const taken = new Set(accounts.map(({ code }) => code));
+  let next = Number(digits) + 1;
+  const code = (): string =>
+    `${prefix}${String(next).padStart(digits.length, "0")}`;
+  while (taken.has(code())) {
+    next += 1;
+  }
+  return code();
+}
+
 export function cashUnits(value: string): bigint {
   const negative = value.startsWith("-");
   const [whole, fraction = ""] = (negative ? value.slice(1) : value).split(".");

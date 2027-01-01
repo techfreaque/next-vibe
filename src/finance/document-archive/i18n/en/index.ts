@@ -75,7 +75,8 @@ export const translations = {
     review: "Retention review",
     held: "Legal hold active",
     recordedAt: "Database timestamp (UTC)",
-    actor: "Recorded by (user ID)",
+    actor: "Recorded by",
+    formerMember: "Somebody who is no longer here",
     platform: "Entry platform",
     search: "Supplier, bill number, date, amount or filename",
     accountingDocument:

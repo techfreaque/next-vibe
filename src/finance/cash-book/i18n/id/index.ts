@@ -4,9 +4,8 @@ export const translations: typeof enTranslations = {
   title: "Buku kas",
   description: "Uang tunai di kas, dengan setiap uang masuk dan keluar.",
   company: "Perusahaan",
-  desk: "Nama singkat kas",
-  deskHelp:
-    "Gunakan hingga 24 huruf, angka, atau tanda hubung. Setiap kas memiliki seri nomor tersendiri untuk tiap mata uang.",
+  desk: "Nama kas",
+  deskHelp: "Misalnya TOKO. Nama ini tercetak di setiap bukti kas.",
   desks: "Daftar kas",
   currency: "Mata uang kas",
   account: "Kode akun buku besar",
@@ -28,8 +27,8 @@ export const translations: typeof enTranslations = {
   reason: "Untuk apa",
   counterparty: "Dari siapa atau kepada siapa",
   evidence: "Nomor bukti",
-  evidenceHelp:
-    "Saat membuka kas, isi referensi penghitungan uang tunai. Untuk tiap pembayaran, masukkan referensi bukti yang berbeda.",
+  evidenceHelp: "Nomor pada bukti. Setiap bukti hanya dipakai sekali.",
+  countEvidence: "Bukti penghitungan",
   accountant: "Diperiksa oleh",
   acceptedOn: "Tanggal pemeriksaan",
   acceptance: "Bukti, misalnya lembar bertanda tangan",
@@ -55,7 +54,7 @@ export const translations: typeof enTranslations = {
   record: "Catat transaksi kas",
   recordDescription: "Catat uang tunai yang diterima atau dibayar.",
   openHelp:
-    "Masukkan jumlah uang tunai yang dihitung pada awal hari yang dipilih. Jumlah harus sesuai dengan saldo sebelumnya di akun khusus kas tersebut. Masukkan nol jika kas kosong.",
+    "Hitung uang tunainya dan isi berapa yang ada di kas. Masih kosong? Isi 0.",
   confirm: "Saya sudah menghitung uang tunainya dan jumlahnya cocok.",
   confirmVoucher: "Buktinya ada dan jumlahnya benar.",
   saved: "Transaksi kas tersimpan",
@@ -87,12 +86,14 @@ export const translations: typeof enTranslations = {
       "Gunakan tanggal pembukaan, tanggal bukti terakhir, atau tanggal yang lebih baru.",
     period:
       "Buka periode akuntansi untuk tanggal tersebut sebelum mencatat transaksi.",
-    balance: "Pembayaran akan membuat saldo kas menjadi negatif.",
+    balance: "Di kas hanya ada {{amount}}.",
     account:
       "Pilih akun aktif perusahaan dengan jenis yang sesuai dan dapat digunakan untuk penjurnalan.",
     accountInUse: "Akun ini sudah terhubung ke kas lain. Pilih akun khusus.",
     carry:
-      "Hasil penghitungan harus sesuai dengan saldo sebelum pembukaan. Selesaikan dulu entri sejak tanggal pembukaan dan entri dalam mata uang lain.",
+      "Menurut pembukuan ada {{books}} tunai sampai hari itu, Anda menghitung {{counted}}. Hitung lagi atau catat dulu pembayaran yang belum masuk.",
+    carryLater:
+      "Akun kas ini sudah punya jurnal mulai hari itu atau dalam mata uang lain. Pilih hari yang lebih baru atau akun kas lain.",
     acceptance:
       "Isi siapa yang memeriksa penghitungan, kapan, dan apa buktinya. Atau kosongkan ketiganya.",
     rule: "Kurs resmi untuk hari ini tidak ada, jadi pembayaran tidak bisa dibukukan.",
@@ -108,6 +109,10 @@ export const translations: typeof enTranslations = {
   },
   emptyDesksHint:
     "Hitung uang tunai lalu buka kas dengan jumlah itu. Setelah itu catat setiap pembayaran di sini.",
+  actionQuestion: "Apa yang ingin Anda catat?",
+  noCashAccount:
+    "Setiap kas perlu akun kas sendiri di pembukuan, dan akun Anda sudah terpakai semua.",
+  addCashAccount: "Buat akun kas",
   whichDesk: "Kas",
   payment: "Pembayaran",
   openingSection: "Kas",

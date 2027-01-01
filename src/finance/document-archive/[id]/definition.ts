@@ -22,6 +22,7 @@ import {
   exampleMetadata,
   fileContents,
   metadataFields,
+  nameFields,
   responseSequence,
   sequenceSchema,
   textOutput,
@@ -67,6 +68,7 @@ const { GET } = createEndpoint({
         usage: { response: true },
         children: metadataFields,
       }),
+      ...nameFields,
       canRelease: textOutput("actions.release", z.boolean()),
       currentHold: textOutput("fields.sequence", responseSequence),
       next: textOutput("fields.sequence", responseSequence.nullable()),
@@ -92,6 +94,8 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         original: exampleMetadata,
+        companyName: "Example Company",
+        people: { [exampleMetadata.recordedBy]: "Alex Example" },
         canRelease: true,
         currentHold: 0,
         next: null,

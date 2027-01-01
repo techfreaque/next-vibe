@@ -2,6 +2,7 @@ import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { users } from "next-vibe/identity/user/db";
 import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -73,6 +74,7 @@ beforeAll(async () => {
   exportRoute = await import("./export/route");
   await pg.exec(`
     ${looseTable(installationModuleSettings)}
+    ${looseTable(users)}
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL, country text, fiscal_year_start integer DEFAULT 1,
       is_active boolean NOT NULL DEFAULT true
@@ -297,6 +299,10 @@ function checkZip(data: string): Map<string, Buffer> {
 
 test("registers original bytes once under concurrent retries and verifies real record drilldown", async () => {
   const { companyId, billId, owner } = await fixture();
+  await pg.query(
+    "INSERT INTO users (id, email, public_name) VALUES ($1, 'olga@example.com', 'Olga Owner')",
+    [owner.id],
+  );
   const input = upload(companyId, billId);
   const [a, b] = await Promise.all([
     register(input),
@@ -319,6 +325,8 @@ test("registers original bytes once under concurrent retries and verifies real r
     createHash("sha256").update(pdf("origin")).digest("hex"),
   );
   expect(drilldown.original.recordedBy).toBe(owner.id);
+  expect(drilldown.people).toEqual({ [owner.id]: "Olga Owner" });
+  expect(drilldown.companyName).not.toBe("");
   expect(drilldown.original.minimumThrough).toBe("2036-12-31");
   expect(drilldown.original.reviewReason).toBe(RetentionReview.EXTENSIONS);
 

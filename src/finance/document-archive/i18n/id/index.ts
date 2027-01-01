@@ -78,7 +78,8 @@ export const translations: typeof enTranslations = {
     review: "Peninjauan retensi",
     held: "Penahanan hukum aktif",
     recordedAt: "Waktu pencatatan basis data (UTC)",
-    actor: "ID pengguna yang mencatat",
+    actor: "Dicatat oleh",
+    formerMember: "Seseorang yang sudah keluar",
     platform: "Platform pencatatan",
     search: "Pemasok, nomor tagihan, tanggal, jumlah, atau nama berkas",
     accountingDocument:

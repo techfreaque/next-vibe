@@ -25,6 +25,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { personNames } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, Platform } from "next-vibe/platforms/platforms";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -75,6 +76,11 @@ import { cashBookDashboard } from "./layout";
 import { cashDecimal, cashUnits, isCashAmount } from "./model";
 import { recordCashSettlement, resolveCashPayment } from "./payments";
 import { passesCompanyCashLimit, resolveCashRestriction } from "./statutory";
+
+interface CashNames {
+  accounts: Map<string, string>;
+  people: Map<string, string>;
+}
 
 export class CashBookRepository {
   private static readonly pageSize = 30;
@@ -194,11 +200,18 @@ export class CashBookRepository {
                   .limit(this.pageSize)
                   .offset((page - 1) * this.pageSize)
               : [];
+          const names = await this.loadNames(
+            tx,
+            data.companyId,
+            desks.map(({ desk }) => desk),
+            entries,
+            locale,
+          );
           return success({
             scopeCompanyId: data.companyId,
             selectedDeskId,
             desks: desks.map(({ desk, balance }) =>
-              this.presentDesk(desk, balance),
+              this.presentDesk(desk, balance, names),
             ),
             accounts: accounts.map(({ id, code, name, subtype, country }) => ({
               id,
@@ -222,7 +235,9 @@ export class CashBookRepository {
             currency: accounts[0]?.currency?.toUpperCase() ?? null,
             fiscalReceipts: profile.fiscalReceipts !== null,
             vouchers: active
-              ? entries.map((entry) => this.presentVoucher(active.desk, entry))
+              ? entries.map((entry) =>
+                  this.presentVoucher(active.desk, entry, names),
+                )
               : [],
             total: summary?.total ?? 0,
             pageSize: this.pageSize,
@@ -353,7 +368,7 @@ export class CashBookRepository {
           );
         if (prior) {
           return prior.requestDigest === digest
-            ? success(this.presentReceipt(desk, prior, true))
+            ? success(await this.presentReceipt(tx, desk, prior, true, locale))
             : fail({
                 message: t("errors.duplicate"),
                 errorType: ErrorResponseTypes.CONFLICT,
@@ -386,13 +401,6 @@ export class CashBookRepository {
         );
         const balanceAfter =
           currentBalance + (data.action === CashAction.IN ? amount : -amount);
-        if (balanceAfter < BigInt(0)) {
-          return fail({
-            message: t("errors.balance"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
-        }
-
         const restriction = await resolveCashRestriction(
           tx,
           company,
@@ -498,6 +506,19 @@ export class CashBookRepository {
           if (inRun) {
             return inRun;
           }
+        }
+        // After the bill: with an empty till its own reason is the one to solve.
+        if (balanceAfter < BigInt(0)) {
+          return fail({
+            message: t("errors.balance", {
+              amount: formatMoney(
+                Number(cashDecimal(currentBalance)),
+                desk.currency,
+                locale,
+              ),
+            }),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
         }
         if (
           getCountryProfile(company.country).fiscalReceipts !== null &&
@@ -644,7 +665,9 @@ export class CashBookRepository {
           id,
           digest,
         );
-        return success(this.presentReceipt(desk, voucher, false));
+        return success(
+          await this.presentReceipt(tx, desk, voucher, false, locale),
+        );
       });
     } catch (error) {
       logger.error("Could not record cash book entry", parseError(error));
@@ -693,7 +716,7 @@ export class CashBookRepository {
     ]);
     if (desk) {
       return desk.requestDigest === digest
-        ? success(this.presentReceipt(desk, undefined, true))
+        ? success(await this.presentReceipt(tx, desk, undefined, true, locale))
         : fail({
             message: t("errors.duplicate"),
             errorType: ErrorResponseTypes.CONFLICT,
@@ -749,13 +772,20 @@ export class CashBookRepository {
           inArray(journalEntries.status, ledgerEntryStatuses),
         ),
       );
-    if (
-      !balance ||
-      balance.incompatible ||
-      cashUnits(balance.amount) !== cashUnits(data.amount)
-    ) {
+    if (!balance || balance.incompatible) {
       return fail({
-        message: t("errors.carry"),
+        message: t("errors.carryLater"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+    if (cashUnits(balance.amount) !== cashUnits(data.amount)) {
+      const money = (amount: string): string =>
+        formatMoney(Number(amount), data.currency, locale);
+      return fail({
+        message: t("errors.carry", {
+          books: money(balance.amount),
+          counted: money(data.amount),
+        }),
         errorType: ErrorResponseTypes.CONFLICT,
       });
     }
@@ -778,7 +808,9 @@ export class CashBookRepository {
       })
       .returning();
     return created
-      ? success(this.presentReceipt(created, undefined, false))
+      ? success(
+          await this.presentReceipt(tx, created, undefined, false, locale),
+        )
       : fail({
           message: t("errors.server"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -862,11 +894,58 @@ export class CashBookRepository {
     return `${desk.code}/${desk.currency}/${direction === CashAction.IN ? "IN" : "OUT"}/${String(sequence).padStart(6, "0")}`;
   }
 
+  /** How the books call the accounts and who recorded what. */
+  private static async loadNames(
+    reader: Pick<typeof db, "select">,
+    companyId: string,
+    desks: readonly (typeof cashBookDesks.$inferSelect)[],
+    vouchers: readonly (typeof cashBookVouchers.$inferSelect)[],
+    locale: CountryLanguage,
+  ): Promise<CashNames> {
+    const accountIds = [
+      ...desks.map(({ accountId }) => accountId),
+      ...vouchers.map(({ counterAccountId }) => counterAccountId),
+    ];
+    const accounts = accountIds.length
+      ? await reader
+          .select({
+            id: accountNodes.id,
+            code: accountNodes.code,
+            name: accountNodes.name,
+            country: companies.country,
+          })
+          .from(accountNodes)
+          .innerJoin(companies, eq(companies.id, accountNodes.companyId))
+          .where(
+            and(
+              eq(accountNodes.companyId, companyId),
+              inArray(accountNodes.id, accountIds),
+            ),
+          )
+      : [];
+    return {
+      accounts: new Map(
+        accounts.map(({ id, code, name, country }) => [
+          id,
+          templateAccountLabel(country, code, name, locale),
+        ]),
+      ),
+      people: await personNames(
+        reader,
+        vouchers.map(({ postedBy }) => postedBy),
+      ),
+    };
+  }
+
   private static presentDesk(
     desk: typeof cashBookDesks.$inferSelect,
     balance: string,
+    names: CashNames,
   ): CashDeskView {
     return {
+      account: [desk.accountCode, names.accounts.get(desk.accountId)]
+        .filter(Boolean)
+        .join(" "),
       id: desk.id,
       code: desk.code,
       currency: desk.currency,
@@ -884,6 +963,7 @@ export class CashBookRepository {
   private static presentVoucher(
     desk: typeof cashBookDesks.$inferSelect,
     voucher: typeof cashBookVouchers.$inferSelect,
+    names: CashNames,
   ): CashVoucherView {
     return {
       id: voucher.id,
@@ -896,7 +976,12 @@ export class CashBookRepository {
       balanceAfter: voucher.balanceAfter,
       reason: voucher.reason,
       counterparty: voucher.counterparty,
-      counterAccountCode: voucher.counterAccountCode,
+      counterAccount: [
+        voucher.counterAccountCode,
+        names.accounts.get(voucher.counterAccountId),
+      ]
+        .filter(Boolean)
+        .join(" "),
       evidence: voucher.evidence,
       relationship: voucher.relationship,
       fiscalReceipt: voucher.fiscalReceipt,
@@ -910,19 +995,32 @@ export class CashBookRepository {
       documentNumber: voucher.documentNumber,
       invoiceId: voucher.invoiceId,
       billId: voucher.billId,
-      postedBy: voucher.postedBy,
+      postedBy: names.people.get(voucher.postedBy) ?? null,
     };
   }
 
-  private static presentReceipt(
+  private static async presentReceipt(
+    tx: LedgerTransaction,
     desk: typeof cashBookDesks.$inferSelect,
     voucher: typeof cashBookVouchers.$inferSelect | undefined,
     replayed: boolean,
-  ): CashBookReceipt {
+    locale: CountryLanguage,
+  ): Promise<CashBookReceipt> {
+    const names = await this.loadNames(
+      tx,
+      desk.companyId,
+      [desk],
+      voucher ? [voucher] : [],
+      locale,
+    );
     return {
       scopeCompanyId: desk.companyId,
-      desk: this.presentDesk(desk, voucher?.balanceAfter ?? desk.openingAmount),
-      voucher: voucher ? this.presentVoucher(desk, voucher) : undefined,
+      desk: this.presentDesk(
+        desk,
+        voucher?.balanceAfter ?? desk.openingAmount,
+        names,
+      ),
+      voucher: voucher ? this.presentVoucher(desk, voucher, names) : undefined,
       replayed,
     };
   }

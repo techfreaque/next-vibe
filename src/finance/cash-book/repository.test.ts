@@ -7,6 +7,7 @@ import {
   ErrorResponseTypes,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -48,6 +49,7 @@ import { translations as it } from "./i18n/it";
 import { translations as pl } from "./i18n/pl";
 import { translations as pt } from "./i18n/pt";
 import { translations as sk } from "./i18n/sk";
+import { nextAccountCode } from "./model";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import {
   insertPayingRun,
@@ -80,6 +82,7 @@ beforeAll(async () => {
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true, is_system boolean DEFAULT false,
       description text, sort_order integer DEFAULT 0, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
+    ${looseTable(users)}
     ${looseTable(accountingPeriods)}
     CREATE TABLE accounting_year_closings (
       id uuid PRIMARY KEY, company_id uuid, year_end date, postings jsonb
@@ -122,6 +125,10 @@ beforeAll(async () => {
   for (const statement of ddl.split("--> statement-breakpoint")) {
     await pg.exec(statement);
   }
+  await pg.query(
+    "INSERT INTO users (id, email, public_name) VALUES ($1, 'vera@example.com', 'Vera Cash')",
+    [userId],
+  );
 });
 afterAll(() => pg.close());
 
@@ -307,6 +314,18 @@ test("definition inputs, all locales and shared widget entry points", async () =
   );
 });
 
+test("suggests the next free number for another cash account", () => {
+  const account = (
+    code: string,
+    cash = false,
+  ): { code: string; cash: boolean } => ({ code, cash });
+  expect(
+    nextAccountCode([account("1000", true), account("1001"), account("1200")]),
+  ).toBe("1002");
+  expect(nextAccountCode([account("211.09", true)])).toBe("211.10");
+  expect(nextAccountCode([account("1200")])).toBeUndefined();
+});
+
 test("records accepted carry-in with no duplicate ledger posting and protects the opening basis", async () => {
   const fixture = await company();
   const journal = await sourceJournal(
@@ -397,6 +416,20 @@ test("serializes replay, debits and sequence allocation without gaps", async () 
     data: { voucher: { number: "HQ/EUR/IN/000002", balanceAfter: "110.0000" } },
   });
   expect((await record(movement(companyId, "BACKDATE"))).success).toBe(false);
+  // The till decides last, and says what is in it.
+  expect(
+    await record(
+      movement(companyId, "TOO-MUCH", {
+        ...out,
+        day: new Date("2026-03-11"),
+        amount: "500.0000",
+        relationshipTotalEur: "500.0000",
+      }),
+    ),
+  ).toMatchObject({
+    success: false,
+    message: expect.stringContaining("110.00"),
+  });
   const read = await CashBookRepository.read(
     { companyId },
     userId,
@@ -405,7 +438,17 @@ test("serializes replay, debits and sequence allocation without gaps", async () 
   );
   expect(read).toMatchObject({
     success: true,
-    data: { total: 4, desks: [{ balance: "110.0000" }] },
+    data: {
+      total: 4,
+      desks: [
+        { balance: "110.0000", account: expect.stringMatching(/^211\.1 \S/u) },
+      ],
+    },
+  });
+  // People and accounts by name, never by id or number alone.
+  expect(read.success && read.data.vouchers[0]).toMatchObject({
+    postedBy: "Vera Cash",
+    counterAccount: expect.stringMatching(/^221 \S/u),
   });
   if (next.success && next.data.voucher) {
     const { journalEntryId, id } = next.data.voucher;
@@ -839,6 +882,15 @@ test("ties invoice installments and supplier settlement to exactly one matching 
     "PAY-CASH",
   );
   expect(await record({ ...bill, amount: "50.0000" })).toMatchObject({
+    success: false,
+    message: expect.stringContaining("PAY-CASH"),
+  });
+  // An empty till gives the same reason: filling it would not help.
+  const empty = opening(companyId, { code: "EMPTY", accountCode: "211.2" });
+  expect((await record(empty)).success).toBe(true);
+  expect(
+    await record({ ...bill, code: "EMPTY", amount: "50.0000" }),
+  ).toMatchObject({
     success: false,
     message: expect.stringContaining("PAY-CASH"),
   });

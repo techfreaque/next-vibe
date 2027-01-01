@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -15,7 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { users } from "next-vibe/identity/user/db";
+import { personNames } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -91,19 +91,11 @@ export class PaymentBatchGetRepository {
           };
         },
       );
-      const userIds = [
+      const names = await personNames(db, [
         batch.preparedByUserId,
-        ...(batch.approvedByUserId ? [batch.approvedByUserId] : []),
-        ...(batch.exportedByUserId ? [batch.exportedByUserId] : []),
-      ];
-      const userRows =
-        userIds.length > 0
-          ? await db
-              .select({ id: users.id, email: users.email })
-              .from(users)
-              .where(inArray(users.id, [...new Set(userIds)]))
-          : [];
-      const emailsById = new Map(userRows.map((u) => [u.id, u.email]));
+        batch.approvedByUserId,
+        batch.exportedByUserId,
+      ]);
 
       const callerRole = authResult.data.role;
       const isCompanyAdmin =
@@ -156,16 +148,16 @@ export class PaymentBatchGetRepository {
         itemCount: batch.itemCount,
         controlSum: formatCentsDecimal(amountToCents(batch.controlSum)),
         preparedByUserId: batch.preparedByUserId,
-        preparedByEmail: emailsById.get(batch.preparedByUserId) ?? null,
+        preparedByName: names.get(batch.preparedByUserId) ?? null,
         approvedByUserId: batch.approvedByUserId,
-        approvedByEmail: batch.approvedByUserId
-          ? (emailsById.get(batch.approvedByUserId) ?? null)
+        approvedByName: batch.approvedByUserId
+          ? (names.get(batch.approvedByUserId) ?? null)
           : null,
         approvedAt: batch.approvedAt,
         approvalNote: batch.approvalNote,
         exportedByUserId: batch.exportedByUserId,
-        exportedByEmail: batch.exportedByUserId
-          ? (emailsById.get(batch.exportedByUserId) ?? null)
+        exportedByName: batch.exportedByUserId
+          ? (names.get(batch.exportedByUserId) ?? null)
           : null,
         exportedAt: batch.exportedAt,
         exportSha256: batch.exportSha256,

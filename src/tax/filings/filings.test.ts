@@ -63,7 +63,7 @@ beforeAll(async () => {
   recordRoute = await import("./[filingId]/route");
   await pg.exec(`
     ${looseTable(installationModuleSettings)}
-    CREATE TABLE users (id uuid PRIMARY KEY, public_name text);
+    CREATE TABLE users (id uuid PRIMARY KEY, public_name text, email text);
     CREATE TABLE companies (id uuid PRIMARY KEY, owner_user_id uuid NOT NULL, country text, vat_number text, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL REFERENCES companies(id),
@@ -100,7 +100,7 @@ async function company(
     leadId: crypto.randomUUID(),
     roles: [UserRole.CUSTOMER],
   };
-  await pg.query("INSERT INTO users VALUES ($1, 'Alex Example')", [user.id]);
+  await pg.query("INSERT INTO users VALUES ($1, 'Alex Example', 'alex@example.com')", [user.id]);
   await pg.query(
     "INSERT INTO companies (id, owner_user_id, country, vat_number) VALUES ($1, $2, $3, $4)",
     [id, user.id, country, vatId],

@@ -194,14 +194,8 @@ export function PaymentBatchGetWidget({
   };
 
   /** "10 Dec 2026 · name", the part that is known. */
-  const by = (
-    at: Date | string | null,
-    email: string | null,
-    userId: string | null,
-  ): string =>
-    [at ? formatDocDate(at, locale) : null, email ?? userId]
-      .filter(Boolean)
-      .join(" · ");
+  const by = (at: Date | string | null, name: string | null): string =>
+    [at ? formatDocDate(at, locale) : null, name].filter(Boolean).join(" · ");
   const buttons =
     interactive && (data.canEdit || data.canCancel) ? (
       <>
@@ -299,7 +293,7 @@ export function PaymentBatchGetWidget({
             title={
               wasReturned
                 ? t("get.widget.returnedTitle", {
-                    name: data.approvedByEmail ?? "",
+                    name: data.approvedByName ?? "",
                   })
                 : t("get.widget.draftTitle")
             }
@@ -617,11 +611,7 @@ export function PaymentBatchGetWidget({
             {
               id: "preparedBy",
               label: t("get.widget.preparedBy"),
-              value: by(
-                data.createdAt,
-                data.preparedByEmail,
-                data.preparedByUserId,
-              ),
+              value: by(data.createdAt, data.preparedByName),
             },
             ...(data.approvedAt
               ? [
@@ -632,11 +622,7 @@ export function PaymentBatchGetWidget({
                         ? "get.widget.returnedBy"
                         : "get.widget.approvedBy",
                     ),
-                    value: by(
-                      data.approvedAt,
-                      data.approvedByEmail,
-                      data.approvedByUserId,
-                    ),
+                    value: by(data.approvedAt, data.approvedByName),
                   },
                 ]
               : []),
@@ -663,11 +649,7 @@ export function PaymentBatchGetWidget({
                   {
                     id: "exportedBy",
                     label: t("get.widget.exportedBy"),
-                    value: by(
-                      data.exportedAt,
-                      data.exportedByEmail,
-                      data.exportedByUserId,
-                    ),
+                    value: by(data.exportedAt, data.exportedByName),
                   },
                 ]
               : []),

@@ -80,7 +80,8 @@ export const translations: typeof enTranslations = {
     review: "Revisión de la conservación",
     held: "Bloqueo legal activo",
     recordedAt: "Fecha de registro en base de datos (UTC)",
-    actor: "ID de quien realizó el registro",
+    actor: "Registrado por",
+    formerMember: "Alguien que ya no está",
     platform: "Plataforma de registro",
     search: "Proveedor, número de factura, fecha, importe o nombre de archivo",
     accountingDocument:

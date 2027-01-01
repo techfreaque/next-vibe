@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -11,7 +11,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { users } from "next-vibe/identity/user/db";
+import { personNames } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { canWriteJournal } from "@/chart-of-accounts/journal/templates/access";
@@ -60,24 +60,20 @@ export class FilingRepository {
         // A stranger learns nothing about the filing, not even that it exists.
         return missing;
       }
-      const people = [
-        filing.createdBy,
-        filing.downloadedBy,
-        filing.resolvedBy,
-      ].filter((id) => id !== null);
       const [[successor], names] = await Promise.all([
         db
           .select({ id: statutoryFilings.id })
           .from(statutoryFilings)
           .where(eq(statutoryFilings.previousId, filing.id))
           .limit(1),
-        db
-          .select({ id: users.id, name: users.publicName })
-          .from(users)
-          .where(inArray(users.id, people)),
+        personNames(db, [
+          filing.createdBy,
+          filing.downloadedBy,
+          filing.resolvedBy,
+        ]),
       ]);
       const nameOf = (id: string | null): string | null =>
-        names.find((person) => person.id === id)?.name ?? null;
+        (id && names.get(id)) || null;
       return success({
         ...filingEntry(filing, successor?.id ?? null, locale),
         canOperate: canWriteJournal(auth.data.role),

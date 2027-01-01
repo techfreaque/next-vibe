@@ -4,9 +4,8 @@ export const translations: typeof enTranslations = {
   title: "Livro-caixa",
   description: "O dinheiro em caixa, com cada entrada e saída.",
   company: "Empresa",
-  desk: "Nome curto do caixa",
-  deskHelp:
-    "Use até 24 letras, dígitos ou hífens. Cada caixa tem uma série própria para cada moeda.",
+  desk: "Nome da caixa",
+  deskHelp: "Por exemplo LOJA. O nome aparece em cada recibo de caixa.",
   desks: "Caixas",
   currency: "Moeda do caixa",
   account: "Código da conta contábil",
@@ -28,8 +27,8 @@ export const translations: typeof enTranslations = {
   reason: "Motivo",
   counterparty: "De quem ou para quem",
   evidence: "Número do recibo",
-  evidenceHelp:
-    "Para abrir o caixa, informe a referência da contagem. Para cada pagamento, informe uma referência única do comprovante.",
+  evidenceHelp: "O número do recibo. Cada recibo só pode ser usado uma vez.",
+  countEvidence: "Recibo da contagem",
   accountant: "Conferido por",
   acceptedOn: "Data da conferência",
   acceptance: "Prova, por exemplo uma folha assinada",
@@ -55,7 +54,7 @@ export const translations: typeof enTranslations = {
   record: "Registrar movimentação de caixa",
   recordDescription: "Anote o dinheiro recebido ou pago.",
   openHelp:
-    "Informe o dinheiro contado no início da data escolhida. O valor precisa conferir com o saldo anterior da conta exclusiva do caixa. Se o caixa estiver vazio, informe zero.",
+    "Conte o dinheiro e indique quanto há na caixa. Ainda está vazia? Escreva 0.",
   confirm: "Contei o dinheiro e o valor confere.",
   confirmVoucher: "Tenho o comprovante e o valor está certo.",
   saved: "Movimentação salva",
@@ -87,13 +86,15 @@ export const translations: typeof enTranslations = {
       "Use a data do último comprovante, a data de abertura ou uma data posterior.",
     period:
       "Abra o período contábil que contém a data antes de lançar a movimentação.",
-    balance: "O pagamento deixaria o caixa com saldo negativo.",
+    balance: "Na caixa há apenas {{amount}}.",
     account:
       "Escolha uma conta ativa do tipo exigido, que aceite lançamentos para esta empresa.",
     accountInUse:
       "A conta já está vinculada a outro caixa. Escolha uma conta exclusiva.",
     carry:
-      "A contagem precisa conferir com o saldo anterior à abertura. Resolva primeiro os lançamentos a partir dessa data e os de outra moeda.",
+      "Nos seus livros há {{books}} em dinheiro até esse dia, a contagem deu {{counted}}. Conte de novo ou registe primeiro os pagamentos em falta.",
+    carryLater:
+      "Esta conta de caixa já tem lançamentos a partir desse dia ou noutra moeda. Escolha um dia posterior ou outra conta de caixa.",
     acceptance:
       "Informe quem conferiu a contagem, em que dia e com qual prova. Ou deixe os três campos vazios.",
     rule: "Falta a taxa de câmbio oficial deste dia, por isso o pagamento não pode ser lançado.",
@@ -110,6 +111,10 @@ export const translations: typeof enTranslations = {
   },
   emptyDesksHint:
     "Conte o dinheiro e abra um caixa com esse valor. Depois registre aqui cada pagamento.",
+  actionQuestion: "O que quer registar?",
+  noCashAccount:
+    "Cada caixa precisa da sua própria conta de caixa nos livros, e as que tem já estão ocupadas.",
+  addCashAccount: "Criar conta de caixa",
   whichDesk: "Caixa",
   payment: "Pagamento",
   openingSection: "Caixa",

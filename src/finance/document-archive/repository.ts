@@ -23,6 +23,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { personNames } from "next-vibe/identity/user/names";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { journalEntries } from "@/chart-of-accounts/db";
@@ -494,10 +495,20 @@ export class ArchiveRepository {
       .orderBy(desc(accountingOriginalHoldEvents.sequence))
       .limit(ARCHIVE_PAGE_SIZE + 1);
     const events = eventRows.slice(0, ARCHIVE_PAGE_SIZE);
+    const [company] = await tx
+      .select({ name: companies.name })
+      .from(companies)
+      .where(eq(companies.id, row.companyId));
+    const people = await personNames(tx, [
+      row.recordedBy,
+      ...events.map(({ recordedBy }) => recordedBy),
+    ]);
     const originalInfo = { ...metadata(info), held: event?.active ?? false };
     return success(
       {
         original: originalInfo satisfies AuthorizedEvidenceReference,
+        companyName: company?.name ?? "",
+        people: Object.fromEntries(people),
         canRelease: (
           await CompanyAuthRepository.requireMember(
             ctx.actor,

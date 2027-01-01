@@ -159,6 +159,12 @@ export const auditFields = {
   platform: textOutput("fields.platform", z.string()),
 };
 
+/** The record stores ids; a screen shows who and which company that is. */
+export const nameFields = {
+  companyName: textOutput("fields.company", z.string()),
+  people: textOutput("fields.actor", z.record(z.uuid(), z.string())),
+};
+
 export const metadataFields = {
   id: textOutput("fields.id", z.uuid()),
   sequence: textOutput("fields.sequence", responseSequence),

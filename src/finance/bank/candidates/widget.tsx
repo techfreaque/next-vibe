@@ -715,7 +715,7 @@ function ReconcileLine({
             action();
           }
         }}
-        className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring @md:p-6"
+        className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @md:p-6"
       >
         <Div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
           <Div className="min-w-0 space-y-1">

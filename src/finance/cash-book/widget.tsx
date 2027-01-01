@@ -73,8 +73,8 @@ export function Opening({ desk }: { desk: CashDeskView }): JSX.Element {
           label={t("openingAmount")}
           value={formatCash(desk.openingAmount, desk.currency, numberLocale)}
         />
-        <DetailField label={t("cashAccount")} value={desk.accountCode} />
-        <DetailField label={t("evidence")} value={desk.evidence} />
+        <DetailField label={t("cashAccount")} value={desk.account} />
+        <DetailField label={t("countEvidence")} value={desk.evidence} />
         {desk.accountant && desk.acceptedOn && (
           <>
             <DetailField label={t("accountant")} value={desk.accountant} />
@@ -147,10 +147,10 @@ export function Voucher({
           label={t("balanceAfter")}
           value={formatCash(voucher.balanceAfter, desk.currency, numberLocale)}
         />
-        <DetailField label={t("cashAccount")} value={desk.accountCode} />
+        <DetailField label={t("cashAccount")} value={desk.account} />
         <DetailField
           label={t("counterAccount")}
-          value={voucher.counterAccountCode}
+          value={voucher.counterAccount}
         />
         <DetailField label={t("counterparty")} value={voucher.counterparty} />
         <DetailField label={t("reason")} value={voucher.reason} />
@@ -211,7 +211,9 @@ export function Voucher({
             new Date(voucher.recordedAt),
           )}
         />
-        <DetailField label={t("postedBy")} value={voucher.postedBy} />
+        {voucher.postedBy && (
+          <DetailField label={t("postedBy")} value={voucher.postedBy} />
+        )}
       </DetailGrid>
     </SectionGroup>
   );

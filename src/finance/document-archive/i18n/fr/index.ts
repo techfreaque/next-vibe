@@ -82,7 +82,8 @@ export const translations: typeof enTranslations = {
     review: "Vérification de la conservation",
     held: "Gel juridique en cours",
     recordedAt: "Horodatage de la base de données (UTC)",
-    actor: "Identifiant de la personne ayant enregistré",
+    actor: "Enregistré par",
+    formerMember: "Quelqu’un qui n’est plus là",
     platform: "Plateforme de saisie",
     search: "Fournisseur, numéro de facture, date, montant ou nom du fichier",
     accountingDocument:

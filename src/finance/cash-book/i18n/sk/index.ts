@@ -4,9 +4,8 @@ export const translations: typeof enTranslations = {
   title: "Pokladničná kniha",
   description: "Hotovosť v pokladni s každým príjmom a výdajom.",
   company: "Spoločnosť",
-  desk: "Krátky názov pokladne",
-  deskHelp:
-    "Použite najviac 24 písmen, číslic alebo spojovníkov. Každá pokladnica má pre každú menu vlastný číselný rad.",
+  desk: "Názov pokladnice",
+  deskHelp: "Napríklad OBCHOD. Názov je na každom pokladničnom doklade.",
   desks: "Pokladnice",
   currency: "Mena pokladnice",
   account: "Číslo účtu",
@@ -28,8 +27,8 @@ export const translations: typeof enTranslations = {
   reason: "Za čo",
   counterparty: "Od koho alebo komu",
   evidence: "Číslo dokladu",
-  evidenceHelp:
-    "Pri otvorení uveďte odkaz na súpis hotovosti. Pri platbe uveďte samostatný odkaz na doklad k tomuto pohybu.",
+  evidenceHelp: "Číslo na doklade. Každý doklad sa dá použiť len raz.",
+  countEvidence: "Doklad o spočítaní",
   accountant: "Overil(a)",
   acceptedOn: "Dátum overenia",
   acceptance: "Podklad, napríklad podpísaný hárok",
@@ -55,7 +54,7 @@ export const translations: typeof enTranslations = {
   record: "Zaevidovať hotovosť",
   recordDescription: "Zapíšte prijatú alebo vyplatenú hotovosť.",
   openHelp:
-    "Zadajte spočítanú hotovosť na začiatku dňa. Musí súhlasiť so zostatkom samostatného pokladničného účtu pred týmto dátumom. Pri prázdnej pokladnici zadajte nulu.",
+    "Spočítajte hotovosť a zadajte, koľko je v pokladnici. Ešte je prázdna? Zadajte 0.",
   confirm: "Hotovosť je spočítaná a suma súhlasí.",
   confirmVoucher: "Doklad je k dispozícii a suma súhlasí.",
   saved: "Pokladničný záznam uložený",
@@ -88,12 +87,14 @@ export const translations: typeof enTranslations = {
       "Dátum nesmie byť skorší ako dátum posledného dokladu alebo otvorenia pokladnice.",
     period:
       "Pred zaúčtovaním otvorte účtovné obdobie, do ktorého tento dátum patrí.",
-    balance: "Po výdaji by bol zostatok pokladnice záporný.",
+    balance: "V pokladnici je len {{amount}}.",
     account:
       "Vyberte aktívny účet tejto spoločnosti príslušného typu, na ktorý sa dá účtovať.",
     accountInUse: "Účet už patrí inej pokladnici. Vyberte samostatný účet.",
     carry:
-      "Spočítaná hotovosť musí súhlasiť so stavom účtu pred otvorením. Najprv vyriešte zápisy odo dňa otvorenia alebo zápisy v inej mene.",
+      "V účtovníctve je do tohto dňa {{books}} v hotovosti, napočítali ste {{counted}}. Spočítajte ju znova alebo najprv zapíšte chýbajúce platby.",
+    carryLater:
+      "Na tomto pokladničnom účte už sú zápisy od tohto dňa alebo v inej mene. Vyberte neskorší deň alebo iný pokladničný účet.",
     acceptance:
       "Uveďte, kto spočítanie overil, kedy a čím to doložíte. Alebo nechajte všetky tri polia prázdne.",
     rule: "Na tento deň chýba úradný kurz, preto sa platba nedá zaúčtovať.",
@@ -109,6 +110,10 @@ export const translations: typeof enTranslations = {
   },
   emptyDesksHint:
     "Spočítajte hotovosť a otvorte s ňou pokladňu. Potom sem zapisujte každú platbu.",
+  actionQuestion: "Čo chcete zapísať?",
+  noCashAccount:
+    "Každá pokladnica potrebuje v účtovníctve vlastný pokladničný účet a tie vaše sú už obsadené.",
+  addCashAccount: "Pridať pokladničný účet",
   whichDesk: "Pokladňa",
   payment: "Platba",
   openingSection: "Pokladňa",

@@ -4,9 +4,8 @@ export const translations: typeof enTranslations = {
   title: "Libro de caja",
   description: "El efectivo en caja, con cada entrada y salida.",
   company: "Empresa",
-  desk: "Nombre corto de la caja",
-  deskHelp:
-    "Usa hasta 24 letras, dígitos o guiones. Cada caja tiene su propia serie por moneda.",
+  desk: "Nombre de la caja",
+  deskHelp: "Por ejemplo, TIENDA. El nombre aparece en cada recibo de caja.",
   desks: "Cajas",
   currency: "Moneda de la caja",
   account: "Código de cuenta contable",
@@ -28,8 +27,8 @@ export const translations: typeof enTranslations = {
   reason: "Concepto",
   counterparty: "De quién o a quién",
   evidence: "Número de recibo",
-  evidenceHelp:
-    "Para abrir la caja, indica la referencia del arqueo. Para cada pago, indica una referencia de justificante distinta.",
+  evidenceHelp: "El número del recibo. Cada recibo se usa una sola vez.",
+  countEvidence: "Recibo del recuento",
   accountant: "Revisado por",
   acceptedOn: "Fecha de revisión",
   acceptance: "Prueba, por ejemplo una hoja firmada",
@@ -55,7 +54,7 @@ export const translations: typeof enTranslations = {
   record: "Registrar movimiento de caja",
   recordDescription: "Anota qué cobraste o pagaste en efectivo.",
   openHelp:
-    "Indica el efectivo contado al inicio del día elegido. Debe coincidir con el saldo previo de la cuenta exclusiva de esa caja. Si está vacía, indica cero.",
+    "Cuenta el efectivo e indica cuánto hay en la caja. ¿Todavía está vacía? Escribe 0.",
   confirm: "He contado el efectivo y el importe es correcto.",
   confirmVoucher: "Tengo el justificante y el importe es correcto.",
   saved: "Movimiento guardado",
@@ -88,13 +87,15 @@ export const translations: typeof enTranslations = {
       "Usa la fecha del último comprobante, la de apertura o una fecha posterior.",
     period:
       "Abre el período contable de esa fecha antes de registrar efectivo.",
-    balance: "El pago dejaría la caja con saldo negativo.",
+    balance: "En la caja solo hay {{amount}}.",
     account:
       "Elige una cuenta activa del tipo adecuado para esta empresa y que admita asientos.",
     accountInUse:
       "La cuenta ya está vinculada a otra caja. Elige una cuenta exclusiva.",
     carry:
-      "El arqueo debe coincidir con el saldo anterior a la apertura. Resuelve antes los asientos desde esa fecha y los de otra moneda.",
+      "Según tus libros había {{books}} en efectivo hasta ese día y has contado {{counted}}. Vuelve a contar o registra antes los pagos que faltan.",
+    carryLater:
+      "Esta cuenta de caja ya tiene asientos desde ese día o en otra moneda. Elige un día posterior u otra cuenta de caja.",
     acceptance:
       "Indica quién revisó el recuento, qué día y con qué prueba. O deja los tres campos vacíos.",
     rule: "Falta el tipo de cambio oficial de ese día, así que el pago no se puede contabilizar.",
@@ -111,6 +112,10 @@ export const translations: typeof enTranslations = {
   },
   emptyDesksHint:
     "Cuenta el efectivo y abre la caja con ese importe. Después registra aquí cada pago.",
+  actionQuestion: "¿Qué quieres anotar?",
+  noCashAccount:
+    "Cada caja necesita su propia cuenta de caja en los libros, y las que tienes ya están ocupadas.",
+  addCashAccount: "Crear cuenta de caja",
   whichDesk: "Caja",
   payment: "Pago",
   openingSection: "Caja",

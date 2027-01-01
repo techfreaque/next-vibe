@@ -29,7 +29,7 @@ export function CloseReceipt({
       <DetailGrid columns={2}>
         <DetailField
           label={t("checklist.actor")}
-          value={receipt.actorName ?? receipt.closedByUserId}
+          value={receipt.actorName ?? "-"}
         />
         <DetailField
           label={t("checklist.time")}

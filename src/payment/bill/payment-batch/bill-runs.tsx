@@ -58,6 +58,23 @@ function useOpenRun(): (batchId: string) => void {
   };
 }
 
+/** The runs that pay these bills; none while the answer is on its way. */
+export function useBillRuns(
+  companyId: string | undefined,
+  billIds: readonly (string | null | undefined)[],
+): (typeof listDefinition.GET.types.ResponseOutput)["batches"] {
+  const interactive = useWidgetIsInteractive();
+  const asked = billIds.flatMap((id) => id || []);
+  const { data } = useApiQuery({
+    endpoint: listDefinition.GET,
+    requestData: { companyId, billIds: asked, page: 1, pageSize: 20 },
+    options: { enabled: interactive && asked.length > 0 },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  });
+  return asked.length > 0 ? (data?.batches ?? []) : [];
+}
+
 /** Before saving: the run that pays these bills and what saving does to it. */
 export function BillRuns({
   companyId,
@@ -69,22 +86,14 @@ export function BillRuns({
   effect: RunEffect;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
-  const interactive = useWidgetIsInteractive();
   const openRun = useOpenRun();
-  const asked = billIds.flatMap((id) => id || []);
-  const { data } = useApiQuery({
-    endpoint: listDefinition.GET,
-    requestData: { companyId, billIds: asked, page: 1, pageSize: 20 },
-    options: { enabled: interactive && asked.length > 0 },
-    logger: useWidgetLogger(),
-    user: useWidgetUser(),
-  });
-  if (!data || asked.length === 0 || data.batches.length === 0) {
+  const runs = useBillRuns(companyId, billIds);
+  if (runs.length === 0) {
     return null;
   }
   return (
     <>
-      {data.batches.map(({ id, batchNumber, status }) => (
+      {runs.map(({ id, batchNumber, status }) => (
         <ResultBanner
           key={id}
           variant={effect === "bank" ? "info" : "warning"}

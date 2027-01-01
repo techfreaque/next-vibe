@@ -80,7 +80,8 @@ export const translations: typeof enTranslations = {
     review: "Prüfung der Aufbewahrungspflicht",
     held: "Löschsperre aktiv",
     recordedAt: "Datenbankzeit (UTC)",
-    actor: "Erfasst von (Benutzer-ID)",
+    actor: "Erfasst von",
+    formerMember: "Jemand, der nicht mehr dabei ist",
     platform: "Erfassungsplattform",
     search: "Lieferant, Rechnungsnummer, Datum, Betrag oder Dateiname",
     accountingDocument:

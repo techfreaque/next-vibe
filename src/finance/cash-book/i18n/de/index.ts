@@ -4,9 +4,8 @@ export const translations: typeof enTranslations = {
   title: "Kassenbuch",
   description: "Bargeld in der Kasse, mit jeder Ein- und Auszahlung.",
   company: "Unternehmen",
-  desk: "Kurzname der Kasse",
-  deskHelp:
-    "Bis zu 24 Buchstaben, Ziffern oder Bindestriche. Jede Kasse hat pro Währung eigene Belegnummern.",
+  desk: "Name der Kasse",
+  deskHelp: "Zum Beispiel LADEN. Der Name steht auf jedem Kassenbeleg.",
   desks: "Kassen",
   currency: "Kassenwährung",
   account: "Sachkontonummer",
@@ -28,8 +27,8 @@ export const translations: typeof enTranslations = {
   reason: "Wofür",
   counterparty: "Von wem oder an wen",
   evidence: "Belegnummer",
-  evidenceHelp:
-    "Gib bei der Eröffnung den Nachweis der Kassenzählung an. Verwende für jede Zahlung eine eigene Belegreferenz.",
+  evidenceHelp: "Die Nummer auf dem Beleg. Jeder Beleg zählt nur einmal.",
+  countEvidence: "Zählbeleg",
   accountant: "Geprüft von",
   acceptedOn: "Geprüft am",
   acceptance: "Nachweis, zum Beispiel ein unterschriebenes Blatt",
@@ -55,7 +54,7 @@ export const translations: typeof enTranslations = {
   record: "Kassenvorgang erfassen",
   recordDescription: "Trag ein, was du bar erhalten oder bezahlt hast.",
   openHelp:
-    "Trag den Kassenbestand ein, den du zu Beginn des gewählten Tages gezählt hast. Er muss dem bisherigen Saldo des separaten Kassenkontos entsprechen. Eine leere Kasse beginnt bei null.",
+    "Zähl das Bargeld und trag ein, wie viel in der Kasse liegt. Noch nichts drin? Dann trag 0 ein.",
   confirm: "Ich habe das Bargeld gezählt, und der Betrag stimmt.",
   confirmVoucher: "Der Beleg liegt vor, und der Betrag stimmt.",
   saved: "Kassenvorgang gespeichert",
@@ -90,13 +89,15 @@ export const translations: typeof enTranslations = {
     chronology:
       "Das Datum darf nicht vor dem letzten Beleg oder der Kasseneröffnung liegen.",
     period: "Öffne vor der Buchung die Buchungsperiode für dieses Datum.",
-    balance: "Die Auszahlung würde zu einem negativen Kassenbestand führen.",
+    balance: "In der Kasse sind nur {{amount}}.",
     account:
       "Wähle für dieses Unternehmen ein aktives Konto des erforderlichen Typs, auf das du buchen kannst.",
     accountInUse:
       "Dieses Konto gehört bereits zu einer Kasse. Wähle ein separates Konto.",
     carry:
-      "Der gezählte Bestand muss dem Saldo vor dem Eröffnungstag entsprechen. Kläre zuerst die Buchungen ab diesem Datum oder in einer anderen Währung.",
+      "In deinen Büchern stehen bis zu diesem Tag {{books}} Bargeld, gezählt hast du {{counted}}. Zähl noch einmal nach oder erfass zuerst die Zahlungen, die fehlen.",
+    carryLater:
+      "Auf diesem Kassenkonto gibt es schon Buchungen ab diesem Tag oder in einer anderen Währung. Wähl einen späteren Tag oder ein anderes Kassenkonto.",
     acceptance:
       "Trag ein, wer die Zählung wann geprüft hat und womit du das belegst. Oder lass alle drei Felder leer.",
     rule: "Für diesen Tag fehlt der amtliche Wechselkurs. Ohne ihn lässt sich die Zahlung nicht buchen.",
@@ -113,6 +114,10 @@ export const translations: typeof enTranslations = {
   },
   emptyDesksHint:
     "Zähl dein Bargeld und eröffne die Kasse mit diesem Bestand. Trag danach hier jede Zahlung ein.",
+  actionQuestion: "Was möchtest du eintragen?",
+  noCashAccount:
+    "Jede Kasse braucht ein eigenes Kassenkonto in den Büchern, und deine sind schon vergeben.",
+  addCashAccount: "Kassenkonto anlegen",
   whichDesk: "Kasse",
   payment: "Zahlung",
   openingSection: "Kasse",

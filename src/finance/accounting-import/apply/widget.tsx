@@ -39,7 +39,7 @@ export default function ApplyWidget({
       <FormAlertWidget field={{}} />
       {receipt && (
         <DetailGrid>
-          <DetailField label={t("applied")} value={receipt.billId} />
+          <DetailField label={t("applied")} value={receipt.supplierNumber} />
           <DetailField label={t("bookNumber")} value={receipt.bookNumber} />
         </DetailGrid>
       )}

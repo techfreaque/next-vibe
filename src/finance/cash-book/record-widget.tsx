@@ -41,15 +41,17 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import billDefinition from "@/payment/bill/[billId]/get/definition";
-import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
+import { BillRuns, useBillRuns } from "@/payment/bill/payment-batch/bill-runs";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import invoiceDefinition from "@/payment/invoice/[invoiceId]/get/definition";
 import { cashLimitOn } from "@/tax/compliance/profiles";
 
 import definition from "./definition";
 import { CashAction } from "./enum";
+import { nextAccountCode } from "./model";
 import { Opening, Voucher } from "./widget";
 
 function deskKey(item: { code: string; currency: string }): string {
@@ -228,18 +230,49 @@ export function CashBookRecordWidget({
     }
   }, [companyCurrency, form, interactive, onlyAccount, opening, receipt]);
 
+  // The count is its own receipt: nobody has to make up a number for it.
+  const countDay = day ? new Date(day).toISOString().slice(0, 10) : undefined;
+  useEffect(() => {
+    if (form && interactive && opening && !receipt && code && countDay) {
+      form.setValue("evidence", `${code}-${countDay}`);
+    }
+  }, [code, countDay, form, interactive, opening, receipt]);
+  const inRun =
+    useBillRuns(companyId, [action === CashAction.OUT ? billId : undefined])
+      .length > 0;
+
+  const createCashAccount = (): void => {
+    void import("@/chart-of-accounts/account/create/definition").then((m) =>
+      push(m.default.POST, {
+        renderInModal: true,
+        popNavigationOnSuccess: 1,
+        onSuccessCallback: () => {
+          void query.refetch();
+        },
+        data: {
+          companyId,
+          type: AccountType.ASSET,
+          subtype: AccountSubtype.CASH,
+          code: nextAccountCode(book?.accounts ?? []),
+          name: code ? `${t("openingSection")} ${code}` : t("openingSection"),
+        },
+      }),
+    );
+  };
+
   const chosenDesk = desks.find(
     (item) => item.code === code && item.currency === currency,
   );
 
   return (
     <AdminForm
-      title={t("record")}
+      title={t(opening ? "actions.open" : "record")}
       description={opening ? t("openHelp") : t("recordDescription")}
       primaryAction={
         interactive && !receipt && action ? (
           <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "submit" }}
+            field={{ text: opening ? "actions.open" : "submit" }}
+            disabled={inRun}
           />
         ) : undefined
       }
@@ -414,13 +447,28 @@ export function CashBookRecordWidget({
                     </SelectContent>
                   </Select>
                 </Div>
-                <TextFieldWidget
-                  fieldName="evidence"
-                  field={children.evidence}
-                />
+                {!opening && (
+                  <TextFieldWidget
+                    fieldName="evidence"
+                    field={children.evidence}
+                  />
+                )}
               </>
             )}
           </AdminFormSection>
+          {opening && accounts?.length === 0 && (
+            <ResultBanner variant="info" title={t("noCashAccount")}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="mt-2 self-start"
+                onClick={createCashAccount}
+              >
+                {t("addCashAccount")}
+              </Button>
+            </ResultBanner>
+          )}
           {action && opening && (
             <AdminFormMore title={t("acceptanceTitle")}>
               <TextFieldWidget

@@ -2,9 +2,8 @@ export const translations = {
   title: "Cash book",
   description: "Cash in the till or cash box, with every payment in and out.",
   company: "Company",
-  desk: "Short name of the cash desk",
-  deskHelp:
-    "Use up to 24 letters, digits or hyphens. Each desk and currency has its own voucher series.",
+  desk: "Name of the till",
+  deskHelp: "For example SHOP. The name is on every cash receipt.",
   desks: "Cash desks",
   currency: "Cash currency",
   account: "Ledger account code",
@@ -26,8 +25,8 @@ export const translations = {
   reason: "What for",
   counterparty: "Paid by or paid to",
   evidence: "Receipt number",
-  evidenceHelp:
-    "Use the cash count reference for opening. For a payment, enter a unique receipt or document reference for this movement.",
+  evidenceHelp: "The number on the receipt. Each receipt can be used once.",
+  countEvidence: "Count receipt",
   accountant: "Checked by",
   acceptedOn: "Checked on",
   acceptance: "Proof, such as a signed sheet",
@@ -53,7 +52,7 @@ export const translations = {
   record: "Record cash",
   recordDescription: "Write down cash you received or paid out.",
   openHelp:
-    "Enter the counted cash at the start of the selected date. It must match your dedicated account’s prior balance. Use zero for an empty desk.",
+    "Count the cash and enter what is in the till. Nothing in it yet? Enter 0.",
   confirm: "I counted the cash myself and it matches.",
   confirmVoucher: "I have the receipt, and the amount is right.",
   saved: "Cash record saved",
@@ -85,13 +84,15 @@ export const translations = {
     chronology:
       "Use a date on or after the latest voucher or the opening date.",
     period: "Open the accounting period for this date before recording cash.",
-    balance: "The payment would leave this cash desk with a negative balance.",
+    balance: "There is only {{amount}} in the till.",
     account:
       "Choose an active posting account of the required type for this company.",
     accountInUse:
       "This account already belongs to a cash desk. Choose a dedicated account.",
     carry:
-      "The count must match the ledger before the opening date. Entries on or after that date and entries in another currency must be resolved first.",
+      "Your books say {{books}} in cash up to this day, you counted {{counted}}. Count again, or first record the payments that are missing.",
+    carryLater:
+      "This cash account already has entries from this day on or in another currency. Choose a later day or another cash account.",
     acceptance:
       "Say who checked the count, on which day and with what proof. Or leave all three empty.",
     rule: "The official exchange rate for this day is missing, so the payment cannot be booked.",
@@ -108,6 +109,10 @@ export const translations = {
   },
   emptyDesksHint:
     "Count your cash and open a cash desk with that amount. Then record every payment here.",
+  actionQuestion: "What do you want to enter?",
+  noCashAccount:
+    "Every till needs its own cash account in your books, and the ones you have are taken.",
+  addCashAccount: "Add a cash account",
   whichDesk: "Cash desk",
   payment: "Payment",
   openingSection: "Cash desk",

@@ -107,6 +107,8 @@ const deskSchema = z.object({
   id: z.uuid(),
   code: z.string(),
   currency: z.string(),
+  /** Number and name, as the books call it. */
+  account: z.string(),
   accountCode: z.string(),
   openedOn: z.iso.date(),
   openingAmount: z.string(),
@@ -127,7 +129,7 @@ const voucherSchema = z.object({
   balanceAfter: z.string(),
   reason: z.string(),
   counterparty: z.string(),
-  counterAccountCode: z.string(),
+  counterAccount: z.string(),
   evidence: z.string(),
   relationship: z.string(),
   fiscalReceipt: z.string().nullable(),
@@ -141,7 +143,8 @@ const voucherSchema = z.object({
   documentNumber: z.string().nullable(),
   invoiceId: z.uuid().nullable(),
   billId: z.uuid().nullable(),
-  postedBy: z.uuid(),
+  /** Missing when the person no longer has a login. */
+  postedBy: z.string().nullable(),
 });
 
 type Label = (typeof scopedTranslation)["ScopedTranslationKey"];
@@ -186,7 +189,8 @@ const deskField = objectField(scopedTranslation, {
     id: text("desk", deskSchema.shape.id),
     code: text("desk", deskSchema.shape.code),
     currency: text("currency", deskSchema.shape.currency),
-    accountCode: text("cashAccount", deskSchema.shape.accountCode),
+    account: text("cashAccount", deskSchema.shape.account),
+    accountCode: text("account", deskSchema.shape.accountCode),
     openedOn: text("openedOn", deskSchema.shape.openedOn),
     openingAmount: text("openingAmount", deskSchema.shape.openingAmount),
     balance: text("balance", deskSchema.shape.balance),
@@ -212,10 +216,7 @@ const voucherConfig = {
     balanceAfter: text("balanceAfter", voucherSchema.shape.balanceAfter),
     reason: text("reason", voucherSchema.shape.reason),
     counterparty: text("counterparty", voucherSchema.shape.counterparty),
-    counterAccountCode: text(
-      "counterAccount",
-      voucherSchema.shape.counterAccountCode,
-    ),
+    counterAccount: text("counterAccount", voucherSchema.shape.counterAccount),
     evidence: text("evidence", voucherSchema.shape.evidence),
     relationship: text("relationship", voucherSchema.shape.relationship),
     fiscalReceipt: text("fiscalReceipt", voucherSchema.shape.fiscalReceipt),
@@ -250,6 +251,7 @@ const deskExample = {
   id: "00000000-0000-4000-8000-000000000010",
   code: "OFFICE",
   currency: "EUR",
+  account: "211.10 Cash",
   accountCode: "211.10",
   openedOn: "2026-01-02",
   openingAmount: "125.0000",
@@ -416,7 +418,7 @@ const { POST } = createEndpoint({
       action: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
-        label: "record",
+        label: "actionQuestion",
         options: CashActionOptions,
         schema: z.enum(CashAction),
       }),

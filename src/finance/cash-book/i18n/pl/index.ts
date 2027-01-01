@@ -4,9 +4,8 @@ export const translations: typeof enTranslations = {
   title: "Raport kasowy",
   description: "Gotówka w kasie, z każdą wpłatą i wypłatą.",
   company: "Firma",
-  desk: "Krótka nazwa kasy",
-  deskHelp:
-    "Użyj maksymalnie 24 liter, cyfr lub łączników. Każda kasa ma osobną numerację dla każdej waluty.",
+  desk: "Nazwa kasy",
+  deskHelp: "Na przykład SKLEP. Nazwa jest na każdym dowodzie kasowym.",
   desks: "Kasy",
   currency: "Waluta kasy",
   account: "Numer konta księgowego",
@@ -28,8 +27,8 @@ export const translations: typeof enTranslations = {
   reason: "Za co",
   counterparty: "Od kogo lub komu",
   evidence: "Numer dowodu",
-  evidenceHelp:
-    "Przy otwarciu podaj numer protokołu przeliczenia gotówki. Dla każdej płatności podaj odrębny numer dowodu.",
+  evidenceHelp: "Numer z dowodu. Każdy dowód można użyć tylko raz.",
+  countEvidence: "Dowód przeliczenia",
   accountant: "Sprawdził(a)",
   acceptedOn: "Data sprawdzenia",
   acceptance: "Potwierdzenie, na przykład podpisana kartka",
@@ -55,7 +54,7 @@ export const translations: typeof enTranslations = {
   record: "Zarejestruj operację kasową",
   recordDescription: "Zapisz gotówkę otrzymaną lub wypłaconą.",
   openHelp:
-    "Podaj gotówkę przeliczoną na początku wybranego dnia. Kwota musi się zgadzać z wcześniejszym saldem osobnego konta kasy. Wpisz zero, jeśli kasa jest pusta.",
+    "Przelicz gotówkę i wpisz, ile jest w kasie. Jeszcze pusta? Wpisz 0.",
   confirm: "Gotówka została przeliczona i kwota się zgadza.",
   confirmVoucher: "Dowód jest na miejscu, a kwota się zgadza.",
   saved: "Operacja kasowa zapisana",
@@ -86,11 +85,13 @@ export const translations: typeof enTranslations = {
       "Ten dokument lub kasa zostały już zarejestrowane z innymi danymi.",
     chronology: "Wybierz datę otwarcia, ostatniego dowodu lub późniejszą.",
     period: "Przed zaksięgowaniem otwórz okres obejmujący tę datę.",
-    balance: "Po tej wypłacie stan kasy byłby ujemny.",
+    balance: "W kasie jest tylko {{amount}}.",
     account: "Wybierz aktywne konto księgowe odpowiedniego typu dla tej firmy.",
     accountInUse: "To konto jest już przypisane do kasy. Wybierz osobne konto.",
     carry:
-      "Stan z przeliczenia musi odpowiadać saldu sprzed otwarcia. Najpierw rozlicz zapisy z dnia otwarcia i późniejsze oraz zapisy w innej walucie.",
+      "W księgach do tego dnia jest {{books}} gotówki, a naliczono {{counted}}. Przelicz jeszcze raz albo najpierw zapisz brakujące płatności.",
+    carryLater:
+      "Na tym koncie kasowym są już zapisy od tego dnia lub w innej walucie. Wybierz późniejszy dzień albo inne konto kasowe.",
     acceptance:
       "Podaj, kto i kiedy sprawdził stan gotówki oraz jakie jest potwierdzenie. Albo zostaw wszystkie trzy pola puste.",
     rule: "Brakuje urzędowego kursu na ten dzień, więc płatności nie można zaksięgować.",
@@ -105,6 +106,10 @@ export const translations: typeof enTranslations = {
   },
   emptyDesksHint:
     "Policz gotówkę i otwórz kasę z tą kwotą. Potem zapisuj tu każdą płatność.",
+  actionQuestion: "Co chcesz zapisać?",
+  noCashAccount:
+    "Każda kasa potrzebuje własnego konta kasowego w księgach, a wszystkie Twoje są już zajęte.",
+  addCashAccount: "Dodaj konto kasowe",
   whichDesk: "Kasa",
   payment: "Płatność",
   openingSection: "Kasa",

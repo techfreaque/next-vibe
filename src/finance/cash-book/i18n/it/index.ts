@@ -4,9 +4,8 @@ export const translations: typeof enTranslations = {
   title: "Registro di cassa",
   description: "Il contante in cassa, con ogni entrata e uscita.",
   company: "Azienda",
-  desk: "Nome breve della cassa",
-  deskHelp:
-    "Usa fino a 24 lettere, cifre o trattini. Ogni cassa ha una numerazione distinta per valuta.",
+  desk: "Nome della cassa",
+  deskHelp: "Per esempio NEGOZIO. Il nome compare su ogni ricevuta di cassa.",
   desks: "Casse",
   currency: "Valuta della cassa",
   account: "Codice del conto contabile",
@@ -28,8 +27,8 @@ export const translations: typeof enTranslations = {
   reason: "Per cosa",
   counterparty: "Da chi o a chi",
   evidence: "Numero della ricevuta",
-  evidenceHelp:
-    "Per aprire la cassa, indica il riferimento della conta. Per ogni pagamento, indica un riferimento univoco al relativo giustificativo.",
+  evidenceHelp: "Il numero sulla ricevuta. Ogni ricevuta vale una volta sola.",
+  countEvidence: "Ricevuta del conteggio",
   accountant: "Controllato da",
   acceptedOn: "Controllato il",
   acceptance: "Prova, per esempio un foglio firmato",
@@ -55,7 +54,7 @@ export const translations: typeof enTranslations = {
   record: "Registra un movimento di cassa",
   recordDescription: "Annoti il contante ricevuto o pagato.",
   openHelp:
-    "Inserisci il contante contato all’inizio della data scelta. Deve corrispondere al saldo precedente del conto dedicato. Per una cassa vuota inserisci zero.",
+    "Conta i contanti e scrivi quanto c’è in cassa. È ancora vuota? Scrivi 0.",
   confirm: "Ho contato il contante e l’importo è giusto.",
   confirmVoucher: "Ho il giustificativo e l’importo è giusto.",
   saved: "Movimento di cassa salvato",
@@ -88,13 +87,15 @@ export const translations: typeof enTranslations = {
       "Usa la data dell’ultimo giustificativo, quella di apertura o una data successiva.",
     period:
       "Apri il periodo contabile della data scelta prima di registrare il movimento.",
-    balance: "Il pagamento porterebbe il saldo della cassa sotto zero.",
+    balance: "In cassa ci sono solo {{amount}}.",
     account:
       "Scegli un conto attivo e movimentabile del tipo richiesto per questa azienda.",
     accountInUse:
       "Il conto è già assegnato a un’altra cassa. Scegli un conto dedicato.",
     carry:
-      "La conta deve coincidere con il saldo precedente all’apertura. Risolvi prima le scritture dalla data di apertura in poi e quelle in altra valuta.",
+      "Nei tuoi libri risultano {{books}} in contanti fino a quel giorno, tu hai contato {{counted}}. Riconta oppure registra prima i pagamenti che mancano.",
+    carryLater:
+      "Questo conto cassa ha già registrazioni da quel giorno in poi o in un’altra valuta. Scegli un giorno successivo o un altro conto cassa.",
     acceptance:
       "Indica chi ha controllato la conta, in che giorno e con quale prova. Oppure lascia vuoti i tre campi.",
     rule: "Manca il cambio ufficiale di questo giorno, quindi il pagamento non si può registrare.",
@@ -111,6 +112,10 @@ export const translations: typeof enTranslations = {
   },
   emptyDesksHint:
     "Conta il contante e apri la cassa con quell'importo. Poi registra qui ogni pagamento.",
+  actionQuestion: "Che cosa vuoi registrare?",
+  noCashAccount:
+    "Ogni cassa ha bisogno di un proprio conto cassa nei libri, e i tuoi sono già occupati.",
+  addCashAccount: "Crea un conto cassa",
   whichDesk: "Cassa",
   payment: "Pagamento",
   openingSection: "Cassa",

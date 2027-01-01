@@ -40,7 +40,7 @@ import { z } from "zod";
 import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
 
 import candidatesDefinition from "../candidates/definition";
-import { bankLineLabel, BankLinePicker } from "../shared/line-picker";
+import { BankLinePicker } from "../shared/line-picker";
 import { BankPageHeader } from "../shared/page-header";
 import { formatStatementMoney } from "../statement/display";
 import type definition from "./definition";
@@ -256,10 +256,14 @@ export function BankSplitWidget({
           )}
           {review && (
             <SectionGroup title={t("fields.line")}>
-              <DetailGrid columns={3}>
+              <DetailGrid columns={2}>
                 <DetailField
-                  label={t("fields.line")}
-                  value={bankLineLabel(review.statementLine, locale)}
+                  label={t("statement.columns.counterparty")}
+                  value={
+                    review.statementLine.counterparty ||
+                    review.statementLine.description ||
+                    "-"
+                  }
                 />
                 <DetailField
                   label={t("fields.bookedDate")}
@@ -346,6 +350,7 @@ export function BankSplitWidget({
                     </Select>
 
                     <DecimalInput
+                      className="h-9"
                       value={row.amount || undefined}
                       locale={locale}
                       presentation="money"

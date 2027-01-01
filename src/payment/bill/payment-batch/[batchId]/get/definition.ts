@@ -157,7 +157,7 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.uuid(),
       }),
-      preparedByEmail: responseField(scopedTranslation, {
+      preparedByName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.widget.preparedBy" as const,
         schema: z.string().nullable(),
@@ -167,7 +167,7 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.uuid().nullable(),
       }),
-      approvedByEmail: responseField(scopedTranslation, {
+      approvedByName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.widget.approvedBy" as const,
         schema: z.string().nullable(),
@@ -187,7 +187,7 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.uuid().nullable(),
       }),
-      exportedByEmail: responseField(scopedTranslation, {
+      exportedByName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.widget.exportedBy" as const,
         schema: z.string().nullable(),
@@ -430,13 +430,13 @@ const { GET } = createEndpoint({
         itemCount: 1,
         controlSum: "123.45",
         preparedByUserId: "22222222-2222-4222-8222-222222222222",
-        preparedByEmail: "accountant@example.com",
+        preparedByName: "Alex Example",
         approvedByUserId: null,
-        approvedByEmail: null,
+        approvedByName: null,
         approvedAt: null,
         approvalNote: null,
         exportedByUserId: null,
-        exportedByEmail: null,
+        exportedByName: null,
         paidAt: null,
         exportedAt: null,
         exportSha256: null,

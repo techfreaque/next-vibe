@@ -77,7 +77,8 @@ export const translations: typeof enTranslations = {
     review: "Kontrola lehoty uchovávania",
     held: "Právna blokácia je aktívna",
     recordedAt: "Čas zápisu v databáze (UTC)",
-    actor: "ID používateľa, ktorý vykonal zápis",
+    actor: "Zapísal(a)",
+    formerMember: "Niekto, kto tu už nie je",
     platform: "Platforma zápisu",
     search: "Dodávateľ, číslo faktúry, dátum, suma alebo názov súboru",
     accountingDocument:

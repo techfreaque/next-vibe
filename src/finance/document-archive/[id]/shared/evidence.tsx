@@ -7,7 +7,10 @@ import { Div } from "next-vibe/ui/components/div";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { H2, P } from "next-vibe/ui/components/typography";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  documentDateFormatter,
+  formatDocDate,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
@@ -46,6 +49,10 @@ export function ArchiveEvidence({
     platform,
   ).allowed;
   const next = data?.next;
+  const time = (value: string): string =>
+    documentDateFormatter(locale, { includeTime: true }).format(
+      new Date(value),
+    );
   return (
     <>
       {interactive && (
@@ -136,9 +143,9 @@ export function ArchiveEvidence({
             key={event.sequence}
             className="flex flex-col gap-0.5 border-t pt-2"
           >
-            <P>{`${t(event.active ? "fields.held" : "hold.clear")} · ${event.recordedAt}`}</P>
+            <P>{`${t(event.active ? "fields.held" : "hold.clear")} · ${time(event.recordedAt)}`}</P>
             <P>{event.reason}</P>
-            <P>{`${event.recordedBy} · ${event.platform}`}</P>
+            <P>{data.people[event.recordedBy] ?? t("fields.formerMember")}</P>
           </Div>
         ))}
         {interactive && typeof next === "number" && (
@@ -154,9 +161,15 @@ export function ArchiveEvidence({
       >
         <DetailGrid columns={2}>
           <DetailField label={t("fields.id")} value={row.id} />
-          <DetailField label={t("fields.company")} value={row.companyId} />
-          <DetailField label={t("fields.actor")} value={row.recordedBy} />
-          <DetailField label={t("fields.recordedAt")} value={row.recordedAt} />
+          <DetailField label={t("fields.company")} value={data.companyName} />
+          <DetailField
+            label={t("fields.actor")}
+            value={data.people[row.recordedBy] ?? t("fields.formerMember")}
+          />
+          <DetailField
+            label={t("fields.recordedAt")}
+            value={time(row.recordedAt)}
+          />
           <DetailField label={t("fields.platform")} value={row.platform} />
           <DetailField label={t("fields.format")} value={row.mimeType} />
           <DetailField label={t("fields.bytes")} value={row.length} />

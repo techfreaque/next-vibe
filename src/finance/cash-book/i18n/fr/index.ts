@@ -4,9 +4,8 @@ export const translations: typeof enTranslations = {
   title: "Livre de caisse",
   description: "L'argent en caisse, avec chaque entrée et sortie.",
   company: "Entreprise",
-  desk: "Nom court de la caisse",
-  deskHelp:
-    "Saisissez au plus 24 lettres, chiffres ou traits d’union. Chaque caisse dispose d’une série par devise.",
+  desk: "Nom de la caisse",
+  deskHelp: "Par exemple BOUTIQUE. Le nom figure sur chaque reçu de caisse.",
   desks: "Caisses",
   currency: "Devise de la caisse",
   account: "Numéro de compte comptable",
@@ -29,7 +28,8 @@ export const translations: typeof enTranslations = {
   counterparty: "De qui ou à qui",
   evidence: "Numéro du reçu",
   evidenceHelp:
-    "À l’ouverture, indiquez la référence du comptage des espèces. Pour chaque paiement, utilisez une référence de pièce distincte.",
+    "Le numéro inscrit sur le reçu. Chaque reçu ne sert qu’une fois.",
+  countEvidence: "Reçu du comptage",
   accountant: "Vérifié par",
   acceptedOn: "Vérifié le",
   acceptance: "Preuve, par exemple une feuille signée",
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
   record: "Enregistrer un mouvement de caisse",
   recordDescription: "Notez les espèces reçues ou payées.",
   openHelp:
-    "Saisissez les espèces comptées au début de la date choisie. Le montant doit correspondre au solde antérieur du compte dédié. Saisissez zéro pour une caisse vide.",
+    "Comptez les espèces et indiquez combien il y a dans la caisse. Elle est encore vide ? Saisissez 0.",
   confirm: "J’ai compté les espèces et le montant est juste.",
   confirmVoucher: "J’ai le justificatif et le montant est juste.",
   saved: "Mouvement de caisse enregistré",
@@ -88,13 +88,15 @@ export const translations: typeof enTranslations = {
     chronology:
       "Choisissez la date d’ouverture, celle de la dernière pièce ou une date ultérieure.",
     period: "Ouvrez la période comptable de cette date avant la saisie.",
-    balance: "Le paiement rendrait le solde de caisse négatif.",
+    balance: "Il n’y a que {{amount}} dans la caisse.",
     account:
       "Choisissez un compte actif du type voulu sur lequel cette entreprise peut comptabiliser.",
     accountInUse:
       "Ce compte est déjà affecté à une caisse. Choisissez un compte distinct.",
     carry:
-      "Le comptage doit correspondre au solde avant l’ouverture. Traitez d’abord les écritures à partir de cette date ou dans une autre devise.",
+      "Vos comptes indiquent {{books}} en espèces jusqu’à ce jour, vous avez compté {{counted}}. Recomptez ou enregistrez d’abord les paiements manquants.",
+    carryLater:
+      "Ce compte de caisse a déjà des écritures à partir de ce jour ou dans une autre devise. Choisissez un jour plus tardif ou un autre compte de caisse.",
     acceptance:
       "Indiquez qui a vérifié le comptage, quel jour et avec quelle preuve. Ou laissez les trois champs vides.",
     rule: "Le cours officiel de ce jour manque, le paiement ne peut donc pas être comptabilisé.",
@@ -111,6 +113,10 @@ export const translations: typeof enTranslations = {
   },
   emptyDesksHint:
     "Comptez les espèces et ouvrez une caisse avec ce montant. Notez ensuite chaque paiement ici.",
+  actionQuestion: "Que voulez-vous noter ?",
+  noCashAccount:
+    "Chaque caisse a besoin de son propre compte de caisse, et les vôtres sont déjà pris.",
+  addCashAccount: "Créer un compte de caisse",
   whichDesk: "Caisse",
   payment: "Paiement",
   openingSection: "Caisse",

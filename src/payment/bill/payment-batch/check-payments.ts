@@ -8,7 +8,7 @@ import {
   fail,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
-import { users } from "next-vibe/identity/user/db";
+import { personNames } from "next-vibe/identity/user/names";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { contactPartners } from "@/contacts/db";
@@ -309,22 +309,9 @@ export async function findPaymentWarnings(
         : [];
     }),
   );
-  const userIds = [...shared.values()].flatMap(
-    ({ confirmed }) => confirmed.userId ?? [],
-  );
-  const people = new Map(
-    userIds.length > 0
-      ? (
-          await tx
-            .select({
-              id: users.id,
-              name: users.publicName,
-              email: users.email,
-            })
-            .from(users)
-            .where(inArray(users.id, userIds))
-        ).map(({ id, name, email }) => [id, name.trim() || email] as const)
-      : [],
+  const people = await personNames(
+    tx,
+    [...shared.values()].map(({ confirmed }) => confirmed.userId),
   );
   const { pairs } = await readBillDuplicates(tx, {
     companyId,
