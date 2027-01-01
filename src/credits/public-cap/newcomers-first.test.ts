@@ -178,7 +178,9 @@ describe("newcomers first", () => {
     const refused = await gate(heavy);
     assert(!refused.success);
     // The card of a full step, unchanged.
-    expect(refused.message).toContain("Others are waiting too");
+    expect(refused.message).toContain(
+      "More people are here for free than we can serve",
+    );
     expect(refused.allowance).toEqual({
       scope: "slot",
       remaining: 0,

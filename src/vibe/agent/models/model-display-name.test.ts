@@ -11,19 +11,27 @@ import {
 import { scopedTranslation } from "./i18n";
 import { isApiProviderAvailable } from "./models";
 
+/** Hosts of the same model, set here: a release test has no provider keys. */
+const availability = {
+  ...envAvailability,
+  openRouter: true,
+  nanoGPT: true,
+  veniceAI: true,
+};
+
 const severalHosts = chatModelOptions.filter(
   ({ name }) =>
     (allModelDefinitions
       .find((def) => def.name === name)
       ?.providers.filter((p) =>
-        isApiProviderAvailable(p.apiProvider, envAvailability),
+        isApiProviderAvailable(p.apiProvider, availability),
       ).length ?? 0) > 1,
 );
 
 describe("getModelDisplayName", () => {
   it("names no host to accounts that are not admins", () => {
     for (const model of chatModelOptions) {
-      expect(getModelDisplayName(model, false, envAvailability)).toBe(
+      expect(getModelDisplayName(model, false, availability)).toBe(
         model.name,
       );
     }
@@ -32,7 +40,7 @@ describe("getModelDisplayName", () => {
   it("tells an admin the host when a model has several", () => {
     expect(severalHosts.length).toBeGreaterThan(0);
     for (const model of severalHosts) {
-      expect(getModelDisplayName(model, true, envAvailability)).toStartWith(
+      expect(getModelDisplayName(model, true, availability)).toStartWith(
         `${model.name} (`,
       );
     }

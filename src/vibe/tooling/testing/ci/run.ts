@@ -25,7 +25,11 @@ const SKILL_CREATOR_REPLAY = "src/vibe/agent/skills/create/skill.test.ts";
 const DRAIN_HANDOFF_REPLAY =
   "src/vibe/agent/ai-stream/stream/tests/route.drain-handoff.test.ts";
 const ISOLATED_DATABASE_TESTS = new Set([
+  "src/credits/public-cap/alert/repository.test.ts",
+  "src/credits/public-cap/gate/plan-rule.test.ts",
+  "src/credits/public-cap/newcomers-first.test.ts",
   "src/credits/public-cap/repository.test.ts",
+  "src/credits/public-cap/running-reply.test.ts",
   "src/finance/finance.test.ts",
   "src/newsletter/recipients/company-scope.test.ts",
   "src/payment/analytics/revenue/repository.test.ts",

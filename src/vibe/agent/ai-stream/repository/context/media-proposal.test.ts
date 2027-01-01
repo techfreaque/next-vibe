@@ -23,6 +23,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 
 import { envAvailability } from "../../../availability/env-availability";
+import { agentEnv } from "../../../env";
 import { ImageGenerationRepository } from "../../../media/image-generation/repository";
 import { MusicGenerationRepository } from "../../../media/music-generation/repository";
 import { VideoGenerationRepository } from "../../../media/video-generation/repository";
@@ -88,11 +89,49 @@ interface Made {
   resolution: string | undefined;
 }
 
+/**
+ * The providers that were set up when the chats were recorded. They decide the
+ * route of a chat model and which media models the AI reads about, so the test
+ * sets them itself and runs the same with and without real keys.
+ */
+const RECORDED_PROVIDERS = {
+  openRouter: true,
+  uncensoredAI: true,
+  freedomGPT: true,
+  gabAI: true,
+  veniceAI: true,
+  nanoGPT: true,
+  computeCheap: true,
+  modelsLab: true,
+  aimlApi: true,
+  falAi: false,
+  replicate: false,
+  openAiImages: false,
+};
+/** Keys of the routes that answer here. The recording does, never the host. */
+const ROUTE_KEYS = [
+  "OPENROUTER_API_KEY",
+  "NANO_GPT_API_KEY",
+  "COMPUTE_CHEAP_API_KEY",
+] as const;
+
 const made: Made[] = [];
 let buyer: E2ECreditUser;
 const restores: Array<() => void> = [];
 
 beforeAll(async () => {
+  const providersBefore = { ...envAvailability };
+  Object.assign(envAvailability, RECORDED_PROVIDERS);
+  const keysBefore = ROUTE_KEYS.map((name) => [name, agentEnv[name]] as const);
+  for (const name of ROUTE_KEYS) {
+    agentEnv[name] = "never-called";
+  }
+  restores.push(() => {
+    Object.assign(envAvailability, providersBefore);
+    for (const [name, key] of keysBefore) {
+      agentEnv[name] = key;
+    }
+  });
   buyer = await createE2ECreditUser("media-proposal", 100_000);
   await db
     .update(users)
