@@ -49,11 +49,15 @@ export function resourceReferenceKey(ref: ResourceViewRef): string {
 export function useResourceLinks(
   view: ResourceView,
   locale: CountryLanguage,
-): (
-  ref: ResourceViewRef,
-  row: ResourceRecord,
-  request: ResourceRecord,
-) => ResourceLink | undefined {
+): {
+  resolve: (
+    ref: ResourceViewRef,
+    row: ResourceRecord,
+    request: ResourceRecord,
+  ) => ResourceLink | undefined;
+  /** The destinations are still loading: no row can say yet what it opens. */
+  loading: boolean;
+} {
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
   const user = useWidgetUser();
@@ -132,8 +136,13 @@ export function useResourceLinks(
     return (): void => controller.abort();
   }, [locale, logger, platform, references, user]);
 
-  return (ref, row, request) => {
-    if (results?.references !== references || results.locale !== locale) {
+  const ready = results?.references === references && results.locale === locale;
+  const resolve: ReturnType<typeof useResourceLinks>["resolve"] = (
+    ref,
+    row,
+    request,
+  ) => {
+    if (!ready) {
       return undefined;
     }
     const destination = results.destinations.get(resourceReferenceKey(ref));
@@ -176,4 +185,5 @@ export function useResourceLinks(
         }
       : undefined;
   };
+  return { resolve, loading: references.length > 0 && !ready };
 }

@@ -303,7 +303,10 @@ export function DefinitionWorkspace({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const presentation = view.presentation;
-  const resolveLink = useResourceLinks(view, locale);
+  const { resolve: resolveLink, loading: linksLoading } = useResourceLinks(
+    view,
+    locale,
+  );
   const { t } = scopedTranslation.scopedT(locale);
   const { t: panelT } = panelTranslation.scopedT(locale);
   const ownerTranslator = endpoint.scopedTranslation.scopedT(locale);
@@ -623,8 +626,8 @@ export function DefinitionWorkspace({
       : presetBase;
 
   // Presets are the tabs over the list, unless the group filter owns them.
-  const presetsAsTabs =
-    presets.length > 0 && !(group?.tabs && group.filter && mode !== "group");
+  const tabsFilter = group?.tabs && mode !== "group" ? group.filter : undefined;
+  const presetsAsTabs = presets.length > 0 && !tabsFilter;
   const facets: SearchFacet[] = [
     ...customFacets,
     ...(presetsAsTabs ? [] : activePresets).map((preset): SearchFacet => ({
@@ -636,8 +639,10 @@ export function DefinitionWorkspace({
     ...[...filterKeys, ...linkedKeys].flatMap((key): SearchFacet[] => {
       const value = readResourceField(read.request, key);
       // A filter still at its schema default ("all roles", "active") is the
-      // plain list, not a choice the user made: no chip for it.
+      // plain list, not a choice the user made: no chip for it. The open tab
+      // says its choice itself.
       if (
+        key === tabsFilter ||
         presetKeys.has(key) ||
         !hasValue(value) ||
         isDefaultRequestValue(endpoint, key, value)
@@ -1166,6 +1171,7 @@ export function DefinitionWorkspace({
         })
         .map(({ key }) => key),
       open,
+      opening: linksLoading,
       links,
       sums: sumSpecs.length > 0 ? rowSums(row) : undefined,
       actions: [
@@ -1304,7 +1310,6 @@ export function DefinitionWorkspace({
     : undefined;
   // Tabs per group filter option with real counts (view.group.tabs), in
   // list and cards: the kanban already shows every group as a column.
-  const tabsFilter = group?.tabs && mode !== "group" ? group.filter : undefined;
   const tabValue = tabsFilter
     ? JSON.stringify(readResourceField(read.request, tabsFilter))
     : undefined;
@@ -1921,20 +1926,20 @@ export function DefinitionWorkspace({
       empty={{
         filtered,
         clearFilters: filtered ? clearFilters : undefined,
-        searchInView:
-          hasSearch && presetsAsTabs && activePresets[0]
+        inView:
+          presetsAsTabs && activePresets[0]
             ? {
-                search: requestSearch.trim(),
+                search: hasSearch ? requestSearch.trim() : "",
                 view: ownerT(activePresets[0].title),
-                searchAll: clearPresetTabs,
+                showAll: clearPresetTabs,
               }
-            : hasSearch && tabsFilter && searchedTab
+            : tabsFilter && searchedTab
               ? {
-                  search: requestSearch.trim(),
+                  search: hasSearch ? requestSearch.trim() : "",
                   view:
                     slots.groupLabel?.(searchedTab.value) ??
                     ownerT(searchedTab.label),
-                  searchAll: () => apply({ [tabsFilter]: undefined }),
+                  showAll: () => apply({ [tabsFilter]: undefined }),
                 }
               : undefined,
         title: view.empty ? ownerT(view.empty.title) : undefined,

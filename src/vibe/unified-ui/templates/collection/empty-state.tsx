@@ -19,8 +19,8 @@ export interface ResourceEmptyView {
   /** The create action, shown under the text when nothing exists yet. */
   action?: ReactNode;
   clearFilters?: () => void;
-  /** The search ran inside one view only: name it and offer all views. */
-  searchInView?: { search: string; view: string; searchAll: () => void };
+  /** One view only is shown, maybe searched: name it and offer all views. */
+  inView?: { search: string; view: string; showAll: () => void };
 }
 
 /** "Nothing yet" with the create action, or "nothing matches" when filtered. */
@@ -33,15 +33,24 @@ export function EmptyState({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const fresh = !empty?.filtered;
-  const inView = fresh ? undefined : empty?.searchInView;
+  const inView = fresh ? undefined : empty?.inView;
+  const searched = inView?.search !== "";
   const title = fresh
     ? (empty?.title ?? t("nothingYet"))
     : inView
-      ? t("noRecordsInView", { search: inView.search, view: inView.view })
+      ? searched
+        ? t("noRecordsInView", { search: inView.search, view: inView.view })
+        : t("nothingInView", { view: inView.view })
       : t("noRecords");
   const hint = fresh
     ? (empty?.hint ?? (empty?.action ? undefined : t("nothingYetReadOnly")))
-    : t(inView ? "noRecordsInViewHint" : "noRecordsHint");
+    : t(
+        inView
+          ? searched
+            ? "noRecordsInViewHint"
+            : "nothingInViewHint"
+          : "noRecordsHint",
+      );
   const Icon = fresh ? FolderOpen : Search;
   return (
     <Div
@@ -58,9 +67,15 @@ export function EmptyState({
           type="button"
           variant="outline"
           className="mt-2"
-          onClick={inView?.searchAll ?? empty?.clearFilters}
+          onClick={inView?.showAll ?? empty?.clearFilters}
         >
-          {t(inView ? "searchAllViews" : "clearAll")}
+          {t(
+            inView
+              ? searched
+                ? "searchAllViews"
+                : "showAllViews"
+              : "clearAll",
+          )}
         </Button>
       )}
       {fresh && empty?.action && (

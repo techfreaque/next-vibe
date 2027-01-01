@@ -41,6 +41,8 @@ import {
   type JSX,
   type ReactNode,
   useContext,
+  useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -119,6 +121,8 @@ export interface ResourceRowView {
   /** Group field rendered as a badge on cards. */
   badge?: ReactNode;
   open?: () => void;
+  /** What the row opens is still loading. */
+  opening?: boolean;
   links: readonly ResourceRowLink[];
   /** Values of the summed columns. */
   sums?: Readonly<Record<string, ResourceSumValue>>;
@@ -979,8 +983,15 @@ export function ResourceWorkspace({
   /** No row is dead: one without a page of its own shows its details. */
   const openRow =
     (row: ResourceRowView, sheet: boolean): (() => void) =>
-    () =>
-      row.open ? row.open() : openPreview(row, sheet);
+    () => {
+      if (row.open) {
+        row.open();
+      } else if (row.opening) {
+        setEarlyClick({ key: row.key, sheet });
+      } else {
+        openPreview(row, sheet);
+      }
+    };
 
   const previewButton = (row: ResourceRowView, sheet: boolean): ReactNode => (
     <Button
@@ -1009,6 +1020,25 @@ export function ResourceWorkspace({
       previous?.key === row.key ? undefined : { key: row.key, sheet },
     );
   };
+
+  // A click before the destinations have loaded runs as soon as they have.
+  const [earlyClick, setEarlyClick] = useState<{
+    key: string;
+    sheet: boolean;
+  }>();
+  const clickedRow = rows.find(({ key }) => key === earlyClick?.key);
+  const runEarlyClick = useEffectEvent((): void => {
+    if (earlyClick && clickedRow) {
+      setEarlyClick(undefined);
+      openRow(clickedRow, earlyClick.sheet)();
+    }
+  });
+  const earlyClickReady = Boolean(clickedRow) && !clickedRow?.opening;
+  useEffect(() => {
+    if (earlyClickReady) {
+      runEarlyClick();
+    }
+  }, [earlyClickReady]);
 
   const closePreview = (): void => {
     setPreviewState(undefined);

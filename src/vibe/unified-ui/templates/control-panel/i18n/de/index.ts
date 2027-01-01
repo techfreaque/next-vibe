@@ -38,6 +38,10 @@ export const translations: typeof enTranslations = {
   noRecordsInView: "„{{search}}“ gibt es unter „{{view}}“ nicht",
   noRecordsInViewHint: "Vielleicht steht es in einer anderen Ansicht.",
   searchAllViews: "Überall suchen",
+  nothingInView: "Unter „{{view}}“ ist gerade nichts",
+  nothingInViewHint:
+    "In anderen Ansichten findest du vielleicht, was du suchst.",
+  showAllViews: "Alle anzeigen",
   nothingYet: "Noch nichts angelegt",
   nothingYetReadOnly: "Einträge erscheinen hier, sobald es welche gibt.",
   notOnPage: "Nicht auf dieser Seite",
