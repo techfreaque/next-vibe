@@ -318,9 +318,7 @@ export function logRouteRefusalOutcome(
       threadId: context.threadId,
       heldUntil: hold ? new Date(hold.until).toISOString() : null,
       familyLabel: hold?.familyLabel ?? null,
-      nextRouteError: outcome.replacementStream
-        ? null
-        : (outcome.nextError?.message.slice(0, 300) ?? null),
+      nextRouteError: outcome.nextError?.message.slice(0, 300) ?? null,
       refusedAttempt: APICallError.isInstance(outcome.error)
         ? upstreamHttpAttempt(outcome.error)
         : null,
