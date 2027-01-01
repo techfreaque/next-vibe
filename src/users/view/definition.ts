@@ -23,6 +23,7 @@ import { z } from "zod";
 
 import { incognitoUsageSchema } from "@/credits/incognito-usage.schema";
 import { CreditUsageChannel } from "@/credits/usage-channel";
+import { PAYMENT_KINDS } from "@/payment/analytics/revenue/constants";
 import {
   cardRiskSchema,
   paymentRiskSummarySchema,
@@ -203,9 +204,7 @@ export const { GET } = createEndpoint({
             productId: z.enum(ProductIds).optional(),
             packCredits: z.number().positive().optional(),
             planId: z.enum(SubscriptionPlan).optional(),
-            purchaseKind: z
-              .enum(["pack", "newSubscription", "renewal"])
-              .optional(),
+            purchaseKind: z.enum(PAYMENT_KINDS).optional(),
             refundEligible: z.boolean().optional(),
             cancelCryptoEligible: z.boolean().optional(),
             cryptoRefundReview: z.boolean().optional(),

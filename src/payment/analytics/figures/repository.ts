@@ -37,7 +37,7 @@ import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
 import { SUBSCRIPTION_ADMIN_LIST_ALIAS } from "@/subscription/admin/list/constants";
 
 import { PaymentStatus } from "../../enum";
-import { REVENUE_REPORT_ALIAS } from "../revenue/constants";
+import { PAYMENT_KINDS, REVENUE_REPORT_ALIAS } from "../revenue/constants";
 import { RevenueKind } from "../revenue/enum";
 import { scopedTranslation } from "../revenue/i18n";
 import { RevenueReportRepository } from "../revenue/repository";
@@ -202,14 +202,30 @@ export class RevenueFiguresRepository {
         mrrUsd: trend(report.mrrTrend, "mrrUsd"),
         activeSubscriptions: trend(report.mrrTrend, "activeSubscriptions"),
       };
+      const bridgeLine = (
+        id: string,
+      ): NonNullable<typeof report.mrrBridge>["lines"][number] | undefined =>
+        report.mrrBridge?.lines.find((line) => line.id === id);
+      const ending = bridgeLine("scheduled");
+      const paidOnce = bridgeLine("paidOnce");
       const notes: Partial<Record<NumberName, string>> = {
         grossRevenueUsd: t("widget.extra.grossHint", {
-          subs: money(kindTotal("newSubscription") + kindTotal("renewal")),
+          subs: money(
+            PAYMENT_KINDS.reduce(
+              (total, one) => total + (one === "pack" ? 0 : kindTotal(one)),
+              0,
+            ),
+          ),
           packs: money(kindTotal("pack")),
         }),
         refundsUsd: t("widget.hint.refundsUsd"),
         netRevenueUsd: t("widget.extra.netHint"),
-        mrrUsd: t("widget.extra.mrrHint"),
+        mrrUsd: t("widget.recurring.notCounted", {
+          ending: String(ending?.subscriptions.length ?? 0),
+          endingAmount: money(ending?.amountUsd ?? 0),
+          once: String(paidOnce?.subscriptions.length ?? 0),
+          onceAmount: money(paidOnce?.amountUsd ?? 0),
+        }),
         payingCustomers: t("widget.hint.payingCustomers"),
         activeSubscriptions: t("widget.hint.activeSubscriptions"),
         newSubscriptions: t("widget.hint.newSubscriptions"),
@@ -415,21 +431,16 @@ export class RevenueFiguresRepository {
                 },
               )
             : undefined,
-        scheduledChurn:
-          wants("scheduledChurn") && churn
-            ? comparedFigure(
-                {
-                  value: ratio(churn.includingScheduled, churn.base),
-                },
-                { kind: "ratio" },
-                {
-                  range: win,
-                  note: t("widget.recurring.sample", {
-                    rate: t("widget.recurring.scheduled"),
-                    base: String(churn.base),
-                  }),
-                },
-              )
+        endsSoon:
+          wants("endsSoon") && ending
+            ? comparedFigure({ value: ending.amountUsd }, USD, {
+                range: win,
+                better: "lower",
+                link: reportLink({ movement: "scheduled" }),
+                note: t("widget.recurring.endsSoonCount", {
+                  count: String(ending.subscriptions.length),
+                }),
+              })
             : undefined,
         attention: wants("attention")
           ? revenueAttention(report, t, locale, payments, failed, canceled)
@@ -477,6 +488,8 @@ export class RevenueFiguresRepository {
         revenueByKind: lines("revenueByKind", report.revenueByKind, DOLLARS, {
           pack: t("widget.series.pack"),
           newSubscription: t("widget.series.newSubscription"),
+          planChange: t("widget.series.planChange"),
+          boughtAgain: t("widget.series.boughtAgain"),
           renewal: t("widget.series.renewal"),
         }),
         subscriptionFlow: lines(

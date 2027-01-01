@@ -42,7 +42,7 @@ import {
   type PaidTerm,
   RecurringRevenue,
   recurringTotal,
-  scheduledTerms,
+  renewalLate,
 } from "@/subscription/recurring-revenue";
 import { SUB_END_SQL, tzSql } from "@/subscription/series-sql";
 
@@ -65,6 +65,7 @@ import {
   utcTs,
 } from "../money-sql";
 import { readCheckoutConversion } from "./checkout-conversion";
+import { PAYMENT_KINDS, type PaymentKind } from "./constants";
 import {
   recentPaymentSchema,
   type RevenueReportRequestOutput,
@@ -96,18 +97,22 @@ function kpi(value: number, previous: number | null): Kpi {
 }
 
 /** SQL kind label stored per payment row. */
-const KIND_SQL: Record<string, string> = {
+const KIND_SQL: Record<string, PaymentKind> = {
   [RevenueKind.PACK]: "pack",
   [RevenueKind.NEW_SUBSCRIPTION]: "newSubscription",
+  [RevenueKind.PLAN_CHANGE]: "planChange",
+  [RevenueKind.BOUGHT_AGAIN]: "boughtAgain",
   [RevenueKind.RENEWAL]: "renewal",
 };
 
 const KIND_FROM_SQL: Record<
-  string,
+  PaymentKind,
   RevenueReportResponseOutput["recentPayments"][number]["kind"]
 > = {
   pack: RevenueKind.PACK,
   newSubscription: RevenueKind.NEW_SUBSCRIPTION,
+  planChange: RevenueKind.PLAN_CHANGE,
+  boughtAgain: RevenueKind.BOUGHT_AGAIN,
   renewal: RevenueKind.RENEWAL,
 };
 
@@ -367,7 +372,7 @@ function subscriptionEvidence(
 }
 
 function snapshotLine(
-  id: "opening" | "closing" | "scheduled" | "staying",
+  id: "opening" | "closing" | "late" | "scheduled" | "paidOnce",
   terms: PaidTerm[],
   at: Date,
 ): RevenueBridgeLine {
@@ -377,7 +382,7 @@ function snapshotLine(
     subscriptions: terms.map((term) =>
       subscriptionEvidence(
         term,
-        id === "scheduled" ? (term.scheduledAt ?? at.getTime()) : at.getTime(),
+        id === "opening" || id === "closing" ? at.getTime() : term.end,
         term.cents,
       ),
     ),
@@ -855,12 +860,8 @@ export class RevenueReportRepository {
     mrrBridge: NonNullable<RevenueReportResponseOutput["mrrBridge"]>;
   } {
     const opening = recurring.snapshot(start);
-    const closing = recurring.snapshot(at);
+    const { renewing: closing, ending, paidOnce } = recurring.running(at);
     const movements = recurring.window(start, at);
-    const scheduled = scheduledTerms(closing, at);
-    const scheduledIds = new Set(
-      scheduled.map(({ subscriptionId }) => subscriptionId),
-    );
     const kinds: MovementKind[] = [
       "new",
       "reactivated",
@@ -877,21 +878,21 @@ export class RevenueReportRepository {
       string,
       { reason: string; count: number; cents: number }
     >();
-    for (const { kind, term, cents } of movements) {
+    for (const { kind, reason: why, cents } of movements) {
       if (!isCustomerExit(kind) && kind !== "protective") {
         continue;
       }
-      const reason = reasons.get(term.reason) ?? {
-        reason: term.reason,
+      const reason = reasons.get(why) ?? {
+        reason: why,
         count: 0,
         cents: 0,
       };
       reason.count += 1;
       reason.cents += cents;
-      reasons.set(term.reason, reason);
+      reasons.set(why, reason);
     }
-    const lastScheduledEnd = scheduled.reduce(
-      (latest, term) => Math.max(latest, term.scheduledAt ?? 0),
+    const lastScheduledEnd = ending.reduce(
+      (latest, term) => Math.max(latest, term.end),
       0,
     );
     return {
@@ -906,19 +907,22 @@ export class RevenueReportRepository {
               id,
               amountUsd: recurringTotal(events) / 100,
               subscriptions: events.map((event) =>
-                subscriptionEvidence(event.term, event.at, event.cents),
+                subscriptionEvidence(
+                  { ...event.term, reason: event.reason },
+                  event.at,
+                  event.cents,
+                ),
               ),
             };
           }),
           snapshotLine("closing", closing, at),
-          snapshotLine("scheduled", scheduled, at),
           snapshotLine(
-            "staying",
-            closing.filter(
-              ({ subscriptionId }) => !scheduledIds.has(subscriptionId),
-            ),
+            "late",
+            closing.filter((term) => renewalLate(term, at)),
             at,
           ),
+          snapshotLine("scheduled", ending, at),
+          snapshotLine("paidOnce", paidOnce, at),
         ],
         lastScheduledEnd: lastScheduledEnd
           ? new Date(lastScheduledEnd).toISOString()
@@ -1064,7 +1068,7 @@ export class RevenueReportRepository {
           status: string;
           provider: string;
           mode: string;
-          kind: string;
+          kind: PaymentKind;
           plan: string | null;
           sub_id: string | null;
           at: string;
@@ -1200,7 +1204,7 @@ export class RevenueReportRepository {
         status: r.status,
         provider: r.provider,
         mode: r.mode,
-        kind: KIND_FROM_SQL[r.kind] ?? RevenueKind.PACK,
+        kind: KIND_FROM_SQL[r.kind],
         plan: r.plan,
         subscriptionId: r.sub_id,
         createdAt: r.at,
@@ -1291,7 +1295,7 @@ export class RevenueReportRepository {
         buckets: win.buckets,
         series: (KIND_SQL[filters.kind]
           ? [KIND_SQL[filters.kind] ?? ""]
-          : ["pack", "newSubscription", "renewal"]
+          : PAYMENT_KINDS
         ).map((key) => ({
           key,
           values: seriesFor("kind", key),

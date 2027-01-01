@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       kind: {
         label: "Tipo",
         description:
-          "Pacotes de créditos, novas assinaturas, renovações ou todos os tipos",
+          "Pacotes de créditos, novas assinaturas, trocas de plano, recompras, renovações ou tudo",
       },
       provider: {
         label: "Processador",
@@ -98,7 +98,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "Taxas originais retidas",
     originalAmount: "Valor original",
     blendedRate: "Taxa média em USD",
-    scheduledChurn: "Cancelamentos incluindo os agendados",
     retainedAfter30Days: "Ainda ativos após 30 dias",
     checkoutConversion: {
       title: "Conversão de pagamentos Whop por dispositivo",
@@ -192,7 +191,7 @@ export const translations: typeof enTranslations = {
       openAll: "Ver todos os pagamentos",
       churnChart: "Taxa de encerramento em 30 dias",
       churnNote:
-        "Entre todas as pessoas com um plano pago nesses 30 dias. Reembolsos preventivos e contestações ficam de fora.",
+        "Entre todas as pessoas com uma assinatura a renovar nesses 30 dias. Uma assinatura é perdida no dia do cancelamento. Reembolsos preventivos e contestações ficam de fora.",
       kindPack: "Pacote de créditos",
       kindNew: "Primeiro pagamento da assinatura",
       kindRenewal: "Renovação",
@@ -201,10 +200,9 @@ export const translations: typeof enTranslations = {
         "Os números de assinaturas desconsideram os filtros de tipo e moeda.",
       netHint:
         "Valor bruto menos reembolsos, tarifas registradas e estornos perdidos.",
-      mrrHint:
-        "Assinaturas pagas no fim do período, excluindo pagamentos reembolsados. Os pagamentos anuais são distribuídos em 12 meses.",
       mrrChart: "MRR ao longo do tempo",
-      mrrNote: "Receita recorrente das assinaturas ativas em cada ponto.",
+      mrrNote:
+        "Assinaturas que serão cobradas de novo. Cada uma conta até o dia do cancelamento.",
       churnRate: "{{rate}} das assinaturas ativas no início do período",
       seriesMrr: "MRR",
       seriesActive: "Assinaturas ativas",
@@ -236,12 +234,12 @@ export const translations: typeof enTranslations = {
       grossRevenueUsd: "Valor recebido antes dos reembolsos",
       netRevenueUsd: "Recebimentos brutos menos reembolsos emitidos no período",
       refundsUsd: "Reembolsos concluídos com data no período selecionado",
-      mrrUsd:
-        "Assinaturas ativas no fim do período. Valor anual dividido por 12.",
+      mrrUsd: "Assinaturas que serão cobradas de novo, anual / 12",
       payingCustomers: "Contas com pelo menos um pagamento recebido",
-      activeSubscriptions: "Ativas no fim do período",
+      activeSubscriptions:
+        "Renovam no fim do período, sem contar as canceladas",
       newSubscriptions: "Assinaturas iniciadas no período",
-      churnedSubscriptions: "Assinaturas encerradas no período",
+      churnedSubscriptions: "Assinaturas canceladas ou não pagas no período",
       renewals: "Pagamentos de renovação recebidos",
       packPurchases: "Pagamentos de pacotes de créditos recebidos",
       disputes: "Contestações abertas no período",
@@ -255,6 +253,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "Pacotes de créditos",
       newSubscription: "Novas assinaturas",
+      planChange: "Trocas de plano",
+      boughtAgain: "Comprado de novo",
       renewal: "Renovações",
       new: "Novas",
       churned: "Encerradas",
@@ -341,15 +341,20 @@ export const translations: typeof enTranslations = {
       reactivated: "Voltaram a pagar",
       expansion: "Preço mensal subiu",
       contraction: "Preço mensal caiu",
-      left: "Outras assinaturas encerradas",
+      left: "Canceladas ou encerradas",
       paymentFailed: "Falha no pagamento",
       protective: "Reembolsos preventivos e contestações",
       moved: "Mudaram de provedor de pagamentos",
       closing: "Ativas no fim",
-      scheduled: "Já com encerramento programado",
+      scheduled: "Canceladas, ainda ativas",
+      late: "Destas, com pagamento atrasado",
+      paidOnce: "Pagas uma vez, sem renovação",
+      endsSoon: "Terminam em breve",
+      endsSoonCount: "{{count}} assinaturas canceladas ainda ativas",
+      notCounted:
+        "Fora da conta: {{ending}} canceladas que terminam em breve ({{endingAmount}}) e {{once}} pagas uma única vez ({{onceAmount}})",
       transferIn: "Entraram neste filtro",
       transferOut: "Saíram deste filtro",
-      staying: "Sem cancelamento programado",
       endsBy: "A última termina até {{date}}",
       basis:
         "Receita mensal de assinaturas em dólares americanos aproximados. Usamos o preço pago após descontos e antes das taxas de processamento. Pagamentos anuais são divididos em doze meses. Ficam de fora os impostos registrados à parte e os pacotes de créditos.",
@@ -359,8 +364,6 @@ export const translations: typeof enTranslations = {
       details: "Assinaturas desta linha · {{count}}",
       churnObserved:
         "Saíram nos últimos 30 dias: {{rate}} ({{count}} de {{base}})",
-      churnScheduled:
-        "Saíram ou já cancelaram: {{rate}} ({{count}} de {{base}})",
       smallSample: "Poucos clientes",
       cohorts: "Continuam pagando após 30 dias, por semana de início",
       cohortPending: "Ainda não se sabe ({{base}} começaram)",
@@ -372,7 +375,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} pessoas",
     },
     whyMrrTitle: "Por que a receita mensal de assinaturas mudou",
-    whyMrrSubtitle: "Assinaturas pagas iniciadas, encerradas e ainda ativas",
     mrrOpening: "MRR inicial",
     mrrNew: "Novas assinaturas ({{count}})",
     mrrExpansion: "Expansão ({{count}})",
@@ -420,6 +422,8 @@ export const translations: typeof enTranslations = {
       all: "Todos",
       pack: "Pacotes",
       newSubscription: "Primeiros pagamentos",
+      planChange: "Trocas de plano",
+      boughtAgain: "Comprado de novo",
       renewal: "Renovações",
     },
     paymentProvider: {

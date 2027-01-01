@@ -16,7 +16,8 @@ export const translations: typeof enTranslations = {
     fields: {
       kind: {
         label: "Jenis",
-        description: "Paket kredit, langganan baru, perpanjangan, atau semua",
+        description:
+          "Paket kredit, langganan baru, ganti paket, beli lagi, perpanjangan, atau semua",
       },
       provider: {
         label: "Pemroses pembayaran",
@@ -95,7 +96,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "Biaya awal yang ditahan",
     originalAmount: "Jumlah awal",
     blendedRate: "Kurs rata-rata ke USD",
-    scheduledChurn: "Tingkat berhenti termasuk pembatalan terjadwal",
     retainedAfter30Days: "Masih aktif setelah 30 hari",
     checkoutConversion: {
       title: "Konversi pembayaran Whop menurut perangkat",
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
       openAll: "Buka semua pembayaran",
       churnChart: "Tingkat berhenti langganan 30 hari",
       churnNote:
-        "Dari semua orang yang memiliki paket berbayar selama 30 hari tersebut. Pengembalian dana pencegahan dan sengketa tidak dihitung.",
+        "Dari semua orang dengan paket yang akan diperpanjang selama 30 hari tersebut. Paket dianggap hilang pada hari dibatalkan. Pengembalian dana pencegahan dan sengketa tidak dihitung.",
       kindPack: "Paket kredit",
       kindNew: "Pembayaran pertama langganan",
       kindRenewal: "Perpanjangan",
@@ -197,10 +197,9 @@ export const translations: typeof enTranslations = {
         "Angka langganan mengabaikan filter jenis dan mata uang.",
       netHint:
         "Penerimaan kotor dikurangi pengembalian, biaya tercatat, dan tagihan balik yang kalah.",
-      mrrHint:
-        "Langganan berbayar pada akhir periode, di luar pembayaran yang dikembalikan. Pembayaran tahunan dibagi ke 12 bulan.",
       mrrChart: "Tren MRR",
-      mrrNote: "Pendapatan berulang dari langganan yang aktif pada tiap titik.",
+      mrrNote:
+        "Paket yang akan ditagih lagi. Paket dihitung sampai hari dibatalkan.",
       churnRate: "{{rate}} dari langganan yang aktif pada awal periode",
       seriesMrr: "MRR",
       seriesActive: "Langganan aktif",
@@ -233,11 +232,13 @@ export const translations: typeof enTranslations = {
       netRevenueUsd:
         "Penerimaan kotor dikurangi pengembalian dana pada periode ini",
       refundsUsd: "Pengembalian dana yang berhasil pada periode yang dipilih",
-      mrrUsd: "Langganan aktif pada akhir periode, tarif tahunan dibagi 12",
+      mrrUsd: "Paket yang akan ditagih lagi, tahunan / 12",
       payingCustomers: "Akun dengan minimal satu pembayaran yang diterima",
-      activeSubscriptions: "Aktif pada akhir periode",
+      activeSubscriptions:
+        "Diperpanjang pada akhir periode, tanpa paket yang dibatalkan",
       newSubscriptions: "Langganan yang dimulai pada periode ini",
-      churnedSubscriptions: "Langganan yang berakhir pada periode ini",
+      churnedSubscriptions:
+        "Paket yang dibatalkan atau tidak dibayar pada periode ini",
       renewals: "Pembayaran perpanjangan yang diterima",
       packPurchases: "Pembayaran paket kredit yang diterima",
       disputes: "Sengketa tagihan balik yang dibuka pada periode ini",
@@ -251,6 +252,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "Paket kredit",
       newSubscription: "Langganan baru",
+      planChange: "Ganti paket",
+      boughtAgain: "Beli lagi",
       renewal: "Perpanjangan",
       new: "Baru",
       churned: "Berakhir",
@@ -338,15 +341,20 @@ export const translations: typeof enTranslations = {
       reactivated: "Mulai membayar lagi",
       expansion: "Harga bulanan naik",
       contraction: "Harga bulanan turun",
-      left: "Paket lain berakhir",
+      left: "Dibatalkan atau berakhir",
       paymentFailed: "Pembayaran gagal",
       protective: "Pengembalian dana pencegahan dan sengketa",
       moved: "Pindah penyedia pembayaran",
       closing: "Aktif di akhir",
-      scheduled: "Sudah dijadwalkan berakhir",
+      scheduled: "Dibatalkan, masih berjalan",
+      late: "Di antaranya, pembayaran terlambat",
+      paidOnce: "Dibayar sekali, tanpa perpanjangan",
+      endsSoon: "Segera berakhir",
+      endsSoonCount: "{{count}} paket yang dibatalkan masih berjalan",
+      notCounted:
+        "Tidak dihitung: {{ending}} paket dibatalkan yang segera berakhir ({{endingAmount}}) dan {{once}} yang dibayar sekali ({{onceAmount}})",
       transferIn: "Masuk ke filter ini",
       transferOut: "Keluar dari filter ini",
-      staying: "Tidak dijadwalkan untuk berakhir",
       endsBy: "Paket terakhir berakhir paling lambat {{date}}",
       basis:
         "Perkiraan pendapatan langganan bulanan dalam USD. Dasarnya harga yang dibayar setelah diskon, sebelum biaya pemrosesan. Pembayaran tahunan dibagi ke dua belas bulan. Pajak yang dicatat terpisah dan paket kredit tidak dihitung.",
@@ -356,8 +364,6 @@ export const translations: typeof enTranslations = {
       details: "Langganan pada baris ini · {{count}}",
       churnObserved:
         "Berhenti dalam 30 hari terakhir: {{rate}} ({{count}} dari {{base}})",
-      churnScheduled:
-        "Berhenti atau sudah membatalkan: {{rate}} ({{count}} dari {{base}})",
       smallSample: "Pelanggan sedikit",
       cohorts: "Masih membayar setelah 30 hari, menurut minggu mulai",
       cohortPending: "Belum diketahui ({{base}} mulai)",
@@ -369,7 +375,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} orang",
     },
     whyMrrTitle: "Mengapa pendapatan langganan bulanan berubah",
-    whyMrrSubtitle: "Paket berbayar yang mulai, berakhir, dan masih berjalan",
     mrrOpening: "MRR awal",
     mrrNew: "Langganan baru ({{count}})",
     mrrExpansion: "Ekspansi ({{count}})",
@@ -418,6 +423,8 @@ export const translations: typeof enTranslations = {
       all: "Semua",
       pack: "Paket",
       newSubscription: "Pembayaran pertama",
+      planChange: "Ganti paket",
+      boughtAgain: "Beli lagi",
       renewal: "Perpanjangan",
     },
     paymentProvider: {

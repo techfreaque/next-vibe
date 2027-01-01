@@ -62,6 +62,7 @@ import {
 } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentKindSql } from "@/payment/analytics/money-sql";
+import type { PaymentKind } from "@/payment/analytics/revenue/constants";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
 import {
   CheckoutMode,
@@ -512,9 +513,7 @@ export class UserViewRepository {
         planId: sql<
           string | null
         >`coalesce(${paymentTransactions.metadata}->>'planId', ${paymentTransactions.metadata}->>'subscriptionPlanId')`,
-        purchaseKind: sql<
-          "pack" | "newSubscription" | "renewal"
-        >`${paymentKindSql("payment_transactions")}`,
+        purchaseKind: sql<PaymentKind>`${paymentKindSql("payment_transactions")}`,
         riskScore: paymentRiskAssessments.score,
         riskLevel: paymentRiskAssessments.level,
       })

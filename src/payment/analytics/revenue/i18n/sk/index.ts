@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       kind: {
         label: "Druh",
         description:
-          "Kreditné balíčky, nové predplatné, obnovenie, alebo všetky",
+          "Balíky kreditov, nové predplatné, zmeny plánu, opakované nákupy, obnovenia alebo všetko",
       },
       provider: {
         label: "Spracovateľ platieb",
@@ -96,7 +96,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "Ponechané pôvodné poplatky",
     originalAmount: "Pôvodná suma",
     blendedRate: "Priemerný kurz na USD",
-    scheduledChurn: "Odchody vrátane plánovaných zrušení",
     retainedAfter30Days: "Aktívni po 30 dňoch",
     checkoutConversion: {
       title: "Miera dokončenia platieb Whop podľa zariadenia",
@@ -187,7 +186,7 @@ export const translations: typeof enTranslations = {
       openAll: "Otvoriť všetky platby",
       churnChart: "30-dňová miera ukončenia predplatného",
       churnNote:
-        "Zo všetkých ľudí s plateným predplatným počas týchto 30 dní. Preventívne refundácie a spory sa nezapočítavajú.",
+        "Zo všetkých ľudí, ktorým sa malo v týchto 30 dňoch obnoviť predplatné. Predplatné je stratené v deň zrušenia. Preventívne refundácie a spory sa nezapočítavajú.",
       kindPack: "Balík kreditov",
       kindNew: "Prvá platba predplatného",
       kindRenewal: "Obnova",
@@ -196,11 +195,9 @@ export const translations: typeof enTranslations = {
         "Údaje o predplatnom nezohľadňujú filtre typu platby a meny.",
       netHint:
         "Hrubý príjem po odpočítaní vrátených súm, evidovaných poplatkov a prehratých spätných zúčtovaní.",
-      mrrHint:
-        "Zaplatené predplatné ku koncu obdobia bez vrátených platieb. Ročné platby sa rozpočítajú na 12 mesiacov.",
       mrrChart: "MRR v priebehu času",
       mrrNote:
-        "Opakované tržby z predplatného aktívneho v jednotlivých časových bodoch.",
+        "Predplatné, ktoré sa znova zaúčtuje. Počíta sa do dňa zrušenia.",
       churnRate: "{{rate}} z predplatného aktívneho na začiatku obdobia",
       seriesMrr: "MRR",
       seriesActive: "Aktívne predplatné",
@@ -232,11 +229,11 @@ export const translations: typeof enTranslations = {
       grossRevenueUsd: "Prijaté platby pred odpočítaním vrátených súm",
       netRevenueUsd: "Hrubé tržby po odpočítaní platieb vrátených v období",
       refundsUsd: "Úspešne vrátené platby s dátumom vo vybranom období",
-      mrrUsd: "Aktívne predplatné na konci obdobia, ročne / 12",
+      mrrUsd: "Predplatné, ktoré sa znova zaúčtuje, ročné / 12",
       payingCustomers: "Účty s aspoň jednou prijatou platbou",
-      activeSubscriptions: "Aktívne na konci obdobia",
+      activeSubscriptions: "Obnovuje sa na konci obdobia, bez zrušeného",
       newSubscriptions: "Predplatné sa začalo v období",
-      churnedSubscriptions: "Predplatné, ktoré sa skončili v období",
+      churnedSubscriptions: "Predplatné zrušené alebo nezaplatené v období",
       renewals: "Prijaté platby za obnovenie predplatného",
       packPurchases: "Prijaté platby za balíky kreditov",
       disputes: "Spory o platby začaté v období",
@@ -250,6 +247,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "Balíky kreditov",
       newSubscription: "Nové predplatné",
+      planChange: "Zmeny plánu",
+      boughtAgain: "Kúpené znova",
       renewal: "Obnovenia",
       new: "Nové",
       churned: "Ukončené",
@@ -336,15 +335,20 @@ export const translations: typeof enTranslations = {
       reactivated: "Opäť začali platiť",
       expansion: "Vyššia mesačná cena",
       contraction: "Nižšia mesačná cena",
-      left: "Ostatné ukončené predplatné",
+      left: "Zrušené alebo ukončené",
       paymentFailed: "Platba zlyhala",
       protective: "Preventívne vrátené platby a spory",
       moved: "Zmena poskytovateľa platieb",
       closing: "Aktívne na konci",
-      scheduled: "Už zrušené",
+      scheduled: "Zrušené, ešte beží",
+      late: "Z toho platba po termíne",
+      paidOnce: "Zaplatené raz, bez obnovenia",
+      endsSoon: "Čoskoro sa skončí",
+      endsSoonCount: "Zrušené predplatné, ktoré ešte beží: {{count}}",
+      notCounted:
+        "Nezapočítané: zrušené, ktoré sa čoskoro skončí: {{ending}} ({{endingAmount}}), zaplatené raz: {{once}} ({{onceAmount}})",
       transferIn: "Presun do tohto výberu",
       transferOut: "Presun mimo tohto výberu",
-      staying: "Bez naplánovaného ukončenia",
       endsBy: "Posledné sa skončí do {{date}}",
       basis:
         "Mesačné príjmy z predplatného v približných USD. Vychádzajú zo zaplatenej ceny po zľavách a pred poplatkami. Ročné platby sa rozpočítajú na dvanásť mesiacov. Samostatne evidované dane a balíky kreditov sa nezapočítavajú.",
@@ -354,8 +358,6 @@ export const translations: typeof enTranslations = {
       details: "Predplatné v tomto riadku · {{count}}",
       churnObserved:
         "Odišli za posledných 30 dní: {{rate}} ({{count}} z {{base}})",
-      churnScheduled:
-        "Odišli alebo už zrušili: {{rate}} ({{count}} z {{base}})",
       smallSample: "Málo zákazníkov",
       cohorts: "Stále platia po 30 dňoch podľa týždňa začiatku",
       cohortPending: "Zatiaľ nevieme (začalo {{base}})",
@@ -367,7 +369,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} ľudí",
     },
     whyMrrTitle: "Prečo sa zmenili mesačné príjmy z predplatného",
-    whyMrrSubtitle: "Nové, ukončené a stále aktívne platené predplatné",
     mrrOpening: "Počiatočný MRR",
     mrrNew: "Nové predplatné ({{count}})",
     mrrExpansion: "Rozšírenie ({{count}})",
@@ -414,6 +415,8 @@ export const translations: typeof enTranslations = {
       all: "Všetky",
       pack: "Balíky",
       newSubscription: "Prvé platby",
+      planChange: "Zmeny plánu",
+      boughtAgain: "Kúpené znova",
       renewal: "Obnovenia",
     },
     paymentProvider: {

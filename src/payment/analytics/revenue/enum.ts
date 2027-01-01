@@ -15,5 +15,7 @@ export const {
   ALL: "enums.kind.all",
   PACK: "enums.kind.pack",
   NEW_SUBSCRIPTION: "enums.kind.newSubscription",
+  PLAN_CHANGE: "enums.kind.planChange",
+  BOUGHT_AGAIN: "enums.kind.boughtAgain",
   RENEWAL: "enums.kind.renewal",
 });

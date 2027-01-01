@@ -107,14 +107,15 @@ describe("Monthly revenue movements on Atlas", () => {
 
     const recurring = await RecurringRevenue.load(date(32));
     const { mrrBridge, cancellationReasons } = RevenueReportRepository.subscriptionMovement(recurring, date(1), date(32), []);
-    expect(mrrBridge.closingMrrUsd).toBe(184);
+    expect(mrrBridge.closingMrrUsd).toBe(176);
     expect(mrrBridge.lines.find(({ id }) => id === "moved")?.subscriptions).toHaveLength(1);
     expect(mrrBridge.lines.find(({ id }) => id === "new")?.subscriptions).toHaveLength(25);
     expect(mrrBridge.lines.find(({ id }) => id === "scheduled")?.amountUsd).toBe(8);
-    expect(cancellationReasons).toHaveLength(2);
+    expect(cancellationReasons).toHaveLength(3);
     expect(cancellationReasons).toEqual(expect.arrayContaining([
       { reason: CancellationTrigger.PROTECTIVE_REFUND, count: 1, lostMrrUsd: 8 },
       { reason: CancellationTrigger.PAYMENT_FAILED, count: 1, lostMrrUsd: 8 },
+      { reason: CancellationTrigger.CUSTOMER_REQUEST, count: 1, lostMrrUsd: 8 },
     ]));
 
     const locale = "en-US";

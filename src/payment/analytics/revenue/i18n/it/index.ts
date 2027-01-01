@@ -16,7 +16,8 @@ export const translations: typeof enTranslations = {
     fields: {
       kind: {
         label: "Tipo",
-        description: "Pacchetti di crediti, nuovi abbonamenti, rinnovi o tutto",
+        description:
+          "Pacchetti di crediti, nuovi abbonamenti, cambi di piano, riacquisti, rinnovi o tutto",
       },
       provider: {
         label: "Gestore",
@@ -97,7 +98,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "Commissioni originali trattenute",
     originalAmount: "Importo originale",
     blendedRate: "Cambio medio in USD",
-    scheduledChurn: "Abbandono con cancellazioni programmate",
     retainedAfter30Days: "Ancora attivi dopo 30 giorni",
     checkoutConversion: {
       title: "Conversione dei pagamenti Whop per dispositivo",
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
       openAll: "Apri tutti i pagamenti",
       churnChart: "Abbandono a 30 giorni",
       churnNote:
-        "Tra tutte le persone con un abbonamento pagato in quei 30 giorni. I rimborsi preventivi e le contestazioni sono esclusi.",
+        "Tra tutte le persone con un abbonamento in rinnovo in quei 30 giorni. Un abbonamento è perso dal giorno della disdetta. I rimborsi preventivi e le contestazioni sono esclusi.",
       kindPack: "Pacchetto crediti",
       kindNew: "Primo pagamento di abbonamento",
       kindRenewal: "Rinnovo",
@@ -197,10 +197,9 @@ export const translations: typeof enTranslations = {
         "I dati sugli abbonamenti ignorano i filtri tipo e valuta.",
       netHint:
         "Lordo al netto di rimborsi, commissioni registrate e storni persi.",
-      mrrHint:
-        "Abbonamenti pagati a fine periodo, esclusi i pagamenti rimborsati. I pagamenti annuali sono ripartiti su 12 mesi.",
       mrrChart: "MRR nel tempo",
-      mrrNote: "Ricavi ricorrenti degli abbonamenti attivi in ogni momento.",
+      mrrNote:
+        "Abbonamenti che verranno addebitati di nuovo. Un abbonamento conta fino al giorno della disdetta.",
       churnRate: "{{rate}} degli abbonamenti attivi a inizio periodo",
       seriesMrr: "MRR",
       seriesActive: "Abbonamenti attivi",
@@ -232,11 +231,12 @@ export const translations: typeof enTranslations = {
       grossRevenueUsd: "Pagamenti ricevuti prima dei rimborsi",
       netRevenueUsd: "Lordo meno rimborsi emessi nel periodo",
       refundsUsd: "Rimborsi riusciti con data nel periodo selezionato",
-      mrrUsd: "Abbonamenti attivi a fine periodo, annuali / 12",
+      mrrUsd: "Abbonamenti che verranno addebitati di nuovo, annuale / 12",
       payingCustomers: "Account con almeno un pagamento incassato",
-      activeSubscriptions: "Attivi a fine periodo",
+      activeSubscriptions:
+        "Si rinnovano a fine periodo, esclusi quelli disdetti",
       newSubscriptions: "Abbonamenti avviati nel periodo",
-      churnedSubscriptions: "Abbonamenti terminati nel periodo",
+      churnedSubscriptions: "Abbonamenti disdetti o non pagati nel periodo",
       renewals: "Pagamenti di rinnovo incassati",
       packPurchases: "Pagamenti di pacchetti crediti incassati",
       disputes: "Chargeback aperti nel periodo",
@@ -250,6 +250,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "Pacchetti di crediti",
       newSubscription: "Nuovi abbonamenti",
+      planChange: "Cambi di piano",
+      boughtAgain: "Acquistato di nuovo",
       renewal: "Rinnovi",
       new: "Nuovi",
       churned: "Disdetti",
@@ -335,15 +337,20 @@ export const translations: typeof enTranslations = {
       reactivated: "Hanno ripreso a pagare",
       expansion: "Prezzo mensile aumentato",
       contraction: "Prezzo mensile diminuito",
-      left: "Altri abbonamenti terminati",
+      left: "Disdetti o terminati",
       paymentFailed: "Pagamento non riuscito",
       protective: "Rimborsi preventivi e contestazioni",
       moved: "Cambio del gestore dei pagamenti",
       closing: "Attivi alla fine",
-      scheduled: "Già disdetti",
+      scheduled: "Disdetti, ancora attivi",
+      late: "Di cui con pagamento in ritardo",
+      paidOnce: "Pagati una volta, senza rinnovo",
+      endsSoon: "Terminano presto",
+      endsSoonCount: "{{count}} abbonamenti disdetti ancora attivi",
+      notCounted:
+        "Non contati: {{ending}} disdetti che terminano presto ({{endingAmount}}) e {{once}} pagati una sola volta ({{onceAmount}})",
       transferIn: "Entrati in questa selezione",
       transferOut: "Usciti da questa selezione",
-      staying: "Nessuna disdetta programmata",
       endsBy: "L’ultimo termina entro il {{date}}",
       basis:
         "Ricavi mensili degli abbonamenti in USD approssimativi. Si usa il prezzo pagato dopo gli sconti e prima delle commissioni. I pagamenti annuali si ripartiscono su dodici mesi. Le imposte registrate a parte e i pacchetti di crediti sono esclusi.",
@@ -353,8 +360,6 @@ export const translations: typeof enTranslations = {
       details: "Abbonamenti in questa riga · {{count}}",
       churnObserved:
         "Hanno lasciato negli ultimi 30 giorni: {{rate}} ({{count}} su {{base}})",
-      churnScheduled:
-        "Hanno lasciato o già disdetto: {{rate}} ({{count}} su {{base}})",
       smallSample: "Pochi clienti",
       cohorts: "Ancora paganti dopo 30 giorni, per settimana di iscrizione",
       cohortPending: "Ancora da sapere ({{base}} iscritti)",
@@ -366,7 +371,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} persone",
     },
     whyMrrTitle: "Perché sono cambiati i ricavi mensili degli abbonamenti",
-    whyMrrSubtitle: "Abbonamenti pagati iniziati, terminati e ancora in corso",
     mrrOpening: "MRR iniziale",
     mrrNew: "Nuovi abbonamenti ({{count}})",
     mrrExpansion: "Espansione ({{count}})",
@@ -413,6 +417,8 @@ export const translations: typeof enTranslations = {
       all: "Tutto",
       pack: "Pacchetti",
       newSubscription: "Primi pagamenti",
+      planChange: "Cambi di piano",
+      boughtAgain: "Acquistato di nuovo",
       renewal: "Rinnovi",
     },
     paymentProvider: {

@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       kind: {
         label: "Rodzaj",
         description:
-          "Pakiety kredytów, nowe subskrypcje, odnowienia albo wszystko",
+          "Pakiety kredytów, nowe subskrypcje, zmiany planu, ponowne zakupy, odnowienia lub wszystko",
       },
       provider: {
         label: "Operator",
@@ -97,7 +97,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "Zatrzymane pierwotne opłaty",
     originalAmount: "Kwota pierwotna",
     blendedRate: "Średni kurs do USD",
-    scheduledChurn: "Rezygnacje z uwzględnieniem zaplanowanych",
     retainedAfter30Days: "Aktywni po 30 dniach",
     checkoutConversion: {
       title: "Konwersja płatności Whop według urządzenia",
@@ -188,7 +187,7 @@ export const translations: typeof enTranslations = {
       openAll: "Otwórz wszystkie płatności",
       churnChart: "Rezygnacje w 30 dni",
       churnNote:
-        "Wśród wszystkich osób z płatną subskrypcją w tych 30 dniach. Zwroty ochronne i spory nie są wliczane.",
+        "Wśród wszystkich osób z odnawialną subskrypcją w tych 30 dniach. Subskrypcja jest stracona w dniu rezygnacji. Zwroty ochronne i spory nie są wliczane.",
       kindPack: "Pakiet kredytów",
       kindNew: "Pierwsza płatność za subskrypcję",
       kindRenewal: "Odnowienie",
@@ -196,10 +195,9 @@ export const translations: typeof enTranslations = {
       subscriptionNote: "Dane subskrypcji pomijają filtry rodzaju i waluty.",
       netHint:
         "Wpływy brutto pomniejszone o zwroty, zarejestrowane opłaty i przegrane obciążenia zwrotne.",
-      mrrHint:
-        "Opłacone subskrypcje na koniec okresu, z wyłączeniem zwróconych płatności. Płatności roczne rozkładają się na 12 miesięcy.",
       mrrChart: "MRR w czasie",
-      mrrNote: "Przychód cykliczny z subskrypcji aktywnych w danym momencie.",
+      mrrNote:
+        "Subskrypcje, za które znów pobierzemy opłatę. Subskrypcja liczy się do dnia rezygnacji.",
       churnRate: "{{rate}} subskrypcji aktywnych na początku okresu",
       seriesMrr: "MRR",
       seriesActive: "Aktywne subskrypcje",
@@ -231,11 +229,13 @@ export const translations: typeof enTranslations = {
       grossRevenueUsd: "Otrzymane płatności przed zwrotami",
       netRevenueUsd: "Brutto minus zwroty wydane w okresie",
       refundsUsd: "Zrealizowane zwroty z wybranego okresu",
-      mrrUsd: "Aktywne subskrypcje na koniec okresu, roczne / 12",
+      mrrUsd: "Subskrypcje, za które znów pobierzemy opłatę, roczne / 12",
       payingCustomers: "Konta z co najmniej jedną pobraną płatnością",
-      activeSubscriptions: "Aktywne na koniec okresu",
+      activeSubscriptions:
+        "Odnawiają się na koniec okresu, bez wypowiedzianych",
       newSubscriptions: "Subskrypcje rozpoczęte w okresie",
-      churnedSubscriptions: "Subskrypcje zakończone w okresie",
+      churnedSubscriptions:
+        "Subskrypcje wypowiedziane lub nieopłacone w okresie",
       renewals: "Pobrane płatności za odnowienia",
       packPurchases: "Pobrane płatności za pakiety kredytów",
       disputes: "Obciążenia zwrotne otwarte w okresie",
@@ -249,6 +249,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "Pakiety kredytów",
       newSubscription: "Nowe subskrypcje",
+      planChange: "Zmiany planu",
+      boughtAgain: "Kupione ponownie",
       renewal: "Odnowienia",
       new: "Nowe",
       churned: "Anulowane",
@@ -334,15 +336,21 @@ export const translations: typeof enTranslations = {
       reactivated: "Powrót do płatnej subskrypcji",
       expansion: "Wzrost opłaty miesięcznej",
       contraction: "Spadek opłaty miesięcznej",
-      left: "Pozostałe zakończone subskrypcje",
+      left: "Wypowiedziane lub zakończone",
       paymentFailed: "Nieudana płatność",
       protective: "Zwroty ochronne i spory",
       moved: "Zmiana operatora płatności",
       closing: "Aktywne na koniec",
-      scheduled: "Już wypowiedziane",
+      scheduled: "Wypowiedziane, jeszcze trwają",
+      late: "W tym płatność po terminie",
+      paidOnce: "Opłacone raz, bez odnowienia",
+      endsSoon: "Wkrótce się kończą",
+      endsSoonCount:
+        "Wypowiedziane subskrypcje, które jeszcze trwają: {{count}}",
+      notCounted:
+        "Nie wliczono: wypowiedziane, które wkrótce się kończą: {{ending}} ({{endingAmount}}), opłacone raz: {{once}} ({{onceAmount}})",
       transferIn: "Przeniesiono do tego zakresu",
       transferOut: "Przeniesiono poza ten zakres",
-      staying: "Bez zaplanowanego zakończenia",
       endsBy: "Ostatnia subskrypcja skończy się do {{date}}",
       basis:
         "Miesięczne wpływy z subskrypcji w przybliżeniu w USD. Liczy się zapłacona cena po rabatach, przed opłatami operatora. Płatności roczne dzielimy przez dwanaście. Oddzielnie wykazane podatki i pakiety kredytów nie są wliczane.",
@@ -352,8 +360,6 @@ export const translations: typeof enTranslations = {
       details: "Subskrypcje w tym wierszu · {{count}}",
       churnObserved:
         "Odeszli w ostatnich 30 dniach: {{rate}} ({{count}} z {{base}})",
-      churnScheduled:
-        "Odeszli lub już wypowiedzieli: {{rate}} ({{count}} z {{base}})",
       smallSample: "Mało klientów",
       cohorts: "Płacący po 30 dniach według tygodnia zakupu",
       cohortPending: "Jeszcze nie wiadomo ({{base}} rozpoczęło)",
@@ -365,8 +371,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} osób",
     },
     whyMrrTitle: "Zmiana miesięcznych wpływów z subskrypcji",
-    whyMrrSubtitle:
-      "Nowe, zakończone i nadal aktywne subskrypcje w tym okresie",
     mrrOpening: "MRR początkowy",
     mrrNew: "Nowe subskrypcje ({{count}})",
     mrrExpansion: "Rozszerzenia ({{count}})",
@@ -413,6 +417,8 @@ export const translations: typeof enTranslations = {
       all: "Wszystko",
       pack: "Pakiety",
       newSubscription: "Pierwsze płatności",
+      planChange: "Zmiany planu",
+      boughtAgain: "Kupione ponownie",
       renewal: "Odnowienia",
     },
     paymentProvider: {

@@ -7,7 +7,7 @@ import {
   type PaidTerm,
   RecurringRevenue,
   recurringTotal,
-  scheduledTerms,
+  renewalLate,
 } from "./recurring-revenue";
 
 const day = (date: number): number => Date.UTC(2026, 11, date);
@@ -18,9 +18,13 @@ function term(subscriptionId: string, start: number, end: number, fields: Partia
     id: `${subscriptionId}-${start}`, subscriptionId, start: day(start), end: day(end),
     coverageEnd: day(end), autoRenews: true, provider: PaymentProvider.WHOP, plan: SubscriptionPlan.SUBSCRIPTION,
     currency: "USD", cents: 800, localMonthly: 8, loss: "left", reason: "expired",
-    scheduledAt: null, cancellationRequestedAt: null, ...fields,
+    cancellations: [], ...fields,
   };
 }
+
+const canceled = (date: number, until: number | null = null): Pick<PaidTerm, "cancellations"> => ({
+  cancellations: [{ at: day(date), until: until === null ? null : day(until), reason: CancellationTrigger.CUSTOMER_REQUEST }],
+});
 
 describe("paid plan movements", () => {
   it("balances cents and subscriptions for short lives, failure, fraud, price changes, a provider move and a reactivation", () => {
@@ -37,9 +41,9 @@ describe("paid plan movements", () => {
       term("downgrade", 12, 49),
       term("reactivated", -9, 6),
       term("reactivated", 12, 40),
-      term("scheduled", -5, 26, { scheduledAt: day(26), cancellationRequestedAt: day(12) }),
+      term("scheduled", -5, 26, canceled(12)),
       term("already-left-and-scheduled", -4, 3),
-      term("already-left-and-scheduled", 9, 28, { scheduledAt: day(28), cancellationRequestedAt: day(13) }),
+      term("already-left-and-scheduled", 9, 28, canceled(13)),
     ]);
     const start = at(1);
     const end = at(20);
@@ -58,9 +62,9 @@ describe("paid plan movements", () => {
       - count("left") - count("paymentFailed") - count("protective"));
     expect(recurringTotal(closing)).toBe(recurringTotal(opening) + moves.reduce((total, event) =>
       total + event.cents * (["left", "paymentFailed", "protective", "contraction"].includes(event.kind) ? -1 : 1), 0));
-    expect(scheduledTerms(closing, end)).toHaveLength(2);
-    expect(scheduledTerms(data.snapshot(at(11)), at(11))).toHaveLength(0);
-    expect(data.churn(start, end)).toEqual({ base: 8, left: 4, includingScheduled: 5 });
+    expect(data.running(end).ending).toHaveLength(2);
+    expect(data.running(at(11)).ending).toHaveLength(0);
+    expect(data.churn(start, end)).toEqual({ base: 8, left: 5 });
   });
 
   it("keeps the previous amount at the exact transition boundary and reports both sides of a provider filter", () => {
@@ -73,17 +77,44 @@ describe("paid plan movements", () => {
     expect(stripe.window(at(6), at(8)).map(({ kind }) => kind)).toEqual(["transferOut"]);
   });
 
+  it("counts a plan from its start to the day it was canceled, and again from the day that was taken back", () => {
+    const data = new RecurringRevenue([term("kept", 1, 31, canceled(5, 9)), term("gone", 1, 31, canceled(10))]);
+    const counted = (date: number): string[] => data.snapshot(at(date)).map(({ subscriptionId }) => subscriptionId);
+    expect([4, 7, 10, 12, 30].map(counted)).toEqual([["kept", "gone"], ["gone"], ["kept", "gone"], ["kept"], ["kept"]]);
+    expect(data.running(at(12)).ending.map(({ subscriptionId }) => subscriptionId)).toEqual(["gone"]);
+    expect(data.window(at(2), at(40)).map(({ kind, at: when, reason }) => [kind, when, reason])).toEqual([
+      ["left", day(5), CancellationTrigger.CUSTOMER_REQUEST],
+      ["reactivated", day(9), "expired"],
+      ["left", day(31), "expired"],
+      ["left", day(10), CancellationTrigger.CUSTOMER_REQUEST],
+    ]);
+  });
+
+  it("shows plans paid once apart, because nothing charges them again", () => {
+    const data = new RecurringRevenue([term("crypto", 1, 31, { provider: PaymentProvider.NOWPAYMENTS, autoRenews: false })]);
+    expect(data.running(at(10))).toMatchObject({ renewing: [], ending: [], paidOnce: [{ subscriptionId: "crypto" }] });
+    expect(data.movements).toEqual([]);
+  });
+
+  it("keeps a plan during the grace period and marks its payment as late", () => {
+    const late = term("late", 1, 18, { coverageEnd: day(11), loss: "paymentFailed" });
+    const data = new RecurringRevenue([late]);
+    expect(data.snapshot(at(15))).toEqual([late]);
+    expect([renewalLate(late, at(10)), renewalLate(late, at(15))]).toEqual([false, true]);
+    expect(data.window(at(2), at(30)).map(({ kind, at: when }) => [kind, when])).toEqual([["paymentFailed", day(18)]]);
+  });
+
   it("waits for the first 30 days before reporting retention and counts first renewals due", () => {
     const data = new RecurringRevenue([
-      term("renewed", -30, 0), term("renewed", 0, 31),
+      term("renewed", -30, 0), term("renewed", 0, 31), term("declined", -30, 7, { coverageEnd: day(0), loss: "paymentFailed" }),
       term("lost", -31, -10),
-      term("waiting", -5, 25, { scheduledAt: day(25), cancellationRequestedAt: day(2) }),
+      term("waiting", -5, 25, canceled(2)),
       term("annual", 1, 366), 
       term("crypto", 1, 28, { provider: PaymentProvider.NOWPAYMENTS, autoRenews: false }),
     ]);
     const result = data.retention(at(20));
     expect(result.renewals).toEqual([{ days: 7, due: 1, scheduled: 1 }, { days: 30, due: 1, scheduled: 1 }]);
     expect(result.cohorts.some((cohort) => cohort.retained === null)).toBe(true);
-    expect(result.cohorts.some((cohort) => cohort.retained === 1)).toBe(true);
+    expect(result.cohorts.some((cohort) => cohort.retained === 1 && cohort.joined === 3)).toBe(true);
   });
 });

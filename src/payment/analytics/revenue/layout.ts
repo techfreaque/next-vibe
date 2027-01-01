@@ -38,7 +38,7 @@ export const revenueDashboard: DashboardDefault = {
     block("mrrBridge", "table", 6),
     block("cancellationReasons", "table", 6),
     block("observedChurn", "tile", 6),
-    block("scheduledChurn", "tile", 6),
+    block("endsSoon", "tile", 6),
     block("retentionCohorts", "heatmap", 6),
     block("upcomingRenewals", "table", 6),
     block("settlement", "table", 12),
@@ -82,7 +82,7 @@ export const revenueMrrBlocks: ReadonlySet<string> = new Set([
   "mrrBridge",
   "cancellationReasons",
   "observedChurn",
-  "scheduledChurn",
+  "endsSoon",
   "retentionCohorts",
   "upcomingRenewals",
 ]);

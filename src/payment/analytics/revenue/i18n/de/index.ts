@@ -16,7 +16,8 @@ export const translations: typeof enTranslations = {
     fields: {
       kind: {
         label: "Art",
-        description: "Credit-Pakete, Neuabos, Verlängerungen oder alle",
+        description:
+          "Credit-Pakete, Neuabos, Abowechsel, erneut gekaufte Abos, Verlängerungen oder alle",
       },
       provider: {
         label: "Zahlungsanbieter",
@@ -97,7 +98,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "Einbehaltene ursprüngliche Gebühren",
     originalAmount: "Ursprünglicher Betrag",
     blendedRate: "Gewichteter USD-Kurs",
-    scheduledChurn: "Abwanderung einschließlich vorgemerkter Kündigungen",
     retainedAfter30Days: "Nach 30 Tagen noch aktiv",
     checkoutConversion: {
       title: "Whop-Zahlungsabschluss nach Gerät",
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       openAll: "Alle Zahlungen öffnen",
       churnChart: "30-Tage-Kündigungsrate",
       churnNote:
-        "Grundlage sind alle Personen mit einem bezahlten Abo in diesen 30 Tagen. Schutzrückerstattungen und Zahlungsanfechtungen zählen nicht mit.",
+        "Grundlage sind alle Personen mit einem laufenden, nicht gekündigten Abo in diesen 30 Tagen. Ein Abo gilt ab dem Tag der Kündigung als verloren. Schutzrückerstattungen und Zahlungsanfechtungen zählen nicht mit.",
       kindPack: "Credit-Paket",
       kindNew: "Erste Abo-Zahlung",
       kindRenewal: "Verlängerung",
@@ -196,10 +196,9 @@ export const translations: typeof enTranslations = {
         "Abo-Kennzahlen ignorieren den Art- und Währungsfilter.",
       netHint:
         "Brutto abzüglich Erstattungen, erfasster Gebühren und verlorener Rückbuchungen.",
-      mrrHint:
-        "Bezahlte Abos zum Periodenende ohne erstattete Zahlungen. Jahreszahlungen werden auf 12 Monate verteilt.",
       mrrChart: "MRR im Zeitverlauf",
-      mrrNote: "Wiederkehrender Umsatz der jeweils laufenden Abos.",
+      mrrNote:
+        "Abos, die wieder abgebucht werden. Ein Abo zählt bis zum Tag der Kündigung.",
       churnRate: "{{rate}} der Abos, die zu Periodenbeginn aktiv waren",
       seriesMrr: "MRR",
       seriesActive: "Aktive Abos",
@@ -231,11 +230,12 @@ export const translations: typeof enTranslations = {
       grossRevenueUsd: "Eingegangene Zahlungen vor Erstattungen",
       netRevenueUsd: "Brutto minus Erstattungen im Zeitraum",
       refundsUsd: "Erfolgreiche Erstattungen mit Datum im gewählten Zeitraum",
-      mrrUsd: "Aktive Abos zum Periodenende, jährlich / 12",
+      mrrUsd: "Abos, die wieder abgebucht werden, jährlich / 12",
       payingCustomers: "Konten mit mindestens einer eingegangenen Zahlung",
-      activeSubscriptions: "Laufend zum Periodenende",
+      activeSubscriptions:
+        "Verlängern sich am Periodenende, ohne gekündigte Abos",
       newSubscriptions: "Im Zeitraum gestartete Abos",
-      churnedSubscriptions: "Im Zeitraum beendete Abos",
+      churnedSubscriptions: "Im Zeitraum gekündigte oder nicht bezahlte Abos",
       renewals: "Eingegangene Verlängerungszahlungen",
       packPurchases: "Eingegangene Zahlungen für Credit-Pakete",
       disputes: "Im Zeitraum eröffnete Rückbuchungen",
@@ -249,6 +249,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "Credit-Pakete",
       newSubscription: "Neuabos",
+      planChange: "Abowechsel",
+      boughtAgain: "Erneut gekauft",
       renewal: "Verlängerungen",
       new: "Neu",
       churned: "Gekündigt",
@@ -334,15 +336,20 @@ export const translations: typeof enTranslations = {
       reactivated: "Wieder zahlend",
       expansion: "Monatspreis gestiegen",
       contraction: "Monatspreis gesunken",
-      left: "Andere Abos beendet",
+      left: "Gekündigt oder beendet",
       paymentFailed: "Zahlung fehlgeschlagen",
       protective: "Schutzrückerstattungen und Zahlungsanfechtungen",
       moved: "Zahlungsanbieter gewechselt",
       closing: "Am Ende aktiv",
-      scheduled: "Bereits gekündigt",
+      scheduled: "Gekündigt, läuft noch",
+      late: "Davon Zahlung überfällig",
+      paidOnce: "Einmal bezahlt, ohne Verlängerung",
+      endsSoon: "Endet bald",
+      endsSoonCount: "{{count}} gekündigte Abos laufen noch",
+      notCounted:
+        "Nicht mitgezählt: {{ending}} gekündigte Abos, die bald enden ({{endingAmount}}), und {{once}} einmalig bezahlte ({{onceAmount}})",
       transferIn: "Neu in dieser Auswahl",
       transferOut: "Nicht mehr in dieser Auswahl",
-      staying: "Keine Kündigung vorgemerkt",
       endsBy: "Das letzte Abo endet bis {{date}}",
       basis:
         "Monatliche Aboeinnahmen in ungefähren US-Dollar. Grundlage ist der gezahlte Preis nach Rabatten und vor Gebühren. Jahreszahlungen werden auf zwölf Monate verteilt. Separat erfasste Steuern und Guthabenpakete zählen nicht mit.",
@@ -352,8 +359,6 @@ export const translations: typeof enTranslations = {
       details: "Abos in dieser Zeile · {{count}}",
       churnObserved:
         "In den letzten 30 Tagen gegangen: {{rate}} ({{count}} von {{base}})",
-      churnScheduled:
-        "Gegangen oder bereits gekündigt: {{rate}} ({{count}} von {{base}})",
       smallSample: "Wenige Kunden",
       cohorts: "Nach 30 Tagen noch zahlend, nach Startwoche",
       cohortPending: "Noch offen ({{base}} gestartet)",
@@ -365,7 +370,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} Personen",
     },
     whyMrrTitle: "Warum sich die monatlichen Aboeinnahmen geändert haben",
-    whyMrrSubtitle: "Neue, beendete und weiterhin laufende Abos im Zeitraum",
     mrrOpening: "Anfangs-MRR",
     mrrNew: "Neue Abos ({{count}})",
     mrrExpansion: "Erweiterung ({{count}})",
@@ -412,6 +416,8 @@ export const translations: typeof enTranslations = {
       all: "Alle",
       pack: "Pakete",
       newSubscription: "Erstzahlungen",
+      planChange: "Abowechsel",
+      boughtAgain: "Erneut gekauft",
       renewal: "Verlängerungen",
     },
     paymentProvider: {

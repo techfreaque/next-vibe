@@ -16,7 +16,8 @@ export const translations: typeof enTranslations = {
     fields: {
       kind: {
         label: "प्रकार",
-        description: "क्रेडिट पैक, नए सब्सक्रिप्शन, रिन्यूअल या सब",
+        description:
+          "क्रेडिट पैक, नए सब्सक्रिप्शन, प्लान बदलाव, दोबारा खरीदे प्लान, रिन्यूअल या सभी",
       },
       provider: {
         label: "प्रोसेसर",
@@ -95,7 +96,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "रखे गए मूल शुल्क",
     originalAmount: "मूल राशि",
     blendedRate: "औसत USD दर",
-    scheduledChurn: "तय रद्दीकरण समेत सदस्यता छोड़ने की दर",
     retainedAfter30Days: "30 दिनों बाद भी सक्रिय",
     checkoutConversion: {
       title: "डिवाइस के हिसाब से Whop चेकआउट की सफलता",
@@ -183,17 +183,16 @@ export const translations: typeof enTranslations = {
       openAll: "सभी भुगतान खोलें",
       churnChart: "30-दिन churn दर",
       churnNote:
-        "उन सभी लोगों में से जिनके पास इन 30 दिनों में भुगतान वाला प्लान था। सुरक्षा के लिए दिए गए रिफ़ंड और भुगतान विवाद शामिल नहीं हैं।",
+        "उन सभी लोगों में से जिनका प्लान इन 30 दिनों में रिन्यू होने वाला था। प्लान रद्द होने के दिन से खोया हुआ माना जाता है। सुरक्षा के लिए दिए गए रिफ़ंड और भुगतान विवाद शामिल नहीं हैं।",
       kindPack: "क्रेडिट पैक",
       kindNew: "पहला सब्सक्रिप्शन भुगतान",
       kindRenewal: "रिन्यूअल",
       paid: "चुकाया",
       subscriptionNote: "सब्सक्रिप्शन आँकड़े प्रकार और मुद्रा फ़िल्टर को नहीं मानते।",
       netHint: "सकल रकम में से रिफ़ंड, दर्ज फ़ीस और हारे हुए चार्जबैक घटाकर।",
-      mrrHint:
-        "अवधि के अंत में भुगतान वाले सब्सक्रिप्शन, रिफ़ंड किए गए भुगतान छोड़कर। सालाना भुगतान 12 महीनों में बाँटे जाते हैं।",
       mrrChart: "समय के साथ MRR",
-      mrrNote: "हर बिंदु पर चल रहे सब्सक्रिप्शन का आवर्ती राजस्व।",
+      mrrNote:
+        "वे प्लान जिनका भुगतान फिर से लिया जाएगा। प्लान रद्द होने के दिन तक गिना जाता है।",
       churnRate: "अवधि की शुरुआत में सक्रिय सब्सक्रिप्शन का {{rate}}",
       seriesMrr: "MRR",
       seriesActive: "सक्रिय सब्सक्रिप्शन",
@@ -225,11 +224,11 @@ export const translations: typeof enTranslations = {
       grossRevenueUsd: "रिफ़ंड घटाने से पहले मिले पेमेंट",
       netRevenueUsd: "सकल घटा अवधि में जारी रिफ़ंड",
       refundsUsd: "चुनी हुई अवधि में दर्ज सफल रिफ़ंड",
-      mrrUsd: "अवधि के अंत में सक्रिय सब्सक्रिप्शन, सालाना / 12",
+      mrrUsd: "जिनका भुगतान फिर से लिया जाएगा, सालाना / 12",
       payingCustomers: "कम से कम एक वसूल भुगतान वाले अकाउंट",
-      activeSubscriptions: "अवधि के अंत में चल रहे",
+      activeSubscriptions: "अवधि के अंत में रिन्यू होने वाले, रद्द किए गए प्लान छोड़कर",
       newSubscriptions: "अवधि में शुरू हुए सब्सक्रिप्शन",
-      churnedSubscriptions: "अवधि में खत्म हुए सब्सक्रिप्शन",
+      churnedSubscriptions: "अवधि में रद्द हुए या बिना भुगतान वाले प्लान",
       renewals: "वसूल हुए रिन्यूअल भुगतान",
       packPurchases: "वसूल हुए क्रेडिट पैक भुगतान",
       disputes: "अवधि में खुले चार्जबैक",
@@ -243,6 +242,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "क्रेडिट पैक",
       newSubscription: "नए सब्सक्रिप्शन",
+      planChange: "प्लान बदले",
+      boughtAgain: "दोबारा खरीदे",
       renewal: "रिन्यूअल",
       new: "नए",
       churned: "Churn हुए",
@@ -325,15 +326,20 @@ export const translations: typeof enTranslations = {
       reactivated: "फिर से भुगतान शुरू किया",
       expansion: "मासिक कीमत बढ़ी",
       contraction: "मासिक कीमत घटी",
-      left: "समाप्त हुए अन्य प्लान",
+      left: "रद्द या समाप्त",
       paymentFailed: "भुगतान विफल",
       protective: "सुरक्षा के लिए रिफ़ंड और भुगतान विवाद",
       moved: "भुगतान सेवा बदली",
       closing: "अंत में चालू",
-      scheduled: "समाप्ति पहले से तय",
+      scheduled: "रद्द, अभी चल रहे",
+      late: "इनमें से भुगतान में देरी",
+      paidOnce: "एक बार भुगतान, रिन्यूअल नहीं",
+      endsSoon: "जल्द खत्म होंगे",
+      endsSoonCount: "रद्द किए गए {{count}} प्लान अभी चल रहे हैं",
+      notCounted:
+        "गिनती में नहीं: जल्द खत्म होने वाले {{ending}} रद्द प्लान ({{endingAmount}}) और एक बार भुगतान वाले {{once}} प्लान ({{onceAmount}})",
       transferIn: "इस फ़िल्टर में आए",
       transferOut: "इस फ़िल्टर से बाहर गए",
-      staying: "रद्द करने की तारीख तय नहीं है",
       endsBy: "आखिरी प्लान {{date}} तक समाप्त होगा",
       basis:
         "प्लान की मासिक आय का अनुमान अमेरिकी डॉलर में है। इसमें छूट के बाद चुकाई गई कीमत ली जाती है। भुगतान शुल्क घटाए नहीं जाते। सालाना भुगतान बारह महीनों में बाँटा जाता है। अलग से दर्ज टैक्स और क्रेडिट पैक शामिल नहीं हैं।",
@@ -342,8 +348,6 @@ export const translations: typeof enTranslations = {
       expired: "भुगतान की अवधि समाप्त",
       details: "इस पंक्ति में प्लान · {{count}}",
       churnObserved: "पिछले 30 दिनों में छोड़ा: {{rate}} ({{base}} में से {{count}})",
-      churnScheduled:
-        "छोड़ चुके हैं या रद्द कर चुके हैं: {{rate}} ({{base}} में से {{count}})",
       smallSample: "कम ग्राहक",
       cohorts: "शुरुआत के हफ़्ते के हिसाब से 30 दिनों बाद भी भुगतान करने वाले",
       cohortPending: "अभी पता नहीं ({{base}} ने शुरू किया)",
@@ -355,7 +359,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} लोग",
     },
     whyMrrTitle: "प्लान की मासिक आय क्यों बदली",
-    whyMrrSubtitle: "इस अवधि में शुरू हुए, समाप्त हुए और जारी भुगतान वाले प्लान",
     mrrOpening: "प्रारंभिक MRR",
     mrrNew: "नई सदस्यताएँ ({{count}})",
     mrrExpansion: "विस्तार ({{count}})",
@@ -398,6 +401,8 @@ export const translations: typeof enTranslations = {
       all: "सब",
       pack: "पैक",
       newSubscription: "पहले भुगतान",
+      planChange: "प्लान बदले",
+      boughtAgain: "दोबारा खरीदे",
       renewal: "रिन्यूअल",
     },
     paymentProvider: {

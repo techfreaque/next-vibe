@@ -209,6 +209,8 @@ describe("revenue report", () => {
     for (const kind of [
       RevenueKind.PACK,
       RevenueKind.NEW_SUBSCRIPTION,
+      RevenueKind.PLAN_CHANGE,
+      RevenueKind.BOUGHT_AGAIN,
       RevenueKind.RENEWAL,
     ]) {
       const slice = await report({ range: AnalyticsRange.LAST_90_DAYS, kind });

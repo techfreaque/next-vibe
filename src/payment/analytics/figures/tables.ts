@@ -118,6 +118,10 @@ export function revenueLabel(key: string | null, t: RevenueReportT): string {
       return t("widget.extra.packUnknown");
     case "newSubscription":
       return t("widget.label.newSubscription");
+    case "planChange":
+      return t("widget.series.planChange");
+    case "boughtAgain":
+      return t("widget.series.boughtAgain");
     case "renewal":
       return t("widget.label.renewal");
     default:
@@ -182,7 +186,11 @@ export function revenueTables(
             ? RevenueKind.RENEWAL
             : key === "newSubscription"
               ? RevenueKind.NEW_SUBSCRIPTION
-              : RevenueKind.PACK;
+              : key === "planChange"
+                ? RevenueKind.PLAN_CHANGE
+                : key === "boughtAgain"
+                  ? RevenueKind.BOUGHT_AGAIN
+                  : RevenueKind.PACK;
         return {
           key: key ?? "none",
           cells: {
@@ -454,7 +462,7 @@ export function recurringTables(
               .filter(
                 ({ id, subscriptions }) =>
                   subscriptions.length > 0 ||
-                  ["opening", "closing", "scheduled", "staying"].includes(id),
+                  ["opening", "closing", "scheduled"].includes(id),
               )
               .map(({ id, amountUsd, subscriptions }) => ({
                 key: id,
@@ -479,7 +487,7 @@ export function recurringTables(
                 },
                 link: subscriptions.length ? detail(id) : undefined,
               })),
-            { note: t("widget.whyMrrSubtitle") },
+            { note: t("widget.recurring.basis") },
           )
         : undefined,
     cancellationReasons:

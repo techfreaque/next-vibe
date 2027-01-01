@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       kind: {
         label: "Tipo",
         description:
-          "Paquetes de créditos, nuevas suscripciones, renovaciones o todo",
+          "Paquetes de créditos, nuevas suscripciones, cambios de plan, planes comprados de nuevo, renovaciones o todo",
       },
       provider: {
         label: "Pasarela",
@@ -98,7 +98,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "Comisiones originales retenidas",
     originalAmount: "Importe original",
     blendedRate: "Tipo de cambio medio a USD",
-    scheduledChurn: "Bajas incluidas las programadas",
     retainedAfter30Days: "Siguen activos tras 30 días",
     checkoutConversion: {
       title: "Conversión de pagos de Whop por dispositivo",
@@ -189,7 +188,7 @@ export const translations: typeof enTranslations = {
       openAll: "Abrir todos los pagos",
       churnChart: "Bajas a 30 días",
       churnNote:
-        "Entre todas las personas con una suscripción de pago durante esos 30 días. Se excluyen los reembolsos preventivos y las disputas.",
+        "Entre todas las personas con una suscripción que se renueva durante esos 30 días. Una suscripción se pierde el día en que se cancela. Se excluyen los reembolsos preventivos y las disputas.",
       kindPack: "Paquete de créditos",
       kindNew: "Primer pago de suscripción",
       kindRenewal: "Renovación",
@@ -198,11 +197,9 @@ export const translations: typeof enTranslations = {
         "Las cifras de suscripción ignoran los filtros de tipo y moneda.",
       netHint:
         "Bruto menos reembolsos, comisiones registradas y contracargos perdidos.",
-      mrrHint:
-        "Suscripciones pagadas al cierre del período, salvo pagos reembolsados. Los pagos anuales se distribuyen en 12 meses.",
       mrrChart: "MRR en el tiempo",
       mrrNote:
-        "Ingresos recurrentes de las suscripciones activas en cada momento.",
+        "Suscripciones que se volverán a cobrar. Cada una cuenta hasta el día en que se cancela.",
       churnRate: "{{rate}} de las suscripciones activas al inicio del periodo",
       seriesMrr: "MRR",
       seriesActive: "Suscripciones activas",
@@ -234,11 +231,13 @@ export const translations: typeof enTranslations = {
       grossRevenueUsd: "Pagos recibidos antes de reembolsos",
       netRevenueUsd: "Bruto menos reembolsos emitidos en el periodo",
       refundsUsd: "Reembolsos completados con fecha dentro del periodo elegido",
-      mrrUsd: "Suscripciones activas al cierre, anuales / 12",
+      mrrUsd: "Suscripciones que se volverán a cobrar, anual / 12",
       payingCustomers: "Cuentas con al menos un pago cobrado",
-      activeSubscriptions: "Activas al cierre del periodo",
+      activeSubscriptions:
+        "Se renuevan al cierre del periodo, sin contar las canceladas",
       newSubscriptions: "Suscripciones iniciadas en el periodo",
-      churnedSubscriptions: "Suscripciones finalizadas en el periodo",
+      churnedSubscriptions:
+        "Suscripciones canceladas o impagadas en el periodo",
       renewals: "Pagos de renovación cobrados",
       packPurchases: "Pagos de paquetes de créditos cobrados",
       disputes: "Contracargos abiertos en el periodo",
@@ -252,6 +251,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "Paquetes de créditos",
       newSubscription: "Nuevas suscripciones",
+      planChange: "Cambios de plan",
+      boughtAgain: "Comprado de nuevo",
       renewal: "Renovaciones",
       new: "Nuevas",
       churned: "Bajas",
@@ -338,15 +339,20 @@ export const translations: typeof enTranslations = {
       reactivated: "Volvieron a pagar",
       expansion: "Subió el precio mensual",
       contraction: "Bajó el precio mensual",
-      left: "Otras suscripciones finalizadas",
+      left: "Canceladas o finalizadas",
       paymentFailed: "Pago fallido",
       protective: "Reembolsos preventivos y disputas",
       moved: "Cambiaron de proveedor de pagos",
       closing: "Activas al cierre",
-      scheduled: "Ya programadas para terminar",
+      scheduled: "Canceladas, aún activas",
+      late: "De ellas, con pago atrasado",
+      paidOnce: "Pago único, sin renovación",
+      endsSoon: "Terminan pronto",
+      endsSoonCount: "{{count}} suscripciones canceladas siguen activas",
+      notCounted:
+        "Sin contar: {{ending}} canceladas que terminan pronto ({{endingAmount}}) y {{once}} de pago único ({{onceAmount}})",
       transferIn: "Entraron en este filtro",
       transferOut: "Salieron de este filtro",
-      staying: "Sin cancelación programada",
       endsBy: "La última termina como tarde el {{date}}",
       basis:
         "Ingresos mensuales de suscripción en USD aproximados. Se usa el precio pagado tras los descuentos y antes de las comisiones. Los pagos anuales se reparten entre doce meses. Se excluyen los impuestos registrados por separado y los paquetes de créditos.",
@@ -356,8 +362,6 @@ export const translations: typeof enTranslations = {
       details: "Suscripciones de esta fila · {{count}}",
       churnObserved:
         "Se fueron en los últimos 30 días: {{rate}} ({{count}} de {{base}})",
-      churnScheduled:
-        "Se fueron o ya han cancelado: {{rate}} ({{count}} de {{base}})",
       smallSample: "Pocos clientes",
       cohorts: "Siguen pagando a los 30 días, por semana de alta",
       cohortPending: "Aún no se sabe ({{base}} altas)",
@@ -369,8 +373,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} personas",
     },
     whyMrrTitle: "Por qué cambiaron los ingresos mensuales de suscripción",
-    whyMrrSubtitle:
-      "Suscripciones de pago que empezaron, terminaron o siguen activas",
     mrrOpening: "MRR inicial",
     mrrNew: "Nuevas suscripciones ({{count}})",
     mrrExpansion: "Expansión ({{count}})",
@@ -418,6 +420,8 @@ export const translations: typeof enTranslations = {
       all: "Todo",
       pack: "Paquetes",
       newSubscription: "Primeros pagos",
+      planChange: "Cambios de plan",
+      boughtAgain: "Comprado de nuevo",
       renewal: "Renovaciones",
     },
     paymentProvider: {

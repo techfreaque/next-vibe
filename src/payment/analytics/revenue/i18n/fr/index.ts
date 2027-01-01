@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       kind: {
         label: "Type",
         description:
-          "Packs de crédits, nouveaux abonnements, renouvellements ou tout",
+          "Packs de crédits, nouveaux abonnements, changements d’offre, reprises, renouvellements ou tout",
       },
       provider: {
         label: "Prestataire",
@@ -99,7 +99,6 @@ export const translations: typeof enTranslations = {
     retainedOriginalFees: "Frais initiaux conservés",
     originalAmount: "Montant d’origine",
     blendedRate: "Taux moyen en USD",
-    scheduledChurn: "Départs avec résiliations programmées",
     retainedAfter30Days: "Toujours actifs après 30 jours",
     checkoutConversion: {
       title: "Conversion des paiements Whop par appareil",
@@ -191,7 +190,7 @@ export const translations: typeof enTranslations = {
       openAll: "Ouvrir tous les paiements",
       churnChart: "Attrition sur 30 jours",
       churnNote:
-        "Parmi toutes les personnes ayant eu un abonnement payant pendant ces 30 jours. Les remboursements préventifs et les litiges sont exclus.",
+        "Parmi toutes les personnes ayant un abonnement à renouveler pendant ces 30 jours. Un abonnement est perdu le jour de sa résiliation. Les remboursements préventifs et les litiges sont exclus.",
       kindPack: "Pack de crédits",
       kindNew: "Premier paiement d’abonnement",
       kindRenewal: "Renouvellement",
@@ -200,10 +199,9 @@ export const translations: typeof enTranslations = {
         "Les chiffres d’abonnement ignorent les filtres type et devise.",
       netHint:
         "Montant brut moins les remboursements, les frais enregistrés et les rétrofacturations perdues.",
-      mrrHint:
-        "Abonnements payés en fin de période, hors paiements remboursés. Les paiements annuels sont répartis sur 12 mois.",
       mrrChart: "MRR dans le temps",
-      mrrNote: "Revenu récurrent des abonnements actifs à chaque instant.",
+      mrrNote:
+        "Abonnements qui seront prélevés de nouveau. Un abonnement compte jusqu’au jour de sa résiliation.",
       churnRate: "{{rate}} des abonnements actifs en début de période",
       seriesMrr: "MRR",
       seriesActive: "Abonnements actifs",
@@ -235,11 +233,12 @@ export const translations: typeof enTranslations = {
       grossRevenueUsd: "Paiements reçus avant remboursements",
       netRevenueUsd: "Brut moins remboursements de la période",
       refundsUsd: "Remboursements réussis datés de la période sélectionnée",
-      mrrUsd: "Abonnements actifs en fin de période, annuel / 12",
+      mrrUsd: "Abonnements qui seront prélevés de nouveau, annuel / 12",
       payingCustomers: "Comptes avec au moins un paiement encaissé",
-      activeSubscriptions: "En cours en fin de période",
+      activeSubscriptions:
+        "Se renouvellent en fin de période, hors abonnements résiliés",
       newSubscriptions: "Abonnements démarrés sur la période",
-      churnedSubscriptions: "Abonnements terminés sur la période",
+      churnedSubscriptions: "Abonnements résiliés ou impayés sur la période",
       renewals: "Paiements de renouvellement encaissés",
       packPurchases: "Paiements de packs de crédits encaissés",
       disputes: "Rétrofacturations ouvertes sur la période",
@@ -253,6 +252,8 @@ export const translations: typeof enTranslations = {
     series: {
       pack: "Packs de crédits",
       newSubscription: "Nouveaux abonnements",
+      planChange: "Changements d’offre",
+      boughtAgain: "Repris par un ancien client",
       renewal: "Renouvellements",
       new: "Nouveaux",
       churned: "Résiliés",
@@ -340,15 +341,20 @@ export const translations: typeof enTranslations = {
       reactivated: "Reprises de paiement",
       expansion: "Tarif mensuel en hausse",
       contraction: "Tarif mensuel en baisse",
-      left: "Autres abonnements terminés",
+      left: "Résiliés ou terminés",
       paymentFailed: "Paiement échoué",
       protective: "Remboursements préventifs et litiges",
       moved: "Changement de prestataire de paiement",
       closing: "En cours à la fin",
-      scheduled: "Déjà résiliés",
+      scheduled: "Résiliés, encore en cours",
+      late: "Dont paiement en retard",
+      paidOnce: "Payés une fois, sans renouvellement",
+      endsSoon: "Se terminent bientôt",
+      endsSoonCount: "{{count}} abonnements résiliés encore en cours",
+      notCounted:
+        "Non comptés : {{ending}} abonnements résiliés qui se terminent bientôt ({{endingAmount}}) et {{once}} payés une seule fois ({{onceAmount}})",
       transferIn: "Entrés dans cette sélection",
       transferOut: "Sortis de cette sélection",
-      staying: "Sans résiliation prévue",
       endsBy: "Le dernier prend fin au plus tard le {{date}}",
       basis:
         "Revenu mensuel des abonnements en dollars US approximatifs. Le prix payé tient compte des remises et précède les frais de traitement. Un paiement annuel est réparti sur douze mois. Les taxes comptabilisées à part et les packs de crédits sont exclus.",
@@ -358,8 +364,6 @@ export const translations: typeof enTranslations = {
       details: "Abonnements de cette ligne · {{count}}",
       churnObserved:
         "Partis ces 30 derniers jours : {{rate}} ({{count}} sur {{base}})",
-      churnScheduled:
-        "Partis ou déjà résiliés : {{rate}} ({{count}} sur {{base}})",
       smallSample: "Peu de clients",
       cohorts: "Toujours payants après 30 jours, par semaine de souscription",
       cohortPending: "Trop tôt pour le savoir ({{base}} inscriptions)",
@@ -371,8 +375,6 @@ export const translations: typeof enTranslations = {
       sample: "{{rate}} · {{base}} personnes",
     },
     whyMrrTitle: "Pourquoi le revenu mensuel des abonnements a changé",
-    whyMrrSubtitle:
-      "Abonnements payants démarrés, terminés ou toujours en cours",
     mrrOpening: "MRR d'ouverture",
     mrrNew: "Nouveaux abonnements ({{count}})",
     mrrExpansion: "Expansion ({{count}})",
@@ -420,6 +422,8 @@ export const translations: typeof enTranslations = {
       all: "Tout",
       pack: "Packs",
       newSubscription: "Premiers paiements",
+      planChange: "Changements d’offre",
+      boughtAgain: "Repris par un ancien client",
       renewal: "Renouvellements",
     },
     paymentProvider: {

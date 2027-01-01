@@ -14,7 +14,7 @@ import { SubscriptionPlan, SubscriptionStatus } from "./enum";
 import { RecurringRevenue } from "./recurring-revenue";
 
 describe("paid plan movements from receipts", () => {
-  it.each([true, false])("dates older Whop checkouts at payment (renewal paid: %s)", async (paid) => {
+  it.each([true, false])("dates older Whop checkouts at payment and keeps a failed renewal through its grace (renewal paid: %s)", async (paid) => {
     const buyer = randomUUID();
     const membership = `mem_${randomUUID()}`;
     const initialIntent = `pay_${randomUUID()}`;
@@ -79,14 +79,16 @@ describe("paid plan movements from receipts", () => {
         data: paid ? JSON.stringify(receipt) : receipt,
       });
       const from = new Date("2026-12-29T00:00:00Z");
-      const through = new Date("2026-12-30T00:00:00Z");
+      const inGrace = new Date("2026-12-30T00:00:00Z");
+      const through = new Date("2027-01-08T00:00:00Z");
       const revenue = await RecurringRevenue.load(through);
       const movements = revenue.window(from, through).filter((move) => move.term.subscriptionId === member?.id);
       expect(revenue.snapshot(from).find((term) => term.id === initialTransaction)?.start).toBe(initialPaid.getTime());
       expect(movements.map(({ kind, at }) => ({ kind, at }))).toEqual(paid ? [] : [{
         kind: "paymentFailed",
-        at: Date.parse("2026-12-29T19:56:42.689Z"),
+        at: Date.parse("2027-01-05T19:56:41Z"),
       }]);
+      expect(revenue.snapshot(inGrace).some((term) => term.subscriptionId === member?.id)).toBe(true);
       expect(revenue.snapshot(through).some((term) => term.subscriptionId === member?.id)).toBe(paid);
     } finally {
       await db.delete(paymentWebhooks).where(eq(paymentWebhooks.providerEventId, initialEvent));

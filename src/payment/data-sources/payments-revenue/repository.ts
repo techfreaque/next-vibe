@@ -31,6 +31,10 @@ import {
   reportingPaymentUserSql,
   utcTs,
 } from "../../analytics/money-sql";
+import {
+  PAYMENT_KINDS,
+  type PaymentKind,
+} from "../../analytics/revenue/constants";
 import { CheckoutMode, PaymentProvider } from "../../enum";
 import {
   RevenueSeriesKind,
@@ -39,10 +43,15 @@ import {
   type RevenueSeriesProviderValue,
 } from "./enum";
 
-const KIND_SQL: Record<typeof RevenueSeriesKindValue, string[] | null> = {
+const KIND_SQL: Record<
+  typeof RevenueSeriesKindValue,
+  readonly PaymentKind[] | null
+> = {
   [RevenueSeriesKind.ALL]: null,
   [RevenueSeriesKind.PACK]: ["pack"],
-  [RevenueSeriesKind.SUBSCRIPTION]: ["newSubscription", "renewal"],
+  [RevenueSeriesKind.SUBSCRIPTION]: PAYMENT_KINDS.filter(
+    (kind) => kind !== "pack",
+  ),
   [RevenueSeriesKind.NEW_SUBSCRIPTION]: ["newSubscription"],
   [RevenueSeriesKind.RENEWAL]: ["renewal"],
 };

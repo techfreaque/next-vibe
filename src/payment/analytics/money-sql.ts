@@ -82,18 +82,30 @@ export function whopCheckoutPaidAtSql(data: SQLWrapper): SQL {
   END`;
 }
 
+/** A row whose type names no plan is a pack when it was paid once. */
+function packSql(row: string): string {
+  return `COALESCE(${row}.metadata->>'type' = 'credit_pack'
+    OR (COALESCE(${row}.metadata->>'type', '') NOT IN ('subscription', 'subscription_renewal') AND ${row}.mode = '${CheckoutMode.PAYMENT}'), false)`;
+}
+
 /**
- * What a payment row paid for: 'pack', 'renewal' or 'newSubscription'.
+ * What a payment row paid for, one of PAYMENT_KINDS.
  * metadata.type is written on every checkout; mode is the fallback for rows
  * without it (a NOWPayments subscription runs in PAYMENT mode, so mode alone
- * would file it as a pack).
+ * would file it as a pack). The provider starts a new membership for every plan
+ * checkout, so only an earlier payment tells a new customer from a known one.
  */
 export function paymentKindSql(alias: string): SQL {
   return sql.raw(`(CASE
     WHEN ${alias}.metadata->>'type' = 'subscription_renewal' THEN 'renewal'
-    WHEN ${alias}.metadata->>'type' = 'subscription' THEN 'newSubscription'
-    WHEN ${alias}.metadata->>'type' = 'credit_pack' THEN 'pack'
-    WHEN ${alias}.mode = '${CheckoutMode.PAYMENT}' THEN 'pack'
+    WHEN ${packSql(alias)} THEN 'pack'
+    WHEN ${alias}.metadata->>'switchId' IS NOT NULL THEN 'planChange'
+    WHEN EXISTS (
+      SELECT 1 FROM payment_transactions earlier
+      WHERE earlier.user_id = ${alias}.user_id AND earlier.created_at < ${alias}.created_at
+        AND earlier.status IN ('${PaymentStatus.SUCCEEDED}', '${PaymentStatus.REFUNDED}')
+        AND earlier.mode <> '${CheckoutMode.SETUP}' AND NOT ${packSql("earlier")}
+    ) THEN 'boughtAgain'
     ELSE 'newSubscription'
   END)`);
 }

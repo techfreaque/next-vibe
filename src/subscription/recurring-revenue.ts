@@ -1,4 +1,12 @@
-/** Paid subscription coverage and the movements derived from it. */
+/**
+ * Monthly recurring revenue: the plans that will be charged again.
+ *
+ * A plan counts from its start to the moment it was canceled, not to the end
+ * of what was paid, and again from the moment the cancellation is taken back.
+ * A renewal the provider could not collect keeps it in for the grace period.
+ * Plans paid once (crypto, UPI) end unless somebody buys again, so they never
+ * count. Gifts have no payment and refunded payments end at the refund.
+ */
 
 import "server-only";
 
@@ -29,6 +37,7 @@ import {
   SubscriptionStatus,
 } from "./enum";
 import { ONE_TIME_INTERVAL, PAY_ONCE_METADATA_KEY } from "./one-time-plan";
+import { PAST_DUE_GRACE_DAYS } from "./past-due-ended";
 import { SwitchStatus } from "./provider-switch/enum";
 import { SUB_END_SQL, tzSql } from "./series-sql";
 
@@ -56,26 +65,29 @@ export interface PaidTerm {
   autoRenews: boolean;
   loss: SubscriptionLoss;
   reason: string;
-  scheduledAt: number | null;
-  cancellationRequestedAt: number | null;
+  cancellations: Cancellation[];
+}
+
+/** From the cancellation until the plan was kept or bought again. */
+export interface Cancellation {
+  at: number;
+  until: number | null;
+  /** Why the customer canceled. Null when something else ended the plan. */
+  reason: string | null;
 }
 
 type TermRow = Omit<
   PaidTerm,
-  | "start"
-  | "end"
-  | "scheduledAt"
-  | "cancellationRequestedAt"
-  | "coverageEnd"
-  | "localMonthly"
+  "start" | "end" | "cancellations" | "coverageEnd" | "localMonthly"
 > & {
   start: Date | string;
   end: Date | string;
   coverageEnd: Date | string;
   localMonthly: number | string;
-  scheduledAt: Date | string | null;
-  cancellationRequestedAt: Date | string | null;
+  cancellations: { at: string; until: string | null; reason: string | null }[];
 };
+
+const GRACE = `${PAST_DUE_GRACE_DAYS} days`;
 
 const planKey = (column: string): SQL =>
   sql`regexp_replace(${sql.raw(column)}, '^app[.]api[.]subscription[.]', '')`;
@@ -104,7 +116,7 @@ export function paidSubscriptionTermsSql(
       SELECT s.id, s.user_id, s.status, s.provider, s.provider_subscription_id, s.plan_id,
         s.billing_interval, s.interval, s.current_period_start, s.current_period_end,
         ${SUB_END_SQL} AS ended, ${scheduledEnd} AS scheduled,
-        s.canceled_at, s.cancellation_reason, s.cancellation_trigger, s.cancellation_source
+        s.canceled_at, s.cancellation_reason, s.cancellation_trigger, s.cancellation_source, s.grace_period_ends_at
       FROM subscriptions s
       WHERE s.status NOT IN (${SubscriptionStatus.INCOMPLETE}, ${SubscriptionStatus.INCOMPLETE_EXPIRED})
         AND ${reportingUserSql("s.user_id", includeInternal)}
@@ -133,7 +145,7 @@ export function paidSubscriptionTermsSql(
         sw.new_period_start AS switch_start,
         sw.new_period_end AS switch_end,
         old_switch.new_period_start AS replaced_at,
-        m.ended, m.scheduled, m.canceled_at, m.cancellation_reason, m.cancellation_trigger, m.cancellation_source,
+        m.ended, m.scheduled, m.canceled_at, m.cancellation_reason, m.cancellation_trigger, m.cancellation_source, m.grace_period_ends_at,
         rev.at AS refund_at, rev.risk AS refund_risk, debit.at AS dispute_at,
         pt.status = ${PaymentStatus.REFUNDED} AND rev.at IS NULL AND NOT EXISTS (
           SELECT 1 FROM payment_refunds r WHERE r.transaction_id = pt.id AND r.status = ${RefundStatus.SUCCEEDED}
@@ -199,19 +211,39 @@ export function paidSubscriptionTermsSql(
         COALESCE(switch_end, grant_end,
           CASE WHEN current_member AND abs(extract(epoch FROM paid_at - current_period_start)) < 86400
             THEN current_period_end END,
+          -- The period has moved on without a payment, so the paid one ended there.
+          CASE WHEN current_member AND NOT yearly AND current_period_start > paid_at
+            AND current_period_start < paid_at + interval '1 month 1 day' THEN current_period_start END,
           paid_at + CASE WHEN yearly THEN interval '1 year' ELSE interval '1 month' END) AS coverage_end
       FROM receipts r
     ), sequenced AS (
       SELECT d.*,
         lead(starts) OVER (PARTITION BY subscription_id, provider, membership ORDER BY starts, paid_at, id) AS next_term,
+        lead(starts) OVER (PARTITION BY subscription_id ORDER BY starts, paid_at, id) AS next_paid,
         CASE WHEN current_member THEN least(ended, scheduled) END AS member_end
       FROM dated d
+    ), attempted AS (
+      SELECT q.*, EXISTS (
+        SELECT 1 FROM payment_transactions failed
+        WHERE failed.provider = q.provider AND failed.status = ${PaymentStatus.FAILED}
+          AND failed.metadata->>'subscriptionId' = q.membership
+          AND failed.created_at >= (q.coverage_end AT TIME ZONE 'UTC') - interval '1 day'
+          AND failed.created_at < (q.coverage_end AT TIME ZONE 'UTC') + interval '1 day'
+      ) AS renewal_failed
+      FROM sequenced q
     ), terms AS (
       SELECT t.*,
-        least(coverage_end, member_end, next_term, replaced_at,
+        least(
+          -- A renewal on its way, paid late or tried in vain keeps the plan for the grace period.
+          CASE WHEN auto_renews AND (renewal_failed OR next_paid <= coverage_end + ${GRACE}::interval
+              OR (current_member AND member_status = ${SubscriptionStatus.ACTIVE}))
+            THEN COALESCE(CASE WHEN current_member AND next_term IS NULL AND grace_period_ends_at > coverage_end THEN grace_period_ends_at END,
+              coverage_end + ${GRACE}::interval)
+            ELSE coverage_end END,
+          member_end, next_term, replaced_at,
           COALESCE(refund_at, CASE WHEN undated_refund THEN COALESCE(member_end, starts) END),
           dispute_at) AS stops
-      FROM sequenced t
+      FROM attempted t
     ), classified AS (
       SELECT t.*,
         CASE
@@ -225,13 +257,7 @@ export function paidSubscriptionTermsSql(
             CASE WHEN cancellation_source = ${CancellationSource.IN_APP} THEN ${CancellationTrigger.CUSTOMER_REQUEST}
               ELSE 'unspecified' END
           WHEN stops = refund_at OR undated_refund THEN 'refunded'
-          WHEN EXISTS (
-            SELECT 1 FROM payment_transactions failed
-            WHERE failed.provider = t.provider AND failed.status = ${PaymentStatus.FAILED}
-              AND failed.metadata->>'subscriptionId' = t.membership
-              AND failed.created_at >= t.stops AT TIME ZONE 'UTC'
-              AND failed.created_at < (t.stops AT TIME ZONE 'UTC') + interval '1 day'
-          ) THEN ${CancellationTrigger.PAYMENT_FAILED}
+          WHEN renewal_failed THEN ${CancellationTrigger.PAYMENT_FAILED}
           WHEN current_member AND next_term IS NULL AND replaced_at IS NULL
             AND member_status IN (${SubscriptionStatus.PAST_DUE}, ${SubscriptionStatus.UNPAID})
             THEN ${CancellationTrigger.PAYMENT_FAILED}
@@ -251,8 +277,21 @@ export function paidSubscriptionTermsSql(
         ELSE 'left'
       END AS loss,
       COALESCE(CASE WHEN current_member AND stops = member_end THEN cancellation_reason END, cause) AS reason,
-      CASE WHEN current_member AND scheduled = stops THEN scheduled END AS "scheduledAt",
-      CASE WHEN current_member THEN canceled_at END AS "cancellationRequestedAt"
+      COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('at', w.at, 'until', w.until, 'reason', w.reason))
+        FROM (
+          SELECT c.canceled_at AS at, c.closed_at AS until,
+            COALESCE(CASE WHEN c.closed_at IS NULL THEN cancellation_reason END, ${CancellationTrigger.CUSTOMER_REQUEST}) AS reason
+          FROM subscription_cancellations c WHERE c.subscription_id = classified.subscription_id
+          UNION ALL
+          -- Ended by a refund, a dispute or the provider: nobody asked for it, so there is no row of its own.
+          SELECT classified.canceled_at, NULL, NULL
+          WHERE current_member AND classified.canceled_at IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM subscription_cancellations c
+            WHERE c.subscription_id = classified.subscription_id AND c.closed_at IS NULL
+          )
+        ) w WHERE w.at >= starts
+      ), '[]'::jsonb) AS cancellations
     FROM classified
     WHERE usd > 0
     ORDER BY starts, id`;
@@ -272,6 +311,7 @@ export interface Movement {
   at: number;
   kind: MovementKind;
   term: PaidTerm;
+  reason: string;
   cents: number;
 }
 
@@ -299,12 +339,11 @@ export class RecurringRevenue {
         end: new Date(row.end).getTime(),
         coverageEnd: new Date(row.coverageEnd).getTime(),
         localMonthly: Number(row.localMonthly),
-        scheduledAt:
-          row.scheduledAt === null ? null : new Date(row.scheduledAt).getTime(),
-        cancellationRequestedAt:
-          row.cancellationRequestedAt === null
-            ? null
-            : new Date(row.cancellationRequestedAt).getTime(),
+        cancellations: row.cancellations.map(({ at, until, reason }) => ({
+          at: new Date(at).getTime(),
+          until: until === null ? null : new Date(until).getTime(),
+          reason,
+        })),
       })),
       filters,
     );
@@ -324,23 +363,42 @@ export class RecurringRevenue {
     }
     for (const terms of this.members.values()) {
       const times = [
-        ...new Set(terms.flatMap((term) => [term.start, term.end])),
+        ...new Set(
+          terms.flatMap((term) => [
+            term.start,
+            term.end,
+            ...term.cancellations.flatMap(({ at, until }) =>
+              until === null ? [at] : [at, until],
+            ),
+          ]),
+        ),
       ].toSorted((a, b) => a - b);
       let before: PaidTerm | undefined;
       let seen = false;
       let previous: PaidTerm | undefined;
       for (const at of times) {
-        const current = this.select(terms, at, false);
+        const running = this.select(terms, at, false);
+        const current =
+          running?.autoRenews && !canceledAt(running, at, false)
+            ? running
+            : undefined;
         const after = current && this.matches(current) ? current : undefined;
         if (before && after) {
           if (before.provider !== after.provider) {
-            this.movements.push({ at, kind: "moved", term: after, cents: 0 });
+            this.movements.push({
+              at,
+              kind: "moved",
+              term: after,
+              reason: after.reason,
+              cents: 0,
+            });
           }
           if (before.cents !== after.cents) {
             this.movements.push({
               at,
               kind: after.cents > before.cents ? "expansion" : "contraction",
               term: after,
+              reason: after.reason,
               cents: Math.abs(after.cents - before.cents),
             });
           }
@@ -349,14 +407,17 @@ export class RecurringRevenue {
             at,
             kind: previous ? "transferIn" : seen ? "reactivated" : "new",
             term: after,
+            reason: after.reason,
             cents: after.cents,
           });
           seen = true;
         } else if (before) {
+          const asked = canceledAt(before, at, false)?.reason;
           this.movements.push({
             at,
-            kind: current ? "transferOut" : before.loss,
+            kind: current ? "transferOut" : asked ? "left" : before.loss,
             term: before,
+            reason: asked ?? before.reason,
             cents: before.cents,
           });
         }
@@ -366,6 +427,7 @@ export class RecurringRevenue {
               term.start === at &&
               term.end === at &&
               term.loss === "protective" &&
+              term.autoRenews &&
               this.matches(term),
           );
           if (reversed) {
@@ -373,12 +435,14 @@ export class RecurringRevenue {
               at,
               kind: seen ? "reactivated" : "new",
               term: reversed,
+              reason: reversed.reason,
               cents: reversed.cents,
             });
             this.movements.push({
               at,
               kind: "protective",
               term: reversed,
+              reason: reversed.reason,
               cents: reversed.cents,
             });
             seen = true;
@@ -421,11 +485,36 @@ export class RecurringRevenue {
     );
   }
 
-  snapshot(at: Date): PaidTerm[] {
-    return [...this.members.values()].flatMap((terms) => {
+  /** Every paid plan at this moment, by whether it will be charged again. */
+  running(at: Date): {
+    renewing: PaidTerm[];
+    ending: PaidTerm[];
+    paidOnce: PaidTerm[];
+  } {
+    const plans: ReturnType<RecurringRevenue["running"]> = {
+      renewing: [],
+      ending: [],
+      paidOnce: [],
+    };
+    for (const terms of this.members.values()) {
       const term = this.select(terms, at.getTime(), true);
-      return term && this.matches(term) ? [term] : [];
-    });
+      if (!term || !this.matches(term)) {
+        continue;
+      }
+      if (!term.autoRenews) {
+        plans.paidOnce.push(term);
+      } else if (canceledAt(term, at.getTime(), true)) {
+        plans.ending.push(term);
+      } else {
+        plans.renewing.push(term);
+      }
+    }
+    return plans;
+  }
+
+  /** The plans that make up the recurring revenue at this moment. */
+  snapshot(at: Date): PaidTerm[] {
+    return this.running(at).renewing;
   }
 
   churn(
@@ -434,7 +523,6 @@ export class RecurringRevenue {
   ): {
     base: number;
     left: number;
-    includingScheduled: number;
   } {
     const movements = this.window(start, end);
     const protective = new Set(
@@ -442,7 +530,6 @@ export class RecurringRevenue {
         .filter(({ kind }) => kind === "protective")
         .map(({ term }) => term.subscriptionId),
     );
-    const closing = this.snapshot(end);
     const paid = new Set(
       [
         ...this.snapshot(start).map(({ subscriptionId }) => subscriptionId),
@@ -460,16 +547,9 @@ export class RecurringRevenue {
           : [],
       ),
     );
-    const includingScheduled = new Set([
-      ...left,
-      ...scheduledTerms(closing, end)
-        .filter(({ subscriptionId }) => paid.has(subscriptionId))
-        .map(({ subscriptionId }) => subscriptionId),
-    ]);
     return {
       base: paid.size,
       left: left.size,
-      includingScheduled: includingScheduled.size,
     };
   }
 
@@ -479,13 +559,19 @@ export class RecurringRevenue {
   } {
     const asOf = end.getTime();
     const day = 86_400_000;
-    const reviewAfter = 30 * day;
+    // The first renewal falls on day 30 or 31. By then it is paid or not.
+    const reviewAfter = 32 * day;
     const cohorts = new Map<
       string,
       { week: string; joined: number; retained: number | null }
     >();
+    const running = this.running(end);
+    const canceled = new Set(running.ending.map(({ id }) => id));
     const current = new Map(
-      this.snapshot(end).map((term) => [term.subscriptionId, term]),
+      [...running.renewing, ...running.ending].map((term) => [
+        term.subscriptionId,
+        term,
+      ]),
     );
     const due: number[] = [];
     const ending: number[] = [];
@@ -495,15 +581,10 @@ export class RecurringRevenue {
       }
       const terms = this.members.get(term.subscriptionId) ?? [];
       const active = current.get(term.subscriptionId);
-      if (
-        active &&
-        term.autoRenews &&
-        active.id === term.id &&
-        term.coverageEnd >= asOf
-      ) {
+      if (active && active.id === term.id && term.coverageEnd >= asOf) {
         const days = (term.coverageEnd - asOf) / day;
         due.push(days);
-        if (scheduledTerms([active], end).length > 0) {
+        if (canceled.has(active.id)) {
           ending.push(days);
         }
       }
@@ -537,7 +618,12 @@ export class RecurringRevenue {
         cohort.retained = null;
       } else {
         const retained = this.select(terms, anniversary, false);
-        if (retained && this.matches(retained)) {
+        if (
+          retained &&
+          this.matches(retained) &&
+          retained.coverageEnd > anniversary &&
+          !canceledAt(retained, anniversary, false)
+        ) {
           cohort.retained += 1;
         }
       }
@@ -565,12 +651,20 @@ export function recurringTotal(terms: readonly { cents: number }[]): number {
   return terms.reduce((sum, term) => sum + term.cents, 0);
 }
 
-export function scheduledTerms(terms: PaidTerm[], at: Date): PaidTerm[] {
-  return terms.filter(
-    ({ scheduledAt, cancellationRequestedAt }) =>
-      scheduledAt !== null &&
-      scheduledAt >= at.getTime() &&
-      cancellationRequestedAt !== null &&
-      cancellationRequestedAt < at.getTime(),
+/** The cancellation in force at this moment, seen just before or just after it. */
+function canceledAt(
+  term: PaidTerm,
+  at: number,
+  before: boolean,
+): Cancellation | undefined {
+  return term.cancellations.find((canceled) =>
+    before
+      ? canceled.at < at && (canceled.until === null || canceled.until >= at)
+      : canceled.at <= at && (canceled.until === null || canceled.until > at),
   );
+}
+
+/** A plan whose paid time is over while the renewal is still being tried. */
+export function renewalLate(term: PaidTerm, at: Date): boolean {
+  return term.coverageEnd < at.getTime();
 }

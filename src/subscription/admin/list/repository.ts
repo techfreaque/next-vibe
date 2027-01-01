@@ -37,9 +37,9 @@ import {
   type SubscriptionStatusValue,
 } from "@/subscription/enum";
 import {
+  type PaidTerm,
   RecurringRevenue,
   recurringTotal,
-  scheduledTerms,
 } from "@/subscription/recurring-revenue";
 import { accountSearchSql } from "@/users/account-search-sql";
 
@@ -258,21 +258,18 @@ export class SubscriptionAdminListRepository {
         RecurringRevenue.load(now),
       ]);
       const allowed = new Set(summaryRows.map(({ id }) => id));
-      const paid = recurring
-        .snapshot(now)
-        .filter(({ subscriptionId }) => allowed.has(subscriptionId));
-      const endingPlans = scheduledTerms(paid, now);
-      const ending = endingPlans.length;
-      const endingIds = new Set(
-        endingPlans.map(({ subscriptionId }) => subscriptionId),
+      const running = recurring.running(now);
+      const listed = (terms: PaidTerm[]): PaidTerm[] =>
+        terms.filter(({ subscriptionId }) => allowed.has(subscriptionId));
+      const renewing = listed(running.renewing);
+      const ending = listed(running.ending).length;
+      const paidIds = new Set(
+        Object.values(running)
+          .flat()
+          .map(({ subscriptionId }) => subscriptionId),
       );
-      const paidIds = new Set(paid.map(({ subscriptionId }) => subscriptionId));
-      const staying = paid.filter(
-        ({ subscriptionId }) => !endingIds.has(subscriptionId),
-      );
-      const renewingSoon = staying.filter(
-        ({ coverageEnd, autoRenews }) =>
-          autoRenews && coverageEnd - now.getTime() <= 7 * DAY_MS,
+      const renewingSoon = renewing.filter(
+        ({ coverageEnd }) => coverageEnd - now.getTime() <= 7 * DAY_MS,
       ).length;
       const pastDue = summaryRows.filter(
         ({ status }) => status === SubscriptionStatus.PAST_DUE,
@@ -282,7 +279,7 @@ export class SubscriptionAdminListRepository {
           status === SubscriptionStatus.ACTIVE && !paidIds.has(id),
       ).length;
       const mrrByCurrency = new Map<(typeof CurrenciesArr)[number], number>();
-      for (const term of staying) {
+      for (const term of renewing) {
         const currency = CurrenciesArr.find((code) => code === term.currency);
         if (currency) {
           mrrByCurrency.set(
@@ -295,7 +292,7 @@ export class SubscriptionAdminListRepository {
         currency,
         amount: Math.round(amount * 100) / 100,
       }));
-      const mrrUsd = recurringTotal(staying) / 100;
+      const mrrUsd = recurringTotal(renewing) / 100;
 
       // Determine sort
       const sortBy = sortingOptions?.sortBy ?? SubscriptionSortField.CREATED_AT;

@@ -78,8 +78,9 @@ const mrrLineSchema = z.object({
     "transferIn",
     "transferOut",
     "closing",
+    "late",
     "scheduled",
-    "staying",
+    "paidOnce",
   ]),
   amountUsd: z.number(),
   subscriptions: z.array(mrrSubscriptionSchema),
@@ -93,7 +94,6 @@ export const revenueMrrBridgeSchema = z.object({
   churn: z.object({
     base: z.number(),
     left: z.number(),
-    includingScheduled: z.number(),
   }),
   churnSamples: z.array(z.number()),
   cohorts: z.array(

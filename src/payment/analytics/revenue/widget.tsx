@@ -432,6 +432,8 @@ const KINDS = [
   RevenueKind.ALL,
   RevenueKind.PACK,
   RevenueKind.NEW_SUBSCRIPTION,
+  RevenueKind.PLAN_CHANGE,
+  RevenueKind.BOUGHT_AGAIN,
   RevenueKind.RENEWAL,
 ] as const;
 

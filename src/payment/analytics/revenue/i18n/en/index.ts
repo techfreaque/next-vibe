@@ -14,7 +14,8 @@ export const translations = {
     fields: {
       kind: {
         label: "Kind",
-        description: "Credit packs, new subscriptions, renewals, or all",
+        description:
+          "Credit packs, new subscriptions, plan changes, plans bought again, renewals, or all",
       },
       provider: {
         label: "Processor",
@@ -93,7 +94,6 @@ export const translations = {
     retainedOriginalFees: "Original fees retained",
     originalAmount: "Original amount",
     blendedRate: "Blended USD rate",
-    scheduledChurn: "Churn including scheduled cancellations",
     retainedAfter30Days: "Retained after 30 days",
     checkoutConversion: {
       title: "Whop checkout conversion by device",
@@ -183,7 +183,7 @@ export const translations = {
       openAll: "Open all payments",
       churnChart: "30-day churn rate",
       churnNote:
-        "Of everyone with a paid plan during those 30 days. Protective refunds and disputes are excluded.",
+        "Of everyone with a renewing plan during those 30 days. A plan is lost on the day it is cancelled. Protective refunds and disputes are excluded.",
       kindPack: "Credit pack",
       kindNew: "First subscription payment",
       kindRenewal: "Renewal",
@@ -191,10 +191,9 @@ export const translations = {
       subscriptionNote:
         "Subscription figures ignore the kind and currency filters.",
       netHint: "Gross less refunds, recorded fees and lost chargebacks.",
-      mrrHint:
-        "Paid subscriptions at period end, excluding refunded charges. Annual payments are spread over 12 months.",
       mrrChart: "MRR over time",
-      mrrNote: "Recurring revenue of the subscriptions running at each point.",
+      mrrNote:
+        "Plans that will be charged again. A plan counts until the day it is cancelled.",
       churnRate: "{{rate}} of subscriptions active at period start",
       seriesMrr: "MRR",
       seriesActive: "Active subscriptions",
@@ -226,11 +225,11 @@ export const translations = {
       grossRevenueUsd: "Money received before refunds",
       netRevenueUsd: "Gross minus refunds issued in the period",
       refundsUsd: "Successful refunds dated in the selected period",
-      mrrUsd: "Active subscriptions at period end, yearly / 12",
+      mrrUsd: "Plans that will be charged again, yearly / 12",
       payingCustomers: "Accounts with at least one collected payment",
-      activeSubscriptions: "Running at period end",
+      activeSubscriptions: "Renewing at period end, without cancelled plans",
       newSubscriptions: "Subscriptions started in the period",
-      churnedSubscriptions: "Subscriptions that ended in the period",
+      churnedSubscriptions: "Plans cancelled or not paid in the period",
       renewals: "Collected renewal payments",
       packPurchases: "Collected credit pack payments",
       disputes: "Chargebacks opened in the period",
@@ -244,6 +243,8 @@ export const translations = {
     series: {
       pack: "Credit packs",
       newSubscription: "New subscriptions",
+      planChange: "Plan changes",
+      boughtAgain: "Bought again",
       renewal: "Renewals",
       new: "New",
       churned: "Churned",
@@ -328,15 +329,20 @@ export const translations = {
       reactivated: "Started paying again",
       expansion: "Monthly price increased",
       contraction: "Monthly price decreased",
-      left: "Other plans ended",
+      left: "Cancelled or ended",
       paymentFailed: "Payment failed",
       protective: "Protective refunds and disputes",
       moved: "Moved payment provider",
       closing: "Running at the end",
-      scheduled: "Already set to end",
+      scheduled: "Cancelled, still running",
+      late: "Of these, payment late",
+      paidOnce: "Paid once, no renewal",
+      endsSoon: "Ends soon",
+      endsSoonCount: "{{count}} cancelled plans still running",
+      notCounted:
+        "Not counted: {{ending}} cancelled plans that end soon ({{endingAmount}}) and {{once}} paid once ({{onceAmount}})",
       transferIn: "Moved into this filter",
       transferOut: "Moved out of this filter",
-      staying: "No cancellation scheduled",
       endsBy: "Last plan ends by {{date}}",
       basis:
         "Monthly plan revenue in approximate USD. It uses the amount paid after discounts, before processing fees, with annual payments spread over 12 months. Taxes are excluded where the provider records them separately. Credit packs are excluded.",
@@ -346,8 +352,6 @@ export const translations = {
       details: "Subscriptions in this line · {{count}}",
       churnObserved:
         "Left in the last 30 days: {{rate}} ({{count}} of {{base}})",
-      churnScheduled:
-        "Left or already set to end: {{rate}} ({{count}} of {{base}})",
       smallSample: "Few customers",
       cohorts: "Still paying after 30 days, by week they joined",
       cohortPending: "Not known yet ({{base}} joined)",
@@ -359,7 +363,6 @@ export const translations = {
       sample: "{{rate}} · {{base}} people",
     },
     whyMrrTitle: "Why monthly plan revenue changed",
-    whyMrrSubtitle: "Paid plans gained, lost and still running in this period",
     mrrOpening: "Opening MRR",
     mrrNew: "New subscriptions ({{count}})",
     mrrExpansion: "Expansion ({{count}})",
@@ -406,6 +409,8 @@ export const translations = {
       all: "All",
       pack: "Packs",
       newSubscription: "First payments",
+      planChange: "Plan changes",
+      boughtAgain: "Bought again",
       renewal: "Renewals",
     },
     paymentProvider: {

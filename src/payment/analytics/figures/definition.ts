@@ -180,8 +180,8 @@ const { GET } = createEndpoint({
       observedChurn: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.extra.churnChart",
       }),
-      scheduledChurn: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.scheduledChurn",
+      endsSoon: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.recurring.endsSoon",
       }),
       attention: senseFigureField(scopedTranslation, "status", {
         label: "widget.needsYouTitle",
