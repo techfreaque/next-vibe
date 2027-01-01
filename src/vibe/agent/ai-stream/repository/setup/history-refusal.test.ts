@@ -24,7 +24,7 @@ import {
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
-  httpFailureSource,
+  hasReportedHttpRefusal, httpFailureSource,
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -200,6 +200,8 @@ it.each([
       }),
     }),
   );
+  // The row above is the only one: the HTTP layer adds no second.
+  expect(hasReportedHttpRefusal(result)).toBe(true);
 });
 
 it("refuses client history and missing message ids before processing the turn", async () => {

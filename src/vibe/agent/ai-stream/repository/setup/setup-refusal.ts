@@ -15,7 +15,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
   httpFailureSource,
-  markHttpRefusalReported,
+  reportRefusal,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -151,7 +151,7 @@ export async function settleSetupRefusal({
     : scriptedOutcome !== null && !isCronCreditSkip
       ? scriptedOutcome
       : "[AiStream] Setup failed";
-  logger[logLevel](setupLogMessage, {
+  const setupLogMetadata = {
     ...(scriptedOutcome !== null &&
     !isHeadlessCreditRefusal &&
     !isCronCreditSkip
@@ -178,7 +178,12 @@ export async function settleSetupRefusal({
       ...(hold && { providerHold: hold }),
     },
     ...(isCreditRefusal ? {} : occurrence),
-  });
+  };
+  if (logLevel === "debug") {
+    logger.debug(setupLogMessage, setupLogMetadata);
+  } else {
+    reportRefusal(logger, logLevel, setupLogMessage, setupLogMetadata, refusal);
+  }
   // Conversion wall (admin funnel): a person was refused for credits.
   // The client's own guard reports the refusals it catches before
   // sending; this is the rest (stale balance). Fire-and-forget.
@@ -239,15 +244,10 @@ export async function settleSetupRefusal({
   if (!isCreditRefusal || !creditRefusal) {
     return refusal;
   }
-  const reportedRefusal = withRouteFailureSource(
+  return withRouteFailureSource(
     refusal,
     "handler-result",
     `ai-stream-credit-${creditRefusal.gate}`,
     { ...creditRefusal },
   );
-  // The headless setup receipt already records the rejected quote and available credits.
-  if (isHeadlessCreditRefusal) {
-    markHttpRefusalReported(reportedRefusal);
-  }
-  return reportedRefusal;
 }

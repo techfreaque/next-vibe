@@ -51,7 +51,7 @@ import {
   inWindowSql,
   utcSql,
 } from "../../../unified-ui/analytics/window-sql";
-import { withRouteFailureSource } from "../../security-event";
+import { reportRefusal, withRouteFailureSource } from "../../security-event";
 import type { EndpointLogger } from "../../types";
 import type { LoggerMetadata } from "../../types";
 import {
@@ -817,25 +817,30 @@ export class ErrorLogsRepository {
     const rowIdShapedCount = distinctSelectors.filter((value) =>
       /^(?:[\da-f]{8}|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/i.test(value),
     ).length;
-    logger.warn("[ErrorLogs] Status update selector matched no rows", {
-      selectorKind,
-      refusalDetail: {
-        selectorCount: selectorValues.length,
-        distinctSelectorCount: distinctSelectors.length,
-        fingerprintShapedCount,
-        rowIdShapedCount,
-        matchedRows: 0,
+    return reportRefusal(
+      logger,
+      "warn",
+      "[ErrorLogs] Status update selector matched no rows",
+      {
+        selectorKind,
+        refusalDetail: {
+          selectorCount: selectorValues.length,
+          distinctSelectorCount: distinctSelectors.length,
+          fingerprintShapedCount,
+          rowIdShapedCount,
+          matchedRows: 0,
+        },
       },
-    });
-    return fail({
-      message:
-        selectorKind !== "id" && rowIdShapedCount > 0
-          ? t("patch.fields.id.description")
-          : t("errors.selectorUnmatched", {
-              selector: distinctSelectors.slice(0, 5).join(", "),
-            }),
-      errorType: ErrorResponseTypes.NOT_FOUND,
-    });
+      fail({
+        message:
+          selectorKind !== "id" && rowIdShapedCount > 0
+            ? t("patch.fields.id.description")
+            : t("errors.selectorUnmatched", {
+                selector: distinctSelectors.slice(0, 5).join(", "),
+              }),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      }),
+    );
   }
 
   /**

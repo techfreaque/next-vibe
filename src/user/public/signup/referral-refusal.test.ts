@@ -79,7 +79,7 @@ it("counts a mistyped optional code and keeps a broken referral link visible", a
     const prefilled = await register(incorrect, `${signupPage}?ref=${incorrect}`);
     expect(prefilled.success).toBe(false);
     if (!prefilled.success) {
-      expect(hasReportedHttpRefusal(prefilled)).toBe(false);
+      expect(hasReportedHttpRefusal(prefilled)).toBe(true);
     }
     expect(warn).toHaveBeenCalledWith(
       "Signup referral code rejected",
@@ -97,7 +97,7 @@ it("counts a mistyped optional code and keeps a broken referral link visible", a
     );
     expect(fromStory.success).toBe(false);
     if (!fromStory.success) {
-      expect(hasReportedHttpRefusal(fromStory)).toBe(false);
+      expect(hasReportedHttpRefusal(fromStory)).toBe(true);
     }
     expect(warn).toHaveBeenCalledWith(
       "Signup referral code rejected",

@@ -20,7 +20,7 @@ import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
-  markHttpRefusalReported,
+  reportRefusal,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -139,38 +139,36 @@ export async function createMessage(
         threadId: data.threadId,
         ...deletionEvidence,
       };
-      if (ownDeleted) {
-        logger.info(OperationalOutcome.OWN_DELETED_THREAD_REQUESTED, {
-          operation: "create-message",
-          refusalDetail,
-        });
-      } else {
-        const scriptedOutcome = foreignScriptRejectionOutcome(
-          httpCallerForLogger(logger),
-        );
-        if (scriptedOutcome === null) {
-          logger.warn("[Chat] Thread missing for message request", {
-            operation: "create-message",
-            actor: user.isPublic ? "guest" : "authenticated",
-            refusalDetail,
-          });
-        } else {
-          logger.info(scriptedOutcome, {
-            reason: "[Chat] Thread missing for message request",
-            operation: "create-message",
-            actor: user.isPublic ? "guest" : "authenticated",
-            refusalDetail,
-          });
-        }
-      }
       const failure = fail({
         message: t("post.errors.notFound.title"),
         errorType: ErrorResponseTypes.NOT_FOUND,
         gone: threadGoneFlag(deletionEvidence),
       });
-      // The row above has the details: the HTTP layer adds no second one.
-      markHttpRefusalReported(failure);
-      return failure;
+      if (ownDeleted) {
+        return reportRefusal(
+          logger,
+          "info",
+          OperationalOutcome.OWN_DELETED_THREAD_REQUESTED,
+          { operation: "create-message", refusalDetail },
+          failure,
+        );
+      }
+      const scriptedOutcome = foreignScriptRejectionOutcome(
+        httpCallerForLogger(logger),
+      );
+      const missing = "[Chat] Thread missing for message request";
+      return reportRefusal(
+        logger,
+        scriptedOutcome === null ? "warn" : "info",
+        scriptedOutcome ?? missing,
+        {
+          ...(scriptedOutcome !== null && { reason: missing }),
+          operation: "create-message",
+          actor: user.isPublic ? "guest" : "authenticated",
+          refusalDetail,
+        },
+        failure,
+      );
     }
 
     const publicAccess = await requirePublicFolderConsent(

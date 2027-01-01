@@ -25,6 +25,7 @@ import {
 } from "next-vibe/logger/page-build-header";
 import {
   markHttpRefusalReported,
+  reportRefusal,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -497,28 +498,30 @@ export class MessageRepository {
         const deletionEvidence = await lookupThreadDeletion(
           urlPathParams.threadId,
         );
-        logger.warn("[Chat] Thread missing for message request", {
-          operation: "delete-message",
-          actor,
-          refusalDetail: {
-            threadId: urlPathParams.threadId,
-            messageId: urlPathParams.messageId,
-            ...deletionEvidence,
+        return reportRefusal(
+          logger,
+          "warn",
+          "[Chat] Thread missing for message request",
+          {
+            operation: "delete-message",
+            actor,
+            refusalDetail: {
+              threadId: urlPathParams.threadId,
+              messageId: urlPathParams.messageId,
+              ...deletionEvidence,
+            },
           },
-        });
-        const missing = withRouteFailureSource(
-          fail({
-            message: t("delete.errors.threadNotFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-            gone: threadGoneFlag(deletionEvidence),
-          }),
-          "handler-result",
-          "chat-delete-thread-missing",
-          { ...deletionEvidence },
+          withRouteFailureSource(
+            fail({
+              message: t("delete.errors.threadNotFound.title"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+              gone: threadGoneFlag(deletionEvidence),
+            }),
+            "handler-result",
+            "chat-delete-thread-missing",
+            { ...deletionEvidence },
+          ),
         );
-        // The row above has the details: the HTTP layer adds no second one.
-        markHttpRefusalReported(missing);
-        return missing;
       }
 
       // Reject incognito threads

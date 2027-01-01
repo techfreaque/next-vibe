@@ -25,7 +25,10 @@ import {
 } from "../../core/route/response.schema";
 import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
-import { markHttpRefusalReported } from "../../logger/security-event";
+import {
+  markHttpRefusalReported,
+  reportRefusal,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import {
   checkRemoteCustomerAccess,
@@ -183,15 +186,20 @@ export class RemoteConnectionRegisterRepository {
 
     // Reject if the connecting instance's ID collides with our own self-identity.
     if (instanceId === selfInstanceId) {
-      logger.warn("[REGISTER] Instance ID collides with self-identity", {
-        userId: user.id,
-        instanceId,
-        selfInstanceId,
-      });
-      return fail({
-        message: t("post.errors.conflict.title"),
-        errorType: ErrorResponseTypes.CONFLICT,
-      });
+      return reportRefusal(
+        logger,
+        "warn",
+        "[REGISTER] Instance ID collides with self-identity",
+        {
+          userId: user.id,
+          instanceId,
+          selfInstanceId,
+        },
+        fail({
+          message: t("post.errors.conflict.title"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        }),
+      );
     }
 
     // Reject if an outbound connection on this host already owns that instanceId

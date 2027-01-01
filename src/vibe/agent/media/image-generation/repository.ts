@@ -21,6 +21,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpFailureSource,
+  reportRefusal,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -1573,7 +1574,9 @@ export class ImageGenerationRepository {
             { isErrorResponse: true },
           );
         }
-        logger.error(
+        return reportRefusal(
+          logger,
+          "error",
           "[ImageGen] Provider returned an all-black image - not billed",
           {
             model: imageRoute.id,
@@ -1592,32 +1595,32 @@ export class ImageGenerationRepository {
               veniceResponse: generationResult.data.veniceResponseEvidence,
             },
           },
-        );
-        return withRouteFailureSource(
-          fail({
-            message: data.inputMediaUrl
-              ? formatBlackEditMessage(
-                  modelConfig,
-                  imageRoute.apiProvider,
-                  user,
-                  environment,
-                  t,
-                )
-              : t("post.errors.blankImage"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-          "handler-result",
-          "image-provider-blank-output",
-          {
-            apiProvider: imageRoute.apiProvider,
-            providerModel: imageRoute.providerModel,
-            providerJobId: providerJobId ?? null,
-            providerStatus: veniceResponseEvidence?.status ?? null,
-            providerContentViolation:
-              veniceResponseEvidence?.contentViolation ?? null,
-            width: blackImage.width,
-            height: blackImage.height,
-          },
+          withRouteFailureSource(
+            fail({
+              message: data.inputMediaUrl
+                ? formatBlackEditMessage(
+                    modelConfig,
+                    imageRoute.apiProvider,
+                    user,
+                    environment,
+                    t,
+                  )
+                : t("post.errors.blankImage"),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+            "handler-result",
+            "image-provider-blank-output",
+            {
+              apiProvider: imageRoute.apiProvider,
+              providerModel: imageRoute.providerModel,
+              providerJobId: providerJobId ?? null,
+              providerStatus: veniceResponseEvidence?.status ?? null,
+              providerContentViolation:
+                veniceResponseEvidence?.contentViolation ?? null,
+              width: blackImage.width,
+              height: blackImage.height,
+            },
+          ),
         );
       }
       // An inline data URI must never reach a tool result (it floods the model

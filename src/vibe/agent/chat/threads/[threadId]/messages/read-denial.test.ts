@@ -262,6 +262,8 @@ it("answers a tombstoned thread as gone and counts the owner's stale private rea
             threadDeletion: "deleted-on-this-instance",
             deletionAgeMs: expect.any(Number),
           },
+          // The only row of the request names its caller.
+          httpCaller: expect.objectContaining({ userAgentFamily: "none" }),
         },
       ],
     ]);
@@ -279,6 +281,7 @@ it("answers a tombstoned thread as gone and counts the owner's stale private rea
             threadDeletion: "deleted-on-this-instance",
             deletionAgeMs: expect.any(Number),
           },
+          httpCaller: expect.objectContaining({ userAgentFamily: "none" }),
         },
       ],
     ]);

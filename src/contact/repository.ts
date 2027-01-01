@@ -21,7 +21,10 @@ import { sanitizeTelemetryUrl } from "next-vibe/core/utils/telemetry-url";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  reportRefusal,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -154,17 +157,22 @@ export class ContactRepository {
       );
     }
     if (isContactMessageMissing(data)) {
-      logger.warn("Rejected contact form submission with an empty message", {
-        leadId: user.leadId,
-        subject: data.subject,
-      });
-      return withRouteFailureSource(
-        fail({
-          message: t("errors.validation.messageEmpty"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        }),
-        "handler-result",
-        "contact-empty-message",
+      return reportRefusal(
+        logger,
+        "warn",
+        "Rejected contact form submission with an empty message",
+        {
+          leadId: user.leadId,
+          subject: data.subject,
+        },
+        withRouteFailureSource(
+          fail({
+            message: t("errors.validation.messageEmpty"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "contact-empty-message",
+        ),
       );
     }
     try {

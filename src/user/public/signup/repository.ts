@@ -47,6 +47,7 @@ import {
   httpCallerForLogger,
   httpFailureSource,
   markHttpRefusalReported,
+  reportRefusal,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -323,11 +324,16 @@ export class SignupRepository {
             markHttpRefusalReported(response);
             return response;
           }
-          logger.warn("Signup referral code rejected", {
-            lookupErrorKey: codeCheck.errorType.errorKey,
-            signupReferralContext,
-          });
-          return response;
+          return reportRefusal(
+            logger,
+            "warn",
+            "Signup referral code rejected",
+            {
+              lookupErrorKey: codeCheck.errorType.errorKey,
+              signupReferralContext,
+            },
+            response,
+          );
         }
       }
 

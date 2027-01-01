@@ -461,6 +461,31 @@ export function logRejectedAuthorityKeys(
   return error;
 }
 
+/**
+ * The one row of a refused request. A path with its own row writes it here and
+ * returns the result, so that the HTTP layer adds no second row. The row names
+ * the caller and the request, as the HTTP row would.
+ */
+export function reportRefusal(
+  logger: EndpointLogger,
+  level: "info" | "warn" | "error",
+  message: string,
+  metadata: Record<string, LoggerMetadata>,
+  refusal: ErrorResponseType,
+): ErrorResponseType {
+  const describeRequest = httpRejectionContext.get(logger)?.describeRequest;
+  logger[level](message, {
+    ...metadata,
+    ...callerEvidence(logger),
+    ...(describeRequest && {
+      [HTTP_VALIDATION_DETAIL_KEY]: describeRequest(),
+    }),
+  });
+  markHttpRefusalReported(refusal);
+  return refusal;
+}
+
+/** For a refusal whose row cannot be written in one step with its answer. */
 export function markHttpRefusalReported(error: ErrorResponseType): void {
   reportedRefusals.add(error);
 }

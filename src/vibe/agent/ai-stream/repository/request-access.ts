@@ -6,6 +6,7 @@ import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import {
   httpCallerForLogger,
   httpValidationEvidence,
+  reportRefusal,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
@@ -19,20 +20,25 @@ import type { AiStreamT } from "../stream/i18n";
  * c1pXGkJ6B9GR4WRe 2026-12-07: curl posting ai-run as a guest) is counted;
  * our clients' refusals keep the warning.
  */
-function logRootRefusal(
+function refuseRoot(
   logger: EndpointLogger,
   message: string,
   details: Record<string, LoggerMetadata>,
-): void {
+  t: AiStreamT,
+): ErrorResponseType {
   const scriptedOutcome = foreignScriptRejectionOutcome(
     httpCallerForLogger(logger),
   );
-  const metadata = { ...details, ...httpValidationEvidence(logger) };
-  if (scriptedOutcome === null) {
-    logger.warn(message, metadata);
-  } else {
-    logger.info(scriptedOutcome, metadata);
-  }
+  return reportRefusal(
+    logger,
+    scriptedOutcome === null ? "warn" : "info",
+    scriptedOutcome ?? message,
+    { ...details, ...httpValidationEvidence(logger) },
+    fail({
+      message: t("route.errors.authenticationRequired"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    }),
+  );
 }
 
 export function checkStreamRootAccess(
@@ -46,18 +52,19 @@ export function checkStreamRootAccess(
   if (mayStreamInRoot({ isPublic }, rootFolderId)) {
     return null;
   }
-  logRootRefusal(logger, "[AiStream] Guest stream root refused", {
-    rootFolderId,
-    operation,
-    refusalDetail: {
-      decision: "guest-persistent-root",
-      authenticationRequired: true,
+  return refuseRoot(
+    logger,
+    "[AiStream] Guest stream root refused",
+    {
+      rootFolderId,
+      operation,
+      refusalDetail: {
+        decision: "guest-persistent-root",
+        authenticationRequired: true,
+      },
     },
-  });
-  return fail({
-    message: t("route.errors.authenticationRequired"),
-    errorType: ErrorResponseTypes.FORBIDDEN,
-  });
+    t,
+  );
 }
 
 export function checkRunRootAccess(
@@ -83,23 +90,24 @@ export function checkRunRootAccess(
   ) {
     return null;
   }
-  logRootRefusal(logger, "[AiStreamRun] Guest run root refused", {
-    rootFolderId,
-    platform,
-    hasParentToolCall: Boolean(callerToolCallId),
-    isCron: Boolean(cronTaskId),
-    refusalDetail: {
-      rootSource: rootFolder === undefined ? "default" : "explicit",
-      decision:
-        rootFolderId === DefaultFolderId.BACKGROUND
-          ? "direct-guest-background"
-          : "guest-persistent-root",
+  return refuseRoot(
+    logger,
+    "[AiStreamRun] Guest run root refused",
+    {
+      rootFolderId,
+      platform,
+      hasParentToolCall: Boolean(callerToolCallId),
+      isCron: Boolean(cronTaskId),
+      refusalDetail: {
+        rootSource: rootFolder === undefined ? "default" : "explicit",
+        decision:
+          rootFolderId === DefaultFolderId.BACKGROUND
+            ? "direct-guest-background"
+            : "guest-persistent-root",
+      },
     },
-  });
-  return fail({
-    message: t("route.errors.authenticationRequired"),
-    errorType: ErrorResponseTypes.FORBIDDEN,
-  });
+    t,
+  );
 }
 
 /**

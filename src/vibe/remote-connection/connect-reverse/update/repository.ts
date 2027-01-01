@@ -20,6 +20,7 @@ import {
 } from "../../../core/route/response.schema";
 import { db } from "../../../database";
 import type { JwtPrivatePayloadType } from "../../../identity/auth/types";
+import { reportRefusal } from "../../../logger/security-event";
 import type { EndpointLogger } from "../../../logger/types";
 import { cronTaskOwnerScope } from "../../cron-scope";
 import { isRemoteAdmin } from "../../customer-access/access";
@@ -108,15 +109,20 @@ export class ReverseConnectionUpdateRepository {
       const selfInstanceId =
         await RemoteConnectionRepository.getLocalInstanceId(user.id);
       if (newInstanceId === selfInstanceId) {
-        logger.warn("[ReverseUpdate] Rename collides with self-identity", {
-          userId: user.id,
-          instanceId,
-          newInstanceId,
-        });
-        return fail({
-          message: t("patch.errors.conflict.title"),
-          errorType: ErrorResponseTypes.CONFLICT,
-        });
+        return reportRefusal(
+          logger,
+          "warn",
+          "[ReverseUpdate] Rename collides with self-identity",
+          {
+            userId: user.id,
+            instanceId,
+            newInstanceId,
+          },
+          fail({
+            message: t("patch.errors.conflict.title"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          }),
+        );
       }
       const [collision] = await db
         .select({ id: remoteConnections.id })

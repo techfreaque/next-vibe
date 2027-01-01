@@ -28,6 +28,7 @@ import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
 import {
   httpCallerForLogger,
   markHttpRefusalReported,
+  reportRefusal,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
@@ -180,47 +181,6 @@ export async function listMessages(
           httpCallerForLogger(logger)?.requestContext?.fetchSite ?? null,
         ...deletionEvidence,
       };
-      if (ownDeleted) {
-        logger.info(OperationalOutcome.OWN_DELETED_THREAD_REQUESTED, {
-          operation: "list-messages",
-          refusalDetail,
-        });
-      } else {
-        const request = caller?.request;
-        const referrer = URL.parse(request?.headers.get("referer") ?? "");
-        const sameOrigin =
-          referrer !== null &&
-          referrer.origin === URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
-        const referringThread = sameOrigin
-          ? referrer.pathname.match(
-              /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?threads\/[^/]+\/([0-9a-f-]{36})\/?$/i,
-            )?.[1]
-          : undefined;
-        // Foreign scripts probing nonexistent thread ids (prod
-        // K4LG7XX232rUITQz 2026-12-23: script UA, no referer, no page build
-        // header) are counted under their script outcome; our clients and
-        // API-key callers keep the warning.
-        const scriptedOutcome = foreignScriptRejectionOutcome(
-          httpCallerForLogger(logger),
-        );
-        (scriptedOutcome === null
-          ? refusalLog
-          : (reason: string, metadata: Record<string, LoggerMetadata>): void =>
-              logger.info(scriptedOutcome, { reason, ...metadata }))(
-          "[Chat] Thread missing for message request",
-          {
-            operation: "list-messages",
-            actor: user.isPublic ? "guest" : "authenticated",
-            refusalDetail: {
-              ...refusalDetail,
-              refererThreadMatch: referringThread
-                ? referringThread.toLowerCase() === data.threadId.toLowerCase()
-                : null,
-              refererPresent: request?.headers.has("referer") ?? false,
-            },
-          },
-        );
-      }
       const failure = withRouteFailureSource(
         fail({
           message: t("get.errors.notFound.title"),
@@ -231,9 +191,56 @@ export async function listMessages(
         "chat-list-thread-missing",
         { ...deletionEvidence },
       );
-      // The row above has the details: the HTTP layer adds no second one.
-      markHttpRefusalReported(failure);
-      return failure;
+      if (ownDeleted) {
+        return reportRefusal(
+          logger,
+          "info",
+          OperationalOutcome.OWN_DELETED_THREAD_REQUESTED,
+          { operation: "list-messages", refusalDetail },
+          failure,
+        );
+      }
+      const request = caller?.request;
+      const referrer = URL.parse(request?.headers.get("referer") ?? "");
+      const sameOrigin =
+        referrer !== null &&
+        referrer.origin === URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
+      const referringThread = sameOrigin
+        ? referrer.pathname.match(
+            /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?threads\/[^/]+\/([0-9a-f-]{36})\/?$/i,
+          )?.[1]
+        : undefined;
+      // Foreign scripts probing nonexistent thread ids (prod
+      // K4LG7XX232rUITQz 2026-12-23: script UA, no referer, no page build
+      // header) are counted under their script outcome; our clients and
+      // API-key callers keep the warning.
+      const scriptedOutcome = foreignScriptRejectionOutcome(
+        httpCallerForLogger(logger),
+      );
+      const missing = "[Chat] Thread missing for message request";
+      const countedAs =
+        scriptedOutcome ??
+        (caller?.platform === Platform.AI
+          ? OperationalOutcome.MODEL_THREAD_READ_REFUSED
+          : null);
+      return reportRefusal(
+        logger,
+        countedAs === null ? "warn" : "info",
+        countedAs ?? missing,
+        {
+          ...(countedAs !== null && { reason: missing }),
+          operation: "list-messages",
+          actor: user.isPublic ? "guest" : "authenticated",
+          refusalDetail: {
+            ...refusalDetail,
+            refererThreadMatch: referringThread
+              ? referringThread.toLowerCase() === data.threadId.toLowerCase()
+              : null,
+            refererPresent: request?.headers.has("referer") ?? false,
+          },
+        },
+        failure,
+      );
     }
 
     const publicAccess = await requirePublicFolderConsent(

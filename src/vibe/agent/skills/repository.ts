@@ -41,7 +41,7 @@ import {
   readPageBuildId,
 } from "next-vibe/logger/page-build-header";
 import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
-import { markHttpRefusalReported } from "next-vibe/logger/security-event";
+import { reportRefusal } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
@@ -1209,85 +1209,90 @@ export class SkillsRepository {
           });
           return notFound;
         }
-        logger.warn("Skill lookup found no skill visible to this user", {
-          ...lookupIdEvidence,
-          existsHidden: hidden?.ownershipType ?? null,
-          matchesKnownModelId,
-          isPublic: user.isPublic,
-          refusalDetail: {
-            source: source ?? null,
-            dispatch: caller
-              ? {
-                  platform: caller.platform,
-                  hasHttpRequest: request !== undefined,
-                  hasToolCall:
-                    caller.toolExecutionContext.callerToolCallId !== undefined,
-                  hasStreamContext:
-                    caller.toolExecutionContext.aiMessageId !== undefined,
-                  hasRemoteDispatch:
-                    caller.toolExecutionContext.remoteHttpDispatch === true ||
-                    caller.toolExecutionContext.remoteOriginInstanceId !==
+        return reportRefusal(
+          logger,
+          "warn",
+          "Skill lookup found no skill visible to this user",
+          {
+            ...lookupIdEvidence,
+            existsHidden: hidden?.ownershipType ?? null,
+            matchesKnownModelId,
+            isPublic: user.isPublic,
+            refusalDetail: {
+              source: source ?? null,
+              dispatch: caller
+                ? {
+                    platform: caller.platform,
+                    hasHttpRequest: request !== undefined,
+                    hasToolCall:
+                      caller.toolExecutionContext.callerToolCallId !==
                       undefined,
-                }
-              : null,
-            refererPage: refererPage ?? (refererPath ? "other" : null),
-            requestMode: requestHeaders
-              ? {
-                  documentNavigation:
-                    requestHeaders.get("sec-fetch-mode") === "navigate",
-                  flight: requestHeaders.get("rsc") === "1",
-                  routerPrefetch:
-                    requestHeaders.get("next-router-prefetch") === "1" ||
-                    requestHeaders.get("next-router-segment-prefetch") !== null,
-                  browserPrefetch:
-                    purpose === "prefetch" ||
-                    requestHeaders.get("purpose") === "prefetch",
-                }
-              : null,
-            edgeRequestId: readEdgeRequestId(
-              requestHeaders?.get(REQUEST_ID_HEADER_NAME) ?? undefined,
-            ),
-            userAgentFamily: userAgentFamily(userAgent),
-            crawlerUserAgentClaim:
-              matchVerifiedCrawlerRule(userAgent)?.id ?? null,
-            matchesPreviewSlugPrefix:
-              idShape === "slug" &&
-              (skillId === previewSlugPrefix ||
-                skillId.startsWith(`${previewSlugPrefix}-`)),
-            fetchSite:
-              ["same-origin", "same-site", "cross-site", "none"].find(
-                (value) => value === fetchSite,
-              ) ?? null,
-            reason,
-            containsWhitespace,
-            containsPathSeparator,
-            ...(idShape === "other"
-              ? {
-                  invalidIdShapeFlags: {
-                    hasUppercase: /[A-Z]/.test(skillId),
-                    hasUnderscore: skillId.includes("_"),
-                    hasNonAscii: /[^\x20-\x7e]/.test(skillId),
-                    hasPunctuation: /[^a-zA-Z0-9_\s/-]/.test(skillId),
-                  },
-                  // Names what was glued to an address without keeping its text.
-                  invalidIdParts: {
-                    punctuation: [
-                      ...new Set(skillId.match(/[!-,.:-@[-^`{-~]/g) ?? []),
-                    ].join(""),
-                    leadingIdLength: leadingId.length,
-                    leadingSkillId: buildDefaultSkillFacts(leadingId, locale)
-                      ? leadingId
-                      : null,
-                  },
-                }
-              : {}),
-            reportedPageBuildId,
-            matchesNoSkillPlaceholder: false,
+                    hasStreamContext:
+                      caller.toolExecutionContext.aiMessageId !== undefined,
+                    hasRemoteDispatch:
+                      caller.toolExecutionContext.remoteHttpDispatch === true ||
+                      caller.toolExecutionContext.remoteOriginInstanceId !==
+                        undefined,
+                  }
+                : null,
+              refererPage: refererPage ?? (refererPath ? "other" : null),
+              requestMode: requestHeaders
+                ? {
+                    documentNavigation:
+                      requestHeaders.get("sec-fetch-mode") === "navigate",
+                    flight: requestHeaders.get("rsc") === "1",
+                    routerPrefetch:
+                      requestHeaders.get("next-router-prefetch") === "1" ||
+                      requestHeaders.get("next-router-segment-prefetch") !==
+                        null,
+                    browserPrefetch:
+                      purpose === "prefetch" ||
+                      requestHeaders.get("purpose") === "prefetch",
+                  }
+                : null,
+              edgeRequestId: readEdgeRequestId(
+                requestHeaders?.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+              ),
+              userAgentFamily: userAgentFamily(userAgent),
+              crawlerUserAgentClaim:
+                matchVerifiedCrawlerRule(userAgent)?.id ?? null,
+              matchesPreviewSlugPrefix:
+                idShape === "slug" &&
+                (skillId === previewSlugPrefix ||
+                  skillId.startsWith(`${previewSlugPrefix}-`)),
+              fetchSite:
+                ["same-origin", "same-site", "cross-site", "none"].find(
+                  (value) => value === fetchSite,
+                ) ?? null,
+              reason,
+              containsWhitespace,
+              containsPathSeparator,
+              ...(idShape === "other"
+                ? {
+                    invalidIdShapeFlags: {
+                      hasUppercase: /[A-Z]/.test(skillId),
+                      hasUnderscore: skillId.includes("_"),
+                      hasNonAscii: /[^\x20-\x7e]/.test(skillId),
+                      hasPunctuation: /[^a-zA-Z0-9_\s/-]/.test(skillId),
+                    },
+                    // Names what was glued to an address without keeping its text.
+                    invalidIdParts: {
+                      punctuation: [
+                        ...new Set(skillId.match(/[!-,.:-@[-^`{-~]/g) ?? []),
+                      ].join(""),
+                      leadingIdLength: leadingId.length,
+                      leadingSkillId: buildDefaultSkillFacts(leadingId, locale)
+                        ? leadingId
+                        : null,
+                    },
+                  }
+                : {}),
+              reportedPageBuildId,
+              matchesNoSkillPlaceholder: false,
+            },
           },
-        });
-        // The row above has the details: the HTTP layer adds no second one.
-        markHttpRefusalReported(notFound);
-        return notFound;
+          notFound,
+        );
       }
 
       // Fetch creator profile for USER-owned public skills
