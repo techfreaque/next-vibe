@@ -12,12 +12,12 @@ export const translations = {
     now: "More people are here for free right now than we can serve.",
     day: "More people came today than we can serve for free.",
     sameForAll: "The same goes for everyone.",
-    sameForReturning: "Everyone who has chatted here waits too.",
-    sameForOthers: "It's not you. Others are waiting too.",
+    sameForReturning: "The same goes for everyone.",
+    sameForOthers: "The same goes for everyone.",
     modelsChat: "Free chat with bigger models is paused for everyone.",
     modelsAny: "Free use of bigger models is paused for everyone.",
     shareWhy:
-      "Free use comes as a share per day, so that there is enough for many.",
+      "There is a lot of traffic, so everyone gets a smaller free share today.",
     deviceWhy: "Free chat has a daily share for each device and network.",
     runningWhy:
       "The answer is using the rest of your free credits. Once it is done, you can send this message.",

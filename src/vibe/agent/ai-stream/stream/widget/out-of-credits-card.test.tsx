@@ -175,7 +175,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       "five-minute release",
       { scope: "slot", paced: true, remaining: 0, resetsAt: inMinutes(4) },
       "Too much traffic right now",
-      "Others are waiting too.",
+      "The same goes for everyone.",
       "It opens again",
       "in 4 minutes",
     ],
@@ -183,7 +183,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       "hour or staggered reopening",
       { scope: "slot", remaining: 0, resetsAt: inMinutes(35) },
       "Too much traffic right now",
-      "Everyone who has chatted here waits too.",
+      "The same goes for everyone.",
       "Back",
       "in 35 minutes",
     ],
@@ -282,7 +282,7 @@ describe("OutOfCreditsCard per refusal reason", () => {
       resetsAt,
     });
     expect(markup).toContain("Your free share for today is used");
-    expect(markup).toContain("Free use comes as a share per day");
+    expect(markup).toContain("everyone gets a smaller free share today");
     expect(markup).toContain("You keep your 37 free credits");
     expect(markup).toContain("at the latest");
     expect(markup).not.toContain("paused for everyone");
