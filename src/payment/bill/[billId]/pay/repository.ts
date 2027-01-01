@@ -1,7 +1,8 @@
 /**
  * Pays an approved supplier bill (fully or in part) from a bank or cash
  * account, or from the owner's private money, and posts the payment in the
- * same transaction. A payment may close a small residual with a
+ * same transaction. A payment in time takes the supplier's early-payment
+ * discount and settles the bill. It may also close a small residual with a
  * write-off or park an over-payment on the supplier advance account. A
  * payment from an account in another currency settles the bill at the
  * payment-date (or entered) rate; the payable clears at its booked value and
@@ -51,12 +52,18 @@ import {
   planFxPayment,
 } from "@/payment/fx-payment-plan";
 import {
+  applyEarlyDiscount,
+  type DiscountOutcome,
+  type EarlyDiscount,
+} from "@/payment/payment-terms/early-discount";
+import {
   buildSettlementLines,
   decimalToUnits,
   exceedsWriteOffLimit,
   findAdvanceAccount,
   findWriteOffAccount,
   remainingControlFunctionalUnits,
+  RESIDUAL_TEXT,
   toUnits,
   unitsToAmount,
 } from "@/payment/settlement";
@@ -66,11 +73,16 @@ import {
   settlementRequestIdentity,
   toStoredResponse,
 } from "@/payment/settlement-requests";
-import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import { paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
 import { refuseBillInRun } from "../../payment-batch/check-payments";
+import {
+  billDiscountWriteOff,
+  billVatShareUnits,
+  type DiscountWriteOff,
+  loadBillDiscount,
+} from "../../shared/discount";
 import definitions, {
   type BillPayRequestOutput,
   type BillPayResponseOutput,
@@ -85,8 +97,15 @@ export class BillPayRepository {
     data: BillPayRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
-    /** The run that books its own payment, and what it saw open on the bill. */
-    run?: { batchId: string; openCents: number },
+    /**
+     * The run that books its own payment, what it saw open on the bill and the
+     * discount it agreed on.
+     */
+    run?: {
+      batchId: string;
+      openCents: number;
+      discount?: EarlyDiscount | null;
+    },
   ): Promise<ResponseType<BillPayResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     const missingRate = (
@@ -395,14 +414,7 @@ export class BillPayRepository {
 
         const cashUnits = expectedUnits ?? requestedUnits ?? openUnits;
         let controlUnits = cashUnits;
-        let writeOff:
-          | {
-              accountId: string;
-              units: number;
-              description: string;
-              taxUnits?: number;
-            }
-          | undefined;
+        let writeOff: DiscountWriteOff | undefined;
         let advance:
           | { accountId: string; units: number; description: string }
           | undefined;
@@ -459,55 +471,47 @@ export class BillPayRepository {
             });
           }
           controlUnits = openUnits;
-          // A discount or shortfall lowers the purchase price: its share of
-          // the deducted input VAT goes back (e.g. DE § 17 UStG). The share
-          // is the bill's booked VAT receivable over its payable; reverse
-          // charge bills (self-assessed VAT payable) are left as they are.
-          let taxUnits = 0;
-          if (
-            getCountryProfile(companyRow?.country).settlementVatCorrection &&
-            bill.journalEntryId
-          ) {
-            const [vat] = await tx
-              .select({
-                receivable:
-                  sql<number>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_RECEIVABLE} and ${journalEntryLines.type} = ${LineType.DEBIT}), 0)`.mapWith(
-                    Number,
-                  ),
-                selfAssessed:
-                  sql<number>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_PAYABLE} and ${journalEntryLines.type} = ${LineType.CREDIT}), 0)`.mapWith(
-                    Number,
-                  ),
-              })
-              .from(journalEntryLines)
-              .innerJoin(
-                accountNodes,
-                eq(accountNodes.id, journalEntryLines.accountId),
-              )
-              .where(
-                and(
-                  eq(journalEntryLines.journalEntryId, bill.journalEntryId),
-                  eq(journalEntryLines.currency, bill.currency),
-                ),
-              );
-            if (
-              vat &&
-              vat.receivable > 0 &&
-              vat.selfAssessed === 0 &&
-              payableLine.amount > vat.receivable
-            ) {
-              taxUnits =
-                Math.round(
-                  ((residualUnits / 100) * vat.receivable) / payableLine.amount,
-                ) * 100;
-            }
-          }
           writeOff = {
             accountId: writeOffAccountId,
             units: residualUnits,
-            description: `Write-off: ${data.writeOffReason}`,
-            taxUnits,
+            description: `${RESIDUAL_TEXT.writeOff}${data.writeOffReason}`,
+            taxUnits: await billVatShareUnits(
+              tx,
+              companyRow?.country,
+              bill,
+              residualUnits,
+            ),
           };
+        }
+
+        const discount: DiscountOutcome =
+          writeOff || cashUnits >= openUnits
+            ? { kind: "none" }
+            : applyEarlyDiscount(
+                run?.discount ?? (await loadBillDiscount(tx, bill, openCents)),
+                {
+                  openCents,
+                  paidCents: Math.round(cashUnits / 100),
+                  paidOn: paidAt.toISOString().slice(0, 10),
+                },
+              );
+        if (discount.kind === "taken") {
+          const closing = await billDiscountWriteOff(
+            tx,
+            companyRow?.country,
+            bill,
+            discount.cents,
+          );
+          if ("missingAccount" in closing) {
+            return fail({
+              message: t("post.errors.discountAccount", {
+                code: closing.missingAccount,
+              }),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+          writeOff = closing.writeOff;
+          controlUnits = openUnits;
         }
 
         let historicalRate: number | undefined;
@@ -644,7 +648,12 @@ export class BillPayRepository {
             paidBeforeUnits + cashUnits - (advance?.units ?? 0),
           ),
           openAmount: unitsToAmount(remainingUnits),
-          writtenOff: unitsToAmount(writeOff?.units ?? 0),
+          writtenOff: unitsToAmount(
+            discount.kind === "taken" ? 0 : (writeOff?.units ?? 0),
+          ),
+          discount: discount.kind === "taken" ? discount.cents / 100 : 0,
+          discountMissed: discount.kind === "missed" ? discount.reason : null,
+          discountUntil: discount.kind === "missed" ? discount.until : null,
           advance: unitsToAmount(advance?.units ?? 0),
         };
         if (requestIdentity) {

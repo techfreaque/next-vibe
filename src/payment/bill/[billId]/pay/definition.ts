@@ -28,6 +28,7 @@ import { z } from "zod";
 import { settlementRequestKeySchema } from "@/payment/settlement-key";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
+import { DISCOUNT_MISS_REASONS } from "../../../payment-terms/early-discount";
 import { scopedTranslation } from "./i18n";
 
 const BillPayWidgetLazy = lazyWidget(() =>
@@ -230,6 +231,25 @@ const { POST } = createEndpoint({
         schema: z.number(),
       }),
 
+      discount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.discount" as const,
+        // Answers stored before discounts were booked do not have it.
+        schema: z.number().optional(),
+      }),
+
+      discountMissed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.discountMissed" as const,
+        schema: z.enum(DISCOUNT_MISS_REASONS).nullish(),
+      }),
+
+      discountUntil: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.discountUntil" as const,
+        schema: z.string().nullish(),
+      }),
+
       advance: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.advance" as const,
@@ -286,6 +306,8 @@ const { POST } = createEndpoint({
     urlPathParams: {
       default: { billId: "456e7890-e89b-12d3-a456-426614174000" },
       partial: { billId: "456e7890-e89b-12d3-a456-426614174000" },
+      discount: { billId: "456e7890-e89b-12d3-a456-426614174000" },
+      discountMissed: { billId: "456e7890-e89b-12d3-a456-426614174000" },
       writeOff: { billId: "456e7890-e89b-12d3-a456-426614174000" },
       foreignCurrency: { billId: "456e7890-e89b-12d3-a456-426614174000" },
     },
@@ -295,6 +317,14 @@ const { POST } = createEndpoint({
       },
       partial: {
         amount: 40,
+        paidAt: "2024-01-31T10:00:00Z",
+      },
+      discount: {
+        amount: 98,
+        paidAt: "2024-01-10T10:00:00Z",
+      },
+      discountMissed: {
+        amount: 98,
         paidAt: "2024-01-31T10:00:00Z",
       },
       writeOff: {
@@ -324,6 +354,28 @@ const { POST } = createEndpoint({
         amountPaid: 40,
         openAmount: 60,
         writtenOff: 0,
+        advance: 0,
+      },
+      discount: {
+        status: BillStatus.PAID,
+        paidAtResponse: new Date("2024-01-10T10:00:00Z"),
+        amountPaid: 98,
+        openAmount: 0,
+        writtenOff: 0,
+        discount: 2,
+        discountMissed: null,
+        discountUntil: null,
+        advance: 0,
+      },
+      discountMissed: {
+        status: BillStatus.APPROVED,
+        paidAtResponse: null,
+        amountPaid: 98,
+        openAmount: 2,
+        writtenOff: 0,
+        discount: 0,
+        discountMissed: "late",
+        discountUntil: "2024-01-10",
         advance: 0,
       },
       writeOff: {

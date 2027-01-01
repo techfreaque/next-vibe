@@ -12,7 +12,7 @@ import {
 import { remainingVendorCreditFromUsed } from "@/finance/document-balance";
 
 import { paymentBills } from "../../db";
-import { decimalToUnits, unitsToAmount } from "../../settlement";
+import { decimalToUnits, RESIDUAL_TEXT, unitsToAmount } from "../../settlement";
 import {
   vendorCreditAllocations,
   vendorCreditNotes,
@@ -162,11 +162,12 @@ export function billCreditAmounts(
 
 export async function readBillWriteOffUnits(
   billIds: string[],
+  reader: Pick<typeof db, "select"> = db,
 ): Promise<Map<string, number>> {
   if (!billIds.length) {
     return new Map();
   }
-  const rows = await db
+  const rows = await reader
     .select({
       billId: paymentBills.id,
       amount: sql<string>`sum(${journalEntryLines.amount})`,
@@ -193,8 +194,15 @@ export async function readBillWriteOffUnits(
         eq(journalEntryLines.currency, paymentBills.currency),
         eq(journalEntryLines.type, LineType.CREDIT),
         or(
-          like(journalEntryLines.description, "Write-off: %"),
-          like(journalEntryLines.description, "VAT correction: Write-off: %"),
+          ...[RESIDUAL_TEXT.writeOff, RESIDUAL_TEXT.discount].flatMap(
+            (text) => [
+              like(journalEntryLines.description, `${text}%`),
+              like(
+                journalEntryLines.description,
+                `${RESIDUAL_TEXT.vatCorrection}${text}%`,
+              ),
+            ],
+          ),
         ),
       ),
     )

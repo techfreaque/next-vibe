@@ -5,10 +5,8 @@ import { db } from "next-vibe/database";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
-import { contactPartners } from "@/contacts/db";
 import { paymentBills } from "@/payment/db";
 import { BillStatus, type BillStatusDBType } from "@/payment/enum";
-import { loadTerms } from "@/payment/payment-terms/shared";
 
 import {
   checkPayments,
@@ -17,6 +15,7 @@ import {
 import { isOpenPaymentRun } from "../../payment-batch/enum";
 import { loadBillOpenSnapshots } from "../../payment-batch/model";
 import type { PaymentProblem } from "../../payment-batch/problems";
+import { loadBillCredits, loadSupplierTermLines } from "../../shared/discount";
 import { overdueBill } from "../../shared/overdue";
 import { paymentBillSchedules } from "../db";
 import type { PlanDateSourceValue, PlanStatusValue } from "../enum";
@@ -105,44 +104,12 @@ export async function loadPaymentPlan(
     );
   const scheduleByBill = new Map(schedules.map((row) => [row.billId, row]));
 
-  const vendorIds = [
-    ...new Set(
-      bills
-        .map((bill) => bill.vendorId)
-        .filter((id): id is string => id !== null),
-    ),
-  ];
-  const vendorTerms =
-    vendorIds.length > 0
-      ? await tx
-          .select({
-            id: contactPartners.id,
-            termId: contactPartners.vendorPaymentTermsId,
-          })
-          .from(contactPartners)
-          .where(
-            and(
-              eq(contactPartners.companyId, companyId),
-              inArray(contactPartners.id, vendorIds),
-            ),
-          )
-      : [];
-  const termIds = [
-    ...new Set(
-      vendorTerms
-        .map((row) => row.termId)
-        .filter((id): id is string => id !== null),
-    ),
-  ];
-  const terms =
-    termIds.length > 0 ? await loadTerms(tx, companyId, termIds, false) : [];
-  const linesByTerm = new Map(terms.map((term) => [term.term.id, term.lines]));
-  const termLinesByVendor = new Map(
-    vendorTerms.map((row) => [
-      row.id,
-      row.termId ? (linesByTerm.get(row.termId) ?? null) : null,
-    ]),
+  const termLinesByVendor = await loadSupplierTermLines(
+    tx,
+    companyId,
+    bills.map((bill) => bill.vendorId),
   );
+  const credits = await loadBillCredits(tx, companyId, billIds);
 
   const runByBill = await findPayingRuns(
     tx,
@@ -166,6 +133,7 @@ export async function loadPaymentPlan(
       dueDate: bill.dueDate,
       total: bill.total,
       openCents: snapshot.openCents,
+      creditedCents: credits.get(bill.id)?.cents ?? 0,
       termLines: bill.vendorId
         ? (termLinesByVendor.get(bill.vendorId) ?? null)
         : null,

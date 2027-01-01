@@ -9,7 +9,6 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -28,7 +27,10 @@ import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
-import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  ledgerTransaction,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import {
@@ -36,9 +38,17 @@ import {
   getInvoiceOpenBalanceParts,
 } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import {
+  billDiscountWriteOff,
+  loadBillDiscount,
+} from "@/payment/bill/shared/discount";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { remainingControlFunctionalUnits } from "@/payment/settlement";
+import { applyEarlyDiscount } from "@/payment/payment-terms/early-discount";
+import {
+  buildResidualLines,
+  remainingControlFunctionalUnits,
+} from "@/payment/settlement";
 
 import { bankStatementLines, bankStatementLineSplits } from "../db";
 import { scopedTranslation } from "../i18n";
@@ -77,7 +87,8 @@ export class BankSplitRepository {
     }
 
     try {
-      return await db.transaction(async (tx) => {
+      // A failure after the first entry was written rolls all of them back.
+      return await ledgerTransaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         const access = await getDocumentAccess(
           userId,
@@ -254,6 +265,12 @@ export class BankSplitRepository {
         let createdBankLegId: string | null = null;
         const settledInvoices: Array<{ id: string; markPaid: boolean }> = [];
         const settledBills: Array<{ id: string; markPaid: boolean }> = [];
+        // A split row counts as paid money, so a discount it leaves open gets
+        // its own payment entry on the bill, without a bank leg.
+        const discountEntries: Array<{
+          bill: typeof paymentBills.$inferSelect;
+          lines: AutoPostLine[];
+        }> = [];
 
         if (postingAllocations.length > 0) {
           let bankPostingUnits = BigInt(0);
@@ -527,9 +544,74 @@ export class BankSplitRepository {
                   alloc.description ?? `AP payment ${bill.billNumber}`,
                 ...payableFx,
               });
+              const openCents = Math.round(Number(billUnitsVal) / 100);
+              const discount =
+                alloc.units % BigInt(100) === BigInt(0)
+                  ? applyEarlyDiscount(
+                      await loadBillDiscount(tx, bill, openCents),
+                      {
+                        openCents,
+                        paidCents: Number(-alloc.units) / 100,
+                        paidOn: line.bookedDate,
+                      },
+                    )
+                  : undefined;
+              if (discount?.kind === "taken") {
+                const closing = await billDiscountWriteOff(
+                  tx,
+                  company.country,
+                  bill,
+                  discount.cents,
+                );
+                if ("missingAccount" in closing) {
+                  return fail({
+                    message: t("check.discountAccount", {
+                      code: closing.missingAccount,
+                    }),
+                    errorType: ErrorResponseTypes.CONFLICT,
+                  });
+                }
+                const rate = payableFx.exchangeRate;
+                const residual = buildResidualLines(
+                  "AP",
+                  line.currency,
+                  closing.writeOff,
+                  (units) =>
+                    rate === undefined
+                      ? {}
+                      : {
+                          functionalAmount: Math.round(units * rate) / 10_000,
+                          functionalCurrency,
+                          exchangeRate: rate,
+                        },
+                );
+                const lines: AutoPostLine[] = [
+                  {
+                    subtype: AccountSubtype.ACCOUNTS_PAYABLE,
+                    accountNodeId: payableFx.accountNodeId,
+                    type: LineType.DEBIT,
+                    amount: discount.cents / 100,
+                    currency: line.currency,
+                    ...(rate === undefined
+                      ? {}
+                      : {
+                          functionalAmount:
+                            residual.reduce(
+                              (sum, entry) => sum + functionalUnits(entry),
+                              0,
+                            ) / 10_000,
+                          functionalCurrency,
+                          exchangeRate: rate,
+                        }),
+                  },
+                  ...residual,
+                ];
+                discountEntries.push({ bill, lines });
+              }
               settledBills.push({
                 id: bill.id,
-                markPaid: -alloc.units === billUnitsVal,
+                markPaid:
+                  -alloc.units === billUnitsVal || discount?.kind === "taken",
               });
             } else if (alloc.targetType === "account") {
               const [acct] = await tx
@@ -662,6 +744,27 @@ export class BankSplitRepository {
               message: t("adjustment.unavailable"),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
             });
+          }
+          for (const { bill, lines } of discountEntries) {
+            const posted = await postJournalEntry(
+              {
+                companyId: data.companyId,
+                date: new Date(`${line.bookedDate}T00:00:00Z`),
+                description: `AP bank payment: ${bill.billNumber ?? bill.id}`,
+                sourceType: JournalSourceType.AP_PAYMENT,
+                sourceId: bill.id,
+                postedByUserId: userId,
+                lines,
+                logger,
+              },
+              tx,
+            );
+            if (!posted) {
+              return fail({
+                message: t("adjustment.unavailable"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
           }
           if (bankPostingUnits !== BigInt(0) && settlement) {
             const [bankLeg] = await tx

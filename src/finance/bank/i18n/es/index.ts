@@ -335,6 +335,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Confirma la conciliación antes de guardar.",
     splitTotalMismatch:
       "Las partidas divididas deben sumar exactamente el importe del movimiento bancario.",
+    discountAccount:
+      "La cuenta {{code}} para descuentos recibidos está desactivada. Actívala en el plan de cuentas y vuelve a asignar la línea.",
     splitMissingRate:
       "No hay tipo de cambio de {{from}} a {{to}} para el {{date}}. Añádelo en tipos de cambio y vuelve a dividir la línea.",
     splitTargetInvalid:

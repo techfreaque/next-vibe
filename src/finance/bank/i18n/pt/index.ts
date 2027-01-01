@@ -338,6 +338,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Confirme a conciliação antes de enviar.",
     splitTotalMismatch:
       "A soma das parcelas do rateio deve ser igual ao valor exato da transação.",
+    discountAccount:
+      "A conta {{code}} para descontos obtidos está desativada. Ative-a no plano de contas e associe a linha de novo.",
     splitMissingRate:
       "Sem taxa de câmbio de {{from}} para {{to}} em {{date}}. Adicione-a nas taxas de câmbio e divida a linha novamente.",
     splitTargetInvalid:

@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { and, eq, gte, lt, type SQL, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, type SQL, sql } from "drizzle-orm";
 
 import {
   accountNodes,
@@ -28,14 +28,29 @@ import {
   paymentInvoices,
 } from "@/payment/db";
 
-/** VAT payable debited by the current AR payment entry. */
+/**
+ * Entries that count: a cancelled payment keeps its correction in its own
+ * month, and the entry that cancels it takes it back in the month of the
+ * cancellation, so a month already reported never changes.
+ */
+const bookedEntry = inArray(journalEntries.status, [
+  JournalEntryStatus.POSTED,
+  JournalEntryStatus.REVERSED,
+]);
+
+/** The document of a payment entry. A cancelling entry names only the entry it cancels. */
+const paidDocumentId = sql`coalesce(${journalEntries.sourceId}, (
+  select original.source_id from ${journalEntries} original
+  where original.id = ${journalEntries.reversalOfId}
+))`;
+
+/** VAT payable the AR payment entry takes back; negative when it is cancelled. */
 export const settlementVatCorrection: SQL<number> = sql<number>`(
-  select coalesce(sum(${journalEntryLines.amount}), 0)
+  select coalesce(sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end), 0)
   from ${journalEntryLines}
   inner join ${accountNodes} on ${accountNodes.id} = ${journalEntryLines.accountId}
   where ${journalEntryLines.journalEntryId} = ${journalEntries.id}
     and ${accountNodes.subtype} = ${AccountSubtype.VAT_PAYABLE}
-    and ${journalEntryLines.type} = ${LineType.DEBIT}
 )`;
 
 /** All VAT of the invoice, to split the correction by rate. */
@@ -44,12 +59,12 @@ export const invoiceVatTotal: SQL<number> = sql<number>`(
   where il.invoice_id = ${paymentInvoices.id}
 )`;
 
-/** Join: live AR payment entries of the invoice. */
+/** Join: AR payment entries of the invoice. */
 export const settlementPostingJoin: SQL | undefined = and(
-  eq(journalEntries.sourceId, paymentInvoices.id),
+  sql`${paidDocumentId} = ${paymentInvoices.id}`,
   eq(journalEntries.companyId, paymentInvoices.companyId),
   eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
-  eq(journalEntries.status, JournalEntryStatus.POSTED),
+  bookedEntry,
 );
 
 /** Settlement entries of a company and currency booked in [start, end). */
@@ -64,7 +79,7 @@ export function settlementScope(
     sql`${paymentInvoices.currency} = ${currency}`,
     sql`${paymentInvoiceLines.taxAmount} <> 0`,
     sql`${paymentInvoiceLines.taxRate} > 0`,
-    sql`${settlementVatCorrection} > 0`,
+    sql`${settlementVatCorrection} <> 0`,
     gte(journalEntries.date, start),
     lt(journalEntries.date, end),
   );
@@ -72,15 +87,15 @@ export function settlementScope(
 
 /**
  * Input VAT given back when a supplier bill is settled for less: the VAT
- * receivable credit of the current AP payment entry, in the payment period.
+ * receivable credit of the AP payment entry, in the payment period. Negative
+ * when the payment is cancelled.
  */
 export const billSettlementVatCorrection: SQL<number> = sql<number>`(
-  select coalesce(sum(${journalEntryLines.amount}), 0)
+  select coalesce(sum(case when ${journalEntryLines.type} = ${LineType.CREDIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end), 0)
   from ${journalEntryLines}
   inner join ${accountNodes} on ${accountNodes.id} = ${journalEntryLines.accountId}
   where ${journalEntryLines.journalEntryId} = ${journalEntries.id}
     and ${accountNodes.subtype} = ${AccountSubtype.VAT_RECEIVABLE}
-    and ${journalEntryLines.type} = ${LineType.CREDIT}
 )`;
 
 /** All VAT of the bill, to split the correction by rate. */
@@ -89,12 +104,12 @@ export const billVatTotal: SQL<number> = sql<number>`(
   where bl.bill_id = ${paymentBills.id}
 )`;
 
-/** Join: live AP payment entries of the bill. */
+/** Join: AP payment entries of the bill. */
 export const billSettlementPostingJoin: SQL | undefined = and(
-  eq(journalEntries.sourceId, paymentBills.id),
+  sql`${paidDocumentId} = ${paymentBills.id}`,
   eq(journalEntries.companyId, paymentBills.companyId),
   eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
-  eq(journalEntries.status, JournalEntryStatus.POSTED),
+  bookedEntry,
 );
 
 /** Bill settlement entries of a company and currency booked in [start, end). */
@@ -109,7 +124,7 @@ export function billSettlementScope(
     sql`${paymentBills.currency} = ${currency}`,
     sql`${paymentBillLines.taxAmount} <> 0`,
     sql`${paymentBillLines.taxRate} > 0`,
-    sql`${billSettlementVatCorrection} > 0`,
+    sql`${billSettlementVatCorrection} <> 0`,
     gte(journalEntries.date, start),
     lt(journalEntries.date, end),
   );

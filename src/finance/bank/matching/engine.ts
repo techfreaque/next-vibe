@@ -42,8 +42,18 @@ import {
   getBillPaymentsSubquery,
   getInvoiceOpenBalanceParts,
 } from "@/finance/document-balance";
+import {
+  billDiscountWriteOff,
+  loadBillCredits,
+  loadSupplierTermLines,
+} from "@/payment/bill/shared/discount";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import {
+  applyEarlyDiscount,
+  earlyDiscount,
+} from "@/payment/payment-terms/early-discount";
+import { buildResidualLines } from "@/payment/settlement";
 
 import {
   bankAccountReconciliationSettings,
@@ -338,7 +348,7 @@ export async function runBankAutoMatch(
   },
 ): Promise<AutoMatchSummary> {
   const [company] = await tx
-    .select({ currency: companies.currency })
+    .select({ currency: companies.currency, country: companies.country })
     .from(companies)
     .where(eq(companies.id, scope.companyId))
     .limit(1);
@@ -442,6 +452,16 @@ export async function runBankAutoMatch(
       ),
     )
     .orderBy(asc(paymentBills.billDate), asc(paymentBills.id));
+  const supplierTerms = await loadSupplierTermLines(
+    tx,
+    scope.companyId,
+    openBills.map(({ bill }) => bill.vendorId),
+  );
+  const billCredits = await loadBillCredits(
+    tx,
+    scope.companyId,
+    openBills.map(({ bill }) => bill.id),
+  );
 
   for (const line of openLines) {
     const expected = selected?.get(line.id);
@@ -770,6 +790,8 @@ export async function runBankAutoMatch(
     if (bookedUnits < BigInt(0)) {
       const scoredBills: Array<{
         bill: typeof paymentBills.$inferSelect;
+        /** Kept back as early-payment discount. */
+        discountCents: number;
         score: number;
         basis: AutoMatchBasis;
         plan: BankMatchPlan;
@@ -790,7 +812,31 @@ export async function runBankAutoMatch(
             : null) ??
           extractIbanFromText(vendorNotes) ??
           null;
-        const signedOpen = `-${(openUnits / 10_000).toFixed(4)}`;
+        // A payment in time that keeps the agreed discount back settles the
+        // bill as well: the line is then compared with what was to be paid.
+        const paidCents = Number(-bookedUnits) / 100;
+        const discount =
+          bill.currency === line.currency &&
+          !line.feeAmount &&
+          Number.isInteger(paidCents) &&
+          paidCents < openUnits / 100
+            ? earlyDiscount({
+                termLines: bill.vendorId
+                  ? (supplierTerms.get(bill.vendorId) ?? null)
+                  : null,
+                date: bill.billDate,
+                totalCents: Math.round(bill.total * 100),
+                creditedCents: billCredits.get(bill.id)?.cents ?? 0,
+                openCents: Math.round(openUnits / 100),
+              })
+            : null;
+        const outcome = applyEarlyDiscount(discount, {
+          openCents: Math.round(openUnits / 100),
+          paidCents,
+          paidOn: line.bookedDate,
+        });
+        const discountCents = outcome.kind === "taken" ? outcome.cents : 0;
+        const signedOpen = formatUnits(BigInt(discountCents * 100 - openUnits));
 
         const scored = scoreDocumentMatch({
           lineCorpus,
@@ -811,8 +857,15 @@ export async function runBankAutoMatch(
           windowDays,
           settings,
         });
-        if (scored) {
-          scoredBills.push({ bill, ...scored });
+        // Less than the full discount was kept back: the amount alone proves
+        // nothing, the line has to name the bill or the supplier's account.
+        const proven =
+          discountCents === 0 ||
+          discountCents === discount?.cents ||
+          scored?.basis === "reference" ||
+          scored?.basis === "iban";
+        if (scored && proven) {
+          scoredBills.push({ bill, discountCents, ...scored });
         }
       }
 
@@ -830,6 +883,8 @@ export async function runBankAutoMatch(
               companyId: scope.companyId,
               line,
               bill: best.bill,
+              discountCents: best.discountCents,
+              country: company?.country,
               plan: best.plan,
               settings,
               userId: scope.userId,
@@ -1022,6 +1077,9 @@ async function settleBillFromBankLine(
     companyId: string;
     line: typeof bankStatementLines.$inferSelect;
     bill: typeof paymentBills.$inferSelect;
+    /** Closed as early-payment discount together with the payment. */
+    discountCents: number;
+    country: string | null | undefined;
     plan: BankMatchPlan;
     settings?: typeof bankAccountReconciliationSettings.$inferSelect;
     userId: string;
@@ -1042,7 +1100,21 @@ async function settleBillFromBankLine(
     return false;
   }
   const absBooked = Number(-bookedUnits) / 10_000;
-  const carryingUnits = -(bookedUnits - params.plan.fee - params.plan.fx);
+  const closing =
+    params.discountCents > 0
+      ? await billDiscountWriteOff(
+          tx,
+          params.country,
+          params.bill,
+          params.discountCents,
+        )
+      : undefined;
+  if (closing && "missingAccount" in closing) {
+    return false;
+  }
+  const carryingUnits =
+    BigInt(params.discountCents * 100) -
+    (bookedUnits - params.plan.fee - params.plan.fx);
   const carryingAmount = Number(carryingUnits) / 10_000;
   const lines: AutoPostLine[] = [
     {
@@ -1059,6 +1131,11 @@ async function settleBillFromBankLine(
       currency: params.line.currency,
     },
   ];
+  if (closing) {
+    lines.push(
+      ...buildResidualLines("AP", params.line.currency, closing.writeOff),
+    );
+  }
   if (params.plan.fee !== BigInt(0)) {
     if (!params.settings?.feeAccountId) {
       return false;

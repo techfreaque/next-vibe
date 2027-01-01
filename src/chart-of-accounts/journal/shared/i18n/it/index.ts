@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
   supplierAdvance: "Acconto a fornitore",
   supplierAdvanceUsed: "Acconto a fornitore usato",
   writeOff: "Stralciato",
+  earlyDiscount: "Sconto per pagamento anticipato",
+  vatCorrection: "IVA rettificata",
   reversalOf: "Annullato: {{description}}",
   bankSplit: "Movimento bancario registrato",
   expenseReport: "Nota spese",

@@ -46,6 +46,8 @@ export const translations: typeof enTranslations = {
         "Es gibt nichts auszubuchen: Die Zahlung deckt den offenen Betrag.",
       writeOffLimit:
         "Die Differenz liegt über 5 % des Belegbetrags. Erfasse eine Teilzahlung.",
+      discountAccount:
+        "Konto {{code}} für erhaltene Skonti ist abgeschaltet. Schalte es im Kontenplan ein und erfasse die Zahlung noch einmal.",
       writeOffAccount:
         "Wähle für die Ausbuchung ein aktives, bebuchbares Konto dieser Firma. Bank-, Kassen-, Forderungs-, Verbindlichkeits- und Anzahlungskonten sind nicht zulässig.",
       advanceAccount:
@@ -98,6 +100,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "Bisher bezahlt",
       openAmount: "Noch offen",
+      discount: "Skonto genutzt",
+      discountMissed: "Skonto nicht genutzt",
+      discountUntil: "Skonto bis",
       writtenOff: "Ausgebucht",
       advance: "Lieferantenanzahlung",
       status: "Status",

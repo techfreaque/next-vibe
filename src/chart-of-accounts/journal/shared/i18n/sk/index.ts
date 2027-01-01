@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
   supplierAdvance: "Záloha dodávateľovi",
   supplierAdvanceUsed: "Zúčtovaná záloha dodávateľovi",
   writeOff: "Odpísané",
+  earlyDiscount: "Skonto",
+  vatCorrection: "DPH opravená",
   reversalOf: "Zrušené: {{description}}",
   bankSplit: "Zaúčtovaný bankový pohyb",
   expenseReport: "Vyúčtovanie výdavkov",

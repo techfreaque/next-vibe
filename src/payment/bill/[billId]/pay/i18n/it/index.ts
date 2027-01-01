@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
         "Non resta nulla da abbuonare: il pagamento copre l'importo aperto.",
       writeOffLimit:
         "La differenza supera il 5% del totale del documento. Registra invece un pagamento parziale.",
+      discountAccount:
+        "Il conto {{code}} per gli sconti ottenuti è disattivato. Attivalo nel piano dei conti e registra di nuovo il pagamento.",
       writeOffAccount:
         "Scegli un conto attivo e movimentabile di questa azienda per l'abbuono. Conti banca, cassa, clienti, fornitori e anticipi non sono ammessi.",
       advanceAccount:
@@ -93,6 +95,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "Pagato finora",
       openAmount: "Ancora aperto",
+      discount: "Sconto ottenuto",
+      discountMissed: "Sconto non ottenuto",
+      discountUntil: "Sconto fino al",
       writtenOff: "Abbuonato",
       advance: "Anticipo a fornitore",
       status: "Stato",

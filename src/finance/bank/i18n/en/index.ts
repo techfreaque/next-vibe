@@ -330,6 +330,8 @@ export const translations = {
     confirmation: "Confirm the match before submitting.",
     splitTotalMismatch:
       "Split allocations must add up to the exact bank line amount.",
+    discountAccount:
+      "Account {{code}} for discounts received is switched off. Switch it on in the chart of accounts, then match the line again.",
     splitMissingRate:
       "No exchange rate {{from}} to {{to}} for {{date}}. Add it under exchange rates, then split the line again.",
     splitTargetInvalid:

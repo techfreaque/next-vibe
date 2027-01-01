@@ -330,6 +330,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Potwierdź dopasowanie przed zapisaniem.",
     splitTotalMismatch:
       "Suma pozycji podziału musi dokładnie odpowiadać kwocie wiersza bankowego.",
+    discountAccount:
+      "Konto {{code}} dla otrzymanych skont jest wyłączone. Włącz je w planie kont i dopasuj wiersz jeszcze raz.",
     splitMissingRate:
       "Brak kursu {{from}}/{{to}} na dzień {{date}}. Dodaj go w kursach walut i podziel wiersz ponownie.",
     splitTargetInvalid:

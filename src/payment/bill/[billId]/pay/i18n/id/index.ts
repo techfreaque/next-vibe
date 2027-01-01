@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
         "Tidak ada yang perlu dihapus: pembayaran menutup jumlah terbuka.",
       writeOffLimit:
         "Selisih melebihi 5% dari total dokumen. Catat pembayaran sebagian saja.",
+      discountAccount:
+        "Akun {{code}} untuk potongan yang diterima dinonaktifkan. Aktifkan di bagan akun, lalu catat pembayaran lagi.",
       writeOffAccount:
         "Pilih akun aktif yang bisa diposting milik perusahaan ini untuk penghapusan. Akun bank, kas, piutang, utang, dan uang muka tidak diizinkan.",
       advanceAccount:
@@ -89,6 +91,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "Sudah dibayar",
       openAmount: "Masih terbuka",
+      discount: "Potongan diambil",
+      discountMissed: "Potongan tidak diambil",
+      discountUntil: "Potongan sampai",
       writtenOff: "Dihapus",
       advance: "Uang muka pemasok",
       status: "Status",

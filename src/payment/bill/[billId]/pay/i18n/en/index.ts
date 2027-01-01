@@ -30,6 +30,8 @@ export const translations = {
         "Nothing is left to write off: the payment covers the open amount.",
       writeOffLimit:
         "The difference is above 5% of the document total. Record a part payment instead.",
+      discountAccount:
+        "Account {{code}} for discounts received is switched off. Switch it on in the chart of accounts, then record the payment again.",
       writeOffAccount:
         "Choose an active postable account of this company for the write-off. Bank, cash, receivable, payable and advance accounts are not allowed.",
       advanceAccount:
@@ -78,6 +80,9 @@ export const translations = {
     response: {
       amountPaid: "Paid so far",
       openAmount: "Still open",
+      discount: "Discount taken",
+      discountMissed: "Discount not taken",
+      discountUntil: "Discount until",
       writtenOff: "Written off",
       advance: "Supplier advance",
       status: "Status",

@@ -340,6 +340,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Konfirmasikan pencocokan sebelum mengirim.",
     splitTotalMismatch:
       "Jumlah semua alokasi harus sama persis dengan nominal transaksi bank.",
+    discountAccount:
+      "Akun {{code}} untuk potongan yang diterima dinonaktifkan. Aktifkan di bagan akun, lalu cocokkan baris ini lagi.",
     splitMissingRate:
       "Tidak ada kurs {{from}} ke {{to}} untuk {{date}}. Tambahkan di kurs mata uang, lalu bagi baris ini lagi.",
     splitTargetInvalid:

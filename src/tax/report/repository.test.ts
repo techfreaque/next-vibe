@@ -37,7 +37,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, currency text, name text, is_active boolean NOT NULL DEFAULT true
     );
     ${looseTable(companyMembers)}
-    CREATE TABLE journal_entries (id uuid PRIMARY KEY, company_id uuid, date timestamp, status text, source_type text, source_id uuid);
+    CREATE TABLE journal_entries (id uuid PRIMARY KEY, company_id uuid, date timestamp, status text, source_type text, source_id uuid, reversal_of_id uuid);
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY, company_id uuid, provider_invoice_id text, created_at timestamp,
       journal_entry_id uuid, currency text, status text,

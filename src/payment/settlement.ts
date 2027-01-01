@@ -32,6 +32,16 @@ import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write"
  */
 export const MAX_WRITE_OFF_SHARE = 0.05;
 
+/**
+ * Beginnings of the line texts that close a residual without money. The ledger
+ * keeps them for good: readers find the write-offs of a document by them.
+ */
+export const RESIDUAL_TEXT = {
+  writeOff: "Write-off: ",
+  discount: "Early-payment discount: ",
+  vatCorrection: "VAT correction: ",
+} as const;
+
 /** Amount units used by the ledger (4 decimals). */
 export const UNITS_PER_MAJOR = 10_000;
 
@@ -263,6 +273,50 @@ export interface SettlementInput {
 }
 
 /**
+ * The lines that close a residual without money: its net on the chosen
+ * account, its VAT share back on the VAT account.
+ */
+export function buildResidualLines(
+  side: SettlementInput["side"],
+  currency: string,
+  writeOff: NonNullable<SettlementInput["writeOff"]>,
+  withRate: (units: number) => Partial<AutoPostLine> = () => ({}),
+): AutoPostLine[] {
+  const isAr = side === "AR";
+  const type = isAr ? LineType.DEBIT : LineType.CREDIT;
+  const taxUnits = Math.min(
+    Math.max(writeOff.taxUnits ?? 0, 0),
+    writeOff.units,
+  );
+  const netUnits = writeOff.units - taxUnits;
+  const lines: AutoPostLine[] = [];
+  if (netUnits > 0) {
+    lines.push({
+      subtype: AccountSubtype.OTHER,
+      accountNodeId: writeOff.accountId,
+      type,
+      amount: unitsToAmount(netUnits),
+      currency,
+      description: writeOff.description,
+      ...withRate(netUnits),
+    });
+  }
+  if (taxUnits > 0) {
+    lines.push({
+      subtype: isAr
+        ? AccountSubtype.VAT_PAYABLE
+        : AccountSubtype.VAT_RECEIVABLE,
+      type,
+      amount: unitsToAmount(taxUnits),
+      currency,
+      description: `${RESIDUAL_TEXT.vatCorrection}${writeOff.description}`,
+      ...withRate(taxUnits),
+    });
+  }
+  return lines;
+}
+
+/**
  * Balanced lines for a settlement with optional write-off and advance.
  * Identity: cash + writeOff = control + advance.
  * Foreign documents with both rates: control and write-off move at the
@@ -368,34 +422,15 @@ export function buildSettlementLines(
       lines.push(cash);
     }
   }
-  if (input.writeOff && woUnits > 0) {
-    const taxUnits = Math.min(
-      Math.max(input.writeOff.taxUnits ?? 0, 0),
-      woUnits,
+  if (input.writeOff) {
+    lines.push(
+      ...buildResidualLines(
+        input.side,
+        input.currency,
+        input.writeOff,
+        (units) => withRate(units, input.historicalRate),
+      ),
     );
-    if (woUnits - taxUnits > 0) {
-      lines.push({
-        subtype: AccountSubtype.OTHER,
-        accountNodeId: input.writeOff.accountId,
-        type: debitOnAr,
-        amount: unitsToAmount(woUnits - taxUnits),
-        currency: input.currency,
-        description: input.writeOff.description,
-        ...withRate(woUnits - taxUnits, input.historicalRate),
-      });
-    }
-    if (taxUnits > 0) {
-      lines.push({
-        subtype: isAr
-          ? AccountSubtype.VAT_PAYABLE
-          : AccountSubtype.VAT_RECEIVABLE,
-        type: debitOnAr,
-        amount: unitsToAmount(taxUnits),
-        currency: input.currency,
-        description: `VAT correction: ${input.writeOff.description}`,
-        ...withRate(taxUnits, input.historicalRate),
-      });
-    }
   }
   if (input.advance && advUnits > 0) {
     lines.push({

@@ -33,6 +33,8 @@ export const translations: typeof enTranslations = {
       writeOffNothingLeft: "Nie je čo odpísať: platba pokrýva otvorenú sumu.",
       writeOffLimit:
         "Rozdiel presahuje 5 % sumy dokladu. Zaznamenajte radšej čiastočnú úhradu.",
+      discountAccount:
+        "Účet {{code}} pre prijaté skontá je vypnutý. Zapnite ho v účtovom rozvrhu a platbu zaznamenajte znova.",
       writeOffAccount:
         "Vyberte aktívny analytický účet tejto firmy na odpis. Bankové, pokladničné, odberateľské, dodávateľské a preddavkové účty nie sú povolené.",
       advanceAccount:
@@ -87,6 +89,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "Doteraz uhradené",
       openAmount: "Zostáva uhradiť",
+      discount: "Skonto využité",
+      discountMissed: "Skonto nevyužité",
+      discountUntil: "Skonto do",
       writtenOff: "Odpísané",
       advance: "Preddavok dodávateľovi",
       status: "Stav",

@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
         "Não há nada para baixar: o pagamento cobre o valor em aberto.",
       writeOffLimit:
         "A diferença passa de 5% do total do documento. Registre um pagamento parcial.",
+      discountAccount:
+        "A conta {{code}} para descontos obtidos está desativada. Ative-a no plano de contas e registe o pagamento de novo.",
       writeOffAccount:
         "Escolha uma conta ativa e lançável desta empresa para a baixa. Contas de banco, caixa, clientes, fornecedores e adiantamentos não são permitidas.",
       advanceAccount:
@@ -86,6 +88,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "Pago até agora",
       openAmount: "Em aberto",
+      discount: "Desconto obtido",
+      discountMissed: "Desconto não obtido",
+      discountUntil: "Desconto até",
       writtenOff: "Baixado",
       advance: "Adiantamento ao fornecedor",
       status: "Status",

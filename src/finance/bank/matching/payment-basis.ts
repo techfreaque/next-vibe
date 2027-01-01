@@ -4,8 +4,10 @@ import { and, eq } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
 import { JournalSourceType } from "@/chart-of-accounts/enum";
+import { readBillWriteOffUnits } from "@/payment/bill/shared/credit-cost";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
 
 import type { BankDocumentBasis } from "./plan";
 
@@ -31,7 +33,17 @@ export async function getBankPaymentBasis(
           eq(paymentBills.status, BillStatus.PAID),
         ),
       );
-    return bill && { currency: bill.currency, amount: bill.amount.toFixed(4) };
+    if (!bill) {
+      return undefined;
+    }
+    // A discount or write-off closed the rest: the bank never saw it.
+    const writtenOff = await readBillWriteOffUnits([source.sourceId], reader);
+    return {
+      currency: bill.currency,
+      amount: unitsToAmount(
+        decimalToUnits(bill.amount) - (writtenOff.get(source.sourceId) ?? 0),
+      ).toFixed(4),
+    };
   }
   if (source.sourceType === JournalSourceType.AR_PAYMENT) {
     const [invoice] = await reader

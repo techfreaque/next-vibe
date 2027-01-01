@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
         "Aucun écart à solder : le règlement couvre le montant ouvert.",
       writeOffLimit:
         "L'écart dépasse 5 % du total du document. Enregistrez plutôt un paiement partiel.",
+      discountAccount:
+        "Le compte {{code}} des escomptes obtenus est désactivé. Activez-le dans le plan comptable, puis enregistrez à nouveau le paiement.",
       writeOffAccount:
         "Choisissez un compte actif et imputable de cette société pour l'écart. Les comptes de banque, caisse, clients, fournisseurs et avances sont exclus.",
       advanceAccount:
@@ -93,6 +95,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "Déjà payé",
       openAmount: "Reste dû",
+      discount: "Escompte obtenu",
+      discountMissed: "Escompte perdu",
+      discountUntil: "Escompte jusqu'au",
       writtenOff: "Soldé en écart",
       advance: "Avance fournisseur",
       status: "Statut",

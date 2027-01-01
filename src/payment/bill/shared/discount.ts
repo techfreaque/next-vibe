@@ -1,0 +1,280 @@
+/**
+ * Early-payment discounts on supplier bills: what each bill's terms allow, the
+ * account they are booked to and the input VAT that goes back with them.
+ */
+
+import "server-only";
+
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { db } from "next-vibe/database";
+
+import {
+  accountNodes,
+  journalEntries,
+  journalEntryLines,
+} from "@/chart-of-accounts/db";
+import {
+  AccountSubtype,
+  JournalEntryStatus,
+  JournalSourceType,
+  LineType,
+} from "@/chart-of-accounts/enum";
+import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { ensureTemplateAccount } from "@/chart-of-accounts/shared/template-account";
+import { contactPartners } from "@/contacts/db";
+import type { PaymentBill } from "@/payment/db";
+import {
+  type EarlyDiscount,
+  earlyDiscount,
+} from "@/payment/payment-terms/early-discount";
+import type { PaymentTermLineInput } from "@/payment/payment-terms/schedule";
+import { loadTerms } from "@/payment/payment-terms/shared";
+import {
+  decimalToUnits,
+  findWriteOffAccount,
+  RESIDUAL_TEXT,
+  type SettlementInput,
+} from "@/payment/settlement";
+import {
+  vendorCreditAllocations,
+  vendorCreditNotes,
+} from "@/payment/vendor-credit/db";
+import {
+  VendorCreditAllocationKind,
+  VendorCreditStatus,
+} from "@/payment/vendor-credit/enum";
+import { getCountryProfile } from "@/tax/compliance/profiles";
+
+type Reader = Pick<typeof db, "select">;
+
+/** The payment terms of each supplier; one without terms is absent. */
+export async function loadSupplierTermLines(
+  client: Reader,
+  companyId: string,
+  vendorIds: readonly (string | null)[],
+): Promise<Map<string, PaymentTermLineInput[]>> {
+  const ids = [...new Set(vendorIds.flatMap((id) => (id ? [id] : [])))];
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const vendors = await client
+    .select({
+      id: contactPartners.id,
+      termId: contactPartners.vendorPaymentTermsId,
+    })
+    .from(contactPartners)
+    .where(
+      and(
+        eq(contactPartners.companyId, companyId),
+        inArray(contactPartners.id, ids),
+      ),
+    );
+  const termIds = [
+    ...new Set(vendors.flatMap(({ termId }) => (termId ? [termId] : []))),
+  ];
+  const terms = await loadTerms(client, companyId, termIds, false);
+  const lines = new Map(terms.map((term) => [term.term.id, term.lines]));
+  return new Map(
+    vendors.flatMap(({ id, termId }) => {
+      const found = termId ? lines.get(termId) : undefined;
+      return found ? [[id, found] as const] : [];
+    }),
+  );
+}
+
+/** What supplier credit notes settled on each bill, and the VAT in it. */
+export async function loadBillCredits(
+  client: Reader,
+  companyId: string,
+  billIds: readonly string[],
+): Promise<Map<string, { cents: number; taxUnits: number }>> {
+  if (billIds.length === 0) {
+    return new Map();
+  }
+  const rows = await client
+    .select({
+      billId: vendorCreditAllocations.billId,
+      amount: sql<string>`sum(${vendorCreditAllocations.amount})`,
+      tax: sql<string>`sum(${vendorCreditAllocations.amount} * ${vendorCreditNotes.taxAmount} / nullif(${vendorCreditNotes.total}, 0))`,
+    })
+    .from(vendorCreditAllocations)
+    .innerJoin(
+      vendorCreditNotes,
+      eq(vendorCreditNotes.id, vendorCreditAllocations.creditNoteId),
+    )
+    .where(
+      and(
+        eq(vendorCreditAllocations.companyId, companyId),
+        inArray(vendorCreditAllocations.billId, [...billIds]),
+        eq(vendorCreditAllocations.kind, VendorCreditAllocationKind.BILL),
+        eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+        isNull(vendorCreditAllocations.reversedAt),
+      ),
+    )
+    .groupBy(vendorCreditAllocations.billId);
+  return new Map(
+    rows.flatMap(({ billId, amount, tax }) =>
+      billId
+        ? [
+            [
+              billId,
+              {
+                cents: Math.round(Number(amount) * 100),
+                taxUnits: decimalToUnits(tax),
+              },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+}
+
+/** The discount a bill still allows, null when its terms give none. */
+export async function loadBillDiscount(
+  client: Reader,
+  bill: Pick<
+    PaymentBill,
+    "id" | "companyId" | "vendorId" | "billDate" | "total"
+  >,
+  openCents: number,
+): Promise<EarlyDiscount | null> {
+  const termLines = bill.vendorId
+    ? (
+        await loadSupplierTermLines(client, bill.companyId, [bill.vendorId])
+      ).get(bill.vendorId)
+    : undefined;
+  if (!termLines) {
+    return null;
+  }
+  const credits = await loadBillCredits(client, bill.companyId, [bill.id]);
+  return earlyDiscount({
+    termLines,
+    date: bill.billDate,
+    totalCents: Math.round(bill.total * 100),
+    creditedCents: credits.get(bill.id)?.cents ?? 0,
+    openCents,
+  });
+}
+
+/**
+ * The share of the deducted input VAT in an amount that is never paid: it goes
+ * back in the month of the payment (e.g. DE § 17 UStG). The share is the VAT
+ * booked with the bill over its payable, both less what credit notes took back.
+ * Reverse charge bills (self-assessed VAT payable) are left as they are.
+ */
+export async function billVatShareUnits(
+  tx: LedgerTransaction,
+  country: string | null | undefined,
+  bill: Pick<
+    PaymentBill,
+    "id" | "companyId" | "journalEntryId" | "currency" | "total"
+  >,
+  residualUnits: number,
+): Promise<number> {
+  if (
+    !getCountryProfile(country).settlementVatCorrection ||
+    !bill.journalEntryId
+  ) {
+    return 0;
+  }
+  const [vat] = await tx
+    .select({
+      receivable: sql<string>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_RECEIVABLE} and ${journalEntryLines.type} = ${LineType.DEBIT}), 0)`,
+      selfAssessed: sql<string>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_PAYABLE} and ${journalEntryLines.type} = ${LineType.CREDIT}), 0)`,
+    })
+    .from(journalEntryLines)
+    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .where(
+      and(
+        eq(journalEntryLines.journalEntryId, bill.journalEntryId),
+        eq(journalEntryLines.currency, bill.currency),
+      ),
+    );
+  const receivable = decimalToUnits(vat?.receivable ?? 0);
+  if (receivable <= 0 || decimalToUnits(vat?.selfAssessed ?? 0) > 0) {
+    return 0;
+  }
+  const credit = (await loadBillCredits(tx, bill.companyId, [bill.id])).get(
+    bill.id,
+  );
+  const taxUnits = receivable - (credit?.taxUnits ?? 0);
+  const grossUnits = decimalToUnits(bill.total) - (credit?.cents ?? 0) * 100;
+  return taxUnits > 0 && grossUnits > taxUnits
+    ? Math.round((residualUnits * taxUnits) / grossUnits / 100) * 100
+    : 0;
+}
+
+export type DiscountWriteOff = NonNullable<SettlementInput["writeOff"]>;
+
+/**
+ * The lines that close a bill with its discount, or the code of the account
+ * they need when the company switched it off.
+ */
+export async function billDiscountWriteOff(
+  tx: LedgerTransaction,
+  country: string | null | undefined,
+  bill: Pick<
+    PaymentBill,
+    | "id"
+    | "companyId"
+    | "journalEntryId"
+    | "currency"
+    | "total"
+    | "billNumber"
+    | "supplierName"
+  >,
+  cents: number,
+): Promise<{ writeOff: DiscountWriteOff } | { missingAccount: string }> {
+  const { chartTemplate, discountReceivedAccount } = getCountryProfile(country);
+  const found = await ensureTemplateAccount(
+    tx,
+    bill.companyId,
+    chartTemplate,
+    discountReceivedAccount,
+  );
+  const accountId =
+    found && (await findWriteOffAccount(tx, bill.companyId, found));
+  return accountId
+    ? {
+        writeOff: {
+          accountId,
+          units: cents * 100,
+          description: `${RESIDUAL_TEXT.discount}${bill.billNumber ?? bill.supplierName}`,
+          taxUnits: await billVatShareUnits(tx, country, bill, cents * 100),
+        },
+      }
+    : { missingAccount: discountReceivedAccount };
+}
+
+/**
+ * The live entry that closed a bill with its discount without moving money
+ * itself, because the money came with a split bank line.
+ */
+export async function findDiscountOnlyEntry(
+  tx: LedgerTransaction,
+  bill: Pick<PaymentBill, "id" | "companyId">,
+): Promise<string | undefined> {
+  const [entry] = await tx
+    .select({ id: journalEntries.id })
+    .from(journalEntries)
+    .innerJoin(
+      journalEntryLines,
+      eq(journalEntryLines.journalEntryId, journalEntries.id),
+    )
+    .where(
+      and(
+        eq(journalEntries.companyId, bill.companyId),
+        eq(journalEntries.sourceId, bill.id),
+        eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
+        eq(journalEntries.status, JournalEntryStatus.POSTED),
+        isNull(journalEntries.reversalOfId),
+        isNull(journalEntries.reversedById),
+      ),
+    )
+    .groupBy(journalEntries.id)
+    .having(
+      sql`bool_and(${journalEntryLines.type} = ${LineType.DEBIT} or ${journalEntryLines.description} like ${`${RESIDUAL_TEXT.discount}%`} or ${journalEntryLines.description} like ${`${RESIDUAL_TEXT.vatCorrection}${RESIDUAL_TEXT.discount}%`})`,
+    )
+    .limit(1);
+  return entry?.id;
+}

@@ -6,7 +6,7 @@ import { scopedTranslation } from "./i18n";
 type EntryTextT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 type EntryTextKey = Exclude<
   Parameters<EntryTextT>[0],
-  "reversalOf" | "leftSide" | "rightSide"
+  "reversalOf" | "leftSide" | "rightSide" | "vatCorrection"
 >;
 
 /**
@@ -30,6 +30,7 @@ const CODES: readonly (readonly [RegExp, EntryTextKey])[] = [
   [/^Supplier advance applied: (.+)$/u, "supplierAdvanceUsed"],
   [/^Supplier advance: (.+)$/u, "supplierAdvance"],
   [/^Write-off: (.+)$/u, "writeOff"],
+  [/^Early-payment discount: (.+)$/u, "earlyDiscount"],
   [/^Bank split(?: reconciliation:)? (.+)$/u, "bankSplit"],
   [/^Expense report (.+)$/u, "expenseReport"],
   [/^Expense reimbursement (.+)$/u, "expensePaidBack"],
@@ -61,6 +62,10 @@ export function readableEntryText(
     return t("reversalOf", {
       description: readableEntryText(reversedDescription, locale),
     });
+  }
+  const corrected = /^VAT correction: (.+)$/u.exec(text)?.[1];
+  if (corrected) {
+    return `${t("vatCorrection")}: ${readableEntryText(corrected, locale)}`;
   }
   for (const [code, key] of CODES) {
     const reference = code.exec(text)?.[1];

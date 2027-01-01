@@ -333,6 +333,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Pred odoslaním potvrďte spárovanie.",
     splitTotalMismatch:
       "Súčet rozdelených položiek sa musí presne rovnať sume bankového riadku.",
+    discountAccount:
+      "Účet {{code}} pre prijaté skontá je vypnutý. Zapnite ho v účtovom rozvrhu a riadok spárujte znova.",
     splitMissingRate:
       "Chýba kurz {{from}}/{{to}} k {{date}}. Doplňte ho v kurzoch mien a riadok rozdeľte znova.",
     splitTargetInvalid:

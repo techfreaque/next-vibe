@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
         "Nie ma czego odpisać: płatność pokrywa otwartą kwotę.",
       writeOffLimit:
         "Różnica przekracza 5% wartości dokumentu. Zapisz płatność częściową.",
+      discountAccount:
+        "Konto {{code}} dla otrzymanych skont jest wyłączone. Włącz je w planie kont i zapisz płatność jeszcze raz.",
       writeOffAccount:
         "Wybierz aktywne konto księgowalne tej firmy do odpisu. Konta bankowe, kasowe, rozrachunkowe i zaliczkowe są niedozwolone.",
       advanceAccount:
@@ -91,6 +93,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "Zapłacono dotąd",
       openAmount: "Pozostało",
+      discount: "Skonto wykorzystane",
+      discountMissed: "Skonto niewykorzystane",
+      discountUntil: "Skonto do",
       writtenOff: "Odpisano",
       advance: "Zaliczka dla dostawcy",
       status: "Status",

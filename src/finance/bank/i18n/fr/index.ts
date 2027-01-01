@@ -335,6 +335,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Confirmez le rapprochement avant de l’enregistrer.",
     splitTotalMismatch:
       "La somme des lignes ventilées doit égaler exactement le montant de la ligne bancaire.",
+    discountAccount:
+      "Le compte {{code}} des escomptes obtenus est désactivé. Activez-le dans le plan comptable, puis rapprochez à nouveau la ligne.",
     splitMissingRate:
       "Aucun taux de change {{from}} vers {{to}} au {{date}}. Ajoutez-le dans les taux de change, puis répartissez à nouveau la ligne.",
     splitTargetInvalid:

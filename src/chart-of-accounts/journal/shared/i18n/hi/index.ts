@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
   supplierAdvance: "सप्लायर को एडवांस",
   supplierAdvanceUsed: "सप्लायर एडवांस इस्तेमाल हुआ",
   writeOff: "बट्टे खाते में डाला",
+  earlyDiscount: "जल्दी भुगतान की छूट",
+  vatCorrection: "VAT सुधारा गया",
   reversalOf: "रद्द किया गया: {{description}}",
   bankSplit: "बैंक लाइन दर्ज",
   expenseReport: "खर्च रिपोर्ट",

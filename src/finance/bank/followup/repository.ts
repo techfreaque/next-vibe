@@ -40,7 +40,9 @@ import {
   getInvoiceOpenBalanceParts,
 } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { BillReversePaymentRepository } from "@/payment/bill/[billId]/reverse-payment/repository";
 import { billDueDateFromTerms } from "@/payment/bill/create/dates";
+import { findDiscountOnlyEntry } from "@/payment/bill/shared/discount";
 import { paymentBillLines, paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -96,7 +98,7 @@ export class BankFollowupRepository {
           });
         }
         return data.action === "release"
-          ? BankFollowupRepository.release(tx, statement, data, userId, t)
+          ? BankFollowupRepository.release(tx, statement, data, userId, locale)
           : BankFollowupRepository.createDraft(tx, statement, data, t);
       });
     } catch (error) {
@@ -114,8 +116,9 @@ export class BankFollowupRepository {
     statement: typeof bankStatementLines.$inferSelect,
     data: BankFollowupInput,
     userId: string,
-    t: BankT,
+    locale: CountryLanguage,
   ): Promise<ResponseType<BankFollowupOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
     if (!statement.matchedJournalLineId && !statement.matchedAt) {
       return success({
         released: true,
@@ -217,6 +220,30 @@ export class BankFollowupRepository {
         });
       }
       reversalId = reversal.id;
+    }
+
+    // The discount a split took belongs to its payment and goes with it.
+    for (const billId of splitRows.flatMap((row) =>
+      row.billId ? [row.billId] : [],
+    )) {
+      const discountEntryId = await findDiscountOnlyEntry(tx, {
+        id: billId,
+        companyId: statement.companyId,
+      });
+      const undone =
+        discountEntryId &&
+        (await BillReversePaymentRepository.reverseInTransaction(tx, {
+          billId,
+          companyId: statement.companyId,
+          paymentEntryId: discountEntryId,
+          reversalDate: data.reverseDate ? new Date(data.reverseDate) : null,
+          reason: data.reason,
+          userId,
+          locale,
+        }));
+      if (undone && !undone.success) {
+        return undone;
+      }
     }
 
     await tx

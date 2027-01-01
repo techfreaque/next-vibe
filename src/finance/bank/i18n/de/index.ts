@@ -333,6 +333,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Bestätige den Abgleich vor dem Speichern.",
     splitTotalMismatch:
       "Die Teilbeträge müssen exakt dem Betrag der Bankzeile entsprechen.",
+    discountAccount:
+      "Konto {{code}} für erhaltene Skonti ist abgeschaltet. Schalte es im Kontenplan ein und ordne die Zeile noch einmal zu.",
     splitMissingRate:
       "Für den {{date}} fehlt der Wechselkurs von {{from}} zu {{to}}. Hinterlege ihn bei den Wechselkursen und teile die Zeile erneut auf.",
     splitTargetInvalid:

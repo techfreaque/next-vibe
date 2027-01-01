@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
         "बट्टे में डालने को कुछ नहीं बचा: भुगतान पूरी बकाया राशि चुकाता है।",
       writeOffLimit:
         "अंतर दस्तावेज़ की कुल राशि के 5% से ज़्यादा है। इसके बजाय आंशिक भुगतान दर्ज करें।",
+      discountAccount:
+        "मिली हुई छूट का खाता {{code}} बंद है। इसे खातों की सूची में चालू करें और भुगतान फिर से दर्ज करें।",
       writeOffAccount:
         "बट्टे के लिए इस कंपनी का सक्रिय, पोस्ट करने योग्य खाता चुनें। बैंक, नकद, देनदार, लेनदार और अग्रिम खाते मान्य नहीं हैं।",
       advanceAccount:
@@ -76,6 +78,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "अब तक चुकाया",
       openAmount: "बकाया",
+      discount: "छूट मिली",
+      discountMissed: "छूट नहीं मिली",
+      discountUntil: "छूट की आखिरी तारीख",
       writtenOff: "बट्टे में डाला",
       advance: "आपूर्तिकर्ता अग्रिम",
       status: "स्टेटस",

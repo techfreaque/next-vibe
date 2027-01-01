@@ -117,7 +117,7 @@ export async function undoAcceptedMatches(
         confirm: true,
       },
       userId,
-      t,
+      locale,
     );
     if (!released.success) {
       return released;

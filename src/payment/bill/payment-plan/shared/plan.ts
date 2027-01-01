@@ -6,9 +6,12 @@
  * from the supplier's terms); else the bill date.
  */
 
-import type { PaymentTermLineInput } from "@/payment/payment-terms/schedule";
 import {
-  computeSchedule,
+  earlyDiscount,
+  lastDiscountDay,
+} from "@/payment/payment-terms/early-discount";
+import {
+  type PaymentTermLineInput,
   scheduleDueDate,
 } from "@/payment/payment-terms/schedule";
 
@@ -30,6 +33,8 @@ export interface PlanDateInput {
   total: number;
   /** Open amount in cents. */
   openCents: number;
+  /** What supplier credit notes settled, in cents. */
+  creditedCents: number;
   /** Supplier payment terms lines, null when the supplier has none. */
   termLines: readonly PaymentTermLineInput[] | null;
   manualDate: string | null;
@@ -56,44 +61,31 @@ export function choosePlanDate(input: PlanDateInput): PlanDate {
       ? isoDay(termDue)
       : null;
 
-  // Discount only for single-instalment terms on a bill nobody paid yet:
-  // a part payment already broke the discount condition.
-  let discountCents: number | null = null;
-  let discountUntil: string | null = null;
-  if (input.termLines && input.termLines.length === 1) {
-    const totalCents = Math.round(input.total * 100);
-    const [instalment] = computeSchedule(
-      { lines: input.termLines },
-      input.billDate,
-      input.total,
-    );
-    if (
-      instalment?.discountUntil &&
-      instalment.discountAmount !== undefined &&
-      instalment.discountAmount > 0 &&
-      input.openCents === totalCents &&
-      isoDay(instalment.discountUntil) >= input.today
-    ) {
-      discountCents = Math.round(instalment.discountAmount * 100);
-      discountUntil = isoDay(instalment.discountUntil);
-    }
-  }
+  const discount = earlyDiscount({
+    termLines: input.termLines,
+    date: input.billDate,
+    totalCents: Math.round(input.total * 100),
+    creditedCents: input.creditedCents,
+    openCents: input.openCents,
+  });
+  const lastDay = discount ? lastDiscountDay(discount.until) : "";
+  const reachable = lastDay >= input.today ? discount : null;
+  const discountCents = reachable?.cents ?? null;
+  const discountUntil = reachable?.until ?? null;
 
   if (input.manualDate) {
     return {
       plannedDate: input.manualDate,
       source: PlanDateSource.MANUAL,
       dueDate,
-      discountCents:
-        discountUntil && input.manualDate <= discountUntil
-          ? discountCents
-          : null,
+      discountCents: input.manualDate <= lastDay ? discountCents : null,
       discountUntil,
     };
   }
   if (discountUntil) {
     return {
-      plannedDate: discountUntil,
+      // A deadline on a weekend runs to Monday: after it, pay today.
+      plannedDate: discountUntil < input.today ? input.today : discountUntil,
       source: PlanDateSource.DISCOUNT,
       dueDate,
       discountCents,

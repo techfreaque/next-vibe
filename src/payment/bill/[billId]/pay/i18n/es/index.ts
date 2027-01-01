@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
         "No queda nada que ajustar: el pago cubre el importe pendiente.",
       writeOffLimit:
         "La diferencia supera el 5% del total del documento. Registra un pago parcial.",
+      discountAccount:
+        "La cuenta {{code}} para descuentos recibidos está desactivada. Actívala en el plan de cuentas y registra el pago de nuevo.",
       writeOffAccount:
         "Elige una cuenta activa e imputable de esta empresa para el ajuste. No se admiten cuentas de banco, caja, clientes, proveedores ni anticipos.",
       advanceAccount:
@@ -86,6 +88,9 @@ export const translations: typeof enTranslations = {
     response: {
       amountPaid: "Pagado hasta ahora",
       openAmount: "Pendiente",
+      discount: "Descuento aplicado",
+      discountMissed: "Descuento no aplicado",
+      discountUntil: "Descuento hasta",
       writtenOff: "Ajustado",
       advance: "Anticipo al proveedor",
       status: "Estado",
