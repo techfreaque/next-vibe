@@ -33,7 +33,8 @@ export function RecordCompactRow({
       ref={saved ? bringIntoView : undefined}
       className={cn(
         "flex min-w-0 flex-col gap-1.5 border-b py-2.5 last:border-b-0",
-        saved && "-mx-3 bg-primary/10 px-3",
+        saved &&
+          "-mx-3 bg-primary/10 px-3 first:rounded-t-lg last:rounded-b-lg",
       )}
     >
       <Div className="flex min-w-0 flex-row items-baseline justify-between gap-3">

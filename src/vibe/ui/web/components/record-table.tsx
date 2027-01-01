@@ -82,7 +82,7 @@ export function RecordTable({
       <Div
         className={cn(
           "min-w-0",
-          plain ? "border-b" : "rounded-lg border bg-card",
+          plain ? "border-b" : "overflow-hidden rounded-lg border bg-card",
           hasCompact && (wide ? "hidden @2xl:block" : "hidden @lg:block"),
         )}
       >
