@@ -167,6 +167,8 @@ export interface PageLifecycle {
   lastPageRestoreAt: () => number | null;
   /** ms from `startedAt` to a non-persisted pagehide after it, else null. */
   pageUnloadedSince: (startedAt: number) => number | null;
+  /** The browser is loading another document in place of this one. */
+  isLeaving: () => boolean;
   /** Latest device wake or frozen-page resume. */
   lastWakeAt: () => number | null;
   /**
@@ -522,6 +524,7 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
         0,
       ),
     becameVisibleBetween,
+    isLeaving: () => documentNavigation?.isActive() === true,
     onPageLifecycle: (kind, listener) => {
       const set = listeners.get(kind) ?? new Set<Listener>();
       set.add(listener);
@@ -594,6 +597,7 @@ const inertLifecycle: PageLifecycle = {
   lastPagehide: () => null,
   lastPageRestoreAt: () => null,
   pageUnloadedSince: () => null,
+  isLeaving: () => false,
   lastWakeAt: () => null,
   msSinceTimerRan: () => null,
   deviceSleptMs: () => 0,

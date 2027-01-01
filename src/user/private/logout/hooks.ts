@@ -28,13 +28,12 @@ import definitions from "@/credits/definition";
 
 import logoutEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
+import { sendOneLogout } from "./one-logout";
 import {
   flushPendingLogoutRevoke,
   savePendingLogoutRevoke,
 } from "./pending-revoke";
 import { logoutFailureAction } from "./session-gone";
-
-const signingOut = new Set<string>();
 
 /****************************
  * MUTATION HOOKS
@@ -156,18 +155,13 @@ export function useLogout(
 
   const send = useCallback((): void => {
     const identity = user.isPublic ? user.leadId : user.id;
-    if (signingOut.has(identity)) {
-      return;
-    }
-    // Account menus, repeated clicks and the online retry share one logout.
-    // Otherwise one request can navigate away while another still awaits
-    // its answer, even though both represent the same action.
-    signingOut.add(identity);
     // A repeat of a logout that reached us answers "not signed in", which
     // counts as done, so every network loss is resent (after reconnect).
-    void sendOrLeaveToNextPage("logout", identity, {}, logger, (retry) =>
-      logout.mutateAsync({ retryPreRequestTransport: retry }),
-    ).finally(() => signingOut.delete(identity));
+    sendOneLogout(identity, () =>
+      sendOrLeaveToNextPage("logout", identity, {}, logger, (retry) =>
+        logout.mutateAsync({ retryPreRequestTransport: retry }),
+      ),
+    );
   }, [logger, logout, user]);
   useEffect(() => {
     sendRef.current = send;

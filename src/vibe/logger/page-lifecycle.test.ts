@@ -108,6 +108,18 @@ function fakePage(): FakePage {
 }
 
 describe("page lifecycle", () => {
+  it("knows a page that is leaving until the navigation ends or it returns", () => {
+    const page = fakePage();
+    expect(page.lifecycle.isLeaving()).toBe(false);
+    const stopped = page.startDocumentNavigation();
+    expect(page.lifecycle.isLeaving()).toBe(true);
+    stopped.abort();
+    expect(page.lifecycle.isLeaving()).toBe(false);
+    page.startDocumentNavigation();
+    page.fire("pageshow", true);
+    expect(page.lifecycle.isLeaving()).toBe(false);
+  });
+
   it("reports document navigation timing without treating an unexplained cut as teardown", () => {
     const page = fakePage();
     const startedAt = page.now();
