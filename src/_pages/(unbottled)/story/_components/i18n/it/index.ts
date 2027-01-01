@@ -41,6 +41,7 @@ export const translations: typeof enTranslations = {
     developers: "Sviluppatori",
     earn: "Guadagna",
     startChatting: "Inizia a chattare",
+    startChattingShort: "Chat",
     features: "Funzionalità",
     forum: "Forum",
     contact: "Contatto",

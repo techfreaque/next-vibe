@@ -39,6 +39,7 @@ export const translations = {
     developers: "Developers",
     earn: "Earn",
     startChatting: "Start chatting",
+    startChattingShort: "Chat",
     features: "Features",
     forum: "Forum",
     contact: "Contact",
