@@ -212,7 +212,7 @@ describe("compactVideoForVision", () => {
 
   it("compacts a highly compressed clip when its decoded size is too large", async () => {
     const clip = ffmpegBytes(
-      ["-f", "lavfi", "-i", "color=black:size=1920x1080:rate=30", "-t", "4"],
+      ["-f", "lavfi", "-i", "color=black:size=1920x1080:rate=30", "-t", "4", "-preset", "ultrafast"],
       "compressible.mp4",
     );
     expect(clip.byteLength).toBeLessThan(1024 * 1024);
