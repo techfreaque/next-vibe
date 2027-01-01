@@ -122,7 +122,10 @@ export class ChatMessagesRepositoryClient {
           : undefined,
       );
 
-      if (messages.length === 0 && isStoredChatUnreadable(threadId)) {
+      if (
+        messages.length === 0 &&
+        (await isStoredChatUnreadable(threadId, logger))
+      ) {
         // An empty success would show a chat that never had a message.
         return fail({
           message: t("get.errors.storedUnreadable.title"),

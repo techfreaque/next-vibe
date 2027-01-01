@@ -12,10 +12,14 @@ import type { EndpointLogger } from "../../../logger/types";
 import { ChatMessageRole } from "../enum";
 
 const stored = new Map<string, string>();
+/** Keys with a value the browser cannot hand over. */
+const unreadable = new Set<string>();
 mock.module("next-vibe/ui/lib/storage", () => ({
   largeStorage: {
     async readItem(key: string): Promise<StoredItem> {
-      return { readable: true, value: stored.get(key) ?? null };
+      return unreadable.has(key)
+        ? { readable: false, outOfReach: false }
+        : { readable: true, value: stored.get(key) ?? null };
     },
     async getItem(key: string): Promise<string | null> {
       return stored.get(key) ?? null;
@@ -73,6 +77,7 @@ afterAll(() => {
 });
 beforeEach(() => {
   stored.clear();
+  unreadable.clear();
 });
 
 async function chat(title: string, folderId: string | null): Promise<string> {
@@ -241,4 +246,46 @@ it("does not let a late request restore a signed-out account", async () => {
   identity.setIncognitoAccount(guest);
   identity.initIncognitoAccount(anna);
   expect(await visible([annaChat])).toEqual([]);
+});
+
+it("shows no chat of unknown owner while the list of owners cannot be read", async () => {
+  if (ben.isPublic) {
+    expect.unreachable("Expected an account");
+  }
+  identity.setIncognitoAccount(guest);
+  const guestChat = await chat("guest chat", null);
+  identity.setIncognitoAccount(anna);
+  const annaFolder = await folder("anna folder", null);
+  const annaChat = await chat("anna chat", annaFolder);
+  unreadable.add("incognito_owners");
+
+  for (const user of [guest, ben]) {
+    identity.setIncognitoAccount(user);
+    expect(await visible([guestChat, annaChat])).toEqual([]);
+    expect(await storage.getIncognitoFolder(annaFolder, logger)).toBeNull();
+    expect(await storage.isStoredChatUnreadable(annaChat, logger)).toBe(true);
+  }
+
+  // What is made meanwhile has a known owner, a guest's chat too.
+  identity.setIncognitoAccount(anna);
+  const annaLater = await chat("later anna chat", null);
+  identity.setIncognitoAccount(guest);
+  const guestLater = await chat("later guest chat", null);
+  const all = [guestChat, annaChat, annaLater, guestLater];
+  expect(await visible(all)).toEqual(["later guest chat"]);
+  expect(await storage.isStoredChatUnreadable(guestLater, logger)).toBe(false);
+
+  // A signup claims only what is known to be the guest's.
+  await storage.keepIncognitoChatsForNewAccount(ben.id, logger);
+  unreadable.clear();
+  expect(await visible(all)).toEqual(["guest chat"]);
+  identity.setIncognitoAccount(ben);
+  expect(await visible(all)).toEqual(["guest chat", "later guest chat"]);
+  identity.setIncognitoAccount(anna);
+  expect(await visible(all)).toEqual([
+    "anna chat",
+    "anna folder",
+    "guest chat",
+    "later anna chat",
+  ]);
 });

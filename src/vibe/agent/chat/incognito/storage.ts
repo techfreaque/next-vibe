@@ -51,7 +51,13 @@ const chatPassesSchema = z.record(
 );
 type ChatPasses = z.infer<typeof chatPassesSchema>;
 const ownersSchema = z.record(z.string(), z.string());
-type Owners = z.infer<typeof ownersSchema>;
+interface Owners {
+  byId: z.infer<typeof ownersSchema>;
+  /** False while a part of the list cannot be read: a missing id says nothing. */
+  isWhole: boolean;
+}
+/** Written only while the list cannot be read, otherwise a guest's id is absent. */
+const GUEST_OWNER = "";
 const messageThreadSizesSchema = z.record(z.string(), z.number());
 const nullableStringSchema = z.string().nullable();
 const stringSchema = z.string();
@@ -172,8 +178,17 @@ async function getMap<V>(
   schema: z.ZodType<Record<string, V>>,
   logger: EndpointLogger,
 ): Promise<Record<string, V>> {
+  return (await readMap(key, schema, logger)).entries;
+}
+
+/** `isWhole` is false when entries are stored that the browser cannot read. */
+async function readMap<V>(
+  key: string,
+  schema: z.ZodType<Record<string, V>>,
+  logger: EndpointLogger,
+): Promise<{ entries: Record<string, V>; isWhole: boolean }> {
   if (typeof window === "undefined") {
-    return {};
+    return { entries: {}, isWhole: true };
   }
   const known = mapParts.get(key);
   const isWhole = known && !known.unreadable && known.joined.length === 0;
@@ -200,7 +215,7 @@ async function getMap<V>(
     readKeys.push(part);
     if (isWhole && !unreadable) {
       mapParts.set(key, known);
-      return merged;
+      return { entries: merged, isWhole: true };
     }
   }
   const apart = await readParsed(apartKey(key), schema, {}, logger);
@@ -210,12 +225,21 @@ async function getMap<V>(
   }
   const [target = free, ...joined] = readKeys;
   mapParts.set(key, { target, joined, unreadable });
-  return merged;
+  return { entries: merged, isWhole: !unreadable };
 }
 
-/** Part of this chat is stored here and the browser cannot read it. */
-export function isStoredChatUnreadable(threadId: string): boolean {
-  return mapParts.get(messageThreadKey(threadId))?.unreadable ?? false;
+/**
+ * Part of this chat, or whose chat it is, is stored here and the browser cannot
+ * read it. Call it after the chat's messages were read.
+ */
+export async function isStoredChatUnreadable(
+  threadId: string,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  return (
+    (mapParts.get(messageThreadKey(threadId))?.unreadable ?? false) ||
+    ownerOf(threadId, await readOwners(logger)) === "unknown"
+  );
 }
 
 /** Write a map read before with `getMap`. Never touches an unreadable part. */
@@ -307,7 +331,7 @@ async function setItem(
     | Record<string, ChatMessage>
     | Record<string, ChatFolder>
     | ChatPasses
-    | Owners,
+    | Owners["byId"],
   logger: EndpointLogger,
 ): Promise<void> {
   if (typeof window === "undefined") {
@@ -332,8 +356,13 @@ async function setItem(
   await writeMapText(key, serialized, logger);
 }
 
-function readOwners(logger: EndpointLogger): Promise<Owners> {
-  return getMap(STORAGE_KEYS.OWNERS, ownersSchema, logger);
+async function readOwners(logger: EndpointLogger): Promise<Owners> {
+  const { entries, isWhole } = await readMap(
+    STORAGE_KEYS.OWNERS,
+    ownersSchema,
+    logger,
+  );
+  return { byId: entries, isWhole };
 }
 
 function updateOwners(
@@ -343,7 +372,7 @@ function updateOwners(
   return inMessageQueue(logger, async () => {
     const owners = await readOwners(logger);
     if (update(owners)) {
-      await setItem(STORAGE_KEYS.OWNERS, owners, logger);
+      await setItem(STORAGE_KEYS.OWNERS, owners.byId, logger);
     }
   });
 }
@@ -361,13 +390,13 @@ export async function keepIncognitoChatsForNewAccount(
       getMap(STORAGE_KEYS.FOLDERS, foldersMapSchema, logger),
     ]);
     const unclaimed = [...Object.keys(threads), ...Object.keys(folders)].filter(
-      (id) => !Object.hasOwn(owners, id),
+      (id) => ownerOf(id, owners) === "guest",
     );
     if (unclaimed.length > 0) {
       for (const id of unclaimed) {
-        owners[id] = accountId;
+        owners.byId[id] = accountId;
       }
-      await setItem(STORAGE_KEYS.OWNERS, owners, logger);
+      await setItem(STORAGE_KEYS.OWNERS, owners.byId, logger);
     }
   });
 }
@@ -375,12 +404,13 @@ export async function keepIncognitoChatsForNewAccount(
 /** A new chat or folder belongs to the account that is signed in, if any. */
 async function recordOwner(id: string, logger: EndpointLogger): Promise<void> {
   const account = incognitoAccount();
-  if (account) {
-    await updateOwners(logger, (owners) => {
-      owners[id] = account;
-      return true;
-    });
-  }
+  await updateOwners(logger, (owners) => {
+    if (!account && owners.isWhole) {
+      return false;
+    }
+    owners.byId[id] = account ?? GUEST_OWNER;
+    return true;
+  });
 }
 
 function forgetOwners(
@@ -388,18 +418,34 @@ function forgetOwners(
   logger: EndpointLogger,
 ): Promise<void> {
   return updateOwners(logger, (owners) => {
-    const known = ids.filter((id) => id in owners);
+    const known = ids.filter((id) => Object.hasOwn(owners.byId, id));
     for (const id of known) {
-      delete owners[id];
+      delete owners.byId[id];
     }
     return known.length > 0;
   });
 }
 
-/** Made while another account, or nobody anymore, is signed in. */
+type ChatOwner = "guest" | "unknown" | { account: string };
+
+function ownerOf(id: string, owners: Owners): ChatOwner {
+  if (!Object.hasOwn(owners.byId, id)) {
+    return owners.isWhole ? "guest" : "unknown";
+  }
+  const account = owners.byId[id];
+  return account ? { account } : "guest";
+}
+
+/**
+ * Made by an account that is not signed in now. A chat of unknown owner is
+ * hidden from everyone: it may belong to an account that signed out here.
+ */
 function isHidden(id: string, owners: Owners): boolean {
-  const owner = owners[id];
-  return owner !== undefined && owner !== incognitoAccount();
+  const owner = ownerOf(id, owners);
+  return (
+    owner === "unknown" ||
+    (owner !== "guest" && owner.account !== incognitoAccount())
+  );
 }
 
 /** The chats this page may show. Writes read the whole map instead. */

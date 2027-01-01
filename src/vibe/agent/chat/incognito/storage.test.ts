@@ -751,7 +751,7 @@ describe("a stored value the browser cannot read (prod LXnCraGxt3TYmBf8)", () =>
     unreadable.add(key);
 
     expect(await idsOf("broken")).toEqual([]);
-    expect(storage.isStoredChatUnreadable("broken")).toBe(true);
+    expect(await storage.isStoredChatUnreadable("broken", logger)).toBe(true);
     await storage.saveMessage(inChat("broken", "new"), logger);
     await storage.saveMessage(inChat("broken", "newer"), logger);
     expect(stored.get(key)).toBe(before);
@@ -759,7 +759,7 @@ describe("a stored value the browser cannot read (prod LXnCraGxt3TYmBf8)", () =>
 
     unreadable.clear();
     expect(await idsOf("broken")).toEqual(["new", "newer", "old"]);
-    expect(storage.isStoredChatUnreadable("broken")).toBe(false);
+    expect(await storage.isStoredChatUnreadable("broken", logger)).toBe(false);
     await storage.deleteMessage("new", logger, "broken");
     expect(await idsOf("broken")).toEqual(["newer", "old"]);
     expect([...stored.keys()].filter((name) => name.includes(":part-"))).toEqual(
@@ -789,7 +789,7 @@ describe("a stored value the browser cannot read (prod LXnCraGxt3TYmBf8)", () =>
     await storage.saveMessage(inChat("closed", "old"), logger);
     outOfReach.add("incognito_messages:closed:apart");
     await storage.saveMessage(inChat("closed", "new"), logger);
-    expect(storage.isStoredChatUnreadable("closed")).toBe(true);
+    expect(await storage.isStoredChatUnreadable("closed", logger)).toBe(true);
     outOfReach.clear();
     expect(await idsOf("closed")).toEqual(["new", "old"]);
     await storage.saveMessage(inChat("closed", "newer"), logger);
