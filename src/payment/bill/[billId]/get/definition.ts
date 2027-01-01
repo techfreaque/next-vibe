@@ -25,6 +25,7 @@ import { z } from "zod";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
+import { DISCOUNT_MISS_REASONS } from "../../../payment-terms/early-discount";
 import { PaymentBatchStatusDB } from "../../payment-batch/enum";
 import { billDuplicatePairSchema } from "../../shared/duplicate-types";
 import { ExistingBookingStateDB } from "./enum";
@@ -340,6 +341,17 @@ const { GET } = createEndpoint({
         label: "get.response.openAmount" as const,
         schema: z.number().nullable(),
       }),
+      /** The supplier's early-payment discount: taken, or why it was not. */
+      discount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.discount" as const,
+        hidden: true,
+        schema: z.object({
+          taken: z.number(),
+          missed: z.enum(DISCOUNT_MISS_REASONS).optional(),
+          until: z.string().optional(),
+        }),
+      }),
       /** Still to pay to this supplier over all bills, this one included. */
       supplierOpen: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -544,6 +556,7 @@ const { GET } = createEndpoint({
         amountPaid: 0,
         openAmount: null,
         amountCredited: 0,
+        discount: { taken: 0 },
         creditNotes: [],
         createdAt: new Date("2024-01-15T00:00:00.000Z"),
         updatedAt: new Date("2024-01-15T00:00:00.000Z"),

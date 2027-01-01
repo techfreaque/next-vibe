@@ -171,4 +171,8 @@ export const translations: typeof enTranslations = {
         "Platobné podmienky medzitým niekto zmenil. Obnovte stránku a skúste to znova.",
     },
   },
+  missedDiscount: {
+    late: "Skonto platilo len do {{date}} a platba prišla neskôr. Zvyšok zostáva otvorený.",
+    short: "Na skonto sa zaplatilo príliš málo. Zvyšok zostáva otvorený.",
+  },
 };

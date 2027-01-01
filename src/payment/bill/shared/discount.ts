@@ -22,8 +22,11 @@ import {
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { ensureTemplateAccount } from "@/chart-of-accounts/shared/template-account";
 import { contactPartners } from "@/contacts/db";
-import type { PaymentBill } from "@/payment/db";
+import { bankStatementLineSplits } from "@/finance/bank/db";
+import { type PaymentBill, paymentBills } from "@/payment/db";
 import {
+  applyEarlyDiscount,
+  type DiscountOutcome,
   type EarlyDiscount,
   earlyDiscount,
 } from "@/payment/payment-terms/early-discount";
@@ -129,31 +132,131 @@ export async function loadBillCredits(
   );
 }
 
+/** The discount each bill still allows; one without is absent. */
+export async function loadBillDiscounts(
+  client: Reader,
+  companyId: string,
+  billIds: readonly string[],
+  open: ReadonlyMap<string, { openCents: number }>,
+): Promise<Map<string, EarlyDiscount>> {
+  if (billIds.length === 0) {
+    return new Map();
+  }
+  const bills = await client
+    .select({
+      id: paymentBills.id,
+      vendorId: paymentBills.vendorId,
+      billDate: paymentBills.billDate,
+      total: paymentBills.total,
+    })
+    .from(paymentBills)
+    .where(
+      and(
+        eq(paymentBills.companyId, companyId),
+        inArray(paymentBills.id, [...billIds]),
+      ),
+    );
+  const terms = await loadSupplierTermLines(
+    client,
+    companyId,
+    bills.map(({ vendorId }) => vendorId),
+  );
+  const credits = await loadBillCredits(
+    client,
+    companyId,
+    bills.flatMap(({ id, vendorId }) =>
+      vendorId && terms.has(vendorId) ? [id] : [],
+    ),
+  );
+  return new Map(
+    bills.flatMap((bill) => {
+      const discount = earlyDiscount({
+        termLines: (bill.vendorId && terms.get(bill.vendorId)) || null,
+        date: bill.billDate,
+        totalCents: Math.round(bill.total * 100),
+        creditedCents: credits.get(bill.id)?.cents ?? 0,
+        openCents: open.get(bill.id)?.openCents ?? 0,
+      });
+      return discount ? [[bill.id, discount] as const] : [];
+    }),
+  );
+}
+
 /** The discount a bill still allows, null when its terms give none. */
 export async function loadBillDiscount(
   client: Reader,
-  bill: Pick<
-    PaymentBill,
-    "id" | "companyId" | "vendorId" | "billDate" | "total"
-  >,
+  bill: Pick<PaymentBill, "id" | "companyId">,
   openCents: number,
 ): Promise<EarlyDiscount | null> {
-  const termLines = bill.vendorId
-    ? (
-        await loadSupplierTermLines(client, bill.companyId, [bill.vendorId])
-      ).get(bill.vendorId)
-    : undefined;
-  if (!termLines) {
-    return null;
+  const found = await loadBillDiscounts(
+    client,
+    bill.companyId,
+    [bill.id],
+    new Map([[bill.id, { openCents }]]),
+  );
+  return found.get(bill.id) ?? null;
+}
+
+/**
+ * Why money is still owed on a bill whose supplier gives a discount: what its
+ * first payment did with it. Undefined while nothing was paid or kept back.
+ */
+export async function readMissedDiscount(
+  client: Pick<typeof db, "select">,
+  bill: Pick<PaymentBill, "id" | "companyId" | "currency" | "total">,
+  creditedCents: number,
+): Promise<Extract<DiscountOutcome, { kind: "missed" }> | undefined> {
+  const owedCents = Math.round(bill.total * 100) - creditedCents;
+  const discount = await loadBillDiscount(client, bill, owedCents);
+  if (!discount) {
+    return undefined;
   }
-  const credits = await loadBillCredits(client, bill.companyId, [bill.id]);
-  return earlyDiscount({
-    termLines,
-    date: bill.billDate,
-    totalCents: Math.round(bill.total * 100),
-    creditedCents: credits.get(bill.id)?.cents ?? 0,
-    openCents,
-  });
+  const live = and(
+    eq(journalEntries.companyId, bill.companyId),
+    eq(journalEntries.status, JournalEntryStatus.POSTED),
+    isNull(journalEntries.reversalOfId),
+    isNull(journalEntries.reversedById),
+  );
+  const payments = await client
+    .select({ date: journalEntries.date, amount: journalEntryLines.amount })
+    .from(journalEntries)
+    .innerJoin(
+      journalEntryLines,
+      eq(journalEntryLines.journalEntryId, journalEntries.id),
+    )
+    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .where(
+      and(
+        live,
+        eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
+        eq(journalEntries.sourceId, bill.id),
+        eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
+        eq(journalEntryLines.type, LineType.DEBIT),
+        eq(journalEntryLines.currency, bill.currency),
+      ),
+    );
+  const splits = await client
+    .select({
+      date: journalEntries.date,
+      amount: sql<number>`-${bankStatementLineSplits.amount}`.mapWith(Number),
+    })
+    .from(bankStatementLineSplits)
+    .innerJoin(
+      journalEntries,
+      eq(journalEntries.id, bankStatementLineSplits.createdJournalEntryId),
+    )
+    .where(and(live, eq(bankStatementLineSplits.billId, bill.id)));
+  const [first] = [...payments, ...splits].toSorted(
+    (left, right) => left.date.getTime() - right.date.getTime(),
+  );
+  const outcome = first
+    ? applyEarlyDiscount(discount, {
+        openCents: owedCents,
+        paidCents: Math.round(first.amount * 100),
+        paidOn: first.date.toISOString().slice(0, 10),
+      })
+    : undefined;
+  return outcome?.kind === "missed" ? outcome : undefined;
 }
 
 /**

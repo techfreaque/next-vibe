@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
       amountCredited: "इस्तेमाल किया गया क्रेडिट",
       costSummary: "क्रेडिट के बाद लागत",
       creditNotes: "आपूर्तिकर्ता के क्रेडिट नोट",
+      discount: "जल्दी भुगतान की छूट",
       openAmount: "बकाया",
       createdAt: "बनाया गया",
       updatedAt: "अपडेट किया गया",

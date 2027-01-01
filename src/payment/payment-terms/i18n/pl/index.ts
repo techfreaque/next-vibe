@@ -170,4 +170,9 @@ export const translations: typeof enTranslations = {
         "Ktoś w międzyczasie zmienił te warunki płatności. Odśwież i spróbuj ponownie.",
     },
   },
+  missedDiscount: {
+    late: "Skonto obowiązywało do {{date}}, a płatność przyszła później. Reszta jest nadal do zapłaty.",
+    short:
+      "Zapłacono za mało, żeby skorzystać ze skonta. Reszta jest nadal do zapłaty.",
+  },
 };

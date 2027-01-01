@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
       amountCredited: "Použitý dobropis",
       costSummary: "Náklady po dobropise",
       creditNotes: "Dobropisy od dodávateľa",
+      discount: "Skonto",
       openAmount: "Zostáva uhradiť",
       createdAt: "Vytvorené",
       updatedAt: "Aktualizované",

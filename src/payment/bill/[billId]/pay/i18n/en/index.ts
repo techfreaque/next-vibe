@@ -99,6 +99,7 @@ export const translations = {
       convertedAmount: "Settles {{amount}} of the bill",
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "No stored rate for this day. Enter the rate.",
+      discountTaken: "{{amount}} discount deducted.",
       partialRecorded: "Part payment recorded. {{amount}} is still open.",
       openAmount: "{{amount}} open",
       difference: "Difference",

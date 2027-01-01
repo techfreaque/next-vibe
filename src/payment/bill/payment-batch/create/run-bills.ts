@@ -1,5 +1,6 @@
 /** Which bills a new payment run offers, which are ticked, and why others stay out. */
 
+import { isDiscountOver } from "../../../payment-terms/early-discount";
 import { PlanStatus } from "../../payment-plan/enum";
 import type { PlanRowOut } from "../../payment-plan/shared/endpoint-basics";
 import type { PaymentBatchCreateRequestOutput } from "./definition";
@@ -60,6 +61,16 @@ export function firstPayDay(
   return first && first > today ? first : today;
 }
 
+/** After the last day of the discount the bill costs its full amount. */
+function amountOnDay(bill: PlanRowOut, payDate: string): PlanRowOut {
+  return !bill.manualAmount &&
+    bill.discountAmount &&
+    bill.discountUntil &&
+    isDiscountOver(bill.discountUntil, payDate)
+    ? { ...bill, plannedAmount: bill.openAmount }
+    : bill;
+}
+
 /** The bills of one currency, sorted into what the form shows. */
 export function runBills({
   rows,
@@ -77,7 +88,9 @@ export function runBills({
   inRun: readonly string[] | undefined;
   picked: Readonly<Record<string, boolean>>;
 }): Record<"due" | "later" | "toSolve" | "otherRun" | "chosen", PlanRowOut[]> {
-  const bills = rows.filter((bill) => bill.currency === currency);
+  const bills = rows
+    .filter((bill) => bill.currency === currency)
+    .map((bill) => amountOnDay(bill, payDate));
   const payable = bills.filter(canGoIntoRun);
   const isDue = (bill: PlanRowOut): boolean =>
     preselected

@@ -320,6 +320,9 @@ export const translations = {
         "Nobody else in the company is an owner or admin. If a second person should check payments, give a colleague access.",
       soleApproverTitle: "You approve this run yourself",
       approvers: "Can approve: {{names}}.",
+      discount: "Discount",
+      discountUntil: "Discount until",
+      discountNote: "{{amount}} discount deducted, valid until {{date}}",
       balanceComparison: "Open when prepared: {{before}} · Open now: {{now}}",
       createAgain: "Create again with open amounts",
       exportFormatHint: "File format: {{format}}.",
@@ -527,6 +530,8 @@ export const translations = {
     newAccount: "The supplier has a different bank account now.",
     unsavedAccount: "This bank account is not saved with the supplier.",
     unreviewedAccount: "The bank account changed and nobody has checked it.",
+    discountOver:
+      "The discount of {{discount}} ended on {{until}}. Update the run to pay the full amount.",
     tooMuch: "Pays {{tooMuch}} too much. Still open: {{open}}.",
     solve: {
       addAccount: "Add bank account",

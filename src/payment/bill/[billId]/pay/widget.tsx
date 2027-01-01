@@ -65,6 +65,7 @@ import {
 import { useAutoBankAccount } from "@/finance/bank/shared/account-picker";
 import { BillStatus } from "@/payment/enum";
 import { useFxPaymentPreview } from "@/payment/fx-payment-hook";
+import { missedDiscountText } from "@/payment/payment-terms/missed-discount";
 
 import { payingRunTextKey } from "../../payment-batch/enum";
 import { scopedTranslation as runCopy } from "../../payment-batch/i18n";
@@ -359,15 +360,28 @@ export function BillPayWidget({
         <ResultBanner
           variant="success"
           title={t("post.widget.paymentRecorded")}
-          message={
+          message={[
             data.status === BillStatus.APPROVED
               ? t("post.widget.partialRecorded", {
                   amount: bill
                     ? formatMoney(data.openAmount, bill.currency, locale)
                     : String(data.openAmount),
                 })
-              : t("post.success.description")
-          }
+              : t("post.success.description"),
+            data.discount && bill
+              ? t("post.widget.discountTaken", {
+                  amount: formatMoney(data.discount, bill.currency, locale),
+                })
+              : undefined,
+            data.discountMissed &&
+              missedDiscountText(
+                data.discountMissed,
+                data.discountUntil,
+                locale,
+              ),
+          ]
+            .filter(Boolean)
+            .join(" ")}
         >
           {openBill && (
             <Div className="flex flex-wrap gap-2">

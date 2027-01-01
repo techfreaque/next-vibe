@@ -13,6 +13,7 @@ import { contactPartners } from "@/contacts/db";
 import { findUnreviewedPaymentIbans } from "@/finance/audit-controls/payment-iban";
 import { companyPaymentSettings } from "@/payment/db";
 
+import type { EarlyDiscount } from "../../payment-terms/early-discount";
 import {
   paymentBatches,
   paymentBatchItems,
@@ -40,6 +41,7 @@ export interface PaymentToCheck extends Pick<
   | "openCents"
   | "otherRun"
 > {
+  lostDiscount?: EarlyDiscount | null;
   billId: string;
   billNumber: string;
   supplierName: string;
@@ -245,6 +247,7 @@ export async function checkPayments(
   for (const payment of payments) {
     const problems = paymentProblems({
       ...payment,
+      lostDiscount: payment.lostDiscount ?? null,
       isValidIban: payment.iban !== null && isValidIban(payment.iban),
       isOwnAccount: payment.iban !== null && ownIbans.includes(payment.iban),
       sharedWith: sharedWith(payment),

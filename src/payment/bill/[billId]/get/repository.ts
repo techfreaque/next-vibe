@@ -82,6 +82,7 @@ import {
   readBillCreditNotes,
   readBillWriteOffUnits,
 } from "../../shared/credit-cost";
+import { readMissedDiscount } from "../../shared/discount";
 import { readBillDuplicates } from "../../shared/duplicates";
 import { findExistingBankBookings } from "../../shared/existing-booking";
 import {
@@ -451,6 +452,16 @@ export class BillGetRepository {
         ? ((await readBillWriteOffUnits([bill.id])).get(bill.id) ?? 0)
         : 0;
 
+      const discountUnits = settles
+        ? ((await readBillWriteOffUnits([bill.id], db, ["discount"])).get(
+            bill.id,
+          ) ?? 0)
+        : 0;
+      const missedDiscount =
+        bill.status === BillStatus.APPROVED && paidUnits > creditedUnits
+          ? await readMissedDiscount(db, bill, Math.round(creditedUnits / 100))
+          : undefined;
+
       const taxSnapshot = z
         .object({
           inputVatDeductible: z.boolean().optional(),
@@ -692,7 +703,12 @@ export class BillGetRepository {
           };
         }),
         paidAt: bill.paidAt,
-        amountPaid: unitsToAmount(paidUnits - creditedUnits),
+        amountPaid: unitsToAmount(paidUnits - creditedUnits - discountUnits),
+        discount: {
+          taken: unitsToAmount(discountUnits),
+          missed: missedDiscount?.reason,
+          until: missedDiscount?.until,
+        },
         openAmount: settles
           ? unitsToAmount(Math.max(0, totalUnits - paidUnits))
           : null,

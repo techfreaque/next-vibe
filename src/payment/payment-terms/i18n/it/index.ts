@@ -175,4 +175,9 @@ export const translations: typeof enTranslations = {
         "I termini di pagamento sono cambiati nel frattempo. Ricarica la pagina e riprova.",
     },
   },
+  missedDiscount: {
+    late: "Lo sconto è scaduto il {{date}} e il pagamento è arrivato dopo. Il resto è ancora da pagare.",
+    short:
+      "È stato pagato troppo poco per ottenere lo sconto. Il resto è ancora da pagare.",
+  },
 };

@@ -167,6 +167,16 @@ export function PaymentBatchGetWidget({
       </Span>
     );
 
+  const keptBack = (item: (typeof data.items)[number]): JSX.Element | null =>
+    item.discountAmount && item.discountUntil ? (
+      <Span className="block text-xs whitespace-normal text-muted-foreground">
+        {t("get.widget.discountNote", {
+          amount: formatMoney(item.discountAmount, item.currency, locale),
+          date: formatDocDate(item.discountUntil, locale),
+        })}
+      </Span>
+    ) : null;
+
   const openExport = (): void => {
     void (async (): Promise<void> => {
       const def = await import("../export/definition");
@@ -489,6 +499,7 @@ export function PaymentBatchGetWidget({
                     <Span>{item.remittanceInfo}</Span>
                   )}
                   {amountComparison(item)}
+                  {keptBack(item)}
                 </>
               }
             />
@@ -505,6 +516,7 @@ export function PaymentBatchGetWidget({
               <>
                 {item.billNumber}
                 {amountComparison(item)}
+                {keptBack(item)}
               </>
             );
             return {

@@ -323,6 +323,9 @@ export const translations: typeof enTranslations = {
         "Okrem vás firma nemá iného vlastníka ani správcu. Ak má platby kontrolovať druhá osoba, dajte prístup kolegovi.",
       soleApproverTitle: "Túto dávku schválite sami",
       approvers: "Schváliť môžu: {{names}}.",
+      discount: "Skonto",
+      discountUntil: "Skonto do",
+      discountNote: "Odpočítané skonto {{amount}}, platí do {{date}}",
       balanceComparison:
         "Neuhradené pri príprave: {{before}} · Neuhradené teraz: {{now}}",
       createAgain: "Vytvoriť znova s neuhradenými sumami",
@@ -529,6 +532,8 @@ export const translations: typeof enTranslations = {
     newAccount: "Dodávateľ má teraz iný účet.",
     unsavedAccount: "Tento účet nie je uložený pri dodávateľovi.",
     unreviewedAccount: "Účet sa zmenil a nikto to neskontroloval.",
+    discountOver:
+      "Skonto {{discount}} platilo len do {{until}}. Aktualizujte dávku, aby zaplatila celú sumu.",
     tooMuch: "Platí o {{tooMuch}} viac. Ešte otvorené: {{open}}.",
     solve: {
       addAccount: "Doplniť účet",

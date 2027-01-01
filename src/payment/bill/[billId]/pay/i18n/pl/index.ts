@@ -113,6 +113,7 @@ export const translations: typeof enTranslations = {
       convertedAmount: "Rozlicza {{amount}} z faktury",
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "Brak zapisanego kursu na ten dzień. Wpisz kurs.",
+      discountTaken: "Odjęto {{amount}} skonta.",
       partialRecorded: "Zapisano płatność częściową. Pozostaje {{amount}}.",
       openAmount: "{{amount}} do zapłaty",
       difference: "Różnica",

@@ -38,6 +38,11 @@ export function lastDiscountDay(until: string): string {
   return isoDay(day);
 }
 
+/** A payment on this day is too late for the discount. */
+export function isDiscountOver(until: string, paidOn: string): boolean {
+  return paidOn > lastDiscountDay(until);
+}
+
 /**
  * The discount the terms give on a document. Only for terms with one
  * instalment and while no money was paid: a part payment already broke the
@@ -82,10 +87,21 @@ export function applyEarlyDiscount(
     return { kind: "none" };
   }
   const { until } = discount;
-  if (payment.paidOn > lastDiscountDay(until)) {
+  if (isDiscountOver(until, payment.paidOn)) {
     return { kind: "missed", reason: "late", until };
   }
   return leftCents <= discount.cents
     ? { kind: "taken", cents: leftCents }
     : { kind: "missed", reason: "short", until };
+}
+
+/** The discount a planned payment keeps back; null when it takes none. */
+export function agreedDiscount(
+  discount: EarlyDiscount | null,
+  payment: { openCents: number; paidCents: number; paidOn: string },
+): EarlyDiscount | null {
+  const outcome = applyEarlyDiscount(discount, payment);
+  return discount && outcome.kind === "taken"
+    ? { cents: outcome.cents, until: discount.until }
+    : null;
 }

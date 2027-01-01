@@ -78,6 +78,7 @@ export const translations: typeof enTranslations = {
       amountCredited: "Wykorzystany rabat",
       costSummary: "Koszt po korekcie",
       creditNotes: "Korekty od dostawcy",
+      discount: "Skonto",
       openAmount: "Pozostało",
       createdAt: "Utworzono",
       updatedAt: "Zaktualizowano",

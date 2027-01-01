@@ -173,4 +173,8 @@ export const translations: typeof enTranslations = {
         "Die Zahlungsbedingungen wurden inzwischen geändert. Bitte neu laden und erneut versuchen.",
     },
   },
+  missedDiscount: {
+    late: "Das Skonto galt nur bis {{date}}, die Zahlung kam später. Der Rest bleibt offen.",
+    short: "Für das Skonto wurde zu wenig bezahlt. Der Rest bleibt offen.",
+  },
 };

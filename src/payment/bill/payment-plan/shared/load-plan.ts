@@ -8,6 +8,7 @@ import { companies } from "@/companies/db";
 import { paymentBills } from "@/payment/db";
 import { BillStatus, type BillStatusDBType } from "@/payment/enum";
 
+import type { EarlyDiscount } from "../../../payment-terms/early-discount";
 import {
   checkPayments,
   findPayingRuns,
@@ -44,6 +45,8 @@ export interface PlanRow {
   dateSource: PlanDateSourceValue;
   discountCents: number | null;
   discountUntil: string | null;
+  /** What the terms give, whatever day is planned. */
+  discount: EarlyDiscount | null;
   status: PlanStatusValue;
   /** Past its due date, whatever its place in the plan. */
   overdue: boolean;
@@ -187,6 +190,7 @@ export async function loadPaymentPlan(
       dateSource: date.source,
       discountCents: date.discountCents,
       discountUntil: date.discountUntil,
+      discount: date.discount,
       status: planStatus({
         inBatch: batch !== undefined,
         supplierPaid: snapshot.hasReceipt,

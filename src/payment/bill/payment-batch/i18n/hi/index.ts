@@ -310,6 +310,9 @@ export const translations: typeof enTranslations = {
         "कंपनी में आपके अलावा कोई मालिक या एडमिन नहीं है। अगर भुगतान कोई दूसरा भी जाँचे, तो किसी सहकर्मी को एक्सेस दें।",
       soleApproverTitle: "यह रन आप खुद मंज़ूर करेंगे",
       approvers: "मंज़ूरी दे सकते हैं: {{names}}।",
+      discount: "छूट",
+      discountUntil: "छूट की आखिरी तारीख",
+      discountNote: "{{amount}} की छूट घटाई गई, {{date}} तक मान्य",
       balanceComparison: "तैयारी के समय बकाया: {{before}} · अभी बकाया: {{now}}",
       createAgain: "बकाया राशि के साथ फिर बनाएँ",
       exportFormatHint: "फ़ाइल फ़ॉर्मैट: {{format}}।",
@@ -513,6 +516,8 @@ export const translations: typeof enTranslations = {
     newAccount: "सप्लायर का बैंक खाता अब अलग है।",
     unsavedAccount: "यह बैंक खाता आपूर्तिकर्ता के साथ सेव नहीं है।",
     unreviewedAccount: "बैंक खाता बदला है और किसी ने जांचा नहीं है।",
+    discountOver:
+      "{{discount}} की छूट {{until}} को खत्म हो गई। पूरी रकम चुकाने के लिए बैच को अपडेट करें।",
     tooMuch: "{{tooMuch}} ज़्यादा भुगतान। बाकी: {{open}}.",
     solve: {
       addAccount: "बैंक खाता जोड़ें",

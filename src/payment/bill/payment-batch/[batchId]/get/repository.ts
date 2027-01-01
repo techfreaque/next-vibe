@@ -196,6 +196,8 @@ export class PaymentBatchGetRepository {
           billOpenAmountAtPrep: formatCentsDecimal(
             amountToCents(item.billOpenAmountAtPrep),
           ),
+          discountAmount: item.discountAmount,
+          discountUntil: item.discountUntil,
         })),
       });
     } catch (error) {

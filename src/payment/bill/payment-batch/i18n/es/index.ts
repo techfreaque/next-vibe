@@ -332,6 +332,10 @@ export const translations: typeof enTranslations = {
         "Nadie más en la empresa es propietario o administrador. Si quieres que otra persona revise los pagos, da acceso a alguien de tu equipo.",
       soleApproverTitle: "Esta remesa la apruebas tú",
       approvers: "Pueden aprobar: {{names}}.",
+      discount: "Descuento",
+      discountUntil: "Descuento hasta",
+      discountNote:
+        "{{amount}} de descuento aplicado, válido hasta el {{date}}",
       balanceComparison:
         "Pendiente al preparar: {{before}} · Pendiente ahora: {{now}}",
       createAgain: "Crear de nuevo con lo pendiente",
@@ -539,6 +543,8 @@ export const translations: typeof enTranslations = {
     newAccount: "El proveedor tiene ahora otra cuenta.",
     unsavedAccount: "Esta cuenta no está guardada en el proveedor.",
     unreviewedAccount: "La cuenta ha cambiado y nadie la ha revisado.",
+    discountOver:
+      "El descuento de {{discount}} terminó el {{until}}. Actualiza la remesa para pagar el importe completo.",
     tooMuch: "Paga {{tooMuch}} de más. Pendiente: {{open}}.",
     solve: {
       addAccount: "Añadir cuenta",

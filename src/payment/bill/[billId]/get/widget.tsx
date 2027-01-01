@@ -44,6 +44,7 @@ import { DocumentLineItems } from "@/finance/document-line-items";
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
 import { BillListStatus, BillStatus } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
+import { missedDiscountText } from "@/payment/payment-terms/missed-discount";
 import {
   VendorCreditStatus,
   VendorCreditStatusDB,
@@ -395,6 +396,15 @@ export function BillGetWidget({
             key: "paid",
             label: t("get.response.amountPaid"),
             value: money(paid),
+          },
+        ]
+      : []),
+    ...(data.discount.taken > 0
+      ? [
+          {
+            key: "discount",
+            label: t("get.response.discount"),
+            value: money(data.discount.taken),
           },
         ]
       : []),
@@ -923,6 +933,15 @@ export function BillGetWidget({
           />
         )}
 
+        {data.discount.missed && (
+          <P className="text-sm text-muted-foreground">
+            {missedDiscountText(
+              data.discount.missed,
+              data.discount.until,
+              locale,
+            )}
+          </P>
+        )}
         {data.reverseCharge && (
           <Div className="flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm">
             <Div>

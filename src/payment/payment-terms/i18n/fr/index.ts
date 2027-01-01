@@ -176,4 +176,9 @@ export const translations: typeof enTranslations = {
         "Les conditions de paiement ont été modifiées entre-temps. Rechargez la page et réessayez.",
     },
   },
+  missedDiscount: {
+    late: "L'escompte a pris fin le {{date}} et le paiement est arrivé plus tard. Le reste est encore dû.",
+    short:
+      "Le montant payé ne suffit pas pour l'escompte. Le reste est encore dû.",
+  },
 };

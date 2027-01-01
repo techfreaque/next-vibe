@@ -24,6 +24,11 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { BillStatus } from "@/payment/enum";
 
+import {
+  agreedDiscount,
+  type EarlyDiscount,
+  isDiscountOver,
+} from "../../../payment-terms/early-discount";
 import { PlanStatus } from "../../payment-plan/enum";
 import {
   loadCompanyCurrency,
@@ -80,6 +85,7 @@ interface ValidatedBatchItem {
   endToEndIdInput?: string;
   amountCents: number;
   openCents: number;
+  discount: EarlyDiscount | null;
   currency: string;
 }
 
@@ -113,7 +119,14 @@ function plannedItems(
         problem,
       });
     } else {
-      items.push({ billId: row.billId, amount: row.plannedCents / 100 });
+      // Paid after the discount ended, the bill costs its full amount.
+      const cents =
+        !row.manualAmount &&
+        row.discount &&
+        isDiscountOver(row.discount.until, data.requestedExecutionDate)
+          ? row.openCents
+          : row.plannedCents;
+      items.push({ billId: row.billId, amount: cents / 100 });
     }
   }
   return { items, skipped };
@@ -472,6 +485,11 @@ export class PaymentBatchCreateRepository {
             endToEndIdInput: reqItem.endToEndId?.trim(),
             amountCents: requestedCents,
             openCents: snapshot.openCents,
+            discount: agreedDiscount(row?.discount ?? null, {
+              openCents: snapshot.openCents,
+              paidCents: requestedCents,
+              paidOn: executionDate,
+            }),
             currency: itemCurrency,
           });
         }
@@ -604,6 +622,9 @@ export class PaymentBatchCreateRepository {
           amount: formatCentsDecimal(item.amountCents),
           currency: item.currency,
           billOpenAmountAtPrep: formatCentsDecimal(item.openCents),
+          discountAmount:
+            item.discount && formatCentsDecimal(item.discount.cents),
+          discountUntil: item.discount?.until ?? null,
           createdAt: now,
         }));
 

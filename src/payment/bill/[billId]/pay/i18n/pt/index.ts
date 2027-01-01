@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       convertedAmount: "Liquida {{amount}} da fatura",
       rateHint: "1 {{from}} = {{rate}} {{to}}",
       rateMissing: "Nenhuma taxa salva para este dia. Informe a taxa.",
+      discountTaken: "Desconto de {{amount}} deduzido.",
       partialRecorded: "Pagamento parcial registrado. Ainda faltam {{amount}}.",
       openAmount: "{{amount}} em aberto",
       difference: "Diferença",

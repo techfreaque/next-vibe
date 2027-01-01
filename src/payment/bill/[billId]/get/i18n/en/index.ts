@@ -52,6 +52,7 @@ export const translations = {
       amountCredited: "Credit used",
       costSummary: "Cost after credit",
       creditNotes: "Supplier credits",
+      discount: "Discount",
       openAmount: "Still open",
       createdAt: "Created",
       updatedAt: "Updated",

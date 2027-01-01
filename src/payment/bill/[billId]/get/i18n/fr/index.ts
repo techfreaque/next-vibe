@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
       amountCredited: "Avoir utilisé",
       costSummary: "Coût après avoir",
       creditNotes: "Avoirs du fournisseur",
+      discount: "Escompte",
       openAmount: "Reste dû",
       createdAt: "Créée le",
       updatedAt: "Modifiée le",

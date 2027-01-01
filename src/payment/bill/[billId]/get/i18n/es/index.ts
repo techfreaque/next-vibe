@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       amountCredited: "Crédito aplicado",
       costSummary: "Coste tras el abono",
       creditNotes: "Abonos del proveedor",
+      discount: "Descuento por pronto pago",
       openAmount: "Pendiente",
       createdAt: "Creado",
       updatedAt: "Actualizado",

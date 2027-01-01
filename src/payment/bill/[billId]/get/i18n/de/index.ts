@@ -78,6 +78,7 @@ export const translations: typeof enTranslations = {
       amountCredited: "Gutschrift angerechnet",
       costSummary: "Kosten nach Gutschrift",
       creditNotes: "Gutschriften",
+      discount: "Skonto",
       openAmount: "Noch offen",
       createdAt: "Erstellt",
       updatedAt: "Aktualisiert",

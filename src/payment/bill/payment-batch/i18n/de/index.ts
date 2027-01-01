@@ -335,6 +335,9 @@ export const translations: typeof enTranslations = {
         "Außer dir gibt es im Unternehmen keinen Inhaber oder Admin. Soll eine zweite Person Zahlungen prüfen, gib jemandem aus dem Team Zugang.",
       soleApproverTitle: "Du gibst diesen Lauf selbst frei",
       approvers: "Freigeben können: {{names}}.",
+      discount: "Skonto",
+      discountUntil: "Skonto bis",
+      discountNote: "{{amount}} Skonto abgezogen, gültig bis {{date}}",
       balanceComparison:
         "Bei Erstellung offen: {{before}} · Jetzt offen: {{now}}",
       createAgain: "Mit offenen Beträgen neu erstellen",
@@ -548,6 +551,8 @@ export const translations: typeof enTranslations = {
     unsavedAccount: "Dieses Bankkonto ist beim Lieferanten nicht gespeichert.",
     unreviewedAccount:
       "Das Bankkonto hat sich geändert. Das hat noch niemand geprüft.",
+    discountOver:
+      "Das Skonto von {{discount}} galt nur bis {{until}}. Aktualisiere den Lauf, dann zahlt er den vollen Betrag.",
     tooMuch: "Zahlt {{tooMuch}} zu viel. Noch offen: {{open}}.",
     solve: {
       addAccount: "Bankkonto eintragen",

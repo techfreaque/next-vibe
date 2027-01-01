@@ -29,6 +29,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { BillPayRepository } from "../../../[billId]/pay/repository";
 import { todayIso } from "../../../payment-plan/shared/load-plan";
+import { loadBillDiscounts } from "../../../shared/discount";
 import {
   type PaymentBatch,
   paymentBatches,
@@ -51,7 +52,12 @@ import {
   notifyPaymentRunReturned,
   settlePaymentRunNotices,
 } from "../shared/approvers";
-import { checkRun, refuseRun } from "../shared/check-run";
+import {
+  checkRun,
+  itemDiscount,
+  payableToday,
+  refuseRun,
+} from "../shared/check-run";
 import type {
   PaymentBatchApproveRequestOutput,
   PaymentBatchApproveResponseOutput,
@@ -112,6 +118,13 @@ async function bringUpToDate(
   locale: CountryLanguage,
 ): Promise<Changes | ErrorResponseType> {
   const { items, bills, problems } = await checkRun(tx, run);
+  const payDay = bankPayDay(run.requestedExecutionDate, todayIso());
+  const discounts = await loadBillDiscounts(
+    tx,
+    run.companyId,
+    items.flatMap((item) => (itemDiscount(item) ? [item.billId] : [])),
+    bills,
+  );
   const kept = items.flatMap((item) => {
     const bill = bills.get(item.billId);
     const leaves = problems
@@ -128,9 +141,11 @@ async function bringUpToDate(
       {
         id: item.id,
         supplierName: bill.supplierName,
-        amountCents: Math.min(
-          Math.round(Number(item.amount) * 100),
+        ...payableToday(
+          item,
           bill.openCents,
+          discounts.get(item.billId) ?? null,
+          payDay,
         ),
         openCents: bill.openCents,
         account:
@@ -152,13 +167,22 @@ async function bringUpToDate(
       await tx.delete(paymentBatchItems).where(eq(paymentBatchItems.id, id));
     }
   }
-  for (const { id, supplierName, amountCents, openCents, account } of kept) {
+  for (const {
+    id,
+    supplierName,
+    amountCents,
+    openCents,
+    discount,
+    account,
+  } of kept) {
     await tx
       .update(paymentBatchItems)
       .set({
         supplierName,
         amount: formatCentsDecimal(amountCents),
         billOpenAmountAtPrep: formatCentsDecimal(openCents),
+        discountAmount: discount && formatCentsDecimal(discount.cents),
+        discountUntil: discount?.until ?? null,
         ...account,
       })
       .where(eq(paymentBatchItems.id, id));
@@ -397,7 +421,7 @@ export class PaymentBatchApproveRepository {
         },
         logger,
         locale,
-        { batchId: run.id, openCents },
+        { batchId: run.id, openCents, discount: itemDiscount(item) },
       );
       if (!booked.success) {
         return fail({

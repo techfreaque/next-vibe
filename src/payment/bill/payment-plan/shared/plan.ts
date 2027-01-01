@@ -7,6 +7,7 @@
  */
 
 import {
+  type EarlyDiscount,
   earlyDiscount,
   lastDiscountDay,
 } from "@/payment/payment-terms/early-discount";
@@ -48,6 +49,8 @@ export interface PlanDate {
   /** Discount in cents if the bill is paid by `discountUntil`. */
   discountCents: number | null;
   discountUntil: string | null;
+  /** What the terms give, whatever day is planned. */
+  discount: EarlyDiscount | null;
 }
 
 export function choosePlanDate(input: PlanDateInput): PlanDate {
@@ -80,6 +83,7 @@ export function choosePlanDate(input: PlanDateInput): PlanDate {
       dueDate,
       discountCents: input.manualDate <= lastDay ? discountCents : null,
       discountUntil,
+      discount,
     };
   }
   if (discountUntil) {
@@ -90,6 +94,7 @@ export function choosePlanDate(input: PlanDateInput): PlanDate {
       dueDate,
       discountCents,
       discountUntil,
+      discount,
     };
   }
   if (dueDate) {
@@ -99,6 +104,7 @@ export function choosePlanDate(input: PlanDateInput): PlanDate {
       dueDate,
       discountCents: null,
       discountUntil: null,
+      discount,
     };
   }
   return {
@@ -107,6 +113,7 @@ export function choosePlanDate(input: PlanDateInput): PlanDate {
     dueDate: null,
     discountCents: null,
     discountUntil: null,
+    discount,
   };
 }
 

@@ -334,6 +334,9 @@ export const translations: typeof enTranslations = {
         "L'entreprise n'a pas d'autre propriétaire ou administrateur. Si une deuxième personne doit vérifier les paiements, donnez accès à un collègue.",
       soleApproverTitle: "Vous approuvez ce lot vous-même",
       approvers: "Peuvent approuver : {{names}}.",
+      discount: "Escompte",
+      discountUntil: "Escompte jusqu'au",
+      discountNote: "{{amount}} d'escompte déduit, valable jusqu'au {{date}}",
       balanceComparison:
         "Solde à la préparation : {{before}} · Solde actuel : {{now}}",
       createAgain: "Recréer avec les montants restants",
@@ -544,6 +547,8 @@ export const translations: typeof enTranslations = {
     newAccount: "Le fournisseur a maintenant un autre compte.",
     unsavedAccount: "Ce compte n'est pas enregistré chez le fournisseur.",
     unreviewedAccount: "Le compte a changé et personne ne l'a vérifié.",
+    discountOver:
+      "L'escompte de {{discount}} a pris fin le {{until}}. Mettez le lot à jour pour payer le montant total.",
     tooMuch: "Paie {{tooMuch}} de trop. Reste dû : {{open}}.",
     solve: {
       addAccount: "Ajouter le compte",

@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
       amountCredited: "Kredit yang dipakai",
       costSummary: "Biaya setelah kredit",
       creditNotes: "Nota kredit pemasok",
+      discount: "Diskon pembayaran cepat",
       openAmount: "Masih terbuka",
       createdAt: "Dibuat",
       updatedAt: "Diperbarui",

@@ -25,7 +25,18 @@ test("the form ticks what can be paid and names what keeps every other bill back
     batchNumber: null,
   };
   const rows = [
-    { ...bill, billId: "due", supplierName: "Papier", billNumber: "R-42" },
+    {
+      ...bill,
+      billId: "due",
+      supplierName: "Papier",
+      billNumber: "R-42",
+      // The pay day is after the discount: the run pays the full 100.
+      openAmount: "100.00",
+      plannedAmount: "98.00",
+      discountAmount: "2.00",
+      discountUntil: "2026-12-17",
+      manualAmount: false,
+    },
     {
       ...bill,
       billId: "assigned",

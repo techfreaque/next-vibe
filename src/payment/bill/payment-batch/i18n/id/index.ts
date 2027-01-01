@@ -327,6 +327,9 @@ export const translations: typeof enTranslations = {
         "Tidak ada pemilik atau admin lain di perusahaan. Kalau pembayaran perlu diperiksa orang kedua, beri akses kepada rekan Anda.",
       soleApproverTitle: "Anda sendiri yang menyetujui batch ini",
       approvers: "Yang bisa menyetujui: {{names}}.",
+      discount: "Diskon",
+      discountUntil: "Diskon sampai",
+      discountNote: "Diskon {{amount}} dipotong, berlaku sampai {{date}}",
       balanceComparison:
         "Sisa saat disiapkan: {{before}} · Sisa saat ini: {{now}}",
       createAgain: "Buat lagi dengan sisa tagihan",
@@ -534,6 +537,8 @@ export const translations: typeof enTranslations = {
     newAccount: "Rekening pemasok sudah berubah.",
     unsavedAccount: "Rekening ini belum disimpan pada pemasok.",
     unreviewedAccount: "Rekening berubah dan belum ada yang memeriksanya.",
+    discountOver:
+      "Diskon {{discount}} berakhir pada {{until}}. Perbarui batch agar membayar penuh.",
     tooMuch: "Kelebihan bayar {{tooMuch}}. Sisa: {{open}}.",
     solve: {
       addAccount: "Tambah rekening",

@@ -175,4 +175,9 @@ export const translations: typeof enTranslations = {
         "A condição de pagamento foi alterada nesse meio tempo. Recarregue e tente de novo.",
     },
   },
+  missedDiscount: {
+    late: "O desconto terminou em {{date}} e o pagamento chegou depois. O resto continua em aberto.",
+    short:
+      "Foi pago menos do que o necessário para o desconto. O resto continua em aberto.",
+  },
 };

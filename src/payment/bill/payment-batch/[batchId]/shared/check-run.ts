@@ -11,6 +11,11 @@ import {
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { BillStatus } from "@/payment/enum";
 
+import {
+  type EarlyDiscount,
+  isDiscountOver,
+} from "../../../../payment-terms/early-discount";
+import { todayIso } from "../../../payment-plan/shared/load-plan";
 import { checkPayments, findPayingRuns } from "../../check-payments";
 import {
   type PaymentBatch,
@@ -24,7 +29,11 @@ import {
   loadBillOpenSnapshots,
   unpaidRunCents,
 } from "../../model";
-import { type PaymentProblem, paymentProblemText } from "../../problems";
+import {
+  bankPayDay,
+  type PaymentProblem,
+  paymentProblemText,
+} from "../../problems";
 import { amountToCents } from "../../sepa-pain001";
 
 export interface CheckedRun {
@@ -34,6 +43,37 @@ export interface CheckedRun {
   /** By bill. */
   problems: Map<string, PaymentProblem[]>;
   stage: PaymentRunStage;
+}
+
+/** The discount a line of the run keeps back. */
+export function itemDiscount(
+  item: Pick<PaymentBatchItem, "discountAmount" | "discountUntil">,
+): EarlyDiscount | null {
+  return item.discountAmount && item.discountUntil
+    ? { cents: amountToCents(item.discountAmount), until: item.discountUntil }
+    : null;
+}
+
+/**
+ * What a line pays when it is brought up to date: one with a discount pays
+ * what the terms allow on its pay day, any other its amount at most.
+ */
+export function payableToday(
+  item: Pick<PaymentBatchItem, "amount" | "discountAmount" | "discountUntil">,
+  openCents: number,
+  /** What the terms give on the open amount. */
+  allowed: EarlyDiscount | null,
+  payDay: string,
+): { amountCents: number; discount: EarlyDiscount | null } {
+  if (!itemDiscount(item)) {
+    return {
+      amountCents: Math.min(amountToCents(item.amount), openCents),
+      discount: null,
+    };
+  }
+  const discount =
+    allowed && !isDiscountOver(allowed.until, payDay) ? allowed : null;
+  return { amountCents: openCents - (discount?.cents ?? 0), discount };
 }
 
 /** A run as it stands today: its bills, what is wrong, and whether it is paid. */
@@ -67,11 +107,15 @@ export async function checkRun(
     ),
     run.id,
   );
+  const payDay = bankPayDay(run.requestedExecutionDate, todayIso());
+  const isLate = (discount: EarlyDiscount): boolean =>
+    isOpen && isDiscountOver(discount.until, payDay);
   const found = await checkPayments(
     tx,
     run.companyId,
     (isOpen ? items : stage === "EXPORTED" ? unpaid : []).map((item) => {
       const bill = bills.get(item.billId);
+      const discount = itemDiscount(item);
       return {
         billId: item.billId,
         billNumber: item.billNumber,
@@ -89,6 +133,7 @@ export async function checkRun(
         amountCents: amountToCents(item.amount),
         openCents: bill?.openCents ?? 0,
         otherRun: otherRuns.get(item.billId) ?? null,
+        lostDiscount: discount && isLate(discount) ? discount : null,
       };
     }),
     run.debtorIban,

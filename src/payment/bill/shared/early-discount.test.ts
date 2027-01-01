@@ -47,7 +47,7 @@ import { CompanyTaxRegime } from "@/tax/regime/enum";
 import { TaxReportDirection } from "@/tax/report/enum";
 import { TaxReportRepository } from "@/tax/report/repository";
 
-import { paymentBills } from "../../db";
+import { companyPaymentSettings, paymentBills } from "../../db";
 import { BillStatus } from "../../enum";
 import { paymentTermLines, paymentTerms } from "../../payment-terms/db";
 import { VendorCreditPostRepository } from "../../vendor-credit/[creditNoteId]/post/repository";
@@ -57,9 +57,14 @@ import {
   vendorCreditNotes,
 } from "../../vendor-credit/db";
 import { BillApproveRepository } from "../[billId]/approve/repository";
+import { BillGetRepository } from "../[billId]/get/repository";
+import type { BillGetResponseOutput } from "../[billId]/get/definition";
 import { BillPayRepository } from "../[billId]/pay/repository";
 import { BillReversePaymentRepository } from "../[billId]/reverse-payment/repository";
 import { BillCreateRepository } from "../create/repository";
+import { PaymentBatchApproveRepository } from "../payment-batch/[batchId]/approve/repository";
+import { PaymentBatchCreateRepository } from "../payment-batch/create/repository";
+import { paymentBatches, paymentBatchItems } from "../payment-batch/db";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const key = crypto.randomUUID().slice(0, 8);
@@ -397,6 +402,9 @@ describe("early-payment discount of a supplier bill", () => {
         .delete(vendorCreditNotes)
         .where(inArray(vendorCreditNotes.companyId, companyIds));
       await db
+        .delete(paymentBatches)
+        .where(inArray(paymentBatches.companyId, companyIds));
+      await db
         .delete(paymentBills)
         .where(inArray(paymentBills.companyId, companyIds));
       await db
@@ -699,6 +707,163 @@ describe("early-payment discount of a supplier bill", () => {
       "4900": 100,
     });
     expect(await inputVat(target.companyId, "11")).toEqual({ "0.19": 19 });
+  }, 60_000);
+
+  it("pays a run with the discount, and the full amount once the discount is over", async () => {
+    const target = await company();
+    await db.insert(companyPaymentSettings).values({
+      companyId: target.companyId,
+      bankIban: "DE89370400440532013000",
+    });
+    await db
+      .update(contactPartners)
+      .set({ iban: "DE75512108001245126199" })
+      .where(eq(contactPartners.id, target.vendorId));
+    await db
+      .update(accountingPeriods)
+      .set({ status: PeriodStatus.OPEN })
+      .where(eq(accountingPeriods.companyId, target.companyId));
+    const today = new Date();
+    const inDays = (days: number): string =>
+      new Date(today.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+    const year = today.getUTCFullYear();
+    await db.insert(accountingPeriods).values(
+      [year - 1, year, year + 1]
+        .filter((value) => value > 2026)
+        .map((value) => ({
+          companyId: target.companyId,
+          name: String(value),
+          startDate: date(`${value}-01-01`),
+          endDate: date(`${value}-12-31`),
+        })),
+    );
+    const billId = await approvedBill(target, undefined, { day: inDays(-2) });
+    const runFor = async (
+      payDay: string,
+    ): Promise<{ id: string; revision: number }> => {
+      const made = await PaymentBatchCreateRepository.createBatch(
+        owner.user.id,
+        {
+          companyId: target.companyId,
+          requestedExecutionDate: payDay,
+          selectedBillIds: [billId],
+          dryRun: false,
+          saveAsDraft: true,
+        },
+        logger,
+      );
+      return made.success && made.data.id
+        ? { id: made.data.id, revision: made.data.revision }
+        : expect.unreachable(made.success ? "no run" : made.message);
+    };
+    const line = async (
+      batchId: string,
+    ): Promise<typeof paymentBatchItems.$inferSelect | undefined> =>
+      (
+        await db
+          .select()
+          .from(paymentBatchItems)
+          .where(eq(paymentBatchItems.batchId, batchId))
+      )[0];
+    const step = (
+      run: { id: string; revision: number },
+      action: "submit" | "update" | "paid" | "cancel",
+      paidOn?: string,
+    ): ReturnType<typeof PaymentBatchApproveRepository.reviewBatch> =>
+      PaymentBatchApproveRepository.reviewBatch(
+        owner.user.id,
+        { batchId: run.id },
+        { action, expectedRevision: run.revision, paidOn },
+        logger,
+      );
+
+    // A pay day after the discount pays everything and keeps nothing back.
+    const later = await runFor(inDays(20));
+    expect(await line(later.id)).toMatchObject({
+      amount: "119.00",
+      discountAmount: null,
+    });
+    expect(await step(later, "cancel")).toMatchObject({ success: true });
+
+    const run = await runFor(inDays(0));
+    const until = inDays(8);
+    expect(await line(run.id)).toMatchObject({
+      amount: "116.62",
+      discountAmount: "2.38",
+      discountUntil: until,
+    });
+    // The run lay around until the discount was over.
+    await db
+      .update(paymentBatches)
+      .set({ requestedExecutionDate: inDays(20) })
+      .where(eq(paymentBatches.id, run.id));
+    expect(await step(run, "submit")).toMatchObject({
+      success: false,
+      message: expect.stringContaining("2.38"),
+    });
+    expect(await step(run, "update")).toMatchObject({ success: true });
+    expect(await line(run.id)).toMatchObject({
+      amount: "119.00",
+      discountAmount: null,
+    });
+    await db.delete(paymentBatches).where(eq(paymentBatches.id, run.id));
+
+    const paid = await runFor(inDays(0));
+    await db
+      .update(paymentBatches)
+      .set({ status: "EXPORTED" })
+      .where(eq(paymentBatches.id, paid.id));
+    // The terms changed after the file went out: the run keeps its discount.
+    await db
+      .update(contactPartners)
+      .set({ vendorPaymentTermsId: null })
+      .where(eq(contactPartners.id, target.vendorId));
+    expect(await step(paid, "paid", inDays(0))).toMatchObject({
+      success: true,
+      data: { status: "PAID" },
+    });
+    expect(await billStatus(billId)).toBe(BillStatus.PAID);
+    expect(await balances(target.companyId)).toEqual({
+      "1200": -116.62,
+      "1576": 18.62,
+      "3730": -2,
+      "4900": 100,
+    });
+  }, 60_000);
+
+  it("tells on the bill what was deducted, or why something is still owed", async () => {
+    const target = await company();
+    const read = async (
+      billId: string,
+    ): Promise<Pick<BillGetResponseOutput, "amountPaid" | "discount"> | undefined> => {
+      const result = await BillGetRepository.getBill(
+        owner.user.id,
+        { billId },
+        logger,
+      );
+      return result.success
+        ? {
+            amountPaid: result.data.amountPaid,
+            discount: result.data.discount,
+          }
+        : expect.unreachable(result.message);
+    };
+    const taken = await approvedBill(target);
+    expect(await read(taken)).toEqual({ amountPaid: 0, discount: { taken: 0 } });
+    await pay(target, taken, 116.62);
+    expect(await read(taken)).toEqual({
+      amountPaid: 116.62,
+      discount: { taken: 2.38 },
+    });
+    const late = await approvedBill(target);
+    await pay(target, late, 116.62, "2025-11-14");
+    expect(await read(late)).toEqual({
+      amountPaid: 116.62,
+      discount: { taken: 0, missed: "late", until: "2025-11-13" },
+    });
+    const short = await approvedBill(target);
+    await pay(target, short, 50);
+    expect(await read(short)).toMatchObject({ discount: { missed: "short" } });
   }, 60_000);
 
   it("matches no bank line that is late, or below the discount without naming the bill", async () => {

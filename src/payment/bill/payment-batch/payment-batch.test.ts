@@ -224,6 +224,8 @@ beforeAll(async () => {
       amount numeric(14, 2) NOT NULL,
       currency text NOT NULL,
       bill_open_amount_at_prep numeric(14, 2) NOT NULL,
+      discount_amount numeric(14,2),
+      discount_until date,
       created_at timestamp NOT NULL DEFAULT now(),
       CONSTRAINT uq_payment_batch_items_batch_bill UNIQUE (batch_id, bill_id)
     );

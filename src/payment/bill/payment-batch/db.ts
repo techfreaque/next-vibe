@@ -121,6 +121,10 @@ export const paymentBatchItems = pgTable(
       precision: 14,
       scale: 2,
     }).notNull(),
+    /** Early-payment discount the amount keeps back; null when it has none. */
+    discountAmount: numeric("discount_amount", { precision: 14, scale: 2 }),
+    /** Last day of the supplier's terms for that discount. */
+    discountUntil: date("discount_until"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

@@ -171,4 +171,9 @@ export const translations: typeof enTranslations = {
         "Syarat pembayaran ini sudah diubah orang lain. Muat ulang lalu coba lagi.",
     },
   },
+  missedDiscount: {
+    late: "Diskon pembayaran cepat berakhir pada {{date}} dan pembayaran datang setelahnya. Sisanya masih harus dibayar.",
+    short:
+      "Pembayaran kurang untuk mendapat diskon pembayaran cepat. Sisanya masih harus dibayar.",
+  },
 };

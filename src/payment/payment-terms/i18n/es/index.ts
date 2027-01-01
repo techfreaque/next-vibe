@@ -176,4 +176,9 @@ export const translations: typeof enTranslations = {
         "Alguien ha cambiado estas condiciones de pago. Recarga la página y vuelve a intentarlo.",
     },
   },
+  missedDiscount: {
+    late: "El descuento por pronto pago terminó el {{date}} y el pago llegó después. El resto sigue pendiente.",
+    short:
+      "Se pagó demasiado poco para el descuento por pronto pago. El resto sigue pendiente.",
+  },
 };

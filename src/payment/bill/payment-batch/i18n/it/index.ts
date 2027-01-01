@@ -334,6 +334,9 @@ export const translations: typeof enTranslations = {
         "In azienda non ci sono altri titolari o amministratori. Se i pagamenti deve controllarli una seconda persona, dai accesso a un collega.",
       soleApproverTitle: "Questo lotto lo approvi tu",
       approvers: "Possono approvare: {{names}}.",
+      discount: "Sconto",
+      discountUntil: "Sconto fino al",
+      discountNote: "{{amount}} di sconto detratti, valido fino al {{date}}",
       balanceComparison:
         "Da pagare alla preparazione: {{before}} · Da pagare ora: {{now}}",
       createAgain: "Ricrea con gli importi aperti",
@@ -542,6 +545,8 @@ export const translations: typeof enTranslations = {
     newAccount: "Il fornitore ora ha un altro conto.",
     unsavedAccount: "Questo conto non è salvato nella scheda del fornitore.",
     unreviewedAccount: "Il conto è cambiato e nessuno l'ha verificato.",
+    discountOver:
+      "Lo sconto di {{discount}} è scaduto il {{until}}. Aggiorna la distinta per pagare l'importo intero.",
     tooMuch: "Paga {{tooMuch}} di troppo. Ancora aperto: {{open}}.",
     solve: {
       addAccount: "Aggiungi conto",

@@ -167,4 +167,9 @@ export const translations = {
         "The payment terms were changed meanwhile. Reload and retry.",
     },
   },
+  missedDiscount: {
+    late: "The early-payment discount ended on {{date}} and the payment came later, so the rest stays open.",
+    short:
+      "Too little was paid for the early-payment discount, so the rest stays open.",
+  },
 };

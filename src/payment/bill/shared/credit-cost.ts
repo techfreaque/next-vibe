@@ -163,6 +163,7 @@ export function billCreditAmounts(
 export async function readBillWriteOffUnits(
   billIds: string[],
   reader: Pick<typeof db, "select"> = db,
+  kinds: readonly ("writeOff" | "discount")[] = ["writeOff", "discount"],
 ): Promise<Map<string, number>> {
   if (!billIds.length) {
     return new Map();
@@ -194,15 +195,13 @@ export async function readBillWriteOffUnits(
         eq(journalEntryLines.currency, paymentBills.currency),
         eq(journalEntryLines.type, LineType.CREDIT),
         or(
-          ...[RESIDUAL_TEXT.writeOff, RESIDUAL_TEXT.discount].flatMap(
-            (text) => [
-              like(journalEntryLines.description, `${text}%`),
-              like(
-                journalEntryLines.description,
-                `${RESIDUAL_TEXT.vatCorrection}${text}%`,
-              ),
-            ],
-          ),
+          ...kinds.flatMap((kind) => [
+            like(journalEntryLines.description, `${RESIDUAL_TEXT[kind]}%`),
+            like(
+              journalEntryLines.description,
+              `${RESIDUAL_TEXT.vatCorrection}${RESIDUAL_TEXT[kind]}%`,
+            ),
+          ]),
         ),
       ),
     )
