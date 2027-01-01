@@ -25,6 +25,8 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { recipientDeliveryFailures } from "@/messenger/messages/db";
+import { recordRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 
 import * as verificationDeferred from "../signup/verification-deferred";
@@ -195,14 +197,51 @@ describe("verify-email", () => {
       }
       expect(smtp).not.toHaveBeenCalled();
       expect(info).toHaveBeenCalledWith(
-        "Verification resend deferred for blocked recipient domain",
-        { domain: "example-test.invalid" },
+        "Verification resend refused for an undeliverable address",
+        {
+          domain: "example-test.invalid",
+          reason: "verify-email-domain-deferred",
+        },
       );
       expect(JSON.stringify(info.mock.calls)).not.toContain(email);
     } finally {
       deferredSpy.mockRestore();
       smtp.mockRestore();
       info.mockRestore();
+    }
+  }, 60_000);
+
+  it("tells a page load that the address takes no mail, and refuses a click, never with a 500 (prod mg2cMIox5wgwsapI)", async () => {
+    await recordRecipientDeliveryFailure(email, new Date());
+    const smtp = vi.spyOn(SmtpSendingRepository, "sendEmail");
+    const ask = (notice?: boolean): ReturnType<typeof VerifyEmailRepository.handle> =>
+      VerifyEmailRepository.handle(
+        { notice },
+        {
+          id: userId,
+          leadId,
+          isPublic: false,
+          roles: [UserPermissionRole.CUSTOMER],
+        },
+        logger,
+        scopedTranslation.scopedT(defaultLocale).t,
+        defaultLocale,
+      );
+    try {
+      const notice = await ask(true);
+      expect(notice.success && notice.data.verified).toBe(false);
+      expect(notice.success && notice.data.message).toContain(email);
+      const click = await ask();
+      expect(click).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+      expect(smtp).not.toHaveBeenCalled();
+    } finally {
+      smtp.mockRestore();
+      await db
+        .delete(recipientDeliveryFailures)
+        .where(eq(recipientDeliveryFailures.email, email));
     }
   }, 60_000);
 

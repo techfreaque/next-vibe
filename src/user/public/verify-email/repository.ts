@@ -30,20 +30,22 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { contacts } from "@/contact/db";
-
-import { passwordResets } from "../reset-password/db";
-import { caseFoldedEmailSql } from "../signup/email-guard";
-import { isSignupVerificationDeferred } from "../signup/verification-deferred";
-import { requestAccountChallenge } from "./account-challenge";
-import { readNewsletterCreditBalance } from "@/newsletter/credit-bonus/balance";
+import { scopedTranslation as newsletterConfirmTranslation } from "@/newsletter/confirm/i18n";
 import {
   availableCreditBalance,
   newsletterCreditReceipt,
 } from "@/newsletter/confirm/receipt";
-import { scopedTranslation as newsletterConfirmTranslation } from "@/newsletter/confirm/i18n";
+import { readNewsletterCreditBalance } from "@/newsletter/credit-bonus/balance";
 import { NewsletterCreditBonus } from "@/newsletter/enum";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
+import { passwordResets } from "../reset-password/db";
+import { caseFoldedEmailSql } from "../signup/email-guard";
+import { isSignupVerificationDeferred } from "../signup/verification-deferred";
+import {
+  isUndeliverableAddress,
+  requestAccountChallenge,
+} from "./account-challenge";
 import { accountEmailChallenges } from "./db";
 import type {
   VerifyEmailPostRequestOutput,
@@ -95,7 +97,16 @@ export class VerifyEmailRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      if (!row.verified && isSignupVerificationDeferred(row.email)) {
+      // The address is known to take no mail: that is its state, not a failure
+      // of this request (prod mg2cMIox5wgwsapI: a 500 on every page load).
+      const undeliverable = row.verified
+        ? null
+        : isSignupVerificationDeferred(row.email)
+          ? "verify-email-domain-deferred"
+          : (await isUndeliverableAddress(row.email))
+            ? "verify-email-address-undeliverable"
+            : null;
+      if (undeliverable) {
         const message = t("accountChallenge.undeliverable", {
           email: row.email,
         });
@@ -106,13 +117,16 @@ export class VerifyEmailRepository {
           row.email.slice(row.email.lastIndexOf("@") + 1).toLowerCase() ||
           "unknown";
         logger.info(
-          "Verification resend deferred for blocked recipient domain",
-          { domain },
+          "Verification resend refused for an undeliverable address",
+          {
+            domain,
+            reason: undeliverable,
+          },
         );
         const refusal = withRouteFailureSource(
           fail({ message, errorType: ErrorResponseTypes.CONFLICT }),
           "handler-result",
-          "verify-email-domain-deferred",
+          undeliverable,
           { domain },
         );
         markHttpRefusalReported(refusal);

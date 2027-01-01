@@ -47,6 +47,14 @@ function digest(
     .digest("hex");
 }
 
+/** No mail can reach this address: malformed, or a mail to it came back. */
+export async function isUndeliverableAddress(email: string): Promise<boolean> {
+  return (
+    !z.email().safeParse(email).success ||
+    (await hasRecipientDeliveryFailure(email))
+  );
+}
+
 export async function requestAccountChallenge(
   user: { id: string; email: string; privateName: string; leadId: string },
   mode: "notice" | "login" | "resend",
@@ -60,11 +68,7 @@ export async function requestAccountChallenge(
       message: t("accountChallenge.undeliverable", { email: user.email }),
       errorType: ErrorResponseTypes.EMAIL_ERROR,
     });
-  if (!z.email().safeParse(user.email).success) {
-    logger.warn("Invalid account verification address", { userId: user.id });
-    return deliveryFailure();
-  }
-  if (await hasRecipientDeliveryFailure(user.email)) {
+  if (await isUndeliverableAddress(user.email)) {
     return deliveryFailure();
   }
   const now = new Date(Date.now());
