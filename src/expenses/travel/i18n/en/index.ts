@@ -300,6 +300,8 @@ export const translations = {
       "This car has no drives yet. Read both figures from the odometer.",
     readFirst:
       "No drive is entered before this day. The next one starts at {{km}} km ({{date}}), so this one ends there at the latest. Enter the reading from when you set off.",
+    readClash:
+      "The readings around this day contradict each other: {{beforeKm}} km on {{before}}, but {{afterKm}} km on {{after}}. Enter what the dashboard showed, then correct the wrong drive.",
     readBefore: "Before that, the car stood at {{km}} km ({{date}}).",
     readAfter: "The next drive starts at {{km}} km ({{date}}).",
     distance: "Your drive: {{km}} km.",

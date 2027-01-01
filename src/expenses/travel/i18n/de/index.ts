@@ -305,6 +305,8 @@ export const translations: typeof enTranslations = {
       "Für diesen Wagen ist noch keine Fahrt eingetragen. Lies beide Stände vom Tacho ab.",
     readFirst:
       "Vor diesem Tag ist keine Fahrt eingetragen. Die nächste beginnt bei {{km}} km ({{date}}), also endet diese spätestens dort. Trag ein, was der Tacho bei der Abfahrt zeigte.",
+    readClash:
+      "Die Stände davor und danach passen nicht zusammen: {{beforeKm}} km am {{before}}, aber {{afterKm}} km am {{after}}. Trag ein, was der Tacho zeigte, und korrigiere dann die falsche Fahrt.",
     readBefore: "Davor stand der Wagen bei {{km}} km ({{date}}).",
     readAfter: "Die nächste Fahrt beginnt bei {{km}} km ({{date}}).",
     distance: "Deine Fahrt: {{km}} km.",

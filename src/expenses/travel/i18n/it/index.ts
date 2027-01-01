@@ -301,6 +301,8 @@ export const translations: typeof enTranslations = {
       "Quest'auto non ha ancora viaggi. Leggi i due valori sul contachilometri.",
     readFirst:
       "Prima di questo giorno non c'è nessun viaggio. Quello dopo inizia a {{km}} km ({{date}}), quindi questo finisce lì al più tardi. Scrivi cosa segnava l'auto alla partenza.",
+    readClash:
+      "Le letture prima e dopo non tornano: {{beforeKm}} km il {{before}}, ma {{afterKm}} km il {{after}}. Inserisci quello che segnava il contachilometri, poi correggi il viaggio sbagliato.",
     readBefore: "Prima l'auto segnava {{km}} km ({{date}}).",
     readAfter: "Il viaggio dopo inizia a {{km}} km ({{date}}).",
     distance: "Il tuo viaggio: {{km}} km.",

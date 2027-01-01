@@ -301,6 +301,8 @@ export const translations: typeof enTranslations = {
       "Ten samochód nie ma jeszcze żadnego przejazdu. Odczytaj oba stany z licznika.",
     readFirst:
       "Przed tym dniem nie ma żadnego przejazdu. Następny zaczyna się od {{km}} km ({{date}}), więc ten kończy się najpóźniej tam. Wpisz stan licznika z chwili wyjazdu.",
+    readClash:
+      "Stany licznika przed tym dniem i po nim się wykluczają: {{beforeKm}} km ({{before}}), a potem {{afterKm}} km ({{after}}). Wpisz, co pokazywał licznik, a potem popraw błędny przejazd.",
     readBefore: "Wcześniej licznik pokazywał {{km}} km ({{date}}).",
     readAfter: "Następny przejazd zaczyna się od {{km}} km ({{date}}).",
     distance: "Twój przejazd: {{km}} km.",

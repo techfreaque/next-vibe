@@ -101,6 +101,20 @@ describe("where a drive belongs by its day", () => {
     );
   });
 
+  it("suggests nothing between two days that contradict each other", () => {
+    const wrong = [
+      drive("potsdam", "2026-12-23", 10_352, 10_390),
+      drive("next", "2026-12-30", 10_000, 10_042),
+    ];
+    expect(fitToDate(wrong, { tripDate: "2026-12-25" })).toMatchObject({
+      clash: true,
+      expectedStart: undefined,
+      expectedEnd: undefined,
+      previous: { id: "potsdam" },
+      next: { id: "next" },
+    });
+  });
+
   it("fills the km missing earlier that day when nothing fits after it", () => {
     const fit = fitToDate(
       [

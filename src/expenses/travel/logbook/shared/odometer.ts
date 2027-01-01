@@ -89,6 +89,8 @@ export interface DateFit {
   /** The drives a new one on this day is put between. */
   previous: OdometerReading | undefined;
   next: OdometerReading | undefined;
+  /** These two contradict each other: no reading fits between them. */
+  clash: boolean;
   /** Where a drive on this day starts when nothing is missing. */
   expectedStart: number | undefined;
   /** Where it ends, when the book knows that better than its start. */
@@ -111,13 +113,17 @@ function placeOnDay(
   before: OdometerReading | undefined,
   sameDay: readonly OdometerReading[],
   after: OdometerReading | undefined,
-): Pick<DateFit, "previous" | "next" | "expectedStart" | "expectedEnd"> {
+): Pick<
+  DateFit,
+  "previous" | "next" | "clash" | "expectedStart" | "expectedEnd"
+> {
   const last = highestEnd([...sameDay, ...(before ? [before] : [])]);
   if (!last) {
     // Nobody knows where the first drive of a car started, only its end.
     return {
       previous: undefined,
       next: after,
+      clash: false,
       expectedStart: undefined,
       expectedEnd: after?.odometerStart,
     };
@@ -135,6 +141,7 @@ function placeOnDay(
         return {
           previous: reached,
           next: drive,
+          clash: false,
           expectedStart: reached.odometerEnd,
           expectedEnd: drive.odometerStart,
         };
@@ -142,10 +149,13 @@ function placeOnDay(
       reached = highestEnd(reached ? [reached, drive] : [drive]);
     }
   }
+  const clash = after !== undefined && last.odometerEnd > after.odometerStart;
   return {
     previous: last,
     next: after,
-    expectedStart: last.odometerEnd,
+    clash,
+    // A drive of the same day is the nearer witness, another day is not.
+    expectedStart: clash && sameDay.length === 0 ? undefined : last.odometerEnd,
     expectedEnd: undefined,
   };
 }

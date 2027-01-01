@@ -303,6 +303,8 @@ export const translations: typeof enTranslations = {
       "Este carro ainda não tem trajetos. Leia os dois números no hodômetro.",
     readFirst:
       "Não há trajeto antes deste dia. O seguinte começa em {{km}} km ({{date}}), então este termina ali no máximo. Informe o que o hodômetro marcava na saída.",
+    readClash:
+      "As leituras antes e depois deste dia não batem: {{beforeKm}} km em {{before}}, mas {{afterKm}} km em {{after}}. Informe o que o hodômetro marcava e depois corrija o trajeto errado.",
     readBefore: "Antes o carro estava com {{km}} km ({{date}}).",
     readAfter: "O trajeto seguinte começa em {{km}} km ({{date}}).",
     distance: "Seu trajeto: {{km}} km.",

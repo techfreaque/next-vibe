@@ -301,6 +301,8 @@ export const translations: typeof enTranslations = {
       "Toto auto ešte nemá žiadnu jazdu. Odčítaj oba stavy z tachometra.",
     readFirst:
       "Pred týmto dňom nie je zadaná žiadna jazda. Ďalšia sa začína na {{km}} km ({{date}}), takže táto sa končí najneskôr tam. Zadaj stav tachometra pri odchode.",
+    readClash:
+      "Stavy pred týmto dňom a po ňom si odporujú: {{beforeKm}} km ({{before}}), ale potom {{afterKm}} km ({{after}}). Zadaj, čo ukazoval tachometer, a potom oprav chybnú jazdu.",
     readBefore: "Predtým malo auto {{km}} km ({{date}}).",
     readAfter: "Ďalšia jazda sa začína na {{km}} km ({{date}}).",
     distance: "Tvoja jazda: {{km}} km.",

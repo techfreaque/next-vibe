@@ -304,6 +304,8 @@ export const translations: typeof enTranslations = {
       "Mobil ini belum punya perjalanan. Baca kedua angka dari odometer.",
     readFirst:
       "Belum ada perjalanan sebelum tanggal ini. Perjalanan berikutnya mulai di {{km}} km ({{date}}), jadi yang ini berakhir paling jauh di sana. Isi angka odometer saat berangkat.",
+    readClash:
+      "Angka sebelum dan sesudah hari ini tidak cocok: {{beforeKm}} km pada {{before}}, tetapi {{afterKm}} km pada {{after}}. Isi angka yang tampil di odometer, lalu perbaiki perjalanan yang salah.",
     readBefore: "Sebelumnya mobil di angka {{km}} km ({{date}}).",
     readAfter: "Perjalanan berikutnya mulai di {{km}} km ({{date}}).",
     distance: "Perjalanan Anda: {{km}} km.",

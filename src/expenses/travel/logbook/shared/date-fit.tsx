@@ -96,7 +96,17 @@ export function DriveDateFit({
   const before = tripId ? fit.before : fit.previous;
   const after = tripId ? fit.after : fit.next;
   const firstOfAll = !fit.previous;
+  const clash = !tripId && fit.clash;
   const around = [
+    clash &&
+      before &&
+      after &&
+      t("trip.readClash", {
+        before: date(before.tripDate),
+        beforeKm: km(before.odometerEnd),
+        after: date(after.tripDate),
+        afterKm: km(after.odometerStart),
+      }),
     firstOfAll && !after && !tripId && t("trip.readNone"),
     firstOfAll &&
       after &&
@@ -104,12 +114,14 @@ export function DriveDateFit({
         date: date(after.tripDate),
         km: km(after.odometerStart),
       }),
-    before &&
+    !clash &&
+      before &&
       t("trip.readBefore", {
         date: date(before.tripDate),
         km: km(before.odometerEnd),
       }),
-    !firstOfAll &&
+    !clash &&
+      !firstOfAll &&
       after &&
       t("trip.readAfter", {
         date: date(after.tripDate),

@@ -304,6 +304,8 @@ export const translations: typeof enTranslations = {
       "Este coche aún no tiene trayectos. Lee las dos cifras en el cuentakilómetros.",
     readFirst:
       "No hay ningún trayecto antes de este día. El siguiente empieza en {{km}} km ({{date}}), así que este acaba ahí como muy tarde. Escribe lo que marcaba el coche al salir.",
+    readClash:
+      "Las lecturas de antes y después no cuadran: {{beforeKm}} km el {{before}}, pero {{afterKm}} km el {{after}}. Escribe lo que marcaba el coche y corrige después el trayecto equivocado.",
     readBefore: "Antes el coche marcaba {{km}} km ({{date}}).",
     readAfter: "El trayecto siguiente empieza en {{km}} km ({{date}}).",
     distance: "Tu trayecto: {{km}} km.",
