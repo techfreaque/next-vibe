@@ -72,9 +72,6 @@ export const translations: typeof enTranslations = {
       "Os créditos do plano que sobraram acabaram junto. Os créditos de pacotes e os grátis continuam valendo.",
     again: "Voltar ao {{plan}}",
     failed: "O último pagamento falhou",
-    cancelTitle: "Cancelar o {{plan}}?",
-    cancelBody:
-      "Você fica com o {{plan}} e os créditos dele até {{date}}. Nada mais será cobrado.",
   },
   faq: {
     title: "Antes de pagar",
@@ -85,7 +82,7 @@ export const translations: typeof enTranslations = {
       "Compre mais {{packCredits}} créditos por {{packPrice}}, quantas vezes quiser. Para isso você precisa de um plano ativo.",
     cancelQ: "Como cancelo?",
     cancelA:
-      "Na aba Visão geral: toque em “Cancelar plano” e confirme. O plano vale até o fim do mês ou ano pago.",
+      "Na aba Visão geral: toque em “Cancelar plano” e pronto. O plano vale até o fim do mês ou ano pago.",
     addsQ: "O que o plano tem que a conta grátis não tem?",
     addsA:
       "Mais créditos, e só seus. Quem usa grátis divide um saldo comum, e ele acaba. Você também ganha chaves de API para os seus apps e pacotes que nunca vencem. Os modelos são os mesmos.",

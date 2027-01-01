@@ -44,7 +44,7 @@ import {
   getTierProductForPlan,
 } from "@/products/repository-client";
 
-import { SubscriptionAutoRenewSwitch } from "./cancel/widget";
+import { CancelPlanControl } from "./cancel/widget";
 import { CheckoutProcessing } from "./checkout-processing";
 import { PlanPicker } from "./create/plan-picker";
 import { PlannedSubscriptionChange } from "./create/plan-timing";
@@ -369,11 +369,10 @@ export function SubscriptionOverviewContainer(_props: {
                   </Div>
                   {canTurnOffRenewal && (
                     <Div className="mt-2">
-                      <SubscriptionAutoRenewSwitch
+                      <CancelPlanControl
                         locale={locale}
                         user={user}
                         logger={logger}
-                        platform={platform}
                       />
                     </Div>
                   )}

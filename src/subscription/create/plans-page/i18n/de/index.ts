@@ -72,9 +72,6 @@ export const translations: typeof enTranslations = {
       "Übrige Abo-Credits sind damit verfallen. Credits aus Paketen und deine Gratis-Credits kannst du weiter nutzen.",
     again: "{{plan}} wieder holen",
     failed: "Letzte Zahlung fehlgeschlagen",
-    cancelTitle: "{{plan}} kündigen?",
-    cancelBody:
-      "{{plan}} und die Credits daraus hast du noch bis {{date}}. Danach wird nichts mehr abgebucht.",
   },
   faq: {
     title: "Bevor du zahlst",
@@ -86,7 +83,7 @@ export const translations: typeof enTranslations = {
       "Kauf {{packCredits}} Credits für {{packPrice}} dazu, so oft du willst. Dafür brauchst du ein laufendes Abo.",
     cancelQ: "Wie kündige ich?",
     cancelA:
-      "Im Tab Übersicht auf „Abo kündigen“ tippen und bestätigen. Das Abo läuft, bis der bezahlte Monat oder das bezahlte Jahr endet.",
+      "Im Tab Übersicht auf „Abo kündigen“ tippen, schon ist es gekündigt. Das Abo läuft, bis der bezahlte Monat oder das bezahlte Jahr endet.",
     addsQ: "Was kann ein Abo, was das Gratis-Konto nicht kann?",
     addsA:
       "Mehr Credits, die nur dir gehören. Gratis-Nutzer teilen sich einen Topf, und der ist irgendwann leer. Dazu API-Schlüssel für eigene Apps und Pakete, die nie verfallen. Die Modelle sind dieselben.",

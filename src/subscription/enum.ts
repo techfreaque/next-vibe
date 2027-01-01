@@ -68,30 +68,16 @@ export const {
   CUSTOMER_SERVICE: "enums.cancellation.customerService",
   TOO_COMPLEX: "enums.cancellation.tooComplex",
   LOW_QUALITY: "enums.cancellation.lowQuality",
-  // Whop-only categories (cancel_option); never offered in our own picker
   TECHNICAL_ISSUES: "enums.cancellation.technicalIssues",
   BAD_EXPERIENCE: "enums.cancellation.badExperience",
+  REFUSED: "enums.cancellation.refused",
+  MEDIA_QUALITY: "enums.cancellation.mediaQuality",
+  JUST_TESTING: "enums.cancellation.justTesting",
+  RENEWAL_ONLY: "enums.cancellation.renewalOnly",
+  PAYMENT_TROUBLE: "enums.cancellation.paymentTrouble",
+  PRIVACY: "enums.cancellation.privacy",
+  TAKING_BREAK: "enums.cancellation.takingBreak",
   OTHER: "enums.cancellation.other",
-});
-
-/**
- * Reasons offered in the in-app cancel picker: exactly Stripe's
- * cancellation_details.feedback set (same values as CancellationReason), so
- * the pick round-trips to Stripe.
- */
-export const {
-  enum: CancellationPickerReason,
-  options: CancellationPickerReasonOptions,
-  Value: CancellationPickerReasonValue,
-} = createEnumOptions(scopedTranslation, {
-  TOO_EXPENSIVE: CancellationReason.TOO_EXPENSIVE,
-  MISSING_FEATURES: CancellationReason.MISSING_FEATURES,
-  SWITCHING_SERVICE: CancellationReason.SWITCHING_SERVICE,
-  UNUSED: CancellationReason.UNUSED,
-  CUSTOMER_SERVICE: CancellationReason.CUSTOMER_SERVICE,
-  TOO_COMPLEX: CancellationReason.TOO_COMPLEX,
-  LOW_QUALITY: CancellationReason.LOW_QUALITY,
-  OTHER: CancellationReason.OTHER,
 });
 
 /**
@@ -122,6 +108,7 @@ export const {
   IN_APP: "enums.cancellationSource.inApp",
   ADMIN: "enums.cancellationSource.admin",
   SYSTEM: "enums.cancellationSource.system",
+  ACCOUNT_DELETED: "enums.cancellationSource.accountDeleted",
 });
 
 /**
@@ -161,6 +148,13 @@ export const CancellationReasonDB = [
   CancellationReason.LOW_QUALITY,
   CancellationReason.TECHNICAL_ISSUES,
   CancellationReason.BAD_EXPERIENCE,
+  CancellationReason.REFUSED,
+  CancellationReason.MEDIA_QUALITY,
+  CancellationReason.JUST_TESTING,
+  CancellationReason.RENEWAL_ONLY,
+  CancellationReason.PAYMENT_TROUBLE,
+  CancellationReason.PRIVACY,
+  CancellationReason.TAKING_BREAK,
   CancellationReason.OTHER,
 ] as const;
 
@@ -191,4 +185,5 @@ export const CancellationSourceDB = [
   CancellationSource.IN_APP,
   CancellationSource.ADMIN,
   CancellationSource.SYSTEM,
+  CancellationSource.ACCOUNT_DELETED,
 ] as const;

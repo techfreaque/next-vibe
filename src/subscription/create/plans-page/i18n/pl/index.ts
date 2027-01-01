@@ -71,9 +71,6 @@ export const translations: typeof enTranslations = {
       "Niewykorzystane kredyty z planu przepadły razem z nim. Kredyty z pakietów i darmowe nadal działają.",
     again: "Wróć do {{plan}}",
     failed: "Ostatnia płatność się nie udała",
-    cancelTitle: "Zrezygnować z {{plan}}?",
-    cancelBody:
-      "Plan {{plan}} i jego kredyty masz do {{date}}. Nic więcej nie pobierzemy.",
   },
   faq: {
     title: "Zanim zapłacisz",
@@ -85,7 +82,7 @@ export const translations: typeof enTranslations = {
       "Dokup {{packCredits}} kredytów za {{packPrice}}, ile razy chcesz. Potrzebujesz do tego aktywnego planu.",
     cancelQ: "Jak zrezygnować?",
     cancelA:
-      "W zakładce Przegląd stuknij „Zrezygnuj z planu” i potwierdź. Plan działa do końca opłaconego miesiąca lub roku.",
+      "W zakładce Przegląd stuknij „Zrezygnuj z planu” i gotowe. Plan działa do końca opłaconego miesiąca lub roku.",
     addsQ: "Co daje plan, czego nie ma darmowe konto?",
     addsA:
       "Więcej kredytów, i to tylko Twoich. Darmowi użytkownicy dzielą jedną pulę, która się kończy. Do tego klucze API do własnych aplikacji i pakiety, które nie wygasają. Modele są te same.",

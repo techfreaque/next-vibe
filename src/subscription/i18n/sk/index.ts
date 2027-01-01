@@ -461,16 +461,6 @@ export const translations: typeof enTranslations = {
         label: "Zrušiť na konci obdobia",
         description: "Zruší predplatné na konci aktuálneho obdobia",
       },
-      reason: {
-        label: "Prečo rušíš predplatné?",
-        description: "Nepovinné. Vyber, čo sedí najviac.",
-        placeholder: "Vyber dôvod",
-      },
-      comment: {
-        label: "Čo máme opraviť?",
-        description: "Nepovinné. Ide priamo k tímu.",
-        placeholder: "Čo by ťa udržalo?",
-      },
     },
   },
 
@@ -717,11 +707,6 @@ export const translations: typeof enTranslations = {
   widget: {
     renewal: {
       label: "Automatické obnovenie",
-      turnOff: "Vypnúť automatické obnovenie",
-      title: "Vypnúť automatické obnovenie?",
-      description:
-        "Prístup ti zostane do konca aktuálneho fakturačného obdobia. Predplatné sa už neobnoví.",
-      keep: "Ponechať automatické obnovenie zapnuté",
     },
     back: "Späť",
     confirm: {
@@ -845,6 +830,13 @@ export const translations: typeof enTranslations = {
       technicalIssues: "Technické problémy",
       badExperience: "Zlá skúsenosť",
       other: "Iné",
+      refused: "Odmietnutá požiadavka",
+      mediaQuality: "Obrázky alebo videá neboli dosť dobré",
+      justTesting: "Chcel to len vyskúšať",
+      renewalOnly: "Len vypnuté obnovovanie",
+      paymentTrouble: "Problém s platbou",
+      privacy: "Súkromie",
+      takingBreak: "Prestávka",
     },
     cancellationTrigger: {
       customerRequest: "Žiadosť zákazníka",
@@ -860,6 +852,7 @@ export const translations: typeof enTranslations = {
       inApp: "V aplikácii",
       admin: "Admin",
       system: "Systém",
+      accountDeleted: "Účet zmazaný",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

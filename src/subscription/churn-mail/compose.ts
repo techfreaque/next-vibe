@@ -22,6 +22,14 @@ import { ProjectTaskStatus } from "@/projects/enum";
 import { scopedTranslation as projectsTranslation } from "@/projects/i18n";
 import { scopedTranslation as viewTranslation } from "@/users/view/i18n";
 
+import type { SubscriptionCancellation } from "../cancel/answer/db";
+import { scopedTranslation as answerTranslation } from "../cancel/answer/i18n";
+import { choiceLabel } from "../cancel/answer/labels";
+import {
+  askedReason,
+  pointsToFault,
+  REASON_KEYS,
+} from "../cancel/answer/reasons";
 import type {
   IssuerAlertRefund,
   ProtectiveRefundCancellation,
@@ -83,6 +91,7 @@ export function composeChurnMail(
   experience: ChurnExperience | null,
   locale: CountryLanguage,
   payments: PaymentEvent[] = [],
+  answer: SubscriptionCancellation | null = null,
 ): CancellationAlert {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: billingT } = subscriptionTranslation.scopedT(locale);
@@ -191,11 +200,18 @@ export function composeChurnMail(
     ? normalizeCancellation({ feedback }).reason
     : null;
   const customerReasonKey = subscription.cancellationReason ?? feedbackReason;
-  const customerReason = customerReasonKey ? billingT(customerReasonKey) : "";
+  const customerReason = answer?.reasons.length
+    ? answer.reasons.map((one) => billingT(one)).join(", ")
+    : customerReasonKey
+      ? billingT(customerReasonKey)
+      : "";
   const reason = eventReason || customerReason || t("noReason");
+  // The inbox run opens a task for a fault.
   const prefix = protective
     ? "[unbottled protective refund]"
-    : "[unbottled churn]";
+    : answer && pointsToFault(answer.reasons)
+      ? "[unbottled churn fault]"
+      : "[unbottled churn]";
   const subject = [
     `${prefix} ${plan}`,
     ...(revenue ? [totals("net")] : []),
@@ -260,7 +276,22 @@ export function composeChurnMail(
       : []),
   ];
   const comment = subscription.cancellationComment?.trim();
+  const { t: answerT } = answerTranslation.scopedT(locale);
+  const asked = answer?.followUpReason && askedReason(answer.followUpReason);
   const quotes = [
+    ...(asked && answer.followUpChoices.length > 0
+      ? [
+          {
+            label: answerT(`ask.${REASON_KEYS[asked]}`),
+            value: answer.followUpChoices
+              .map((choice) => choiceLabel(choice, locale))
+              .join(", "),
+          },
+        ]
+      : []),
+    ...(answer?.threadId
+      ? [{ label: answerT("fields.chat"), value: answer.threadId }]
+      : []),
     ...(feedback && !feedbackReason
       ? [{ label: billingT("churnMail.feedback"), value: feedback }]
       : []),

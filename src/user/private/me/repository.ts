@@ -60,7 +60,10 @@ import {
 } from "../../../newsletter/db";
 import { payoutRequests } from "../../../referral/db";
 import { subscriptions } from "../../../subscription/db";
-import { SubscriptionStatus } from "../../../subscription/enum";
+import {
+  CancellationSource,
+  SubscriptionStatus,
+} from "../../../subscription/enum";
 import { SubscriptionRepository } from "../../../subscription/repository";
 import { withTransaction } from "../../../vibe/database/utils/repository-helpers";
 import { passwordResets } from "../../public/reset-password/db";
@@ -700,6 +703,7 @@ export class UserProfileRepository {
           userId,
           logger,
           locale,
+          CancellationSource.ACCOUNT_DELETED,
         );
         if (!cancelResult.success) {
           logger.error(

@@ -465,16 +465,6 @@ export const translations: typeof enTranslations = {
         label: "Am Periodenende kündigen",
         description: "Abo am Ende der aktuellen Periode kündigen",
       },
-      reason: {
-        label: "Warum kündigst du?",
-        description: "Optional. Wähle, was am ehesten passt.",
-        placeholder: "Grund wählen",
-      },
-      comment: {
-        label: "Was sollen wir besser machen?",
-        description: "Optional. Landet direkt beim Team.",
-        placeholder: "Was hätte dich gehalten?",
-      },
     },
   },
 
@@ -722,11 +712,6 @@ export const translations: typeof enTranslations = {
   widget: {
     renewal: {
       label: "Automatisch verlängern",
-      turnOff: "Automatische Verlängerung ausschalten",
-      title: "Automatische Verlängerung ausschalten?",
-      description:
-        "Du behältst deinen Zugang bis zum Ende des laufenden Abrechnungszeitraums. Dein Abo verlängert sich danach nicht.",
-      keep: "Automatische Verlängerung beibehalten",
     },
     back: "Zurück",
     confirm: {
@@ -850,6 +835,13 @@ export const translations: typeof enTranslations = {
       technicalIssues: "Technische Probleme",
       badExperience: "Schlechte Erfahrung",
       other: "Anderes",
+      refused: "Anfrage abgelehnt",
+      mediaQuality: "Bilder oder Videos nicht gut genug",
+      justTesting: "Wollte nur testen",
+      renewalOnly: "Nur die Verlängerung ausgeschaltet",
+      paymentTrouble: "Probleme mit der Zahlung",
+      privacy: "Datenschutz",
+      takingBreak: "Macht Pause",
     },
     cancellationTrigger: {
       customerRequest: "Kundenwunsch",
@@ -864,6 +856,7 @@ export const translations: typeof enTranslations = {
       inApp: "In der App",
       admin: "Admin",
       system: "System",
+      accountDeleted: "Konto gelöscht",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

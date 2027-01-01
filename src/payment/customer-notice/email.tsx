@@ -15,6 +15,7 @@
  */
 
 import { Button } from "@react-email/button";
+import { Link } from "@react-email/link";
 import { Section } from "@react-email/section";
 import { Text as Span } from "@react-email/text";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -25,6 +26,7 @@ import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
+import { scopedTranslation as answerTranslation } from "@/subscription/cancel/answer/i18n";
 
 import { EmailTemplate } from "../../messenger/providers/email/smtp-client/components/template.email";
 import type { TrackingContext } from "../../messenger/providers/email/smtp-client/components/tracking_context.email";
@@ -84,6 +86,10 @@ const customerNoticePropsSchema = z.object({
       subscription: z.boolean(),
     })
     .optional(),
+  /** Why the plan was canceled: one tap on a line saves it. */
+  reasonLinks: z
+    .array(z.object({ label: z.string(), href: z.string() }))
+    .optional(),
 });
 
 export type CustomerNoticeProps = z.infer<typeof customerNoticePropsSchema>;
@@ -120,6 +126,52 @@ export function customerNoticeSubject(
   date = "",
 ): string {
   return t(`email.${kind}.subject`, { appName, date });
+}
+
+const reasonLinkStyle = {
+  display: "block",
+  border: "1px solid #d1d5db",
+  borderRadius: "8px",
+  padding: "10px 14px",
+  margin: "0 0 8px 0",
+  fontSize: "15px",
+  lineHeight: "1.4",
+  color: "#111827",
+  textDecoration: "none",
+} as const;
+
+function ReasonQuestion({
+  links,
+  locale,
+}: {
+  links: NonNullable<CustomerNoticeProps["reasonLinks"]>;
+  locale: CountryLanguage;
+}): ReactElement {
+  const { t } = answerTranslation.scopedT(locale);
+  return (
+    <Section style={{ margin: "8px 0 16px 0" }}>
+      <Span
+        style={{
+          ...text,
+          color: "#111827",
+          fontSize: "18px",
+          fontWeight: "700",
+          margin: "0 0 4px 0",
+        }}
+      >
+        {t("mail.question")}
+      </Span>
+      <Span style={{ ...muted, margin: "0 0 12px 0" }}>{t("mail.hint")}</Span>
+      {links.map(({ label, href }) => (
+        // A section each: without it the links run together in the text part.
+        <Section key={href}>
+          <Link href={href} style={reasonLinkStyle}>
+            {label}
+          </Link>
+        </Section>
+      ))}
+    </Section>
+  );
 }
 
 function CustomerNoticeEmail({
@@ -213,6 +265,9 @@ function CustomerNoticeEmail({
                 : t("email.receipt.documentCta")}
         </Button>
       </Section>
+      {props.reasonLinks && (
+        <ReasonQuestion links={props.reasonLinks} locale={locale} />
+      )}
       {props.processorName !== "" &&
       (kind === CustomerNoticeKind.RECEIPT ||
         kind === CustomerNoticeKind.REFUND) ? (

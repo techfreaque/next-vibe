@@ -461,16 +461,6 @@ export const translations: typeof enTranslations = {
         label: "Batalkan di akhir periode",
         description: "Batalkan langganan pada akhir periode ini",
       },
-      reason: {
-        label: "Kenapa ingin berhenti berlangganan?",
-        description: "Opsional. Pilih alasan yang paling sesuai.",
-        placeholder: "Pilih alasan",
-      },
-      comment: {
-        label: "Apa yang perlu kami perbaiki?",
-        description: "Opsional. Masukan Anda langsung sampai ke tim kami.",
-        placeholder: "Apa yang bisa membuat Anda tetap berlangganan?",
-      },
     },
   },
 
@@ -717,11 +707,6 @@ export const translations: typeof enTranslations = {
   widget: {
     renewal: {
       label: "Perpanjangan otomatis",
-      turnOff: "Nonaktifkan perpanjangan otomatis",
-      title: "Nonaktifkan perpanjangan otomatis?",
-      description:
-        "Anda tetap memiliki akses hingga periode tagihan saat ini berakhir. Langganan Anda tidak akan diperpanjang.",
-      keep: "Biarkan perpanjangan otomatis aktif",
     },
     back: "Kembali",
     confirm: {
@@ -845,6 +830,13 @@ export const translations: typeof enTranslations = {
       technicalIssues: "Kendala teknis",
       badExperience: "Pengalaman kurang menyenangkan",
       other: "Lainnya",
+      refused: "Menolak permintaan",
+      mediaQuality: "Gambar atau video kurang bagus",
+      justTesting: "Cuma ingin mencoba",
+      renewalOnly: "Hanya mematikan perpanjangan",
+      paymentTrouble: "Masalah pembayaran",
+      privacy: "Privasi",
+      takingBreak: "Istirahat dulu",
     },
     cancellationTrigger: {
       customerRequest: "Permintaan pelanggan",
@@ -860,6 +852,7 @@ export const translations: typeof enTranslations = {
       inApp: "Dari aplikasi",
       admin: "Admin",
       system: "Sistem",
+      accountDeleted: "Akun dihapus",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

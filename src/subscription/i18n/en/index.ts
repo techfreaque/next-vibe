@@ -457,16 +457,6 @@ export const translations = {
         label: "Cancel at Period End",
         description: "Cancel subscription at the end of current period",
       },
-      reason: {
-        label: "Why are you canceling?",
-        description: "Optional. Pick the closest match.",
-        placeholder: "Pick a reason",
-      },
-      comment: {
-        label: "Anything we should fix?",
-        description: "Optional. Your words go straight to the team.",
-        placeholder: "What would have made you stay?",
-      },
     },
   },
 
@@ -710,11 +700,6 @@ export const translations = {
   widget: {
     renewal: {
       label: "Auto-renew",
-      turnOff: "Turn off auto-renew",
-      title: "Turn off auto-renew?",
-      description:
-        "You’ll keep access until the end of your current billing period. Your subscription won’t renew.",
-      keep: "Keep auto-renew on",
     },
     back: "Back",
     confirm: {
@@ -837,6 +822,13 @@ export const translations = {
       technicalIssues: "Technical Issues",
       badExperience: "Bad Experience",
       other: "Other",
+      refused: "Refused A Request",
+      mediaQuality: "Pictures Or Videos Not Good Enough",
+      justTesting: "Only Wanted To Try It",
+      renewalOnly: "Only Turned Off Renewal",
+      paymentTrouble: "Payment Trouble",
+      privacy: "Privacy",
+      takingBreak: "Taking A Break",
     },
     cancellationTrigger: {
       customerRequest: "Customer Request",
@@ -851,6 +843,7 @@ export const translations = {
       inApp: "In App",
       admin: "Admin",
       system: "System",
+      accountDeleted: "Account Deleted",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

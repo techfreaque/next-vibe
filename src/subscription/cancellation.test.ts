@@ -19,6 +19,8 @@ import {
 import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
@@ -77,6 +79,11 @@ import {
   normalizeCancellation,
   stripeCancellationDetails,
 } from "./cancellation-details";
+import {
+  ANSWER_TIME_MS,
+  CancellationReportRepository,
+} from "./cancel/answer/report/repository";
+import { CancellationAnswerRepository } from "./cancel/answer/repository";
 import { subscriptions } from "./db";
 import {
   BillingInterval,
@@ -340,6 +347,24 @@ async function rowOf(id: string): Promise<typeof subscriptions.$inferSelect> {
   return row;
 }
 
+function customer(id: string): JwtPrivatePayloadType {
+  return {
+    id,
+    leadId: crypto.randomUUID(),
+    isPublic: false,
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+}
+
+/** The operator mails wait for the customer's answer: this is a while later. */
+async function reportAnswers(): Promise<void> {
+  const result = await CancellationReportRepository.run(
+    logger,
+    new Date(Date.now() + ANSWER_TIME_MS + 60_000),
+  );
+  expect(result.success).toBe(true);
+}
+
 describe("persist + alert", () => {
   it("schedules a Whop cancellation without feedback and keeps the paid period", async () => {
     stubMail();
@@ -359,11 +384,7 @@ describe("persist + alert", () => {
         );
         expect(await drainBackgroundWork(10_000)).toBe(true);
         expect(result.success).toBe(true);
-        expect(cancel).toHaveBeenCalledWith(providerId, logger, "en-US", true, {
-          stripeFeedback: undefined,
-          comment: undefined,
-          note: undefined,
-        });
+        expect(cancel).toHaveBeenCalledWith(providerId, logger, "en-US", true);
         const row = await rowOf(id);
         expect(row.status).toBe(SubscriptionStatus.ACTIVE);
         expect(row.cancelAtPeriodEnd).toBe(true);
@@ -441,7 +462,10 @@ describe("persist + alert", () => {
       );
       expect(row.cancellationSource).toBe(CancellationSource.PROVIDER);
       expect(row.cancellationAlertedAt).not.toBeNull();
-      // Ops alert to each inbox + one cancellation mail to the customer.
+      // The customer hears it at once, the operators with the answer.
+      expect(mail).toHaveBeenCalledTimes(1);
+      await reportAnswers();
+      await reportAnswers();
       expect(mail).toHaveBeenCalledTimes(
         CANCELLATION_ALERT_RECIPIENTS.length + 1,
       );
@@ -457,10 +481,10 @@ describe("persist + alert", () => {
           !CANCELLATION_ALERT_RECIPIENTS.some((ops) => ops === call[0].toEmail),
       );
       expect(customerMail?.[0].subject).toContain("will not renew");
-      const subject = mail.mock.calls[0]?.[0].subject ?? "";
+      const subject = mail.mock.calls[1]?.[0].subject ?? "";
       expect(subject).toContain("Missing Features");
       expect(subject).not.toContain("@");
-      expect(mail.mock.calls[0]?.[0].text).toContain(row.userId?.slice(0, 8));
+      expect(mail.mock.calls[1]?.[0].text).toContain(row.userId?.slice(0, 8));
 
       // Period over: membership deactivated -> canceled, no second alert.
       await SubscriptionRepository.handleProviderSubscriptionState(
@@ -523,9 +547,11 @@ describe("persist + alert", () => {
       expect((await rowOf(id)).cancellationReason).toBe(
         CancellationReason.TOO_EXPENSIVE,
       );
-      // Each cancellation: ops alert + the customer's cancellation mail.
+      await reportAnswers();
+      // A mail to the customer for each. The plan kept after the first one was
+      // a tap by mistake: the operators hear of the second only.
       expect(mail).toHaveBeenCalledTimes(
-        2 * (CANCELLATION_ALERT_RECIPIENTS.length + 1),
+        2 + CANCELLATION_ALERT_RECIPIENTS.length,
       );
     });
   });
@@ -561,6 +587,7 @@ describe("persist + alert", () => {
         "Unreliable, sometimes takes 10 minutes to answer",
       );
       expect(row.cancellationSource).toBe(CancellationSource.PROVIDER);
+      await reportAnswers();
       expect(mail).toHaveBeenCalledTimes(CANCELLATION_ALERT_RECIPIENTS.length);
 
       // customer.subscription.deleted at the end: no second alert.
@@ -599,7 +626,7 @@ describe("persist + alert", () => {
     });
   });
 
-  it("in-app: reason + comment go to Stripe, are stored as in-app and alert once despite the webhook", async () => {
+  it("in-app: nothing is asked before, the answer goes into the one operator mail", async () => {
     const mail = stubMail();
     await withSubscriber(
       PaymentProvider.STRIPE,
@@ -611,8 +638,8 @@ describe("persist + alert", () => {
           cancel_at: null,
           cancel_at_period_end: true,
           cancellation_details: {
-            comment: "Prefer a flat price",
-            feedback: "too_expensive",
+            comment: null,
+            feedback: null,
             feedback_option: null,
             reason: "cancellation_requested",
           },
@@ -622,26 +649,27 @@ describe("persist + alert", () => {
           recordingStripe(calls, echoed),
         );
         const result = await SubscriptionRepository.cancelSubscription(
-          {
-            cancelAtPeriodEnd: true,
-            reason: CancellationReason.TOO_EXPENSIVE,
-            comment: "  Prefer a flat price  ",
-          },
+          { cancelAtPeriodEnd: true },
           userId,
           logger,
           "en-US",
         );
         expect(await drainBackgroundWork(10_000)).toBe(true);
         expect(result.success).toBe(true);
-        const params = new URLSearchParams(calls[0]?.body);
-        expect(calls[0]?.method).toBe("POST");
-        expect(params.get("cancel_at_period_end")).toBe("true");
-        expect(params.get("cancellation_details[feedback]")).toBe(
-          "too_expensive",
+        expect(new URLSearchParams(calls[0]?.body).get("cancel_at_period_end")).toBe(
+          "true",
         );
-        expect(params.get("cancellation_details[comment]")).toBe(
-          "Prefer a flat price",
+
+        const saved = await CancellationAnswerRepository.save(
+          {
+            reasons: [CancellationReason.TOO_EXPENSIVE],
+            followUpText: "  Prefer a flat price  ",
+          },
+          customer(userId),
+          logger,
+          "en-US",
         );
+        expect(saved.success).toBe(true);
 
         // The webhook Stripe sends for our own update.
         await SubscriptionRepository.handleSubscriptionUpdated(
@@ -658,9 +686,13 @@ describe("persist + alert", () => {
         expect(row.cancellationTrigger).toBe(
           CancellationTrigger.CUSTOMER_REQUEST,
         );
+        expect(mail).not.toHaveBeenCalled();
+        await reportAnswers();
+        await reportAnswers();
         expect(mail).toHaveBeenCalledTimes(
           CANCELLATION_ALERT_RECIPIENTS.length,
         );
+        expect(mail.mock.calls[0]?.[0].text).toContain("Prefer a flat price");
       },
     );
   });
@@ -1215,6 +1247,7 @@ describe("churn enrichment: what this user experienced", () => {
         );
         expect(await drainBackgroundWork(10_000)).toBe(true);
         expect(result.success).toBe(true);
+        await reportAnswers();
 
         const text =
           mail.mock.calls.find(([sent]) =>
@@ -1280,6 +1313,7 @@ describe("churn enrichment: what this user experienced", () => {
       );
       expect(await drainBackgroundWork(10_000)).toBe(true);
       expect(result.success).toBe(true);
+      await reportAnswers();
       executeSpy.mockRestore();
       const alerts = mail.mock.calls.filter(([sent]) =>
         sent.subject.startsWith("[unbottled churn]"),

@@ -26,6 +26,7 @@ import {
   protectiveRefundCases,
   protectiveRefundMemberships,
 } from "@/payment/risk/protective-refund/db";
+import { subscriptionCancellations } from "@/subscription/cancel/answer/db";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -228,6 +229,11 @@ export async function retainDeletedAccountFinances(
     .update(protectiveRefundMemberships)
     .set({ userId: null, deletedUserRef })
     .where(eq(protectiveRefundMemberships.userId, userId));
+  // The reasons stay as figures, the customer's own words and chat do not.
+  await tx
+    .update(subscriptionCancellations)
+    .set({ userId: null, followUpText: null, threadId: null })
+    .where(eq(subscriptionCancellations.userId, userId));
   await tx
     .update(subscriptions)
     .set({

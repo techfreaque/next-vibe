@@ -1,6 +1,8 @@
 /**
  * Subscription cancellations: store why (provider webhooks + in-app cancel)
- * and mail ONE churn alert per cancellation to the ops inboxes.
+ * and mail the ops inboxes. A customer's own cancellation is reported with the
+ * answer to "why" a little later (cancel/answer/report); every other end at
+ * once.
  *
  * - Provider data only fills fields it carries, and nothing but the trigger
  *   once the plan was canceled here (the webhook echoes our own note).
@@ -47,6 +49,8 @@ import {
   protectiveRefundMemberships,
   type protectiveRefundTriggers,
 } from "../payment/risk/protective-refund/db";
+import type { SubscriptionCancellation } from "./cancel/answer/db";
+import { CancellationAnswerRepository } from "./cancel/answer/repository";
 import {
   hasCancellationData,
   normalizeCancellation,
@@ -210,6 +214,7 @@ export async function clearCancellation(subscriptionId: string): Promise<void> {
         sql`(${subscriptions.cancellationAlertedAt} is not null or ${subscriptions.cancellationSource} is not null)`,
       ),
     );
+  await CancellationAnswerRepository.close({ subscriptionId });
 }
 
 export interface RevenueLine {
@@ -401,6 +406,7 @@ export function composeCancellationAlert(
   protectiveRefund: ProtectiveRefundCancellation | null = null,
   experience: ChurnExperience | null = null,
   locale: CountryLanguage = getInternalMailLocale(),
+  answer: SubscriptionCancellation | null = null,
 ): CancellationAlert {
   return composeChurnMail(
     subscription,
@@ -410,6 +416,8 @@ export function composeCancellationAlert(
     protectiveRefund,
     experience,
     locale,
+    [],
+    answer,
   );
 }
 
@@ -421,10 +429,17 @@ async function sendCustomerCancellationNotice(
   subscription: Subscription,
   logger: EndpointLogger,
   now: Date,
+  answer: SubscriptionCancellation | null = null,
 ): Promise<void> {
   const { CustomerNoticeRepository } =
     await import("../payment/customer-notice/repository");
-  await CustomerNoticeRepository.sendCancellation(subscription, logger, now);
+  await CustomerNoticeRepository.sendCancellation(
+    subscription,
+    logger,
+    now,
+    // Whoever gave a reason already is not asked again.
+    answer && answer.reasons.length === 0 ? answer.id : undefined,
+  );
 }
 
 /** Register delivery before returning from the cancellation request. */
@@ -455,6 +470,95 @@ async function readAlertSource<T>(
     });
     return null;
   }
+}
+
+/**
+ * Mails the operators who left, why, and what the account went through. Only
+ * logged outside production.
+ * @returns false when no inbox took the mail
+ */
+export async function sendOperatorAlert(
+  subscription: Subscription,
+  logger: EndpointLogger,
+  now: Date,
+  issuerRefund: IssuerAlertRefund | null,
+  protectiveRefund: ProtectiveRefundCancellation | null,
+  answer: SubscriptionCancellation | null = null,
+): Promise<boolean> {
+  const { id: subscriptionId, userId } = subscription;
+  // A failed part is logged and the base alert still goes out.
+  const locale = getInternalMailLocale();
+  const [experience, revenue] = await Promise.all([
+    tryBuildChurnExperience(
+      subscription,
+      logger,
+      now,
+      locale,
+      false,
+      subscription,
+    ),
+    userId
+      ? readAlertSource("revenue", subscriptionId, logger, () =>
+          revenueToDate(userId),
+        )
+      : null,
+  ]);
+  const alert = composeCancellationAlert(
+    subscription,
+    revenue,
+    now,
+    issuerRefund,
+    protectiveRefund,
+    experience,
+    locale,
+    answer,
+  );
+  if (!cancellationAlertConfig.mailEnabled()) {
+    logger.info("Cancellation alert (mail only on production)", {
+      subscriptionId,
+      subject: alert.subject,
+    });
+    return true;
+  }
+  const { EmailSendingRepository } =
+    await import("@/messenger/providers/email/smtp-client/email-sending/repository");
+  const { CampaignType } = await import("@/messenger/accounts/enum");
+  const { renderChurnMail } = await import("./churn-mail/email");
+  const mail = renderChurnMail(alert, locale);
+  let sent = false;
+  for (const to of CANCELLATION_ALERT_RECIPIENTS) {
+    const result = await EmailSendingRepository.sendEmail(
+      {
+        ...mail,
+        subject: alert.subject,
+        toEmail: to,
+        toName: to,
+        locale,
+        campaignType: CampaignType.SYSTEM,
+      },
+      logger,
+      locale,
+    );
+    if (result.success) {
+      sent = true;
+    } else {
+      logger.error("Cancellation alert mail failed", {
+        to,
+        subscriptionId,
+        error: result.message,
+      });
+    }
+  }
+  if (sent) {
+    logger.info("Cancellation alert sent", {
+      subscriptionId,
+      userId,
+      provider: subscription.provider,
+      reason: subscription.cancellationReason,
+      trigger: subscription.cancellationTrigger,
+    });
+  }
+  return sent;
 }
 
 /**
@@ -542,63 +646,21 @@ export async function sendCancellationAlertOnce(
       await sendCustomerCancellationNotice(claimed, logger, now);
       return true;
     }
-    // Built after the claim: a failure logs and the base alert still goes out.
-    const locale = getInternalMailLocale();
-    const [experience, revenue] = await Promise.all([
-      tryBuildChurnExperience(claimed, logger, now, locale, false, claimed),
-      readAlertSource("revenue", subscriptionId, logger, () =>
-        revenueToDate(userId),
-      ),
-    ]);
-    const alert = composeCancellationAlert(
+    if (claimed.cancellationTrigger === CancellationTrigger.CUSTOMER_REQUEST) {
+      // The customer hears it at once. The operator mail waits for the answer
+      // (cancel/answer/report).
+      releaseOnFailure = false;
+      const answer = await CancellationAnswerRepository.open(claimed);
+      await sendCustomerCancellationNotice(claimed, logger, now, answer);
+      return true;
+    }
+    const sent = await sendOperatorAlert(
       claimed,
-      revenue,
+      logger,
       now,
       protectiveRefund ? null : issuerRefund,
       protectiveRefund,
-      experience,
-      locale,
     );
-    if (!cancellationAlertConfig.mailEnabled()) {
-      logger.info("Cancellation alert (mail only on production)", {
-        subscriptionId,
-        subject: alert.subject,
-      });
-      releaseOnFailure = false;
-      await sendCustomerCancellationNotice(claimed, logger, now);
-      return true;
-    }
-
-    const { EmailSendingRepository } =
-      await import("@/messenger/providers/email/smtp-client/email-sending/repository");
-    const { CampaignType } = await import("@/messenger/accounts/enum");
-    const { renderChurnMail } = await import("./churn-mail/email");
-    const mail = renderChurnMail(alert, locale);
-    let sent = false;
-    for (const to of CANCELLATION_ALERT_RECIPIENTS) {
-      const result = await EmailSendingRepository.sendEmail(
-        {
-          ...mail,
-          subject: alert.subject,
-          toEmail: to,
-          toName: to,
-          locale,
-          campaignType: CampaignType.SYSTEM,
-        },
-        logger,
-        locale,
-      );
-      if (result.success) {
-        releaseOnFailure = false;
-        sent = true;
-      } else {
-        logger.error("Cancellation alert mail failed", {
-          to,
-          subscriptionId,
-          error: result.message,
-        });
-      }
-    }
     if (!sent) {
       await db
         .update(subscriptions)
@@ -606,13 +668,7 @@ export async function sendCancellationAlertOnce(
         .where(ownsClaim);
       return false;
     }
-    logger.info("Cancellation alert sent", {
-      subscriptionId,
-      userId: claimed.userId,
-      provider: claimed.provider,
-      reason: claimed.cancellationReason,
-      trigger: claimed.cancellationTrigger,
-    });
+    releaseOnFailure = false;
     await sendCustomerCancellationNotice(claimed, logger, now);
     return true;
   } catch (error) {

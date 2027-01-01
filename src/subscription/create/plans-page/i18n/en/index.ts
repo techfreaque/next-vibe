@@ -69,9 +69,6 @@ export const translations = {
       "Unused plan credits ended with it. Credits from packs and your free credits still work.",
     again: "Get {{plan}} again",
     failed: "The last payment failed",
-    cancelTitle: "Cancel {{plan}}?",
-    cancelBody:
-      "You keep {{plan}} and its credits until {{date}}. Nothing more is charged.",
   },
   faq: {
     title: "Before you pay",
@@ -83,7 +80,7 @@ export const translations = {
       "Add {{packCredits}} credits for {{packPrice}}, as often as you like. You need a running plan for that.",
     cancelQ: "How do I cancel?",
     cancelA:
-      "On the Overview tab: tap Cancel plan, then confirm. The plan runs until the paid month or year ends.",
+      "On the Overview tab: tap Cancel plan. The plan runs until the paid month or year ends.",
     addsQ: "What does a plan add to a free account?",
     addsA:
       "More credits, and they are yours alone. Free users share one pool, and it runs dry. You also get API keys for your own apps and packs that never expire. The models are the same.",

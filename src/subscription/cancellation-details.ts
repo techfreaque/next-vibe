@@ -9,10 +9,7 @@
  *   cancellation_reason (free text).
  */
 
-import type {
-  StripeCancellationFeedbackValue,
-  WebhookCancellationDetails,
-} from "../payment/providers/types";
+import type { WebhookCancellationDetails } from "../payment/providers/types";
 import {
   CancellationReason,
   type CancellationReasonValue,
@@ -41,7 +38,7 @@ const FEEDBACK_TO_REASON: Record<string, typeof CancellationReasonValue> = {
   low_quality: CancellationReason.LOW_QUALITY,
   technical_issues: CancellationReason.TECHNICAL_ISSUES,
   bad_experience: CancellationReason.BAD_EXPERIENCE,
-  testing: CancellationReason.OTHER,
+  testing: CancellationReason.JUST_TESTING,
   other: CancellationReason.OTHER,
 };
 
@@ -55,28 +52,6 @@ const REASON_TO_TRIGGER: Record<string, typeof CancellationTriggerValue> = {
   // Ours: card fraud protection refunded the payment and ended the plan.
   protective_refund: CancellationTrigger.PROTECTIVE_REFUND,
 };
-
-const REASON_TO_STRIPE_FEEDBACK: Record<
-  typeof CancellationReasonValue,
-  StripeCancellationFeedbackValue
-> = {
-  [CancellationReason.TOO_EXPENSIVE]: "too_expensive",
-  [CancellationReason.MISSING_FEATURES]: "missing_features",
-  [CancellationReason.SWITCHING_SERVICE]: "switched_service",
-  [CancellationReason.UNUSED]: "unused",
-  [CancellationReason.CUSTOMER_SERVICE]: "customer_service",
-  [CancellationReason.TOO_COMPLEX]: "too_complex",
-  [CancellationReason.LOW_QUALITY]: "low_quality",
-  [CancellationReason.TECHNICAL_ISSUES]: "low_quality",
-  [CancellationReason.BAD_EXPERIENCE]: "customer_service",
-  [CancellationReason.OTHER]: "other",
-};
-
-export function toStripeFeedback(
-  reason: typeof CancellationReasonValue,
-): StripeCancellationFeedbackValue {
-  return REASON_TO_STRIPE_FEEDBACK[reason];
-}
 
 function clean(value: string | null | undefined): string | null {
   const trimmed = value?.trim();

@@ -725,10 +725,40 @@ function toRelated(other: ModelFacts, reason: RelatedReason): RelatedModel {
   };
 }
 
+/** From this part of the price on, another model is clearly cheaper. */
+export const CLEARLY_CHEAPER = 0.6;
+
+/**
+ * The models that do the same job for clearly less: as free in what they
+ * answer, at least as capable, and CLEARLY_CHEAPER.
+ */
+export function cheaperModels(
+  facts: ModelFacts,
+  catalog: readonly ModelFacts[],
+): ModelFacts[] {
+  const rank = INTELLIGENCE_RANK[facts.intelligence];
+  return catalog
+    .filter(
+      (other) =>
+        other.id !== facts.id &&
+        !other.isLegacy &&
+        other.outputs.join() === facts.outputs.join() &&
+        other.content === facts.content &&
+        INTELLIGENCE_RANK[other.intelligence] >= rank &&
+        other.creditsPerMessage > 0 &&
+        other.creditsPerMessage < facts.creditsPerMessage * CLEARLY_CHEAPER,
+    )
+    .toSorted(
+      (a, b) =>
+        INTELLIGENCE_RANK[b.intelligence] - INTELLIGENCE_RANK[a.intelligence] ||
+        a.creditsPerMessage - b.creditsPerMessage,
+    );
+}
+
 /**
  * Sibling model pages: the uncensored version (or the original it came
- * from), up to two cheaper models of the same tier and at least the same
- * intelligence, same-lab models, then same-tier models closest in price.
+ * from), up to two cheaper models, same-lab models, then same-tier models
+ * closest in price.
  */
 export function findRelatedModels(
   facts: ModelFacts,
@@ -764,19 +794,7 @@ export function findRelatedModels(
   }
 
   const rank = INTELLIGENCE_RANK[facts.intelligence];
-  current
-    .filter(
-      (other) =>
-        other.content === facts.content &&
-        INTELLIGENCE_RANK[other.intelligence] >= rank &&
-        other.creditsPerMessage > 0 &&
-        other.creditsPerMessage < facts.creditsPerMessage * 0.6,
-    )
-    .toSorted(
-      (a, b) =>
-        INTELLIGENCE_RANK[b.intelligence] - INTELLIGENCE_RANK[a.intelligence] ||
-        a.creditsPerMessage - b.creditsPerMessage,
-    )
+  cheaperModels(facts, current)
     .slice(0, 2)
     .forEach((other) => add(other, "cheaper"));
 

@@ -465,16 +465,6 @@ export const translations: typeof enTranslations = {
         label: "Disdici a fine periodo",
         description: "Disdici l'abbonamento alla fine del periodo in corso",
       },
-      reason: {
-        label: "Perché disdici?",
-        description: "Facoltativo. Scegli il motivo più vicino.",
-        placeholder: "Scegli un motivo",
-      },
-      comment: {
-        label: "Cosa dovremmo sistemare?",
-        description: "Facoltativo. Arriva dritto al team.",
-        placeholder: "Cosa ti avrebbe fatto restare?",
-      },
     },
   },
 
@@ -723,11 +713,6 @@ export const translations: typeof enTranslations = {
   widget: {
     renewal: {
       label: "Rinnovo automatico",
-      turnOff: "Disattiva il rinnovo automatico",
-      title: "Disattivare il rinnovo automatico?",
-      description:
-        "Manterrai l’accesso fino alla fine del periodo di fatturazione in corso. Il tuo abbonamento non si rinnoverà.",
-      keep: "Mantieni il rinnovo automatico",
     },
     back: "Indietro",
     confirm: {
@@ -851,6 +836,13 @@ export const translations: typeof enTranslations = {
       technicalIssues: "Problemi tecnici",
       badExperience: "Brutta esperienza",
       other: "Altro",
+      refused: "Si è rifiutato di rispondere",
+      mediaQuality: "Immagini o video non all’altezza",
+      justTesting: "Voleva solo provare",
+      renewalOnly: "Ha solo disattivato il rinnovo",
+      paymentTrouble: "Problema con il pagamento",
+      privacy: "Privacy",
+      takingBreak: "Si prende una pausa",
     },
     cancellationTrigger: {
       customerRequest: "Richiesta del cliente",
@@ -866,6 +858,7 @@ export const translations: typeof enTranslations = {
       inApp: "Nell'app",
       admin: "Admin",
       system: "Sistema",
+      accountDeleted: "Account eliminato",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

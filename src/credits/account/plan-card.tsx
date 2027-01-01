@@ -5,7 +5,6 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EarlyTaps } from "next-vibe/ui/components/early-taps";
@@ -26,7 +25,7 @@ import {
   getPricingParams,
   getTierProductForPlan,
 } from "@/products/repository-client";
-import { SubscriptionAutoRenewSwitch } from "@/subscription/cancel/widget";
+import { CancelPlanControl } from "@/subscription/cancel/widget";
 import { PlannedSubscriptionChange } from "@/subscription/create/plan-timing";
 import { scopedTranslation as plansPageTranslation } from "@/subscription/create/plans-page/i18n";
 import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
@@ -293,21 +292,11 @@ function RunningPlan({
           }
         />
         {canCancel && (
-          <SubscriptionAutoRenewSwitch
+          <CancelPlanControl
             locale={locale}
             user={user}
             logger={logger}
-            platform={Platform.NEXT_PAGE}
-            compact
             label={t("cancel")}
-            plan={
-              !pastDue && subscription.currentPeriodEnd
-                ? {
-                    name,
-                    until: viewerDay(new Date(subscription.currentPeriodEnd)),
-                  }
-                : undefined
-            }
           />
         )}
       </EarlyTaps>

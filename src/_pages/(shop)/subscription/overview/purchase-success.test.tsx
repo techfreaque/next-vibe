@@ -125,7 +125,6 @@ it("shows plan, booked credits, renewal date, reminder and chat, with no cancel 
   // No renewal or cancellation control on the purchase view.
   expect(html).not.toContain('role="switch"');
   expect(html).not.toContain("subscription-auto-renew");
-  expect(html).not.toContain(sub("widget.renewal.turnOff"));
   expect(html).not.toContain(sub("widget.renewal.label"));
   expect(html).not.toContain(sub("delete.title"));
 });

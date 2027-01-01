@@ -73,9 +73,6 @@ export const translations: typeof enTranslations = {
       "Les crédits restants de l’offre ont pris fin avec elle. Les crédits de packs et vos crédits gratuits restent utilisables.",
     again: "Reprendre {{plan}}",
     failed: "Le dernier paiement a échoué",
-    cancelTitle: "Résilier {{plan}} ?",
-    cancelBody:
-      "Vous gardez {{plan}} et ses crédits jusqu’au {{date}}. Plus rien ne sera débité.",
   },
   faq: {
     title: "Avant de payer",
@@ -87,7 +84,7 @@ export const translations: typeof enTranslations = {
       "Ajoutez {{packCredits}} crédits pour {{packPrice}}, autant de fois que vous voulez. Il faut une offre en cours.",
     cancelQ: "Comment résilier ?",
     cancelA:
-      "Dans l’onglet Vue d’ensemble : touchez « Résilier l’offre », puis confirmez. L’offre court jusqu’à la fin du mois ou de l’année payés.",
+      "Dans l’onglet Vue d’ensemble : touchez « Résilier l’offre », c’est tout. L’offre court jusqu’à la fin du mois ou de l’année payés.",
     addsQ: "Qu’apporte une offre par rapport au compte gratuit ?",
     addsA:
       "Plus de crédits, rien que pour vous. Les comptes gratuits partagent une réserve commune, et elle se vide. Vous avez aussi des clés API pour vos applications et des lots qui n’expirent jamais. Les modèles sont les mêmes.",

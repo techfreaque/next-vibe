@@ -57,6 +57,18 @@ const { GET } = createEndpoint({
       byInterval: senseFigureField(scopedTranslation, "groups", {
         label: "figures.byInterval",
       }),
+      canceledWithReason: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.canceledWithReason",
+      }),
+      cancelReasons: senseFigureField(scopedTranslation, "records", {
+        label: "figures.cancelReasons",
+      }),
+      cancelCostly: senseFigureField(scopedTranslation, "records", {
+        label: "figures.cancelCostly",
+      }),
+      cancelAnswers: senseFigureField(scopedTranslation, "records", {
+        label: "figures.cancelAnswers",
+      }),
     },
   }),
 

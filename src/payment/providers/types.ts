@@ -209,27 +209,10 @@ export interface WebhookData {
   };
 }
 
-/**
- * The customer's in-app cancel reason, forwarded to the provider so its
- * dashboard and later webhooks carry it too.
- */
+/** Why we end a plan, for the provider's own records. */
 export interface CancelSubscriptionFeedback {
-  /** Stripe cancellation_details.feedback value */
-  stripeFeedback?: StripeCancellationFeedbackValue;
-  /** Human readable reason (category label + comment) for free-text fields */
   note?: string;
-  comment?: string;
 }
-
-export type StripeCancellationFeedbackValue =
-  | "customer_service"
-  | "low_quality"
-  | "missing_features"
-  | "other"
-  | "switched_service"
-  | "too_complex"
-  | "too_expensive"
-  | "unused";
 
 export interface WebhookEvent<T extends WebhookData = WebhookData> {
   id: string;

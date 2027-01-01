@@ -72,9 +72,6 @@ export const translations: typeof enTranslations = {
       "Sisa kredit paket ikut berakhir. Kredit isi ulang dan kredit gratis Anda masih bisa dipakai.",
     again: "Ambil {{plan}} lagi",
     failed: "Pembayaran terakhir gagal",
-    cancelTitle: "Batalkan {{plan}}?",
-    cancelBody:
-      "{{plan}} dan kreditnya tetap bisa Anda pakai sampai {{date}}. Setelah itu tidak ada tagihan lagi.",
   },
   faq: {
     title: "Sebelum membayar",
@@ -86,7 +83,7 @@ export const translations: typeof enTranslations = {
       "Tambah {{packCredits}} kredit seharga {{packPrice}}, sesering yang Anda mau. Syaratnya, langganan Anda masih aktif.",
     cancelQ: "Bagaimana cara membatalkan?",
     cancelA:
-      "Di tab Ringkasan: ketuk “Batalkan paket”, lalu konfirmasi. Paket tetap berjalan sampai bulan atau tahun yang dibayar berakhir.",
+      "Di tab Ringkasan: ketuk “Batalkan paket”, selesai. Paket tetap berjalan sampai bulan atau tahun yang dibayar berakhir.",
     addsQ: "Apa kelebihan paket dibanding akun gratis?",
     addsA:
       "Kredit lebih banyak, dan hanya untuk Anda. Pengguna gratis berbagi satu jatah bersama yang bisa habis. Anda juga mendapat kunci API untuk aplikasi sendiri dan isi ulang yang tidak kedaluwarsa. Modelnya sama.",

@@ -1,6 +1,7 @@
 /**
  * Subscription Cancel Widget
- * Form to cancel an existing subscription with two-step destructive confirmation
+ * One tap ends the renewal; the tool form can also end a plan at once, which
+ * asks first
  */
 
 "use client";
@@ -8,7 +9,6 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import {
   AlertDialog,
@@ -21,47 +21,39 @@ import {
   AlertDialogTitle,
 } from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Label } from "next-vibe/ui/components/label";
 import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
+import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
-  useWidgetIsSubmitting,
+  useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetOnSubmit,
+  useWidgetPlatform,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 import { useId, useState } from "react";
 
-import { scopedTranslation as accountTranslation } from "@/credits/account/i18n";
-import {
-  PAGE_DIALOG,
-  PAGE_DIALOG_HEADER,
-} from "@/payment/checkout/dialog-class";
+import { PAGE_DIALOG } from "@/payment/checkout/dialog-class";
 
-import { scopedTranslation as plansPageTranslation } from "../create/plans-page/i18n";
-import { PageFormError } from "../create/plans-page/page-error";
+import { PageError } from "../create/plans-page/page-error";
 import { scopedTranslation } from "../i18n";
+import { CANCELED_PAGE } from "./answer/constants";
+import answerDefinitions from "./answer/definition";
 import definition from "./definition";
 
 /**
@@ -71,120 +63,62 @@ interface CustomWidgetProps {
   field: (typeof definition.DELETE)["fields"];
 }
 
-function CancellationFeedbackFields({
-  field: { children },
-}: CustomWidgetProps): JSX.Element {
-  return (
-    <>
-      <SelectFieldWidget
-        fieldName="reason"
-        field={{
-          ...withValue(children.reason, undefined, null),
-          theme: { descriptionStyle: "inline" },
-        }}
-      />
-      <TextareaFieldWidget
-        fieldName="comment"
-        field={withValue(children.comment, undefined, null)}
-      />
-    </>
-  );
-}
-
-/** What the credits pages know about the plan that would end. */
-interface EndingPlan {
-  name: string;
-  /** The day plan and credits end. */
-  until: string;
-}
-
-function CancelRenewalForm({
-  locale,
-  plan,
-}: {
-  locale: CountryLanguage;
-  plan: EndingPlan | undefined;
-}): JSX.Element {
-  const { t: pageT } = plansPageTranslation.scopedT(locale);
-  const { t: accountT } = accountTranslation.scopedT(locale);
-  const t = useWidgetTranslation<typeof definition.DELETE>();
-  const submit = useWidgetOnSubmit();
-  const submitting = useWidgetIsSubmitting();
-
-  return (
-    <Div className="flex flex-col gap-4">
-      <CancellationFeedbackFields field={definition.DELETE.fields} />
-      <PageFormError />
-      {/* The safe way out first; both full width on phones, well apart. */}
-      <Div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-between">
-        <DialogClose asChild>
-          <Button
-            type="button"
-            data-testid="cancel-keep"
-            className="h-auto min-h-12 whitespace-normal px-6 text-base"
-            disabled={submitting}
-          >
-            {plan
-              ? pageT("member.keep", { plan: plan.name })
-              : t("widget.renewal.keep")}
-          </Button>
-        </DialogClose>
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="cancel-confirm"
-          className="h-auto min-h-12 whitespace-normal px-6 text-base"
-          disabled={!submit || submitting}
-          onClick={() => submit?.()}
-        >
-          {plan ? accountT("cancel") : t("widget.renewal.turnOff")}
-        </Button>
-      </Div>
-    </Div>
-  );
-}
-
 /**
- * Small auto-renew switch for the plan card. Turning it off opens the
- * explanatory dialog; nothing changes until the buyer confirms there.
+ * Cancels the renewal with one tap and opens the page that says so and asks
+ * why. Nothing stands before the cancellation; a tap by mistake is taken back
+ * on that page.
  */
-export function SubscriptionAutoRenewSwitch({
+export function CancelPlanControl({
   locale,
   user,
   logger,
-  platform,
-  compact = false,
   label,
-  plan,
 }: {
   locale: CountryLanguage;
   user: JwtPayloadType;
   logger: EndpointLogger;
-  platform: Platform;
-  compact?: boolean;
-  /** Text of the compact button. */
+  /** Text of the plain link. Without it the control is a switch. */
   label?: string;
-  /** Names the plan and its last day in the dialog. */
-  plan?: EndingPlan;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: pageT } = plansPageTranslation.scopedT(locale);
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const cancel = useApiMutation(definition.DELETE, logger, user);
+  const [leaving, setLeaving] = useState(false);
+  const [failed, setFailed] = useState<string>();
   const switchId = useId();
+  const busy = cancel.isPending || leaving;
+
+  const turnOff = async (): Promise<void> => {
+    setFailed(undefined);
+    const response = await cancel.mutateAsync({
+      requestData: { cancelAtPeriodEnd: true },
+    });
+    if (!response.success) {
+      setFailed(response.message);
+      return;
+    }
+    setLeaving(true);
+    const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
+    const { default: subscriptionDefinition } = await import("../definition");
+    await apiClient.refetchEndpoint(subscriptionDefinition.GET, logger);
+    router.push(`/${locale}${CANCELED_PAGE}`);
+  };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {compact ? (
-        <DialogTrigger asChild>
-          <Button
-            type="button"
-            className="h-auto min-h-11 whitespace-normal px-0 text-base text-muted-foreground underline"
-            variant="link"
-            data-testid="subscription-auto-renew"
-          >
-            {label ?? t("widget.renewal.turnOff")}
-          </Button>
-        </DialogTrigger>
+    <Div className="flex flex-col items-start gap-2">
+      {failed && <PageError message={failed} />}
+      {label ? (
+        <Button
+          type="button"
+          className="h-auto min-h-11 whitespace-normal px-0 text-base text-muted-foreground underline"
+          variant="link"
+          data-testid="subscription-auto-renew"
+          disabled={busy}
+          onClick={() => void turnOff()}
+        >
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+          {label}
+        </Button>
       ) : (
         <Div
           className="flex items-center gap-2"
@@ -192,10 +126,11 @@ export function SubscriptionAutoRenewSwitch({
         >
           <Switch
             id={switchId}
-            checked={!open}
+            checked={!busy}
+            disabled={busy}
             onCheckedChange={(checked) => {
               if (!checked) {
-                setOpen(true);
+                void turnOff();
               }
             }}
           />
@@ -207,50 +142,7 @@ export function SubscriptionAutoRenewSwitch({
           </Label>
         </Div>
       )}
-      <DialogContent className={PAGE_DIALOG}>
-        <DialogHeader className={PAGE_DIALOG_HEADER}>
-          <DialogTitle className="text-xl">
-            {plan
-              ? pageT("member.cancelTitle", { plan: plan.name })
-              : t("widget.renewal.title")}
-          </DialogTitle>
-          <DialogDescription className="text-base">
-            {plan
-              ? pageT("member.cancelBody", {
-                  plan: plan.name,
-                  date: plan.until,
-                })
-              : t("widget.renewal.description")}
-          </DialogDescription>
-        </DialogHeader>
-        <EndpointsPage
-          endpoint={definition}
-          widget={<CancelRenewalForm locale={locale} plan={plan} />}
-          locale={locale}
-          user={user}
-          logger={logger}
-          platform={platform}
-          endpointOptions={{
-            delete: {
-              autoPrefillData: { cancelAtPeriodEnd: true },
-              mutationOptions: {
-                onSuccess: async () => {
-                  setOpen(false);
-                  const { apiClient } =
-                    await import("next-vibe/unified-ui/hooks/store");
-                  const { default: subscriptionDefinition } =
-                    await import("../definition");
-                  await apiClient.refetchEndpoint(
-                    subscriptionDefinition.GET,
-                    logger,
-                  );
-                },
-              },
-            },
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+    </Div>
   );
 }
 
@@ -267,6 +159,10 @@ export function SubscriptionCancelContainer({
   const { pop, canGoBack } = useWidgetNavigation();
   const onSubmit = useWidgetOnSubmit();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const platform = useWidgetPlatform();
 
   const handleCancelClick = (): void => {
     setConfirmOpen(true);
@@ -307,6 +203,14 @@ export function SubscriptionCancelContainer({
             {t("widget.back")}
           </Button>
         )}
+        <EndpointsPage
+          endpoint={answerDefinitions}
+          forceMethod="GET"
+          locale={locale}
+          user={user}
+          logger={logger}
+          platform={platform}
+        />
       </Div>
     );
   }
@@ -341,7 +245,6 @@ export function SubscriptionCancelContainer({
         fieldName="cancelAtPeriodEnd"
         field={withValue(children.cancelAtPeriodEnd, undefined, null)}
       />
-      <CancellationFeedbackFields field={field} />
 
       {/* Submit Button — opens confirmation dialog */}
       <Button

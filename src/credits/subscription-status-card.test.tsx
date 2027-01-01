@@ -34,6 +34,9 @@ void mock.module("@/subscription/provider-switch/hooks", () => ({
     };
   },
 }));
+void mock.module("next-vibe/ui/hooks/use-navigation", () => ({
+  useRouter: () => ({ push: () => undefined }),
+}));
 void mock.module("next-vibe/unified-ui/renderers/web/EndpointsPage", () => ({
   EndpointsPage: (): JSX.Element => <div data-testid="move-plan-card" />,
 }));
@@ -97,7 +100,6 @@ it("puts the Whop auto-renew switch next to the next billing date", async () => 
   expect(whop).toContain(t("widget.renewal.label"));
   expect(whop).toContain('role="switch"');
   expect(whop).toContain('aria-checked="true"');
-  expect(whop).not.toContain(t("widget.renewal.turnOff"));
   // The switch sits in the plan details, above the billing portal action.
   // Rendered markup escapes "&" in the portal label.
   const portalLabel = t("manage.whop.button").replaceAll("&", "&amp;");

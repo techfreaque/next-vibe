@@ -45,6 +45,7 @@ import {
   type SubscriptionStatusValue,
 } from "../enum";
 import { scopedTranslation as subscriptionTranslation } from "../i18n";
+import { cancellationFigures } from "./cancellations";
 import type {
   SubscriptionFiguresRequestOutput,
   SubscriptionFiguresResponseOutput,
@@ -235,6 +236,7 @@ export class SubscriptionFiguresRepository {
               link: list(),
             }
           : undefined,
+        ...(isAdmin && (await cancellationFigures(data.range, wants, locale))),
       });
     } catch (error) {
       logger.error("Failed to read subscription figures", parseError(error));

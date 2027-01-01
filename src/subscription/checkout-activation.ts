@@ -3,6 +3,7 @@ import "server-only";
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 
 import { PaymentProvider } from "../payment/enum";
+import { CancellationAnswerRepository } from "./cancel/answer/repository";
 import { type NewSubscription, type Subscription, subscriptions } from "./db";
 import { SubscriptionStatus } from "./enum";
 
@@ -57,4 +58,7 @@ export async function activateCheckoutSubscription(
         updatedAt: new Date(),
       },
     });
+  if (purchase.userId) {
+    await CancellationAnswerRepository.close({ userId: purchase.userId }, tx);
+  }
 }

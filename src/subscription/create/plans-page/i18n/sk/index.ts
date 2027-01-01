@@ -71,9 +71,6 @@ export const translations: typeof enTranslations = {
       "Zvyšné kredity z predplatného sa skončili s ním. Kredity z balíkov a bezplatné kredity stále platia.",
     again: "Znova si vziať {{plan}}",
     failed: "Posledná platba neprešla",
-    cancelTitle: "Zrušiť {{plan}}?",
-    cancelBody:
-      "{{plan}} aj jeho kredity máš do {{date}}. Nič ďalšie ti nestrhneme.",
   },
   faq: {
     title: "Skôr než zaplatíš",
@@ -85,7 +82,7 @@ export const translations: typeof enTranslations = {
       "Dokúp si {{packCredits}} kreditov za {{packPrice}}, koľkokrát chceš. Potrebuješ na to bežiace predplatné.",
     cancelQ: "Ako ho zruším?",
     cancelA:
-      "Na karte Prehľad ťukni na „Zrušiť predplatné“ a potvrď. Predplatné beží do konca zaplateného mesiaca alebo roka.",
+      "Na karte Prehľad ťukni na „Zrušiť predplatné“ a je to. Predplatné beží do konca zaplateného mesiaca alebo roka.",
     addsQ: "Čo mám navyše oproti bezplatnému účtu?",
     addsA:
       "Viac kreditov, a len tvojich. Používatelia zadarmo sa delia o jednu zásobu a tá sa minie. K tomu API kľúče pre vlastné aplikácie a balíky, ktoré nevypršia. Modely sú rovnaké.",

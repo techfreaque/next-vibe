@@ -33,7 +33,7 @@ import {
   getSubscriptionTiers,
   getTierProductForPlan,
 } from "@/products/repository-client";
-import { SubscriptionAutoRenewSwitch } from "@/subscription/cancel/widget";
+import { CancelPlanControl } from "@/subscription/cancel/widget";
 import { PlanPicker } from "@/subscription/create/plan-picker";
 import { PlannedSubscriptionChange } from "@/subscription/create/plan-timing";
 import { scopedTranslation as plansPageTranslation } from "@/subscription/create/plans-page/i18n";
@@ -170,12 +170,7 @@ export function SubscriptionStatusCard({
     />
   );
   const renewalSwitch = canTurnOffRenewal && (
-    <SubscriptionAutoRenewSwitch
-      locale={locale}
-      user={user}
-      logger={logger}
-      platform={Platform.NEXT_PAGE}
-    />
+    <CancelPlanControl locale={locale} user={user} logger={logger} />
   );
 
   return (

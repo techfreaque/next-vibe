@@ -437,16 +437,6 @@ export const translations: typeof enTranslations = {
         label: "अवधि के अंत में रद्द करें",
         description: "मौजूदा अवधि के अंत में सब्सक्रिप्शन रद्द करें",
       },
-      reason: {
-        label: "आप क्यों रद्द कर रहे हैं?",
-        description: "वैकल्पिक। सबसे करीबी वजह चुनें।",
-        placeholder: "वजह चुनें",
-      },
-      comment: {
-        label: "हमें क्या ठीक करना चाहिए?",
-        description: "वैकल्पिक। आपकी बात सीधे टीम तक पहुँचती है।",
-        placeholder: "किस बात से आप रुक जाते?",
-      },
     },
   },
 
@@ -681,11 +671,6 @@ export const translations: typeof enTranslations = {
   widget: {
     renewal: {
       label: "अपने-आप नवीनीकरण",
-      turnOff: "अपने-आप नवीनीकरण बंद करें",
-      title: "अपने-आप नवीनीकरण बंद करना है?",
-      description:
-        "मौजूदा बिलिंग अवधि के अंत तक आपका ऐक्सेस बना रहेगा। आपकी सदस्यता का नवीनीकरण नहीं होगा।",
-      keep: "अपने-आप नवीनीकरण चालू रखें",
     },
     back: "वापस",
     confirm: {
@@ -806,6 +791,13 @@ export const translations: typeof enTranslations = {
       technicalIssues: "तकनीकी दिक्कतें",
       badExperience: "खराब अनुभव",
       other: "अन्य",
+      refused: "जवाब देने से इनकार",
+      mediaQuality: "तस्वीरें या वीडियो अच्छे नहीं",
+      justTesting: "सिर्फ़ आज़माना था",
+      renewalOnly: "सिर्फ़ रिन्यूअल बंद किया",
+      paymentTrouble: "पेमेंट में दिक़्क़त",
+      privacy: "प्राइवेसी",
+      takingBreak: "कुछ समय का ब्रेक",
     },
     cancellationTrigger: {
       customerRequest: "ग्राहक का अनुरोध",
@@ -820,6 +812,7 @@ export const translations: typeof enTranslations = {
       inApp: "ऐप में",
       admin: "एडमिन",
       system: "सिस्टम",
+      accountDeleted: "अकाउंट मिटाया गया",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

@@ -461,16 +461,6 @@ export const translations: typeof enTranslations = {
         label: "Anuluj na koniec okresu",
         description: "Anuluj subskrypcję na koniec bieżącego okresu",
       },
-      reason: {
-        label: "Dlaczego rezygnujesz?",
-        description: "Opcjonalnie. Wybierz najbliższy powód.",
-        placeholder: "Wybierz powód",
-      },
-      comment: {
-        label: "Co powinniśmy poprawić?",
-        description: "Opcjonalnie. Trafia prosto do zespołu.",
-        placeholder: "Co by cię zatrzymało?",
-      },
     },
   },
 
@@ -717,11 +707,6 @@ export const translations: typeof enTranslations = {
   widget: {
     renewal: {
       label: "Automatyczne odnawianie",
-      turnOff: "Wyłącz automatyczne odnawianie",
-      title: "Wyłączyć automatyczne odnawianie?",
-      description:
-        "Zachowasz dostęp do końca bieżącego okresu rozliczeniowego. Subskrypcja nie zostanie odnowiona.",
-      keep: "Zostaw automatyczne odnawianie włączone",
     },
     back: "Wróć",
     confirm: {
@@ -845,6 +830,13 @@ export const translations: typeof enTranslations = {
       technicalIssues: "Problemy techniczne",
       badExperience: "Złe doświadczenie",
       other: "Inne",
+      refused: "Odmowa odpowiedzi",
+      mediaQuality: "Zdjęcia lub filmy za słabe",
+      justTesting: "Tylko test",
+      renewalOnly: "Tylko wyłączone odnawianie",
+      paymentTrouble: "Kłopot z płatnością",
+      privacy: "Prywatność",
+      takingBreak: "Przerwa",
     },
     cancellationTrigger: {
       customerRequest: "Prośba klienta",
@@ -859,6 +851,7 @@ export const translations: typeof enTranslations = {
       inApp: "W aplikacji",
       admin: "Admin",
       system: "System",
+      accountDeleted: "Konto usunięte",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

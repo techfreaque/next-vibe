@@ -69,6 +69,7 @@ import type {
 } from "../payment/providers/types";
 import { getEnvAvailability } from "../vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "../vibe/agent/models/all-models";
+import { CancellationAnswerRepository } from "./cancel/answer/repository";
 import type {
   SubscriptionCancelDeleteRequestOutput,
   SubscriptionCancelDeleteResponseOutput,
@@ -79,10 +80,7 @@ import {
   recordProviderCancellation,
   storeCancellation,
 } from "./cancellation";
-import {
-  stripeCancellationDetails,
-  toStripeFeedback,
-} from "./cancellation-details";
+import { stripeCancellationDetails } from "./cancellation-details";
 import {
   activateCheckoutSubscription,
   lapsedStripePlanId,
@@ -106,6 +104,7 @@ import {
   BillingInterval,
   BillingIntervalDB,
   CancellationSource,
+  type CancellationSourceValue,
   CancellationTrigger,
   SubscriptionPlan,
   SubscriptionStatus,
@@ -1730,6 +1729,7 @@ export class SubscriptionRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    source: typeof CancellationSourceValue = CancellationSource.IN_APP,
   ): Promise<ResponseType<SubscriptionCancelDeleteResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -1754,47 +1754,33 @@ export class SubscriptionRepository {
         });
       }
 
-      // Reason first: a provider webhook racing this request (and its churn
-      // alert) already finds it.
-      const comment = data.comment?.trim() || null;
+      // Source first: a provider webhook racing this request finds it.
       await storeCancellation(
         subscription.id,
         {
-          reason: data.reason ?? null,
+          reason: null,
           feedback: null,
-          comment,
+          comment: null,
           trigger: CancellationTrigger.CUSTOMER_REQUEST,
         },
-        CancellationSource.IN_APP,
+        source,
       );
 
       // If has provider subscription ID, cancel with provider
       if (subscription.providerSubscriptionId) {
         const provider = getPaymentProvider(subscription.provider);
-        const stripeFeedback = data.reason
-          ? toStripeFeedback(data.reason)
-          : undefined;
         const cancelResult = await provider.cancelSubscription(
           subscription.providerSubscriptionId,
           logger,
           locale,
           data.cancelAtPeriodEnd,
-          {
-            stripeFeedback,
-            comment: comment ?? undefined,
-            note:
-              [stripeFeedback, comment].filter(Boolean).join(": ") || undefined,
-          },
         );
 
         if (!cancelResult.success) {
-          // Nothing was canceled: put the previous reason fields back.
+          // Nothing was canceled: put the previous fields back.
           await db
             .update(subscriptions)
             .set({
-              cancellationReason: subscription.cancellationReason,
-              cancellationFeedback: subscription.cancellationFeedback,
-              cancellationComment: subscription.cancellationComment,
               cancellationTrigger: subscription.cancellationTrigger,
               cancellationSource: subscription.cancellationSource,
             })
@@ -1833,6 +1819,11 @@ export class SubscriptionRepository {
         });
       }
 
+      const [canceled] = results;
+      // A deleted account has nobody left to ask.
+      if (canceled && source !== CancellationSource.ACCOUNT_DELETED) {
+        await CancellationAnswerRepository.open(canceled);
+      }
       queueCancellationAlert(subscription.id, logger);
 
       return success({
@@ -3023,6 +3014,7 @@ export class SubscriptionRepository {
             updatedAt: new Date(),
           },
         });
+      await CancellationAnswerRepository.close({ userId: owner.userId });
     }
     if (grant.data.granted) {
       await handleDuplicateWhopMembership(
@@ -3456,6 +3448,11 @@ export class SubscriptionRepository {
         .returning({ id: subscriptions.id });
       if (!updated) {
         return;
+      }
+      if (clearReasons) {
+        await CancellationAnswerRepository.close({
+          subscriptionId: subscription.id,
+        });
       }
       if (cancelAtPeriodEnd) {
         if (

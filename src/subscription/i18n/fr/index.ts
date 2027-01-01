@@ -465,16 +465,6 @@ export const translations: typeof enTranslations = {
         label: "Résilier en fin de période",
         description: "Résilier l'abonnement à la fin de la période en cours",
       },
-      reason: {
-        label: "Pourquoi résiliez-vous ?",
-        description: "Facultatif. Choisissez le motif le plus proche.",
-        placeholder: "Choisir un motif",
-      },
-      comment: {
-        label: "Que devrions-nous corriger ?",
-        description: "Facultatif. Votre message arrive directement à l'équipe.",
-        placeholder: "Qu'est-ce qui vous aurait fait rester ?",
-      },
     },
   },
 
@@ -726,11 +716,6 @@ export const translations: typeof enTranslations = {
   widget: {
     renewal: {
       label: "Renouvellement automatique",
-      turnOff: "Désactiver le renouvellement automatique",
-      title: "Désactiver le renouvellement automatique ?",
-      description:
-        "Vous gardez l’accès jusqu’à la fin de la période de facturation en cours. Votre abonnement ne sera pas renouvelé.",
-      keep: "Garder le renouvellement automatique",
     },
     back: "Retour",
     confirm: {
@@ -854,6 +839,13 @@ export const translations: typeof enTranslations = {
       technicalIssues: "Problèmes techniques",
       badExperience: "Mauvaise expérience",
       other: "Autre",
+      refused: "Refus de répondre",
+      mediaQuality: "Images ou vidéos décevantes",
+      justTesting: "Juste pour essayer",
+      renewalOnly: "Renouvellement désactivé seulement",
+      paymentTrouble: "Problème de paiement",
+      privacy: "Vie privée",
+      takingBreak: "Fait une pause",
     },
     cancellationTrigger: {
       customerRequest: "Demande du client",
@@ -869,6 +861,7 @@ export const translations: typeof enTranslations = {
       inApp: "Dans l'app",
       admin: "Admin",
       system: "Système",
+      accountDeleted: "Compte supprimé",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

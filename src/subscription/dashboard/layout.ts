@@ -24,5 +24,9 @@ export const subscriptionDashboard: DashboardDefault = {
     },
     tile("trial"),
     tile("total"),
+    { ...tile("canceledWithReason"), width: 12 },
+    { ...tile("cancelReasons"), display: "table", width: 12 },
+    { ...tile("cancelCostly"), display: "table", width: 12 },
+    { ...tile("cancelAnswers"), display: "table", width: 12 },
   ],
 };

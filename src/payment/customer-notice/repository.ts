@@ -36,6 +36,12 @@ import { z } from "zod";
 
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 import { configScopedTranslation } from "@/env/i18n";
+import { scopedTranslation as answerTranslation } from "@/subscription/cancel/answer/i18n";
+import { cancellationAnswerLink } from "@/subscription/cancel/answer/link";
+import {
+  REASON_KEYS,
+  reasonsInOrder,
+} from "@/subscription/cancel/answer/reasons";
 import type { Subscription } from "@/subscription/db";
 import {
   NON_CHURN_CANCELLATION_TRIGGERS,
@@ -110,6 +116,7 @@ interface NoticeContent {
   documentUrl: string;
   accountPath?: string;
   partialCrypto?: CustomerNoticeProps["partialCrypto"];
+  reasonLinks?: CustomerNoticeProps["reasonLinks"];
 }
 
 export class CustomerNoticeRepository {
@@ -407,6 +414,8 @@ export class CustomerNoticeRepository {
     >,
     logger: EndpointLogger,
     now: Date = new Date(),
+    /** The cancellation nobody gave a reason for yet: the mail asks once. */
+    unanswered?: string,
   ): Promise<boolean> {
     if (
       !subscription.userId ||
@@ -437,6 +446,14 @@ export class CustomerNoticeRepository {
         amount: "",
         date: formatDate(date, locale),
         documentUrl: "",
+        reasonLinks: unanswered
+          ? reasonsInOrder(unanswered).map((reason) => ({
+              label: answerTranslation
+                .scopedT(locale)
+                .t(`reasons.${REASON_KEYS[reason]}`),
+              href: cancellationAnswerLink(unanswered, reason, locale),
+            }))
+          : undefined,
       }),
       logger,
       {

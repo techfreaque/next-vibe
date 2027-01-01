@@ -71,9 +71,6 @@ export const translations: typeof enTranslations = {
       "I crediti del piano rimasti sono scaduti con lui. Quelli dei pacchetti e quelli gratuiti puoi ancora usarli.",
     again: "Riprendi {{plan}}",
     failed: "L’ultimo pagamento non è riuscito",
-    cancelTitle: "Disdire {{plan}}?",
-    cancelBody:
-      "Hai {{plan}} e i suoi crediti fino al {{date}}. Non ti addebiteremo altro.",
   },
   faq: {
     title: "Prima di pagare",
@@ -85,7 +82,7 @@ export const translations: typeof enTranslations = {
       "Aggiungi {{packCredits}} crediti per {{packPrice}}, quante volte vuoi. Serve un piano attivo.",
     cancelQ: "Come disdico?",
     cancelA:
-      "Nella scheda Panoramica: tocca «Disdici il piano» e conferma. Il piano resta attivo fino alla fine del mese o dell’anno pagato.",
+      "Nella scheda Panoramica: tocca «Disdici il piano» e basta. Il piano resta attivo fino alla fine del mese o dell’anno pagato.",
     addsQ: "Cosa aggiunge un piano all’account gratuito?",
     addsA:
       "Più crediti, e solo tuoi. Chi usa la versione gratuita attinge a un fondo comune, che si esaurisce. In più hai chiavi API per le tue app e pacchetti che non scadono mai. I modelli sono gli stessi.",

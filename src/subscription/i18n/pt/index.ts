@@ -464,16 +464,6 @@ export const translations: typeof enTranslations = {
         label: "Cancelar no fim do período",
         description: "Cancele a assinatura no fim do período atual",
       },
-      reason: {
-        label: "Por que você quer cancelar?",
-        description: "Opcional. Escolha o motivo que mais se aproxima do seu.",
-        placeholder: "Escolha um motivo",
-      },
-      comment: {
-        label: "O que a gente pode melhorar?",
-        description: "Opcional. Sua mensagem vai direto para a equipe.",
-        placeholder: "O que teria feito você ficar?",
-      },
     },
   },
 
@@ -721,11 +711,6 @@ export const translations: typeof enTranslations = {
   widget: {
     renewal: {
       label: "Renovação automática",
-      turnOff: "Desativar a renovação automática",
-      title: "Desativar a renovação automática?",
-      description:
-        "Você terá acesso até o fim do período de cobrança atual. Sua assinatura não será renovada.",
-      keep: "Manter a renovação automática",
     },
     back: "Voltar",
     confirm: {
@@ -850,6 +835,13 @@ export const translations: typeof enTranslations = {
       technicalIssues: "Problemas técnicos",
       badExperience: "Experiência ruim",
       other: "Outro motivo",
+      refused: "Recusou um pedido",
+      mediaQuality: "Imagens ou vídeos fracos",
+      justTesting: "Só queria testar",
+      renewalOnly: "Só desativou a renovação",
+      paymentTrouble: "Problema com o pagamento",
+      privacy: "Privacidade",
+      takingBreak: "Fazendo uma pausa",
     },
     cancellationTrigger: {
       customerRequest: "Solicitação do cliente",
@@ -865,6 +857,7 @@ export const translations: typeof enTranslations = {
       inApp: "No app",
       admin: "Admin",
       system: "Sistema",
+      accountDeleted: "Conta excluída",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

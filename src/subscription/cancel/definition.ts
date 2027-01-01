@@ -18,11 +18,6 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { CANCELLATION_COMMENT_MAX_LENGTH } from "../cancellation-details";
-import {
-  CancellationPickerReason,
-  CancellationPickerReasonOptions,
-} from "../enum";
 import { scopedTranslation } from "../i18n";
 
 const SubscriptionCancelContainer = lazyWidget(() =>
@@ -62,23 +57,6 @@ const { DELETE } = createEndpoint({
         label: "form.fields.cancelAtPeriodEnd.label" as const,
         description: "form.fields.cancelAtPeriodEnd.description" as const,
         schema: z.boolean().default(true),
-      }),
-      reason: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "form.fields.reason.label" as const,
-        description: "form.fields.reason.description" as const,
-        placeholder: "form.fields.reason.placeholder" as const,
-        options: CancellationPickerReasonOptions,
-        schema: z.enum(CancellationPickerReason).optional(),
-      }),
-      comment: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXTAREA,
-        label: "form.fields.comment.label" as const,
-        description: "form.fields.comment.description" as const,
-        placeholder: "form.fields.comment.placeholder" as const,
-        schema: z.string().max(CANCELLATION_COMMENT_MAX_LENGTH).optional(),
       }),
 
       // RESPONSE FIELDS
@@ -143,8 +121,6 @@ const { DELETE } = createEndpoint({
     requests: {
       default: {
         cancelAtPeriodEnd: true,
-        reason: CancellationPickerReason.UNUSED,
-        comment: "Not using it enough this month",
       },
     },
     responses: {
