@@ -117,19 +117,6 @@ export class StatutoryStatementsRepository {
     const { t } = scopedTranslation.scopedT(locale);
     const official = scopedTranslation.scopedT("sk-SK").t;
 
-    if (data.companyId) {
-      const authResult = await CompanyAuthRepository.requireMember(
-        user.id,
-        data.companyId,
-        null,
-        logger,
-        locale,
-      );
-      if (!authResult.success) {
-        return authResult;
-      }
-    }
-
     try {
       const company = await findLedgerReportCompany(user.id, data.companyId);
       if (!company) {
@@ -137,6 +124,17 @@ export class StatutoryStatementsRepository {
           message: t("widget.selectCompany"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
+      }
+      // The company picked without an id needs the same right as a named one.
+      const authResult = await CompanyAuthRepository.requireMember(
+        user.id,
+        company.id,
+        null,
+        logger,
+        locale,
+      );
+      if (!authResult.success) {
+        return authResult;
       }
 
       const [companyRow] = await db

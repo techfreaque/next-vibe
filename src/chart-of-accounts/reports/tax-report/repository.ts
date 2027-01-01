@@ -47,19 +47,6 @@ export class TaxReportRepository {
   ): Promise<ResponseType<TaxReportResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
-    if (data.companyId) {
-      const authResult = await CompanyAuthRepository.requireMember(
-        user.id,
-        data.companyId,
-        null,
-        logger,
-        locale,
-      );
-      if (!authResult.success) {
-        return authResult;
-      }
-    }
-
     try {
       const company = await findLedgerReportCompany(user.id, data.companyId);
       if (!company) {
@@ -67,6 +54,17 @@ export class TaxReportRepository {
           message: t("taxReport.widget.selectCompany"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
+      }
+      // The company picked without an id needs the same right as a named one.
+      const authResult = await CompanyAuthRepository.requireMember(
+        user.id,
+        company.id,
+        null,
+        logger,
+        locale,
+      );
+      if (!authResult.success) {
+        return authResult;
       }
 
       const today = new Date();
