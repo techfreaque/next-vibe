@@ -78,7 +78,7 @@ import {
   createDevPulseRenderer,
   ownDevServerSignals,
 } from "./dev-pulse-renderer";
-import { devDataScope, scopedDevDataHmr } from "./dev-scoped-hmr";
+import { scopedDevHmr } from "./dev-scoped-hmr";
 import { batchEnvironmentSsrImports } from "./dev-ssr-import-batch";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
 import {
@@ -620,56 +620,6 @@ function evictSsrModules(
       evaluatedModules.invalidateModule(node);
     }
   }
-}
-
-// Mirror Vite's client-side HMR propagation to predict full reloads: walk the
-// importer graph from a changed module until an accept boundary stops the
-// update, or a graph root is reached without one. Returns the escaping import
-// chain (changed file first, root last) or null when every path is accepted.
-// React can also invalidate a boundary after evaluating its new exports.
-export function findFullReloadPath(
-  mod: EnvironmentModuleNode,
-  visited: Set<EnvironmentModuleNode>,
-): string[] | null {
-  if (
-    visited.has(mod) ||
-    mod.isSelfAccepting ||
-    (mod.id && mod.isSelfAccepting === undefined)
-  ) {
-    return null;
-  }
-  visited.add(mod);
-  // Vite prefixes virtual module IDs with a NUL. Escape it in the log so
-  // tools still recognize the capture as text.
-  const root = `${ROOT_DIR.replaceAll("\\", "/")}/`;
-  const name = (mod.id ?? mod.url)
-    .replaceAll("\\", "/")
-    .replaceAll("\0", "\\0");
-  const shortName = name.startsWith(root) ? name.slice(root.length) : name;
-  if (mod.importers.size === 0 && !mod.acceptedHmrExports) {
-    return [shortName];
-  }
-  for (const importer of mod.importers) {
-    if (importer.acceptedHmrDeps.has(mod)) {
-      continue;
-    }
-    const imported = mod.id
-      ? importer.importedBindings?.get(mod.id)
-      : undefined;
-    const accepted = mod.acceptedHmrExports;
-    if (
-      imported &&
-      accepted &&
-      [...imported].every((binding) => accepted.has(binding))
-    ) {
-      continue;
-    }
-    const rest = findFullReloadPath(importer, visited);
-    if (rest) {
-      return [shortName, ...rest];
-    }
-  }
-  return null;
 }
 
 class ViteCompiler {
@@ -1802,6 +1752,19 @@ class ViteCompiler {
       } else {
         delete process.env[DEV_PULSE_TOKEN_ENV];
       }
+      const scopedHmr = scopedDevHmr({
+        sourcePrefix: sourceWatchPrefix,
+        onReload: (files, chain) => {
+          const more =
+            files.length > 1 ? ` (+${String(files.length - 1)})` : "";
+          const names = chain.map((path) => path.replace(/^\//, ""));
+          const message = fmtVite(
+            `reload in the tabs that run it${more}, unaccepted chain: ${names.join(" → ")}`,
+          );
+          process.stdout.write(`${message}\n`);
+          serverFileLog(message);
+        },
+      });
       const restoreSignalRegistration = ownDevServerSignals();
       const server = await createServer({
         root: ROOT_DIR,
@@ -1816,7 +1779,7 @@ class ViteCompiler {
           }),
           react(),
           sideGeneratedVitePlugin(),
-          scopedDevDataHmr(sourceWatchPrefix),
+          scopedHmr.plugin,
           nitro({
             buildDir: resolve(
               ROOT_DIR,
@@ -1880,7 +1843,7 @@ class ViteCompiler {
                 // Starts watching module loads before the app imports any,
                 // so a fixed module reloads only the tabs it broke.
                 return {
-                  code: `import "next-vibe/tooling/builder/repository/dev-failed-module-reload";\n${recoveredCode}`,
+                  code: `import "next-vibe/tooling/builder/repository/dev-tab-updates";\n${recoveredCode}`,
                   map: null,
                 };
               },
@@ -2286,12 +2249,9 @@ class ViteCompiler {
                     }
                     if (loaded) {
                       viteLogger.info(
-                        `${String(files.length)} files changed at once, one reload for all`,
+                        `${String(files.length)} files changed at once, one reload for the tabs that run them`,
                       );
-                      srv.environments.client.hot.send({
-                        type: "full-reload",
-                        path: "*",
-                      });
+                      scopedHmr.reloadTabs(files);
                     }
                   },
                 });
@@ -2374,13 +2334,13 @@ class ViteCompiler {
             },
             hotUpdate: {
               order: "post",
-              handler({ file, modules, type }) {
+              handler({ file, modules, timestamp, type }) {
                 const sourceFile = file.replaceAll("\\", "/");
                 if (
                   !sourceFile.includes("/src/") ||
                   sourceFile.endsWith(".css")
                 ) {
-                  return;
+                  return undefined;
                 }
                 const displayFile = sourceFile.replace(/^.*\/src\//, "src/");
                 const env = this.environment;
@@ -2422,20 +2382,7 @@ class ViteCompiler {
                   );
                   process.stdout.write(`${message}\n`);
                   serverFileLog(message);
-
-                  const visited = new Set<EnvironmentModuleNode>();
-                  for (const mod of fileModules ?? []) {
-                    const escapePath = findFullReloadPath(mod, visited);
-                    if (escapePath) {
-                      const reloadMsg = fmtVite(
-                        `full-reload likely, unaccepted chain: ${escapePath.join(" → ")}`,
-                      );
-                      process.stdout.write(`${reloadMsg}\n`);
-                      serverFileLog(reloadMsg);
-                      break;
-                    }
-                  }
-                  return;
+                  return undefined;
                 }
                 const resolved = resolveSsrHmrTargets(sourceFile, (filePath) =>
                   env.moduleGraph.getModulesByFile(filePath),
@@ -2458,13 +2405,17 @@ class ViteCompiler {
                   );
                 }
                 if (targetModules.length === 0) {
-                  return;
+                  return undefined;
                 }
 
-                // Vite invalidates changes before the update hook. Structural
-                // events bypass that step, so invalidate their transforms here.
-                if (type !== "update") {
-                  env.moduleGraph.onFileChange(sourceFile);
+                const invalidated = new Set<EnvironmentModuleNode>();
+                for (const mod of targetModules) {
+                  env.moduleGraph.invalidateModule(
+                    mod,
+                    invalidated,
+                    timestamp,
+                    false,
+                  );
                 }
                 if (isRunnableDevEnvironment(env)) {
                   const evaluated = env.runner.evaluatedModules;
@@ -2478,7 +2429,7 @@ class ViteCompiler {
                   } else {
                     evaluated.clear();
                   }
-                  return;
+                  return [];
                 }
 
                 // The worker has the actual evaluated importer graph. Keep the
@@ -2489,7 +2440,6 @@ class ViteCompiler {
                 // server-only updates and stripped them from `modules`.
                 if (
                   recoveredImporters.length === 0 &&
-                  !devDataScope(sourceFile, sourceWatchPrefix) &&
                   shouldSkipRedundantNitroReload({
                     isRunnable: false,
                     type,
@@ -2500,7 +2450,7 @@ class ViteCompiler {
                     scoped,
                   })
                 ) {
-                  return;
+                  return [];
                 }
 
                 // Nitro can own the environment named "ssr". Coalesce bursty
@@ -2511,6 +2461,9 @@ class ViteCompiler {
                   triggeredByFiles,
                   displayFile,
                 });
+                // The runner is told once, above. Vite would send its own
+                // reload for the same file.
+                return [];
               },
             },
           } as Plugin,

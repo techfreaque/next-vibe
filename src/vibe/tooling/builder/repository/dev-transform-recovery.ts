@@ -14,7 +14,7 @@
  * recorded it), so the fix names those importer files in the reload. In the
  * browser the same failure on a first load leaves the importer unregistered,
  * so its HMR update is dropped: the server announces the fixed module and only
- * the tabs whose page load failed on it reload (dev-failed-module-reload.ts).
+ * the tabs whose page load failed on it reload (dev-tab-updates.ts).
  */
 
 import type { DevEnvironment, EnvironmentModuleNode } from "vite";

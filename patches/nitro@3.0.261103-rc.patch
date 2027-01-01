@@ -182,3 +182,15 @@ diff --git a/dist/runtime/internal/vite/dev-worker.mjs b/dist/runtime/internal/v
      }
      if (message?.type === "full-reload") {
        reload(message);
+diff --git a/dist/vite.mjs b/dist/vite.mjs
+--- a/dist/vite.mjs
++++ b/dist/vite.mjs
+@@ -991,7 +991,7 @@
+ 					type: "full-reload",
+ 					triggeredBy: file
+ 				});
+-				if (sharedModules.length === 0 && serverOnlyModules.some((m) => m.environment !== "ssr")) server.ws.send({ type: "full-reload" });
++				if (sharedModules.length === 0 && serverOnlyModules.some((m) => m.environment !== "ssr")) server.ws.send({ type: "full-reload", triggeredBy: file });
+ 				return sharedModules;
+ 			}
+ 		}
