@@ -116,6 +116,7 @@ export const translations: typeof enTranslations = {
         denied: "Negada",
         deniedWakeUp: "Negada (retomar)",
         stopped: "Parada",
+        stillBeingMade: "Ainda em criação",
         error: "Erro",
         preparing: "Preparando...",
         executing: "Em execução",
@@ -133,6 +134,9 @@ export const translations: typeof enTranslations = {
         deferredResult: "Resultado adiado",
         errorLabel: "Erro",
         executingTool: "Executando a ferramenta...",
+        noCredits: "Nenhum crédito foi cobrado.",
+        stillBeingMade:
+          "O pedido já tinha sido enviado e não dá mais para cancelar. O arquivo custa o preço normal e aparece aqui quando ficar pronto.",
         nativeInput: "Entrada",
         nativeResult: "Resultado",
       },

@@ -27,6 +27,7 @@ import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Wrench } from "next-vibe/ui/components/icons/Wrench";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { scopedTranslation as hooksTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { readResourceRecord } from "next-vibe/unified-ui/templates/collection/projection";
 import { type JSX, memo, type ReactNode, useEffect, useState } from "react";
 
@@ -47,8 +48,10 @@ import {
 import {
   hasToolAnswer,
   type InnerCall,
+  isStillBeingMade,
   isToolDeclined,
   isToolStopped,
+  mediaStopNote,
   resolveInnerCall,
   unwrapDirectToolResult,
 } from "./tool-call-result";
@@ -369,6 +372,7 @@ export const StepsGroup = memo(function StepsGroup({
   collapseState,
 }: StepsGroupProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: hooksT } = hooksTranslation.scopedT(locale);
   const formatDuration = useDurationLabel(locale);
 
   const collapseKey = {
@@ -392,7 +396,20 @@ export const StepsGroup = memo(function StepsGroup({
 
   const summary = summarizeSteps(segment.steps);
   const live = getLiveStep(segment.steps);
-  const liveTool = active && live.kind === "tool" ? live.toolCall : null;
+  const calls = segment.steps.flatMap((step) =>
+    step.kind === "tool" ? [step.toolCall] : [],
+  );
+  // Its turn is over, its file is still coming: the row says so unopened.
+  const comingCall = active ? undefined : calls.find(isStillBeingMade);
+  const stopNotes = new Set(
+    active
+      ? []
+      : calls.flatMap(
+          (call) => mediaStopNote(call, getEffectiveToolName(call)) ?? [],
+        ),
+  );
+  const liveTool =
+    active && live.kind === "tool" ? live.toolCall : (comingCall ?? null);
   const toolTitle = useToolTitle(
     liveTool,
     locale,
@@ -430,6 +447,9 @@ export const StepsGroup = memo(function StepsGroup({
     } else {
       label = t("widget.steps.working");
     }
+  } else if (comingCall) {
+    label = toolTitle;
+    detail = hooksT("widgets.toolCall.status.stillBeingMade");
   } else if (summary.toolCount > 0) {
     label =
       segment.durationMs === null
@@ -458,7 +478,7 @@ export const StepsGroup = memo(function StepsGroup({
   }
 
   // What was done comes first, how many tools it took follows.
-  if (results) {
+  if (results && !comingCall) {
     detail = label;
     label = results;
   }
@@ -480,7 +500,7 @@ export const StepsGroup = memo(function StepsGroup({
           "text-left text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
         )}
       >
-        {active ? (
+        {active || comingCall ? (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
         ) : (
           <LeadIcon className="h-4 w-4 shrink-0" />
@@ -549,6 +569,12 @@ export const StepsGroup = memo(function StepsGroup({
           )}
         />
       </Button>
+      {collapsed &&
+        [...stopNotes].map((note) => (
+          <Div key={note} className="pb-1 pl-6 text-xs text-muted-foreground">
+            {hooksT(`widgets.toolCall.messages.${note}`)}
+          </Div>
+        ))}
       {!collapsed && (
         <Timeline
           steps={segment.steps}

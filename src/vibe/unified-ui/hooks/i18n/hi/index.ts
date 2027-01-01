@@ -111,6 +111,7 @@ export const translations: typeof enTranslations = {
         denied: "मना किया गया",
         deniedWakeUp: "मना किया गया (वेक अप)",
         stopped: "रोका गया",
+        stillBeingMade: "अभी बन रहा है",
         error: "एरर",
         preparing: "तैयारी हो रही है...",
         executing: "चल रहा है",
@@ -128,6 +129,9 @@ export const translations: typeof enTranslations = {
         deferredResult: "टाला गया नतीजा",
         errorLabel: "एरर",
         executingTool: "टूल चल रहा है...",
+        noCredits: "कोई क्रेडिट नहीं कटा।",
+        stillBeingMade:
+          "यह ऑर्डर पहले ही जा चुका था और अब रद्द नहीं हो सकता। इसकी सामान्य कीमत लगेगी और फ़ाइल तैयार होते ही यहीं दिखेगी।",
         nativeInput: "इनपुट",
         nativeResult: "नतीजा",
       },

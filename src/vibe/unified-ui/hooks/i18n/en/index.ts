@@ -111,6 +111,7 @@ export const translations = {
         denied: "Denied",
         deniedWakeUp: "Denied (wake up)",
         stopped: "Stopped",
+        stillBeingMade: "Still being made",
         error: "Error",
         preparing: "Preparing...",
         executing: "Executing",
@@ -128,6 +129,9 @@ export const translations = {
         deferredResult: "Deferred result",
         errorLabel: "Error",
         executingTool: "Executing tool...",
+        noCredits: "No credits were charged.",
+        stillBeingMade:
+          "This was already ordered and can't be cancelled any more. It costs its normal price and shows up here when it's done.",
         nativeInput: "Input",
         nativeResult: "Result",
       },

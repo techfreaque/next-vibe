@@ -101,9 +101,11 @@ import {
   argumentsForDisplay,
   hasToolAnswer,
   isParkedInBackground,
+  isStillBeingMade,
   isToolCallDone,
   isToolDeclined,
   isToolStopped,
+  mediaStopNote,
   resolveInnerCall,
   unwrapDirectToolResult,
 } from "./tool-call-result";
@@ -612,18 +614,20 @@ export function ToolCallRenderer({
   // detach: fire-and-forget, result in task history only
   const isSentToBackground =
     toolCall.callbackMode === "detach" && !toolCall.isDeferred;
-  const wasStopped = isToolStopped(toolCall);
+  const stillBeingMade = isStillBeingMade(toolCall);
+  const wasStopped = isToolStopped(toolCall) && !stillBeingMade;
   // wakeUp: result will be injected back into thread when ready (only while still pending)
   const isWakeUpBackground =
     toolCall.callbackMode === "wakeUp" &&
     !toolCall.isDeferred &&
+    !stillBeingMade &&
     !wasStopped &&
     !isTerminalStatus;
   // wait: stream paused while remote executes
   const isWaitingForRemote =
     toolCall.callbackMode === "wait" &&
     toolCall.status === "pending" &&
-    !wasStopped;
+    !stillBeingMade;
   // deferred: result arrived async after original stream ended
   const isDeferred = Boolean(toolCall.isDeferred) && !toolCall.isConfirmed;
   // confirmed by user (approve mode): tool was manually approved and executed
@@ -967,6 +971,10 @@ export function ToolCallRenderer({
         definition?.credits ??
         toolCall.creditsUsed ??
         0));
+  const stopNote = mediaStopNote(
+    toolCall,
+    innerToolDefinition?.aliases?.[0] ?? definition?.aliases?.[0] ?? "",
+  );
   const { t: chatT } = chatTranslation.scopedT(locale);
   const creditsDisplay = credits
     ? isWaitingForConfirmation || (isPricedAhead && isLoading)
@@ -1110,6 +1118,13 @@ export function ToolCallRenderer({
                       </Span>
                     );
                   }
+                  if (stillBeingMade) {
+                    return (
+                      <Span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-primary">
+                        {t("widgets.toolCall.status.stillBeingMade")}
+                      </Span>
+                    );
+                  }
                   const loadingBadge = definition?.statusBadge?.loading;
                   if (loadingBadge) {
                     const scopedT =
@@ -1131,56 +1146,59 @@ export function ToolCallRenderer({
               {/* Live in-flight controls: cancel / detach / resume-when-done.
                   Shown while a call is actively running so the user can steer it
                   (mirrors the AI-callable call-control tools). */}
-              {isLoading && !isPreparing && controlCallId && (
-                <>
-                  {!isIncognito && (
-                    <>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-                        disabled={isDetaching}
-                        onClick={handleDetach}
-                      >
-                        {isDetaching ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          t("widgets.toolCall.actions.runInBackground")
-                        )}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-                        disabled={isResuming}
-                        onClick={handleResumeWhenDone}
-                      >
-                        {isResuming ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          t("widgets.toolCall.actions.resumeWhenDone")
-                        )}
-                      </Button>
-                    </>
-                  )}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="h-5 px-1.5 text-xs text-muted-foreground hover:text-destructive"
-                    disabled={isCancellingCall}
-                    onClick={handleCancelCall}
-                  >
-                    {isCancellingCall ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <X className="h-3 w-3" />
+              {isLoading &&
+                !isPreparing &&
+                !stillBeingMade &&
+                controlCallId && (
+                  <>
+                    {!isIncognito && (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                          disabled={isDetaching}
+                          onClick={handleDetach}
+                        >
+                          {isDetaching ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            t("widgets.toolCall.actions.runInBackground")
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                          disabled={isResuming}
+                          onClick={handleResumeWhenDone}
+                        >
+                          {isResuming ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            t("widgets.toolCall.actions.resumeWhenDone")
+                          )}
+                        </Button>
+                      </>
                     )}
-                  </Button>
-                </>
-              )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-5 px-1.5 text-xs text-muted-foreground hover:text-destructive"
+                      disabled={isCancellingCall}
+                      onClick={handleCancelCall}
+                    >
+                      {isCancellingCall ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <X className="h-3 w-3" />
+                      )}
+                    </Button>
+                  </>
+                )}
               {isSentToBackground && (
                 <Span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-warning">
                   {t("widgets.toolCall.status.sentToBackground")}
@@ -1316,6 +1334,12 @@ export function ToolCallRenderer({
             </Div>
           </Div>
         </CollapsibleTrigger>
+
+        {stopNote && (
+          <Div className="px-3 pb-3 text-xs text-muted-foreground">
+            {t(`widgets.toolCall.messages.${stopNote}`)}
+          </Div>
+        )}
 
         {needsUncensoredConsent && (
           <ToolConsentAction locale={locale} user={user} logger={logger} />

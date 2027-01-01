@@ -1,3 +1,4 @@
+import { MEDIA_TOOL_NAMES } from "next-vibe/agent/media/shared/media-tool-names";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
@@ -185,6 +186,29 @@ export function isToolDeclined(call: ToolCall): boolean {
 /** The call was stopped before it finished: it did not fail. */
 export function isToolStopped(call: ToolCall): boolean {
   return call.isStopped === true && !isToolDeclined(call);
+}
+
+/** Stopped after its provider had the request: the file is still coming. */
+export function isStillBeingMade(call: ToolCall): boolean {
+  return isToolStopped(call) && call.status === "pending";
+}
+
+/** What a Stop means for a picture, video or song, and for its price. */
+export function mediaStopNote(
+  call: ToolCall,
+  toolName: string,
+): "stillBeingMade" | "noCredits" | null {
+  if (isStillBeingMade(call)) {
+    return "stillBeingMade";
+  }
+  const failedAfterStop =
+    call.status === "failed" &&
+    call.isStopped === false &&
+    call.creditsUsed === 0;
+  return MEDIA_TOOL_NAMES.has(toolName) &&
+    (isToolStopped(call) || failedAfterStop)
+    ? "noCredits"
+    : null;
 }
 
 /** Sent to the background and not back yet: detach never comes back. */

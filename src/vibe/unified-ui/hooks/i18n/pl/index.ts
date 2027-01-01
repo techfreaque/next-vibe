@@ -114,6 +114,7 @@ export const translations: typeof enTranslations = {
         denied: "Odmowa",
         deniedWakeUp: "Odmowa (wybudzenie)",
         stopped: "Zatrzymano",
+        stillBeingMade: "Jeszcze się tworzy",
         error: "Błąd",
         preparing: "Przygotowywanie...",
         executing: "Wykonywanie",
@@ -132,6 +133,9 @@ export const translations: typeof enTranslations = {
         deferredResult: "Odroczone wyniki",
         errorLabel: "Błąd",
         executingTool: "Wykonywanie narzędzia...",
+        noCredits: "Nie pobraliśmy żadnych kredytów.",
+        stillBeingMade:
+          "Zlecenie już poszło i nie da się go cofnąć. Plik kosztuje tyle co zwykle i pojawi się tutaj, gdy będzie gotowy.",
         nativeInput: "Dane wejściowe",
         nativeResult: "Wynik",
       },

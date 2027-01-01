@@ -114,6 +114,7 @@ export const translations: typeof enTranslations = {
         denied: "Zamietnuté",
         deniedWakeUp: "Zamietnuté (prebudiť agenta)",
         stopped: "Zastavené",
+        stillBeingMade: "Ešte sa vytvára",
         error: "Chyba",
         preparing: "Pripravuje sa...",
         executing: "Prebieha",
@@ -131,6 +132,9 @@ export const translations: typeof enTranslations = {
         deferredResult: "Odložený výsledok",
         errorLabel: "Chyba",
         executingTool: "Nástroj sa spúšťa…",
+        noCredits: "Nestrhli sme žiadne kredity.",
+        stillBeingMade:
+          "Požiadavka už odišla a nedá sa zrušiť. Súbor stojí bežnú cenu a objaví sa tu, keď bude hotový.",
         nativeInput: "Vstup",
         nativeResult: "Výsledok",
       },

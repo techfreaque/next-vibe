@@ -114,6 +114,7 @@ export const translations: typeof enTranslations = {
         denied: "Ditolak",
         deniedWakeUp: "Ditolak (lanjut otomatis)",
         stopped: "Dihentikan",
+        stillBeingMade: "Masih dibuat",
         error: "Kesalahan",
         preparing: "Sedang menyiapkan...",
         executing: "Sedang berjalan",
@@ -131,6 +132,9 @@ export const translations: typeof enTranslations = {
         deferredResult: "Hasil ditunda",
         errorLabel: "Kesalahan",
         executingTool: "Menjalankan alat...",
+        noCredits: "Tidak ada kredit yang dipotong.",
+        stillBeingMade:
+          "Pesanan ini sudah terkirim dan tidak bisa dibatalkan lagi. Biayanya sesuai harga normal dan file akan muncul di sini begitu selesai.",
         nativeInput: "Masukan",
         nativeResult: "Hasil",
       },

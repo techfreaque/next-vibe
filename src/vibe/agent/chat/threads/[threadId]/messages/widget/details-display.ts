@@ -32,7 +32,11 @@ import { readStoredChatMediaResult } from "../../../../storage/tool-media-result
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { displayReasoningText } from "../reasoning-content";
 import { readImageToolRefusal } from "./image-tool-refusal";
-import { isToolDeclined, isToolStopped } from "./tool-call-result";
+import {
+  isStillBeingMade,
+  isToolDeclined,
+  isToolStopped,
+} from "./tool-call-result";
 import {
   toolNeedsUncensoredConsent,
   toolNeedsVoiceConsent,
@@ -704,7 +708,10 @@ export function summarizeSteps<M extends StepMessage>(
         failedToolCount++;
       } else if (isToolDeclined(step.toolCall)) {
         declinedToolCount++;
-      } else if (isToolStopped(step.toolCall)) {
+      } else if (
+        isToolStopped(step.toolCall) &&
+        !isStillBeingMade(step.toolCall)
+      ) {
         stoppedToolCount++;
       }
     }
