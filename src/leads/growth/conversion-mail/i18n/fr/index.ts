@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     subscriptionNew: "Nouvel abonnement",
     subscriptionReturning: "Abonné de retour",
     subscriptionRenewal: "Abonnement renouvelé",
+    subscriptionRefused: "Renouvellement refusé",
+    subscriptionRecovered: "Renouvellement finalement payé",
+    subscriptionLost: "Renouvellement perdu",
     subscriptionSwitch: "Abonnement migré vers un autre prestataire",
     subscriptionChange: "Changement de formule",
     pack: "Pack de crédits vendu",
@@ -36,11 +39,37 @@ export const translations: typeof enTranslations = {
       "Retour abo: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
       "Renouvellement : {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRefused:
+      "Renouvellement refusé: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRecovered:
+      "Renouvellement finalement payé: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionLost:
+      "Renouvellement perdu: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Migration: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
       "Changement de formule: {{previous}} -> {{offer}} via {{provider}} | {{country}}",
     pack: "Pack: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
+  },
+  refusal: {
+    subscriptionRefused: "Rien à faire. Payable jusqu'au {{date}}.",
+    subscriptionRecovered:
+      "Finalement payé. Il était payable jusqu'au {{date}}.",
+    subscriptionLost: "Perdu. Il était payable jusqu'au {{date}}.",
+    text: "Premier refus le {{date}}. Motif de la banque : {{reason}}",
+  },
+  reason: {
+    funds: "solde insuffisant ou plafond de la carte dépassé",
+    bankDeclined: "la banque a refusé sans donner de motif",
+    notAllowed: "la carte n'autorise pas ce paiement",
+    security: "bloqué pour risque de sécurité",
+    cardDetails: "données de carte erronées ou expirées",
+    verificationFailed: "la confirmation auprès de la banque a échoué",
+    verificationExpired: "la confirmation auprès de la banque a expiré",
+    reviewVoided:
+      "un contrôle de risque, le nôtre ou celui du prestataire, l'a arrêté",
+    other: "autre motif",
+    none: "aucun motif indiqué",
   },
   preview: "{{source}} -> {{landing}}",
   cardholderAttempts: {
@@ -74,6 +103,7 @@ export const translations: typeof enTranslations = {
     revenue: "Revenu cumulé",
     usedLastMonth: "Crédits utilisés le mois dernier",
     nextRenewal: "Prochain renouvellement",
+    usedSinceRefusal: "Crédits utilisés depuis le refus",
     balance: "Solde de crédits",
     balanceAfterPurchase: "Solde de crédits après l’achat",
     firstModel: "Premier modèle",

@@ -21,6 +21,9 @@ export const translations = {
     subscriptionNew: "New subscription",
     subscriptionReturning: "Returning subscriber",
     subscriptionRenewal: "Subscription renewed",
+    subscriptionRefused: "Renewal refused",
+    subscriptionRecovered: "Renewal paid after all",
+    subscriptionLost: "Renewal lost",
     subscriptionSwitch: "Plan moved to a new provider",
     subscriptionChange: "Plan changed",
     pack: "Credit pack sold",
@@ -34,11 +37,35 @@ export const translations = {
       "Returning sub: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
       "Renewal: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRefused:
+      "Renewal refused: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRecovered:
+      "Renewal paid after all: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionLost:
+      "Renewal lost: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Switch: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
       "Plan change: {{previous}} -> {{offer}} via {{provider}} | {{country}}",
     pack: "Pack: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
+  },
+  refusal: {
+    subscriptionRefused: "No action needed. Payable until {{date}}.",
+    subscriptionRecovered: "Paid after all. It was payable until {{date}}.",
+    subscriptionLost: "Lost. It was payable until {{date}}.",
+    text: "First refused {{date}}. Bank's reason: {{reason}}",
+  },
+  reason: {
+    funds: "not enough money or over the card limit",
+    bankDeclined: "the bank declined without saying why",
+    notAllowed: "the card does not allow this payment",
+    security: "blocked as a security risk",
+    cardDetails: "wrong or expired card details",
+    verificationFailed: "the bank's confirmation step failed",
+    verificationExpired: "the bank's confirmation step timed out",
+    reviewVoided: "our or the provider's risk check stopped it",
+    other: "another reason",
+    none: "none given",
   },
   preview: "{{source}} -> {{landing}}",
   cardholderAttempts: {
@@ -72,6 +99,7 @@ export const translations = {
     revenue: "Lifetime revenue",
     usedLastMonth: "Credits used last month",
     nextRenewal: "Next renewal",
+    usedSinceRefusal: "Credits used since the refusal",
     balance: "Credit balance",
     balanceAfterPurchase: "Credit balance after purchase",
     firstModel: "First model",

@@ -26,7 +26,10 @@ import { creditGrantPayment } from "@/credits/grant-payment";
 import { paymentIdForSession } from "@/credits/payment-grant";
 import { configScopedTranslation } from "@/env/i18n";
 import { clientIpFromHeaders, geoCountryForIp } from "@/leads/geo/lookup";
-import { sendRenewalAdminMail } from "@/leads/growth/conversion-mail/renewal";
+import {
+  sendRefusedRenewalAdminMail,
+  sendRenewalAdminMail,
+} from "@/leads/growth/conversion-mail/renewal";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getPlanForTierProduct,
@@ -3199,13 +3202,26 @@ export class SubscriptionRepository {
                   subscription.currentPeriodEnd,
                 )
               : null;
+          const charged = planned?.quoteKey.startsWith(
+            `${subscriptionId}:${invoice.whopRenewalVariantId}:`,
+          )
+            ? { ...subscription, planId: planned.plan }
+            : subscription;
           await CustomerNoticeRepository.sendPaymentFailed(
-            planned?.quoteKey.startsWith(
-              `${subscriptionId}:${invoice.whopRenewalVariantId}:`,
-            )
-              ? { ...subscription, planId: planned.plan }
-              : subscription,
+            charged,
             updated.gracePeriodEndsAt,
+            logger,
+          );
+          await sendRefusedRenewalAdminMail(
+            charged,
+            {
+              graceEndsAt: updated.gracePeriodEndsAt.toISOString(),
+              subscriptionId,
+              amountMinor: invoice.amount_total ?? null,
+              currency: invoice.currency?.toUpperCase() ?? null,
+              declineCode: invoice.failureCode ?? null,
+              declineMessage: invoice.failureMessage?.slice(0, 500) ?? null,
+            },
             logger,
           );
         }

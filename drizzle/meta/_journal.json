@@ -3348,6 +3348,13 @@
       "when": 1798830439088,
       "tag": "20270101190719_datev_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 479,
+      "version": "7",
+      "when": 1798842811186,
+      "tag": "20270101223331_refused_renewal",
+      "breakpoints": true
     }
   ]
 }

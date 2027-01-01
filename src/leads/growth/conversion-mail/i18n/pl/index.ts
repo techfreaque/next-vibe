@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     subscriptionNew: "Nowa subskrypcja",
     subscriptionReturning: "Powracający subskrybent",
     subscriptionRenewal: "Subskrypcja odnowiona",
+    subscriptionRefused: "Odnowienie odrzucone",
+    subscriptionRecovered: "Odnowienie jednak opłacone",
+    subscriptionLost: "Odnowienie stracone",
     subscriptionSwitch: "Plan przeniesiony do nowego dostawcy",
     subscriptionChange: "Zmiana planu",
     pack: "Sprzedany pakiet kredytów",
@@ -36,11 +39,35 @@ export const translations: typeof enTranslations = {
       "Powrót sub: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
       "Odnowienie: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRefused:
+      "Odnowienie odrzucone: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRecovered:
+      "Odnowienie jednak opłacone: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionLost:
+      "Odnowienie stracone: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Przeniesienie: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
       "Zmiana planu: {{previous}} -> {{offer}} via {{provider}} | {{country}}",
     pack: "Pakiet: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
+  },
+  refusal: {
+    subscriptionRefused: "Nic nie trzeba robić. Można zapłacić do {{date}}.",
+    subscriptionRecovered: "Jednak opłacone. Termin mijał {{date}}.",
+    subscriptionLost: "Stracone. Termin minął {{date}}.",
+    text: "Pierwsza odmowa {{date}}. Powód według banku: {{reason}}",
+  },
+  reason: {
+    funds: "za mało środków albo przekroczony limit karty",
+    bankDeclined: "bank odmówił bez podania powodu",
+    notAllowed: "ta karta nie pozwala na taką płatność",
+    security: "zablokowane ze względów bezpieczeństwa",
+    cardDetails: "błędne lub nieważne dane karty",
+    verificationFailed: "potwierdzenie w banku się nie powiodło",
+    verificationExpired: "minął czas na potwierdzenie w banku",
+    reviewVoided: "zatrzymała to kontrola ryzyka, nasza lub operatora",
+    other: "inny powód",
+    none: "nie podano",
   },
   preview: "{{source}} -> {{landing}}",
   cardholderAttempts: {
@@ -74,6 +101,7 @@ export const translations: typeof enTranslations = {
     revenue: "Łączny przychód",
     usedLastMonth: "Kredyty zużyte w ostatnim miesiącu",
     nextRenewal: "Następne odnowienie",
+    usedSinceRefusal: "Kredyty zużyte od odmowy",
     balance: "Saldo kredytów",
     balanceAfterPurchase: "Saldo kredytów po zakupie",
     firstModel: "Pierwszy model",

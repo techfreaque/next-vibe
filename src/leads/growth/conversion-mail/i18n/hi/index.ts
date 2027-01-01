@@ -22,6 +22,9 @@ export const translations: typeof enTranslations = {
     subscriptionNew: "नई सदस्यता",
     subscriptionReturning: "लौटा हुआ सदस्य",
     subscriptionRenewal: "सदस्यता रिन्यू हुई",
+    subscriptionRefused: "नवीनीकरण अस्वीकृत",
+    subscriptionRecovered: "नवीनीकरण का भुगतान आख़िर हो गया",
+    subscriptionLost: "नवीनीकरण हाथ से गया",
     subscriptionSwitch: "प्लान नए प्रोवाइडर पर गया",
     subscriptionChange: "प्लान बदला",
     pack: "क्रेडिट पैक बिका",
@@ -34,11 +37,35 @@ export const translations: typeof enTranslations = {
       "वापसी सदस्यता: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
       "रिन्यूअल: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRefused:
+      "नवीनीकरण अस्वीकृत: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRecovered:
+      "नवीनीकरण का भुगतान आख़िर हो गया: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionLost:
+      "नवीनीकरण हाथ से गया: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "ट्रांसफर: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
       "प्लान बदलाव: {{previous}} -> {{offer}} via {{provider}} | {{country}}",
     pack: "पैक: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
+  },
+  refusal: {
+    subscriptionRefused: "कुछ करने की ज़रूरत नहीं। {{date}} तक भुगतान हो सकता है।",
+    subscriptionRecovered: "आख़िर भुगतान हो गया। आख़िरी तारीख़ {{date}} थी।",
+    subscriptionLost: "हाथ से गया। आख़िरी तारीख़ {{date}} थी।",
+    text: "पहली अस्वीकृति {{date}} को। बैंक का कारण: {{reason}}",
+  },
+  reason: {
+    funds: "खाते में पैसे कम या कार्ड की सीमा पार",
+    bankDeclined: "बैंक ने कारण बताए बिना मना किया",
+    notAllowed: "कार्ड पर यह भुगतान मान्य नहीं",
+    security: "सुरक्षा जोखिम के कारण रोका गया",
+    cardDetails: "कार्ड का विवरण गलत या कार्ड की अवधि ख़त्म",
+    verificationFailed: "बैंक की पुष्टि विफल रही",
+    verificationExpired: "बैंक की पुष्टि का समय निकल गया",
+    reviewVoided: "हमारी या प्रदाता की जोखिम जाँच ने रोका",
+    other: "कोई और कारण",
+    none: "कोई कारण नहीं बताया",
   },
   preview: "{{source}} -> {{landing}}",
   cardholderAttempts: {
@@ -72,6 +99,7 @@ export const translations: typeof enTranslations = {
     revenue: "कुल राजस्व",
     usedLastMonth: "पिछले महीने इस्तेमाल हुए क्रेडिट",
     nextRenewal: "अगला रिन्यूअल",
+    usedSinceRefusal: "अस्वीकृति के बाद खर्च हुए क्रेडिट",
     balance: "क्रेडिट बैलेंस",
     balanceAfterPurchase: "खरीद के बाद बचे क्रेडिट",
     firstModel: "पहला मॉडल",

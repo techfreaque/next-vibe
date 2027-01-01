@@ -135,6 +135,45 @@ describe("subject", () => {
     expect(body).toContain("Jan 31, 2027");
   });
 
+  it("says why a renewal was refused, until when it can be paid and how it ended", async () => {
+    const refused: ConversionMailProps = {
+      ...conversionMailExample,
+      kind: ConversionKind.SUBSCRIPTION_REFUSED,
+      amount: "€7.59",
+      period: "month 2",
+      usedLastMonth: "512",
+      purchases: "",
+      timeline: "first visit 2026-11-29 13:02 UTC · signup +42m",
+      revenue: "$8.00",
+      balance: "288",
+      refusalReason:
+        "not enough money or over the card limit (“Your card has insufficient funds.”)",
+      refusedOn: "Jan 1, 2027",
+      payableUntil: "Jan 8, 2027",
+    };
+    expect(composeConversionSubject(refused, t)).toBe(
+      "Renewal refused: Starter (monthly) €7.59, month 2 | ja***@gmail.com",
+    );
+    for (const kind of [
+      ConversionKind.SUBSCRIPTION_REFUSED,
+      ConversionKind.SUBSCRIPTION_RECOVERED,
+      ConversionKind.SUBSCRIPTION_LOST,
+    ]) {
+      const props: ConversionMailProps = {
+        ...refused,
+        kind,
+        ...(kind !== ConversionKind.SUBSCRIPTION_REFUSED && {
+          usedSinceRefusal: "96",
+        }),
+      };
+      const body = await html(props);
+      preview(kind, body);
+      preview(`${kind}-de`, await html(props, "de-DE"));
+      expect(body).toContain("Jan 8, 2027");
+      expect(body).toContain("insufficient funds");
+    }
+  });
+
   it("tells a switch from a new subscription", () => {
     expect(
       composeConversionSubject(

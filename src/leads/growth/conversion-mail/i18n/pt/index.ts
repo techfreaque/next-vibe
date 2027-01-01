@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     subscriptionNew: "Nova assinatura",
     subscriptionReturning: "Assinante que retornou",
     subscriptionRenewal: "Assinatura renovada",
+    subscriptionRefused: "Renovação recusada",
+    subscriptionRecovered: "Renovação paga afinal",
+    subscriptionLost: "Renovação perdida",
     subscriptionSwitch: "Plano migrado para outro provedor",
     subscriptionChange: "Plano alterado",
     pack: "Pacote de créditos vendido",
@@ -36,11 +39,35 @@ export const translations: typeof enTranslations = {
       "Retorno de assinatura: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
       "Renovação: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRefused:
+      "Renovação recusada: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRecovered:
+      "Renovação paga afinal: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionLost:
+      "Renovação perdida: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Migração: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
       "Mudança de plano: {{previous}} -> {{offer}} via {{provider}} | {{country}}",
     pack: "Pacote: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
+  },
+  refusal: {
+    subscriptionRefused: "Nada a fazer. Pode ser paga até {{date}}.",
+    subscriptionRecovered: "Paga afinal. O prazo era {{date}}.",
+    subscriptionLost: "Perdida. O prazo era {{date}}.",
+    text: "Primeira recusa em {{date}}. Motivo do banco: {{reason}}",
+  },
+  reason: {
+    funds: "saldo insuficiente ou limite do cartão ultrapassado",
+    bankDeclined: "o banco recusou sem dizer porquê",
+    notAllowed: "o cartão não permite este pagamento",
+    security: "bloqueada por risco de segurança",
+    cardDetails: "dados do cartão errados ou expirados",
+    verificationFailed: "a confirmação no banco falhou",
+    verificationExpired: "a confirmação no banco expirou",
+    reviewVoided: "parada por uma verificação de risco, nossa ou do fornecedor",
+    other: "outro motivo",
+    none: "nenhum indicado",
   },
   preview: "{{source}} -> {{landing}}",
   cardholderAttempts: {
@@ -74,6 +101,7 @@ export const translations: typeof enTranslations = {
     revenue: "Receita acumulada",
     usedLastMonth: "Créditos usados no último mês",
     nextRenewal: "Próxima renovação",
+    usedSinceRefusal: "Créditos usados desde a recusa",
     balance: "Saldo de créditos",
     balanceAfterPurchase: "Saldo de créditos após a compra",
     firstModel: "Primeiro modelo",

@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     subscriptionNew: "Neues Abo",
     subscriptionReturning: "Wiederkehrender Abonnent",
     subscriptionRenewal: "Abo verlängert",
+    subscriptionRefused: "Verlängerung abgelehnt",
+    subscriptionRecovered: "Verlängerung doch bezahlt",
+    subscriptionLost: "Verlängerung verloren",
     subscriptionSwitch: "Abo zu neuem Anbieter umgezogen",
     subscriptionChange: "Abo geändert",
     pack: "Credit-Paket verkauft",
@@ -36,11 +39,36 @@ export const translations: typeof enTranslations = {
       "Wieder-Abo: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
       "Verlängerung: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRefused:
+      "Verlängerung abgelehnt: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRecovered:
+      "Verlängerung doch bezahlt: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionLost:
+      "Verlängerung verloren: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Umzug: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
       "Planwechsel: {{previous}} -> {{offer}} via {{provider}} | {{country}}",
     pack: "Paket: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
+  },
+  refusal: {
+    subscriptionRefused: "Kein Handlungsbedarf. Zahlbar bis {{date}}.",
+    subscriptionRecovered: "Doch bezahlt. Zahlbar war bis {{date}}.",
+    subscriptionLost: "Verloren. Zahlbar war bis {{date}}.",
+    text: "Erstmals abgelehnt am {{date}}. Grund der Bank: {{reason}}",
+  },
+  reason: {
+    funds: "nicht genug Geld oder Kartenlimit erreicht",
+    bankDeclined: "die Bank hat ohne Angabe von Gründen abgelehnt",
+    notAllowed: "die Karte erlaubt diese Zahlung nicht",
+    security: "als Sicherheitsrisiko gesperrt",
+    cardDetails: "Kartendaten falsch oder abgelaufen",
+    verificationFailed: "die Bestätigung bei der Bank ist fehlgeschlagen",
+    verificationExpired: "die Bestätigung bei der Bank ist abgelaufen",
+    reviewVoided:
+      "unsere Risikoprüfung oder die des Anbieters hat sie gestoppt",
+    other: "anderer Grund",
+    none: "keiner genannt",
   },
   preview: "{{source}} -> {{landing}}",
   cardholderAttempts: {
@@ -74,6 +102,7 @@ export const translations: typeof enTranslations = {
     revenue: "Gesamtumsatz",
     usedLastMonth: "Im letzten Monat verbrauchte Credits",
     nextRenewal: "Nächste Verlängerung",
+    usedSinceRefusal: "Seit der Ablehnung verbrauchte Credits",
     balance: "Credit-Guthaben",
     balanceAfterPurchase: "Guthaben nach dem Kauf",
     firstModel: "Erstes Modell",

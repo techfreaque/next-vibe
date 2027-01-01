@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     subscriptionNew: "Langganan baru",
     subscriptionReturning: "Pelanggan kembali",
     subscriptionRenewal: "Langganan diperpanjang",
+    subscriptionRefused: "Perpanjangan ditolak",
+    subscriptionRecovered: "Perpanjangan akhirnya dibayar",
+    subscriptionLost: "Perpanjangan hilang",
     subscriptionSwitch: "Paket dipindahkan ke penyedia baru",
     subscriptionChange: "Paket diubah",
     pack: "Paket kredit terjual",
@@ -36,11 +39,35 @@ export const translations: typeof enTranslations = {
       "Pelanggan kembali: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
       "Perpanjangan: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRefused:
+      "Perpanjangan ditolak: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRecovered:
+      "Perpanjangan akhirnya dibayar: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionLost:
+      "Perpanjangan hilang: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Pindah penyedia: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
       "Ganti paket: {{previous}} -> {{offer}} via {{provider}} | {{country}}",
     pack: "Paket: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
+  },
+  refusal: {
+    subscriptionRefused: "Tidak perlu tindakan. Bisa dibayar sampai {{date}}.",
+    subscriptionRecovered: "Akhirnya dibayar. Batasnya {{date}}.",
+    subscriptionLost: "Hilang. Batasnya {{date}}.",
+    text: "Pertama ditolak {{date}}. Alasan bank: {{reason}}",
+  },
+  reason: {
+    funds: "saldo kurang atau limit kartu terlampaui",
+    bankDeclined: "bank menolak tanpa alasan",
+    notAllowed: "kartu tidak mengizinkan pembayaran ini",
+    security: "diblokir karena risiko keamanan",
+    cardDetails: "data kartu salah atau kedaluwarsa",
+    verificationFailed: "konfirmasi bank gagal",
+    verificationExpired: "waktu konfirmasi bank habis",
+    reviewVoided: "dihentikan pemeriksaan risiko kami atau penyedia",
+    other: "alasan lain",
+    none: "tidak disebutkan",
   },
   preview: "{{source}} -> {{landing}}",
   cardholderAttempts: {
@@ -74,6 +101,7 @@ export const translations: typeof enTranslations = {
     revenue: "Total pendapatan",
     usedLastMonth: "Kredit terpakai bulan lalu",
     nextRenewal: "Perpanjangan berikutnya",
+    usedSinceRefusal: "Kredit terpakai sejak ditolak",
     balance: "Saldo kredit",
     balanceAfterPurchase: "Saldo kredit setelah pembelian",
     firstModel: "Model pertama",

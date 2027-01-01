@@ -13,10 +13,18 @@ import { describePaymentAttemptActivity } from "@/payment/risk/signals";
 import { hostOf } from "../attribution";
 import { missingReferrerLabel } from "../referrer-label";
 import type { ConversionMailProps } from "./conversion.email";
-import type { ConversionMailT } from "./i18n";
+import type { ConversionMailT, ConversionMailTranslationKey } from "./i18n";
 import { canReceiveCardholderAttempts } from "./recipients";
 
 const attemptStatuses = ["failed", "open", "paid", "refunded"] as const;
+
+const REFUSAL_TITLE_KEYS: Partial<
+  Record<ConversionMailProps["kind"], ConversionMailTranslationKey>
+> = {
+  subscriptionRefused: "refusal.subscriptionRefused",
+  subscriptionRecovered: "refusal.subscriptionRecovered",
+  subscriptionLost: "refusal.subscriptionLost",
+};
 
 const online = (
   url: string,
@@ -41,6 +49,7 @@ export function renderConversionLayout(
           provider: props.provider,
         })
       : props.amount || props.provider;
+  const refusalTitle = REFUSAL_TITLE_KEYS[props.kind];
   const title = props.plannedLabel ?? t(`title.${props.kind}`);
   const summary = [
     title,
@@ -142,6 +151,10 @@ export function renderConversionLayout(
       { label: t("row.revenue"), value: props.revenue },
       { label: t("row.usedLastMonth"), value: props.usedLastMonth ?? "" },
       { label: t("row.nextRenewal"), value: props.nextRenewal ?? "" },
+      {
+        label: t("row.usedSinceRefusal"),
+        value: props.usedSinceRefusal ?? "",
+      },
     ],
     tables: [
       ...customerMediaTables(props.customerMedia, locale),
@@ -158,10 +171,20 @@ export function renderConversionLayout(
         rows: attemptRows,
       },
     ],
-    action: {
-      title: t(risky ? "mailNext.review" : "mailNext.none"),
-      text: risky ? t("mailNext.reason") : "",
-    },
+    action: refusalTitle
+      ? {
+          title: t(refusalTitle, {
+            date: props.payableUntil ?? "",
+          }),
+          text: t("refusal.text", {
+            date: props.refusedOn ?? "",
+            reason: props.refusalReason ?? "",
+          }),
+        }
+      : {
+          title: t(risky ? "mailNext.review" : "mailNext.none"),
+          text: risky ? t("mailNext.reason") : "",
+        },
     buttons: [
       ...(props.userId ? [{ label: t("value.openUser"), href: account }] : []),
       ...(risky && props.userId

@@ -27,6 +27,7 @@ import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { sendLostRenewalAdminMails } from "@/leads/growth/conversion-mail/renewal";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { PaymentProvider } from "@/payment/enum";
@@ -152,6 +153,19 @@ async function subscriptionStatus(
   return row?.status;
 }
 
+/** Template of each ops mail, one entry per mail rather than per inbox. */
+function opsMails(mail: {
+  mock: { calls: Parameters<typeof EmailSendingRepository.sendEmail>[] };
+}): string[] {
+  return mail.mock.calls
+    .filter(([params]) => params.toEmail === conversionMailRecipients()[0])
+    .map(([params]) => params.templateId ?? "")
+    .filter((id) => id.startsWith("conversion-"));
+}
+
+/** A day past any grace time a refusal in this run can have. */
+const afterGrace = (): Date => new Date(stamp + 9 * 86_400_000);
+
 describe("Stripe renewal credit settlement", () => {
   beforeAll(async () => {
     await pgliteReady;
@@ -222,6 +236,9 @@ describe("Stripe renewal credit settlement", () => {
       "paged",
       "paused",
       "paid-first",
+      "refused",
+      "lost",
+      "old",
     ]) {
       const result = await createTestUser(`period-${tag}-${stamp}@example.com`);
       if (!result.success) {
@@ -278,6 +295,49 @@ describe("Stripe renewal credit settlement", () => {
       conversionMailRecipients(),
     );
     expect(renewals[0]?.[0].subject).toContain("month 1 | pe***@example.com");
+  });
+
+  it("mails once when a renewal is first refused and once when it is paid after all", async () => {
+    const mail = spyOn(EmailSendingRepository, "sendEmail");
+    mail.mockClear();
+    for (const attempt of ["1", "2", "3"]) {
+      expect(
+        await deliver("refused", "invoice.payment_failed", attempt),
+      ).toBe(true);
+    }
+    await sendLostRenewalAdminMails(logger, new Date());
+    expect(opsMails(mail)).toEqual(["conversion-subscriptionRefused"]);
+    mail.mockClear();
+    expect(await deliver("refused", "invoice.paid")).toBe(true);
+    expect(await deliver("refused", "invoice.payment_succeeded")).toBe(true);
+    await sendLostRenewalAdminMails(logger, afterGrace());
+    expect(opsMails(mail)).toEqual(["conversion-subscriptionRecovered"]);
+  });
+
+  it("mails once when a refused renewal is lost at the end of the grace time", async () => {
+    const mail = spyOn(EmailSendingRepository, "sendEmail");
+    expect(await deliver("lost", "invoice.payment_failed")).toBe(true);
+    mail.mockClear();
+    await sendLostRenewalAdminMails(logger, afterGrace());
+    await sendLostRenewalAdminMails(logger, afterGrace());
+    expect(await deliver("lost", "invoice.payment_failed", "late")).toBe(true);
+    expect(opsMails(mail)).toEqual(["conversion-subscriptionLost"]);
+  });
+
+  it("stays silent for a run that was refused before these mails existed", async () => {
+    const mail = spyOn(EmailSendingRepository, "sendEmail");
+    mail.mockClear();
+    await db
+      .update(subscriptions)
+      .set({
+        status: SubscriptionStatus.PAST_DUE,
+        paymentFailedAt: new Date(stamp - 86_400_000),
+        gracePeriodEndsAt: new Date(stamp + 86_400_000),
+      })
+      .where(eq(subscriptions.providerSubscriptionId, ids("old").sub));
+    expect(await deliver("old", "invoice.payment_failed")).toBe(true);
+    await sendLostRenewalAdminMails(logger, afterGrace());
+    expect(opsMails(mail)).toEqual([]);
   });
 
   it("uses the billed period across paginated invoice lines, ignoring a proration", async () => {

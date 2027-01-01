@@ -33,6 +33,7 @@ import { CreditTransactionType } from "@/credits/enum";
 import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
 import { loadCustomerMedia } from "@/messenger/customer-media/repository";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
+import { declineReason } from "@/payment/checkout/decline-reason";
 import { paymentTransactions } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { decimalToMinor } from "@/payment/money";
@@ -74,6 +75,7 @@ import {
   type ConversionKindValue,
   type ConversionMailProps,
 } from "./conversion.email";
+import type { RefusedRenewal } from "./due";
 import type { ConversionMailT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 
@@ -92,6 +94,8 @@ export interface ConversionMailInput {
   previous?: string;
   /** Provider session of this payment (kept out of "prior purchases") */
   providerSessionId?: string | null;
+  /** The refused renewal this mail is about */
+  refusal?: RefusedRenewal;
   /** Row of this payment when it is already recorded as succeeded */
   paymentTransactionId?: string;
   /** Exact Whop payment when supplied by checkout fulfillment. */
@@ -470,6 +474,64 @@ async function loadTopModel(
 }
 
 /** What a renewal mail says about the running plan. */
+/** Credits the account used since a point in time. */
+async function usedCreditsSince(userId: string, since: Date): Promise<number> {
+  const { rows } = await db.execute<QueryResultRow & { credits: number }>(sql`
+    SELECT coalesce(sum(-ct.amount), 0)::float8 AS credits
+    FROM credit_transactions ct
+    WHERE ct.type = ${CreditTransactionType.USAGE}
+      AND ct.created_at > ${since.toISOString()}::timestamptz
+      AND ct.wallet_id IN (
+        SELECT w.id FROM credit_wallets w WHERE w.user_id = ${userId}::uuid
+        UNION ALL
+        SELECT w.id FROM credit_wallets w
+        JOIN user_lead_links ull ON ull.lead_id = w.lead_id
+        WHERE ull.user_id = ${userId}::uuid
+      )
+  `);
+  return Math.round(rows[0]?.credits ?? 0);
+}
+
+function formatDay(date: Date, locale: CountryLanguage): string {
+  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
+    dateStyle: "medium",
+    timeZone: getDefaultTimezone(locale),
+  }).format(date);
+}
+
+/** What the mails about a refused renewal add. */
+async function loadRefusal(
+  userId: string,
+  kind: ConversionKindValue,
+  refusal: RefusedRenewal,
+  t: ConversionMailT,
+  locale: CountryLanguage,
+): Promise<
+  Pick<
+    ConversionMailProps,
+    "refusalReason" | "refusedOn" | "payableUntil" | "usedSinceRefusal"
+  >
+> {
+  const refusedAt = new Date(refusal.refusedAt);
+  const plain =
+    refusal.declineCode || refusal.declineMessage
+      ? t(`reason.${declineReason(refusal.declineCode)}`)
+      : t("reason.none");
+  return {
+    refusalReason: refusal.declineMessage
+      ? `${plain} (“${refusal.declineMessage}”)`
+      : plain,
+    refusedOn: formatDay(refusedAt, locale),
+    payableUntil: formatDay(new Date(refusal.graceEndsAt), locale),
+    usedSinceRefusal:
+      kind === ConversionKind.SUBSCRIPTION_REFUSED
+        ? undefined
+        : (await usedCreditsSince(userId, refusedAt)).toLocaleString(
+            stableIntlLocale(locale),
+          ),
+  };
+}
+
 async function loadRenewal(
   userId: string,
   priorPayments: number,
@@ -483,24 +545,12 @@ async function loadRenewal(
     .from(subscriptions)
     .where(eq(subscriptions.userId, userId))
     .limit(1);
-  const { rows } = await db.execute<QueryResultRow & { credits: number }>(sql`
-    SELECT coalesce(sum(-ct.amount), 0)::float8 AS credits
-    FROM credit_transactions ct
-    WHERE ct.type = ${CreditTransactionType.USAGE}
-      AND ct.created_at > now() - INTERVAL '30 days'
-      AND ct.wallet_id IN (
-        SELECT w.id FROM credit_wallets w WHERE w.user_id = ${userId}::uuid
-        UNION ALL
-        SELECT w.id FROM credit_wallets w
-        JOIN user_lead_links ull ON ull.lead_id = w.lead_id
-        WHERE ull.user_id = ${userId}::uuid
-      )
-  `);
+  const used = await usedCreditsSince(
+    userId,
+    new Date(Date.now() - 30 * 86_400_000),
+  );
   const end = plan?.currentPeriodEnd
-    ? new Intl.DateTimeFormat(stableIntlLocale(locale), {
-        dateStyle: "medium",
-        timeZone: getDefaultTimezone(locale),
-      }).format(plan.currentPeriodEnd)
+    ? formatDay(plan.currentPeriodEnd, locale)
     : "";
   return {
     period: t(
@@ -509,9 +559,7 @@ async function loadRenewal(
         : "value.month",
       { number: priorPayments + 1 },
     ),
-    usedLastMonth: Math.round(rows[0]?.credits ?? 0).toLocaleString(
-      stableIntlLocale(locale),
-    ),
+    usedLastMonth: used.toLocaleString(stableIntlLocale(locale)),
     nextRenewal:
       end && plan && (plan.cancelAtPeriodEnd || isOneTimePlan(plan))
         ? t("value.endsOn", { date: end })
@@ -600,7 +648,11 @@ export async function loadConversionContext(
   if (!user) {
     return null;
   }
-  const paid = !input.plannedLabel;
+  // A refused charge took no money: no payment, revenue or payment risk.
+  const charged =
+    input.kind !== ConversionKind.SUBSCRIPTION_REFUSED &&
+    input.kind !== ConversionKind.SUBSCRIPTION_LOST;
+  const paid = !input.plannedLabel && charged;
 
   const { journey, leadId } = await safe(
     "journey",
@@ -638,9 +690,18 @@ export async function loadConversionContext(
     lookupNetwork,
     customerMedia,
   ] = await Promise.all([
-    paid
-      ? safe("payments", () => loadPayments(input.userId, input), null, logger)
-      : Promise.resolve(null),
+    input.plannedLabel
+      ? Promise.resolve(null)
+      : safe(
+          "payments",
+          () =>
+            loadPayments(
+              input.userId,
+              charged ? input : { ...input, amountMinor: undefined },
+            ),
+          null,
+          logger,
+        ),
     safe(
       "balance",
       () => loadBalance(input.userId, leadId, logger),
@@ -674,7 +735,8 @@ export async function loadConversionContext(
         );
 
   const renewal =
-    input.kind === ConversionKind.SUBSCRIPTION_RENEWAL && payments
+    (input.kind === ConversionKind.SUBSCRIPTION_RENEWAL || input.refusal) &&
+    payments
       ? await safe(
           "renewal",
           () =>
@@ -688,6 +750,15 @@ export async function loadConversionContext(
           logger,
         )
       : {};
+  const refusal = input.refusal;
+  const refused = refusal
+    ? await safe(
+        "refusal",
+        () => loadRefusal(input.userId, input.kind, refusal, t, locale),
+        {},
+        logger,
+      )
+    : {};
 
   const signedUpAt = journey?.signedUpAt ?? user.createdAt;
   const providerSessionId = input.providerSessionId;
@@ -872,11 +943,16 @@ export async function loadConversionContext(
       t,
       locale,
     ),
-    purchases: payments
-      ? t("value.purchases", { count: payments.priorCount })
-      : "",
+    // "before this one" needs a purchase
+    purchases:
+      payments && charged
+        ? t("value.purchases", { count: payments.priorCount })
+        : "",
     revenue,
     ...renewal,
+    // Nothing renews while the charge is refused.
+    ...(!charged && { nextRenewal: undefined }),
+    ...refused,
     balance:
       balance === null
         ? ""

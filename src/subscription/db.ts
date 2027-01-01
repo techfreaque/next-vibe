@@ -7,6 +7,7 @@ import { relations } from "drizzle-orm";
 import {
   boolean,
   index,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -15,6 +16,8 @@ import {
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
+
+import type { RefusedRenewal } from "@/leads/growth/conversion-mail/due";
 
 import { PaymentProvider, PaymentProviderDB } from "../payment/enum";
 import { catalogProducts } from "../products/db";
@@ -91,6 +94,9 @@ export const subscriptions = pgTable(
     gracePeriodEndsAt: timestamp("grace_period_ends_at", {
       withTimezone: true,
     }), // When grace period ends (user loses access)
+    // Set by the first refusal of a renewal, cleared with the mail that says
+    // how it ended (paid after all or lost).
+    refusedRenewal: jsonb("refused_renewal").$type<RefusedRenewal>(),
 
     // Trial information
     trialStart: timestamp("trial_start", { withTimezone: true }),

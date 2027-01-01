@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     subscriptionNew: "Nové predplatné",
     subscriptionReturning: "Vracajúci sa predplatiteľ",
     subscriptionRenewal: "Predplatné obnovené",
+    subscriptionRefused: "Obnovenie zamietnuté",
+    subscriptionRecovered: "Obnovenie nakoniec zaplatené",
+    subscriptionLost: "Obnovenie stratené",
     subscriptionSwitch: "Plán presunutý k novému poskytovateľovi",
     subscriptionChange: "Zmena plánu",
     pack: "Predaný balík kreditov",
@@ -36,11 +39,35 @@ export const translations: typeof enTranslations = {
       "Návrat predplatného: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionRenewal:
       "Obnovenie: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRefused:
+      "Obnovenie zamietnuté: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionRecovered:
+      "Obnovenie nakoniec zaplatené: {{offer}} {{amount}}, {{period}} | {{account}}",
+    subscriptionLost:
+      "Obnovenie stratené: {{offer}} {{amount}}, {{period}} | {{account}}",
     subscriptionSwitch:
       "Presun: {{offer}} {{previous}} -> {{provider}} {{amount}} | {{country}}",
     subscriptionChange:
       "Zmena plánu: {{previous}} -> {{offer}} via {{provider}} | {{country}}",
     pack: "Balík: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
+  },
+  refusal: {
+    subscriptionRefused: "Netreba nič robiť. Zaplatiť sa dá do {{date}}.",
+    subscriptionRecovered: "Nakoniec zaplatené. Termín bol do {{date}}.",
+    subscriptionLost: "Stratené. Termín bol do {{date}}.",
+    text: "Prvé zamietnutie {{date}}. Dôvod banky: {{reason}}",
+  },
+  reason: {
+    funds: "málo peňazí alebo prekročený limit karty",
+    bankDeclined: "banka zamietla bez udania dôvodu",
+    notAllowed: "karta túto platbu nedovoľuje",
+    security: "zablokované pre bezpečnostné riziko",
+    cardDetails: "nesprávne alebo neplatné údaje karty",
+    verificationFailed: "overenie v banke zlyhalo",
+    verificationExpired: "čas na overenie v banke vypršal",
+    reviewVoided: "zastavila to kontrola rizika, naša alebo poskytovateľa",
+    other: "iný dôvod",
+    none: "žiadny neuvedený",
   },
   preview: "{{source}} -> {{landing}}",
   cardholderAttempts: {
@@ -74,6 +101,7 @@ export const translations: typeof enTranslations = {
     revenue: "Celkové tržby",
     usedLastMonth: "Kredity minuté za posledný mesiac",
     nextRenewal: "Ďalšie obnovenie",
+    usedSinceRefusal: "Kredity minuté od zamietnutia",
     balance: "Zostatok kreditov",
     balanceAfterPurchase: "Zostatok kreditov po nákupe",
     firstModel: "Prvý model",

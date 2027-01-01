@@ -26,6 +26,9 @@ export const ConversionKind = {
   SUBSCRIPTION_NEW: "subscriptionNew",
   SUBSCRIPTION_RETURNING: "subscriptionReturning",
   SUBSCRIPTION_RENEWAL: "subscriptionRenewal",
+  SUBSCRIPTION_REFUSED: "subscriptionRefused",
+  SUBSCRIPTION_RECOVERED: "subscriptionRecovered",
+  SUBSCRIPTION_LOST: "subscriptionLost",
   SUBSCRIPTION_SWITCH: "subscriptionSwitch",
   SUBSCRIPTION_CHANGE: "subscriptionChange",
   PACK: "pack",
@@ -38,6 +41,9 @@ const ConversionKindValues = [
   ConversionKind.SUBSCRIPTION_NEW,
   ConversionKind.SUBSCRIPTION_RETURNING,
   ConversionKind.SUBSCRIPTION_RENEWAL,
+  ConversionKind.SUBSCRIPTION_REFUSED,
+  ConversionKind.SUBSCRIPTION_RECOVERED,
+  ConversionKind.SUBSCRIPTION_LOST,
   ConversionKind.SUBSCRIPTION_SWITCH,
   ConversionKind.SUBSCRIPTION_CHANGE,
   ConversionKind.PACK,
@@ -86,6 +92,14 @@ export const conversionMailPropsSchema = z.object({
   usedLastMonth: z.string().optional(),
   /** Renewals: date of the next charge, or when the plan ends */
   nextRenewal: z.string().optional(),
+  /** Refused renewals: the bank's reason in plain words, then the provider's */
+  refusalReason: z.string().optional(),
+  /** Refused renewals: day of the first refusal */
+  refusedOn: z.string().optional(),
+  /** Refused renewals: last day it can or could be paid */
+  payableUntil: z.string().optional(),
+  /** Refused renewals that ended: credits used since the first refusal */
+  usedSinceRefusal: z.string().optional(),
   balance: z.string(),
   balanceAfterPurchase: z.boolean().optional(),
   customerMedia: customerMediaSchema.optional(),
@@ -122,6 +136,9 @@ const SUBJECT_KEYS = {
   subscriptionNew: "subject.subscriptionNew",
   subscriptionReturning: "subject.subscriptionReturning",
   subscriptionRenewal: "subject.subscriptionRenewal",
+  subscriptionRefused: "subject.subscriptionRefused",
+  subscriptionRecovered: "subject.subscriptionRecovered",
+  subscriptionLost: "subject.subscriptionLost",
   subscriptionSwitch: "subject.subscriptionSwitch",
   subscriptionChange: "subject.subscriptionChange",
   pack: "subject.pack",

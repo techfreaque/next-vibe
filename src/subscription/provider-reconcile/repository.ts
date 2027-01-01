@@ -25,6 +25,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { sendLostRenewalAdminMails } from "@/leads/growth/conversion-mail/renewal";
+
 import { PaymentProvider, type PaymentProviderValue } from "../../payment/enum";
 import { StripeProvider } from "../../payment/providers/stripe/repository";
 import type { WebhookEvent } from "../../payment/providers/types";
@@ -396,6 +398,9 @@ export class SubscriptionReconcileRepository {
         logger,
         locale,
       );
+      if (!data.dryRun) {
+        await sendLostRenewalAdminMails(logger, now, onlyUserId);
+      }
       return success({
         checkedCount: rows.length + stops.checked,
         endedCount: endedCount + stops.stopped,

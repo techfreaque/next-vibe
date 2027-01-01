@@ -705,6 +705,8 @@ it.each(["upgrade", "downgrade"])(
         .where(eq(subscriptions.userId, userId));
       expect(awaitingPaidEvent?.currentPeriodEnd).toEqual(end);
       expect(awaitingPaidEvent?.planId).toBe(currentPlan);
+      const refusalMail = vi.spyOn(EmailSendingRepository, "sendEmail");
+      refusalMail.mockClear();
       const declinedRenewal = await deliver("payment.failed", {
         id: renewalId,
         status: "open",
@@ -720,6 +722,14 @@ it.each(["upgrade", "downgrade"])(
       expect(declinedRenewal.success, JSON.stringify(declinedRenewal)).toBe(
         true,
       );
+      expect(
+        refusalMail.mock.calls
+          .filter(
+            ([params]) =>
+              params.templateId === "conversion-subscriptionRefused",
+          )
+          .map(([params]) => params.toEmail),
+      ).toEqual(conversionMailRecipients());
       const [attemptedRenewal] = await db
         .select()
         .from(paymentTransactions)
@@ -806,16 +816,20 @@ it.each(["upgrade", "downgrade"])(
       ).toMatchObject({ ok: true });
       expect((await deliver("payment.succeeded", data)).success).toBe(true);
       expect((await deliver("payment.succeeded", data)).success).toBe(true);
-      // The reconcile found it, two webhooks followed: one mail per inbox,
-      // also though the row was a failed attempt first.
+      // The reconcile found it, two webhooks followed: one "paid after all"
+      // per inbox and no plain renewal mail beside it.
       expect(
         mail.mock.calls
-          .filter(
-            ([params]) =>
-              params.templateId === "conversion-subscriptionRenewal",
+          .filter(([params]) =>
+            params.templateId?.startsWith("conversion-subscription"),
           )
-          .map(([params]) => params.toEmail),
-      ).toEqual(conversionMailRecipients());
+          .map(([params]) => [params.templateId, params.toEmail]),
+      ).toEqual(
+        conversionMailRecipients().map((to) => [
+          "conversion-subscriptionRecovered",
+          to,
+        ]),
+      );
       expect(referral).toHaveBeenCalledTimes(1);
       expect(referral).toHaveBeenCalledWith(
         attemptedRenewal?.id,
