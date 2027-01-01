@@ -460,14 +460,12 @@ describe("content-policy failover", () => {
     }
   });
 
-  it("continues on the next route when our provider account is out of credits (402)", async () => {
+  it.each([
+    [402, "insufficient_quota", "Your OpenUncensored credits are used up."],
+    [429, "api_key_usd_limit", "API key daily spend limit exceeded"],
+  ])("continues on the next route when our provider account is out of credits (%i %s)", async (status, code, message) => {
     const primary = fakeModel("primary", [
-      apiError(402, JSON.stringify({
-        error: {
-          message: "Your OpenUncensored credits are used up.",
-          code: "insufficient_quota",
-        },
-      })),
+      apiError(status, JSON.stringify({ error: { message, code } })),
     ]);
     const alternate = fakeModel("alternate", ["ok"]);
     const resolve = mock(() =>

@@ -85,6 +85,13 @@ const overloadedErrorSchema = z.object({
   }),
 });
 
+// Our own key's daily spend cap, answered with 429 instead of 402. NanoGPT
+// counts a request's full output reservation, so it can refuse one while money
+// is left. The user's request is fine: same class as an empty balance.
+const keySpendCapErrorSchema = z.object({
+  error: z.object({ code: z.literal("api_key_usd_limit") }),
+});
+
 const serviceUnavailableErrorSchema = z.object({
   error: z.object({
     code: z.enum(["model_temporarily_unavailable", "all_fallbacks_failed"]),
@@ -345,6 +352,11 @@ export function classifyRouteRefusal(
       return "upstream-overloaded";
     }
     try {
+      if (
+        keySpendCapErrorSchema.safeParse(JSON.parse(error.responseBody)).success
+      ) {
+        return "insufficient-balance";
+      }
       return overloadedErrorSchema.safeParse(JSON.parse(error.responseBody))
         .success
         ? "upstream-overloaded"
