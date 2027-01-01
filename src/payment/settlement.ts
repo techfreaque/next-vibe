@@ -42,6 +42,13 @@ export const RESIDUAL_TEXT = {
   vatCorrection: "VAT correction: ",
 } as const;
 
+/** A posting line that closes a rest without money: write-off, discount, their VAT. */
+export function isResidualLine(description: string | null): boolean {
+  return Object.values(RESIDUAL_TEXT).some(
+    (text) => description?.startsWith(text) === true,
+  );
+}
+
 /** Amount units used by the ledger (4 decimals). */
 export const UNITS_PER_MAJOR = 10_000;
 

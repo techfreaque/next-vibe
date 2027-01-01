@@ -62,7 +62,11 @@ import {
 } from "@/finance/supplier-evidence/awaiting-bank";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { BillStatus } from "@/payment/enum";
-import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
+import {
+  decimalToUnits,
+  isResidualLine,
+  unitsToAmount,
+} from "@/payment/settlement";
 import { readBillCreditHeadroom } from "@/payment/vendor-credit/shared";
 import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
 import { reviewVendorTierPrices } from "@/purchasing/vendor-price/shared";
@@ -395,6 +399,7 @@ export class BillGetRepository {
               amount: journalEntryLines.amount,
               currency: journalEntryLines.currency,
               type: journalEntryLines.type,
+              description: journalEntryLines.description,
               accountType: accountNodes.type,
               subtype: accountNodes.subtype,
               accountName: accountNodes.name,
@@ -657,17 +662,30 @@ export class BillGetRepository {
         },
         paymentJournals: paymentJournals.map((entry) => {
           const entryLines = linesByPayment.get(entry.id) ?? [];
-          const amount = unitsToAmount(
+          const sumUnits = (
+            counts: (line: (typeof entryLines)[number]) => boolean,
+          ): number =>
             entryLines.reduce(
               (units, line) =>
-                line.subtype === AccountSubtype.ACCOUNTS_PAYABLE &&
-                line.type === LineType.DEBIT &&
-                line.currency === bill.currency
+                line.currency === bill.currency && counts(line)
                   ? units + decimalToUnits(line.amount)
                   : units,
               0,
-            ),
+            );
+          const settledUnits = sumUnits(
+            (line) =>
+              line.subtype === AccountSubtype.ACCOUNTS_PAYABLE &&
+              line.type === LineType.DEBIT,
           );
+          const moneyUnits =
+            settledUnits -
+            sumUnits(
+              (line) =>
+                line.type === LineType.CREDIT &&
+                isResidualLine(line.description),
+            );
+          // An entry that only closes a rest moves no money: it shows the rest.
+          const amount = unitsToAmount(moneyUnits || settledUnits);
           const accounts = [
             ...new Set(
               entryLines.flatMap((line) =>

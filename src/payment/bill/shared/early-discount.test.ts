@@ -850,7 +850,12 @@ describe("early-payment discount of a supplier bill", () => {
     const target = await company();
     const read = async (
       billId: string,
-    ): Promise<Pick<BillGetResponseOutput, "amountPaid" | "discount"> | undefined> => {
+    ): Promise<
+      | (Pick<BillGetResponseOutput, "amountPaid" | "discount"> & {
+          payments: (number | undefined)[];
+        })
+      | undefined
+    > => {
       const result = await BillGetRepository.getBill(
         owner.user.id,
         { billId },
@@ -860,21 +865,30 @@ describe("early-payment discount of a supplier bill", () => {
         ? {
             amountPaid: result.data.amountPaid,
             discount: result.data.discount,
+            payments: (result.data.paymentJournals ?? []).map(
+              ({ amount }) => amount,
+            ),
           }
         : expect.unreachable(result.message);
     };
     const taken = await approvedBill(target);
-    expect(await read(taken)).toEqual({ amountPaid: 0, discount: { taken: 0 } });
+    expect(await read(taken)).toEqual({
+      amountPaid: 0,
+      discount: { taken: 0 },
+      payments: [],
+    });
     await pay(target, taken, 116.62);
     expect(await read(taken)).toEqual({
       amountPaid: 116.62,
       discount: { taken: 2.38 },
+      payments: [116.62],
     });
     const late = await approvedBill(target);
     await pay(target, late, 116.62, "2025-11-14");
     expect(await read(late)).toEqual({
       amountPaid: 116.62,
       discount: { taken: 0, missed: "late", until: "2025-11-13" },
+      payments: [116.62],
     });
     const short = await approvedBill(target);
     await pay(target, short, 50);
