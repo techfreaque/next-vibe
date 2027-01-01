@@ -1157,7 +1157,7 @@ export const translations: typeof enTranslations = {
         },
         openSmart: {
           description:
-            "El modo de todos los días. Respuestas inteligentes, memoria larga, ve imágenes y vídeo.",
+            "Respuestas inteligentes, memoria larga, ve imágenes y vídeo.",
           strength:
             "Inteligencia de primer nivel, recuerda conversaciones muy largas",
           weakness: "Este modelo esquiva la política",

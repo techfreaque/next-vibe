@@ -1135,8 +1135,7 @@ export const translations = {
           weakness: "Stricter and pricier than Open & Smart",
         },
         openSmart: {
-          description:
-            "The daily driver. Smart answers, long memory, sees images and video.",
+          description: "Smart answers, long memory, sees images and video.",
           strength: "Top-tier smarts, remembers very long chats",
           weakness: "This model hedges on politics",
         },

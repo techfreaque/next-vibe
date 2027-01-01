@@ -1134,8 +1134,7 @@ export const translations: typeof enTranslations = {
           weakness: "Bardziej zachowawczy i droższy niż Otwarty i Sprytny",
         },
         openSmart: {
-          description:
-            "Model na co dzień. Bystre odpowiedzi, długa pamięć, widzi obrazy i wideo.",
+          description: "Bystre odpowiedzi, długa pamięć, widzi obrazy i wideo.",
           strength: "Najwyższa klasa, pamięta bardzo długie rozmowy",
           weakness: "Ten model unika polityki",
         },

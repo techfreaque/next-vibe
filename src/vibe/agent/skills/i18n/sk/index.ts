@@ -1159,7 +1159,7 @@ export const translations: typeof enTranslations = {
         },
         openSmart: {
           description:
-            "Na každý deň. Premyslené odpovede, dlhý kontext a analýza obrázkov aj videa.",
+            "Premyslené odpovede, dlhý kontext a analýza obrázkov aj videa.",
           strength: "Špičkové schopnosti, udrží kontext aj vo veľmi dlhom čete",
           weakness: "Pri politických témach volí opatrné formulácie.",
         },

@@ -1155,7 +1155,7 @@ export const translations: typeof enTranslations = {
         },
         openSmart: {
           description:
-            "Il modello di tutti i giorni. Risposte intelligenti, memoria lunga, vede immagini e video.",
+            "Risposte intelligenti, memoria lunga, vede immagini e video.",
           strength: "Intelligenza di prim'ordine, ricorda chat molto lunghe",
           weakness: "Questo modello svicola sulla politica",
         },

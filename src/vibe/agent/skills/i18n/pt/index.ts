@@ -1170,7 +1170,7 @@ export const translations: typeof enTranslations = {
         },
         openSmart: {
           description:
-            "A escolha para o dia a dia. Responde bem, guarda conversas longas e analisa imagens e vídeos.",
+            "Responde bem, guarda conversas longas e analisa imagens e vídeos.",
           strength: "Raciocínio de ponta e memória para conversas bem longas",
           weakness: "Este modelo evita se comprometer em questões políticas.",
         },

@@ -1143,7 +1143,7 @@ export const translations: typeof enTranslations = {
         },
         openSmart: {
           description:
-            "Das Alltagsmodell. Kluge Antworten, langes Gedächtnis, sieht Bilder und Videos.",
+            "Kluge Antworten, langes Gedächtnis, sieht Bilder und Videos.",
           strength: "Spitzenklasse, merkt sich sehr lange Chats",
           weakness: "Dieses Modell weicht bei Politik aus",
         },

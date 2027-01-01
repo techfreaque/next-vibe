@@ -144,18 +144,21 @@ export function findModelName(modelId: string): string | undefined {
   return modelNames.get(modelId) ?? findModelDefinition(modelId)?.name;
 }
 
+/** The name shown for a model. Only admins learn which host serves it. */
 export function getModelDisplayName(
   model: AnyModelOption,
   isAdmin: boolean,
   availability: AgentEnvAvailability,
 ): string {
-  const def = allModelDefinitions.find((d) => d.name === model.name);
+  const def = isAdmin
+    ? allModelDefinitions.find((d) => d.name === model.name)
+    : undefined;
   if (!def) {
     return model.name;
   }
-  const availableProviders = (
-    isAdmin ? def.providers : def.providers.filter((p) => !p.adminOnly)
-  ).filter((p) => isApiProviderAvailable(p.apiProvider, availability));
+  const availableProviders = def.providers.filter((p) =>
+    isApiProviderAvailable(p.apiProvider, availability),
+  );
   if (availableProviders.length <= 1) {
     return model.name;
   }

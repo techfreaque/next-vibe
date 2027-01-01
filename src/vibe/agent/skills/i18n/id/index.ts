@@ -1170,7 +1170,7 @@ export const translations: typeof enTranslations = {
         },
         openSmart: {
           description:
-            "Pilihan untuk sehari-hari. Jawabannya cerdas, ingatannya panjang, dan bisa membaca gambar serta video.",
+            "Jawabannya cerdas, ingatannya panjang, dan bisa membaca gambar serta video.",
           strength:
             "Penalaran unggul dan bisa mengingat percakapan yang sangat panjang.",
           weakness: "Berhati-hati saat membahas politik.",

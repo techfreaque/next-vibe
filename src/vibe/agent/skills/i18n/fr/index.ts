@@ -1161,7 +1161,7 @@ export const translations: typeof enTranslations = {
         },
         openSmart: {
           description:
-            "Le choix du quotidien. Réponses malines, longue mémoire, voit images et vidéo.",
+            "Réponses malines, longue mémoire, voit images et vidéo.",
           strength: "Haut de gamme, retient les très longues conversations",
           weakness: "Ce modèle esquive la politique",
         },
