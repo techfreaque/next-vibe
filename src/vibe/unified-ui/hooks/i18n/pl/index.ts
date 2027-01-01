@@ -192,7 +192,7 @@ export const translations: typeof enTranslations = {
     minItems: "Dodaj co najmniej {{min}}",
     email: "Wpisz poprawny adres e-mail",
     url: "Wpisz pełny link, np. https://example.com",
-    choose: "Wybierz jedną z opcji",
+    choose: "Wybierz z listy",
   },
   localstorage: {
     noCallback: "Brak callbacka dla operacji localStorage",

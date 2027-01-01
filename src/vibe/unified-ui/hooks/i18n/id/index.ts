@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
     minItems: "Tambahkan minimal {{min}}",
     email: "Masukkan alamat email yang valid",
     url: "Masukkan tautan lengkap, seperti https://example.com",
-    choose: "Pilih salah satu opsi",
+    choose: "Silakan pilih",
   },
   localstorage: {
     noCallback: "Operasi localStorage tidak menerima callback",

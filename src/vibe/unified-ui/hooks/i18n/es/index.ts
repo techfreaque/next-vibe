@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
     minItems: "Añade al menos {{min}}",
     email: "Introduce un correo electrónico válido",
     url: "Introduce un enlace completo, por ejemplo https://example.com",
-    choose: "Elige una de las opciones",
+    choose: "Elige una opción",
   },
   localstorage: {
     noCallback:

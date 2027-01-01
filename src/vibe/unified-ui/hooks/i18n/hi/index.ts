@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
     minItems: "कम से कम {{min}} जोड़ें",
     email: "सही ईमेल एड्रेस लिखें",
     url: "पूरा लिंक लिखें, जैसे https://example.com",
-    choose: "विकल्पों में से एक चुनें",
+    choose: "कृपया चुनें",
   },
   localstorage: {
     noCallback: "localStorage ऑपरेशन के लिए कोई कॉलबैक नहीं दिया गया",

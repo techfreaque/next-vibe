@@ -188,7 +188,7 @@ export const translations = {
     minItems: "Add at least {{min}}",
     email: "Enter a valid email address",
     url: "Enter a full link, like https://example.com",
-    choose: "Choose one of the options",
+    choose: "Please choose",
   },
   localstorage: {
     noCallback: "No callback provided for localStorage operation",
