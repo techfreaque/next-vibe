@@ -194,25 +194,33 @@ export async function readPageEntries(distDir: string): Promise<PageEntry[]> {
     : [];
 }
 
+/** The paths visitors and verified crawlers opened most, each busiest first. */
+export async function loadBusyPaths(): Promise<{
+  rows: { path: string }[];
+  crawlerRows: { path: string }[];
+}> {
+  const [{ topLandingPaths }, { topCrawlerPaths }] = await Promise.all([
+    import("@/analytics/web-vitals/top-landing-paths"),
+    import("@/leads/growth/top-crawler-paths"),
+  ]);
+  const [rows, crawlerRows] = await Promise.all([
+    topLandingPaths(TRAFFIC_WARMUP_DAYS, TRAFFIC_WARMUP_PATH_SAMPLE),
+    topCrawlerPaths(TRAFFIC_WARMUP_DAYS, TRAFFIC_WARMUP_PATH_SAMPLE),
+  ]);
+  return { rows, crawlerRows };
+}
+
 /** Traffic-ranked warm-up URLs for this build, beyond `alreadyWarmed`. */
 export async function loadTrafficWarmupPaths(
   distDir: string,
   alreadyWarmed: readonly string[],
 ): Promise<string[]> {
-  const [{ topLandingPaths }, { topCrawlerPaths }, entries] = await Promise.all(
-    [
-      import("@/analytics/web-vitals/top-landing-paths"),
-      import("@/leads/growth/top-crawler-paths"),
-      readPageEntries(distDir),
-    ],
-  );
-  const [rows, crawlerRows] = await Promise.all([
-    topLandingPaths(TRAFFIC_WARMUP_DAYS, TRAFFIC_WARMUP_PATH_SAMPLE),
-    topCrawlerPaths(TRAFFIC_WARMUP_DAYS, TRAFFIC_WARMUP_PATH_SAMPLE),
+  const [busy, entries] = await Promise.all([
+    loadBusyPaths(),
+    readPageEntries(distDir),
   ]);
   return trafficWarmupPaths({
-    rows,
-    crawlerRows,
+    ...busy,
     entries,
     alreadyWarmed,
     limit: TRAFFIC_WARMUP_ENTRY_LIMIT,

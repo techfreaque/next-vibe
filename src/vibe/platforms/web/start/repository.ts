@@ -107,6 +107,7 @@ import {
   replaceNodeOptionsHeap,
   resolveStartBunRamSizeDetail,
 } from "../node-options";
+import { fillPageCopies } from "../page-copies/fill-page-copies";
 import {
   addPidToFile,
   cleanupPidFile,
@@ -2735,6 +2736,19 @@ export class ServerStartRepository {
           proxyStarted = true;
           markRendererAdmitted(true);
           onReady?.();
+          if (!disableProxy) {
+            void fillPageCopies({
+              baseUrl: `http://127.0.0.1:${nextPort}`,
+              distDir: NEXT_PROD_DIST_DIR,
+              token: rendererWarmupToken,
+              logger,
+              isStopping: () => ServerStartRepository.nextServerShuttingDown,
+            }).catch((error: Error) => {
+              logger.warn("Public pages could not be made ready as copies", {
+                error: parseError(error).message,
+              });
+            });
+          }
         });
         try {
           await proxyOpening;

@@ -1,7 +1,10 @@
 import path from "node:path";
 
 import type { NextConfig } from "next";
-import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
+import {
+  PHASE_DEVELOPMENT_SERVER,
+  PHASE_PRODUCTION_SERVER,
+} from "next/constants.js";
 
 import { MAX_REQUEST_BODY_BYTES } from "./src/vibe/core/route/body-limit";
 import { proxyTimingHeader } from "./src/vibe/realtime/core/proxy-timing";
@@ -172,8 +175,9 @@ interface WebpackConfigShape {
 
 const nextConfig: NextConfig = {
   typedRoutes: true,
-  // LRU for the ISR page cache (see experimental.isrFlushToDisk).
-  cacheMaxMemorySize: 128 * 1024 * 1024,
+  // Public pages are kept as compressed files (cacheHandler below). Memory
+  // holds only redirects and the like.
+  cacheMaxMemorySize: 16 * 1024 * 1024,
   crossOrigin: "anonymous",
   productionBrowserSourceMaps: false,
   // `next dev` auto-writes AGENTS.md/CLAUDE.md with its own agent-rules block
@@ -206,9 +210,8 @@ const nextConfig: NextConfig = {
     // the number of pages a worker can prerender at once.
     cpus: 3,
     staticGenerationMaxConcurrency: 2,
-    // Static/ISR public pages (/models/*, /story/*) are cached per URL. In
-    // memory only (cacheMaxMemorySize, LRU): flushing to disk would let a
-    // crawl over every locale x model pair grow the container's disk.
+    // Next's own files have no size limit: a crawl over every locale x model
+    // pair would fill the container's disk.
     isrFlushToDisk: false,
     // Release each compiler's heap before starting the next compiler.
     webpackBuildWorker: true,
@@ -635,5 +638,11 @@ export default function getNextConfig(phase: string): NextConfig {
     distDir:
       process.env["NEXT_DIST_DIR"] ||
       (phase === PHASE_DEVELOPMENT_SERVER ? NEXT_DEV_DIR : NEXT_PROD_DIST_DIR),
+    // Only the running server: the build writes its pages itself.
+    ...(phase === PHASE_PRODUCTION_SERVER && {
+      cacheHandler: path.resolve(
+        "src/vibe/platforms/web/page-copies/next-cache-handler.ts",
+      ),
+    }),
   };
 }
