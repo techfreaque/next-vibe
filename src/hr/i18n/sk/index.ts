@@ -365,6 +365,8 @@ export const translations: typeof enTranslations = {
     canDecide: "Môže rozhodnúť",
     canCancel: "Môže zrušiť",
     why: "Prečo toľko",
+    left: "Koľko zostáva",
+    allowanceEntered: "Nárok zadaný",
   },
   errors: {
     workCalendarOverlap:
@@ -582,9 +584,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "Nároky na voľno",
+    title: "Ročný nárok na voľno",
     titleShort: "Nároky",
-    description: "Koľko dní alebo hodín kto dostane, podľa druhu a roka.",
+    description:
+      "Koľko dní alebo hodín kto na rok dostane. Koľko z nich zostáva, ukazuje Zostatok dovolenky.",
     success: {
       title: "Nároky načítané",
       description: "Zoznam je aktuálny.",
@@ -679,11 +682,14 @@ export const translations: typeof enTranslations = {
       lastYear: "z roku {{year}} zostáva {{amount}}, ešte neprenesené",
       nothing: "Nič nie je zadané.",
     },
-    takeOver: "Preniesť z roku {{year}}: {{amount}}",
-    left: "{{type}}: zostáva {{remaining}}",
-    sentence: "{{type}}: teraz zostáva {{remaining}} ({{why}}).",
+    takeOver: "Preniesť dovolenku z roku {{year}} ({{amount}})",
+    left: "{{type}} {{year}}: zostáva {{remaining}}",
+    sentence: "{{type}} {{year}}: teraz zostáva {{remaining}} ({{why}}).",
     after: "Potom: {{amount}}.",
     requests: "Zobraziť neprítomnosti",
+    leftIn: "Zostáva v roku {{year}}",
+    approvedIn: "Schválené dni v roku {{year}}",
+    notEntered: "Nárok ešte nie je zadaný",
   },
   workflow: {
     upcoming: "Najbližšie neprítomnosti",
@@ -697,7 +703,6 @@ export const translations: typeof enTranslations = {
     allowanceAdded: "Nárok na rok {{year}} sa zvýšil o {{amount}}.",
     grantAndRecord: "Zvýšiť nárok o {{amount}} a zapísať voľno",
     grantDays: "Zadať nárok",
-    noAllowance: "Na rok {{year}} nie sú dostupné žiadne dni tohto typu.",
     employeeReady:
       "{{name}} je v zozname zamestnancov. Teraz môžeš zapísať voľné dni tejto osoby.",
     saveEmployee: "Uložiť zamestnanca",

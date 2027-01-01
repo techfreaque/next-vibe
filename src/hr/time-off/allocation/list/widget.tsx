@@ -9,6 +9,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX, ReactNode } from "react";
 
+import { currentLeaveYear } from "../../../shared/leave-year";
 import { HrListShell } from "../../../shared/list-shell";
 import { TimeOffColumns, useAmountLabel } from "../../../shared/widget-parts";
 import type definition from "./definition";
@@ -69,7 +70,7 @@ export function AllocationListWidget(): JSX.Element {
       navigation.push(def.default.POST, {
         data: {
           employeeId: form?.getValues("employeeId"),
-          year: form?.getValues("year") ?? new Date().getFullYear(),
+          year: form?.getValues("year") ?? currentLeaveYear(),
         },
       }),
     );

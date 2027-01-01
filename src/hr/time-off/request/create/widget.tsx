@@ -335,24 +335,23 @@ export function TimeOffRequestCreateWidget({
                 : "text-sm text-muted-foreground"
             }
           >
-            {shortage && requested
-              ? t("errors.overBalance", {
-                  type: balance.typeName,
-                  year: String(balanceData?.yearApplied ?? year),
-                  remaining: amount(balance.remaining, balance.unit),
-                  amount: amount(requested, balance.unit),
-                })
-              : shortage
-                ? t("workflow.noAllowance", {
+            {shortage && !balance.allowanceEntered
+              ? balance.why
+              : shortage && requested
+                ? t("errors.overBalance", {
+                    type: balance.typeName,
                     year: String(balanceData?.yearApplied ?? year),
+                    remaining: amount(balance.remaining, balance.unit),
+                    amount: amount(requested, balance.unit),
                   })
                 : [
                     t("balance.sentence", {
                       type: balance.typeName,
-                      remaining: amount(balance.remaining, balance.unit),
+                      year: String(balanceData?.yearApplied ?? year),
+                      remaining: balance.left,
                       why: balance.why,
                     }),
-                    requested
+                    requested && !shortage
                       ? t("balance.after", {
                           amount: amount(
                             balance.remaining - requested,

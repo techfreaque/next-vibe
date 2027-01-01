@@ -29,7 +29,8 @@ import {
   loadEmployee,
   loadWorkplace,
 } from "../../../shared/access";
-import { explainBalance } from "../../../shared/balance-text";
+import { balanceRow } from "../../../shared/balance-text";
+import { currentLeaveYear } from "../../../shared/leave-year";
 import {
   computeBalances,
   ensureDefaultTimeOffTypes,
@@ -95,7 +96,7 @@ export class EmployeeGetRepository {
         )
         .orderBy(asc(hrEmployees.name));
 
-      const year = new Date().getUTCFullYear();
+      const year = currentLeaveYear();
       const showTimeOff = await canReadTimeOff(db, employee, member);
       if (showTimeOff) {
         await ensureDefaultTimeOffTypes(db, employee.companyId);
@@ -153,21 +154,9 @@ export class EmployeeGetRepository {
                 .reduce((total, balance) => total + balance.taken, 0),
             )
           : null,
-        balances: balances.map((balance) => ({
-          employeeId: balance.employeeId,
-          employeeName: employee.name,
-          typeId: balance.typeId,
-          typeName: balance.typeName,
-          unit: balance.unit,
-          allocated: balance.allocated,
-          taken: balance.taken,
-          pending: balance.pending,
-          remaining: balance.remaining,
-          carriedIn: balance.carriedIn,
-          carriedOut: balance.carriedOut,
-          lastYearLeft: balance.lastYearLeft,
-          why: explainBalance(balance, year, locale),
-        })),
+        balances: balances.map((balance) =>
+          balanceRow(balance, employee.name, year, locale),
+        ),
         workplace: await loadWorkplace(db, employee),
       });
     } catch (error) {

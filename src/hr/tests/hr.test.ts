@@ -864,6 +864,7 @@ describe("hr", () => {
         remaining: number | null;
         lastYearLeft: number;
         why: string;
+        left: string;
       }> => {
         const read = await sendTestRequest({
           toolExecutionContext: undefined,
@@ -885,6 +886,12 @@ describe("hr", () => {
       const whyOf = async (year: number): Promise<string> =>
         (await rowOf(year)).why;
       const [old, next] = [YEAR + 3, YEAR + 4];
+      // Nothing entered and everything used are both 0, and read differently.
+      expect(await rowOf(old)).toMatchObject({
+        remaining: 0,
+        left: "No allowance entered yet",
+        allowanceEntered: false,
+      });
       expect((await grant(old, 17)).success).toBe(true);
       expect((await grant(next, 24)).success).toBe(true);
       expect(await balanceOf(next)).toEqual({
@@ -898,14 +905,18 @@ describe("hr", () => {
       );
       expect((await grant(next, 17, old)).success).toBe(true);
       expect(await balanceOf(next)).toEqual({ remaining: 41, lastYearLeft: 0 });
-      expect((await balanceOf(old)).remaining).toBe(0);
+      expect(await rowOf(old)).toMatchObject({
+        remaining: 0,
+        left: "0 days",
+        allowanceEntered: true,
+      });
       expect((await grant(next, 17, old)).success).toBe(false);
       // A year whose days all moved on still had an allowance.
       expect(await whyOf(old)).toBe(
-        `17 days allowance, 17 days moved to ${next}`,
+        `17 days allowance, 17 days carried over to ${next}`,
       );
       expect(await whyOf(next)).toBe(
-        `24 days allowance, 17 days taken over from ${old}`,
+        `24 days allowance, 17 days carried over from ${old}`,
       );
     },
     TIMEOUT,

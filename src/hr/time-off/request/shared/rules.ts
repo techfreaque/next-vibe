@@ -27,6 +27,7 @@ import {
 import { TimeOffRequestStatus, TimeOffUnit } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import type { HrReader } from "../../../shared/access";
+import { formatAmount } from "../../../shared/format";
 import {
   computeBalances,
   roundAmount,
@@ -170,12 +171,15 @@ export async function checkRequestFits(
         return success(shortfall);
       }
       return fail({
-        message: t("errors.overBalance", {
-          remaining: String(remaining),
-          type: timeOffTypeName(input.type.name, locale),
-          year: String(year),
-          amount: String(input.amount),
-        }),
+        message:
+          !balance?.allowanceEntered && remaining === 0
+            ? t("balance.why.noAllowance", { year: String(year) })
+            : t("errors.overBalance", {
+                remaining: formatAmount(remaining, input.type.unit, locale),
+                type: timeOffTypeName(input.type.name, locale),
+                year: String(year),
+                amount: formatAmount(input.amount, input.type.unit, locale),
+              }),
         errorType: ErrorResponseTypes.CONFLICT,
       });
     }

@@ -16,6 +16,7 @@ import { ControlPanelPager } from "next-vibe/unified-ui/templates/control-panel"
 import { ControlPanelSearch } from "next-vibe/unified-ui/templates/control-panel/search";
 import type { JSX } from "react";
 
+import { currentLeaveYear } from "../../shared/leave-year";
 import { useOpenTeam } from "../../shared/widget-parts";
 import type definition from "./definition";
 import { leaveBalanceLineCount, leaveBalancePage } from "./figures";
@@ -23,7 +24,7 @@ import { BALANCES_PAGE_SIZE } from "./layout";
 
 /** Next year down to three years back, and the year on screen. */
 function yearOptions(year: number): { value: string; label: string }[] {
-  const now = new Date().getFullYear();
+  const now = currentLeaveYear();
   const years = new Set([now + 1, now, now - 1, now - 2, now - 3, year]);
   return [...years]
     .toSorted((left, right) => right - left)

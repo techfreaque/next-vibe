@@ -359,6 +359,8 @@ export const translations: typeof enTranslations = {
     canDecide: "फ़ैसला कर सकते हैं",
     canCancel: "कैंसल कर सकते हैं",
     why: "यह कैसे बना",
+    left: "कितनी बची है",
+    allowanceEntered: "कोटा दर्ज है",
   },
   errors: {
     workCalendarOverlap:
@@ -571,9 +573,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "छुट्टी का कोटा",
+    title: "साल का छुट्टी कोटा",
     titleShort: "कोटा",
-    description: "हर व्यक्ति के दिन या घंटे, प्रकार और साल के हिसाब से।",
+    description:
+      "हर व्यक्ति को साल में मिलने वाले दिन या घंटे। उनमें से कितने बचे हैं, यह बची छुट्टी में दिखता है।",
     success: {
       title: "कोटा लोड हुआ",
       description: "लिस्ट अपडेटेड है।",
@@ -668,11 +671,14 @@ export const translations: typeof enTranslations = {
       lastYear: "{{year}} की {{amount}} बची, अभी आगे नहीं बढ़ाई",
       nothing: "कुछ दर्ज नहीं।",
     },
-    takeOver: "{{year}} की {{amount}} आगे बढ़ाएँ",
-    left: "{{type}}: {{remaining}} बची",
-    sentence: "{{type}}: अभी {{remaining}} बची ({{why}})।",
+    takeOver: "{{year}} की बची {{amount}} आगे बढ़ाएँ",
+    left: "{{type}} {{year}}: {{remaining}} बची",
+    sentence: "{{type}} {{year}}: अभी {{remaining}} बची ({{why}})।",
     after: "इसके बाद: {{amount}}।",
     requests: "छुट्टियाँ देखें",
+    leftIn: "{{year}} में बची",
+    approvedIn: "{{year}} में मंज़ूर दिन",
+    notEntered: "कोटा अभी दर्ज नहीं",
   },
   workflow: {
     upcoming: "आने वाली छुट्टियाँ",
@@ -686,7 +692,6 @@ export const translations: typeof enTranslations = {
     allowanceAdded: "{{year}} का कोटा {{amount}} बढ़ा।",
     grantAndRecord: "कोटा {{amount}} बढ़ाएँ और छुट्टी दर्ज करें",
     grantDays: "कोटा दर्ज करें",
-    noAllowance: "{{year}} में इस तरह की छुट्टी के लिए कोई दिन उपलब्ध नहीं है।",
     employeeReady:
       "{{name}} अब कर्मचारियों की सूची में है। अब आप उनकी छुट्टी दर्ज कर सकते हैं।",
     saveEmployee: "कर्मचारी को सहेजें",
@@ -758,14 +763,14 @@ export const translations: typeof enTranslations = {
       "इस देश का छुट्टी कैलेंडर नहीं है। सार्वजनिक छुट्टियाँ काम के शेड्यूल में खाली दिन के रूप में जोड़ें।",
   },
   team: {
-    title: "कौन मौजूद है?",
-    description: "कोई दिन चुनें और देखें कौन मौजूद है और कौन छुट्टी पर।",
+    title: "कौन काम पर है?",
+    description: "कोई दिन चुनें और देखें कौन काम पर है और कौन छुट्टी पर।",
     success: {
       title: "लोड हुआ",
       description: "हफ़्ता अपडेट है।",
     },
     summary: "{{day}}: {{parts}}",
-    thereOf: "{{total}} में से {{there}} मौजूद",
+    thereOf: "{{total}} में से {{there}} काम पर",
     awayCount: "{{count}} छुट्टी पर",
     askedCount: "{{count}} ने छुट्टी माँगी, फ़ैसला बाकी",
     asked: "छुट्टी माँगी, फ़ैसला बाकी ({{count}})",
@@ -781,10 +786,10 @@ export const translations: typeof enTranslations = {
     nextWeek: "अगला हफ़्ता",
     today: "आज",
     away: "छुट्टी पर ({{count}})",
-    there: "मौजूद ({{count}})",
+    there: "काम पर ({{count}})",
     off: "उस दिन काम नहीं ({{count}})",
     awayUntil: "{{type}}, {{date}} तक",
     askedUntil: "माँगी है: {{type}}, {{date}} तक",
-    allThere: "{{day}}: सभी मौजूद ({{total}})",
+    allThere: "{{day}}: सभी काम पर ({{total}})",
   },
 };

@@ -66,8 +66,7 @@ export function EmployeeGetWidget(): JSX.Element {
     .slice(0, 3);
 
   const [pickedYear, setPickedYear] = useState<string>();
-  const upcomingYear = upcomingRequests[0]?.startDate.slice(0, 4);
-  const balanceYear = Number(pickedYear ?? upcomingYear ?? data?.year);
+  const balanceYear = Number(pickedYear ?? data?.year);
   const otherBalance = useApiQuery({
     endpoint: balanceDefinition.GET,
     requestData: {
@@ -166,15 +165,18 @@ export function EmployeeGetWidget(): JSX.Element {
     (balance) =>
       balance.remaining !== null || balance.taken + balance.pending > 0,
   );
-  const remainingFacts = balances
+  // The facts at the top stay with this year, whatever year is chosen below.
+  const remainingFacts = data.balances
     .filter((balance) => balance.remaining !== null)
     .map((balance) => ({
       key: `remaining-${balance.typeId}`,
-      label: balance.typeName,
-      value: t("widget.remainingOf", {
-        remaining: amount(balance.remaining ?? 0, balance.unit),
-        allocated: String(balance.allocated),
-      }),
+      label: `${balance.typeName} ${data.year}`,
+      value: balance.allowanceEntered
+        ? t("widget.remainingOf", {
+            remaining: balance.left,
+            allocated: String(balance.allocated),
+          })
+        : balance.left,
     }));
 
   return (
@@ -222,7 +224,7 @@ export function EmployeeGetWidget(): JSX.Element {
       facts={[
         {
           key: "taken",
-          label: t("response.daysTakenThisYear"),
+          label: t("balance.approvedIn", { year: String(data.year) }),
           value:
             data.daysTakenThisYear === null
               ? undefined
@@ -253,10 +255,13 @@ export function EmployeeGetWidget(): JSX.Element {
                   <Span className="text-base font-semibold">
                     {balance.remaining === null
                       ? balance.typeName
-                      : t("balance.left", {
-                          type: balance.typeName,
-                          remaining: amount(balance.remaining, balance.unit),
-                        })}
+                      : balance.allowanceEntered || balance.remaining !== 0
+                        ? t("balance.left", {
+                            type: balance.typeName,
+                            year: String(balanceYear),
+                            remaining: balance.left,
+                          })
+                        : `${balance.typeName} ${balanceYear}: ${balance.left}`}
                   </Span>
                   <Span className="text-sm text-muted-foreground">
                     {balance.why}

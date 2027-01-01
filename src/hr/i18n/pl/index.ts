@@ -365,6 +365,8 @@ export const translations: typeof enTranslations = {
     canDecide: "Może zdecydować",
     canCancel: "Może anulować",
     why: "Skąd ta liczba",
+    left: "Ile zostało",
+    allowanceEntered: "Wymiar wpisany",
   },
   errors: {
     workCalendarOverlap:
@@ -581,10 +583,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "Wymiary urlopu",
+    title: "Wymiar urlopu na rok",
     titleShort: "Wymiary",
     description:
-      "Ile dni lub godzin przysługuje każdej osobie, według rodzaju i roku.",
+      "Ile dni lub godzin przysługuje każdej osobie w roku. Ile z nich zostało, pokazuje Pozostały urlop.",
     success: {
       title: "Wczytano wymiary",
       description: "Lista jest aktualna.",
@@ -679,11 +681,14 @@ export const translations: typeof enTranslations = {
       lastYear: "z {{year}} zostało {{amount}}, jeszcze nieprzeniesione",
       nothing: "Brak wpisów.",
     },
-    takeOver: "Przenieś z {{year}}: {{amount}}",
-    left: "{{type}}: zostało {{remaining}}",
-    sentence: "{{type}}: teraz zostało {{remaining}} ({{why}}).",
+    takeOver: "Przenieś zaległy urlop z {{year}} ({{amount}})",
+    left: "{{type}} {{year}}: zostało {{remaining}}",
+    sentence: "{{type}} {{year}}: teraz zostało {{remaining}} ({{why}}).",
     after: "Po tej nieobecności: {{amount}}.",
     requests: "Zobacz nieobecności",
+    leftIn: "Zostało w {{year}}",
+    approvedIn: "Zaakceptowane dni w {{year}}",
+    notEntered: "Wymiar jeszcze niewpisany",
   },
   workflow: {
     upcoming: "Najbliższe nieobecności",
@@ -698,8 +703,6 @@ export const translations: typeof enTranslations = {
     allowanceAdded: "Wymiar na {{year}} wzrósł o {{amount}}.",
     grantAndRecord: "Zwiększ wymiar o {{amount}} i zapisz nieobecność",
     grantDays: "Wpisz wymiar",
-    noAllowance:
-      "W roku {{year}} nie ma dostępnych dni dla tego rodzaju nieobecności.",
     employeeReady:
       "{{name}} jest już na liście pracowników. Możesz teraz wpisać dni wolne tej osoby.",
     saveEmployee: "Zapisz pracownika",

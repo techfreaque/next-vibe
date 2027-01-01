@@ -365,6 +365,8 @@ export const translations: typeof enTranslations = {
     canDecide: "Bisa memutuskan",
     canCancel: "Bisa membatalkan",
     why: "Asal angkanya",
+    left: "Sisa cuti",
+    allowanceEntered: "Jatah sudah diisi",
   },
   errors: {
     workCalendarOverlap:
@@ -585,9 +587,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "Jatah cuti",
+    title: "Jatah cuti per tahun",
     titleShort: "Jatah",
-    description: "Jatah hari atau jam tiap orang, per jenis dan tahun.",
+    description:
+      "Jatah hari atau jam tiap orang dalam setahun. Yang masih tersisa ada di Sisa cuti.",
     success: {
       title: "Jatah dimuat",
       description: "Daftar sudah terbaru.",
@@ -685,11 +688,14 @@ export const translations: typeof enTranslations = {
       lastYear: "sisa {{amount}} dari {{year}}, belum dipindahkan",
       nothing: "Belum ada catatan.",
     },
-    takeOver: "Pindahkan {{amount}} dari {{year}}",
-    left: "{{type}}: sisa {{remaining}}",
-    sentence: "{{type}}: sekarang sisa {{remaining}} ({{why}}).",
+    takeOver: "Pindahkan sisa {{amount}} dari {{year}}",
+    left: "{{type}} {{year}}: sisa {{remaining}}",
+    sentence: "{{type}} {{year}}: sekarang sisa {{remaining}} ({{why}}).",
     after: "Setelah ini: {{amount}}.",
     requests: "Lihat cuti",
+    leftIn: "Sisa {{year}}",
+    approvedIn: "Hari disetujui {{year}}",
+    notEntered: "Jatah belum diisi",
   },
   workflow: {
     upcoming: "Cuti mendatang",
@@ -705,7 +711,6 @@ export const translations: typeof enTranslations = {
     allowanceAdded: "Jatah {{year}} bertambah {{amount}}.",
     grantAndRecord: "Tambah jatah {{amount}} dan catat cuti",
     grantDays: "Isi jatah",
-    noAllowance: "Tidak ada jatah untuk jenis izin ini pada {{year}}.",
     employeeReady:
       "{{name}} sudah ada di daftar karyawan. Sekarang Anda bisa mencatat hari liburnya.",
     saveEmployee: "Simpan karyawan",

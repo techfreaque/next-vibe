@@ -106,6 +106,8 @@ export interface TimeOffBalance {
   typeName: string;
   unit: HrTimeOffType["unit"];
   requiresAllocation: boolean;
+  /** Somebody entered an allowance for the year; what was carried in is none. */
+  allowanceEntered: boolean;
   /** All entries of the year, with what was carried into and out of it. */
   allocated: number;
   carriedIn: number;
@@ -271,6 +273,12 @@ async function balancesOfYear(
         typeName: timeOffTypeName(type.name, locale),
         unit: type.unit,
         requiresAllocation: type.requiresAllocation,
+        allowanceEntered: allocations.some(
+          (row) =>
+            row.employeeId === employeeId &&
+            row.typeId === type.id &&
+            row.carriedFromYear === null,
+        ),
         allocated,
         carriedIn: carried(year - 1),
         carriedOut: carried(year),

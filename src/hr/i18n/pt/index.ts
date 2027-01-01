@@ -368,6 +368,8 @@ export const translations: typeof enTranslations = {
     canDecide: "Pode decidir",
     canCancel: "Pode cancelar",
     why: "Como chegamos aqui",
+    left: "O que resta",
+    allowanceEntered: "Direito registrado",
   },
   errors: {
     workCalendarOverlap:
@@ -588,9 +590,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "Direitos a ausência",
+    title: "Direito a ausência por ano",
     titleShort: "Direitos",
-    description: "Os dias ou horas de cada pessoa, por tipo e ano.",
+    description:
+      "Os dias ou horas que cada pessoa recebe por ano. Quanto ainda resta está em Saldo de ausências.",
     success: {
       title: "Direitos carregados",
       description: "A lista está atualizada.",
@@ -686,11 +689,14 @@ export const translations: typeof enTranslations = {
       lastYear: "sobraram {{amount}} de {{year}}, ainda não transferidos",
       nothing: "Nada registrado.",
     },
-    takeOver: "Transferir {{amount}} de {{year}}",
-    left: "{{type}}: restam {{remaining}}",
-    sentence: "{{type}}: agora restam {{remaining}} ({{why}}).",
+    takeOver: "Transferir {{amount}} de férias de {{year}}",
+    left: "{{type}} {{year}}: restam {{remaining}}",
+    sentence: "{{type}} {{year}}: agora restam {{remaining}} ({{why}}).",
     after: "Depois desta ausência: {{amount}}.",
     requests: "Ver ausências",
+    leftIn: "Restam em {{year}}",
+    approvedIn: "Dias aprovados em {{year}}",
+    notEntered: "Direito ainda não registrado",
   },
   workflow: {
     upcoming: "Próximas ausências",
@@ -707,8 +713,6 @@ export const translations: typeof enTranslations = {
     allowanceAdded: "O direito de {{year}} aumentou {{amount}}.",
     grantAndRecord: "Aumentar o direito em {{amount}} e registrar a ausência",
     grantDays: "Registrar direito",
-    noAllowance:
-      "Não há dias disponíveis para esse tipo de ausência em {{year}}.",
     employeeReady:
       "{{name}} já está na lista de funcionários. Agora você pode registrar os dias de folga da pessoa.",
     saveEmployee: "Salvar funcionário",
@@ -783,8 +787,8 @@ export const translations: typeof enTranslations = {
       "Não há calendário de feriados para este país. Registre-os como folga na escala.",
   },
   team: {
-    title: "Quem está presente?",
-    description: "Escolha um dia e veja quem está e quem falta.",
+    title: "Quem está trabalhando?",
+    description: "Escolha um dia e veja quem trabalha e quem está ausente.",
     success: {
       title: "Carregado",
       description: "A semana está atualizada.",

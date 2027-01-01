@@ -33,7 +33,8 @@ import {
   loadEmployee,
   resolveHrCompany,
 } from "../../shared/access";
-import { explainBalance } from "../../shared/balance-text";
+import { balanceRow } from "../../shared/balance-text";
+import { currentLeaveYear } from "../../shared/leave-year";
 import {
   computeBalances,
   ensureDefaultTimeOffTypes,
@@ -109,7 +110,7 @@ export class TimeOffBalanceRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<TimeOffBalanceResponseOutput>> {
-    const year = data.year ?? new Date().getUTCFullYear();
+    const year = data.year ?? currentLeaveYear();
     try {
       let companyId: string;
       let employeeIds: string[];
@@ -196,21 +197,14 @@ export class TimeOffBalanceRepository {
       return success({
         selectedCompanyId: companyId,
         yearApplied: year,
-        balances: balances.map((balance) => ({
-          employeeId: balance.employeeId,
-          employeeName: nameOf.get(balance.employeeId) ?? "",
-          typeId: balance.typeId,
-          typeName: balance.typeName,
-          unit: balance.unit,
-          allocated: balance.allocated,
-          taken: balance.taken,
-          pending: balance.pending,
-          remaining: balance.remaining,
-          carriedIn: balance.carriedIn,
-          carriedOut: balance.carriedOut,
-          lastYearLeft: balance.lastYearLeft,
-          why: explainBalance(balance, year, locale),
-        })),
+        balances: balances.map((balance) =>
+          balanceRow(
+            balance,
+            nameOf.get(balance.employeeId) ?? "",
+            year,
+            locale,
+          ),
+        ),
       });
     } catch (error) {
       logger.error("Failed to read time off balances", parseError(error));

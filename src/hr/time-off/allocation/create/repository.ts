@@ -28,6 +28,7 @@ import {
   loadTimeOffType,
   lockEmployee,
 } from "../../../shared/access";
+import { formatAmount } from "../../../shared/format";
 import {
   computeBalances,
   roundAmount,
@@ -115,10 +116,10 @@ export class AllocationCreateRepository {
             ) {
               return fail({
                 message: t("errors.overBalance", {
-                  remaining: String(available),
+                  remaining: formatAmount(available, typeRow.unit, locale),
                   type: timeOffTypeName(typeRow.name, locale),
                   year: String(carryFromYear),
-                  amount: String(amount),
+                  amount: formatAmount(amount, typeRow.unit, locale),
                 }),
                 errorType: ErrorResponseTypes.CONFLICT,
               });

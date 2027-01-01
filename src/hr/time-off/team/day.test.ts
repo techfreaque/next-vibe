@@ -13,13 +13,13 @@ const away = person(TeamDayState.AWAY);
 
 it("says that all are there only when nobody asked for leave", () => {
   expect(summarizeDay([there, there], DAY, "en-GLOBAL")).toBe(
-    "Tue, Jan 12: everyone is there (2)",
+    "Tue, Jan 12: everyone's in (2)",
   );
   expect(summarizeDay([there, asked], DAY, "en-GLOBAL")).toBe(
-    "Tue, Jan 12: 1 of 2 are there, 1 asked for leave, not decided yet",
+    "Tue, Jan 12: 1 of 2 are in, 1 waiting for a decision",
   );
   expect(summarizeDay([asked], DAY, "en-GLOBAL")).toBe(
-    "Tue, Jan 12: 0 of 1 are there, 1 asked for leave, not decided yet",
+    "Tue, Jan 12: 0 of 1 are in, 1 waiting for a decision",
   );
 });
 

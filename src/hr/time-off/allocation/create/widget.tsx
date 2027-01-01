@@ -17,6 +17,8 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+
 import { TimeOffUnit } from "../../../enum";
 import { HrActionPage } from "../../../shared/action-page";
 import { useAmountLabel } from "../../../shared/widget-parts";
@@ -32,6 +34,7 @@ export function AllocationCreateWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const amount = useAmountLabel();
+  const companyId = useToolCompanyId();
   const c = field.children;
   const saved = data?.allocation;
   const form = useWidgetForm<typeof definition.POST>();
@@ -55,6 +58,13 @@ export function AllocationCreateWidget({
     logger,
     user,
   });
+  const openEmployee = (employee: string): void => {
+    void import("../../../employee/[employeeId]/get/definition").then((def) =>
+      navigation.push(def.default.GET, {
+        urlPathParams: { employeeId: employee },
+      }),
+    );
+  };
   const selected = balances?.balances.find((row) => row.typeId === typeId);
   const label =
     selected?.unit === TimeOffUnit.DAYS
@@ -96,19 +106,19 @@ export function AllocationCreateWidget({
       }
       doneMessage={t("allocationCreate.success.description")}
       doneAction={
-        saved
-          ? {
-              label: t("widget.openEmployee"),
-              onClick: () => {
-                void import("../../../employee/[employeeId]/get/definition").then(
-                  (def) =>
-                    navigation.push(def.default.GET, {
-                      urlPathParams: { employeeId: saved.employeeId },
-                    }),
-                );
-              },
-            }
-          : undefined
+        saved && {
+          label: t("balance.titleShort"),
+          onClick: () =>
+            navigation.push(balanceDefinition.GET, {
+              data: { companyId, year: saved.year },
+            }),
+        }
+      }
+      doneSecondaryAction={
+        saved && {
+          label: t("widget.openEmployee"),
+          onClick: () => openEmployee(saved.employeeId),
+        }
       }
     >
       <EntityPickerFieldWidget fieldName="employeeId" field={c.employeeId} />

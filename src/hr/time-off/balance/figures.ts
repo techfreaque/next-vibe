@@ -47,14 +47,14 @@ function nextStep(
   t: HrT,
 ): SenseLink {
   const { employeeId, typeId } = balance;
-  if (balance.taken + balance.pending > 0) {
+  if (balance.allowanceEntered && balance.taken + balance.pending > 0) {
     return {
       tool: HR_TIME_OFF_ALIAS,
       label: t("balance.requests"),
       data: { companyId, employeeId, typeId, year: String(year) },
     };
   }
-  return balance.allocated === 0 && balance.carriedOut === 0
+  return !balance.allowanceEntered
     ? {
         tool: HR_ALLOCATE_ALIAS,
         label: t("allocationCreate.titleShort"),
@@ -129,7 +129,7 @@ export function leaveBalanceFigure(
       cells: {
         employee: balance.employeeName,
         ...(severalTypes ? { type: balance.typeName } : {}),
-        remaining: formatAmount(balance.remaining ?? 0, balance.unit, locale),
+        remaining: balance.left,
         why: [balance.why, unlimitedOf(balance.employeeId)]
           .filter(Boolean)
           .join(" · "),
@@ -151,7 +151,10 @@ export function leaveBalanceFigure(
       textColumn("employee", t("fields.employeeId.label")),
       ...(severalTypes ? [textColumn("type", t("fields.typeId.label"))] : []),
       {
-        ...textColumn("remaining", t("response.remaining")),
+        ...textColumn(
+          "remaining",
+          t("balance.leftIn", { year: String(yearApplied) }),
+        ),
         compactLead: true,
       },
       textColumn("why", t("response.why")),

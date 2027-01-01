@@ -24,6 +24,7 @@ import {
 } from "./db";
 import { demoEmployeeId } from "./demo-employees";
 import { EmploymentType, TimeOffRequestStatus } from "./enum";
+import { currentLeaveYear } from "./shared/leave-year";
 import { ensureDefaultTimeOffTypes } from "./shared/time-off";
 import { countLeaveDays } from "./shared/work-calendar";
 
@@ -244,7 +245,7 @@ export async function dev(logger: EndpointLogger): Promise<void> {
     return;
   }
 
-  const year = new Date().getUTCFullYear();
+  const year = currentLeaveYear();
   for (const employee of DEMO_EMPLOYEES) {
     const fullTime = employee.employmentType === EmploymentType.FULL_TIME;
     await db

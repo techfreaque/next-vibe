@@ -359,13 +359,15 @@ export const translations: typeof enTranslations = {
     taken: "Genehmigt",
     pending: "Beantragt",
     remaining: "Übrig",
-    carriedIn: "Aus dem Vorjahr übernommen",
+    carriedIn: "Aus dem Vorjahr übertragen",
     carriedOut: "Ins nächste Jahr übertragen",
     lastYearLeft: "Übrig aus dem Vorjahr",
     canSubmit: "Darf einreichen",
     canDecide: "Darf entscheiden",
     canCancel: "Darf stornieren",
     why: "So kommt das zustande",
+    left: "Was übrig ist",
+    allowanceEntered: "Anspruch eingetragen",
   },
   errors: {
     workCalendarOverlap:
@@ -582,8 +584,8 @@ export const translations: typeof enTranslations = {
     carry: {
       done: "Von {{year}} nach {{next}} übertragen: {{amount}}",
       from: "Jahr, aus dem die Tage kommen",
-      title: "Resturlaub aus {{year}} übernehmen",
-      help: "Die Tage gehen aus {{year}} heraus und zählen dann in {{next}}. Nichts zählt doppelt.",
+      title: "Resturlaub aus {{year}} übertragen",
+      help: "Die Tage wandern von {{year}} nach {{next}}. Nichts zählt doppelt.",
       note: "Übertrag von {{year}} nach {{next}}",
     },
     success: {
@@ -592,10 +594,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "Urlaubsansprüche",
+    title: "Urlaubsanspruch pro Jahr",
     titleShort: "Ansprüche",
     description:
-      "Wie viele Tage oder Stunden jede Person bekommt, nach Art und Jahr.",
+      "Wie viele Tage oder Stunden jede Person im Jahr bekommt. Was davon noch übrig ist, steht unter Resturlaub.",
     success: {
       title: "Ansprüche geladen",
       description: "Die Liste ist aktuell.",
@@ -686,20 +688,23 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "{{amount}} Anspruch",
-      carriedIn: "{{amount}} aus {{year}} übernommen",
+      carriedIn: "{{amount}} aus {{year}} übertragen",
       carriedOut: "{{amount}} nach {{year}} übertragen",
       approved: "{{amount}} genehmigt ({{dates}})",
       waiting: "{{amount}} beantragt ({{dates}})",
       more: "{{count}} weitere",
       noAllowance: "Für {{year}} ist noch kein Anspruch eingetragen.",
-      lastYear: "{{amount}} aus {{year}} übrig, noch nicht übernommen",
+      lastYear: "{{amount}} aus {{year}} übrig, noch nicht übertragen",
       nothing: "Nichts eingetragen.",
     },
-    takeOver: "{{amount}} aus {{year}} übernehmen",
-    left: "{{type}}: {{remaining}} übrig",
-    sentence: "{{type}}: jetzt {{remaining}} übrig ({{why}}).",
+    takeOver: "Resturlaub {{year}} übertragen ({{amount}})",
+    left: "{{type}} {{year}}: {{remaining}} übrig",
+    sentence: "{{type}} {{year}}: jetzt {{remaining}} übrig ({{why}}).",
     after: "Danach: {{amount}}.",
     requests: "Abwesenheiten ansehen",
+    leftIn: "Übrig {{year}}",
+    approvedIn: "Genehmigte Tage {{year}}",
+    notEntered: "Noch kein Anspruch eingetragen",
   },
   workflow: {
     upcoming: "Nächste Abwesenheiten",
@@ -716,7 +721,6 @@ export const translations: typeof enTranslations = {
     allowanceAdded: "Der Anspruch für {{year}} ist um {{amount}} gestiegen.",
     grantAndRecord: "Anspruch um {{amount}} erhöhen und freie Tage eintragen",
     grantDays: "Anspruch eintragen",
-    noAllowance: "Für diese Art sind {{year}} keine freien Tage verfügbar.",
     employeeReady:
       "{{name}} steht in deiner Mitarbeiterliste. Du kannst jetzt freie Tage für die Person eintragen.",
     saveEmployee: "Mitarbeiter speichern",

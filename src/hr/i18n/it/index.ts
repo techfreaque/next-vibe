@@ -368,12 +368,14 @@ export const translations: typeof enTranslations = {
     pending: "In attesa",
     remaining: "Restano",
     carriedIn: "Riportato dall'anno precedente",
-    carriedOut: "Passato all'anno successivo",
+    carriedOut: "Riportato all'anno successivo",
     lastYearLeft: "Restano dall'anno precedente",
     canSubmit: "Può inviare",
     canDecide: "Può decidere",
     canCancel: "Può annullare",
     why: "Da dove viene",
+    left: "Cosa resta",
+    allowanceEntered: "Giorni spettanti inseriti",
   },
   errors: {
     workCalendarOverlap:
@@ -597,9 +599,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "Giorni spettanti",
+    title: "Giorni spettanti per anno",
     titleShort: "Giorni spettanti",
-    description: "I giorni o le ore di ogni persona, per tipo e anno.",
+    description:
+      "I giorni o le ore che spettano a ogni persona in un anno. Quanti ne restano è in Ferie residue.",
     success: {
       title: "Giorni caricati",
       description: "L'elenco è aggiornato.",
@@ -690,7 +693,7 @@ export const translations: typeof enTranslations = {
     why: {
       allowance: "{{amount}} spettanti",
       carriedIn: "{{amount}} riportati dal {{year}}",
-      carriedOut: "{{amount}} passati al {{year}}",
+      carriedOut: "{{amount}} riportati al {{year}}",
       approved: "{{amount}} approvati ({{dates}})",
       waiting: "{{amount}} in attesa ({{dates}})",
       more: "altri {{count}}",
@@ -698,11 +701,14 @@ export const translations: typeof enTranslations = {
       lastYear: "restano {{amount}} del {{year}}, non ancora riportati",
       nothing: "Nessuna voce.",
     },
-    takeOver: "Riporta {{amount}} dal {{year}}",
-    left: "{{type}}: restano {{remaining}}",
-    sentence: "{{type}}: ora restano {{remaining}} ({{why}}).",
+    takeOver: "Riporta {{amount}} di ferie {{year}}",
+    left: "{{type}} {{year}}: restano {{remaining}}",
+    sentence: "{{type}} {{year}}: ora restano {{remaining}} ({{why}}).",
     after: "Dopo questa assenza: {{amount}}.",
     requests: "Vedi le assenze",
+    leftIn: "Restano nel {{year}}",
+    approvedIn: "Giorni approvati nel {{year}}",
+    notEntered: "Giorni spettanti non inseriti",
   },
   workflow: {
     upcoming: "Prossime assenze",
@@ -719,8 +725,6 @@ export const translations: typeof enTranslations = {
       "I giorni spettanti del {{year}} sono aumentati di {{amount}}.",
     grantAndRecord: "Aggiungi {{amount}} e registra l'assenza",
     grantDays: "Inserisci giorni",
-    noAllowance:
-      "Non ci sono giorni disponibili per questo tipo di assenza nel {{year}}.",
     employeeReady:
       "{{name}} è nell’elenco del personale. Ora puoi registrare i suoi giorni di assenza.",
     saveEmployee: "Salva dipendente",

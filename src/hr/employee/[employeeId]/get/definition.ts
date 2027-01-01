@@ -318,6 +318,8 @@ const { GET } = createEndpoint({
             taken: 5,
             pending: 0,
             remaining: 20,
+            left: "20 days",
+            allowanceEntered: true,
             carriedIn: 0,
             carriedOut: 0,
             lastYearLeft: 0,

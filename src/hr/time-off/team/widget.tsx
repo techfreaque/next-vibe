@@ -62,7 +62,7 @@ function DayCell({ day }: { day: TeamDay }): JSX.Element {
     <Span
       title={leave ? `${t(day.state)}: ${label}` : label}
       className={cn(
-        "block max-w-28 truncate rounded px-1.5 py-1 text-xs",
+        "block max-w-28 whitespace-normal break-words rounded px-1.5 py-1 text-xs",
         day.state === TeamDayState.AWAY && "bg-primary/15 font-medium",
         day.state === TeamDayState.REQUESTED && "border border-dashed",
         !leave && "text-muted-foreground",

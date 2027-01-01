@@ -11,10 +11,57 @@ import { scopedTranslation } from "../i18n";
 import { formatAmount, formatDayRange } from "./format";
 import type { TimeOffBalance } from "./time-off";
 
+/**
+ * What is left, in words. Zero because nobody entered an allowance is said as
+ * such: it is not zero because every day is used.
+ */
+function describeLeft(
+  balance: TimeOffBalance,
+  locale: CountryLanguage,
+): string {
+  const { t } = scopedTranslation.scopedT(locale);
+  if (balance.remaining === null) {
+    return t("widget.unlimited");
+  }
+  return balance.allowanceEntered || balance.remaining !== 0
+    ? formatAmount(balance.remaining, balance.unit, locale)
+    : t("balance.notEntered");
+}
+
+/** The row every surface shows for one person, one kind of leave and one year. */
+export function balanceRow(
+  balance: TimeOffBalance,
+  employeeName: string,
+  year: number,
+  locale: CountryLanguage,
+): Omit<TimeOffBalance, "requiresAllocation" | "absences"> & {
+  employeeName: string;
+  left: string;
+  why: string;
+} {
+  return {
+    employeeId: balance.employeeId,
+    employeeName,
+    typeId: balance.typeId,
+    typeName: balance.typeName,
+    unit: balance.unit,
+    allowanceEntered: balance.allowanceEntered,
+    allocated: balance.allocated,
+    carriedIn: balance.carriedIn,
+    carriedOut: balance.carriedOut,
+    taken: balance.taken,
+    pending: balance.pending,
+    remaining: balance.remaining,
+    lastYearLeft: balance.lastYearLeft,
+    left: describeLeft(balance, locale),
+    why: explainBalance(balance, year, locale),
+  };
+}
+
 /** More dates than this make the sentence unreadable. */
 const DATES_SHOWN = 3;
 
-export function explainBalance(
+function explainBalance(
   balance: TimeOffBalance,
   year: number,
   locale: CountryLanguage,
@@ -36,7 +83,7 @@ export function explainBalance(
   const { carriedIn, carriedOut } = balance;
   const granted = balance.allocated - carriedIn + carriedOut;
   const parts = [
-    ...(balance.requiresAllocation && granted !== 0
+    ...(balance.requiresAllocation && balance.allowanceEntered
       ? [t("balance.why.allowance", { amount: amount(granted) })]
       : []),
     ...(carriedIn > 0
@@ -80,7 +127,7 @@ export function explainBalance(
         ]
       : []),
   ].join(", ");
-  if (balance.requiresAllocation && granted === 0) {
+  if (balance.requiresAllocation && !balance.allowanceEntered) {
     return [t("balance.why.noAllowance", { year: String(year) }), parts]
       .filter(Boolean)
       .join(" ");

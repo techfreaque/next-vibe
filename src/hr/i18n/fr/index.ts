@@ -370,6 +370,8 @@ export const translations: typeof enTranslations = {
     canDecide: "Peut décider",
     canCancel: "Peut annuler",
     why: "D'où vient ce chiffre",
+    left: "Ce qu'il reste",
+    allowanceEntered: "Droits saisis",
   },
   errors: {
     workCalendarOverlap:
@@ -594,10 +596,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "Droits à congés",
+    title: "Droits à congés par an",
     titleShort: "Droits",
     description:
-      "Les jours ou heures de chaque personne, par type et par année.",
+      "Les jours ou heures accordés à chaque personne par an. Le solde se trouve dans Congés restants.",
     success: {
       title: "Droits chargés",
       description: "La liste est à jour.",
@@ -696,11 +698,14 @@ export const translations: typeof enTranslations = {
       lastYear: "il reste {{amount}} de {{year}}, pas encore reportés",
       nothing: "Rien de saisi.",
     },
-    takeOver: "Reporter {{amount}} de {{year}}",
-    left: "{{type}} : il reste {{remaining}}",
-    sentence: "{{type}} : il reste {{remaining}} ({{why}}).",
+    takeOver: "Reporter {{amount}} de congés {{year}}",
+    left: "{{type}} {{year}} : il reste {{remaining}}",
+    sentence: "{{type}} {{year}} : il reste {{remaining}} ({{why}}).",
     after: "Après cette absence : {{amount}}.",
     requests: "Voir les absences",
+    leftIn: "Restants en {{year}}",
+    approvedIn: "Jours validés en {{year}}",
+    notEntered: "Droits pas encore saisis",
   },
   workflow: {
     upcoming: "Prochaines absences",
@@ -717,7 +722,6 @@ export const translations: typeof enTranslations = {
     allowanceAdded: "Les droits {{year}} ont augmenté de {{amount}}.",
     grantAndRecord: "Ajouter {{amount}} de droits et enregistrer l'absence",
     grantDays: "Saisir les droits",
-    noAllowance: "Aucun jour de ce type n’est disponible pour {{year}}.",
     employeeReady:
       "{{name}} figure dans votre liste du personnel. Vous pouvez maintenant saisir ses jours d’absence.",
     saveEmployee: "Enregistrer le salarié",

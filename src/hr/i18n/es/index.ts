@@ -365,12 +365,14 @@ export const translations: typeof enTranslations = {
     pending: "Pendientes",
     remaining: "Quedan",
     carriedIn: "Traspasado del año anterior",
-    carriedOut: "Pasado al año siguiente",
+    carriedOut: "Traspasado al año siguiente",
     lastYearLeft: "Quedan del año anterior",
     canSubmit: "Puede enviar",
     canDecide: "Puede decidir",
     canCancel: "Puede cancelar",
     why: "De dónde sale",
+    left: "Lo que queda",
+    allowanceEntered: "Días asignados registrados",
   },
   errors: {
     workCalendarOverlap:
@@ -595,9 +597,10 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationList: {
-    title: "Días asignados",
+    title: "Días asignados por año",
     titleShort: "Días asignados",
-    description: "Los días u horas de cada persona, por tipo y año.",
+    description:
+      "Los días u horas que recibe cada persona al año. Lo que le queda está en Días que quedan.",
     success: {
       title: "Días cargados",
       description: "La lista está al día.",
@@ -689,7 +692,7 @@ export const translations: typeof enTranslations = {
     why: {
       allowance: "{{amount}} asignados",
       carriedIn: "{{amount}} traspasados de {{year}}",
-      carriedOut: "{{amount}} pasados a {{year}}",
+      carriedOut: "{{amount}} traspasados a {{year}}",
       approved: "{{amount}} aprobados ({{dates}})",
       waiting: "{{amount}} pendientes ({{dates}})",
       more: "{{count}} más",
@@ -698,10 +701,13 @@ export const translations: typeof enTranslations = {
       nothing: "Nada registrado.",
     },
     takeOver: "Traspasar {{amount}} de {{year}}",
-    left: "{{type}}: quedan {{remaining}}",
-    sentence: "{{type}}: ahora quedan {{remaining}} ({{why}}).",
+    left: "{{type}} {{year}}: quedan {{remaining}}",
+    sentence: "{{type}} {{year}}: ahora quedan {{remaining}} ({{why}}).",
     after: "Después: {{amount}}.",
     requests: "Ver ausencias",
+    leftIn: "Quedan en {{year}}",
+    approvedIn: "Días aprobados en {{year}}",
+    notEntered: "Aún sin días asignados",
   },
   workflow: {
     upcoming: "Próximas ausencias",
@@ -717,7 +723,6 @@ export const translations: typeof enTranslations = {
     allowanceAdded: "Se han añadido {{amount}} a los días de {{year}}.",
     grantAndRecord: "Asignar {{amount}} más y registrar la ausencia",
     grantDays: "Asignar días",
-    noAllowance: "No hay días disponibles de este tipo para {{year}}.",
     employeeReady:
       "{{name}} ya está en tu lista de personal. Ahora puedes registrar sus días de ausencia.",
     saveEmployee: "Guardar empleado",
