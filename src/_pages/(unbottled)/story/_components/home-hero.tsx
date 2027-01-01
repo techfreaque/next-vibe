@@ -16,7 +16,6 @@ import { Globe } from "next-vibe/ui/components/icons/Globe";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { ShieldPlus } from "next-vibe/ui/components/icons/ShieldPlus";
-import { Link } from "next-vibe/ui/components/link";
 import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, P } from "next-vibe/ui/components/typography";
@@ -33,6 +32,7 @@ import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
 
 import { scopedTranslation } from "./i18n";
+import { StartChatLink } from "./start-chat-link";
 
 interface HomeHeroProps {
   locale: CountryLanguage;
@@ -90,11 +90,11 @@ export function HomeHero({
 
             <Div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <Button size="lg" className="h-12 gap-2 px-6 text-base" asChild>
-                <Link href={`/${locale}/threads/incognito/new`}>
+                <StartChatLink href={`/${locale}/threads/incognito/new`}>
                   <MessageSquare className="h-4 w-4" />
                   {t("home.splitHero.unbottled.cta")}
                   <ArrowRight className="h-4 w-4" />
-                </Link>
+                </StartChatLink>
               </Button>
               <Button
                 size="lg"

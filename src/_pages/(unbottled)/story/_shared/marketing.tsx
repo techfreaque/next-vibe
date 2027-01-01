@@ -19,6 +19,7 @@ import type { IconComponent } from "next-vibe/ui/lib/helper";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
+import { StartChatLink } from "../_components/start-chat-link";
 import { READING_MEASURE, SITE_CONTAINER } from "../constants";
 import { BreadcrumbTrail, type BreadcrumbTrailItem } from "./breadcrumbs";
 
@@ -130,9 +131,9 @@ export function Cta({
           {content}
         </ExternalLink>
       ) : (
-        <Link href={href} onClick={onClick}>
+        <StartChatLink href={href} onClick={onClick}>
           {content}
-        </Link>
+        </StartChatLink>
       )}
     </Button>
   );
@@ -423,9 +424,9 @@ export function CardLink({
       {content}
     </ExternalLink>
   ) : (
-    <Link href={href} className={className}>
+    <StartChatLink href={href} className={className}>
       {content}
-    </Link>
+    </StartChatLink>
   );
 }
 

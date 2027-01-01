@@ -18,6 +18,7 @@ import { configScopedTranslation } from "@/env/i18n";
 import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation as homeTranslation } from "../i18n";
 import { scopedTranslation } from "./i18n";
+import { StartChatLink } from "./start-chat-link";
 
 export type SideId = "unbottled" | "personal";
 export type ActiveSide = SideId | null;
@@ -347,10 +348,10 @@ function UnbottledContent({
           asChild
           onClick={(e) => e.stopPropagation()}
         >
-          <Link href={`/${locale}/threads/incognito/new`}>
+          <StartChatLink href={`/${locale}/threads/incognito/new`}>
             <MessageSquare className="mr-2 h-4 w-4" />
             {t("home.splitHero.unbottled.cta")}
-          </Link>
+          </StartChatLink>
         </Button>
         <Button
           size="lg"

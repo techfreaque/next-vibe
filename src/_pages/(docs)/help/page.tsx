@@ -127,7 +127,7 @@ export function TanstackPage({
       >
         <BreadcrumbTrail items={buildBreadcrumbTrail(locale, crumbs)} />
         <Link
-          href={`/${locale}/threads/incognito/new`}
+          href={`/${locale}/threads/${jwtUser.isPublic ? "incognito" : "private"}/new`}
           className="inline-flex min-h-11 items-center text-sm text-gray-600 hover:text-primary dark:text-gray-400 dark:hover:text-primary"
         >
           <ChevronLeft className="mr-2 h-4 w-4" />
