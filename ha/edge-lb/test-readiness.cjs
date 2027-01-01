@@ -242,6 +242,7 @@ async function run() {
           : r.headers.get("x-ha-readiness-detail") === detail))
     );
   };
+  assert.ok(await state(503, "v1-unknown", "sample-pending"));
   await until(() => state(503, "v1-renderer-not-listening"));
   // The host, process and pressure reads all remain pending while the
   // connection refusal reaches the readiness consumer.

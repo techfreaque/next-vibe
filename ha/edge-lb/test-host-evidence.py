@@ -301,6 +301,8 @@ class Evidence(unittest.TestCase):
             line("renderer-deadline"),
             line("renderer-connection-refused", edge_phase="peer-relay"),
             line(None, upstream_readiness="v1-readiness-companion-unreachable"),
+            line("sample-pending", upstream_readiness="v1-unknown"),
+            line("sample-stale", upstream_readiness="v1-unknown"),
         ]
 
         def reported(rolling):
@@ -315,8 +317,8 @@ class Evidence(unittest.TestCase):
             return sorted(row["metadata"][0]["hostRuntimeReceipt"].get("upstreamReadinessDetail", "")
                           for row in rows)
 
-        self.assertEqual(reported(True), ["renderer-connection-refused", "renderer-deadline"])
-        self.assertEqual(len(reported(False)), 5)
+        self.assertEqual(reported(True), ["renderer-connection-refused", "renderer-deadline", "sample-stale"])
+        self.assertEqual(len(reported(False)), 7)
 
     def test_drift_check_defers_only_while_a_routing_install_holds_its_lock(self):
         with tempfile.TemporaryDirectory() as tmp:

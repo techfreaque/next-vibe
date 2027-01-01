@@ -131,7 +131,7 @@ READINESS_DETAIL = re.compile(
     r"(?:db-(?:not-writable-primary|payload-mismatch|(?:connect|query)-(?:[A-Z0-9_]{2,32}|failed|timeout))"
     r"|renderer-(?:(?:http-[1-5][0-9]{2}|deadline|closed-before-response|connection-refused|socket-error)"
     r"(?:-cpu-steal-(?:[3-9][0-9]|100)pct-[1-9][0-9]{0,8}ms)?|capacity-(?:network-hosting|network|total))"
-    r"|sample-stale|(?:origin|foreign-listener)-status-[1-5][0-9]{2}"
+    r"|sample-(?:stale|pending)|(?:origin|foreign-listener)-status-[1-5][0-9]{2}"
     r"|foreign-listener-status-308-(?:https-admit|other-location))"
 )
 LEAD_FAILURE = re.compile(

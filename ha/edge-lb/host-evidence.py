@@ -1745,7 +1745,7 @@ def is_rollout_swap_probe(message, details):
         and (
             details.get("upstreamReadiness") == "v1-readiness-companion-unreachable"
             or details.get("upstreamReadinessDetail")
-            in tuple("renderer-" + probe for probe in READINESS_STOPPING_PROBES)
+            in ("sample-pending", *("renderer-" + probe for probe in READINESS_STOPPING_PROBES))
         )
     )
 

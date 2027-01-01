@@ -631,6 +631,10 @@ createServer((req, res) => {
     staleProbeResponses += 1;
   }
   const readiness = fresh ? result : "v1-unknown";
+  // No sample yet is a start, an old one a stuck sampler.
+  const missing = Number.isFinite(sampledAt)
+    ? "sample-stale"
+    : "sample-pending";
   const ok = readiness === "v1-ready";
   res
     .writeHead(ok ? 200 : 503, {
@@ -642,7 +646,7 @@ createServer((req, res) => {
         ? {}
         : {
             "Retry-After": "1",
-            "X-HA-Readiness-Detail": fresh ? failureDetail : "sample-stale",
+            "X-HA-Readiness-Detail": fresh ? failureDetail : missing,
             ...(fresh ? { "X-HA-Readiness-Sample-At": readinessSampleAt } : {}),
           }),
     })
