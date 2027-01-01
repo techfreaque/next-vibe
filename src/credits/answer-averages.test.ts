@@ -31,6 +31,8 @@ import {
 } from "./answer-averages-repository";
 
 let pg: PGlite;
+// Without a key of a provider no model has a price to measure.
+const { openRouter } = envAvailability;
 const logger = createEndpointLogger(false, defaultLocale);
 // After the last planned markup step, so a new step can't change these tests.
 const NOW = new Date("2027-01-20T12:00:00Z");
@@ -89,6 +91,7 @@ async function answers(
 }
 
 beforeAll(async () => {
+  envAvailability.openRouter = true;
   pg = await createTestDatabase();
   mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   await pg.exec(`
@@ -102,6 +105,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  envAvailability.openRouter = openRouter;
   await pg.close();
 });
 

@@ -18,9 +18,10 @@ import {
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { envAvailability } from "next-vibe/agent/availability/env-availability";
 import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   creditTransactions,
@@ -52,6 +53,15 @@ import { CancellationAnswerRepository } from "./repository";
 
 const logger = createEndpointLogger(false, "en-US");
 const LOCALE = "en-US";
+
+// Without a key of a provider there is no cheaper model to name.
+const { openRouter } = envAvailability;
+beforeAll(() => {
+  envAvailability.openRouter = true;
+});
+afterAll(() => {
+  envAvailability.openRouter = openRouter;
+});
 
 const guest: JwtPayloadType = {
   leadId: crypto.randomUUID(),

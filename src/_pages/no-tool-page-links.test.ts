@@ -75,6 +75,8 @@ const ADMIN_MAIL_FILES = new Set([
   join("subscription", "churn-mail", "compose.ts"),
   join("subscription", "duplicate-membership.ts"),
   join("user", "public", "signup", "bounces", "provider-block.ts"),
+  // The team's daily mail about new accounts.
+  join("users", "stats", "daily-mail", "repository.ts"),
   join("vibe", "agent", "chat", "moderation", "report-alert.ts"),
   join("vibe", "agent", "models", "model-catalog-scan", "report-email.tsx"),
   join("vibe", "logger", "error-monitor", "alert", "repository.ts"),
