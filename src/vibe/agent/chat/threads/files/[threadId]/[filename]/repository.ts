@@ -1143,6 +1143,16 @@ export class ChatFileRepository {
             });
             return { source: null, denialCode: "attachment-owner-mismatch" };
           }
+          // Nobody asks for this file: the history builder only tries whether
+          // a link in a message's text can get a short name. Refused, it stays
+          // text, and asking for it again each turn fails nothing (prod
+          // lRXBkP4N, 55 rows since 2026-12-14).
+          if (refusalCaller === "chat-history-media:text:other-chat") {
+            logger.info(OperationalOutcome.FOREIGN_FILE_LINK_IN_HISTORY, {
+              storage: agentEnv.CHAT_STORAGE_TYPE,
+            });
+            return { source: null, denialCode: "attachment-owner-mismatch" };
+          }
           logger.error("Chat file owner mismatch without a server thread", {
             isPublic: user.isPublic,
             hasFileLeadId: !!fileMetadata.leadId,

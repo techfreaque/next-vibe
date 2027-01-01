@@ -182,6 +182,8 @@ export const OperationalOutcome = {
     "Picture of an account named by a Studio link refused to a guest, the page says so",
   FOREIGN_FILE_ADDRESS_OPENED:
     "Another visitor's chat file asked for by address, not by a page",
+  FOREIGN_FILE_LINK_IN_HISTORY:
+    "Link to another visitor's chat file typed into a chat, not handed to the model",
   REFUSED_FILES_NOT_SIGNED:
     "Files of a deleted chat or another account refused a signed link, the page shows them as unavailable",
   INCOGNITO_DELETED_FILES_DROPPED:

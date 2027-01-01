@@ -525,6 +525,34 @@ test("an owner mismatch records browser context without the referring URL", asyn
   }
 });
 
+test("a foreign link typed into a chat is not an error when the history reads it", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const user = {
+    isPublic: true,
+    leadId: "other-lead",
+    roles: [UserPermissionRole.PUBLIC],
+  } as const;
+  const read = (caller: string): Promise<{ source: object | null }> =>
+    ChatFileRepository.getFileSourceWithReason(
+      { threadId, filename: storedFilename },
+      { ...user, roles: [...user.roles] },
+      logger,
+      defaultLocale,
+      undefined,
+      caller,
+    );
+  try {
+    expect((await read("chat-history-media:text:other-chat")).source).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+    expect((await read("chat-history-media:text:this-chat")).source).toBeNull();
+    expect(error).toHaveBeenCalled();
+  } finally {
+    error.mockRestore();
+  }
+});
+
 test("allows a signed-in user to read a guest-uploaded file whose leadId is linked to their account", async () => {
   const { ChatFileRepository } = await import("./repository");
   const { scopedTranslation } = await import("./i18n");
