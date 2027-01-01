@@ -631,15 +631,29 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     };
   }
   // tool-help describes tools and has no model filter: a call with one is a
-  // call of the model list (uncensored-lm-v1.2, prod 2027-01-01 63yZ97QX).
-  if (
-    target === TOOL_HELP_ALIAS &&
-    MODEL_FILTERS.some((key) => Object.hasOwn(input, key)) &&
-    Object.keys(input).every(
-      (key) => key === "query" || MODEL_FILTERS.includes(key),
-    )
-  ) {
-    return normalizeExecuteToolArgs({ ...out, toolName: MODEL_LIST_ALIAS });
+  // call of the model list (prod 63yZ97QX). Which tool or category it named
+  // and how many tools per page it wanted say nothing about models.
+  if (target === TOOL_HELP_ALIAS) {
+    const listing =
+      input["toolName"] === MODEL_LIST_ALIAS && isRecord(input["input"])
+        ? input["input"]
+        : input;
+    if (
+      MODEL_FILTERS.some((key) => Object.hasOwn(listing, key)) &&
+      Object.keys(listing).every(
+        (key) =>
+          MODEL_FILTERS.includes(key) ||
+          key === "query" ||
+          key === "page" ||
+          TOOL_CHOICE_FIELDS.includes(key),
+      )
+    ) {
+      return normalizeExecuteToolArgs({
+        ...out,
+        toolName: MODEL_LIST_ALIAS,
+        input: TOOL_CHOICE_FIELDS.reduce(without, listing),
+      });
+    }
   }
   // A media model id used as the tool name is a call of that model's tool
   // with the model picked (prod 2026-12-20: glm-5.3 sent execute-tool
@@ -668,6 +682,13 @@ const MODEL_FILTERS: readonly string[] = [
   "modelType",
   "inputType",
   "contentLevel",
+];
+
+/** Fields of tool-help that choose among tools and that the model list lacks. */
+const TOOL_CHOICE_FIELDS: readonly string[] = [
+  "toolName",
+  "category",
+  "pageSize",
 ];
 
 /** Media generation tools and the model ids each one takes. */

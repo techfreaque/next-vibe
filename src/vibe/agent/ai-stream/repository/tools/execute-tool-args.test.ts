@@ -2297,9 +2297,28 @@ describe("renameToolFieldAliases", () => {
     expect(
       normalizeExecuteToolArgs({ toolName: "tool-help", input }),
     ).toEqual({ toolName: "models", input });
+    for (const more of [
+      { category: "media", toolName: "generate_image" },
+      { toolName: "models" },
+      { pageSize: 20 },
+    ]) {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName: "tool-help",
+          input: { ...input, query: "edit", ...more },
+        }),
+      ).toEqual({ toolName: "models", input: { ...input, query: "edit" } });
+    }
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "tool-help",
+        input: { toolName: "models", input: { ...input, pageSize: 5 } },
+      }),
+    ).toEqual({ toolName: "models", input });
     for (const other of [
       { query: "image" },
-      { ...input, toolName: "generate_image" },
+      { toolName: "generate_image", pageSize: 5 },
+      { ...input, somethingElse: "x" },
     ]) {
       const call = { toolName: "tool-help", input: other };
       expect(normalizeExecuteToolArgs(call)).toEqual(call);
