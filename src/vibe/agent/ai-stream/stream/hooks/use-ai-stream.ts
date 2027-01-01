@@ -107,6 +107,7 @@ import { watchUnconfirmedSend } from "./unconfirmed-send";
 import {
   fitIncognitoMessageHistoryToBodyLimit,
   getStreamBodyLimitFailure,
+  streamBodyBytes,
 } from "./upload-limit";
 
 /**
@@ -132,18 +133,19 @@ const streamPostsInFlight = new Map<
 /**
  * How long a message may go without any sign that it got through before the
  * person has it back. Firefox needs about 70 s to notice a dead connection by
- * itself; a slow upload that blocks the question gets time for its size.
+ * itself; a slow upload that blocks the question gets time for its size. An
+ * incognito message carries the chat so far: counted by its files alone, a
+ * 3.1 MB message was cut while it still arrived (prod DM4DiAXFdaX4cyGy).
  */
 const GIVE_UP_AFTER_MS = 120_000;
 const SLOWEST_UPLOAD_BYTES_PER_MS = 25;
 
 function giveUpAfterMs(data: AiStreamPostRequestOutput): number {
-  const bytes = [...(data.attachments ?? []), data.audioInput?.file].reduce(
-    (sum, file) => sum + (file?.size ?? 0),
-    0,
-  );
-  return GIVE_UP_AFTER_MS + bytes / SLOWEST_UPLOAD_BYTES_PER_MS;
+  return GIVE_UP_AFTER_MS + streamBodyBytes(data) / SLOWEST_UPLOAD_BYTES_PER_MS;
 }
+
+/** Messages this page sent: the server may keep the refusal of an earlier try. */
+const sentMessageIds = new Set<string>();
 
 /**
  * Hook return type
@@ -1140,6 +1142,11 @@ export function useAIStream(): UseAIStreamReturn {
         return { ...result, noHttpResponse: true };
       };
       const sentMessageId = requestData.userMessageId ?? null;
+      const sentEarlier =
+        sentMessageId !== null && sentMessageIds.has(sentMessageId);
+      if (sentMessageId !== null) {
+        sentMessageIds.add(sentMessageId);
+      }
       const sayNotArrived = (): void => {
         if (threadId) {
           useAIStreamStore
@@ -1174,9 +1181,32 @@ export function useAIStream(): UseAIStreamReturn {
           sayNotArrived();
           copies.at(-1)?.abort();
         },
-        giveUpAfterMs: canResendUnadmittedSend(requestData)
-          ? giveUpAfterMs(requestData)
-          : Infinity,
+        giveUpAfterMs: () =>
+          canResendUnadmittedSend(requestData)
+            ? giveUpAfterMs(requestData)
+            : Infinity,
+        // A refusal (e.g. 402) writes nothing into the chat, so a lost one
+        // leaves no other trace here (prod iO6XZrW6SOkr9PvZ: refused after
+        // 1 s, "not delivered" after 213 s).
+        onAnswerMissing: () => {
+          const copy = copies.at(-1);
+          if (!copy || sentEarlier) {
+            return;
+          }
+          void confirmSendAdmitted({
+            signal: copy.signal,
+            data: requestData,
+            logger,
+            user,
+            locale,
+            onRefusal: (refusal) => {
+              if (!copy.signal.aborted && copies.at(-1) === copy) {
+                attempt.serverRefusal = refusal;
+                copy.abort();
+              }
+            },
+          });
+        },
         onStuck: () => {
           sayNotArrived();
           if (threadId) {

@@ -160,7 +160,7 @@ export function fitIncognitoMessageHistoryToBodyLimit(
       trimmedBytes: 0,
     };
   }
-  const files = [...(data.attachments ?? []), data.audioInput?.file];
+  const files = requestFiles(data);
   if (getOversizedUploadBytes(files) !== null) {
     return {
       messageHistory: [...history],
@@ -398,7 +398,7 @@ export function getStreamBodyLimitFailure(
       contentBytes: 0,
     };
   }
-  const files = [...(data.attachments ?? []), data.audioInput?.file];
+  const files = requestFiles(data);
   const oversizedUpload = getOversizedUploadBytes(files);
   if (oversizedUpload !== null) {
     return {
@@ -458,6 +458,21 @@ export function getStreamBodyLimitFailure(
     };
   }
   return null;
+}
+
+function requestFiles(
+  data: UploadSizeInput,
+): ({ size: number } | null | undefined)[] {
+  return [...(data.attachments ?? []), data.audioInput?.file];
+}
+
+/** Everything this message puts on the line: files, text and saved history. */
+export function streamBodyBytes(data: UploadSizeInput): number {
+  return [
+    ...requestFiles(data).map((file) => file?.size ?? 0),
+    ...(data.messageHistory ?? []).map(jsonBytes),
+    data.content ? jsonBytes(data.content) : 0,
+  ].reduce((total, bytes) => total + bytes, 0);
 }
 
 function jsonBytes(value: ChatMessage | string): number {

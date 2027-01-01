@@ -18,6 +18,7 @@ import {
   getChatAttachmentRefusalMessage,
   getStreamBodyLimitFailure,
   selectIncognitoBranchHistory,
+  streamBodyBytes,
 } from "./upload-limit";
 
 const MB = 1024 * 1024;
@@ -107,6 +108,18 @@ describe("stream upload size guard", () => {
     createdAt: new Date(0),
     updatedAt: new Date(0),
   };
+
+  it("measures a send by all it carries, not by its new files alone (prod DM4DiAXFdaX4cyGy)", () => {
+    const bytes = streamBodyBytes({
+      attachments: [{ size: MB }],
+      audioInput: { file: { size: MB } },
+      content: "next",
+      messageHistory: [{ ...historyMessage, content: "a".repeat(2 * MB) }],
+    });
+    expect(bytes).toBeGreaterThan(4 * MB);
+    expect(bytes).toBeLessThan(4.01 * MB);
+    expect(streamBodyBytes({ content: null })).toBe(0);
+  });
 
   it("blocks a JSON-only incognito send with a large saved transcript", () => {
     const failure = getStreamBodyLimitFailure(

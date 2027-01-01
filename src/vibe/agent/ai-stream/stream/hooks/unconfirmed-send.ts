@@ -9,7 +9,8 @@
  * confirmed: a line that answers again proves nothing about a request that
  * still hangs on the dead connection. The browser may never report that one,
  * so each question names it: a hub that answers and has not seen it twice in a
- * row means that it is lost, and the send starts a new copy.
+ * row means that it is lost, and the send starts a new copy. A hub that has the
+ * whole message while no answer comes may have lost that answer on the way back.
  */
 
 import { pageLifecycle } from "next-vibe/logger/page-lifecycle";
@@ -56,9 +57,10 @@ export function watchUnconfirmedSend({
   onLineDead,
   requestId = () => null,
   onRequestLost = () => undefined,
-  giveUpAfterMs = Infinity,
+  giveUpAfterMs = () => Infinity,
   onGiveUp = () => undefined,
   onStuck = () => undefined,
+  onAnswerMissing = () => undefined,
   isConfirmed = () => false,
   isWatched = () => getVisibilityState() !== "hidden" && isOnline(),
   asleepMs = sleptMs,
@@ -73,9 +75,10 @@ export function watchUnconfirmedSend({
   /**
    * Time in view of the person and online without any sign of the message. A
    * phone without a line can send nothing: it gets its chance when the line is
-   * back (prod q1ojyO_MqdNsI6Z1: given back 4.5 s after 82 s offline).
+   * back (prod q1ojyO_MqdNsI6Z1: given back 4.5 s after 82 s offline). Read
+   * once, and only when a message has no quick answer.
    */
-  giveUpAfterMs?: number;
+  giveUpAfterMs?: () => number;
   /** Called once; the watch is over. */
   onGiveUp?: (evidence: GivenBackEvidence) => void;
   /**
@@ -83,6 +86,12 @@ export function watchUnconfirmedSend({
    * only in part: nothing is given up, the person decides. Called once.
    */
   onStuck?: () => void;
+  /**
+   * The server has the whole message, and neither its answer nor the message
+   * itself reached this page. Called again at growing distances: the server may
+   * still work on it.
+   */
+  onAnswerMissing?: () => void;
   /** The server's copy of the message, or its answer, reached this page. */
   isConfirmed?: () => boolean;
   isWatched?: () => boolean;
@@ -96,6 +105,8 @@ export function watchUnconfirmedSend({
   let unseen: string | null = null;
   let begun = false;
   let whole = false;
+  let wholeAnswers = 0;
+  let giveUpLimitMs: number | null = null;
   let withoutSignMs = 0;
   let watchedSinceAnswerMs = 0;
   let questionsAsked = 0;
@@ -136,7 +147,8 @@ export function watchUnconfirmedSend({
     // Once a whole copy got through the server has the message: its answer may
     // take as long as it takes, and "not delivered" would be untrue.
     whole ||= isConfirmed();
-    const isLong = watched && withoutSignMs >= giveUpAfterMs;
+    giveUpLimitMs ??= giveUpAfterMs();
+    const isLong = watched && withoutSignMs >= giveUpLimitMs;
     if (isLong && begun && !whole && !saidStuck) {
       saidStuck = true;
       onStuck();
@@ -186,6 +198,13 @@ export function watchUnconfirmedSend({
               lastArrival,
             });
             return undefined;
+          }
+          if (answer.requestArrived === "whole" && !isConfirmed()) {
+            wholeAnswers++;
+            // The 2nd, 4th, 8th ... time.
+            if (wholeAnswers > 1 && Number.isInteger(Math.log2(wholeAnswers))) {
+              onAnswerMissing();
+            }
           }
           // A new copy went out meanwhile: this answer is about the old one.
           if (requestId() === asked) {

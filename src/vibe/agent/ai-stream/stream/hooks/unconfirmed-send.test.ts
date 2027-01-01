@@ -132,7 +132,7 @@ describe("a message without an answer", () => {
       const end = watchUnconfirmedSend({
         onLineDead: () => undefined,
         requestId: () => "copy",
-        giveUpAfterMs: 30_000,
+        giveUpAfterMs: () => 30_000,
         onGiveUp: () => count++,
         isWatched: () => inView,
         ask: async () => ({ answered, requestArrived }),
@@ -164,6 +164,29 @@ describe("a message without an answer", () => {
     running.end();
   });
 
+  it("asks for a lost answer once the server has the whole message, ever more rarely (prod iO6XZrW6SOkr9PvZ)", async () => {
+    let asked = 0;
+    let isConfirmed = false;
+    const end = watchUnconfirmedSend({
+      isWatched: () => true,
+      isConfirmed: () => isConfirmed,
+      onLineDead: () => undefined,
+      requestId: () => "copy",
+      onAnswerMissing: () => asked++,
+      ask: async () => ({ answered: true, requestArrived: "whole" }),
+    });
+    await pass(7_900);
+    expect(asked).toBe(0);
+    await pass(300);
+    expect(asked).toBe(1);
+    await pass(60_000);
+    expect(asked).toBe(4);
+    isConfirmed = true;
+    await pass(600_000);
+    expect(asked).toBe(4);
+    end();
+  });
+
   it("waits without any limit once the server has the message", async () => {
     const hour = 60 * 60_000;
     const run = async (
@@ -178,7 +201,7 @@ describe("a message without an answer", () => {
         onLineDead: () => undefined,
         requestId: () => `copy-${copy}`,
         onRequestLost: () => copy++,
-        giveUpAfterMs: 120_000,
+        giveUpAfterMs: () => 120_000,
         onGiveUp: () => gaveUp++,
         ask: async () =>
           (answers.length > 1 ? answers.shift() : answers[0]) ?? {
@@ -212,7 +235,7 @@ describe("a message without an answer", () => {
     let queries = 0;
     let gaveUp = 0;
     const end = watchUnconfirmedSend({
-      giveUpAfterMs: 10_000,
+      giveUpAfterMs: () => 10_000,
       onLineDead: () => undefined,
       onGiveUp: () => gaveUp++,
       ask: async () => {
@@ -244,7 +267,7 @@ describe("a message without an answer", () => {
     let gaveUp = 0;
     let answered = false;
     const end = watchUnconfirmedSend({
-      giveUpAfterMs: 120_000,
+      giveUpAfterMs: () => 120_000,
       requestId: () => `copy-${lost.length}`,
       onLineDead: () => undefined,
       onRequestLost: (id) => lost.push(id),
@@ -271,7 +294,7 @@ describe("a message without an answer", () => {
     const given: GivenBackEvidence[] = [];
     let slept = 0;
     const end = watchUnconfirmedSend({
-      giveUpAfterMs: 120_000,
+      giveUpAfterMs: () => 120_000,
       isWatched: () => true,
       asleepMs: () => {
         const ms = slept;
@@ -309,7 +332,7 @@ describe("a message without an answer", () => {
       isWatched: () => true,
       onLineDead: () => undefined,
       requestId: () => "copy",
-      giveUpAfterMs: 120_000,
+      giveUpAfterMs: () => 120_000,
       onGiveUp: () => gaveUp++,
       onStuck: () => stuck++,
       ask: async () => {
