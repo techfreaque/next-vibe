@@ -12,8 +12,11 @@ import { AI_RUN_ALIAS } from "next-vibe/agent/ai-stream/run/constants";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   buildStorageFilePath,
+  findStorageUrls,
+  parseStorageFileRef,
   replaceStorageUrls,
 } from "next-vibe/agent/chat/storage/storage-url";
+import { ChatFileRepository } from "next-vibe/agent/chat/threads/files/[threadId]/[filename]/repository";
 import { getUnavailableModelIds } from "next-vibe/agent/models/all-models";
 import { FETCH_URL_SHORT_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
@@ -162,8 +165,44 @@ export function withStoredFiles(text: string): string {
       );
 }
 
-function withSignedLinks(text: string, request: Request | undefined): string {
-  return replaceStorageUrls(text, (url) => signedMediaUrl(url, request));
+/**
+ * A signed link opens the file for whoever holds it, and a result can quote
+ * any link. Only files the key's account may read are signed.
+ */
+export async function withSignedLinks(
+  value: WidgetData,
+  user: JwtPayloadType,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+  request: Request | undefined,
+): Promise<WidgetData> {
+  const links = new Set<string>();
+  mapTexts(value, (text) => {
+    for (const url of findStorageUrls(text)) {
+      links.add(url);
+    }
+    return text;
+  });
+  const signed = new Map<string, string>();
+  for (const url of links) {
+    const ref = parseStorageFileRef(url);
+    const lookup =
+      ref &&
+      (await ChatFileRepository.getFileSourceWithReason(
+        ref,
+        user,
+        logger,
+        locale,
+        undefined,
+        "v1-tools",
+      ));
+    if (lookup?.source) {
+      signed.set(url, signedMediaUrl(url, request));
+    }
+  }
+  return mapTexts(value, (text) =>
+    replaceStorageUrls(text, (url) => signed.get(url) ?? url),
+  );
 }
 
 /** ai-run as a key may start it: answers, searches and reads pages. */
@@ -361,7 +400,13 @@ export class V1ToolsRepository {
       return openAiJson({
         object: "tool.result",
         tool: tool.name,
-        result: mapTexts(result.data, (text) => withSignedLinks(text, request)),
+        result: await withSignedLinks(
+          result.data,
+          gate.user,
+          locale,
+          logger,
+          request,
+        ),
         credits_charged: charged,
       });
     };

@@ -5,6 +5,7 @@
  */
 
 import { AI_RUN_ALIAS } from "next-vibe/agent/ai-stream/run/constants";
+import { getStorageAdapter } from "next-vibe/agent/chat/storage/index";
 import { IMAGE_CROP_ALIAS } from "next-vibe/agent/media/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
 import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
@@ -36,7 +37,11 @@ import { scopedTranslation } from "../i18n";
 import { PRICE_CONFIRMATION_REQUIRED } from "../shared/constants";
 import { mockV1Providers } from "../test-providers";
 import { V1_AI_RUN_FIELDS, V1_TOOL_ALIASES } from "./constants";
-import { V1ToolsRepository, withStoredFiles } from "./repository";
+import {
+  V1ToolsRepository,
+  withSignedLinks,
+  withStoredFiles,
+} from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -233,5 +238,29 @@ describe("POST /v1/tools", () => {
     expect(text).toContain("/v1/media/");
     expect(text).toContain("sig=");
     expect(JSON.parse(text)).toMatchObject({ credits_charged: 0 });
+  });
+
+  it("signs the account's own files and leaves other links as they are", async () => {
+    const store = async (owner: TestUser): Promise<string> => {
+      const upload = await getStorageAdapter().uploadFile(Buffer.from("x"), {
+        filename: "note.txt",
+        mimeType: "text/plain",
+        threadId: crypto.randomUUID(),
+        userId: owner.user.id,
+      });
+      return upload.url;
+    };
+    const [own, foreign] = await Promise.all([store(paid), store(free)]);
+    const signed = await withSignedLinks(
+      { text: `see ${own} and ${foreign}`, links: [foreign] },
+      paid.user,
+      defaultLocale,
+      logger,
+      undefined,
+    );
+    const text = JSON.stringify(signed);
+    expect(text.match(/sig=/g)).toHaveLength(1);
+    expect(text).not.toContain(own);
+    expect(signed).toMatchObject({ links: [foreign] });
   });
 });
