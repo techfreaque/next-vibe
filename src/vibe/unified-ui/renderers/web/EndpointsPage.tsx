@@ -80,6 +80,7 @@ import {
   NavigationStackProvider,
   useNavigationStack,
 } from "../../hooks/use-navigation-stack";
+import { useRequestInAddress } from "../../hooks/use-request-in-address";
 import { scopedTranslation as collectionTranslation } from "../../templates/collection/i18n";
 import {
   readResourceField,
@@ -1166,6 +1167,11 @@ function EndpointsPageBody<
     activeEndpoint,
     resourcePlan?.view,
     parsedResourceRead.success ? parsedResourceRead.data : undefined,
+  );
+  useRequestInAddress(
+    activeEndpoint,
+    endpointState.read?.form,
+    isBaseVisible && !resourcePlan && activeEndpoint?.ui?.kind === "report",
   );
   const resourceCanvas =
     resourcePlan &&
