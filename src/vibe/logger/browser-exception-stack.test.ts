@@ -443,7 +443,41 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
         userAgent: xIosUa,
       }),
     ).toBe(true);
-    // Keep non-X-iOS or app-bundle stacks at error level.
+    // WeChat's own bridge call, same failure (prod -by4LTMNgIR-BBBf 01-01).
+    const weChatMessage =
+      "undefined is not an object (evaluating 'window.webkit.messageHandlers.transHandler.postMessage')";
+    const weChatStack = [
+      `postMessage@${storyUrl}:22:52`,
+      `sendPack@${storyUrl}:47:25`,
+      `@${storyUrl}:17:18`,
+    ].join("\n");
+    const weChat = {
+      isTrusted: true,
+      fromDocument: true,
+      errorName: "TypeError",
+      errorMessage: weChatMessage,
+      attributed: classifyErrorSource({
+        message: weChatMessage,
+        filename: storyUrl,
+        lineno: 22,
+        stack: weChatStack,
+        pageOrigin: origin,
+        pageUrl: storyUrl,
+        xIosEmbeddedBrowser: false,
+      }),
+      stack: weChatStack,
+      documentUrls: [storyUrl],
+      userAgent:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 27_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.81(0x18005139) NetType/4G Language/zh_CN",
+    };
+    expect(isHostWebViewBridgeException(weChat)).toBe(true);
+    expect(
+      isHostWebViewBridgeException({
+        ...weChat,
+        stack: `${weChatStack}\nf@${origin}${asset}:1:10`,
+      }),
+    ).toBe(false);
+    // Keep Safari and app-bundle stacks at error level.
     expect(
       isHostWebViewBridgeException({
         isTrusted: true,

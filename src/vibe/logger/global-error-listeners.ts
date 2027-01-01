@@ -799,6 +799,10 @@ export function injectedSnippetGlobal(
   return known.has(name) ? name : null;
 }
 
+/** WebKit inside an app: Safari alone names itself with `Version/… Safari/…`. */
+const IOS_APP_WEB_VIEW =
+  /\b(?:iPhone|iPad|iPod)\b(?!.*\bSafari\/).*\bAppleWebKit\//i;
+
 // WebKit words the same failure two ways: the window's message names the
 // handler call, `error.message` stops at the missing `messageHandlers` object
 // (prod -by4LTMNgIR-BBBf logged the first and carried the second).
@@ -1035,17 +1039,18 @@ export function isHostWebViewBridgeException(params: {
   ) {
     return true;
   }
-  // X for iOS also injects `sendScrollEvent` calling
-  // `window.webkit.messageHandlers.scrollEventHandler.postMessage` after the
-  // bridge detaches (prod -by4LTMNgIR-BBBf). Require document-only WebKit
-  // frames and Twitter for iPhone UA so any app-bundle frame stays an error.
+  // An iOS app calls its own bridge, `window.webkit.messageHandlers.<name>`,
+  // from a script it injected, after the bridge detached (prod
+  // -by4LTMNgIR-BBBf: X `scrollEventHandler`, WeChat `transHandler`). Our code
+  // never names that global. Safari itself has no such bridge, and any frame
+  // of ours stays an error.
   return (
     params.errorName === "TypeError" &&
     params.attributed.injectedGlobal === "webkit.messageHandlers" &&
     typeof params.errorMessage === "string" &&
     WEBKIT_MESSAGE_HANDLER_POST.test(params.errorMessage) &&
     typeof params.userAgent === "string" &&
-    /\bTwitter for iPhone\//i.test(params.userAgent) &&
+    IOS_APP_WEB_VIEW.test(params.userAgent) &&
     isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls)
   );
 }
