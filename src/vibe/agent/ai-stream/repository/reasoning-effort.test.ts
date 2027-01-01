@@ -131,13 +131,21 @@ describe("reasoning effort", () => {
     }
   });
 
-  it("switches Qwen 3.8 Flash's thinking off for summaries only", () => {
+  it("switches the thinking of Qwen 3.8 Flash and DeepSeek V4.1 Flash off for summaries only", () => {
     const route = routesOf(ChatModelId.QWEN_3_8_FLASH).find(takesEffort);
     if (!route) {
       return expect.unreachable("missing Qwen 3.8 Flash route");
     }
     expect(summaryReasoningEffort(route)?.effort).toBe("none");
     expect(conciseReasoningEffort(route)).toBeNull();
+    const deepseek = routesOf(
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+    ).filter(takesEffort);
+    expect(deepseek.length).toBeGreaterThan(0);
+    for (const host of deepseek) {
+      expect(summaryReasoningEffort(host)?.effort).toBe("none");
+      expect(conciseReasoningEffort(host)?.effort).toBe("low");
+    }
     const [glm] = routesOf(ChatModelId.GLM_5_3_UNCENSORED).filter(takesEffort);
     expect(glm && summaryReasoningEffort(glm)?.effort).toBe("low");
   });

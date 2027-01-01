@@ -217,6 +217,11 @@ const SUMMARY_EFFORT: ReadonlyMap<string, ReasoningEffort> = new Map<
   // 2026-12-27: without thinking all 48 facts were kept, in 8 to 12 s each.
   // Its image descriptions got worse without thinking and keep the default.
   [ChatModelId.QWEN_3_8_FLASH, "none"],
+  // Low does not bound its thinking: 16 of 81 summaries in five days took more
+  // than twice the tokens of their text, and one thought for 180 s before the
+  // first word (prod 4yvTXcXhVdcLoJdg). Without thinking all 48 facts of three
+  // chats were kept, 2027-01-01.
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED, "none"],
 ]);
 
 /** Effort of a conversation summary. */
