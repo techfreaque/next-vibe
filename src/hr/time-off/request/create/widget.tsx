@@ -98,6 +98,17 @@ export function TimeOffRequestCreateWidget({
   const balance = balanceData?.balances.find(
     (row) => row.employeeId === employeeId && row.typeId === typeId,
   );
+  // The kinds of leave belong to the company: only a person of another company
+  // makes the chosen one invalid.
+  const typeIsForeign =
+    typeId !== "" &&
+    balance === undefined &&
+    Boolean(balanceData?.balances.some((row) => row.employeeId === employeeId));
+  useEffect(() => {
+    if (interactive && typeIsForeign) {
+      form.resetField("typeId", { defaultValue: "" });
+    }
+  }, [form, interactive, typeIsForeign]);
   const invalidOrder = Boolean(startDate && endDate && startDate > endDate);
   const counted =
     employee && startDate && endDate && !invalidOrder
@@ -294,12 +305,6 @@ export function TimeOffRequestCreateWidget({
         }
         listData={
           workspaceCompanyId ? { companyId: workspaceCompanyId } : undefined
-        }
-        // The kinds of leave belong to the company, not to the person.
-        onValueChange={
-          workspaceCompanyId
-            ? undefined
-            : () => form?.resetField("typeId", { defaultValue: "" })
         }
       />
       <Div className="grid min-w-0 grid-cols-2 gap-3">
