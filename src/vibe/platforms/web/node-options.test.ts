@@ -7,6 +7,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   BUILD_HEAP_POLICY,
+  BUN_IDLE_GC_ENV,
   buildSupervisedChildEnv,
   formatBunRamSizeSummary,
   type CgroupFileReader,
@@ -211,6 +212,17 @@ describe("buildSupervisedChildEnv", () => {
     expect(childEnv["VIBE_SUPERVISED"]).toBe("1");
     expect(childEnv["NODE_OPTIONS"]).toBeUndefined();
     expect("NODE_OPTIONS" in childEnv).toBe(false);
+  });
+
+  it("turns Bun's idle full collections off unless the operator sets them", () => {
+    const base: NodeJS.ProcessEnv = { NODE_ENV: "production" };
+    expect(buildSupervisedChildEnv(base, undefined)[BUN_IDLE_GC_ENV]).toBe("0");
+    expect(
+      buildSupervisedChildEnv(
+        { ...base, [BUN_IDLE_GC_ENV]: "30,300" },
+        undefined,
+      )[BUN_IDLE_GC_ENV],
+    ).toBe("30,300");
   });
 });
 

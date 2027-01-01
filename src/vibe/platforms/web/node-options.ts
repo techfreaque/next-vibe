@@ -339,9 +339,19 @@ export function replaceNodeOptionsHeap(
 }
 
 /**
+ * Quiet times in seconds after which Bun forces full collections, "0" for
+ * none. Bun's default of 10 s suits a program that waits at a prompt: a server
+ * with few visitors counts as idle again and again, pauses for a collection of
+ * its whole heap and compiles the dropped code anew. JSC still collects as the
+ * heap grows, and Bun's regular timer stays on.
+ */
+export const BUN_IDLE_GC_ENV = "BUN_IDLE_GC_SECONDS";
+
+/**
  * Build the supervised child's environment from the supervisor's current env
  * while restoring the original caller-supplied `NODE_OPTIONS` verbatim so the
  * supervisor's small cap never strips a user/container `--max-old-space-size`.
+ * The Next.js renderer inherits it from the child.
  */
 export function buildSupervisedChildEnv(
   supervisorEnv: NodeJS.ProcessEnv,
@@ -350,6 +360,7 @@ export function buildSupervisedChildEnv(
   const childEnv: NodeJS.ProcessEnv = {
     ...supervisorEnv,
     VIBE_SUPERVISED: "1",
+    [BUN_IDLE_GC_ENV]: supervisorEnv[BUN_IDLE_GC_ENV] ?? "0",
   };
   if (inheritedNodeOptions !== undefined) {
     childEnv["NODE_OPTIONS"] = inheritedNodeOptions;
