@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: the pages of the active site (page.tsx, helpers and i18n files)
- * routes: 162
+ * routes: 163
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -14,23 +14,23 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/docs/api": "e9d5fd3e",
   "/documents/attachment/[attachmentId]": "8217e2fb",
   "/help": "5338616f",
-  "/media-studio": "a3b27f1c",
-  "/media-studio/[kind]": "119d539f",
-  "/models": "1dacaa18",
-  "/models/[modelId]": "e369213e",
-  "/models/changelog": "108002cf",
-  "/models/compare": "20308684",
-  "/models/compare/[a]/[b]": "1d7b7859",
+  "/media-studio": "924a3763",
+  "/media-studio/[kind]": "3b0632d7",
+  "/models": "85eacaa4",
+  "/models/[modelId]": "1e7720f2",
+  "/models/changelog": "bb475df7",
+  "/models/compare": "4a64ad1f",
+  "/models/compare/[a]/[b]": "40387f09",
   "/models/guide": "9ed829b0",
   "/quote/[estimateId]": "59090f93",
   "/refused": "81275f6e",
   "/refused/[slug]": "68bfe6a7",
-  "/skill/[skillId]": "267917a9",
+  "/skill/[skillId]": "f07e414b",
   "/skills": "adc0ded9",
   "/status": "187ac0af",
   "/status/[ai]": "8773735c",
   "/story": "40f21368",
-  "/story/abliterated-ai-chat": "cdfe5c59",
+  "/story/abliterated-ai-chat": "205475f9",
   "/story/about-us": "b3fce3df",
   "/story/blog": "3afa9520",
   "/story/blog/abliterated-model-gguf-guide": "8636dec6",
@@ -166,9 +166,10 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/self-host": "fcfaf0d3",
   "/story/self-host/use-your-ai-subscription": "519d06f3",
   "/story/terms-of-service": "b8e865db",
-  "/story/uncensored-ai": "9db242ab",
+  "/story/uncensored-ai": "9ecc60b6",
   "/story/uncensored-ai-faq": "9716036d",
   "/subscription": "1d4a26b4",
+  "/subscription/canceled": "54e3772a",
   "/subscription/overview": "e738efda",
   "/subscription/prices": "5320376f",
 };
