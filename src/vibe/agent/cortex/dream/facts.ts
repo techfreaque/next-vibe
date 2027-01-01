@@ -9,6 +9,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
+import { noteHeader } from "../_shared/text-utils";
 import { type DreamProposal, type SeenFiles, textAfter } from "./proposal";
 
 type Changes = DreamProposal["changes"];
@@ -103,7 +104,7 @@ interface Note {
 }
 
 function split(text: string): Note {
-  const header = /^---\n[\s\S]*?\n---(?:\n|$)/.exec(text)?.[0] ?? "";
+  const header = noteHeader(text)?.header ?? "";
   return { header, lines: text.slice(header.length).split("\n") };
 }
 

@@ -19,11 +19,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { chatThreads } from "../../chat/db";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
+import { noteHeader } from "./text-utils";
 
 const LOG_TAG = "[CortexOwnMedia]";
 
-/** The header of a note, or the whole text when it is the part of an edit. */
-const NOTE_HEADER = /^---\n[\s\S]*?\n---(?=\n|$)/;
 const MEDIA_URL_LINE = /^mediaUrl:[ \t]*["']?([^"'\s]+)["']?[ \t]*$/m;
 
 export interface OwnMediaCopy {
@@ -98,7 +97,9 @@ export async function withOwnMedia({
   logger: EndpointLogger;
   toolExecutionContext: ToolExecutionContext;
 }): Promise<{ text: string; discard?: OwnMediaCopy["discard"] }> {
-  const header = text.startsWith("---\n") ? NOTE_HEADER.exec(text)?.[0] : text;
+  // The part of an edit has no header of its own: all of it counts.
+  const header =
+    noteHeader(text)?.header ?? (text.startsWith("---\n") ? undefined : text);
   const url = header && MEDIA_URL_LINE.exec(header)?.[1];
   const ref = url ? parseStorageFileRef(url) : null;
   if (

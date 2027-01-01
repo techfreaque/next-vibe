@@ -220,6 +220,39 @@ describe("pinned rule files end to end", () => {
     expect(await prompt()).toContain("Use SI units only.");
   });
 
+  it("loads a file whose header a model fenced with four dashes (T-297)", async () => {
+    const path = "/memories/context/four-dashes.md";
+    const text = "----\npinned: true\n----\nName every release.";
+    expect((await write(path, text)).pinned).toBe(true);
+    expect(await prompt()).toContain(`### ${path}\n\nName every release.`);
+
+    // Saved before the header was understood: the next change finds the pin.
+    await db
+      .update(cortexNodes)
+      .set({ frontmatter: {} })
+      .where(and(eq(cortexNodes.userId, id), eq(cortexNodes.path, path)));
+    expect(await prompt()).not.toContain("Name every release.");
+    expect((await edit(path, "every", "each")).pinned).toBe(true);
+    expect(await prompt()).toContain("Name each release.");
+
+    // An unpin corrects the same header, so the next edit does not pin again.
+    const unpinned = await CortexPinRepository.setPin({
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+      logger: createEndpointLogger(false, "en-GLOBAL"),
+      locale: "en-GLOBAL",
+      platform: Platform.AI,
+      path,
+      pinned: false,
+      t: pinT.scopedT("en-GLOBAL").t,
+    });
+    expect(unpinned.success && unpinned.data.responsePinned).toBe(false);
+    expect((await node(path))?.content).toBe(
+      "----\npinned: false\n----\nName each release.",
+    );
+    expect((await edit(path, "each", "every")).pinned).toBe(false);
+  });
+
   it("says in the result, on read and in the prompt which lines are not loaded", async () => {
     const line = `${"r".repeat(99)}\n`;
     const result = await write(

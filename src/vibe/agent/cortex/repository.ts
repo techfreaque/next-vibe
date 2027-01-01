@@ -17,6 +17,7 @@ import {
   VIRTUAL_MOUNTS,
   WRITABLE_MOUNTS,
 } from "./_shared/roots";
+import { noteHeader } from "./_shared/text-utils";
 import { CORTEX_MAX_PATH_LENGTH } from "./constants";
 import { type CortexNode, cortexNodes } from "./db";
 import { CortexNodeType, type CortexNodeTypeValue } from "./enum";
@@ -328,16 +329,13 @@ export function parseFrontmatter(content: string): {
   frontmatter: Record<string, string | number | boolean | null>;
   body: string;
 } {
-  const match = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!match) {
+  const found = noteHeader(content);
+  if (!found) {
     return { frontmatter: {}, body: content };
   }
-
-  const yamlBlock = match[1];
-  const body = match[2];
   const frontmatter: Record<string, string | number | boolean | null> = {};
 
-  for (const line of yamlBlock.split("\n")) {
+  for (const line of found.fields) {
     const colonIdx = line.indexOf(":");
     if (colonIdx === -1) {
       continue;
@@ -367,7 +365,7 @@ export function parseFrontmatter(content: string): {
     }
   }
 
-  return { frontmatter, body };
+  return { frontmatter, body: found.body };
 }
 
 /**

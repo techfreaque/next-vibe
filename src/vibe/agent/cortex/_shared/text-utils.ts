@@ -1,9 +1,40 @@
 import { readableName } from "./roots";
 
+const HEADER =
+  /^\uFEFF?(-{3,})[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}[ \t]*(?:\r?\n|$)/;
+/** What a header consists of: a field, a list item below one, a comment. */
+const HEADER_LINE = /^(?:[\w-]+[ \t]*:(?:[ \t]|$)|[ \t]*- |[ \t]*#|[ \t]*$)/;
+
+/**
+ * The fenced header a note starts with, null without one. The only place that
+ * decides what a header is: models also write four dashes, and a reader that
+ * knew three took the user's `pinned: true` for text (T-280, T-297). More than
+ * three are also a plain line in markdown, so then every line must be a field.
+ */
+export function noteHeader(
+  content: string,
+): { header: string; fields: string[]; body: string } | null {
+  const match = HEADER.exec(content);
+  if (!match) {
+    return null;
+  }
+  const [header, fence, inner = ""] = match;
+  const fields = inner.split(/\r?\n/);
+  if (
+    fence !== "---" &&
+    !(
+      fields.every((line) => HEADER_LINE.test(line)) &&
+      fields.some((line) => /^[\w-]+[ \t]*:/.test(line))
+    )
+  ) {
+    return null;
+  }
+  return { header, fields, body: content.slice(header.length) };
+}
+
 /** Strip YAML frontmatter from content to save tokens */
 export function stripFrontmatter(content: string): string {
-  const match = content.match(/^---\n[\s\S]*?\n---\n?([\s\S]*)$/);
-  return match ? (match[1] ?? "").trim() : content;
+  return noteHeader(content)?.body.trim() ?? content;
 }
 
 /**
@@ -14,12 +45,12 @@ export function splitFrontmatter(content: string): {
   meta: { key: string; value: string }[];
   body: string;
 } {
-  const match = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!match) {
+  const found = noteHeader(content);
+  if (!found) {
     return { meta: [], body: content };
   }
   const meta: { key: string; value: string }[] = [];
-  for (const line of (match[1] ?? "").split("\n")) {
+  for (const line of found.fields) {
     const idx = line.indexOf(":");
     if (idx <= 0) {
       continue;
@@ -30,7 +61,7 @@ export function splitFrontmatter(content: string): {
       meta.push({ key, value });
     }
   }
-  return { meta, body: (match[2] ?? "").trim() };
+  return { meta, body: found.body.trim() };
 }
 
 /** Truncate content to a given length, breaking at word boundaries */
@@ -48,7 +79,7 @@ const EXCERPT_CHARS = 160;
 
 /** The header may be cut off: then nothing after it is there either. */
 const withoutHeader = (start: string): string =>
-  start.replace(/^---\n[\s\S]*?(?:\n---(?:\n|$)|$)/, "");
+  noteHeader(start)?.body ?? (start.startsWith("---\n") ? "" : start);
 
 /** The first words of a note, without header, title and formatting signs. */
 export function textExcerpt(start: string): string {

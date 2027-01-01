@@ -22,7 +22,7 @@ import {
   PINNED_RULES_TOTAL_CHARS,
   pinNote,
 } from "./pin-note";
-import { stripFrontmatter, truncateContent } from "./text-utils";
+import { noteHeader, stripFrontmatter, truncateContent } from "./text-utils";
 
 type Frontmatter = CortexNode["frontmatter"];
 
@@ -57,18 +57,16 @@ export function withPin(
       }
     }
   }
-  const content = file.content.replace(
-    /^---\n[\s\S]*?\n---(?=\n|$)/,
-    (header) =>
-      header
-        .split("\n")
-        .map((line) => {
-          const flag = line.slice(0, Math.max(line.indexOf(":"), 0)).trim();
-          const value = flags.get(flag);
-          return value === undefined ? line : `${flag}: ${value}`;
-        })
-        .join("\n"),
-  );
+  const header = noteHeader(file.content)?.header ?? "";
+  const content =
+    header
+      .split("\n")
+      .map((line) => {
+        const flag = line.slice(0, Math.max(line.indexOf(":"), 0)).trim();
+        const value = flags.get(flag);
+        return value === undefined ? line : `${flag}: ${value}`;
+      })
+      .join("\n") + file.content.slice(header.length);
   return { content, frontmatter };
 }
 
@@ -116,8 +114,8 @@ export function resolvePinFlags({
 
 /** Write `pinned: false` into the header, so an unpin stays visible. */
 export function withUnpinnedHeader(content: string): string {
-  return /^---\n[\s\S]*?\n---(\n|$)/.test(content)
-    ? content.replace(/^---\n/, "---\npinned: false\n")
+  return noteHeader(content)
+    ? content.replace("\n", "\npinned: false\n")
     : `---\npinned: false\n---\n${content}`;
 }
 
