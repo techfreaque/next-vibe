@@ -216,6 +216,7 @@ import { isSelfCatalogActor } from "./jobs";
 import type { LibraryCatalog } from "./library/schema";
 import { categoryLabel, localizedLabel } from "./localized-label";
 import { scopedTranslation as paletteTranslation } from "./palette/i18n";
+import { routeKey } from "./palette/record-targets";
 import { SearchPalette } from "./palette/widget";
 import { RecordSearch } from "./record-search";
 import { resolveEffectiveUser } from "./repository/meta-filter";
@@ -3676,13 +3677,6 @@ export function HelpToolsWidget(): JSX.Element {
               : companyRole
                 ? companyT(companyRole)
                 : roleT(workspaceRole);
-    const catalogCheckedAt =
-      scopeMatches &&
-      (!hasLocalWorkspace ||
-        !activeCompany ||
-        libraryCatalog?.companyId === activeCompany.id)
-        ? response?.catalogCheckedAt
-        : undefined;
     const previewOptions = [
       { value: "admin", label: t("get.fields.viewAsRole.options.admin") },
       {
@@ -4307,8 +4301,6 @@ export function HelpToolsWidget(): JSX.Element {
                           { name: activeCompany.name },
                         )
                       : shellT("scope.platform"),
-                  basis: "directory",
-                  directoryCheckedAt: catalogCheckedAt,
                 }}
                 user={shellUser}
                 open={shellState.paletteOpen}
@@ -4316,7 +4308,10 @@ export function HelpToolsWidget(): JSX.Element {
                 onOpenChange={setPaletteOpen}
                 onQueryChange={setPaletteQuery}
                 onOpenTool={openShellTool}
-                pinned={preferenceShortcuts?.pinned}
+                // Pins that came with the role are no favourites of this person.
+                pinned={preferenceShortcuts?.pinned.filter(
+                  ({ route }) => explicitPins?.[routeKey(route)] === true,
+                )}
                 apps={apps}
                 hiddenApps={hiddenApps}
                 onOpenApp={openApp}

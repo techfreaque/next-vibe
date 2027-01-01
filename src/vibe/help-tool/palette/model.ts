@@ -306,6 +306,11 @@ export function rankTools(
   const words = needle.split(" ");
   const rank = (value: string | undefined, weight: number): number =>
     value ? toolTextRank(value, needle, words) * weight : 0;
+  // An alias is a command name: "logo" must not find "logout".
+  const aliasRank = (alias: string): number => {
+    const names = normalizeSearch(alias).split(" ");
+    return words.every((word) => names.includes(word)) ? rank(alias, 0.95) : 0;
+  };
   const aliasQuery = /[-_:/]/u.test(query.text)
     ? query.text.toLowerCase()
     : undefined;
@@ -342,7 +347,7 @@ export function rankTools(
         rank(labels.get(route), 1),
         rank(entry.title, 1),
         rank(entry.fullTitle, 1),
-        ...aliases.map((alias) => rank(alias, 0.95)),
+        ...aliases.map((alias) => aliasRank(alias)),
         ...(entry.synonyms ?? []).map((synonym) => rank(synonym, 1.1)),
         ...(entry.keywords ?? []).map((keyword) => rank(keyword, 0.48)),
         rank(cleanDescription, 0.43),
