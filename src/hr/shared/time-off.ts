@@ -106,7 +106,10 @@ export interface TimeOffBalance {
   typeName: string;
   unit: HrTimeOffType["unit"];
   requiresAllocation: boolean;
+  /** All entries of the year, with what was carried into and out of it. */
   allocated: number;
+  carriedIn: number;
+  carriedOut: number;
   taken: number;
   pending: number;
   /** null = no allocation needed (unlimited). */
@@ -195,6 +198,7 @@ async function balancesOfYear(
     .select({
       employeeId: hrTimeOffAllocations.employeeId,
       typeId: hrTimeOffAllocations.typeId,
+      carriedFromYear: hrTimeOffAllocations.carriedFromYear,
       total: sql<string>`coalesce(sum(${hrTimeOffAllocations.amount}), 0)`,
     })
     .from(hrTimeOffAllocations)
@@ -205,7 +209,11 @@ async function balancesOfYear(
         inArray(hrTimeOffAllocations.employeeId, [...employeeIds]),
       ),
     )
-    .groupBy(hrTimeOffAllocations.employeeId, hrTimeOffAllocations.typeId);
+    .groupBy(
+      hrTimeOffAllocations.employeeId,
+      hrTimeOffAllocations.typeId,
+      hrTimeOffAllocations.carriedFromYear,
+    );
   const usage = await reader
     .select({
       employeeId: hrTimeOffRequests.employeeId,
@@ -233,6 +241,16 @@ async function balancesOfYear(
   for (const employeeId of employeeIds) {
     for (const type of types) {
       const allocated = roundAmount(sumFor(allocations, employeeId, type.id));
+      const carried = (fromYear: number): number =>
+        Math.abs(
+          roundAmount(
+            sumFor(
+              allocations.filter((row) => row.carriedFromYear === fromYear),
+              employeeId,
+              type.id,
+            ),
+          ),
+        );
       const taken = roundAmount(
         sumFor(
           usage.filter((row) => row.status === TimeOffRequestStatus.APPROVED),
@@ -254,6 +272,8 @@ async function balancesOfYear(
         unit: type.unit,
         requiresAllocation: type.requiresAllocation,
         allocated,
+        carriedIn: carried(year - 1),
+        carriedOut: carried(year),
         taken,
         pending,
         remaining: type.requiresAllocation

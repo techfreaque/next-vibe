@@ -858,9 +858,13 @@ describe("hr", () => {
           },
           user: owner,
         });
-      const balanceOf = async (
+      const rowOf = async (
         year: number,
-      ): Promise<{ remaining: number | null; lastYearLeft: number }> => {
+      ): Promise<{
+        remaining: number | null;
+        lastYearLeft: number;
+        why: string;
+      }> => {
         const read = await sendTestRequest({
           toolExecutionContext: undefined,
           endpoint: balanceDefinition.GET,
@@ -870,10 +874,16 @@ describe("hr", () => {
         const row = read.success
           ? read.data.balances.find(({ typeId }) => typeId === paidTypeId)
           : undefined;
-        return row
-          ? { remaining: row.remaining, lastYearLeft: row.lastYearLeft }
-          : expect.unreachable("no balance");
+        return row ?? expect.unreachable("no balance");
       };
+      const balanceOf = async (
+        year: number,
+      ): Promise<{ remaining: number | null; lastYearLeft: number }> => {
+        const { remaining, lastYearLeft } = await rowOf(year);
+        return { remaining, lastYearLeft };
+      };
+      const whyOf = async (year: number): Promise<string> =>
+        (await rowOf(year)).why;
       const [old, next] = [YEAR + 3, YEAR + 4];
       expect((await grant(old, 17)).success).toBe(true);
       expect((await grant(next, 24)).success).toBe(true);
@@ -890,6 +900,13 @@ describe("hr", () => {
       expect(await balanceOf(next)).toEqual({ remaining: 41, lastYearLeft: 0 });
       expect((await balanceOf(old)).remaining).toBe(0);
       expect((await grant(next, 17, old)).success).toBe(false);
+      // A year whose days all moved on still had an allowance.
+      expect(await whyOf(old)).toBe(
+        `17 days allowance, 17 days moved to ${next}`,
+      );
+      expect(await whyOf(next)).toBe(
+        `24 days allowance, 17 days taken over from ${old}`,
+      );
     },
     TIMEOUT,
   );

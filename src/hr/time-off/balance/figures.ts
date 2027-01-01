@@ -28,7 +28,14 @@ function balanceLines(balances: readonly Balance[]): Balance[] {
     }
     const first = !seen.has(balance.employeeId);
     seen.add(balance.employeeId);
-    return first || balance.allocated + balance.taken + balance.pending !== 0;
+    return (
+      first ||
+      balance.allocated +
+        balance.carriedOut +
+        balance.taken +
+        balance.pending !==
+        0
+    );
   });
 }
 
@@ -47,7 +54,7 @@ function nextStep(
       data: { companyId, employeeId, typeId, year: String(year) },
     };
   }
-  return balance.allocated === 0
+  return balance.allocated === 0 && balance.carriedOut === 0
     ? {
         tool: HR_ALLOCATE_ALIAS,
         label: t("allocationCreate.titleShort"),

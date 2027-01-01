@@ -359,6 +359,8 @@ export const translations: typeof enTranslations = {
     taken: "Genehmigt",
     pending: "Beantragt",
     remaining: "Übrig",
+    carriedIn: "Aus dem Vorjahr übernommen",
+    carriedOut: "Ins nächste Jahr übertragen",
     lastYearLeft: "Übrig aus dem Vorjahr",
     canSubmit: "Darf einreichen",
     canDecide: "Darf entscheiden",
@@ -578,6 +580,7 @@ export const translations: typeof enTranslations = {
     description:
       "Wie viele Tage oder Stunden die Person in einem Jahr frei nehmen kann.",
     carry: {
+      done: "{{amount}} aus {{year}} zählen jetzt in {{next}}",
       from: "Jahr, aus dem die Tage kommen",
       title: "Resturlaub aus {{year}} übernehmen",
       help: "Die Tage gehen aus {{year}} heraus und zählen dann in {{next}}. Nichts zählt doppelt.",
@@ -683,6 +686,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "{{amount}} Anspruch",
+      carriedIn: "{{amount}} aus {{year}} übernommen",
+      carriedOut: "{{amount}} nach {{year}} übertragen",
       approved: "{{amount}} genehmigt ({{dates}})",
       waiting: "{{amount}} beantragt ({{dates}})",
       more: "{{count}} weitere",

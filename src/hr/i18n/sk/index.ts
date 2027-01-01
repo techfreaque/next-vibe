@@ -358,6 +358,8 @@ export const translations: typeof enTranslations = {
     taken: "Schválené",
     pending: "Čaká na schválenie",
     remaining: "Zostáva",
+    carriedIn: "Prenesené z minulého roka",
+    carriedOut: "Prenesené do ďalšieho roka",
     lastYearLeft: "Zostáva z minulého roka",
     canSubmit: "Môže podať",
     canDecide: "Môže rozhodnúť",
@@ -568,6 +570,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Zadať nárok",
     description: "Koľko dní alebo hodín môže osoba v roku vyčerpať.",
     carry: {
+      done: "Z roku {{year}} sa do roku {{next}} prenieslo: {{amount}}",
       from: "Rok, z ktorého dni pochádzajú",
       title: "Preniesť dovolenku z roku {{year}}",
       help: "Dni odídu z roku {{year}} a počítajú sa v roku {{next}}. Nič sa nepočíta dvakrát.",
@@ -667,6 +670,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "nárok {{amount}}",
+      carriedIn: "z roku {{year}} prenesené: {{amount}}",
+      carriedOut: "do roku {{year}} prenesené: {{amount}}",
       approved: "schválené {{amount}} ({{dates}})",
       waiting: "na schválenie čaká {{amount}} ({{dates}})",
       more: "ďalšie: {{count}}",

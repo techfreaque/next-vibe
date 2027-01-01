@@ -33,9 +33,27 @@ export function explainBalance(
       ...(more > 0 ? [t("balance.why.more", { count: String(more) })] : []),
     ].join("; ");
   };
+  const { carriedIn, carriedOut } = balance;
+  const granted = balance.allocated - carriedIn + carriedOut;
   const parts = [
-    ...(balance.requiresAllocation && balance.allocated !== 0
-      ? [t("balance.why.allowance", { amount: amount(balance.allocated) })]
+    ...(balance.requiresAllocation && granted !== 0
+      ? [t("balance.why.allowance", { amount: amount(granted) })]
+      : []),
+    ...(carriedIn > 0
+      ? [
+          t("balance.why.carriedIn", {
+            amount: amount(carriedIn),
+            year: String(year - 1),
+          }),
+        ]
+      : []),
+    ...(carriedOut > 0
+      ? [
+          t("balance.why.carriedOut", {
+            amount: amount(carriedOut),
+            year: String(year + 1),
+          }),
+        ]
       : []),
     ...(balance.taken > 0
       ? [
@@ -62,7 +80,7 @@ export function explainBalance(
         ]
       : []),
   ].join(", ");
-  if (balance.requiresAllocation && balance.allocated === 0) {
+  if (balance.requiresAllocation && granted === 0) {
     return [t("balance.why.noAllowance", { year: String(year) }), parts]
       .filter(Boolean)
       .join(" ");

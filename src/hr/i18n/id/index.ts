@@ -358,6 +358,8 @@ export const translations: typeof enTranslations = {
     taken: "Disetujui",
     pending: "Menunggu",
     remaining: "Sisa",
+    carriedIn: "Dipindahkan dari tahun lalu",
+    carriedOut: "Dipindahkan ke tahun depan",
     lastYearLeft: "Sisa dari tahun sebelumnya",
     canSubmit: "Bisa mengajukan",
     canDecide: "Bisa memutuskan",
@@ -571,6 +573,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Isi jatah",
     description: "Berapa hari atau jam yang bisa diambil dalam setahun.",
     carry: {
+      done: "{{amount}} dari {{year}} kini dihitung di {{next}}",
       from: "Tahun asal hari cuti",
       title: "Pindahkan sisa cuti {{year}}",
       help: "Hari-hari itu keluar dari {{year}} dan dihitung di {{next}}. Tidak ada yang dihitung dua kali.",
@@ -673,6 +676,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "jatah {{amount}}",
+      carriedIn: "{{amount}} dipindahkan dari {{year}}",
+      carriedOut: "{{amount}} dipindahkan ke {{year}}",
       approved: "disetujui {{amount}} ({{dates}})",
       waiting: "menunggu persetujuan {{amount}} ({{dates}})",
       more: "{{count}} lagi",

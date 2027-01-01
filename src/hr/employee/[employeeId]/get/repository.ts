@@ -163,6 +163,8 @@ export class EmployeeGetRepository {
           taken: balance.taken,
           pending: balance.pending,
           remaining: balance.remaining,
+          carriedIn: balance.carriedIn,
+          carriedOut: balance.carriedOut,
           lastYearLeft: balance.lastYearLeft,
           why: explainBalance(balance, year, locale),
         })),

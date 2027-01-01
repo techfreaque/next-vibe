@@ -1,0 +1,1 @@
+ALTER TABLE "hr_time_off_allocations" ADD COLUMN "carried_from_year" integer;

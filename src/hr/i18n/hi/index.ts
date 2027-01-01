@@ -352,6 +352,8 @@ export const translations: typeof enTranslations = {
     taken: "मंज़ूर",
     pending: "मंज़ूरी बाकी",
     remaining: "बची",
+    carriedIn: "पिछले साल से लाई गई",
+    carriedOut: "अगले साल में भेजी गई",
     lastYearLeft: "पिछले साल की बची",
     canSubmit: "सबमिट कर सकते हैं",
     canDecide: "फ़ैसला कर सकते हैं",
@@ -557,6 +559,7 @@ export const translations: typeof enTranslations = {
     titleShort: "कोटा दर्ज करें",
     description: "साल में कितने दिन या घंटे की छुट्टी ली जा सकती है।",
     carry: {
+      done: "{{year}} की {{amount}} अब {{next}} में गिनी जाएँगी",
       from: "ये दिन किस साल के हैं",
       title: "{{year}} की बची छुट्टी आगे बढ़ाएँ",
       help: "ये दिन {{year}} से हटकर {{next}} में गिने जाते हैं। कुछ भी दो बार नहीं गिना जाता।",
@@ -656,6 +659,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "कोटा {{amount}}",
+      carriedIn: "{{year}} से {{amount}} लाई गईं",
+      carriedOut: "{{amount}} {{year}} में भेजी गईं",
       approved: "मंज़ूर {{amount}} ({{dates}})",
       waiting: "मंज़ूरी बाकी {{amount}} ({{dates}})",
       more: "{{count}} और",

@@ -364,6 +364,8 @@ export const translations: typeof enTranslations = {
     taken: "Aprobados",
     pending: "Pendientes",
     remaining: "Quedan",
+    carriedIn: "Traspasado del año anterior",
+    carriedOut: "Pasado al año siguiente",
     lastYearLeft: "Quedan del año anterior",
     canSubmit: "Puede enviar",
     canDecide: "Puede decidir",
@@ -581,6 +583,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Asignar días",
     description: "Cuántos días u horas puede usar la persona en un año.",
     carry: {
+      done: "{{amount}} de {{year}} cuentan ahora en {{next}}",
       from: "Año del que vienen los días",
       title: "Traspasar los días de {{year}}",
       help: "Los días salen de {{year}} y cuentan en {{next}}. Nada cuenta dos veces.",
@@ -685,6 +688,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "{{amount}} asignados",
+      carriedIn: "{{amount}} traspasados de {{year}}",
+      carriedOut: "{{amount}} pasados a {{year}}",
       approved: "{{amount}} aprobados ({{dates}})",
       waiting: "{{amount}} pendientes ({{dates}})",
       more: "{{count}} más",

@@ -363,6 +363,8 @@ export const translations: typeof enTranslations = {
     taken: "Validés",
     pending: "En attente",
     remaining: "Restants",
+    carriedIn: "Reporté de l'année précédente",
+    carriedOut: "Reporté sur l'année suivante",
     lastYearLeft: "Restants de l'année précédente",
     canSubmit: "Peut envoyer",
     canDecide: "Peut décider",
@@ -580,6 +582,7 @@ export const translations: typeof enTranslations = {
     description:
       "Combien de jours ou d'heures la personne peut prendre sur l'année.",
     carry: {
+      done: "{{amount}} de {{year}} comptent maintenant en {{next}}",
       from: "Année d'où viennent les jours",
       title: "Reporter les congés de {{year}}",
       help: "Les jours quittent {{year}} et comptent en {{next}}. Rien n'est compté deux fois.",
@@ -684,6 +687,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "{{amount}} de droits",
+      carriedIn: "{{amount}} reportés de {{year}}",
+      carriedOut: "{{amount}} reportés sur {{year}}",
       approved: "{{amount}} validés ({{dates}})",
       waiting: "{{amount}} en attente ({{dates}})",
       more: "{{count}} de plus",

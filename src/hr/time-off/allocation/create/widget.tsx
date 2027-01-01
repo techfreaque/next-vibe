@@ -74,10 +74,10 @@ export function AllocationCreateWidget({
         carried ? t("allocationCreate.carry.help", carried) : undefined
       }
       description={
-        saved
+        saved && !carried
           ? `${saved.employeeName} · ${saved.typeName} ${saved.year}: ${amount(saved.amount, saved.unit)}`
-          : selected
-            ? `${selected.employeeName} · ${selected.typeName}`
+          : (saved ?? selected)
+            ? `${(saved ?? selected)?.employeeName} · ${(saved ?? selected)?.typeName}`
             : t("allocationCreate.description")
       }
       submit={
@@ -86,7 +86,14 @@ export function AllocationCreateWidget({
         />
       }
       done={data !== undefined}
-      doneTitle={t("allocationCreate.success.title")}
+      doneTitle={
+        saved && carried
+          ? t("allocationCreate.carry.done", {
+              amount: amount(saved.amount, saved.unit),
+              ...carried,
+            })
+          : t("allocationCreate.success.title")
+      }
       doneMessage={t("allocationCreate.success.description")}
       doneAction={
         saved

@@ -56,6 +56,16 @@ export const balanceRowsField = responseArrayField(scopedTranslation, {
         label: "response.allocated" as const,
         schema: z.number(),
       }),
+      carriedIn: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.carriedIn" as const,
+        schema: z.number(),
+      }),
+      carriedOut: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.carriedOut" as const,
+        schema: z.number(),
+      }),
       taken: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.taken" as const,

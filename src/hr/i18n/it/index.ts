@@ -367,6 +367,8 @@ export const translations: typeof enTranslations = {
     taken: "Approvati",
     pending: "In attesa",
     remaining: "Restano",
+    carriedIn: "Riportato dall'anno precedente",
+    carriedOut: "Passato all'anno successivo",
     lastYearLeft: "Restano dall'anno precedente",
     canSubmit: "Può inviare",
     canDecide: "Può decidere",
@@ -583,6 +585,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Inserisci giorni",
     description: "Quanti giorni o ore la persona può usare in un anno.",
     carry: {
+      done: "{{amount}} del {{year}} contano ora nel {{next}}",
       from: "Anno da cui vengono i giorni",
       title: "Riporta le ferie del {{year}}",
       help: "I giorni escono dal {{year}} e valgono nel {{next}}. Niente conta due volte.",
@@ -686,6 +689,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "{{amount}} spettanti",
+      carriedIn: "{{amount}} riportati dal {{year}}",
+      carriedOut: "{{amount}} passati al {{year}}",
       approved: "{{amount}} approvati ({{dates}})",
       waiting: "{{amount}} in attesa ({{dates}})",
       more: "altri {{count}}",

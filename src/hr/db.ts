@@ -162,6 +162,8 @@ export const hrTimeOffAllocations = pgTable(
     year: integer("year").notNull(),
     /** Days or hours, in the type's unit. */
     amount: numeric("amount", { precision: 8, scale: 2 }).notNull(),
+    /** Days carried over: the year they come from, also on the entry that takes them out of it. */
+    carriedFromYear: integer("carried_from_year"),
     note: text("note"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",

@@ -358,6 +358,8 @@ export const translations: typeof enTranslations = {
     taken: "Zaakceptowane",
     pending: "Czeka na akceptację",
     remaining: "Zostało",
+    carriedIn: "Przeniesione z poprzedniego roku",
+    carriedOut: "Przeniesione na następny rok",
     lastYearLeft: "Zostało z poprzedniego roku",
     canSubmit: "Może złożyć",
     canDecide: "Może zdecydować",
@@ -567,6 +569,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Wpisz wymiar",
     description: "Ile dni lub godzin osoba może wykorzystać w roku.",
     carry: {
+      done: "Z {{year}} przeszło na {{next}}: {{amount}}",
       from: "Rok, z którego pochodzą dni",
       title: "Przenieś zaległy urlop z {{year}}",
       help: "Dni znikają z {{year}} i liczą się w {{next}}. Nic nie liczy się dwa razy.",
@@ -667,6 +670,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "wymiar: {{amount}}",
+      carriedIn: "z {{year}} przeniesiono {{amount}}",
+      carriedOut: "na {{year}} przeniesiono {{amount}}",
       approved: "zaakceptowane: {{amount}} ({{dates}})",
       waiting: "czeka na akceptację: {{amount}} ({{dates}})",
       more: "jeszcze {{count}}",

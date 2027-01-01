@@ -361,6 +361,8 @@ export const translations: typeof enTranslations = {
     taken: "Aprovados",
     pending: "Aguardando",
     remaining: "Restam",
+    carriedIn: "Transferido do ano anterior",
+    carriedOut: "Transferido para o ano seguinte",
     lastYearLeft: "Restam do ano anterior",
     canSubmit: "Pode enviar",
     canDecide: "Pode decidir",
@@ -574,6 +576,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Registrar direito",
     description: "Quantos dias ou horas a pessoa pode tirar no ano.",
     carry: {
+      done: "{{amount}} de {{year}} agora contam em {{next}}",
       from: "Ano de onde vêm os dias",
       title: "Transferir as férias de {{year}}",
       help: "Os dias saem de {{year}} e contam em {{next}}. Nada conta duas vezes.",
@@ -674,6 +677,8 @@ export const translations: typeof enTranslations = {
     },
     why: {
       allowance: "direito a {{amount}}",
+      carriedIn: "{{amount}} transferidos de {{year}}",
+      carriedOut: "{{amount}} transferidos para {{year}}",
       approved: "{{amount}} aprovados ({{dates}})",
       waiting: "{{amount}} aguardando aprovação ({{dates}})",
       more: "mais {{count}}",

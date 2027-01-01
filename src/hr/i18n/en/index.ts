@@ -354,6 +354,8 @@ export const translations = {
     taken: "Approved",
     pending: "Waiting",
     remaining: "Left",
+    carriedIn: "Taken over from last year",
+    carriedOut: "Moved to next year",
     lastYearLeft: "Left from the year before",
     canSubmit: "Can submit",
     canDecide: "Can decide",
@@ -562,6 +564,7 @@ export const translations = {
     titleShort: "Enter allowance",
     description: "How many days or hours the person can take in a year.",
     carry: {
+      done: "{{amount}} from {{year}} now count in {{next}}",
       from: "Year the days come from",
       title: "Take over leave from {{year}}",
       help: "The days leave {{year}} and count in {{next}}. Nothing is counted twice.",
@@ -663,6 +666,8 @@ export const translations = {
     },
     why: {
       allowance: "{{amount}} allowance",
+      carriedIn: "{{amount}} taken over from {{year}}",
+      carriedOut: "{{amount}} moved to {{year}}",
       approved: "{{amount}} approved ({{dates}})",
       waiting: "{{amount}} waiting for approval ({{dates}})",
       more: "{{count}} more",

@@ -85,6 +85,7 @@ export class AllocationCreateRepository {
         companyId: employee.data.row.companyId,
         employeeId: employee.data.row.id,
         typeId: typeRow.id,
+        carriedFromYear: data.carryFromYear,
         note: clean(data.note),
         createdByUserId: userId,
       };

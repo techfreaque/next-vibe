@@ -318,6 +318,8 @@ const { GET } = createEndpoint({
             taken: 5,
             pending: 0,
             remaining: 20,
+            carriedIn: 0,
+            carriedOut: 0,
             lastYearLeft: 0,
             why: "25 days allowance, 5 days approved (3 – 7 Aug)",
           },
