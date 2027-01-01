@@ -1057,6 +1057,7 @@ export function settingsDemo(): CompanyGetResponseOutput {
     email: "office@lindenstudio.example",
     phone: null,
     website: "https://lindenstudio.example",
+    logoUrl: null,
     isActive: true,
     createdAt: new Date("2026-01-12T09:00:00.000Z"),
     updatedAt: new Date("2026-11-02T09:00:00.000Z"),
