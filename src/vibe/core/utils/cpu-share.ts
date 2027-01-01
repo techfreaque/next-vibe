@@ -1,5 +1,6 @@
 /**
- * Divides the processor between the dev server and the work beside it.
+ * Divides the processor between the dev server, the shared browser that shows
+ * its pages, and the work beside them.
  *
  * Linux shares CPU time between control groups first and between processes
  * second, and `nice` only counts inside one group. Started from a terminal or
@@ -15,8 +16,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
 /** A terminal or an app has 100. */
-const WEIGHT = { server: 400, work: 20 } as const;
-export type CpuShare = keyof typeof WEIGHT;
+export const CPU_WEIGHT = { server: 400, browser: 400, work: 20 } as const;
+export type CpuShare = Exclude<keyof typeof CPU_WEIGHT, "browser">;
 
 /** Shells of agents and cron jobs do not set XDG_RUNTIME_DIR. */
 function runtimeDirectory(): string {
@@ -60,7 +61,7 @@ export async function takeCpuShare(share: CpuShare): Promise<boolean> {
         "fail",
         "3",
         ...["PIDs", "au", "1", pid],
-        ...["CPUWeight", "t", String(WEIGHT[share])],
+        ...["CPUWeight", "t", String(CPU_WEIGHT[share])],
         ...["CollectMode", "s", "inactive-or-failed"],
         "0",
       ],

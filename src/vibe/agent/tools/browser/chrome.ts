@@ -22,6 +22,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { CPU_WEIGHT } from "next-vibe/core/utils/cpu-share";
 import { connectLocalSqlite } from "next-vibe/core/utils/local-sqlite";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
@@ -265,6 +266,7 @@ async function launch(
   ];
   const chromeBinary = findChromeBinary();
   // A scope of its own: a timer or terminal that ends takes its processes along.
+  // Its share of the processor: a page waited for a core behind checks and tests.
   const ownScope =
     isLinux &&
     existsSync(chromeBinary) &&
@@ -278,6 +280,7 @@ async function launch(
           "--scope",
           "--quiet",
           "--collect",
+          `--property=CPUWeight=${String(CPU_WEIGHT.browser)}`,
           "--",
           chromeBinary,
           ...args,
