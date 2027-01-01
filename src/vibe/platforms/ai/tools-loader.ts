@@ -756,14 +756,51 @@ export function createToolFromEndpoint(
       : { ...call.withInput(fields), instanceId };
   };
 
+  /**
+   * A call wrapped a second time under a name that is no tool: its fields are a
+   * complete call of the tool named outside (deepseek-1214, prod 2027-01-01
+   * 4dKmVvs5). The name of a real tool stays, also one this caller may not use.
+   */
+  const withoutInventedEnvelope = async (
+    args: Record<string, WidgetData>,
+  ): Promise<Record<string, WidgetData>> => {
+    const call = toolName === EXECUTE_TOOL_ALIAS ? await localCall(args) : null;
+    const envelope = z
+      .strictObject({
+        toolName: z.string(),
+        input: z.record(z.string(), WidgetDataSchema),
+      })
+      .safeParse(call?.input).data;
+    if (
+      !call ||
+      !envelope ||
+      envelope.toolName.includes("__") ||
+      (await registeredModelTarget(envelope.toolName))
+    ) {
+      return args;
+    }
+    const fields = toolInputToJsonSchema(
+      generateInputSchema(call.target, permissionRoles),
+    );
+    const known = fields.properties ?? {};
+    return !Object.hasOwn(known, "toolName") &&
+      !Object.hasOwn(known, "input") &&
+      Object.keys(envelope.input).every((key) => Object.hasOwn(known, key)) &&
+      (fields.required ?? []).every((key) => Object.hasOwn(envelope.input, key))
+      ? call.withInput(envelope.input)
+      : args;
+  };
+
   /** Fill in what the turn and its chat leave only one reading for. */
   const completeArgs = async (
     args: Record<string, WidgetData>,
   ): Promise<Record<string, WidgetData>> => {
     const targeted = await withOuterInstance(
-      offeredTargets.length > 0
-        ? resolveOfferedTarget(args, offeredTargets, context.user).args
-        : args,
+      await withoutInventedEnvelope(
+        offeredTargets.length > 0
+          ? resolveOfferedTarget(args, offeredTargets, context.user).args
+          : args,
+      ),
     );
     const call = await localCall(targeted);
     if (!call) {
@@ -1649,18 +1686,26 @@ function partialInputIssue(
   return `${missingRequiredFields.map((field) => `input.${field}: required`).join("; ")}. Send every field in one call: {"toolName":"${name}","input":{${fields}}}${fileHint}`;
 }
 
-async function getAccessibleModelTarget(
+/** The tool a model means by this name, whoever may use it. */
+async function registeredModelTarget(
   toolName: string,
-  user: JwtPayloadType,
 ): Promise<CreateApiEndpointAny | null> {
   // Match the executor's supported aliases, including older prefixed route IDs.
   const name = toolName.trim();
-  const endpoint =
+  return (
     (await getEndpoint(name)) ??
     (name.includes("_")
       ? await getEndpoint(name.replaceAll("_", "-"))
       : null) ??
-    (!name.startsWith("vibe_") ? await getEndpoint(`vibe_${name}`) : null);
+    (!name.startsWith("vibe_") ? await getEndpoint(`vibe_${name}`) : null)
+  );
+}
+
+async function getAccessibleModelTarget(
+  toolName: string,
+  user: JwtPayloadType,
+): Promise<CreateApiEndpointAny | null> {
+  const endpoint = await registeredModelTarget(toolName);
   return endpoint &&
     permissionsRegistry.validateEndpointAccess(endpoint, user, Platform.AI)
       .allowed

@@ -98,3 +98,29 @@ it("keeps the refusal when tool-help is not offered, and never touches a call wi
     await turn(all)({ toolName: "generate_image", input: { aspectRatio: "1:1" } }),
   ).toMatchObject({ success: false });
 });
+
+it("lifts a complete call out of a second envelope whose name is no tool (prod 4dKmVvs5)", async () => {
+  const prompt = { prompt: "a red lighthouse" };
+  const wrapped = (
+    toolName: string,
+    input: Record<string, string>,
+  ): Record<string, WidgetData> => ({
+    toolName: "generate_image",
+    input: { toolName, input },
+  });
+  expect(
+    await turn(all)(wrapped("image-maker-pro", prompt)),
+  ).toMatchObject({
+    success: true,
+    value: { toolName: "generate_image", input: prompt },
+  });
+  // A real tool, a field the target lacks or a missing one stays a refusal.
+  for (const call of [
+    wrapped("generate_video", prompt),
+    wrapped("user-delete", prompt),
+    wrapped("image-maker-pro", { ...prompt, url: "https://example.com" }),
+    wrapped("image-maker-pro", { aspectRatio: "1:1" }),
+  ]) {
+    expect(await turn(all)(call)).toMatchObject({ success: false });
+  }
+});

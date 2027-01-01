@@ -1081,6 +1081,37 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual({ toolName: "models", input: expected });
   });
 
+  it("reads invented model filters with one catalog meaning (prod 93s-qzbQ)", () => {
+    const listed = (input: Record<string, string | boolean>): object =>
+      normalizeExecuteToolArgs({ toolName: "models", input });
+    expect(listed({ modality: "image" })).toEqual({
+      toolName: "models",
+      input: { modelType: "image" },
+    });
+    expect(listed({ type: "image", model: "flux" })).toEqual({
+      toolName: "models",
+      input: { modelType: "image", query: "flux" },
+    });
+    expect(
+      listed({ modelType: "image", supportsReferenceImage: true, unsafe: true }),
+    ).toEqual({
+      toolName: "models",
+      input: {
+        modelType: "image",
+        inputType: "image",
+        contentLevel: "enums.content.uncensored",
+      },
+    });
+    // No filter says "must not", and another value contradicts the flag.
+    const unclear: Record<string, string | boolean>[] = [
+      { unsafe: false },
+      { supportsReferenceImage: true, inputType: "text" },
+    ];
+    for (const input of unclear) {
+      expect(listed(input)).toEqual({ toolName: "models", input });
+    }
+  });
+
   it("uses the catalog result's content field as a model filter", () => {
     const input = { modelType: "image", content: "uncensored" };
     const expected = {

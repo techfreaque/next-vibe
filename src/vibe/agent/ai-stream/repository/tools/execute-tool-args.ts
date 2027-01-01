@@ -684,6 +684,12 @@ const MODEL_FILTERS: readonly string[] = [
   "contentLevel",
 ];
 
+/** Invented yes-or-no fields of the model list and the filter they mean. */
+const MODEL_FLAGS = [
+  ["supportsReferenceImage", "inputType", "image"],
+  ["unsafe", "contentLevel", ContentLevel.UNCENSORED],
+] as const;
+
 /** Fields of tool-help that choose among tools and that the model list lacks. */
 const TOOL_CHOICE_FIELDS: readonly string[] = [
   "toolName",
@@ -1852,8 +1858,12 @@ const TOOL_FIELD_ALIASES: Readonly<
   // qwen4 filtered the model list by provider (prod 2026-12-19 93s-qzbQ:
   // models { modelType, provider, sort }); query already matches provider
   // names.
+  // deepseek-1214 filtered by modality (prod 2027-01-01 06:26Z) and
+  // uncensored-lm by model (2026-12-29); query matches names and ids.
   [MODEL_LIST_ALIAS]: {
     type: "modelType",
+    modality: "modelType",
+    model: "query",
     provider: "query",
     search: "query",
   },
@@ -2320,6 +2330,18 @@ export function renameToolFieldAliases(
     }
     if (result["page"] === 1 || result["page"] === "1") {
       result = without(result, "page");
+    }
+    // Two yes-or-no questions the catalog answers with a filter value
+    // (deepseek-1214, prod 2026-12-31 and 2027-01-01 93s-qzbQ). A "false"
+    // has no such value and stays for validation.
+    for (const [flag, filter, value] of MODEL_FLAGS) {
+      if (
+        result[flag] === true &&
+        (result[filter] ?? value) === value &&
+        !schemaFields?.includes(flag)
+      ) {
+        result = { ...without(result, flag), [filter]: value };
+      }
     }
   }
   if (toolName === CREDITS_HISTORY_ALIAS) {
