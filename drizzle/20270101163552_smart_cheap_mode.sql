@@ -5,7 +5,7 @@
 -- An account moves to the new mode only when its row was added in this run, its
 -- active favorite is the untouched old first mode, and none of its chats names
 -- another skill or model. Chats are not touched: they keep the model of their
--- last answer. Accounts are processed in bounded batches.
+-- last answer. Each batch commits, so nobody waits for the accounts of another.
 DO $$
 DECLARE
   last_user uuid;
@@ -19,7 +19,7 @@ BEGIN
         AND (last_user IS NULL OR user_id > last_user)
       GROUP BY user_id
       ORDER BY user_id
-      LIMIT 1000
+      LIMIT 200
     ) INTO batch_users;
     EXIT WHEN cardinality(batch_users) = 0;
     last_user := batch_users[cardinality(batch_users)];
@@ -123,5 +123,6 @@ BEGIN
               (old.character_id, old.character_id || '__cheap')
           )
       );
+    COMMIT;
   END LOOP;
 END $$;

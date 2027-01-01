@@ -183,6 +183,17 @@ export function blockingDdl(statement: string): {
   return null;
 }
 
+/**
+ * A DO block that commits after each batch, so that a backfill never holds the
+ * rows of one batch until the last one is done. It cannot run in a transaction.
+ */
+export function commitsItself(statement: string): boolean {
+  const body = statement
+    .replace(/--[^\r\n]*|\/\*[\s\S]*?\*\//gu, " ")
+    .trimStart();
+  return /^DO\b[\s\S]*\bCOMMIT\s*;/iu.test(body);
+}
+
 /** Says that no running or kept version uses what the file takes away, and why. */
 const CONTRACT = /^\s*--\s*contract:\s*\S/imu;
 const COLUMN = `(${NAME})`;

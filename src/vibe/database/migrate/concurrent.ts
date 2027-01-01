@@ -5,7 +5,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 
 import type { EndpointLogger } from "../../logger/types";
-import { migrationStatements, readIndexDdl } from "./ddl";
+import { commitsItself, migrationStatements, readIndexDdl } from "./ddl";
 import {
   type AppliedMigrations,
   applyMissingMigrations,
@@ -126,6 +126,34 @@ async function applyConcurrentIndex(
   return undefined;
 }
 
+/**
+ * Run a backfill that commits its own batches, then record it. A run that
+ * breaks off keeps the finished batches, so the statement has to skip them.
+ */
+async function applyBatchedBackfill(
+  db: NodePgDatabase,
+  client: PoolClient,
+  statementTimeout: string,
+  migration: JournaledMigration,
+): Promise<void> {
+  // The limit counts for the whole block, not for one batch.
+  await client.query("SET statement_timeout = 0");
+  try {
+    for (const statement of migration.sql) {
+      await db.execute(sql.raw(statement));
+    }
+  } finally {
+    await client.query("SELECT set_config('statement_timeout', $1, false)", [
+      statementTimeout,
+    ]);
+  }
+  await db.execute(sql`
+    INSERT INTO public.${sql.identifier(MIGRATIONS_TABLE)} (hash, created_at)
+    VALUES (${migration.hash}, ${migration.folderMillis})
+  `);
+  return undefined;
+}
+
 const RUN_LOCK_POLL_MS = 500;
 
 /**
@@ -207,27 +235,44 @@ export async function applyPostgresMigrationPlan(
         ),
       );
     }
-    if (!concurrent.length) {
-      return await applyMissingMigrations(db, migrations);
+    const batched = missing.filter((migration) =>
+      migration.sql.some(commitsItself),
+    );
+    const shared = batched.find(({ sql: parts }) => parts.length > 1);
+    if (shared) {
+      return await Promise.reject(
+        new Error(
+          `drizzle/${shared.tag}.sql: a DO block that commits must be the only statement in its migration.`,
+        ),
+      );
     }
     const applied: string[] = [];
-    // Ordinary migrations retain their transaction up to each concurrent index.
-    for (const { migration, prefix, statement, index } of concurrent) {
+    // Ordinary migrations retain their transaction up to each one that cannot
+    // run inside it.
+    for (const migration of missing) {
+      const build = concurrent.find((entry) => entry.migration === migration);
+      if (!build && !batched.includes(migration)) {
+        continue;
+      }
       const before = migrations.findIndex(({ tag }) => tag === migration.tag);
       const batch = await applyMissingMigrations(
         db,
         migrations.slice(0, before),
       );
       applied.push(...batch.applied);
-      await applyConcurrentIndex(
-        db,
-        client,
-        statementTimeout,
-        migration,
-        prefix,
-        statement,
-        index,
-      );
+      if (build) {
+        await applyConcurrentIndex(
+          db,
+          client,
+          statementTimeout,
+          migration,
+          build.prefix,
+          build.statement,
+          build.index,
+        );
+      } else {
+        await applyBatchedBackfill(db, client, statementTimeout, migration);
+      }
       applied.push(migration.tag);
     }
     const remaining = await applyMissingMigrations(db, migrations);

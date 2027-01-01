@@ -687,4 +687,34 @@ describe.skipIf(!isPostgres)("concurrent migration index", () => {
       await runPostgresMigrations(pool, [...all.slice(0, 3), retry], logger),
     ).toEqual({ applied: [died.tag] });
   }, 30_000);
+
+  it("keeps each batch of a backfill that commits itself and records it once", async () => {
+    await pool.query("CREATE TABLE batched (id int PRIMARY KEY, done boolean)");
+    await pool.query("INSERT INTO batched SELECT generate_series(1, 2)");
+    const backfill = migration("batched_backfill", 600, [
+      `DO $$ BEGIN
+         FOR batch IN 1..2 LOOP
+           PERFORM pg_sleep(0.3);
+           UPDATE batched SET done = true WHERE id = batch;
+           COMMIT;
+         END LOOP;
+       END $$`,
+    ]);
+    const working = runPostgresMigrations(pool, [base, backfill], logger);
+    await waitFor(() => rowExists("SELECT 1 FROM batched WHERE done"));
+    expect(
+      await rowExists("SELECT 1 FROM batched WHERE id = 2 AND done"),
+    ).toBe(false);
+    expect(await working).toEqual({ applied: ["batched_backfill"] });
+    expect(
+      await runPostgresMigrations(pool, [base, backfill], logger),
+    ).toEqual({ applied: [] });
+    await expect(
+      runPostgresMigrations(
+        pool,
+        [base, migration("mixed", 700, [...backfill.sql, "SELECT 1"])],
+        logger,
+      ),
+    ).rejects.toThrow("must be the only statement");
+  });
 });
