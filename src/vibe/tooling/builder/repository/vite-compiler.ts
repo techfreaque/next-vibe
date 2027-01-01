@@ -64,6 +64,7 @@ import { ViteBuildTypeEnum } from "../enum";
 import type { scopedTranslation } from "../i18n";
 import { PROFILE_DEFAULTS, ROOT_DIR } from "./constants";
 import { withDevClientEntryRecovery } from "./dev-client-entry-recovery";
+import { devDeletedModules } from "./dev-deleted-modules";
 import { envRestartPlugin, isViteEnvRestartNotice } from "./dev-env-restart";
 import {
   batchWatcherChanges,
@@ -2184,6 +2185,18 @@ class ViteCompiler {
               return null;
             },
           } as Plugin,
+          devDeletedModules({
+            sourcePrefix: sourceWatchPrefix,
+            generatedPrefix,
+            aliases: {
+              "@/": [srcDir],
+              "next-vibe/ui/": [tanstackUiDir, webUiDir],
+              "next-vibe/": [nextVibeDir, srcDir],
+            },
+            report: (message) => {
+              viteLogger.warn(message);
+            },
+          }),
           {
             name: "batch-file-changes",
             enforce: "pre",
