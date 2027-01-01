@@ -18,9 +18,19 @@ export interface DatabaseAdmission {
   probe: ReadinessProbe;
 }
 
-const unknownProbe: ReadinessProbe = { state: "v1-unknown" };
+const unknownProbe = (
+  detail: "companion-unreachable" | "companion-unreadable" | "companion-silent",
+): ReadinessProbe => ({ state: "v1-unknown", detail });
 const databaseUnavailableProbe: ReadinessProbe = { state: "v1-db-unavailable" };
-let lastProbe = unknownProbe;
+let lastProbe: ReadinessProbe = { state: "v1-unknown" };
+
+/**
+ * The companion has this long, counted in steps the process really ran. While
+ * the host takes the CPU away, one late timer would otherwise end the wait
+ * before the answer that already arrived is read (1TiJWswhQEDKFe4X).
+ */
+const PROBE_STEPS = 4;
+const PROBE_STEP_MS = 100;
 
 const failureStates = new Set([
   "v1-db-unavailable",
@@ -49,7 +59,7 @@ async function sample(): Promise<void> {
           typeof state !== "string" ||
           !failureStates.has(state)
         ) {
-          resolve(unknownProbe);
+          resolve(unknownProbe("companion-unreadable"));
           return;
         }
         const detail = res.headers["x-ha-readiness-detail"];
@@ -67,15 +77,24 @@ async function sample(): Promise<void> {
         });
       },
     );
-    const deadline = globalThis.setTimeout(() => {
-      resolve(unknownProbe);
-      req.destroy();
-    }, 400);
-    req.once("close", () => {
+    let deadline: ReturnType<typeof globalThis.setTimeout>;
+    const wait = (steps: number): void => {
+      deadline = globalThis.setTimeout(() => {
+        if (steps > 1) {
+          wait(steps - 1);
+          return;
+        }
+        resolve(unknownProbe("companion-silent"));
+        req.destroy();
+      }, PROBE_STEP_MS);
+    };
+    wait(PROBE_STEPS);
+    const failed = (): void => {
       clearTimeout(deadline);
-      resolve(unknownProbe);
-    });
-    req.once("error", () => resolve(unknownProbe));
+      resolve(unknownProbe("companion-unreachable"));
+    };
+    req.once("close", failed);
+    req.once("error", failed);
   });
   lastProbe = result;
   if (result.state === databaseUnavailableProbe.state) {
