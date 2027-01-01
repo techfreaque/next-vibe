@@ -509,6 +509,11 @@ export async function sendMessage(
 
       const isCall =
         params.audioInput !== undefined && isCallSpeech(params.audioInput.file);
+      // Until the composer has its text back, deleting the thread must not open
+      // a new chat (isMarkedDeleted). The composer ends this after its revert.
+      useChatStore
+        .getState()
+        .markThreadPendingCreate(createdThreadIdForNewThread);
       if (
         currentRootFolderId === DefaultFolderId.INCOGNITO &&
         (isCall || (failure && neverTookSend(failure.stage))) &&
@@ -519,6 +524,9 @@ export async function sendMessage(
         isCall
       ) {
         // A later successful utterance owns this thread now.
+        useChatStore
+          .getState()
+          .clearThreadPendingCreate(createdThreadIdForNewThread);
         return { success: false, createdThreadId: null, failure };
       }
 

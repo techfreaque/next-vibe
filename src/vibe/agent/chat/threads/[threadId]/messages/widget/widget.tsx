@@ -40,6 +40,7 @@ import type definition from "../definition";
 import messagesDefinition from "../definition";
 import {
   isDeletedThread,
+  isMarkedDeleted,
   leaveGoneThread,
   shouldLeaveThread,
 } from "./gone-thread";
@@ -98,9 +99,7 @@ function useLeaveGoneThread(): void {
   const user = useWidgetUser();
   const navigationStore = useChatNavigationStoreApi();
   const activeThreadId = useChatNavigationStore((s) => s.activeThreadId);
-  const markedDeleted = useChatStore(
-    (s) => activeThreadId !== null && s.deletedThreadIds.has(activeThreadId),
-  );
+  const markedDeleted = useChatStore((s) => isMarkedDeleted(s, activeThreadId));
   const leftThreadIdRef = useRef<string | null>(null);
   const deleted = isDeletedThread(response, markedDeleted);
   const gone = deleted || shouldLeaveThread(response, !user.isPublic);

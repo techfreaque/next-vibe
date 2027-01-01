@@ -60,6 +60,24 @@ export function isDeletedThread<TData>(
 }
 
 /**
+ * This tab deleted the thread. One that is still being created belongs to its
+ * composer: a refused first message takes its text back before it leaves.
+ */
+export function isMarkedDeleted(
+  state: Pick<
+    ReturnType<typeof useChatStore.getState>,
+    "deletedThreadIds" | "isThreadPendingCreate"
+  >,
+  threadId: string | null,
+): boolean {
+  return (
+    threadId !== null &&
+    state.deletedThreadIds.has(threadId) &&
+    !state.isThreadPendingCreate(threadId)
+  );
+}
+
+/**
  * Leave a thread the server deleted: drop it from the sidebar lists and the
  * thread store, then open a new chat in the same root folder, the same place
  * deleting the open thread from the sidebar lands. Navigating away unmounts

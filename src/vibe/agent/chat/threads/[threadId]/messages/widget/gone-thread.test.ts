@@ -267,3 +267,16 @@ it("keeps another account's thread reopenable (403 is not a delete)", async () =
   expect(navigationStore.getState().activeThreadId).toBe(NEW_MESSAGE_ID);
   expect(useChatStore.getState().deletedThreadIds.has(forbiddenId)).toBe(false);
 });
+
+it("leaves the rollback of a refused first message to its composer", async () => {
+  const { isMarkedDeleted } = await import("./gone-thread");
+  const refusedId = crypto.randomUUID();
+  const store = useChatStore.getState();
+  store.markThreadPendingCreate(refusedId);
+  store.markThreadDeleted(refusedId);
+  expect(isMarkedDeleted(useChatStore.getState(), refusedId)).toBe(false);
+
+  store.clearThreadPendingCreate(refusedId);
+  expect(isMarkedDeleted(useChatStore.getState(), refusedId)).toBe(true);
+  expect(isMarkedDeleted(useChatStore.getState(), null)).toBe(false);
+});
