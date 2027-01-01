@@ -7800,7 +7800,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Ordenar los recuerdos",
     titleShort: "Revisión de memoria",
     description:
-      "Lee lo nuevo en los chats y archivos de la persona y pone al día sus recuerdos. Funciona como su tarea nocturna.",
+      "Lee lo nuevo en los chats y archivos de la persona y pone al día sus recuerdos. Funciona como su tarea programada.",
   },
   "cortex-dream-line": {
     title: "Decidir sobre un dato ajeno",

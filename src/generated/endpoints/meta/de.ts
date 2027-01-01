@@ -7805,7 +7805,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Erinnerungen aufräumen",
     titleShort: "Gedächtnislauf",
     description:
-      "Liest, was in den Chats und Dateien der Person neu ist, und bringt ihre Erinnerungen auf den neuesten Stand. Läuft als ihre nächtliche Aufgabe.",
+      "Liest, was in den Chats und Dateien der Person neu ist, und bringt ihre Erinnerungen auf den neuesten Stand. Läuft als ihre geplante Aufgabe.",
   },
   "cortex-dream-line": {
     title: "Über eine fremde Aussage entscheiden",

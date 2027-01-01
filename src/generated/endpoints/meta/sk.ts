@@ -7829,7 +7829,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Upratať spomienky",
     titleShort: "Beh pamäte",
     description:
-      "Prečíta, čo je nové v chatoch a súboroch danej osoby, a aktualizuje jej spomienky. Beží ako jej nočná úloha.",
+      "Prečíta, čo je nové v chatoch a súboroch danej osoby, a aktualizuje jej spomienky. Beží ako jej naplánovaná úloha.",
   },
   "cortex-dream-line": {
     title: "Rozhodni o informácii od iných",

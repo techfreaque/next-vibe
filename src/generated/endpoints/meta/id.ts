@@ -7818,7 +7818,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Rapikan memori",
     titleShort: "Proses memori",
     description:
-      "Membaca hal baru di chat dan file orang tersebut lalu memperbarui memorinya. Berjalan sebagai tugas malamnya.",
+      "Membaca hal baru di chat dan file orang tersebut lalu memperbarui memorinya. Berjalan sebagai tugas terjadwalnya.",
   },
   "cortex-dream-line": {
     title: "Putuskan Catatan dari Pihak Lain",

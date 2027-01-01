@@ -7908,7 +7908,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Ranger les souvenirs",
     titleShort: "Passage de mémoire",
     description:
-      "Lit ce qu'il y a de nouveau dans les chats et les fichiers de la personne et met ses souvenirs à jour. Tourne comme sa tâche de nuit.",
+      "Lit ce qu'il y a de nouveau dans les chats et les fichiers de la personne et met ses souvenirs à jour. Tourne comme sa tâche planifiée.",
   },
   "cortex-dream-line": {
     title: "Trancher sur une info venue d'ailleurs",

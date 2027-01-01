@@ -20226,7 +20226,7 @@ const chunk1: EndpointMeta[] = [
     method: "GET",
     path: ["finance", "status"],
     allowedRoles: ["enums.userRole.admin"],
-    aliases: [],
+    aliases: ["provider-balances"],
     title: "Finance",
     titleShort: "Costs and margin",
     description:
@@ -62265,7 +62265,7 @@ const chunk6: EndpointMeta[] = [
     title: "Tidy Memories",
     titleShort: "Memory run",
     description:
-      "Reads what is new in the chats and files of the person and updates their memories. Runs as their nightly task.",
+      "Reads what is new in the chats and files of the person and updates their memories. Runs as their scheduled task.",
     icon: "moon",
     category: "cortex",
     subCategory: "",
