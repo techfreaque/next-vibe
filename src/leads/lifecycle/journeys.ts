@@ -74,6 +74,8 @@ export interface JourneyConfig {
   replaces: readonly (typeof LifecycleJourneyValue)[];
 }
 
+/** Minutes between two runs of the lifecycle task. */
+export const LIFECYCLE_RUN_MINUTES = 15;
 /** Days without chat activity before the "what's new" mail. */
 export const WHATS_NEW_AFTER_DAYS = 14;
 /** Days without chat activity before the last mail to a free user. */

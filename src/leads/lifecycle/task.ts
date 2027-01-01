@@ -16,6 +16,7 @@ import {
   type Task,
 } from "next-vibe/tasks/unified-runner/types";
 
+import { LIFECYCLE_RUN_MINUTES } from "./journeys";
 import definitions from "./run/definition";
 import { tools } from "./run/route";
 
@@ -23,7 +24,7 @@ const lifecycleRunTask = createCronTask(definitions.POST, tools.POST, {
   id: "leads-lifecycle-run",
   name: "run.post.title",
   description: "run.post.description",
-  schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(15, 8),
+  schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(LIFECYCLE_RUN_MINUTES, 8),
   category: TaskCategory.MAINTENANCE,
   enabled: false, // off until Max approves the journeys; prod row is user-overridable
   hidden: false,

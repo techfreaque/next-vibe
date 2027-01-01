@@ -58,7 +58,7 @@ import { lifecycleSends } from "./db";
 import type { ContactSnapshot, PlanFacts, RecentMail } from "./eligibility";
 import { PaymentSegment, paymentSegment } from "./eligibility";
 import { LifecycleSendStatus } from "./enum";
-import { OUT_OF_CREDITS_THRESHOLD } from "./journeys";
+import { LIFECYCLE_RUN_MINUTES, OUT_OF_CREDITS_THRESHOLD } from "./journeys";
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -306,6 +306,27 @@ export async function collectCandidateEmails(
     }
   }
   return [...emails];
+}
+
+const ENROLLMENT_PARTS = 4;
+
+/**
+ * The people this run looks at: a quarter, so everyone once an hour. All of
+ * them in every run kept the database busy for 20 s each quarter of an hour.
+ * No mail comes later for it: due times count from the trigger, and the first
+ * mail of every journey is due hours after it.
+ */
+export function enrollmentPart(emails: readonly string[], now: Date): string[] {
+  const part =
+    Math.floor(now.getTime() / (LIFECYCLE_RUN_MINUTES * 60_000)) %
+    ENROLLMENT_PARTS;
+  return emails.filter((email) => {
+    let sum = 0;
+    for (let i = 0; i < email.length; i++) {
+      sum += email.charCodeAt(i);
+    }
+    return sum % ENROLLMENT_PARTS === part;
+  });
 }
 
 export async function loadSnapshots(

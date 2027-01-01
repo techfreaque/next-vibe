@@ -5,9 +5,11 @@ import { KEEP_PLAN_ON_PAGE } from "@/subscription/keep-plan";
 import { ONE_TIME_INTERVAL } from "@/subscription/one-time-plan";
 import { SubscriptionStatus } from "@/subscription/enum";
 
+import { LIFECYCLE_JOURNEYS, LIFECYCLE_RUN_MINUTES } from "./journeys";
 import {
   CANDIDATE_PAGE_SIZE,
   collectCandidateEmails,
+  enrollmentPart,
   indexLeadsByContact,
   normalizeEmail,
   planState,
@@ -185,5 +187,28 @@ describe("planState", () => {
       planState([row({ status: SubscriptionStatus.PAST_DUE })], now)
         .paymentOverdue,
     ).toBe(true);
+  });
+});
+
+describe("people per run", () => {
+  const emails = Array.from({ length: 400 }, (_, i) => `person${String(i)}@example.com`);
+  const MINUTE = 60_000;
+  const first = new Date("2027-01-01T09:08:30Z").getTime();
+
+  it("looks at everyone exactly once an hour", () => {
+    const runs = [0, 1, 2, 3].map((n) =>
+      enrollmentPart(emails, new Date(first + n * LIFECYCLE_RUN_MINUTES * MINUTE)),
+    );
+    expect(runs.flat().toSorted()).toEqual(emails.toSorted());
+    for (const run of runs) {
+      expect(run.length).toBeGreaterThan(50);
+    }
+  });
+
+  it("delays no mail, because none is due within that hour", () => {
+    for (const { steps } of Object.values(LIFECYCLE_JOURNEYS)) {
+      const fromStart = steps.find(({ from }) => from === "start");
+      expect(fromStart?.afterHours ?? 1).toBeGreaterThanOrEqual(1);
+    }
   });
 });

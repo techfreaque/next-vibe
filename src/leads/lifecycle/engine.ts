@@ -96,6 +96,7 @@ import {
 } from "./journeys";
 import { loadPlanCopyFacts } from "./plan-copy-facts";
 import {
+  enrollmentPart,
   listCandidateEmails,
   loadSnapshots,
   normalizeEmail,
@@ -490,7 +491,16 @@ export async function enrollNew(opts: {
   onlyEmails?: readonly string[];
   checkDomain?: CheckLifecycleDomain;
 }): Promise<number> {
-  const plan = await buildContactPlan({ ...opts, mode: "auto" }, true);
+  const plan = await buildContactPlan(
+    {
+      ...opts,
+      onlyEmails:
+        opts.onlyEmails ??
+        enrollmentPart(await listCandidateEmails(), opts.now),
+      mode: "auto",
+    },
+    true,
+  );
   const enrolled = await enrollPlanned(
     plan.toEnroll,
     ({ item }) => (item.firstDueAt < opts.now ? opts.now : item.firstDueAt),
