@@ -46,6 +46,8 @@ export const supplierDocumentReviewItems = pgTable(
     sourceMimeType: text("source_mime_type"),
     sourceSha256: text("source_sha256").notNull(),
     rawPayloadText: text("raw_payload_text"),
+    /** The received file as base64, byte for byte, until it is archived. */
+    originalFile: text("original_file"),
     supplierName: text("supplier_name"),
     supplierVatNumber: text("supplier_vat_number"),
     supplierRegistrationNumber: text("supplier_registration_number"),

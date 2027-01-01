@@ -13,6 +13,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { MAX_ORIGINAL_BASE64_LENGTH } from "@/finance/document-archive/limits";
 import { MAX_INBOUND_UBL_BYTES } from "@/finance/e-invoice/inbound-ubl";
 
 import {
@@ -98,6 +99,14 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "fields.sourceMimeType",
         schema: z.string().trim().max(120).optional(),
+      }),
+      file: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "intake.chooseFile",
+        description: "intake.fileHint",
+        hidden: true,
+        schema: z.string().max(MAX_ORIGINAL_BASE64_LENGTH).optional(),
       }),
       ublXml: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

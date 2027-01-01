@@ -7,6 +7,8 @@
  * reconciliation without silently mutating declared totals.
  */
 
+import { ciiAsUbl } from "./inbound-cii";
+
 export const MAX_INBOUND_UBL_BYTES = 512 * 1024;
 const MAX_XML_DEPTH = 64;
 const MAX_XML_NODES = 20_000;
@@ -141,7 +143,7 @@ export type ParseInboundUblResult =
   | { ok: true; document: ParsedInboundUblDocument }
   | { ok: false; code: InboundUblErrorCode; message: string };
 
-interface XmlElement {
+export interface XmlElement {
   rawName: string;
   localName: string;
   attrs: Map<string, string>;
@@ -747,9 +749,10 @@ function roundHalfAwayFromZero(numerator: number, denominator: number): number {
 }
 
 /**
- * Parses an inbound UBL 2.1 `<Invoice>` or `<CreditNote>` XML document safely.
+ * Parses an inbound e-invoice safely: UBL 2.1 `<Invoice>` or `<CreditNote>`,
+ * or a CII `<CrossIndustryInvoice>` (ZUGFeRD, XRechnung).
  */
-export function parseInboundUblXml(xml: string): ParseInboundUblResult {
+export function parseInboundEInvoiceXml(xml: string): ParseInboundUblResult {
   if (typeof xml !== "string" || xml.trim().length === 0) {
     return {
       ok: false,
@@ -778,7 +781,10 @@ export function parseInboundUblXml(xml: string): ParseInboundUblResult {
     return parsed;
   }
 
-  const { root } = parsed;
+  const root =
+    parsed.root.localName === "CrossIndustryInvoice"
+      ? ciiAsUbl(parsed.root)
+      : parsed.root;
   let documentType: InboundUblDocumentType;
   if (root.localName === "Invoice") {
     documentType = "INVOICE";
@@ -958,6 +964,11 @@ export function parseInboundUblXml(xml: string): ParseInboundUblResult {
     "LegalMonetaryTotal/TaxInclusiveAmount",
     issues,
   );
+  const rounding = parseMonetaryField(
+    childOf(monetaryTotalNode, "PayableRoundingAmount"),
+    "LegalMonetaryTotal/PayableRoundingAmount",
+    issues,
+  );
   const payable = parseMonetaryField(
     payableNode,
     "LegalMonetaryTotal/PayableAmount",
@@ -1060,6 +1071,62 @@ export function parseInboundUblXml(xml: string): ParseInboundUblResult {
     });
   }
 
+  const itemLines = lines.length;
+  for (const node of childrenOf(root, "AllowanceCharge")) {
+    const amount = parseMonetaryField(
+      childOf(node, "Amount"),
+      "AllowanceCharge/Amount",
+      issues,
+    );
+    const isCharge = textOf(childOf(node, "ChargeIndicator")) === "true";
+    const netCents = (isCharge ? 1 : -1) * (amount.cents ?? 0);
+    if (netCents === 0) {
+      continue;
+    }
+    const category = childOf(node, "TaxCategory");
+    const taxRatePercent =
+      parseFiniteDecimal(textOf(childOf(category, "Percent"))) ?? 0;
+    const taxCents = roundHalfAwayFromZero(
+      netCents * Math.round(taxRatePercent * 100),
+      10_000,
+    );
+    lines.push({
+      lineId: null,
+      description:
+        textOf(childOf(node, "AllowanceChargeReason")) ??
+        (isCharge ? "Surcharge" : "Discount"),
+      quantity: 1,
+      unitCode: null,
+      unitPrice: centsToNumber(netCents),
+      lineExtensionAmount: centsToNumber(netCents),
+      lineExtensionCents: netCents,
+      taxRate: Math.round(taxRatePercent * 100) / 10_000,
+      taxRatePercent,
+      taxAmount: centsToNumber(taxCents),
+      taxCents,
+      lineTotal: centsToNumber(netCents + taxCents),
+      lineTotalCents: netCents + taxCents,
+      vatCategory: textOf(childOf(category, "ID"))?.toUpperCase() ?? null,
+    });
+  }
+  // A sender's VAT total is rounded per rate, not per line.
+  for (const sub of taxSubtotals) {
+    const group = lines.filter(
+      (line) =>
+        line.taxRatePercent === sub.taxRatePercent &&
+        line.vatCategory === sub.vatCategory,
+    );
+    const last = group.at(-1);
+    const difference =
+      sub.taxCents - group.reduce((sum, line) => sum + line.taxCents, 0);
+    if (last && difference !== 0 && Math.abs(difference) <= group.length) {
+      last.taxCents += difference;
+      last.lineTotalCents += difference;
+      last.taxAmount = centsToNumber(last.taxCents);
+      last.lineTotal = centsToNumber(last.lineTotalCents);
+    }
+  }
+
   if (lines.length === 0) {
     issues.push({
       code: "missing_lines",
@@ -1081,7 +1148,10 @@ export function parseInboundUblXml(xml: string): ParseInboundUblResult {
   if (
     lineExtension.cents !== null &&
     lines.length > 0 &&
-    computedLinesNetCents !== lineExtension.cents
+    lines
+      .slice(0, itemLines)
+      .reduce((sum, line) => sum + line.lineExtensionCents, 0) !==
+      lineExtension.cents
   ) {
     issues.push({
       code: "line_sum_mismatch",
@@ -1091,10 +1161,8 @@ export function parseInboundUblXml(xml: string): ParseInboundUblResult {
     });
   }
 
-  const expectedTaxExclusiveCents =
-    computedLinesNetCents -
-    (allowanceTotal.cents ?? 0) +
-    (chargeTotal.cents ?? 0);
+  // Lines now include the document's discounts and surcharges.
+  const expectedTaxExclusiveCents = computedLinesNetCents;
   if (
     taxExclusive.cents !== null &&
     lines.length > 0 &&
@@ -1126,9 +1194,11 @@ export function parseInboundUblXml(xml: string): ParseInboundUblResult {
   if (
     taxInclusive.cents !== null &&
     payable.cents !== null &&
-    taxInclusive.cents - (prepaid.cents ?? 0) !== payable.cents
+    taxInclusive.cents - (prepaid.cents ?? 0) + (rounding.cents ?? 0) !==
+      payable.cents
   ) {
-    const expectedPayable = taxInclusive.cents - (prepaid.cents ?? 0);
+    const expectedPayable =
+      taxInclusive.cents - (prepaid.cents ?? 0) + (rounding.cents ?? 0);
     issues.push({
       code: "payable_total_mismatch",
       message: `TaxInclusiveAmount - PrepaidAmount (${centsToNumber(expectedPayable).toFixed(2)}) does not match PayableAmount (${centsToNumber(payable.cents).toFixed(2)}).`,

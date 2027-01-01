@@ -115,10 +115,11 @@ export const translations: typeof enTranslations = {
     title: "Ajouter une facture électronique",
     titleShort: "Ajouter une e-facture",
     description:
-      "Choisissez le fichier XML envoyé par votre fournisseur (UBL, par exemple Peppol). Vous le vérifiez avant qu'il ne devienne une facture.",
-    chooseFile: "Choisir le fichier XML",
+      "Choisissez la facture électronique reçue de votre fournisseur. Vous la vérifiez avant qu'elle devienne une facture à payer.",
+    chooseFile: "Choisir la facture électronique",
     replaceFile: "Choisir un autre fichier",
-    fileHint: "Ou déposez-le ici.",
+    fileHint:
+      "XML (XRechnung, Peppol) ou PDF ZUGFeRD. Vous pouvez aussi le glisser ici.",
     more: "Pas de fichier ? Saisissez les données",
     submit: "Lire le document",
     submitting: "Lecture du document...",
@@ -210,7 +211,11 @@ export const translations: typeof enTranslations = {
         "Quelqu'un a modifié ce document entre-temps. Ouvrez-le à nouveau.",
     },
     invalidXml:
-      "Ce fichier n'est pas une facture électronique UBL lisible : {{detail}}",
+      "Ce fichier n'est pas une facture électronique lisible. Demandez à votre fournisseur de la renvoyer. ({{detail}})",
+    unreadableFile:
+      "Ce fichier est illisible. Choisissez un XML ou un PDF de 2 Mo au plus.",
+    noInvoiceData:
+      "Ce fichier ne contient aucune donnée de facture électronique, seulement une image ou du texte. Demandez à votre fournisseur une XRechnung ou ZUGFeRD, ou ajoutez-le aux factures fournisseurs.",
     missingPayload: "Choisissez un fichier ou saisissez les données.",
     missingResolutionNote: "Écrivez en quelques mots pourquoi vous refusez.",
     missingApprovalFields:

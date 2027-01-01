@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -20,11 +20,13 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { readOriginal } from "@/finance/document-archive/bytes";
 import {
   type InboundUblValidationIssue,
   MAX_INBOUND_UBL_BYTES,
-  parseInboundUblXml,
+  parseInboundEInvoiceXml,
 } from "@/finance/e-invoice/inbound-ubl";
+import { readPdfText } from "@/messenger/system-mailbox/bills/attachments";
 
 import { supplierDocumentReviewItems } from "../db";
 import {
@@ -120,7 +122,28 @@ export class SupplierDocumentReviewIntakeRepository {
         return auth;
       }
 
-      const rawXml = data.ublXml ?? "";
+      // A received file is read here: the XML itself, or the one in a PDF.
+      let original: ReturnType<typeof readOriginal> = null;
+      let rawXml = data.ublXml ?? "";
+      if (data.file) {
+        original = readOriginal(data.file, data.sourceFilename ?? "");
+        if (!original) {
+          return fail({
+            message: t("errors.unreadableFile"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        rawXml =
+          original.extension === "xml"
+            ? original.bytes.toString("utf8")
+            : ((await readPdfText(original.bytes))?.eInvoiceXml ?? "");
+        if (!rawXml) {
+          return fail({
+            message: t("errors.noInvoiceData"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
       let sourceChannel: typeof ReviewSourceChannelValue;
       let documentType: typeof ReviewDocumentTypeValue;
       let sourceFilename: string | null = data.sourceFilename?.trim() || null;
@@ -144,7 +167,7 @@ export class SupplierDocumentReviewIntakeRepository {
       let rawConfidenceHints: Record<string, number> = {};
 
       if (rawXml.trim().length > 0) {
-        const parsed = parseInboundUblXml(rawXml);
+        const parsed = parseInboundEInvoiceXml(rawXml);
         if (!parsed.ok) {
           return fail({
             message: t("errors.invalidXml", { detail: parsed.message }),
@@ -159,8 +182,9 @@ export class SupplierDocumentReviewIntakeRepository {
             : ReviewDocumentType.INVOICE;
         sourceFilename =
           sourceFilename ?? `${doc.documentNumber ?? "ubl-invoice"}.xml`;
-        sourceMimeType = sourceMimeType ?? "application/xml";
-        sourceSha256 = sha256Hex(rawXml);
+        sourceMimeType =
+          original?.mimeType ?? sourceMimeType ?? "application/xml";
+        sourceSha256 = original?.sha256 ?? sha256Hex(rawXml);
         rawPayloadText =
           Buffer.byteLength(rawXml, "utf8") <= MAX_INBOUND_UBL_BYTES
             ? rawXml
@@ -273,6 +297,19 @@ export class SupplierDocumentReviewIntakeRepository {
           .where(eq(companies.id, data.companyId))
           .limit(1);
 
+        // The same invoice can arrive twice in two shapes (XML and PDF, mail
+        // and upload): supplier and number name it.
+        const sameDocument =
+          sourceChannel === ReviewSourceChannel.UBL_XML &&
+          documentNumber &&
+          supplierName
+            ? and(
+                eq(supplierDocumentReviewItems.documentNumber, documentNumber),
+                eq(supplierDocumentReviewItems.supplierName, supplierName),
+                ne(supplierDocumentReviewItems.status, ReviewStatus.REJECTED),
+              )
+            : undefined;
+
         if (!data.forceDuplicate) {
           const [existing] = await tx
             .select()
@@ -280,7 +317,10 @@ export class SupplierDocumentReviewIntakeRepository {
             .where(
               and(
                 eq(supplierDocumentReviewItems.companyId, data.companyId),
-                eq(supplierDocumentReviewItems.sourceSha256, sourceSha256),
+                or(
+                  eq(supplierDocumentReviewItems.sourceSha256, sourceSha256),
+                  sameDocument,
+                ),
               ),
             )
             .orderBy(desc(supplierDocumentReviewItems.createdAt))
@@ -343,6 +383,7 @@ export class SupplierDocumentReviewIntakeRepository {
             sourceMimeType,
             sourceSha256,
             rawPayloadText,
+            originalFile: data.file,
             supplierName,
             supplierVatNumber,
             supplierRegistrationNumber,

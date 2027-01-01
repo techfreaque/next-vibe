@@ -18,10 +18,10 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { sha256 } from "@/finance/document-archive/bytes";
+import { readOriginal, sha256 } from "@/finance/document-archive/bytes";
 import { accountingOriginals } from "@/finance/document-archive/db";
 import { archiveRetention } from "@/finance/document-archive/retention";
-import { parseInboundUblXml } from "@/finance/e-invoice/inbound-ubl";
+import { parseInboundEInvoiceXml } from "@/finance/e-invoice/inbound-ubl";
 import { summarizeBillLines } from "@/payment/bill/create/amounts";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
@@ -397,7 +397,7 @@ export class SupplierDocumentReviewResolveRepository {
           row.sourceChannel === ReviewSourceChannel.UBL_XML &&
           row.rawPayloadText
         ) {
-          const reparsed = parseInboundUblXml(row.rawPayloadText);
+          const reparsed = parseInboundEInvoiceXml(row.rawPayloadText);
           if (reparsed.ok) {
             buyerVatNumber = reparsed.document.customer.vatNumber;
           }
@@ -580,9 +580,36 @@ export class SupplierDocumentReviewResolveRepository {
           });
         }
 
+        // A bill cannot hold a discount as a line of its own, so a document
+        // with one is booked as one line per VAT rate: same net, tax and total.
+        const billableLines = nextLines.some((line) => line.lineTotal < 0)
+          ? [...new Set(nextLines.map((line) => line.taxRate))].flatMap(
+              (taxRate) => {
+                const group = nextLines.filter((l) => l.taxRate === taxRate);
+                const taxAmount = group.reduce((a, l) => a + l.taxAmount, 0);
+                const lineTotal = group.reduce((a, l) => a + l.lineTotal, 0);
+                return lineTotal === 0
+                  ? []
+                  : [
+                      {
+                        description: group
+                          .map((l) => l.description)
+                          .join(", ")
+                          .slice(0, 500),
+                        quantity: 1,
+                        unitPrice: lineTotal - taxAmount,
+                        taxRate,
+                        taxAmount,
+                        lineTotal,
+                      },
+                    ];
+              },
+            )
+          : nextLines;
+
         const billLinesToInsert =
-          nextLines.length > 0
-            ? nextLines.map((line, sortOrder) => ({
+          billableLines.length > 0
+            ? billableLines.map((line, sortOrder) => ({
                 description: line.description,
                 quantity: roundToFour(Math.abs(line.quantity) || 1),
                 unitPrice: roundToFour(Math.abs(line.unitPrice)),
@@ -689,18 +716,25 @@ export class SupplierDocumentReviewResolveRepository {
         );
 
         let archivedOriginalId: string | null = null;
-        if (
-          row.sourceChannel === ReviewSourceChannel.UBL_XML &&
+        // The received file itself; typed-in XML is its own original.
+        const received = row.originalFile
+          ? readOriginal(row.originalFile, row.sourceFilename ?? "")
+          : null;
+        const originalBytes =
+          received?.bytes ??
+          (row.sourceChannel === ReviewSourceChannel.UBL_XML &&
           row.rawPayloadText
-        ) {
-          const xmlBytes = Buffer.from(row.rawPayloadText, "utf8");
+            ? Buffer.from(row.rawPayloadText, "utf8")
+            : null);
+        if (originalBytes) {
+          const extension = received?.extension ?? "xml";
           const documentYear = billDateObj.getUTCFullYear();
           if (
-            xmlBytes.length > 0 &&
+            originalBytes.length > 0 &&
             documentYear >= 1900 &&
             documentYear <= 9999
           ) {
-            const digest = sha256(xmlBytes);
+            const digest = sha256(originalBytes);
             const country = companyRow?.country?.trim().toUpperCase() ?? null;
             const retention = archiveRetention({
               country,
@@ -710,7 +744,7 @@ export class SupplierDocumentReviewResolveRepository {
             });
             const archiveFilename = (
               row.sourceFilename?.trim() ||
-              `${nextDocumentNumber ?? `ubl-${row.id.slice(0, 8)}`}.xml`
+              `${nextDocumentNumber ?? `e-invoice-${row.id.slice(0, 8)}`}.${extension}`
             ).slice(0, 140);
             const archiveBillNumber = (
               nextDocumentNumber ?? `UBL-${row.id.slice(0, 8)}`
@@ -729,13 +763,15 @@ export class SupplierDocumentReviewResolveRepository {
                 amount: billTotal.toFixed(2),
                 currency: nextCurrency,
                 country,
-                filename: archiveFilename.endsWith(".xml")
+                filename: archiveFilename
+                  .toLowerCase()
+                  .endsWith(`.${extension}`)
                   ? archiveFilename
-                  : `${archiveFilename}.xml`,
-                mimeType: "application/xml",
-                extension: "xml",
-                length: xmlBytes.length,
-                contents: sql`decode(${xmlBytes.toString("hex")}, 'hex')`,
+                  : `${archiveFilename}.${extension}`,
+                mimeType: received?.mimeType ?? "application/xml",
+                extension,
+                length: originalBytes.length,
+                contents: sql`decode(${originalBytes.toString("hex")}, 'hex')`,
                 sha256: digest,
                 recordedBy: userId,
                 platform,

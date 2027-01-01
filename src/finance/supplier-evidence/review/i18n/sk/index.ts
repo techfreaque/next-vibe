@@ -115,10 +115,11 @@ export const translations: typeof enTranslations = {
     title: "Pridať e-faktúru",
     titleShort: "Pridať e-faktúru",
     description:
-      "Vyberte súbor XML od dodávateľa (UBL, napríklad Peppol). Skontrolujete ho, skôr než z neho bude faktúra.",
-    chooseFile: "Vybrať súbor XML",
+      "Vyberte e-faktúru od dodávateľa. Skontrolujete ju skôr, než sa z nej stane prijatá faktúra.",
+    chooseFile: "Vybrať e-faktúru",
     replaceFile: "Vybrať iný súbor",
-    fileHint: "Alebo ho sem presuňte.",
+    fileHint:
+      "XML (XRechnung, Peppol) alebo PDF ZUGFeRD. Súbor môžete aj pretiahnuť sem.",
     more: "Nemáte súbor? Napíšte údaje",
     submit: "Načítať doklad",
     submitting: "Doklad sa načítava...",
@@ -207,7 +208,12 @@ export const translations: typeof enTranslations = {
       title: "Konflikt",
       description: "Doklad medzitým niekto zmenil. Otvorte ho znova.",
     },
-    invalidXml: "Tento súbor nie je čitateľná e-faktúra UBL: {{detail}}",
+    invalidXml:
+      "Toto nie je čitateľná e-faktúra. Požiadajte dodávateľa, aby ju poslal znova. ({{detail}})",
+    unreadableFile:
+      "Tento súbor sa nedá prečítať. Vyberte XML alebo PDF do 2 MB.",
+    noInvoiceData:
+      "Tento súbor neobsahuje údaje e-faktúry, iba obrázok alebo text. Požiadajte dodávateľa o XRechnung alebo ZUGFeRD, alebo ho pridajte medzi prijaté faktúry.",
     missingPayload: "Vyberte súbor alebo napíšte údaje.",
     missingResolutionNote: "Napíšte krátko, prečo zamietate.",
     missingApprovalFields:

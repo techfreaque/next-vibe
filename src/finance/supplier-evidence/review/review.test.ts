@@ -279,6 +279,7 @@ beforeAll(async () => {
       source_mime_type text,
       source_sha256 text NOT NULL,
       raw_payload_text text,
+      original_file text,
       supplier_name text,
       supplier_vat_number text,
       supplier_registration_number text,

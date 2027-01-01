@@ -1,0 +1,1 @@
+ALTER TABLE "supplier_document_review_items" ADD COLUMN "original_file" text;

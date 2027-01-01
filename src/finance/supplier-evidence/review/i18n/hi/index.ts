@@ -112,11 +112,10 @@ export const translations: typeof enTranslations = {
   intake: {
     title: "ई-इनवॉइस जोड़ें",
     titleShort: "ई-इनवॉइस जोड़ें",
-    description:
-      "सप्लायर की भेजी XML फ़ाइल चुनें (UBL, जैसे Peppol)। बिल बनने से पहले आप इसे जाँचते हैं।",
-    chooseFile: "XML फ़ाइल चुनें",
+    description: "अपने सप्लायर की भेजी ई-इनवॉइस चुनें। बिल बनने से पहले आप उसे जाँचते हैं।",
+    chooseFile: "ई-इनवॉइस फ़ाइल चुनें",
     replaceFile: "दूसरी फ़ाइल चुनें",
-    fileHint: "या यहाँ खींचकर छोड़ें।",
+    fileHint: "XML (XRechnung, Peppol) या ZUGFeRD PDF। या उसे यहाँ खींचकर छोड़ें।",
     more: "फ़ाइल नहीं है? जानकारी टाइप करें",
     submit: "दस्तावेज़ पढ़ें",
     submitting: "दस्तावेज़ पढ़ा जा रहा है...",
@@ -202,7 +201,11 @@ export const translations: typeof enTranslations = {
       title: "टकराव",
       description: "इस बीच किसी ने यह दस्तावेज़ बदल दिया। इसे फिर से खोलें।",
     },
-    invalidXml: "यह फ़ाइल पढ़ने लायक UBL ई-इनवॉइस नहीं है: {{detail}}",
+    invalidXml:
+      "यह पढ़ने योग्य ई-इनवॉइस नहीं है। सप्लायर से दोबारा भेजने को कहें। ({{detail}})",
+    unreadableFile: "यह फ़ाइल पढ़ी नहीं जा सकती। 2 MB तक की XML या PDF फ़ाइल चुनें।",
+    noInvoiceData:
+      "इस फ़ाइल में ई-इनवॉइस का डेटा नहीं है, सिर्फ़ चित्र या टेक्स्ट है। सप्लायर से XRechnung या ZUGFeRD इनवॉइस माँगें, या इसे सप्लायर इनवॉइस में जोड़ें।",
     missingPayload: "फ़ाइल चुनें या जानकारी टाइप करें।",
     missingResolutionNote: "संक्षेप में लिखें कि आप क्यों अस्वीकार कर रहे हैं।",
     missingApprovalFields:

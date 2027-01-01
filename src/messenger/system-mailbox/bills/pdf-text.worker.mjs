@@ -27,9 +27,24 @@ Object.assign(globalThis.console, {
   error: () => countDiagnostic("error"),
 });
 
+// The names ZUGFeRD, Factur-X and XRechnung PDFs give their invoice data.
+const INVOICE_ATTACHMENT = /^(factur-x|zugferd-invoice|xrechnung)\.xml$/iu;
+
+/** @param {import("pdf-parse").PDFParse} parser */
+async function embeddedInvoice(parser) {
+  const pdf = await parser["load"]();
+  const attachments = await pdf.getAttachments();
+  const found = Object.values(attachments ?? {}).find((file) =>
+    INVOICE_ATTACHMENT.test(file.filename),
+  );
+  return found && found.content.length <= 524_288
+    ? new TextDecoder().decode(found.content)
+    : undefined;
+}
+
 /**
  * @param {{bytes: Uint8Array, maxTextLength: number}} input
- * @returns {Promise<{text: string, incomplete: boolean} | null>}
+ * @returns {Promise<{text: string, incomplete: boolean, eInvoiceXml?: string} | null>}
  */
 async function readPdf({ bytes, maxTextLength }) {
   const { PDFParse } = await import("pdf-parse");
@@ -38,6 +53,7 @@ async function readPdf({ bytes, maxTextLength }) {
   try {
     const parsed = await parser.getText({ first: 5 });
     return {
+      eInvoiceXml: await embeddedInvoice(parser),
       text: parsed.text.slice(0, maxTextLength),
       incomplete: parsed.total > 5 || parsed.text.length > maxTextLength,
     };

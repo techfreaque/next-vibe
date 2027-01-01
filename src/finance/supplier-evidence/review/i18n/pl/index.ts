@@ -115,10 +115,11 @@ export const translations: typeof enTranslations = {
     title: "Dodaj e-fakturę",
     titleShort: "Dodaj e-fakturę",
     description:
-      "Wybierz plik XML od dostawcy (UBL, na przykład Peppol). Sprawdzisz go, zanim stanie się fakturą.",
-    chooseFile: "Wybierz plik XML",
+      "Wybierz e-fakturę od dostawcy. Sprawdzasz ją, zanim stanie się fakturą kosztową.",
+    chooseFile: "Wybierz e-fakturę",
     replaceFile: "Wybierz inny plik",
-    fileHint: "Albo przeciągnij go tutaj.",
+    fileHint:
+      "XML (XRechnung, Peppol) lub PDF ZUGFeRD. Możesz też przeciągnąć plik tutaj.",
     more: "Nie masz pliku? Wpisz dane",
     submit: "Odczytaj dokument",
     submitting: "Odczytywanie dokumentu...",
@@ -208,7 +209,12 @@ export const translations: typeof enTranslations = {
       description:
         "Ktoś w międzyczasie zmienił ten dokument. Otwórz go ponownie.",
     },
-    invalidXml: "Ten plik nie jest czytelną e-fakturą UBL: {{detail}}",
+    invalidXml:
+      "To nie jest czytelna e-faktura. Poproś dostawcę o ponowne przesłanie. ({{detail}})",
+    unreadableFile:
+      "Nie da się odczytać tego pliku. Wybierz plik XML lub PDF do 2 MB.",
+    noInvoiceData:
+      "Ten plik nie ma danych e-faktury, tylko obraz lub tekst. Poproś dostawcę o XRechnung lub ZUGFeRD albo dodaj go w fakturach od dostawców.",
     missingPayload: "Wybierz plik albo wpisz dane.",
     missingResolutionNote: "Napisz krótko, dlaczego odrzucasz.",
     missingApprovalFields:

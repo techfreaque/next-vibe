@@ -26,7 +26,6 @@ import { type JSX, useState } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { FileDropArea } from "@/finance/file-drop-area";
 
-import { ReviewSourceChannel } from "../enum";
 import { DocumentProblems } from "../shared/document-parts";
 import type definition from "./definition";
 
@@ -49,17 +48,16 @@ export function ReviewIntakeWidget({
     if (!file) {
       return;
     }
-    void file.text().then((text) => {
-      form.setValue("ublXml", text, { shouldDirty: true });
-      form.setValue("sourceChannel", ReviewSourceChannel.UBL_XML, {
-        shouldDirty: true,
-      });
+    void file.arrayBuffer().then((buffer) => {
+      // The bytes travel unchanged: the file is kept as the original.
+      let binary = "";
+      for (const byte of new Uint8Array(buffer)) {
+        binary += String.fromCharCode(byte);
+      }
+      form.setValue("file", btoa(binary), { shouldDirty: true });
       form.setValue("sourceFilename", file.name, { shouldDirty: true });
-      form.setValue("sourceMimeType", file.type || "application/xml", {
-        shouldDirty: true,
-      });
       setFileName(file.name);
-      return text;
+      return buffer;
     });
   };
 
@@ -119,7 +117,7 @@ export function ReviewIntakeWidget({
       ) : null}
       {interactive ? (
         <FileDropArea
-          accept=".xml,application/xml,text/xml"
+          accept=".xml,.pdf,application/xml,text/xml,application/pdf"
           chooseLabel={t("intake.chooseFile")}
           replaceLabel={t("intake.replaceFile")}
           hint={t("intake.fileHint")}

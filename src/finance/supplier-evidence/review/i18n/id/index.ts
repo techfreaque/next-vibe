@@ -115,10 +115,11 @@ export const translations: typeof enTranslations = {
     title: "Tambah faktur elektronik",
     titleShort: "Tambah e-faktur",
     description:
-      "Pilih file XML dari pemasok Anda (UBL, misalnya Peppol). Anda memeriksanya sebelum menjadi tagihan.",
-    chooseFile: "Pilih file XML",
+      "Pilih faktur elektronik dari pemasok Anda. Anda memeriksanya sebelum menjadi tagihan.",
+    chooseFile: "Pilih faktur elektronik",
     replaceFile: "Pilih file lain",
-    fileHint: "Atau seret ke sini.",
+    fileHint:
+      "XML (XRechnung, Peppol) atau PDF ZUGFeRD. Bisa juga diseret ke sini.",
     more: "Tidak ada file? Ketik datanya",
     submit: "Baca dokumen",
     submitting: "Membaca dokumen...",
@@ -208,7 +209,11 @@ export const translations: typeof enTranslations = {
       description: "Seseorang mengubah dokumen ini. Silakan buka lagi.",
     },
     invalidXml:
-      "File ini bukan faktur elektronik UBL yang bisa dibaca: {{detail}}",
+      "Berkas ini bukan faktur elektronik yang bisa dibaca. Minta pemasok mengirimnya lagi. ({{detail}})",
+    unreadableFile:
+      "Berkas ini tidak bisa dibaca. Pilih berkas XML atau PDF maksimal 2 MB.",
+    noInvoiceData:
+      "Berkas ini tidak berisi data faktur elektronik, hanya gambar atau teks. Minta pemasok mengirim XRechnung atau ZUGFeRD, atau tambahkan di faktur pemasok.",
     missingPayload: "Pilih file atau ketik datanya.",
     missingResolutionNote: "Tulis singkat alasan Anda menolak.",
     missingApprovalFields:

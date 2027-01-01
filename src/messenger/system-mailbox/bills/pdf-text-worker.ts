@@ -13,6 +13,8 @@ import { getSrcDir } from "@/env/paths";
 const pdfTextSchema = z.object({
   text: z.string(),
   incomplete: z.boolean(),
+  /** The invoice data a ZUGFeRD / Factur-X PDF carries. */
+  eInvoiceXml: z.string().optional(),
 });
 const replySchema = z.object({
   result: z.union([

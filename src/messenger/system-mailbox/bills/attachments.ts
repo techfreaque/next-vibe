@@ -164,9 +164,11 @@ export function cleanPdfText(text: string): string {
  * Text of the first five pages of a supplier PDF, as mail intake and manual
  * uploads read it. Null when the file is not a readable PDF.
  */
-export async function readPdfText(
-  content: Buffer,
-): Promise<{ text: string; incomplete: boolean } | null> {
+export async function readPdfText(content: Buffer): Promise<{
+  text: string;
+  incomplete: boolean;
+  eInvoiceXml?: string;
+} | null> {
   if (content.subarray(0, 5).toString("ascii") !== "%PDF-") {
     return null;
   }

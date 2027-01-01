@@ -114,10 +114,10 @@ export const translations = {
     title: "Add an e-invoice",
     titleShort: "Add e-invoice",
     description:
-      "Choose the XML file your supplier sent you (UBL, for example Peppol or XRechnung). You check it before it becomes a bill.",
-    chooseFile: "Choose XML file",
+      "Choose the e-invoice your supplier sent you. You check it before it becomes a bill.",
+    chooseFile: "Choose e-invoice file",
     replaceFile: "Choose another file",
-    fileHint: "Or drag it here.",
+    fileHint: "XML (XRechnung, Peppol) or ZUGFeRD PDF. Or drag it here.",
     more: "No file? Type the details",
     submit: "Read document",
     submitting: "Reading the document...",
@@ -205,7 +205,12 @@ export const translations = {
       description:
         "Someone changed this document in the meantime. Open it again.",
     },
-    invalidXml: "This file is not a readable UBL e-invoice: {{detail}}",
+    invalidXml:
+      "This file is not a readable e-invoice. Ask your supplier to send it again. ({{detail}})",
+    unreadableFile:
+      "This file cannot be read. Choose an XML or PDF file up to 2 MB.",
+    noInvoiceData:
+      "This file carries no e-invoice data, only a picture or text. Ask your supplier for an XRechnung or ZUGFeRD invoice, or add it under supplier invoices.",
     missingPayload: "Choose a file or type the details.",
     missingResolutionNote: "Write a short note why you reject it.",
     missingApprovalFields:
