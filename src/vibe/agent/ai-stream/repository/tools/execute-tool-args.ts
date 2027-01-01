@@ -1704,6 +1704,8 @@ const TOOL_FIELD_ALIASES: Readonly<
   },
   [MUSIC_GEN_ALIAS]: { ...MEDIA_MODEL_ALIASES, musicModel: "model" },
   [CHAT_THREADS_ALIAS]: { pageSize: "limit" },
+  // How new the results are, by another name (prod I0cQevpi 2027-01-01).
+  [WEB_SEARCH_ALIAS]: { recency: "freshness" },
   // The list's own nextCursor under the field name of thread-messages (prod
   // eqESBy9vcGDp7Tys 2026-12-31).
   [THREAD_MEDIA_LIST_ALIAS]: { nextBefore: "cursor", nextCursor: "cursor" },
@@ -1925,6 +1927,8 @@ function unwrapQuotedReference(value: string): string {
  * this module does not load. The aliases are curated per tool, so the rename
  * then only requires the canonical field to be absent.
  */
+const RENAME_REMARK = /^(?:title|description|userRequested)_?note$/i;
+
 export function renameToolFieldAliases(
   requestedToolName: string,
   schemaFields: readonly string[] | null,
@@ -2193,6 +2197,32 @@ export function renameToolFieldAliases(
     // One rename written across two levels. Two different titles or previews
     // stay for validation (prod 2026-12-27 zijjnLxH).
     result = { ...without(result, "input"), ...repeatedRename };
+  }
+  if (
+    toolName === THREAD_RENAME_ALIAS &&
+    typeof result["title"] === "string" &&
+    Object.keys(result).some((key) => RENAME_REMARK.test(key))
+  ) {
+    // A remark on one of its own fields says nothing the rename needs
+    // (userRequested_note, title_note: prod zijjnLxH).
+    result = Object.fromEntries(
+      Object.entries(result).filter(([key]) => !RENAME_REMARK.test(key)),
+    );
+  }
+  if (
+    toolName === CORTEX_EDIT_ALIAS &&
+    (schemaFields === null ||
+      (schemaFields.includes("replace") &&
+        !schemaFields.includes("content"))) &&
+    typeof result["find"] === "string" &&
+    typeof result["content"] === "string" &&
+    !Object.hasOwn(result, "replace")
+  ) {
+    // Next to the text to find, the content is what takes its place. Without
+    // find it could be a whole file, so that stays for validation
+    // (prod 2027-01-01 yDq7eEv0).
+    const { content: replace, ...edit } = result;
+    result = { ...edit, replace };
   }
   const preview = result["description"];
   if (

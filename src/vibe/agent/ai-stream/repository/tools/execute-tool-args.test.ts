@@ -2292,6 +2292,40 @@ describe("renameToolFieldAliases", () => {
     ).toEqual({ path: "/a.md", find: "x", replace: "y" });
   });
 
+  it("reads the content next to a find text as its replacement", () => {
+    const edit = { path: "/documents/notes.md", find: "draft" };
+    const call = (input: WidgetData): WidgetData =>
+      normalizeExecuteToolArgs({ toolName: "cortex-edit", input })["input"];
+    expect(call({ ...edit, content: "final" })).toEqual({
+      ...edit,
+      replace: "final",
+    });
+    for (const input of [
+      { ...edit, content: "a", replace: "b" },
+      { path: edit.path, content: "whole file" },
+    ]) {
+      expect(call(input)).toEqual(input);
+    }
+  });
+
+  it("reads recency as freshness and drops a remark on a rename field", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "web-search",
+        input: { query: "news", recency: "past_week" },
+      })["input"],
+    ).toEqual({ query: "news", freshness: "past_week" });
+    const rename = { title: "Trip", description: "Plans", userRequested: true };
+    for (const key of ["userRequested_note", "userRequestedNote", "title_note"]) {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName: "rename-thread",
+          input: { ...rename, [key]: "because" },
+        })["input"],
+      ).toEqual(rename);
+    }
+  });
+
   it("uses explicit newText as the Cortex Edit replacement", () => {
     const toolName = "cortex-edit";
     const input = { path: "/documents/notes.md", find: "draft", newText: "" };
