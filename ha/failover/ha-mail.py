@@ -847,7 +847,7 @@ def thread_of(event, message_id, directory):
     return None
 
 RUNBOOK_ROOT = "https://github.com/techfreaque/next-vibe/blob/main/ha/"
-FAILOVER_RUNBOOK = RUNBOOK_ROOT + "README.md#manual-commands-on-s2"
+FAILOVER_RUNBOOK = RUNBOOK_ROOT + "README.md#failover-and-rejoin"
 MONITORING_RUNBOOK = RUNBOOK_ROOT + "monitoring/README.md"
 EVENT_RUNBOOKS = {
     "edge-failed": RUNBOOK_ROOT + "edge-smoke/README.md",

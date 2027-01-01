@@ -3,6 +3,7 @@
 
 from email.message import EmailMessage
 from pathlib import Path
+import re
 from runpy import run_path
 from tempfile import TemporaryDirectory
 import unittest
@@ -46,6 +47,15 @@ class HostMailTest(unittest.TestCase):
                     self.assertLess(body.index(url), body.index("Fixture"))
                     self.assertLess(html.index(f'href="{url}"'), html.index("Fixture"))
                     self.assertIn("Fixture &lt;queue&gt;", html)
+
+    def test_runbook_links_open_an_existing_heading(self):
+        guides = Path(__file__).resolve().parents[1]
+        for url in {mail["FAILOVER_RUNBOOK"], *mail["EVENT_RUNBOOKS"].values()}:
+            with self.subTest(url=url):
+                path, _, anchor = url.removeprefix(mail["RUNBOOK_ROOT"]).partition("#")
+                titles = re.findall(r"^#+ (.+)$", (guides / path).read_text(), re.M)
+                slugs = [re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-") for title in titles]
+                self.assertIn(anchor, ["", *slugs])
 
     def test_open_incident_says_what_follows_without_action_in_every_language(self):
         for index, language in enumerate(mail["LANGUAGES"]):
