@@ -188,10 +188,17 @@ interface PhaseMessage {
   packages: string[];
 }
 
+/** The end of the printout so far, for a run the parent stops at a limit. */
+interface PrintedMessage {
+  type: "printed";
+  tail: string;
+}
+
 function send(
   message:
     | { type: "ready"; bootMs: number }
     | PhaseMessage
+    | PrintedMessage
     | OutputFileChunkMessage
     | RunResult,
 ): void {
@@ -206,6 +213,33 @@ function writeStdoutLine(line: string): Promise<void> {
     }
     process.stdout.once("drain", resolve);
   });
+}
+
+const PRINTED_TAIL_CHARS = 2000;
+/** The first lines go out at once, later ones at most this often. */
+const PRINTED_IMMEDIATE_LINES = 50;
+const PRINTED_INTERVAL_MS = 250;
+
+/**
+ * Tells the parent what the program printed while it runs. Python blocks this
+ * thread, so no timer can do it: each printed line decides for itself.
+ */
+function createPrintoutReporter(): (line: string) => void {
+  let tail = "";
+  let lines = 0;
+  let sentAt = 0;
+  return (line) => {
+    tail = `${tail}${line}\n`.slice(-PRINTED_TAIL_CHARS);
+    lines += 1;
+    const now = performance.now();
+    if (
+      lines <= PRINTED_IMMEDIATE_LINES ||
+      now - sentAt >= PRINTED_INTERVAL_MS
+    ) {
+      sentAt = now;
+      send({ type: "printed", tail });
+    }
+  };
 }
 
 /** Bounded stream buffer: keeps the head and the tail, drops the middle. */
@@ -438,8 +472,19 @@ async function run(
   // 2026-12-19: wall-limit after 300 s with 0.04 s CPU). Now they read end
   // of file at once, as under `python < /dev/null`.
   runtime.setStdin({ stdin: () => null });
-  runtime.setStdout({ batched: (line) => stdout.push(line) });
-  runtime.setStderr({ batched: (line) => stderr.push(line) });
+  const reportPrintout = createPrintoutReporter();
+  runtime.setStdout({
+    batched: (line) => {
+      stdout.push(line);
+      reportPrintout(line);
+    },
+  });
+  runtime.setStderr({
+    batched: (line) => {
+      stderr.push(line);
+      reportPrintout(line);
+    },
+  });
   refuseUnsupportedCalls(runtime, (line) => stderr.push(line));
 
   for (const file of request.files) {

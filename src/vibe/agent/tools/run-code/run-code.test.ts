@@ -575,7 +575,7 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
       const answerBy = Date.now() + seconds * 1000;
       const outcome = await runInSandbox(
         {
-          code: "import time\ntime.sleep(280)",
+          code: 'import time\nprint("step 1")\ntime.sleep(280)',
           cwd: "/work",
           files: [],
           writableRoots: ["/documents"],
@@ -589,6 +589,7 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
       if (!outcome.ok) {
         phase = outcome.runnerPhase;
         if (phase === "code") {
+          expect(outcome.printedTail).toBe("step 1\n");
           const { files, packages, code, collect } =
             outcome.cpuAtPhaseStartMs ?? {};
           expect(files).toBeGreaterThanOrEqual(0);

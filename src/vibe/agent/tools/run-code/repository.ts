@@ -389,6 +389,7 @@ export class RunCodeRepository {
           overtimeCapId,
         });
       }
+      const printedTail = outcome.printedTail?.trim() ?? "";
       // Like every failed tool call, a stopped run costs no base price.
       return withRouteFailureSource(
         fail({
@@ -396,6 +397,7 @@ export class RunCodeRepository {
             outcome.kind,
             t,
             Math.round(outcome.wallMs / 1000),
+            printedTail,
           ),
           errorType:
             outcome.kind === "unavailable"
@@ -405,6 +407,7 @@ export class RunCodeRepository {
         "handler-result",
         `run-code-${outcome.kind}`,
         { ...resources, ...budgets },
+        printedTail ? [printedTail] : undefined,
       );
     }
 
@@ -559,14 +562,20 @@ export class RunCodeRepository {
     kind: SandboxFailureKind,
     t: RunCodeT,
     wallSeconds?: number,
+    printedTail = "",
   ): ReturnType<RunCodeT> {
-    // A limit stop names every limit and how to split the work: prod
-    // 2026-12-19, a model resent loop-heavy code 4 times after the CPU stop.
-    const limits = t("post.errors.limitsLine", {
+    // A limit stop names every limit, how to split the work and how far the
+    // program got: without that the same code came back 9 times in 26 minutes
+    // (prod X7QHrD5LbE_lfTEI 2026-12-29).
+    const limits = `${t("post.errors.limitsLine", {
       cpuSeconds: RUN_CODE_LIMITS.cpuSeconds,
       memoryMb: RUN_CODE_LIMITS.memoryMb,
       wallSeconds: RUN_CODE_LIMITS.wallSeconds,
-    });
+    })}\n${
+      printedTail
+        ? t("post.errors.printedBeforeStop", { output: printedTail })
+        : t("post.errors.nothingPrinted")
+    }`;
     switch (kind) {
       case "cpu-limit":
         return t("post.errors.cpuLimit", {

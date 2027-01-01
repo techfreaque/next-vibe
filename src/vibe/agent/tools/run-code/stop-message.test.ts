@@ -12,6 +12,12 @@ it("names every run limit and how to split the work when a run is stopped", () =
     "Limits per run: 120 CPU seconds, 1536 MB memory, 300 seconds in total",
   );
   expect(message).toContain("no network");
+  expect(message).toContain("had printed nothing before the stop");
+  expect(
+    String(
+      RunCodeRepository["failureMessage"]("cpu-limit", t, 120, "row 37 done"),
+    ),
+  ).toEndWith("printed before the stop:\nrow 37 done");
   expect(message).toContain("save their intermediate result under /documents/");
   expect(
     String(RunCodeRepository["failureMessage"]("wall-limit", t, 300)),

@@ -70,6 +70,11 @@ const phaseMessageSchema = z.object({
   cpuMs: z.number().nonnegative().optional(),
 });
 
+const printedMessageSchema = z.object({
+  type: z.literal("printed"),
+  tail: z.string().max(4000),
+});
+
 type SandboxRunPhase = z.infer<typeof phaseMessageSchema>["phase"];
 
 /** Streamed output file chunk emitted before the final result frame. */
@@ -172,6 +177,8 @@ type SandboxExecutionOutcome =
       cpuAtPhaseStartMs?: Partial<Record<SandboxRunPhase, number>>;
       /** Pyodide packages loaded before the stop (empty while loading). */
       loadedPackages?: string[];
+      /** The end of what the program printed before the stop. */
+      printedTail?: string;
     };
 
 export type SandboxRunOutcome = SandboxExecutionOutcome & {
@@ -646,6 +653,7 @@ function executeOnce(
   let runnerPhase: SandboxRunPhase | null = null;
   const cpuAtPhaseStartMs: Partial<Record<SandboxRunPhase, number>> = {};
   let loadedPackages: string[] = [];
+  let printedTail = "";
 
   return new Promise<SandboxExecutionOutcome>((resolve) => {
     let settled = false;
@@ -676,6 +684,7 @@ function executeOnce(
         runnerPhase,
         cpuAtPhaseStartMs,
         loadedPackages,
+        printedTail,
       });
     };
 
@@ -752,6 +761,11 @@ function executeOnce(
               Math.round(phase.data.cpuMs - baselineCpu * 1000),
             );
           }
+          continue;
+        }
+        const printed = printedMessageSchema.safeParse(json);
+        if (printed.success) {
+          printedTail = printed.data.tail;
           continue;
         }
         // Decode into the final buffer as each bounded frame arrives.
