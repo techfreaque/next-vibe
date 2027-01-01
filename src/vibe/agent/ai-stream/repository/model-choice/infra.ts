@@ -77,6 +77,7 @@ import {
   surfaceStreamRefusal,
 } from "../../providers/wire/refusal-field";
 import { RequestMedia } from "../../providers/wire/request-media";
+import { withoutNulCharacters } from "../../providers/wire/request-text";
 import {
   bindProviderRequestBody,
   waitForProviderResponse,
@@ -174,9 +175,11 @@ export class ProviderFactory {
     const rawFetchImpl = withProviderRequestBudget(
       withProviderFailureDetail(
         withCancelledBeforeHeadersEstimate(
-          media.fetch(
-            withoutReplaceHeader(
-              createFixtureFetch(toolExecutionContext, logger),
+          withoutNulCharacters(
+            media.fetch(
+              withoutReplaceHeader(
+                createFixtureFetch(toolExecutionContext, logger),
+              ),
             ),
           ),
           [modelOption, failoverRoute],

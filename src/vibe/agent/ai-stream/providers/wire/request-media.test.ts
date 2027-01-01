@@ -204,6 +204,43 @@ test.each(providers)(
   },
 );
 
+test.each(providers)(
+  "$apiProvider gets no NUL from a text or a tool result (prod 2027-01-01 YXaxqG4q)",
+  async ({ route }) => {
+    const { text } = await send({ ...route, contextWindow: 1_000_000 }, [
+      ...conversation,
+      {
+        role: "assistant",
+        content: [
+          { type: "tool-call", toolCallId: "call-1", toolName: "read", input: {} },
+        ],
+      },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "call-1",
+            toolName: "read",
+            output: { type: "text", value: "tool\u0000text" },
+          },
+        ],
+      },
+      { role: "user", content: "user\u0000text, and the letters \\u0000" },
+    ]);
+    const withNul: string[] = [];
+    JSON.parse(text, (...[, value]) => {
+      if (typeof value === "string" && value.includes("\u0000")) {
+        withNul.push(value.slice(0, 40));
+      }
+      return value;
+    });
+    expect(withNul).toEqual([]);
+    expect(text).toContain("tooltext");
+    expect(text).toContain("usertext, and the letters \\\\u0000");
+  },
+);
+
 test("a text that looks like a reference is sent as written", async () => {
   const other = `VibeMediaRef${"0".repeat(32)}x0x99999x`;
   const [{ route }] = providers;
