@@ -1894,10 +1894,12 @@ function endedWithItsRacingStream(drop: DropInfo): boolean {
  * closes the socket that way when a navigation starts (prod L8Y-HbrfLLMjhvfl
  * 01-01: 276 ms before pagehide, our hub saw the same close at that moment).
  * Nothing was tried, so nothing shows a connection that could not come back.
- * The caller checks that the page then unloaded.
+ * The caller checks that the page then unloaded. An event stream that ends has
+ * its own signs of a navigation (streamEndedWithPageRequests).
  */
 function endedBeforeFirstRetry(drop: DropInfo): boolean {
   return (
+    drop.transport === "websocket" &&
     drop.connectedForMs !== null &&
     drop.code === WS_ABNORMAL_CLOSE_CODE &&
     !drop.hiddenAtClose &&
