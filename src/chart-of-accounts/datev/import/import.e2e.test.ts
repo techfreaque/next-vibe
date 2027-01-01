@@ -17,6 +17,8 @@ import {
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
 import { LineType } from "../../enum";
+import vatReturnDefinition from "@/tax/vat-return/definition";
+
 import { BOOKINGS } from "../columns";
 import { type ExtfHeader, writeExtf } from "../extf";
 import importDefinition from "./definition";
@@ -139,6 +141,21 @@ it(
       "S 1577 19",
       "H 1787 19",
     ]);
+
+    // The return adds up invoices: it names the two bookings with tax.
+    const vatReturn = await ok(
+      "VAT return",
+      sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: vatReturnDefinition.GET,
+        user: company.admin,
+        data: { companyId: company.companyId, period: today.slice(0, 7) },
+      }),
+    );
+    expect(vatReturn.warnings).toContainEqual({
+      code: "warnings.taxWithoutDocument",
+      count: 2,
+    });
 
     const again = await ok("check again", importFile(company, good, false));
     expect(again.issues.map(({ kind }) => kind)).toEqual(["issueImported"]);

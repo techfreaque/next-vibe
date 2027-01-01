@@ -72,6 +72,7 @@ export const VAT_RETURN_WARNINGS = [
   "warnings.waitingCorrections",
   "warnings.correctionsWithoutDocument",
   "warnings.exemptDocuments",
+  "warnings.taxWithoutDocument",
   "warnings.missingRates",
 ] as const;
 

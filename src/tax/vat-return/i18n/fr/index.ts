@@ -307,6 +307,8 @@ export const translations: typeof enTranslations = {
       "Corrections de TVA comptabilisées sans facture rectificative : {{count}}. Elles comptent dans cette déclaration, mais le relevé de contrôle ne les liste pas.",
     exemptDocuments:
       "{{count}} documents de vente ont été émis sans TVA sous l'ancien régime. Comptabilisez la TVA des ventes passées dans le régime de TVA de l'entreprise, sinon elle manque ici.",
+    taxWithoutDocument:
+      "Écritures avec TVA mais sans facture dans le système : {{count}}. Leur taxe manque dans le montant ci-dessus. Ajoutez la facture ou voyez avec votre comptable comment les déclarer.",
     missingRates:
       "Il manque le taux de change de {{count}} mois de ventes en devise. Elles n'apparaissent pas ci-dessous. Chargez d'abord les taux de la BCE.",
   },

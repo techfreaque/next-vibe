@@ -303,6 +303,8 @@ export const translations: typeof enTranslations = {
       "{{count}} koreksi PPN dibukukan tanpa faktur koreksi. Koreksi itu masuk laporan ini, tetapi tidak tercantum di laporan kontrol.",
     exemptDocuments:
       "{{count}} dokumen penjualan terbit tanpa PPN dengan aturan lama. Catat PPN penjualan lama di rezim PPN perusahaan, jika tidak PPN itu tidak masuk di sini.",
+    taxWithoutDocument:
+      "Entri dengan PPN tetapi tanpa faktur di sistem: {{count}}. Pajaknya belum masuk ke jumlah di atas. Tambahkan fakturnya atau tanyakan ke konsultan pajak cara melaporkannya.",
     missingRates:
       "{{count}} bulan penjualan dalam mata uang asing tidak punya kurs dan tidak termasuk di bawah. Muat kurs ECB dulu.",
   },

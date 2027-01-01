@@ -308,6 +308,8 @@ export const translations: typeof enTranslations = {
       "Ohne berichtigte Rechnung gebuchte Berichtigungen: {{count}}. Sie zählen in dieser Erklärung, stehen aber nicht in der Kontrollmeldung.",
     exemptDocuments:
       "{{count}} Verkaufsbelege wurden nach der früheren Regelung ohne Umsatzsteuer ausgestellt. Buche unter „Umsatzsteuerregelung des Unternehmens“ die Umsatzsteuer früherer Verkäufe, sonst fehlt sie hier.",
+    taxWithoutDocument:
+      "Buchungen mit Umsatzsteuer, aber ohne Rechnung im System: {{count}}. Ihre Steuer fehlt im Betrag oben. Erfasse die Rechnung oder klär mit deiner Steuerberatung, wie sie gemeldet werden.",
     missingRates:
       "Für {{count}} Monate mit Verkäufen in Fremdwährung fehlt der Umrechnungskurs. Sie sind unten nicht enthalten. Lade zuerst die EZB-Kurse.",
   },

@@ -104,6 +104,8 @@ export const translations = {
   importCheck: "File check",
   importRows: "Bookings in the file",
   importMore: "Shown are the first {{count}}.",
+  importTaxNote:
+    "The VAT of these bookings is not added to your VAT return. Agree with your tax adviser who reports it.",
   importOpenItems:
     "Payments in the file do not settle open invoices. Match those at the bank.",
   importDay: "Date",

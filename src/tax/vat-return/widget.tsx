@@ -506,6 +506,18 @@ export function VatReturnWidget(): JSX.Element {
                         {t("actions.openLedgerVat")}
                       </Button>
                     )}
+                    {interactive &&
+                      warning.code === "warnings.taxWithoutDocument" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="self-start shrink-0 @md:self-center"
+                          onClick={openJournal}
+                        >
+                          {t("actions.openJournal")}
+                        </Button>
+                      )}
                     {interactive && isCompanyConfigWarning && (
                       <Button
                         type="button"

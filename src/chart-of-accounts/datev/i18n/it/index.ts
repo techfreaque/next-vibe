@@ -105,6 +105,8 @@ export const translations: typeof enTranslations = {
   importCheck: "Controllo del file",
   importRows: "Movimenti nel file",
   importMore: "Vedi i primi {{count}}.",
+  importTaxNote:
+    "L'imposta di questi movimenti non entra nella tua dichiarazione IVA. Chiarisci con il commercialista chi la dichiara.",
   importOpenItems:
     "I pagamenti del file non saldano le fatture aperte. Abbinali in banca.",
   importDay: "Data",

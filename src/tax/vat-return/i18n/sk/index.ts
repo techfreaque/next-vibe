@@ -297,6 +297,8 @@ export const translations: typeof enTranslations = {
       "Opravy DPH zaúčtované bez opravnej faktúry: {{count}}. V tomto priznaní sú, v kontrolnom výkaze nie.",
     exemptDocuments:
       "Predajné doklady vystavené bez DPH v predošlom režime: {{count}}. Zaúčtujte DPH z minulých predajov v režime DPH firmy, inak tu bude chýbať.",
+    taxWithoutDocument:
+      "Zápisy s DPH, ale bez faktúry v systéme: {{count}}. Ich daň chýba v sume vyššie. Pridaj faktúru alebo sa s účtovníkom dohodni, ako ich priznať.",
     missingRates:
       "Mesiace predajov v cudzej mene bez kurzu: {{count}}. Nižšie nie sú zahrnuté. Najprv načítajte kurzy ECB.",
   },

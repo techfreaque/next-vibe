@@ -102,6 +102,8 @@ export const translations: typeof enTranslations = {
   importCheck: "Kontrola pliku",
   importRows: "Zapisy w pliku",
   importMore: "Widać pierwsze {{count}}.",
+  importTaxNote:
+    "Podatek z tych zapisów nie trafia do twojej deklaracji VAT. Ustal z doradcą, kto go zgłosi.",
   importOpenItems:
     "Płatności z pliku nie rozliczają otwartych faktur. Przypisz je w banku.",
   importDay: "Data",

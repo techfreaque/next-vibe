@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
   importCheck: "Kontrola súboru",
   importRows: "Zápisy v súbore",
   importMore: "Zobrazených je prvých {{count}}.",
+  importTaxNote:
+    "Daň z týchto zápisov sa nedostane do tvojho priznania DPH. Dohodni sa s daňovým poradcom, kto ju prizná.",
   importOpenItems:
     "Platby v súbore neuhradia otvorené faktúry. Spáruj ich v banke.",
   importDay: "Dátum",

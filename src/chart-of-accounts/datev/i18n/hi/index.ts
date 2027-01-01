@@ -95,6 +95,8 @@ export const translations: typeof enTranslations = {
   importCheck: "फ़ाइल की जाँच",
   importRows: "फ़ाइल की एंट्री",
   importMore: "पहली {{count}} दिख रही हैं।",
+  importTaxNote:
+    "इन एंट्री का टैक्स आपके VAT रिटर्न में नहीं जुड़ता। अपने टैक्स सलाहकार से तय करें कि इसे कौन बताएगा।",
   importOpenItems: "फ़ाइल के भुगतान खुले इनवॉइस नहीं चुकाते। उन्हें बैंक में मिलाएँ।",
   importDay: "तारीख",
   importText: "विवरण",

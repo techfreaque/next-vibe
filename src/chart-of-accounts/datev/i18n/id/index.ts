@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
   importCheck: "Pemeriksaan file",
   importRows: "Entri dalam file",
   importMore: "Yang tampil {{count}} entri pertama.",
+  importTaxNote:
+    "Pajak dari entri ini tidak masuk ke SPT PPN Anda. Sepakati dengan konsultan pajak siapa yang melaporkannya.",
   importOpenItems:
     "Pembayaran dalam file tidak melunasi faktur terbuka. Cocokkan di bank.",
   importDay: "Tanggal",

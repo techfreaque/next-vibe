@@ -293,6 +293,8 @@ export const translations = {
       "VAT corrections booked without a corrected invoice: {{count}}. They count in this return, but the control statement does not list them.",
     exemptDocuments:
       "{{count}} sales documents were issued without VAT under an earlier scheme. Open “Company VAT regime” and book the VAT of past sales, otherwise it is missing here.",
+    taxWithoutDocument:
+      "Bookings with VAT but without an invoice here: {{count}}. Their tax is missing from the amount above. Add the invoice, or ask your tax adviser to report them.",
     missingRates:
       "{{count}} months of foreign-currency sales have no exchange rate and are missing below. Load the ECB rates first.",
   },

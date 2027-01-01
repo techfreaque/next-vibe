@@ -301,6 +301,8 @@ export const translations: typeof enTranslations = {
       "Liczba korekt VAT bez faktury korygującej: {{count}}. Są w tej deklaracji, ale nie ma ich w wykazie kontrolnym.",
     exemptDocuments:
       "Dokumenty sprzedaży wystawione bez VAT według wcześniejszych zasad: {{count}}. Zaksięguj VAT od wcześniejszej sprzedaży w ustawieniach VAT firmy, inaczej tu go zabraknie.",
+    taxWithoutDocument:
+      "Zapisy z VAT, ale bez faktury w systemie: {{count}}. Ich podatku brakuje w kwocie powyżej. Dodaj fakturę albo ustal z księgową lub doradcą, jak je zgłosić.",
     missingRates:
       "Miesiące sprzedaży w walucie obcej bez kursu: {{count}}. Nie ma ich poniżej. Najpierw pobierz kursy EBC.",
   },

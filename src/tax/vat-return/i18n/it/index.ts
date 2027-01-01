@@ -303,6 +303,8 @@ export const translations: typeof enTranslations = {
       "Rettifiche IVA registrate senza fattura rettificativa: {{count}}. Contano in questa dichiarazione, ma il prospetto di controllo non le elenca.",
     exemptDocuments:
       "{{count}} documenti di vendita sono stati emessi senza IVA con il regime precedente. Registra l'IVA delle vendite passate nel regime IVA dell'azienda, altrimenti qui manca.",
+    taxWithoutDocument:
+      "Registrazioni con IVA ma senza fattura nel sistema: {{count}}. La loro imposta manca dall'importo qui sopra. Aggiungi la fattura o chiedi al commercialista come dichiararle.",
     missingRates:
       "Manca il cambio per {{count}} mesi di vendite in valuta estera. Non compaiono qui sotto. Carica prima i cambi BCE.",
   },

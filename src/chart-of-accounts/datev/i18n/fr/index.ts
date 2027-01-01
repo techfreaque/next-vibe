@@ -110,6 +110,8 @@ export const translations: typeof enTranslations = {
   importCheck: "Contrôle du fichier",
   importRows: "Écritures du fichier",
   importMore: "Les {{count}} premières sont affichées.",
+  importTaxNote:
+    "La taxe de ces écritures n'entre pas dans votre déclaration de TVA. Voyez avec votre comptable qui la déclare.",
   importOpenItems:
     "Les paiements du fichier ne soldent pas les factures ouvertes. Rapprochez-les à la banque.",
   importDay: "Date",

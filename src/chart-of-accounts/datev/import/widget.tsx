@@ -182,6 +182,7 @@ function Result({
             {newAccounts.length > 0 && (
               <P>{`${t("importNewAccounts")} ${newAccounts.join(", ")}`}</P>
             )}
+            {rows.some(({ tax }) => tax !== 0) && <P>{t("importTaxNote")}</P>}
             <P className="text-muted-foreground">{t("importOpenItems")}</P>
           </Div>
         </SectionGroup>

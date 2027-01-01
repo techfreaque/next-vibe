@@ -81,6 +81,7 @@ import {
 } from "./foreign-currency-sales";
 import { buildGenericVatReturn, summarizeVatRows } from "./generic-vat";
 import { scopedTranslation } from "./i18n";
+import { countTaxWithoutDocument } from "./ledger-tax";
 import { parseVatPeriod } from "./period";
 import { reconcileVat } from "./reconciliation";
 import {
@@ -681,7 +682,17 @@ export class VatReturnRepository {
         }
       }
       rows = mergeSalesRows(rows);
+      const withoutDocument = await countTaxWithoutDocument(
+        company.id,
+        start,
+        end,
+      );
+      const ledgerWarnings: VatReturnResponseOutput["warnings"] =
+        withoutDocument > 0
+          ? [{ code: "warnings.taxWithoutDocument", count: withoutDocument }]
+          : [];
       const saleWarnings: VatReturnResponseOutput["warnings"] = [
+        ...ledgerWarnings,
         ...(exemptDocuments > 0
           ? [
               {
@@ -1058,7 +1069,7 @@ export class VatReturnRepository {
         d1: d1.turnover ? d1 : null,
         d2: d2.turnover ? d2 : null,
       };
-      const warnings: VatReturnResponseOutput["warnings"] = [];
+      const warnings: VatReturnResponseOutput["warnings"] = [...ledgerWarnings];
       if (!isSlovakVatId(vatId)) {
         warnings.push({ code: "warnings.noVatId" });
       }

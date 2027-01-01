@@ -304,6 +304,8 @@ export const translations: typeof enTranslations = {
       "Correções de IVA lançadas sem fatura corrigida: {{count}}. Elas contam nesta declaração, mas não aparecem no demonstrativo de controle.",
     exemptDocuments:
       "{{count}} documentos de venda foram emitidos sem IVA no regime anterior. Lance o IVA de vendas passadas no regime de IVA da empresa; sem isso, ele falta aqui.",
+    taxWithoutDocument:
+      "Lançamentos com IVA, mas sem fatura no sistema: {{count}}. O imposto deles não está no valor acima. Adicione a fatura ou combine com seu contador como declará-los.",
     missingRates:
       "Falta a taxa de câmbio de {{count}} meses de vendas em moeda estrangeira. Elas não aparecem abaixo. Carregue antes as taxas do BCE.",
   },

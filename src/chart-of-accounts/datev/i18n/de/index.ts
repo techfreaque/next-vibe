@@ -109,6 +109,8 @@ export const translations: typeof enTranslations = {
   importCheck: "Prüfung der Datei",
   importRows: "Buchungen in der Datei",
   importMore: "Zu sehen sind die ersten {{count}}.",
+  importTaxNote:
+    "Die Steuer aus diesen Buchungen kommt nicht in deine Umsatzsteuer-Voranmeldung. Klär mit deiner Steuerberatung, wer sie meldet.",
   importOpenItems:
     "Zahlungen in der Datei gleichen keine offenen Rechnungen aus. Ordne sie bei der Bank zu.",
   importDay: "Datum",

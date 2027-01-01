@@ -305,6 +305,8 @@ export const translations: typeof enTranslations = {
       "Rectificaciones de IVA contabilizadas sin factura rectificativa: {{count}}. Cuentan en esta declaración, pero no aparecen en el estado de control.",
     exemptDocuments:
       "{{count}} documentos de venta se emitieron sin IVA con el régimen anterior. Contabiliza el IVA de ventas pasadas en el régimen de IVA de la empresa; si no, falta aquí.",
+    taxWithoutDocument:
+      "Asientos con IVA pero sin factura en el sistema: {{count}}. Su impuesto falta en el importe de arriba. Añade la factura o consulta con tu asesoría cómo declararlos.",
     missingRates:
       "Falta el tipo de cambio de {{count}} meses con ventas en otra moneda. No aparecen abajo. Carga antes los tipos del BCE.",
   },
