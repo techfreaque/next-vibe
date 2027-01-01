@@ -157,6 +157,7 @@ export const translations: typeof enTranslations = {
     },
     due: "Vencimento",
     overdue: "Vencida",
+    notApproved: "Ainda não aprovada",
     view: "Ver",
   },
 };

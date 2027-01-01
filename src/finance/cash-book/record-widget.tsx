@@ -267,7 +267,9 @@ export function CashBookRecordWidget({
   return (
     <AdminForm
       title={t(opening ? "actions.open" : "record")}
-      description={opening ? t("openHelp") : t("recordDescription")}
+      description={
+        receipt ? undefined : t(opening ? "openHelp" : "recordDescription")
+      }
       primaryAction={
         interactive && !receipt && action ? (
           <SubmitButtonWidget<typeof definition.POST>
@@ -281,7 +283,13 @@ export function CashBookRecordWidget({
           <Div className="flex flex-col gap-4">
             <ResultBanner
               variant="success"
-              title={t(receipt.replayed ? "replayed" : "saved")}
+              title={
+                receipt.replayed
+                  ? t("replayed")
+                  : receipt.voucher
+                    ? t("saved")
+                    : t("opened", { desk: receipt.desk.code })
+              }
             >
               {interactive && (
                 <Button
@@ -354,7 +362,7 @@ export function CashBookRecordWidget({
                   <SelectTrigger id="cash-desk" className="h-10">
                     <SelectValue
                       placeholder={
-                        desks.length > 0 ? t("whichDesk") : t("emptyDesks")
+                        desks.length > 0 ? t("chooseDesk") : t("emptyDesks")
                       }
                     />
                   </SelectTrigger>

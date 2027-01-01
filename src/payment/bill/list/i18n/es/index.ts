@@ -158,6 +158,7 @@ export const translations: typeof enTranslations = {
     },
     due: "Vence",
     overdue: "Vencida",
+    notApproved: "Aún sin aprobar",
     view: "Ver",
   },
 };

@@ -153,6 +153,7 @@ export const translations: typeof enTranslations = {
     },
     due: "Termin",
     overdue: "Przeterminowana",
+    notApproved: "Jeszcze niezatwierdzona",
     view: "Podgląd",
   },
 };

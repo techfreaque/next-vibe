@@ -160,6 +160,7 @@ export const translations: typeof enTranslations = {
     },
     due: "Jatuh tempo",
     overdue: "Lewat jatuh tempo",
+    notApproved: "Belum disetujui",
     view: "Lihat",
   },
 };

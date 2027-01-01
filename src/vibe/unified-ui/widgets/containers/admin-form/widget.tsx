@@ -4,7 +4,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import type { JSX, ReactNode } from "react";
+import { Children, type JSX, type ReactNode } from "react";
 
 import { cn } from "../../../_shared/cn";
 import {
@@ -76,7 +76,6 @@ export function AdminForm({
 }): JSX.Element {
   const inTools = useActionPage();
   const inDialog = useWidgetNavigation().current?.renderInModal === true;
-  const done = useWidgetIsInteractive() && saved;
   const compactWidth = width === "compact" && "mx-auto w-full max-w-2xl";
   const fields = (
     <CompactFieldHelpContext.Provider value="informative">
@@ -126,6 +125,9 @@ export function AdminForm({
       {inTools ? besides : primaryAction}
     </Div>
   );
+  // A form that hides its fields after saving leaves no empty card behind.
+  const empty = !footer && Children.toArray(children).length === 0;
+  const done = (useWidgetIsInteractive() && saved) || empty;
   return (
     <WidgetShell
       layout="page"

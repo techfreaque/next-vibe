@@ -145,6 +145,7 @@ export const translations = {
     },
     due: "Due",
     overdue: "Overdue",
+    notApproved: "Not approved yet",
     view: "View",
   },
 };

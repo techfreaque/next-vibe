@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     },
     due: "देय",
     overdue: "बकाया",
+    notApproved: "अभी मंज़ूर नहीं",
     view: "देखें",
   },
 };

@@ -148,6 +148,11 @@ function SupplierBankGapNotice({
   );
 }
 
+/** Overdue alone would call for a payment that nobody may make yet. */
+function awaitsApproval(bill: Pick<Row, "isOverdue" | "status">): boolean {
+  return bill.isOverdue && bill.status !== BillStatus.APPROVED;
+}
+
 export function BillListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const collectionPage = useCollectionPage();
@@ -598,6 +603,7 @@ export function BillListWidget(): JSX.Element {
             {row.isOverdue && (
               <Span className="text-destructive">{t("widget.overdue")}</Span>
             )}
+            {awaitsApproval(row) && <Span>{t("widget.notApproved")}</Span>}
           </>
         );
 
@@ -844,6 +850,11 @@ export function BillCollectionControls({
                     overdue: bill.isOverdue,
                   })}
                 />
+                {awaitsApproval(bill) ? (
+                  <Span className="text-xs text-muted-foreground">
+                    {t("widget.notApproved")}
+                  </Span>
+                ) : null}
                 {bill.paymentRun ? <BillRunLink run={bill.paymentRun} /> : null}
               </Div>
             );

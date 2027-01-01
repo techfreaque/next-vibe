@@ -159,6 +159,7 @@ export const translations: typeof enTranslations = {
     },
     due: "Splatné",
     overdue: "Po splatnosti",
+    notApproved: "Ešte neschválená",
     view: "Zobraziť",
   },
 };
