@@ -586,6 +586,46 @@ describe("request-scoped failures never hold a route for everyone (prod 2026-12-
     clearRouteStalls();
   });
 
+  it("does not hold a route for everyone while it answers others", () => {
+    clearRouteStalls();
+    const minute = 60_000;
+    const { apiProvider, providerModel } = terra;
+    const fail = (
+      requester: string,
+      at: number,
+      kind: RouteStallEvidence["kind"] = "body-terminated",
+    ): string =>
+      recordRouteStall(apiProvider, providerModel, { kind, requester }, at)
+        .scope;
+    // Two chats fail 5 minutes apart, a third one is answered in between.
+    expect(fail("thread-a", minute, "malformed-on-retry")).toBe("requester");
+    recordRouteAnswer(apiProvider, providerModel, "thread-c", 50, 2 * minute);
+    expect(fail("thread-b", 6 * minute)).toBe("requester");
+    expect(isRouteStalled(terra, 6 * minute + 1, "thread-c")).toBe(false);
+    expect(isRouteStalled(terra, 6 * minute + 1, "thread-a")).toBe(true);
+
+    // No answer since thread-b failed: now it is the route.
+    expect(fail("thread-d", 7 * minute)).toBe("route");
+    // An answer that was already running proves nothing, a later one does.
+    recordRouteAnswer(
+      apiProvider,
+      providerModel,
+      "thread-c",
+      2 * minute,
+      8 * minute,
+    );
+    expect(isRouteStalled(terra, 8 * minute, "thread-c")).toBe(true);
+    recordRouteAnswer(apiProvider, providerModel, undefined, 50, 9 * minute);
+    expect(isRouteStalled(terra, 9 * minute, "thread-c")).toBe(false);
+    expect(isRouteStalled(terra, 9 * minute, "thread-d")).toBe(true);
+
+    // What the vendor states about the route outlives one answer.
+    expect(fail("thread-a", 10 * minute, "upstream-overloaded")).toBe("route");
+    recordRouteAnswer(apiProvider, providerModel, "thread-c", 50, 11 * minute);
+    expect(isRouteStalled(terra, 11 * minute, "thread-c")).toBe(true);
+    clearRouteStalls();
+  });
+
   it("reports an answer of the route, never one of the next route", async () => {
     const answer = [
       partial,

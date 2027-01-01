@@ -25,8 +25,8 @@
  *
  * Re-admission: a stalled route stays skipped for ROUTE_STALL_HOLD_MS after
  * its LAST evidenced stall, then serves again as the first route (a new stall
- * re-opens the hold). A hold for one requester ends as soon as the route
- * answers a later request of that requester (recordRouteAnswer). Process-local on purpose: each HA node learns from the
+ * re-opens the hold). A later answer of the route ends it earlier
+ * (recordRouteAnswer). Process-local on purpose: each HA node learns from the
  * stalls its own requests saw.
  */
 
@@ -102,8 +102,8 @@ export interface RouteStallEvidence {
   /**
    * Who sent the failed request (thread id, else user/lead). A failure of a
    * request-scoped kind only holds the route for this requester until a
-   * second, different requester sees one in the window
-   * (ROUTE_WIDE_STALL_KINDS hold for everyone at once). Every production
+   * second, different requester sees one in the window and the route answered
+   * nobody in between (ROUTE_WIDE_STALL_KINDS hold for everyone at once). Every production
    * caller passes it (routeStallRequester); absent = unknown scope, held
    * route-wide as before.
    */
@@ -159,6 +159,8 @@ declare global {
   // eslint-disable-next-line no-var
   var __vibeRequesterStalls: Map<string, Map<string, number>> | undefined;
   // eslint-disable-next-line no-var
+  var __vibeAnsweredRequestStarts: Map<string, number> | undefined;
+  // eslint-disable-next-line no-var
   var __vibeRouteStallRequesters: WeakMap<EndpointLogger, string> | undefined;
 }
 
@@ -170,6 +172,10 @@ const requesterStalls: Map<
   string,
   Map<string, number>
 >());
+
+/** Per route: start of the latest request it answered, whoever asked. */
+const answeredRequestStarts: Map<string, number> =
+  (globalThis.__vibeAnsweredRequestStarts ??= new Map<string, number>());
 
 const requestersByLogger: WeakMap<EndpointLogger, string> =
   (globalThis.__vibeRouteStallRequesters ??= new WeakMap<
@@ -215,7 +221,9 @@ function recentRequesters(key: string, now: number): Map<string, number> {
  * Record an evidenced upstream stall on one provider route. A request-scoped
  * kind with a known requester holds the route for that requester only, until
  * ROUTE_STALL_DISTINCT_REQUESTERS different requesters failed on it inside
- * ROUTE_STALL_HOLD_MS: then it holds for everyone.
+ * ROUTE_STALL_HOLD_MS without an answer to anybody in between: then it holds
+ * for everyone. Without that condition two unrelated failures 5 minutes apart
+ * moved every chat of a busy model to a host at 2.5 times its price.
  */
 export function recordRouteStall(
   apiProvider: string,
@@ -231,7 +239,11 @@ export function recordRouteStall(
     const byRequester = recentRequesters(key, now);
     byRequester.set(evidence.requester, now);
     requesterStalls.set(key, byRequester);
-    if (byRequester.size < ROUTE_STALL_DISTINCT_REQUESTERS) {
+    const answeredStart = answeredRequestStarts.get(key) ?? -Infinity;
+    const unanswered = [...byRequester.values()].filter(
+      (failedAt) => failedAt > answeredStart,
+    ).length;
+    if (unanswered < ROUTE_STALL_DISTINCT_REQUESTERS) {
       return {
         stalledAt: now,
         stalls: 0,
@@ -245,9 +257,10 @@ export function recordRouteStall(
 }
 
 /**
- * The route completed an answer for this requester. A failure from before that
- * request started no longer holds the route for them: the hold would only move
- * their next turn to a dearer host while this one serves.
+ * The route completed an answer. A failure from before that request started
+ * says nothing about the route any more: it ends the hold of this requester
+ * and one for everyone that request-scoped failures opened. Other requesters
+ * keep their own hold, because their request may be what fails.
  */
 export function recordRouteAnswer(
   apiProvider: string,
@@ -256,12 +269,26 @@ export function recordRouteAnswer(
   elapsedMs: number,
   now: number = Date.now(),
 ): void {
+  const key = routeKey(apiProvider, providerModel);
+  const startedAt = now - elapsedMs;
+  answeredRequestStarts.set(
+    key,
+    Math.max(startedAt, answeredRequestStarts.get(key) ?? -Infinity),
+  );
+  const wide = stalls.get(key);
+  if (
+    wide &&
+    !ROUTE_WIDE_STALL_KINDS.has(wide.evidence.kind) &&
+    startedAt >= wide.stalledAt
+  ) {
+    stalls.delete(key);
+  }
   if (requester === undefined) {
     return;
   }
-  const byRequester = requesterStalls.get(routeKey(apiProvider, providerModel));
+  const byRequester = requesterStalls.get(key);
   const failedAt = byRequester?.get(requester);
-  if (failedAt !== undefined && now - elapsedMs >= failedAt) {
+  if (failedAt !== undefined && startedAt >= failedAt) {
     byRequester?.delete(requester);
   }
 }
@@ -631,11 +658,12 @@ export function activeProviderFamilyRouteHolds(
 }
 
 /**
- * A family hold's end for user-facing text: "2026-12-13 00:33 UTC" (the
- * provider's own wording; unambiguous in every locale).
+ * A hold's end for user-facing text: "2026-12-13 00:33 UTC" (the provider's
+ * own wording; unambiguous in every locale). Rounded up to the minute: a send
+ * at the named time must not be refused again.
  */
 export function formatFamilyHoldEnd(until: number): string {
-  return `${new Date(until).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  return `${new Date(Math.ceil(until / 60_000) * 60_000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
 /**
@@ -873,6 +901,7 @@ export function hasRecordedEmptyResponseShapes(): boolean {
 export function clearRouteStalls(): void {
   stalls.clear();
   requesterStalls.clear();
+  answeredRequestStarts.clear();
   accountHolds.clear();
   familyHolds.clear();
   modelHolds.clear();

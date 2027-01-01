@@ -168,6 +168,9 @@ export async function settleSetupRefusal({
       stage: failureSource?.stage ?? null,
       denialCode: failureSource?.denialCode ?? null,
       creditGate: creditRefusal?.gate ?? null,
+      // Shows whether repeated refusals hit one person or many.
+      userId: occurrence.userId,
+      leadId: occurrence.leadId,
     },
     refusalDetail: {
       ...(isCreditRefusal ? occurrence : {}),
