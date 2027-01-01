@@ -128,10 +128,6 @@ export type GateDecision =
   | { refused: GateRefusal }
   | {
       refused?: undefined;
-      /** What the person's own limits leave for the whole reply. */
-      ownLeft: number;
-      limitedBy: "highDemand" | "caller";
-      dailyLimit: number;
       /** An answer the plan rule guarantees, counted for its hourly brake. */
       guaranteed?: "new-person" | "signup-answer";
     };
@@ -148,8 +144,6 @@ export interface GateSituation {
   freeHistory: PublicCapFreeHistory | undefined;
   /** The request holds its cost until it is billed. */
   reserving: boolean;
-  /** The reply was let in already (FreePoolReply): only own limits count. */
-  running: boolean;
   /** Settled spend plus every live reservation. */
   spendToday: number;
   reserved: { all: number; pool: number; lead: number; ip: number };
@@ -179,7 +173,6 @@ export async function readSituation(
   row: GateSituation["row"],
   params: Omit<PublicCapGateParams, "ipAddress"> & {
     ipHash: string | undefined;
-    running: boolean;
   },
   now: Date,
 ): Promise<GateSituation> {
@@ -251,7 +244,6 @@ export async function readSituation(
     actor,
     freeHistory: params.freeHistory,
     reserving: reservation !== undefined,
-    running: params.running,
     spendToday,
     reserved,
     leadUsed: leadSpend + reserved.lead,
@@ -433,4 +425,10 @@ export function walletRefusal(
         },
       }
     : null;
+}
+
+/** What has started is finished: only the person's own credits end it. */
+export function finishReply(s: GateSituation): GateDecision {
+  const held = walletRefusal(s, s.event, Math.max(0, s.walletLeft ?? 0));
+  return held ? { refused: held } : {};
 }

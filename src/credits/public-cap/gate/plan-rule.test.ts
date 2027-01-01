@@ -11,6 +11,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
+import { LeadSource } from "next-vibe/identity/lead/enum";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -55,7 +56,7 @@ function person(): string {
 const day = (daysAgo = 0): string =>
   new Date(noon.getTime() - daysAgo * DAY_MS).toISOString().slice(0, 10);
 
-/** At noon: 5,000 spent = on plan (no room), 4,500 = full daily limits. */
+/** At noon: 5,000 spent = half the daily limit, 4,750 = all of it, 5,250 = none. */
 async function setDay(spendToday: number, rule?: "hours"): Promise<void> {
   await db
     .update(publicFreeTierDailyCap)
@@ -211,7 +212,7 @@ describe("the plan rule", () => {
   });
 
   it("gives light use more room than heavy use, up to the daily limit", async () => {
-    await setDay(4750); // Half the limit of a guest: 5 credits.
+    await setDay(5000); // Half the limit of a guest: 5 credits.
     expect(await ask(await spent(person(), 4))).toBe("served");
     expect(await ask(await spent(person(), 6))).toBe("slot");
     await setDay(4000);
@@ -240,8 +241,7 @@ describe("the plan rule", () => {
         businessName: "",
         country: "GLOBAL",
         language: "en",
-        source: "enums.leadSource.website",
-        status: "enums.leadStatus.website",
+        source: LeadSource.WEBSITE,
       })
       .returning({ id: leads.id });
     assert(device);
@@ -257,7 +257,7 @@ describe("the plan rule", () => {
       balanceAfter: 0,
       type: CreditTransactionType.USAGE,
       createdAt: new Date(noon.getTime() - 3 * DAY_MS),
-      metadata: { freeCreditsUsed: 2 },
+      metadata: { cost: 2, freeCreditsUsed: 2, packCreditsUsed: 0 },
     });
     const freeHistory = { leadWalletIds: [wallet.id], leadIds: [device.id] };
     expect(await ask(person(), { freeHistory })).toBe("slot");
@@ -441,7 +441,7 @@ describe("the plan rule", () => {
     });
   });
 
-  it("lets a running reply finish on an empty day, within the person's own limit", async () => {
+  it("lets a running reply finish on an empty day and past the daily limit, up to the person's own credits", async () => {
     await setDay(6000);
     const id = person();
     await runWithChatCreditUsage(
@@ -452,19 +452,35 @@ describe("the plan rule", () => {
       async () => {
         expect(await ask(id)).toBe("served");
         await setDay(CAP);
-        const tool = { poolKey: `lead:${id}`, spendable: 40, exact: true };
+        const tool = { poolKey: `lead:${id}`, spendable: 20, exact: true };
         expect(await ask(id, { reservation: tool })).toBe("served");
-        expect(await ask(id, { reservation: tool, cost: 9 })).toBe(
-          "highDemand",
+        // 2 credits are held: the daily limit of 10 is passed, 20 are theirs.
+        expect(await ask(id, { reservation: tool, cost: 9 })).toBe("served");
+        expect(await ask(id, { reservation: tool, cost: 9.1 })).toBe(
+          "inFlight",
         );
       },
     );
-    expect(await ask(id)).toBe("slot");
+    // The next message is a new question.
+    expect(await ask(id)).toBe("highDemand");
+  });
+
+  it("answers people who come back right after midnight", async () => {
+    const midnight = new Date(new Date(noon).setUTCHours(0));
+    setSystemTime(midnight);
+    await setDay(0);
+    await db
+      .update(publicFreeTierDailyCap)
+      .set({ lastResetAt: midnight })
+      .where(eq(publicFreeTierDailyCap.id, saved.id));
+    expect(await ask(await spent(person(), 3, 1))).toBe("served");
+    expect(await ask(await spent(person(), 4))).toBe("served");
+    expect(await ask(await spent(person(), 6))).toBe("slot");
   });
 
   it("switches both ways by one stored value", async () => {
     const id = await spent(person(), 1);
-    await setDay(5000);
+    await setDay(5300);
     expect(await ask(id)).toBe("slot");
     expect(
       (

@@ -64,6 +64,7 @@ import { decideByHours } from "./gate/hour-rule";
 import { decideByPlan, newPeopleAnswers } from "./gate/plan-rule";
 import {
   exactReservationPoolKey,
+  finishReply,
   HOUR_SPENDER_KIND,
   hourKey,
   type PublicCapEvent,
@@ -123,9 +124,10 @@ const RESERVATION_TTL_MS = 5 * 60 * 1000;
 export interface PublicCapAllowance {
   /** Identifies only the provisional free-tier reservation for this request. */
   reservationId?: string;
+  /** The person's own credits that no other running answer holds. */
   remaining: number;
+  /** Why a reply stops that needs more than `remaining` while the wallet has it. */
   limitMessage: TranslatedKeyType;
-  /** The limit that stops this request once `remaining` is spent. */
   limitedBy?: AllowanceRefusal;
 }
 
@@ -946,8 +948,9 @@ export class PublicCapRepository {
    * the same remaining allowance. The pool's next model-usage deduction
    * releases it (settleSpend); an unbilled request's reservation expires.
    *
-   * The shared pool is asked once per reply (FreePoolReply): a running reply
-   * finishes with its tools. The person's own limits count on every call.
+   * The rule is asked once per reply (FreePoolReply): what has started is
+   * finished with its tools, past the day's money and the person's daily limit.
+   * Only the person's own credits end it; the next message is a new question.
    */
   static async gate(
     params: PublicCapGateParams,
@@ -1000,11 +1003,14 @@ export class PublicCapRepository {
         const situation = await readSituation(
           tx,
           row,
-          { ...params, ipHash, running },
+          { ...params, ipHash },
           now,
         );
-        const decision =
-          row.pacing.rule === "hours"
+        // Less than the wallet holds: running answers hold a part of it.
+        const { walletLeft = Infinity } = situation;
+        const decision = running
+          ? finishReply(situation)
+          : row.pacing.rule === "hours"
             ? await decideByHours(situation)
             : await decideByPlan(situation);
         if (decision.refused) {
@@ -1043,19 +1049,7 @@ export class PublicCapRepository {
           });
         }
 
-        // What this reply may use in all: never cut by what the pool has left.
-        // Less than the own limits leave: running answers hold the wallet.
-        const { walletLeft = Infinity } = situation;
-        return {
-          refused: undefined,
-          reservationId,
-          remaining: Math.min(decision.ownLeft, walletLeft),
-          limitedBy:
-            walletLeft < decision.ownLeft
-              ? ("inFlight" as const)
-              : decision.limitedBy,
-          dailyLimit: decision.dailyLimit,
-        };
+        return { refused: undefined, reservationId, remaining: walletLeft };
       });
 
       if (!outcome) {
@@ -1113,9 +1107,8 @@ export class PublicCapRepository {
         reply.admitted = true;
       }
       const limitedBy: AllowanceRefusal = {
-        scope: outcome.limitedBy,
+        scope: "inFlight",
         remaining: 0,
-        dailyLimit: outcome.dailyLimit,
         resetsAt: PublicCapRepository.nextReset().toISOString(),
       };
       return success({

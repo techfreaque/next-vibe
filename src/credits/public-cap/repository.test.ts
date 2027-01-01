@@ -894,19 +894,23 @@ describe("PublicCapRepository", () => {
     }
   });
 
-  it("limits a free model turn to the remaining personal allowance", async () => {
+  it("lets an answer that starts below the daily limit use the person's own credits", async () => {
     await setRow({ spendToday: 0, capAmount: SLOT_ROOMY_CAP, perLeadCap: 70 });
     const id = lead("remaining");
     await PublicCapRepository.incrementSpend(68.1, logger, { leadId: id });
     const gate = await PublicCapRepository.gate(
-      { leadId: id, ipAddress: undefined, expectedCost: 1, model: "fixture" },
+      {
+        leadId: id,
+        ipAddress: undefined,
+        expectedCost: 1,
+        model: "fixture",
+        reservation: { poolKey: pool("remaining"), spendable: 20 },
+      },
       logger,
       defaultLocale,
     );
-    expect(gate.success).toBe(true);
-    if (gate.success) {
-      expect(gate.data.remaining).toBeCloseTo(1.9, 6);
-    }
+    assert(gate.success);
+    expect(gate.data.remaining).toBe(20);
   });
 
   it("per-IP sub-cap blocks across different leads on one IP", async () => {
@@ -1259,7 +1263,6 @@ describe("PublicCapRepository", () => {
       defaultLocale,
     );
     assert(fits.success);
-    expect(fits.data.remaining).toBeCloseTo(5, 6);
     await PublicCapRepository.incrementSpend(5, logger, {
       leadId: partialUser,
     });

@@ -1,5 +1,5 @@
 /**
- * The shared free pool is asked once, when a reply starts (FreePoolReply).
+ * The free limits are asked once, when a reply starts (FreePoolReply).
  * What the running reply still needs is granted from the person's own credits.
  */
 
@@ -181,7 +181,7 @@ describe("a running reply and the shared pool", () => {
     expect(await reply(id, () => ask(id))).toBe("pool");
   });
 
-  it("still counts the person's own daily limit in a full hour", async () => {
+  it("finishes past the daily limit, and the next message waits", async () => {
     const id = newLead();
     await setHourSpend(0);
     await reply(id, async () => {
@@ -192,8 +192,23 @@ describe("a running reply and the shared pool", () => {
           exact: true,
           cost: DEFAULT_PACING.guestDailyLimit,
         }),
-      ).toBe("highDemand");
+      ).toBe("served");
+      // The person's own credits stay the hard end: 11 of 20 are held.
+      expect(await ask(id, { exact: true, cost: 9.1 })).toBe("inFlight");
     });
+    await setHourSpend(HOUR_BUDGET * 0.15);
+    await db
+      .update(publicFreeTierDailyCap)
+      .set({
+        pacing: {
+          ...DEFAULT_PACING,
+          rule: "hours",
+          promptPercent: 5,
+          limitedPercent: 10,
+        },
+      })
+      .where(eq(publicFreeTierDailyCap.id, saved.id));
+    expect(await reply(id, () => ask(id))).toBe("highDemand");
   });
 
   it("goes on after a wake-up or an approval, and is not started by a small call before the answer", async () => {

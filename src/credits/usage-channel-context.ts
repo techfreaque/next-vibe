@@ -29,8 +29,9 @@ export interface CallBudget {
 }
 
 /**
- * One reply and the shared free pool. The pool is asked once, when the reply
- * starts. Its tools, sub-agents and pictures share this object, so whatever
+ * One reply and the free limits. The shared pool and the person's daily limit
+ * are asked once, when the reply starts. Its tools, sub-agents and pictures
+ * share this object, so whatever
  * they still need is granted from the person's own credits alone.
  */
 export interface FreePoolReply {

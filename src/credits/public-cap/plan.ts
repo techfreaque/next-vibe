@@ -15,8 +15,11 @@ const NEW_PEOPLE_HOUR_SHARE = 0.1;
 /** Held back for the evening, and given out evenly over the day's last quarter. */
 const EVENING_SHARE = 0.15;
 const EVENING_LENGTH = 0.25;
-/** This far ahead of the day, everybody may use the full daily limit. */
-const FULL_LIMIT_LEAD = 0.1;
+/**
+ * On plan, people who come back may use half their daily limit: all of it this
+ * far ahead of the day, nothing this far behind.
+ */
+const ROOM_MARGIN = 0.05;
 /** Midnight never divides by zero. */
 const MIN_TIME_LEFT = 0.01;
 
@@ -44,7 +47,7 @@ export function dayPlan(capAmount: number, spent: number, now: Date): DayPlan {
   return {
     left,
     open: Math.max(0, left - held),
-    room: Math.min(1, Math.max(0, (plan - 1) / FULL_LIMIT_LEAD)),
+    room: Math.min(1, Math.max(0, 0.5 + (plan - 1) / (2 * ROOM_MARGIN))),
     newPeopleHour: cap * NEW_PEOPLE_HOUR_SHARE,
   };
 }

@@ -37,12 +37,12 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
 /**
- * Buyers always pass. Everybody else has a daily limit. Whoever is new, or
- * signed up after a pause, gets an answer while the day has money; whoever
+ * May a new answer start? Buyers always pass. Everybody else has a daily limit.
+ * Whoever is new, or signed up after a pause, gets an answer while the day has money; whoever
  * comes back may use the part of the daily limit the day has room for.
  */
 export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
-  const { tx, now, row, expectedCost, actor, running } = s;
+  const { tx, now, row, expectedCost, actor } = s;
   const limits = tierDailyLimits(row.pacing);
   const plan = dayPlan(row.capAmount, s.spendToday, now);
   const tier = await resolveTier(s);
@@ -58,16 +58,14 @@ export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
   };
   if (actor?.userId && (await hasPurchased(actor.userId, tx))) {
     const held = walletRefusal(s, event, Math.max(0, s.walletLeft ?? 0));
-    return held
-      ? { refused: held }
-      : { ownLeft: Infinity, limitedBy: "caller", dailyLimit: limit };
+    return held ? { refused: held } : {};
   }
 
   const used = await freeCreditsUsed(s, s.startOfToday);
   const ownLeft = Math.max(0, limit - used);
   const affordable = Math.max(
     0,
-    Math.min(ownLeft, running ? Infinity : plan.open, s.walletLeft ?? Infinity),
+    Math.min(ownLeft, plan.open, s.walletLeft ?? Infinity),
   );
   const tierLimit = {
     limit,
@@ -93,23 +91,19 @@ export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
   if (held) {
     return { refused: held };
   }
-  const own = { ownLeft, limitedBy: "highDemand", dailyLimit: limit } as const;
-  if (running) {
-    return own;
-  }
 
   if (await isNewPerson(s, used)) {
     const refused = await newPeopleRefusal(s, plan, event, affordable);
-    return refused ? { refused } : { ...own, guaranteed: "new-person" };
+    return refused ? { refused } : { guaranteed: "new-person" };
   }
   if (used < limit * plan.room) {
-    return own;
+    return {};
   }
   if (
     (await hasSignupAnswer(s)) &&
     !(await newPeopleRefusal(s, plan, event, affordable))
   ) {
-    return { ...own, guaranteed: "signup-answer" };
+    return { guaranteed: "signup-answer" };
   }
   return {
     refused: {

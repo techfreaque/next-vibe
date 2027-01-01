@@ -12,7 +12,6 @@ import {
   poolExhausted,
   slotOpensForCallerAt,
   slotStartOf,
-  stageRank,
   tierCreditsLeft,
 } from "../pacing";
 import { taperRequestCeiling } from "../taper";
@@ -27,8 +26,8 @@ import {
 } from "./situation";
 
 /**
- * The hour rule: 24 hourly slots released in steps, with stages, a taper and
- * newcomers first. Goes away with pacing.ts and taper.ts once the plan rule
+ * The hour rule, may a new answer start: 24 hourly slots released in steps,
+ * with stages, a taper and newcomers first. Goes away with pacing.ts and taper.ts once the plan rule
  * has proved itself.
  */
 export async function decideByHours(s: GateSituation): Promise<GateDecision> {
@@ -40,7 +39,6 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
     ipHash,
     expectedCost,
     actor,
-    running,
     spendToday,
     reserved,
     leadUsed,
@@ -55,13 +53,12 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
     leadId ? row.perLeadCap - leadUsed : Infinity,
     ipHash ? row.perIpCap - ipUsed : Infinity,
   );
-  const callerLeft = Math.max(
-    0,
-    running ? ownLeft : Math.min(poolLeft, ownLeft),
+  const callerLeft = Math.max(0, Math.min(poolLeft, ownLeft));
+  const taperCeiling = taperRequestCeiling(
+    row.capAmount,
+    spendToday,
+    row.pacing,
   );
-  const taperCeiling = running
-    ? null
-    : taperRequestCeiling(row.capAmount, spendToday, row.pacing);
   // Live reservations belong to requests running now: they count in
   // this slot as well as in today's pool.
   const slot = hourlySlot({
@@ -75,14 +72,10 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
   // linked IP and related-account pools) may use at most their tier's
   // daily limit that UTC day. Credits already used today and live
   // reservations both count toward it.
-  const newcomerLimit =
-    running || slot.releaseFull
-      ? null
-      : newcomersFirstLimit(slot, row.pacing, now);
-  // A running reply passes a full slot, but not the person's daily limit.
-  const limitStage =
-    slot.stage === "limited" ||
-    (running && stageRank(slot.stage) > stageRank("limited"));
+  const newcomerLimit = slot.releaseFull
+    ? null
+    : newcomersFirstLimit(slot, row.pacing, now);
+  const limitStage = slot.stage === "limited";
   const usedToday =
     limitStage || newcomerLimit !== null
       ? await freeCreditsUsed(s, s.startOfToday)
@@ -129,9 +122,8 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
   };
 
   if (
-    !running &&
-    (spendToday >= row.capAmount ||
-      poolExhausted(row.capAmount, spendToday, row.pacing.exhaustedPercent))
+    spendToday >= row.capAmount ||
+    poolExhausted(row.capAmount, spendToday, row.pacing.exhaustedPercent)
   ) {
     return {
       refused: {
@@ -142,7 +134,7 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
     };
   }
   // Single-request clamp: one generation must not blow the remaining pool.
-  if (!running && expectedCost > poolLeft) {
+  if (expectedCost > poolLeft) {
     return {
       refused: {
         scope: "pool",
@@ -156,7 +148,7 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
   // the next slot's first SLOT_REOPEN_SPREAD_MS.
   const callerKey = leadId ?? ipHash ?? actor?.userId;
   const callerSlotOpensAt = slotOpensForCallerAt(slot.nextSlotAt, callerKey);
-  if (!running && slot.stage === "slotFull") {
+  if (slot.stage === "slotFull") {
     return {
       refused: {
         scope: "slot",
@@ -176,7 +168,6 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
   const slotStart = slotStartOf(now);
   const opensForCaller = slotOpensForCallerAt(slotStart, callerKey);
   if (
-    !running &&
     now < opensForCaller &&
     (await refusedInPreviousSlot(tx, slotStart, leadId, ipHash))
   ) {
@@ -201,7 +192,7 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
   }
   // The slot is released in steps (constants.ts SLOT_RELEASE_STEPS):
   // what is released so far is used up, the next step opens soon.
-  if (!running && slot.releaseFull) {
+  if (slot.releaseFull) {
     return {
       refused: {
         scope: "slot",
@@ -314,14 +305,7 @@ export async function decideByHours(s: GateSituation): Promise<GateDecision> {
     };
   }
 
-  return {
-    ownLeft: Math.min(ownLeft, highDemandLeft ?? Infinity),
-    limitedBy:
-      highDemandLeft !== undefined && highDemandLeft <= ownLeft
-        ? "highDemand"
-        : "caller",
-    dailyLimit: slot.tierDailyLimits[tier],
-  };
+  return {};
 }
 
 /** True when the full slot before `slotStart` refused this lead or IP. */
