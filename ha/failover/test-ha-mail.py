@@ -4,6 +4,7 @@
 from email.message import EmailMessage
 from pathlib import Path
 from runpy import run_path
+from tempfile import TemporaryDirectory
 import unittest
 
 
@@ -45,6 +46,27 @@ class HostMailTest(unittest.TestCase):
                     self.assertLess(body.index(url), body.index("Fixture"))
                     self.assertLess(html.index(f'href="{url}"'), html.index("Fixture"))
                     self.assertIn("Fixture &lt;queue&gt;", html)
+
+    def test_open_incident_says_what_follows_without_action_in_every_language(self):
+        for index, language in enumerate(mail["LANGUAGES"]):
+            for event, texts in mail["IF_NOTHING"].items():
+                with self.subTest(language=language, event=event):
+                    _, body = mail["render_event"](event, "Fixture", f"{language}-GLOBAL")
+                    self.assertEqual(len(texts), len(mail["LANGUAGES"]))
+                    self.assertIn(texts[index], body)
+                    self.assertIn(mail["EVENT_ACTIONS"][event][index], body)
+        _, body = mail["render_event"]("unreachable", "Fixture", "en-GLOBAL")
+        self.assertLess(body.index("$ ha-failover hold"), body.index("$ ha-failover unhold"))
+
+    def test_mails_of_one_incident_share_a_thread_that_recovery_ends(self):
+        with TemporaryDirectory() as folder:
+            thread = mail["thread_of"]
+            self.assertIsNone(thread("wg-switch", "<1@test>", folder))
+            self.assertEqual(thread("wg-switch", "<2@test>", folder), "<1@test>")
+            self.assertEqual(thread("wg-ok", "<3@test>", folder), "<1@test>")
+            self.assertIsNone(thread("wg-switch", "<4@test>", folder))
+            self.assertIsNone(thread("promoted", "<5@test>", folder))
+        self.assertIsNone(thread("wg-switch", "<6@test>", folder))
 
 
 if __name__ == "__main__":

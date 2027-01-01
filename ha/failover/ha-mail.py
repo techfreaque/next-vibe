@@ -19,6 +19,7 @@ from email.utils import formatdate, make_msgid
 from html import escape
 
 SECRETS = "/etc/ha-failover/secrets.env"
+THREAD_DIR = os.environ.get("HA_STATE_DIR", "/var/lib/ha-failover")
 # Standalone host counterpart to the app CLI enum. The app guard checks parity.
 LANGUAGES = ("en", "de", "pl", "es", "fr", "it", "sk", "hi", "id", "pt")
 COUNTRIES = (
@@ -565,6 +566,102 @@ EVENT_ACTIONS = {
         "Periksa kunci DNS dan data A domain di penyedia DNS.",
         "Confira a chave de DNS e o registro A do domínio no provedor de DNS.",
     ),
+    "wg-switch": (
+        "The link changes to another address by itself. Look only if no recovery mail follows within ten minutes.",
+        "Die Verbindung wechselt von selbst auf eine andere Adresse. Sieh nur nach, wenn nach zehn Minuten keine Entwarnung kommt.",
+        "Połączenie samo przechodzi na inny adres. Zajrzyj tam tylko wtedy, gdy po dziesięciu minutach nie przyjdzie mail o powrocie.",
+        "La conexión cambia sola a otra dirección. Mira solo si en diez minutos no llega el aviso de recuperación.",
+        "La liaison passe d’elle-même à une autre adresse. Ne regardez que si aucun mail de rétablissement n’arrive sous dix minutes.",
+        "Il collegamento passa da solo a un altro indirizzo. Guarda solo se entro dieci minuti non arriva la mail di ripristino.",
+        "Spojenie samo prejde na inú adresu. Pozri sa tam, len ak do desiatich minút nepríde správa o obnovení.",
+        "कनेक्शन अपने आप दूसरे पते पर चला जाता है। दस मिनट में ठीक होने का मेल न आए, तभी देखें।",
+        "Koneksi pindah sendiri ke alamat lain. Periksa hanya jika dalam sepuluh menit tidak ada email pemulihan.",
+        "A ligação muda sozinha para outro endereço. Veja apenas se o aviso de recuperação não chegar em dez minutos.",
+    ),
+    "replication-down": (
+        "Read the replication line on Server 2. If the link between the servers is fine, look at the PostgreSQL log of the standby.",
+        "Lies die Replikationszeile auf Server 2. Ist die Verbindung zwischen den Servern in Ordnung, sieh ins PostgreSQL-Protokoll des Standbys.",
+        "Przeczytaj wiersz replikacji na serwerze 2. Jeśli połączenie między serwerami działa, sprawdź dziennik PostgreSQL serwera zapasowego.",
+        "Lee la línea de replicación en el servidor 2. Si la conexión entre servidores funciona, mira el registro de PostgreSQL de la réplica.",
+        "Lisez la ligne de réplication sur le serveur 2. Si la liaison entre les serveurs fonctionne, ouvrez le journal PostgreSQL du serveur de secours.",
+        "Leggi la riga della replica sul server 2. Se il collegamento tra i server funziona, guarda il log PostgreSQL della riserva.",
+        "Prečítaj riadok replikácie na serveri 2. Ak je spojenie medzi servermi v poriadku, pozri sa do záznamu PostgreSQL zálohy.",
+        "सर्वर 2 पर प्रतिकृति वाली पंक्ति पढ़ें। सर्वरों का आपसी कनेक्शन ठीक हो, तो स्टैंडबाय का PostgreSQL लॉग देखें।",
+        "Baca baris replikasi di server 2. Jika koneksi antarserver baik, lihat log PostgreSQL di server cadangan.",
+        "Leia a linha da replicação no servidor 2. Se a ligação entre os servidores estiver bem, veja o registro do PostgreSQL da réplica.",
+    ),
+    "ssh-down": (
+        "Check from your own computer whether Server 2 answers. If it does, only the way between the servers is disturbed.",
+        "Prüfe von deinem Rechner aus, ob Server 2 antwortet. Wenn ja, ist nur der Weg zwischen den Servern gestört.",
+        "Sprawdź ze swojego komputera, czy serwer 2 odpowiada. Jeśli tak, zakłócona jest tylko droga między serwerami.",
+        "Comprueba desde tu ordenador si el servidor 2 responde. Si responde, solo falla el camino entre los servidores.",
+        "Vérifiez depuis votre ordinateur si le serveur 2 répond. Si oui, seul le chemin entre les serveurs est perturbé.",
+        "Controlla dal tuo computer se il server 2 risponde. Se sì, è disturbato solo il percorso tra i server.",
+        "Over zo svojho počítača, či server 2 odpovedá. Ak áno, narušená je len cesta medzi servermi.",
+        "अपने कंप्यूटर से देखें कि सर्वर 2 जवाब देता है या नहीं। देता हो, तो दिक्कत सिर्फ़ सर्वरों के बीच के रास्ते में है।",
+        "Periksa dari komputer Anda apakah server 2 menjawab. Jika ya, hanya jalur antarserver yang terganggu.",
+        "Verifique no seu computador se o servidor 2 responde. Se responder, só o caminho entre os servidores está com problema.",
+    ),
+    "unreachable": (
+        "Open the website. If it answers, set a hold on Server 2 so that nothing switches over while the line between the servers is down.",
+        "Öffne die Website. Antwortet sie, setz auf Server 2 eine Sperre, damit nichts umschaltet, solange nur die Leitung zwischen den Servern steht.",
+        "Otwórz stronę. Jeśli odpowiada, ustaw na serwerze 2 blokadę, aby nic się nie przełączyło, gdy przerwana jest tylko linia między serwerami.",
+        "Abre la web. Si responde, pon una pausa en el servidor 2 para que nada conmute mientras solo falla la línea entre los servidores.",
+        "Ouvrez le site. S’il répond, posez un blocage sur le serveur 2 pour que rien ne bascule tant que seule la ligne entre les serveurs est coupée.",
+        "Apri il sito. Se risponde, metti un blocco sul server 2, così nulla commuta mentre è giù solo la linea tra i server.",
+        "Otvor web. Ak odpovedá, nastav na serveri 2 pozastavenie, aby sa nič neprepínalo, kým vypadla len linka medzi servermi.",
+        "वेबसाइट खोलें। वह चल रही हो, तो सर्वर 2 पर रोक लगाएँ, ताकि सिर्फ़ सर्वरों के बीच की लाइन बंद होने पर कुछ न बदले।",
+        "Buka situsnya. Jika menjawab, pasang penahan di server 2 agar tidak ada yang berpindah selama hanya jalur antarserver yang putus.",
+        "Abra o site. Se ele responder, coloque uma pausa no servidor 2 para que nada mude enquanto só a linha entre os servidores estiver fora.",
+    ),
+    "app-blocked": (
+        "Read why the app does not start. The restart limit protects the server, so fix the cause before you start the app again.",
+        "Lies nach, warum die App nicht startet. Das Limit für Neustarts schützt den Server: Behebe erst die Ursache, dann starte die App neu.",
+        "Sprawdź, dlaczego aplikacja nie startuje. Limit restartów chroni serwer, więc najpierw usuń przyczynę, a potem uruchom aplikację.",
+        "Lee por qué no arranca la aplicación. El límite de reinicios protege el servidor: corrige la causa antes de arrancarla de nuevo.",
+        "Lisez pourquoi l’application ne démarre pas. La limite de redémarrages protège le serveur : corrigez la cause avant de la relancer.",
+        "Leggi perché l’app non parte. Il limite di riavvii protegge il server: correggi la causa prima di riavviarla.",
+        "Prečítaj si, prečo sa aplikácia nespustí. Limit reštartov chráni server, preto najprv odstráň príčinu a až potom ju spusti.",
+        "पढ़ें कि ऐप क्यों शुरू नहीं हो रहा। रीस्टार्ट की सीमा सर्वर को बचाती है, इसलिए पहले वजह ठीक करें, फिर ऐप चलाएँ।",
+        "Baca mengapa aplikasi tidak mau jalan. Batas mulai ulang melindungi server, jadi perbaiki penyebabnya dulu baru jalankan lagi.",
+        "Leia por que o aplicativo não inicia. O limite de reinícios protege o servidor: corrija a causa antes de iniciar de novo.",
+    ),
+    "app-restarted": (
+        "The app is running again. Find out why it stopped answering: the log of the minutes before the restart is kept.",
+        "Die App läuft wieder. Finde heraus, warum sie nicht mehr antwortete: Das Protokoll der Minuten vor dem Neustart ist noch da.",
+        "Aplikacja znowu działa. Ustal, dlaczego przestała odpowiadać: dziennik z minut przed restartem został zachowany.",
+        "La aplicación funciona de nuevo. Averigua por qué dejó de responder: el registro de los minutos previos al reinicio se conserva.",
+        "L’application fonctionne de nouveau. Cherchez pourquoi elle ne répondait plus : le journal des minutes précédentes est conservé.",
+        "L’app funziona di nuovo. Scopri perché non rispondeva: il log dei minuti prima del riavvio è conservato.",
+        "Aplikácia znova beží. Zisti, prečo prestala odpovedať: záznam z minút pred reštartom je uložený.",
+        "ऐप फिर चल रहा है। पता करें कि उसने जवाब देना क्यों बंद किया: रीस्टार्ट से पहले के मिनटों का लॉग मौजूद है।",
+        "Aplikasi sudah jalan lagi. Cari tahu mengapa sempat tidak menjawab: log beberapa menit sebelumnya masih tersimpan.",
+        "O aplicativo voltou a funcionar. Descubra por que parou de responder: o registro dos minutos anteriores foi guardado.",
+    ),
+    "connections": (
+        "The details name who holds the most connections. Restart that app if the number keeps rising.",
+        "Die Einzelheiten nennen, wer die meisten Verbindungen hält. Starte diese App neu, wenn die Zahl weiter steigt.",
+        "Szczegóły pokazują, kto trzyma najwięcej połączeń. Uruchom tę aplikację ponownie, jeśli ich liczba dalej rośnie.",
+        "Los detalles dicen quién ocupa más conexiones. Reinicia esa aplicación si el número sigue subiendo.",
+        "Les détails indiquent qui occupe le plus de connexions. Redémarrez cette application si leur nombre continue de monter.",
+        "I dettagli dicono chi tiene più connessioni. Riavvia quell’app se il numero continua a salire.",
+        "Podrobnosti uvádzajú, kto drží najviac spojení. Ak ich počet ďalej rastie, reštartuj túto aplikáciu.",
+        "ब्योरे में लिखा है कि सबसे ज़्यादा कनेक्शन किसके पास हैं। संख्या बढ़ती रहे, तो उस ऐप को फिर से चालू करें।",
+        "Rinciannya menyebut siapa yang memegang koneksi terbanyak. Mulai ulang aplikasi itu jika jumlahnya terus naik.",
+        "Os detalhes dizem quem ocupa mais conexões. Reinicie esse aplicativo se o número continuar subindo.",
+    ),
+    "witness": (
+        "Open the website. If it is down for everyone, promote Server 2 by hand. If it answers, do nothing.",
+        "Öffne die Website. Ist sie für alle weg, stufe Server 2 von Hand hoch. Antwortet sie, tu nichts.",
+        "Otwórz stronę. Jeśli nie działa u nikogo, przełącz ręcznie na serwer 2. Jeśli odpowiada, nic nie rób.",
+        "Abre la web. Si no funciona para nadie, pasa el servidor 2 a primario a mano. Si responde, no hagas nada.",
+        "Ouvrez le site. S’il est en panne pour tous, basculez vous-même sur le serveur 2. S’il répond, ne faites rien.",
+        "Apri il sito. Se è giù per tutti, promuovi a mano il server 2. Se risponde, non fare nulla.",
+        "Otvor web. Ak nefunguje nikomu, prepni ručne na server 2. Ak odpovedá, nerob nič.",
+        "वेबसाइट खोलें। वह सबके लिए बंद हो, तो सर्वर 2 को ख़ुद प्राथमिक बनाएँ। चल रही हो, तो कुछ न करें।",
+        "Buka situsnya. Jika mati untuk semua orang, jadikan server 2 primer secara manual. Jika menjawab, jangan lakukan apa pun.",
+        "Abra o site. Se estiver fora do ar para todos, promova o servidor 2 manualmente. Se responder, não faça nada.",
+    ),
     "promoted": (
         "Verify that the promoted node is serving traffic and that the previous primary stays fenced.",
         "Prüfe, ob der hochgestufte Knoten den Verkehr übernimmt und der alte Primärknoten isoliert bleibt.",
@@ -582,6 +679,157 @@ EVENT_ACTIONS["edge-remind"] = EVENT_ACTIONS["edge-failed"]
 EVENT_ACTIONS["backlog"] = EVENT_ACTIONS["edge-failed"]
 EVENT_ACTIONS["backup-failed"] = EVENT_ACTIONS["backup-stale"]
 EVENT_ACTIONS["service"] = EVENT_ACTIONS["local-service"]
+
+# What happens if nobody acts.
+IF_NOTHING = {
+    "wg-switch": (
+        "The website keeps running. While the link is down, Server 2 falls behind and no switch-over is safe.",
+        "Die Website läuft weiter. Solange die Verbindung fehlt, hinkt Server 2 hinterher und kein Umschalten ist sicher.",
+        "Strona działa dalej. Dopóki nie ma połączenia, serwer 2 zostaje w tyle i żadne przełączenie nie jest bezpieczne.",
+        "La web sigue funcionando. Mientras falte la conexión, el servidor 2 se queda atrás y ninguna conmutación es segura.",
+        "Le site continue de fonctionner. Tant que la liaison manque, le serveur 2 prend du retard et aucun basculement n’est sûr.",
+        "Il sito continua a funzionare. Finché manca il collegamento, il server 2 resta indietro e nessun passaggio è sicuro.",
+        "Web beží ďalej. Kým spojenie chýba, server 2 zaostáva a žiadne prepnutie nie je bezpečné.",
+        "वेबसाइट चलती रहती है। कनेक्शन न होने तक सर्वर 2 पीछे रहता है और बदलाव सुरक्षित नहीं है।",
+        "Situs tetap berjalan. Selama koneksi putus, server 2 tertinggal dan perpindahan tidak aman.",
+        "O site continua no ar. Enquanto a ligação faltar, o servidor 2 fica para trás e nenhuma troca é segura.",
+    ),
+    "replication-down": (
+        "The website keeps running. If Server 1 fails now, everything since the last copied change is lost.",
+        "Die Website läuft weiter. Fällt Server 1 jetzt aus, ist alles seit der letzten kopierten Änderung verloren.",
+        "Strona działa dalej. Jeśli serwer 1 teraz padnie, przepadnie wszystko od ostatniej skopiowanej zmiany.",
+        "La web sigue funcionando. Si el servidor 1 cae ahora, se pierde todo desde el último cambio copiado.",
+        "Le site continue de fonctionner. Si le serveur 1 tombe maintenant, tout ce qui suit la dernière copie est perdu.",
+        "Il sito continua a funzionare. Se il server 1 cade ora, si perde tutto dopo l’ultima modifica copiata.",
+        "Web beží ďalej. Ak teraz vypadne server 1, stratí sa všetko od poslednej skopírovanej zmeny.",
+        "वेबसाइट चलती रहती है। अभी सर्वर 1 बंद हुआ, तो आख़िरी कॉपी के बाद का सब कुछ खो जाएगा।",
+        "Situs tetap berjalan. Jika server 1 mati sekarang, semua setelah perubahan terakhir yang tersalin akan hilang.",
+        "O site continua no ar. Se o servidor 1 cair agora, perde-se tudo desde a última alteração copiada.",
+    ),
+    "ssh-down": (
+        "The website keeps running on Server 1. If Server 2 is really down, nothing can take over from Server 1.",
+        "Die Website läuft auf Server 1 weiter. Ist Server 2 wirklich weg, kann niemand für Server 1 einspringen.",
+        "Strona działa dalej na serwerze 1. Jeśli serwer 2 naprawdę padł, nikt nie zastąpi serwera 1.",
+        "La web sigue en el servidor 1. Si el servidor 2 está caído de verdad, nadie puede sustituir al servidor 1.",
+        "Le site continue sur le serveur 1. Si le serveur 2 est vraiment en panne, rien ne peut remplacer le serveur 1.",
+        "Il sito continua sul server 1. Se il server 2 è davvero giù, nessuno può sostituire il server 1.",
+        "Web beží ďalej na serveri 1. Ak server 2 naozaj vypadol, nemá kto zastúpiť server 1.",
+        "वेबसाइट सर्वर 1 पर चलती रहती है। सर्वर 2 सच में बंद हो, तो सर्वर 1 की जगह लेने वाला कोई नहीं।",
+        "Situs tetap berjalan di server 1. Jika server 2 benar-benar mati, tidak ada yang bisa menggantikan server 1.",
+        "O site continua no servidor 1. Se o servidor 2 caiu mesmo, nada pode assumir o lugar do servidor 1.",
+    ),
+    "unreachable": (
+        "If the external witness cannot reach Server 1 either, Server 2 takes over by itself.",
+        "Erreicht auch der externe Zeuge Server 1 nicht, übernimmt Server 2 von selbst.",
+        "Jeśli zewnętrzny obserwator też nie dosięgnie serwera 1, serwer 2 sam przejmie pracę.",
+        "Si el testigo externo tampoco llega al servidor 1, el servidor 2 toma el relevo solo.",
+        "Si le témoin externe n’atteint pas non plus le serveur 1, le serveur 2 prend le relais tout seul.",
+        "Se neanche il testimone esterno raggiunge il server 1, il server 2 subentra da solo.",
+        "Ak sa na server 1 nedostane ani externý svedok, server 2 prevezme prevádzku sám.",
+        "बाहरी निगरानी भी सर्वर 1 तक न पहुँचे, तो सर्वर 2 अपने आप काम संभाल लेता है।",
+        "Jika saksi eksternal juga tidak menjangkau server 1, server 2 mengambil alih sendiri.",
+        "Se a testemunha externa também não alcançar o servidor 1, o servidor 2 assume sozinho.",
+    ),
+    "app-blocked": (
+        "The app stays down on this server until somebody starts it.",
+        "Die App bleibt auf diesem Server aus, bis jemand sie startet.",
+        "Aplikacja na tym serwerze nie ruszy, dopóki ktoś jej nie uruchomi.",
+        "La aplicación sigue parada en este servidor hasta que alguien la arranque.",
+        "L’application reste arrêtée sur ce serveur jusqu’à ce que quelqu’un la relance.",
+        "L’app resta ferma su questo server finché qualcuno non la avvia.",
+        "Aplikácia na tomto serveri stojí, kým ju niekto nespustí.",
+        "जब तक कोई चालू न करे, ऐप इस सर्वर पर बंद रहेगा।",
+        "Aplikasi tetap mati di server ini sampai ada yang menjalankannya.",
+        "O aplicativo fica parado neste servidor até alguém o iniciar.",
+    ),
+    "app-restarted": (
+        "Nothing breaks now. Without the cause it can happen again, and after a few restarts the watchdog stops trying.",
+        "Jetzt passiert nichts. Ohne die Ursache kann es wieder passieren, und nach einigen Neustarts gibt der Wächter auf.",
+        "Teraz nic się nie dzieje. Bez poznania przyczyny może się to powtórzyć, a po kilku restartach strażnik przestaje próbować.",
+        "Ahora no pasa nada. Sin la causa puede repetirse, y tras varios reinicios el vigilante deja de intentarlo.",
+        "Rien ne se passe pour l’instant. Sans la cause, cela peut revenir, et après quelques redémarrages la surveillance abandonne.",
+        "Ora non succede nulla. Senza la causa può ripetersi, e dopo alcuni riavvii il controllo smette di provare.",
+        "Teraz sa nič nedeje. Bez príčiny sa to môže zopakovať a po niekoľkých reštartoch to strážca vzdá.",
+        "अभी कुछ नहीं बिगड़ता। वजह न मिली, तो यह फिर हो सकता है, और कुछ रीस्टार्ट के बाद निगरानी कोशिश छोड़ देती है।",
+        "Sekarang tidak ada masalah. Tanpa penyebabnya ini bisa terulang, dan setelah beberapa kali pengawas berhenti mencoba.",
+        "Agora nada quebra. Sem a causa pode acontecer de novo, e após alguns reinícios o vigia desiste.",
+    ),
+    "connections": (
+        "At the limit PostgreSQL refuses new connections, and the website shows errors.",
+        "Am Limit lehnt PostgreSQL neue Verbindungen ab, und die Website zeigt Fehler.",
+        "Po dojściu do limitu PostgreSQL odrzuca nowe połączenia, a strona pokazuje błędy.",
+        "En el límite, PostgreSQL rechaza conexiones nuevas y la web muestra errores.",
+        "À la limite, PostgreSQL refuse les nouvelles connexions et le site affiche des erreurs.",
+        "Al limite PostgreSQL rifiuta nuove connessioni e il sito mostra errori.",
+        "Na hranici PostgreSQL odmietne nové spojenia a web ukazuje chyby.",
+        "सीमा पर पहुँचते ही PostgreSQL नए कनेक्शन ठुकराता है और वेबसाइट पर त्रुटियाँ दिखती हैं।",
+        "Di batasnya PostgreSQL menolak koneksi baru dan situs menampilkan galat.",
+        "No limite, o PostgreSQL recusa novas conexões e o site mostra erros.",
+    ),
+    "witness": (
+        "Nothing switches over by itself. If the website is down, it stays down.",
+        "Von selbst schaltet nichts um. Ist die Website weg, bleibt sie weg.",
+        "Nic samo się nie przełączy. Jeśli strona nie działa, tak zostanie.",
+        "Nada conmuta solo. Si la web está caída, sigue caída.",
+        "Rien ne bascule tout seul. Si le site est en panne, il le reste.",
+        "Nulla commuta da solo. Se il sito è giù, resta giù.",
+        "Samo sa nič neprepne. Ak web nefunguje, ostane tak.",
+        "अपने आप कुछ नहीं बदलेगा। वेबसाइट बंद है, तो बंद ही रहेगी।",
+        "Tidak ada yang berpindah sendiri. Jika situs mati, situs tetap mati.",
+        "Nada muda sozinho. Se o site está fora do ar, continua fora.",
+    ),
+}
+IF_NOTHING_LABEL = (
+    "If nobody acts", "Wenn niemand etwas tut", "Jeśli nikt nic nie zrobi", "Si nadie hace nada",
+    "Si personne n’agit", "Se nessuno interviene", "Ak nikto nič neurobí", "अगर कोई कुछ न करे",
+    "Jika tidak ada yang bertindak", "Se ninguém agir",
+)
+
+# Commands for the server the mail comes from, in the order of the step above them.
+EVENT_COMMANDS = {
+    "wg-switch": ("wg show",),
+    "replication-down": ("ha-failover status",),
+    "pg-role": ("ha-failover status",),
+    "ssh-down": ("ha-failover status",),
+    "unreachable": ("ha-failover hold 'line between the servers is down'", "ha-failover unhold"),
+    "witness": ("ha-failover promote --dry-run", "ha-failover promote"),
+    "app-blocked": ("ha-failover status",),
+    "connections": ("ha-failover pg-conn-check",),
+}
+
+# Mails about one incident share a thread. The second value ends it.
+THREADS = {
+    "wg-switch": ("wg", False), "wg-ok": ("wg", True),
+    "ssh-down": ("ssh", False), "ssh-ok": ("ssh", True),
+    "replication-down": ("replication", False), "replication-ok": ("replication", True),
+    "unreachable": ("primary", False), "witness": ("primary", False),
+    "reachable": ("primary", True),
+    "app-blocked": ("app", False), "app-ok": ("app", True),
+    "connections": ("connections", False), "connections-ok": ("connections", True),
+    "edge-failed": ("edge", False), "edge-remind": ("edge", False), "edge-ok": ("edge", True),
+    "backup-failed": ("backup", False), "backup-stale": ("backup", False), "backup-ok": ("backup", True),
+}
+
+
+def thread_of(event, message_id, directory):
+    """The first mail of the incident, or None. Mail goes out without a state folder too."""
+    if event not in THREADS:
+        return None
+    name, ends = THREADS[event]
+    path = os.path.join(directory, f"mail-thread.{name}")
+    try:
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                first = fh.read().strip()
+            if ends:
+                os.unlink(path)
+            return first or None
+        if not ends:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(message_id)
+    except OSError as exc:
+        print(f"ha-mail: no thread kept: {exc.strerror}", file=sys.stderr)
+    return None
 
 RUNBOOK_ROOT = "https://github.com/techfreaque/next-vibe/blob/main/ha/"
 FAILOVER_RUNBOOK = RUNBOOK_ROOT + "README.md#manual-commands-on-s2"
@@ -626,7 +874,7 @@ def render_operator_html(body, locale):
                 'background:#17559b;color:#fff;padding:9px 14px;border-radius:6px">'
                 f'{escape(label)}</a>'
             )
-        elif label == NEXT_STEP[index]:
+        elif label in (NEXT_STEP[index], IF_NOTHING_LABEL[index]):
             row = f"<strong>{escape(label)}</strong><br>{escape(value)}"
         else:
             row = escape(part)
@@ -670,6 +918,10 @@ def render_event(event, diagnostics, locale, drill=False, marker=None):
     marker = marker or ("[unbottled HA DRILL]" if drill else "[unbottled HA]")
     actions = EVENT_ACTIONS.get(event, ACTION_COPY[event in RECOVERY_EVENTS])
     body = f"{title}\n\n{NEXT_STEP[index]}\n{actions[index]}"
+    for command in EVENT_COMMANDS.get(event, ()):
+        body += f"\n$ {command}"
+    if event in IF_NOTHING:
+        body += f"\n\n{IF_NOTHING_LABEL[index]}\n{IF_NOTHING[event][index]}"
     if event != "daily":
         body += f"\n\n{RUNBOOK_LABEL[index]}\n{EVENT_RUNBOOKS.get(event, FAILOVER_RUNBOOK)}"
     if diagnostics.strip():
@@ -726,7 +978,12 @@ def main():
     msg["To"] = ", ".join(to)
     msg["Subject"] = subject
     msg["Date"] = formatdate(localtime=False)
-    msg["Message-ID"] = make_msgid(domain=sender.rsplit("@", 1)[-1])
+    message_id = make_msgid(domain=sender.rsplit("@", 1)[-1])
+    msg["Message-ID"] = message_id
+    first = None if "--drill" in sys.argv[4:] else thread_of(event, message_id, THREAD_DIR)
+    if first:
+        msg["In-Reply-To"] = first
+        msg["References"] = first
     set_operator_content(msg, body, locale)
     try:
         with smtplib.SMTP_SSL(host, 465, context=ssl.create_default_context(), timeout=30) as s:
