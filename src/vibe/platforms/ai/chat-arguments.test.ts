@@ -286,6 +286,9 @@ describe("media a tool call left out or misnamed", () => {
       ],
     });
     expect(issues[0]?.field).toBe("frameReferences");
+    expect(issues[0]?.message).toContain(
+      "No image file here has the name in frameReferences[].url",
+    );
     // Prod EhLzeJ_j: a start frame made up in a chat without any picture.
     const none = await resolveChatMedia(
       "generate_video",

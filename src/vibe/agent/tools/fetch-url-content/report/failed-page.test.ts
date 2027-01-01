@@ -72,6 +72,7 @@ async function report(
     logger,
     t,
     toolExecutionContext: rootlessToolExecutionContext(),
+    caller: undefined,
     locale: defaultLocale,
   });
   return { response, error, info, recordLaneTiming, rememberChallenge };

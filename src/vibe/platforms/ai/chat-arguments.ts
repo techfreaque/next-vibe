@@ -411,6 +411,20 @@ function filesHint(
   return `The ${kind} files of this chat, newest first: ${shown}. Pass the name of the one the user means as is.`;
 }
 
+/**
+ * Says that the sent name does not exist. A refusal that only listed the files
+ * got the same made-up name again (prod FOfRQ-4I, EhLzeJ_j 2026-12-31).
+ */
+function unknownNameHint(
+  kind: MediaKind | "image or video",
+  field: string,
+  files: readonly ChatMediaFile[],
+): string {
+  return files.length === 0
+    ? ""
+    : `No ${kind} file here has the name in ${field}. `;
+}
+
 /** Lists the chat's files; `named` are names the call holds, from any chat. */
 type ChatFileLister = (
   named?: readonly string[],
@@ -522,9 +536,7 @@ export async function resolveChatMedia(
         : "";
       issues.push({
         field,
-        // A model sent the same made-up name again after a refusal that only
-        // listed the files (prod FOfRQ-4I 2026-12-31).
-        message: `${missing || placeholder || files.length === 0 ? "" : `No ${kind} file here has the name in ${field}. `}${filesHint(kind, files)}${alone}${placeholder}`,
+        message: `${missing || placeholder ? "" : unknownNameHint(kind, field, files)}${filesHint(kind, files)}${alone}${placeholder}`,
         ...(files.length === 0 && !required && { noFile: true }),
       });
     }
@@ -676,7 +688,7 @@ export async function resolveChatMedia(
       const candidates = kind === "image" ? images : files;
       return {
         field: "frameReferences",
-        message: `${filesHint(kind, candidates)}${placeholder ? mediaPlaceholderHint("frameReferences[].url") : ""}${candidates.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
+        message: `${placeholder ? "" : unknownNameHint(kind, "frameReferences[].url", candidates)}${filesHint(kind, candidates)}${placeholder ? mediaPlaceholderHint("frameReferences[].url") : ""}${candidates.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
       };
     }),
   };
