@@ -19,7 +19,11 @@ import {
 } from "../../ai-stream/providers/native-agent/accounts/schema";
 import { claudeAccountUsageSchema } from "../../ai-stream/providers/native-agent/quota/schema";
 import { scopedTranslation } from "../i18n";
-import { providerErrorTypes, providerRoles } from "../shared";
+import {
+  providerChangeRoles,
+  providerErrorTypes,
+  providerRoles,
+} from "../shared";
 
 const ClaudeAccountsWidget = lazyWidget(() =>
   import("./widget").then((module) => ({
@@ -138,7 +142,7 @@ const { POST } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.providers"],
   icon: "user-plus",
-  allowedRoles: providerRoles,
+  allowedRoles: providerChangeRoles,
   streamTimeoutMs: 125_000,
   options: {
     formOptions: { persistForm: false },
@@ -262,7 +266,7 @@ const { DELETE } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.providers"],
   icon: "trash",
-  allowedRoles: providerRoles,
+  allowedRoles: providerChangeRoles,
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {

@@ -25,7 +25,11 @@ import { providerFactsSchema } from "./facts/schema";
 import { scopedTranslation } from "./i18n";
 import { ownServerSchema } from "./own-servers/schema";
 import { providerBalanceSchema, providerKeyStatusSchema } from "./schema";
-import { providerErrorTypes, providerRoles } from "./shared";
+import {
+  providerChangeRoles,
+  providerErrorTypes,
+  providerRoles,
+} from "./shared";
 
 const AiProvidersWidget = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.AiProvidersWidget })),
@@ -198,7 +202,7 @@ const { PATCH } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.providers"],
   icon: "key",
-  allowedRoles: providerRoles,
+  allowedRoles: providerChangeRoles,
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {
@@ -267,7 +271,7 @@ const { DELETE } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.providers"],
   icon: "trash",
-  allowedRoles: providerRoles,
+  allowedRoles: providerChangeRoles,
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {

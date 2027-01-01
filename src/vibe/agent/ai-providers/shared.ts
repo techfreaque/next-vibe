@@ -3,6 +3,15 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 
 export const providerRoles = [UserRole.ADMIN, UserRole.MCP_VISIBLE] as const;
 
+/**
+ * Where chats go and which account pays. A model reads text from outsiders,
+ * so only a person changes this.
+ */
+export const providerChangeRoles = [
+  ...providerRoles,
+  UserRole.AI_TOOL_OFF,
+] as const;
+
 export const providerErrorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {
     title: "errors.validation.title",

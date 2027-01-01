@@ -51,7 +51,7 @@ const { POST } = createEndpoint({
   category: "account",
   subCategory: "manageUsers",
   tags: ["category" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   options: {
     mutationOptions: {
@@ -209,7 +209,7 @@ const { DELETE } = createEndpoint({
   category: "account",
   subCategory: "manageUsers",
   tags: ["category" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   options: {
     mutationOptions: {

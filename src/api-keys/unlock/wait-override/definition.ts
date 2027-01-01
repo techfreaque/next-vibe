@@ -120,7 +120,7 @@ const { POST } = createEndpoint({
   icon: "clock",
   category: "account",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
   options: {
     mutationOptions: {
       onSuccess: async (data) => {

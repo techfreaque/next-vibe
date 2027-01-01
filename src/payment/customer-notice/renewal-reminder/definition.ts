@@ -41,7 +41,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["payment", "customer-notice", "renewal-reminder"],
   aliases: [RENEWAL_REMINDER_ALIAS],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
   title: "run.title" as const,
   titleShort: "run.titleShort" as const,
   description: "run.description" as const,

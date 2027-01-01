@@ -50,7 +50,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["users", "create"],
   aliases: [USERS_CREATE_ALIAS] as const,
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
   requestErrorMap: createFormErrorMap,
 
   title: "post.title" as const,

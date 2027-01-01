@@ -81,6 +81,7 @@ const { GET } = createEndpoint({
 const { PATCH } = createEndpoint({
   ...base,
   method: Methods.PATCH,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   aliases: ["credit-limits-change"],
   title: "settings.changeTitle",
   titleShort: "settings.changeTitle",

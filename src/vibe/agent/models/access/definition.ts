@@ -181,6 +181,7 @@ const { GET } = createEndpoint({
 const { PATCH } = createEndpoint({
   ...base,
   method: Methods.PATCH,
+  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.AI_TOOL_OFF],
   aliases: ["approved-models-save"],
   title: "save.title",
   titleShort: "save.title",

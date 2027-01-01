@@ -14,7 +14,7 @@ import {
 import { z } from "zod";
 
 import type { InstallationModels } from "../../models/access/rules";
-import { providerRoles } from "../shared";
+import { providerChangeRoles, providerRoles } from "../shared";
 import { scopedTranslation } from "./i18n";
 import { ownServerModelInputSchema, ownServerSchema } from "./schema";
 import { ownServerErrorTypes } from "./shared";
@@ -112,6 +112,7 @@ const { GET } = createEndpoint({
 const { POST } = createEndpoint({
   ...base,
   method: Methods.POST,
+  allowedRoles: providerChangeRoles,
   aliases: ["own-ai-server-save"],
   title: "save.title",
   titleShort: "add",
@@ -191,6 +192,7 @@ const { POST } = createEndpoint({
 const { DELETE } = createEndpoint({
   ...base,
   method: Methods.DELETE,
+  allowedRoles: providerChangeRoles,
   aliases: ["own-ai-server-remove"],
   title: "remove.title",
   titleShort: "remove.submit",

@@ -12,7 +12,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { providerRoles } from "../../shared";
+import { providerChangeRoles } from "../../shared";
 import { scopedTranslation } from "../i18n";
 import { ownServerErrorTypes } from "../shared";
 
@@ -34,7 +34,7 @@ const { POST } = createEndpoint({
   subCategory: "Tools",
   icon: "server",
   tags: ["title"],
-  allowedRoles: providerRoles,
+  allowedRoles: providerChangeRoles,
   errorTypes: ownServerErrorTypes,
   successTypes: { title: "test.title", description: "test.works" },
   options: { formOptions: { persistForm: false } },

@@ -12,7 +12,7 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 
-import { providerRoles } from "../shared";
+import { providerChangeRoles } from "../shared";
 import { scopedTranslation } from "./i18n";
 import { providerFactsSchema } from "./schema";
 
@@ -48,7 +48,7 @@ const { PATCH } = createEndpoint({
   subCategory: "Tools",
   icon: "globe",
   tags: ["title"],
-  allowedRoles: providerRoles,
+  allowedRoles: providerChangeRoles,
   successTypes: { title: "title", description: "saved" },
   errorTypes: {
     [EndpointErrorTypes.VALIDATION_FAILED]: invalid,
