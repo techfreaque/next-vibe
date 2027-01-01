@@ -35,6 +35,7 @@ import { z } from "zod";
 
 import { RUN_CODE_CAPACITY, RUN_CODE_LIMITS } from "../constants";
 import { ensureSandboxAssets, type SandboxAssets } from "./assets";
+import { RunSlots } from "./run-slots";
 
 /**
  * The sandbox's whole environment: no secrets, proxies or paths from the
@@ -200,8 +201,7 @@ interface SandboxProcess {
 interface PoolState {
   /** Booting or booted processes that have not run anything yet. */
   standby: SandboxProcess[];
-  running: number;
-  waiters: (() => void)[];
+  slots: RunSlots;
   nodeBinary: Promise<string | null> | undefined;
 }
 
@@ -211,8 +211,7 @@ declare global {
 
 globalThis.__vibeRunCodeSandboxes ??= {
   standby: [],
-  running: 0,
-  waiters: [],
+  slots: new RunSlots(RUN_CODE_CAPACITY),
   nodeBinary: undefined,
 };
 const pool: PoolState = globalThis.__vibeRunCodeSandboxes;
@@ -443,7 +442,7 @@ function bootStandby(
   pool.standby = pool.standby.filter((entry) => !entry.exited);
   const wanted = Math.max(
     1,
-    Math.min(pool.waiters.length, RUN_CODE_CAPACITY.standbyWhileQueued),
+    Math.min(pool.slots.waiting, RUN_CODE_CAPACITY.standbyWhileQueued),
   );
   while (pool.standby.length < wanted) {
     const sandbox = spawnSandbox(assets, nodeBinary, logger);
@@ -459,56 +458,6 @@ function bootStandby(
 function allowProcessExit(timer: number | NodeJS.Timeout): void {
   if (typeof timer !== "number") {
     timer.unref();
-  }
-}
-
-/**
- * Take a run slot, or wait in line for one. `onQueued` hears the caller's
- * place in line once, when it has to wait. A queued AI run waits for the runs
- * ahead of it unless its caller leaves. A direct HTTP run also passes its
- * existing answer deadline here, so an expired request gives up its place.
- */
-async function acquireSlot(
-  onQueued: ((position: number) => void) | undefined,
-  signal: AbortSignal | undefined,
-): Promise<boolean> {
-  if (signal?.aborted) {
-    return false;
-  }
-  if (pool.running < RUN_CODE_CAPACITY.concurrentRuns) {
-    pool.running++;
-    return true;
-  }
-  let onAbort: (() => void) | undefined;
-  const admitted = await new Promise<boolean>((resolve) => {
-    const waiter = (): void => {
-      resolve(true);
-    };
-    pool.waiters.push(waiter);
-    onAbort = (): void => {
-      const index = pool.waiters.indexOf(waiter);
-      if (index !== -1) {
-        pool.waiters.splice(index, 1);
-        resolve(false);
-      }
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-    onQueued?.(pool.waiters.length);
-  });
-  if (onAbort) {
-    signal?.removeEventListener("abort", onAbort);
-  }
-  return admitted;
-}
-
-function releaseSlot(): void {
-  const next = pool.waiters.shift();
-  if (next) {
-    // Transfer the occupied slot before the waiter resumes. A new arrival
-    // must not see the slot as free during that promise handoff.
-    next();
-  } else {
-    pool.running--;
   }
 }
 
@@ -583,12 +532,14 @@ export async function runInSandbox(
       ? combineAbortSignals([signal, answerDeadline])
       : (signal ?? answerDeadline);
   const queueStartedAt = performance.now();
-  const acquired = await acquireSlot((position) => {
+  // A queued AI run waits for the runs ahead of it unless its caller leaves. A
+  // direct HTTP run also gives up its place at its existing answer deadline.
+  const releaseSlot = await pool.slots.acquire((position) => {
     bootStandby(assets, nodeBinary, logger);
     onQueued?.(position);
   }, admissionSignal);
   timing.slotWaitMs = Math.round(performance.now() - queueStartedAt);
-  if (!acquired) {
+  if (!releaseSlot) {
     return signal?.aborted ? cancelled() : answerExpired();
   }
   try {
@@ -608,7 +559,7 @@ export async function runInSandbox(
       sandbox = spawnSandbox(assets, nodeBinary, logger);
       warmStart = false;
     }
-    if (pool.waiters.length > 0) {
+    if (pool.slots.waiting > 0) {
       // This run may just have taken the interpreter meant for a waiting one.
       bootStandby(assets, nodeBinary, logger);
     }

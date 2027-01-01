@@ -19,14 +19,19 @@ export const RUN_CODE_INCOGNITO_OUTPUT_DIR = "/outputs";
 /**
  * Sandbox capacity per server: the one place to size run_code for a host.
  * Prod nodes have 15 GB RAM with 9-11 GB free, so one run executes at a time
- * (up to `memoryMbPerRun` resident) next to one booted standby interpreter
- * (~400 MB). Further runs wait in a queue, shown as "queued" in the chat; the
- * wait has no timeout of its own (the turn's normal handling applies). While
- * runs wait, up to `standbyWhileQueued` interpreters boot at once.
+ * (up to `memoryMbPerRun` resident) next to one long run and one booted
+ * standby interpreter (~400 MB). Of 689 runs on 1 January 2027 none used more
+ * than 600 MB and 7 took more than 5 CPU seconds. Further runs wait in a
+ * queue, shown as "queued" in the chat; the wait has no timeout of its own
+ * (the turn's normal handling applies). While runs wait, up to
+ * `standbyWhileQueued` interpreters boot at once.
  */
 export const RUN_CODE_CAPACITY = {
   /** Runs executing at the same time on this server (others queue). */
   concurrentRuns: 1,
+  /** Runs past `longRunAfterMs` that go on beside them (run-slots.ts). */
+  longRuns: 1,
+  longRunAfterMs: 10_000,
   /**
    * Interpreters booting at once at most while runs wait. A boot is about 4 s
    * of CPU, so this also bounds what a queue takes from the serving process.
