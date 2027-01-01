@@ -166,3 +166,14 @@ it("never repeats a password in the text about the night", () => {
     withoutSecrets("Left out: Zebra-4471-Kante. Move: 14 March 2027.", said),
   ).toBe("Left out: …. Move: 14 March 2027.");
 });
+
+it("does not ask about the hints of a template that the first real note replaces", async () => {
+  const hint = "<!-- Who matters most? How are things with each? -->";
+  const { note, doubts } = await decide(
+    { [PEOPLE]: `# P\n\n${hint}` },
+    write("# P\n\n- Ana visits on Sundays.", "1"),
+    ["My sister Ana visits on Sundays."],
+  );
+  expect(doubts).toEqual([]);
+  expect(note()).toBe("# P\n\n- Ana visits on Sundays.");
+});

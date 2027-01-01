@@ -107,9 +107,9 @@ function split(text: string): Note {
   return { header, lines: text.slice(header.length).split("\n") };
 }
 
-/** Headings and empty lines hold no fact. */
+/** Headings, empty lines and the hints of a template hold no fact. */
 function isFact(line: string): boolean {
-  return /[\p{L}\p{N}]/u.test(line) && !/^\s*#/.test(line);
+  return /[\p{L}\p{N}]/u.test(line) && !/^\s*(?:#|<!--.*-->\s*$)/.test(line);
 }
 
 /** Line `index` of the old text, behind the line it stood behind. */
