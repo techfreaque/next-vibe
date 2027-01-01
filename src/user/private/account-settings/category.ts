@@ -3,6 +3,7 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { COMPANY_GET_ALIAS } from "@/companies/[companyId]/get/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
@@ -181,7 +182,7 @@ export const category: CategoryDefinition = {
       }),
       items: [
         {
-          alias: "companies_companyId_get_GET",
+          alias: COMPANY_GET_ALIAS,
           label: menuLabel({
             en: "Company profile",
             de: "Unternehmensprofil",

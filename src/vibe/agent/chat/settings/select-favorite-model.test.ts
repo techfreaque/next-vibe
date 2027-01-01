@@ -14,6 +14,7 @@ import type {
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_CHAT_MODEL_ID } from "../../ai-stream/constants";
 import { ChatModelId } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { ChatSettingsRepositoryClient } from "./repository-client";
@@ -135,7 +136,7 @@ describe("chat model defaults", () => {
       expect(
         ChatSettingsRepositoryClient.getDefaults(identity, allProviders)
           .selectedModel,
-      ).toBe(ChatModelId.KIMI_K3);
+      ).toBe(DEFAULT_CHAT_MODEL_ID);
     }
   });
 });

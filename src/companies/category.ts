@@ -6,13 +6,14 @@
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { COMPANY_GET_ALIAS } from "@/companies/[companyId]/get/constants";
 import { COMPANIES_LIST_ALIAS } from "@/companies/list/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
   key: "companies",
   searchTerms: {
-    companies_companyId_get_GET: {
+    [COMPANY_GET_ALIAS]: {
       en: [
         "logo",
         "letterhead",

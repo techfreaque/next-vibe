@@ -22,6 +22,7 @@ import { z } from "zod";
 import { companyAllowedRoles } from "@/companies/allowed-roles";
 
 import { CompanyType, CompanyTypeOptions } from "../../enum";
+import { COMPANY_GET_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const CompanyGetWidget = lazyWidget(() =>
@@ -33,7 +34,7 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["companies", "[companyId]", "get"],
   // Without one the address bar shows the route with its placeholder.
-  aliases: ["company-get"],
+  aliases: [COMPANY_GET_ALIAS],
   title: "get.title",
   titleShort: "get.titleShort",
   description: "get.description",
