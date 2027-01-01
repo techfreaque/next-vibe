@@ -228,7 +228,12 @@ export async function listMessages(
         scriptedOutcome ??
         (caller?.platform === Platform.AI
           ? OperationalOutcome.MODEL_THREAD_READ_REFUSED
-          : null);
+          : // Browsers send "none" only for an address the person or an
+            // extension opened, never for a call of a page.
+            refusalDetail.fetchSite === "none" &&
+              !request?.headers.has("referer")
+            ? OperationalOutcome.UNKNOWN_THREAD_ADDRESS_OPENED
+            : null);
       return reportRefusal(
         logger,
         countedAs === null ? "warn" : "info",

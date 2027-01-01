@@ -1915,11 +1915,14 @@ export async function middleware(
       }
       if (
         leadIdCheck === LeadIdCheckResult.MISSING &&
-        authHeader === null &&
+        (authHeader === null ||
+          caller.requestContext?.unusableAuthorization === true) &&
         applicationCookiesAbsent &&
         fetchSite === null &&
         isThirdPartyHttpToolCaller(caller)
       ) {
+        // An Authorization without "Bearer" identifies nobody either: its
+        // sender needs the pointer to the API most (_tYrq77lkma1gUnS 12-31).
         // curl, python-requests and similar HTTP tools with no cookie of
         // ours (one of another site says nothing about us), no Authorization, no API key and no page build header, for any
         // method, without Sec-Fetch-Site. A browser sends Sec-Fetch-Site with

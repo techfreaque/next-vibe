@@ -77,6 +77,10 @@ export type HttpCaller = CallerIdentity & {
      * python-requests.
      */
     apiCredentialPresent?: boolean;
+    /** An Authorization header that is not "Bearer <token>": no route reads it. */
+    unusableAuthorization?: boolean;
+    /** The address names a secret file of a server ({@link SECRET_FILE_PATH}). */
+    secretFileProbe?: boolean;
     guestLeadOnlyBearer?: boolean;
     nativeClient?: boolean;
     /** The request carries an Accept-Language header (every browser sends one). */
@@ -121,6 +125,10 @@ const FETCH_METADATA_BROWSER_FAMILIES = new Set([
 
 /** Safari and WebKit views: fetch metadata only from 16.4 on. */
 const SAFARI_FAMILIES = new Set(["safari", "safari-mobile"]);
+
+/** Files no page, client or customer of ours asks for, only a scanner does. */
+const SECRET_FILE_PATH =
+  /\/(?:\.|%2e)(?:env|git|aws|ssh|svn|htpasswd|htaccess)(?:[./]|$)/i;
 
 /** User agents no browser sends: HTTP libraries and unknown tools. */
 const NON_BROWSER_FAMILIES = new Set(["script", "other"]);
@@ -359,9 +367,13 @@ export function foreignScriptRejectionOutcome(
   | typeof OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED
   | typeof OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED
   | typeof OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED
+  | typeof OperationalOutcome.SECRET_FILE_PROBE_REJECTED
   | null {
   if (caller === undefined) {
     return null;
+  }
+  if (caller.requestContext?.secretFileProbe === true) {
+    return OperationalOutcome.SECRET_FILE_PROBE_REJECTED;
   }
   if (
     isBrowserImpersonatingScript(caller) ||
@@ -534,6 +546,11 @@ export function describeHttpCaller(
       electronUserAgent: /\bElectron\//.test(userAgent ?? ""),
       httpToolUserAgent: HTTP_TOOL_USER_AGENT.test(userAgent ?? ""),
       apiCredentialPresent: hasApiCredential(headers),
+      unusableAuthorization:
+        authorization !== null && authorizationForm(headers) !== "bearer",
+      secretFileProbe: SECRET_FILE_PATH.test(
+        URL.parse(request.url)?.pathname ?? "",
+      ),
       guestLeadOnlyBearer:
         authorization?.startsWith(guestBearerPrefix) === true &&
         loggableId(authorization.slice(guestBearerPrefix.length)) !== null,
@@ -686,7 +703,7 @@ export function httpRefusalFingerprint(
 /**
  * A caller of the web app's cookie API shaped like a script, with no page
  * build header (our web client sends it on every same-origin call) and no
- * Authorization (our native app, CLI and remote instances send one):
+ * "Bearer" Authorization (our native app, CLI and remote instances send one):
  * - an HTTP tool user agent (curl, python-requests, ...), or
  * - a Chromium/Firefox user agent without Sec-Fetch-Mode or without
  *   Accept-Language (those browsers send both on every fetch), or
@@ -701,7 +718,7 @@ export function isScriptShapedCookieApiCaller(caller: HttpCaller): boolean {
   if (
     context === undefined ||
     caller.reportedPageBuildId !== null ||
-    caller.authorizationPresent ||
+    (caller.authorizationPresent && context.unusableAuthorization !== true) ||
     context.apiCredentialPresent === true ||
     context.electronUserAgent
   ) {

@@ -2665,6 +2665,21 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
     }),
   );
 
+  // Prod 2026-12-31 _tYrq77lkma1gUnS: curl with a key but without "Bearer".
+  const bareKey = apiRequestFromAddress("credits", "198.51.100.237");
+  bareKey.headers.delete("cookie");
+  bareKey.headers.set("user-agent", "curl/8.11.1");
+  bareKey.headers.set("authorization", "fixture-key");
+  const bareKeyResponse = await middleware(bareKey, options);
+  expect(bareKeyResponse.status).toBe(401);
+  expect(JSON.stringify(await bareKeyResponse.json())).toContain("API key");
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST,
+    expect.objectContaining({
+      httpCaller: expect.objectContaining({ ip: "198.51.100.237" }),
+    }),
+  );
+
   const browser = apiRequestFromAddress("credits/history", "198.51.100.232");
   browser.headers.delete("cookie");
   browser.headers.set("user-agent", "curl/8.11.1");

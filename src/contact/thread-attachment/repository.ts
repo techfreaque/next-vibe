@@ -209,6 +209,8 @@ export class ContactThreadAttachmentRepository {
         return fail({
           message: t("threadAttachment.errors.notFound"),
           errorType: ErrorResponseTypes.NOT_FOUND,
+          // Most requests have no chat attached: the answer, not a failure.
+          expected: true,
         });
       }
       const { row, parsed } = attachment;

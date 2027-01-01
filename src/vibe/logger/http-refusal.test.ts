@@ -210,6 +210,8 @@ it("keeps categorical browser evidence without retaining header values", () => {
     electronUserAgent: true,
     httpToolUserAgent: false,
     apiCredentialPresent: false,
+    unusableAuthorization: false,
+    secretFileProbe: false,
     guestLeadOnlyBearer: false,
     nativeClient: false,
     acceptLanguagePresent: false,
@@ -340,6 +342,45 @@ it("recognizes a script reusing a browser user agent and never our own clients",
   expect(
     isBrowserImpersonatingScript({ ...scripted, requestContext: undefined }),
   ).toBe(false);
+});
+
+it("counts a scanner asking for a secret file whatever client it claims to be", () => {
+  // Prod TictrcRqDSe0LXJk 2026-12-28: our visitor cookie, an unknown user agent.
+  const outcomeOf = (path: string): string | null =>
+    foreignScriptRejectionOutcome(
+      describeHttpCaller(
+        new NextRequest(`${coreEnv.NEXT_PUBLIC_APP_URL}${path}`, {
+          headers: { "user-agent": "fixture-agent", cookie: "lead_id=fixture" },
+        }),
+      ),
+    );
+  for (const path of [
+    "/api/en-GLOBAL/vibe/agent/chat/threads/files/.env/x",
+    "/api/en-GLOBAL/.git/config",
+    "/api/en-GLOBAL/%2eenv.local",
+  ]) {
+    expect(outcomeOf(path)).toBe(OperationalOutcome.SECRET_FILE_PROBE_REJECTED);
+  }
+  for (const path of [
+    "/api/en-GLOBAL/vibe/agent/chat/threads/files/a/my.environment.png",
+    "/api/en-GLOBAL/vibe/agent/chat/threads/files/a/.github.png",
+    "/api/en-GLOBAL/credits?file=/.env",
+  ]) {
+    expect(outcomeOf(path)).toBeNull();
+  }
+});
+
+it("points a script at the API when its Authorization names no Bearer token", () => {
+  const scriptShaped = (authorization: string): boolean =>
+    isScriptShapedCookieApiCaller(
+      describeHttpCaller(
+        new NextRequest(coreEnv.NEXT_PUBLIC_APP_URL, {
+          headers: { "user-agent": "curl/8.11.1", authorization },
+        }),
+      ),
+    );
+  expect(scriptShaped("fixture-key")).toBe(true);
+  expect(scriptShaped("Bearer fixture-key")).toBe(false);
 });
 
 it("tells a script with a Safari user agent from a real old Safari", () => {

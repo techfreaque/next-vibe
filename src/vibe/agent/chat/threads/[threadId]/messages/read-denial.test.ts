@@ -1190,3 +1190,59 @@ it("counts foreign script missing-thread message list probes at info instead of 
     info.mockRestore();
   }
 });
+
+it("counts an unknown thread whose address a person opened (prod K4LG7XX232rUITQz)", async () => {
+  const { MessagesRepository } = await import("./repository");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const request = new NextRequest(
+    "https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/missing/messages",
+    {
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+        "accept-language": "en",
+        "sec-fetch-site": "none",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-dest": "document",
+      },
+    },
+  );
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  limit.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+  try {
+    const result = await MessagesRepository.listMessages(
+      {
+        threadId: crypto.randomUUID(),
+        rootFolderId: DefaultFolderId.PRIVATE,
+      },
+      {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [],
+      },
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+      { platform: Platform.NEXT_API, request },
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.UNKNOWN_THREAD_ADDRESS_OPENED,
+      expect.objectContaining({
+        reason: "[Chat] Thread missing for message request",
+        operation: "list-messages",
+        actor: "authenticated",
+      }),
+    );
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});

@@ -245,6 +245,8 @@ export const OperationalOutcome = {
     "API request from a script in a browser document that is not ours rejected",
   HTTP_TOOL_REQUEST_REJECTED:
     "API request from an HTTP tool like curl rejected",
+  SECRET_FILE_PROBE_REJECTED:
+    "API request from a scanner looking for secret files rejected",
   API_KEY_EMPTY_BODY_REJECTED:
     "API key request with an empty JSON body rejected",
   SCRIPT_REFUSAL_RATE_LIMITED:
@@ -648,6 +650,8 @@ export const OperationalOutcome = {
     "[v1] Image input sent to a model whose listed inputs exclude images refused",
   MODEL_THREAD_READ_REFUSED:
     "[Chat] Model tool read of a thread the server does not hold refused",
+  UNKNOWN_THREAD_ADDRESS_OPENED:
+    "Messages of an unknown chat asked for by address, not by a page",
   OWN_DELETED_THREAD_REQUESTED:
     "[Chat] Stale tab asked for a private thread its owner deleted, answered gone",
   SCRIPTED_SKILL_LANDING_MISS:
