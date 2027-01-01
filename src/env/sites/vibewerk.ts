@@ -82,7 +82,8 @@ export const site = defineSite({
     "vibe/tasks/watchdog/*",
   ],
   // What a customer gets. The public pages show exactly the apps in here. The
-  // till is not: in Germany it needs a TSE, which ours does not have.
+  // till is not: in Germany it needs a TSE, which ours does not have. Nor is
+  // what a customer's own server cannot do yet: newsletters and support tickets.
   shows: [
     "invoicing",
     "sales",
@@ -93,8 +94,6 @@ export const site = defineSite({
     "projects",
     "people",
     "documents",
-    "support",
-    "newsletter",
     "ai",
   ],
 });
