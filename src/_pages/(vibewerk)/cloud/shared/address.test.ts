@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { site } from "../../site";
 import { CloudNameState } from "../enum";
 import {
   checkInstanceName,
@@ -34,10 +35,10 @@ describe("name in the address", () => {
 
 describe("domain of an instance", () => {
   test("stores the host only", () => {
-    expect(normalizeInstanceDomain("muster.vibewerk.ai")).toBe("muster.vibewerk.ai");
+    expect(normalizeInstanceDomain(`muster.${site.domain}`)).toBe(`muster.${site.domain}`);
     expect(normalizeInstanceDomain(" https://KI.Example.com ")).toBe("ki.example.com");
     expect(normalizeInstanceDomain("ki.müller.de")).toBe("ki.xn--mller-kva.de");
-    expect(instanceUrl("muster.vibewerk.ai")).toBe("https://muster.vibewerk.ai/");
+    expect(instanceUrl(`muster.${site.domain}`)).toBe(`https://muster.${site.domain}/`);
   });
 
   test("refuses everything else", () => {
@@ -58,8 +59,8 @@ describe("domain of an instance", () => {
       "[::1]",
       "ki..example.com",
       "ki.example.com.",
-      "vibewerk.ai",
-      "www.vibewerk.ai",
+      site.domain,
+      `www.${site.domain}`,
     ]) {
       expect([value, normalizeInstanceDomain(value)]).toEqual([value, null]);
     }

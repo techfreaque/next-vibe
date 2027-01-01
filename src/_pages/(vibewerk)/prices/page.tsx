@@ -22,7 +22,7 @@ import { site } from "../site";
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
-const DETAILS = ["setup", "hour", "usage", "pay", "net"] as const;
+const DETAILS = ["setup", "hour", "usage", "pay"] as const;
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;

@@ -20,7 +20,7 @@ export const translations = {
     title: "You fix things all day.\nJust not your software.",
     text: "{{count}} apps for the work that comes after work. Missing one? Say so in a sentence, and the AI adds it.",
     price:
-      "{{price}} a month for the whole business, plus {{setup}} once to get started",
+      "{{price}} a month for the whole business, plus {{setup}} once to get started. Both net.",
   },
   /** The free place in the wall. */
   place: {
@@ -196,13 +196,15 @@ export const translations = {
     metaTitle: "{{name}} prices",
     title: "{{price}} a month.\nFor all of you.",
     text: "Three people or thirty, one app or all {{count}}: the price stays the same.",
-    once: "Plus {{price}} once for the setup, with {{hours}} hours for your wishes. You pay for the AI by what you use.",
+    once: "Plus {{price}} once for the setup, with {{hours}} hours for your wishes. You pay for the AI by what you use. All prices are net.",
     all: "All prices",
     perMonth: "a month",
+    perMonthNet: "a month, net",
     cloud: {
       name: "On our server",
       text: "Your own installation at yourname.{{domain}}. We set it up personally and keep it running.",
-      cta: "Order {{name}}",
+      cta: "Get a quote",
+      enquiry: "We want to run {{name}} on your server.",
     },
     server: {
       name: "On your server",
@@ -225,7 +227,7 @@ export const translations = {
       },
       hour: {
         title: "What if the hours run out?",
-        text: "Each further one costs {{price}}. Only if you order it.",
+        text: "Each further one costs {{price}} net. Only if you order it.",
       },
       usage: {
         title: "What does the AI cost?",
@@ -234,10 +236,6 @@ export const translations = {
       pay: {
         title: "How do you pay?",
         text: "By bank transfer on invoice, by card or in cryptocurrency.",
-      },
-      net: {
-        title: "Is VAT added?",
-        text: "No. Under § 19 of the German VAT Act we do not charge any.",
       },
     },
   },
@@ -251,7 +249,7 @@ export const translations = {
     title: "And what are you missing?",
     text: "Describe it in a few sentences. This is what happens next:",
     steps: {
-      first: "A person reads your description.",
+      first: "We read what you are missing.",
       second: "You get our questions by e-mail, or a quote right away.",
       third: "Once you say yes, we set everything up and build your first app.",
     },
@@ -273,7 +271,7 @@ export const translations = {
       "Your enquiry did not arrive. Please try again or write to the address in the legal notice.",
     sent: {
       title: "Your enquiry has arrived.",
-      text: "A person reads it and answers you by e-mail.",
+      text: "We read it and answer you by e-mail.",
     },
   },
   footer: {
@@ -288,28 +286,37 @@ export const translations = {
     provider: "Provider",
     contact: "Contact",
     responsible: "Responsible for the content",
-    vat: "VAT",
-    vatText: "No VAT is charged under § 19 of the German VAT Act (UStG).",
     relation: "{{name}} and unbottled.ai have the same operator.",
   },
   privacy: {
     title: "Privacy",
     description: "Which data this website processes, and why.",
-    draft: "Draft. This text is reviewed before it is published.",
     controller: {
       title: "Controller",
     },
     visit: {
       title: "When you visit the page",
-      text: "Our server processes your IP address to send you the page and to fend off attacks. It sets a cookie with a random browser ID and notes which page brought you here. We use no third-party analytics. The legal basis is our legitimate interest in a secure website (Art. 6(1)(f) GDPR).",
+      text: "On your first visit our server creates a record: a random browser ID, your IP address and the country it belongs to, your browser, device and language, and the page you came from. We use it to protect the website from attacks and the form from abuse, and to see how visitors find us. That is our legitimate interest (Art. 6(1)(f) GDPR). We use no third-party analytics.",
+    },
+    cookies: {
+      title: "Cookies",
+      text: "Two cookies hold the browser ID and stay for up to ten years. One protects forms from forged requests and expires after a day. Others remember your language and country. If you sign in, a cookie keeps you signed in. There are no advertising cookies here.",
     },
     form: {
       title: "When you write to us",
-      text: "We store your name, e-mail address and message to answer you and prepare a quote (Art. 6(1)(b) GDPR).",
+      text: "We store your name, e-mail address and message, the time, and the page you sent the form from. We need this to answer you and prepare a quote (Art. 6(1)(b) GDPR).",
+    },
+    readers: {
+      title: "Who reads your enquiry",
+      text: "Your enquiry is stored in our database and goes by e-mail to two mailboxes on our mail server. One belongs to the operator, the other to our AI assistant Thea. When Thea reads it, the content goes to the provider of her language model in the USA, Anthropic or OpenAI.",
     },
     hosting: {
       title: "Where the data is kept",
-      text: "We rent our servers from Hostinger in data centres in Germany. Our mail server is in Switzerland, which is covered by an EU adequacy decision.",
+      text: "We rent our servers from Hostinger in data centres in Germany. Our mail server is at hosttech in Switzerland, which is covered by an EU adequacy decision.",
+    },
+    storage: {
+      title: "How long we keep it",
+      text: "We delete error logs after 180 days. Visitor records and enquiries have no automatic deletion yet. Write to us and we delete yours.",
     },
     rights: {
       title: "Your rights",

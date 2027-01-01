@@ -356,7 +356,7 @@ export const translations: typeof enTranslations = {
     vat: "Die Umsatzsteuer für diesen Kunden ließ sich nicht bestimmen. Bitte schreiben Sie uns.",
     step: "Dieser Schritt passt nicht zum Stand der Bestellung. Bitte laden Sie sie neu.",
     domain:
-      "Bitte geben Sie eine Domain wie kunde.vibewerk.ai an, ohne Pfad und ohne Port.",
+      "Bitte geben Sie eine Domain wie kunde.{{domain}} an, ohne Pfad und ohne Port.",
     domainUsed: "Eine andere Firma benutzt diese Domain schon.",
     domainMissing: "Tragen Sie zuerst die Domain der Installation ein.",
     checklist: "Haken Sie zuerst jeden Punkt der Checkliste ab.",

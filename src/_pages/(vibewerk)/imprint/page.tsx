@@ -67,7 +67,6 @@ export function TanstackPage({ locale }: ImprintPageData): JSX.Element {
           title: t("imprint.responsible"),
           content: <OperatorAddress locale={locale} />,
         },
-        { title: t("imprint.vat"), content: <P>{t("imprint.vatText")}</P> },
       ]}
     />
   );

@@ -30,6 +30,7 @@ import {
   todayIso,
 } from "@/payment/invoice/recurring/shared/schedule-math";
 
+import { site } from "../../../site";
 import {
   type CloudOrder,
   vibewerkCloudDomains,
@@ -385,7 +386,7 @@ async function saveValues(
       : null;
     if (data.instanceDomain && !domain) {
       return fail({
-        message: t("errors.domain"),
+        message: t("errors.domain", site),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }

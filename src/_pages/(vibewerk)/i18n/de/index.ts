@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     title: "Baustellen haben Sie genug.\nIhre Software ist\u00a0keine.",
     text: "{{count}} Apps für alles, was nach der Arbeit noch Arbeit ist. Fehlt Ihnen eine, sagen Sie es in einem Satz. Die KI baut sie dazu.",
     price:
-      "{{price}} im Monat für den ganzen Betrieb, dazu einmalig {{setup}} zum Start",
+      "{{price}} im Monat für den ganzen Betrieb, dazu einmalig {{setup}} zum Start. Beides netto.",
   },
   /** The free place in the wall. */
   place: {
@@ -196,13 +196,15 @@ export const translations: typeof enTranslations = {
     metaTitle: "Preise von {{name}}",
     title: "{{price}} im Monat.\nFür alle zusammen.",
     text: "Drei Leute oder dreißig, eine App oder alle {{count}}: Der Preis bleibt gleich.",
-    once: "Dazu einmalig {{price}} für die Einrichtung, mit {{hours}} Stunden für Ihre Wünsche. Die KI zahlen Sie nach Verbrauch.",
+    once: "Dazu einmalig {{price}} für die Einrichtung, mit {{hours}} Stunden für Ihre Wünsche. Die KI zahlen Sie nach Verbrauch. Alle Preise sind netto.",
     all: "Alle Preise",
     perMonth: "im Monat",
+    perMonthNet: "im Monat, netto",
     cloud: {
       name: "Auf unserem Server",
       text: "Ihre eigene Installation unter ihrname.{{domain}}. Wir richten sie persönlich ein und halten sie am Laufen.",
-      cta: "{{name}} bestellen",
+      cta: "Angebot anfragen",
+      enquiry: "Wir möchten {{name}} auf Ihrem Server nutzen.",
     },
     server: {
       name: "Auf Ihrem Server",
@@ -225,7 +227,7 @@ export const translations: typeof enTranslations = {
       },
       hour: {
         title: "Und wenn die Stunden nicht reichen?",
-        text: "Jede weitere kostet {{price}}. Nur, wenn Sie sie beauftragen.",
+        text: "Jede weitere kostet {{price}} netto. Nur, wenn Sie sie beauftragen.",
       },
       usage: {
         title: "Was kostet die KI?",
@@ -234,10 +236,6 @@ export const translations: typeof enTranslations = {
       pay: {
         title: "Wie zahlen Sie?",
         text: "Per Überweisung auf Rechnung, mit Karte oder in Kryptowährung.",
-      },
-      net: {
-        title: "Kommt die Umsatzsteuer noch dazu?",
-        text: "Nein. Nach § 19 UStG berechnen wir keine.",
       },
     },
   },
@@ -252,7 +250,7 @@ export const translations: typeof enTranslations = {
     title: "Und was fehlt Ihnen?",
     text: "Beschreiben Sie es in ein paar Sätzen. So geht es danach weiter:",
     steps: {
-      first: "Ihre Beschreibung liest ein Mensch.",
+      first: "Wir lesen, was Ihnen fehlt.",
       second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
       third: "Nach Ihrem Ja richten wir alles ein und bauen Ihre erste App.",
     },
@@ -276,7 +274,7 @@ export const translations: typeof enTranslations = {
       "Ihre Anfrage kam nicht an. Bitte versuchen Sie es noch einmal oder schreiben Sie an die Adresse im Impressum.",
     sent: {
       title: "Ihre Anfrage ist angekommen.",
-      text: "Ein Mensch liest sie und antwortet Ihnen per E-Mail.",
+      text: "Wir lesen sie und antworten Ihnen per E-Mail.",
     },
   },
   footer: {
@@ -291,28 +289,37 @@ export const translations: typeof enTranslations = {
     provider: "Anbieter",
     contact: "Kontakt",
     responsible: "Verantwortlich für den Inhalt",
-    vat: "Umsatzsteuer",
-    vatText: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
     relation: "{{name}} und unbottled.ai haben denselben Betreiber.",
   },
   privacy: {
     title: "Datenschutz",
     description: "Welche Daten diese Website verarbeitet und warum.",
-    draft: "Entwurf. Dieser Text wird vor der Veröffentlichung geprüft.",
     controller: {
       title: "Verantwortlich",
     },
     visit: {
       title: "Wenn Sie die Seite besuchen",
-      text: "Unser Server verarbeitet Ihre IP-Adresse, um Ihnen die Seite zu schicken und Angriffe abzuwehren. Er setzt ein Cookie mit einer zufälligen Browser-ID und merkt sich, über welche Seite Sie gekommen sind. Analysedienste Dritter setzen wir nicht ein. Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren Website (Art. 6 Abs. 1 lit. f DSGVO).",
+      text: "Beim ersten Besuch legt unser Server einen Eintrag an: eine zufällige Browser-ID, Ihre IP-Adresse und das Land dazu, Browser, Gerät und Sprache und die Seite, von der Sie kommen. Damit schützen wir die Website vor Angriffen und das Formular vor Missbrauch und sehen, wie Besucher zu uns finden. Das ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO). Analysedienste Dritter setzen wir nicht ein.",
+    },
+    cookies: {
+      title: "Cookies",
+      text: "Zwei Cookies enthalten die Browser-ID und bleiben bis zu zehn Jahre. Eines schützt Formulare vor gefälschten Anfragen und läuft nach einem Tag ab. Weitere merken sich Sprache und Land. Wenn Sie sich anmelden, hält ein Cookie Sie angemeldet. Werbe-Cookies gibt es hier nicht.",
     },
     form: {
       title: "Wenn Sie uns schreiben",
-      text: "Wir speichern Ihren Namen, Ihre E-Mail-Adresse und Ihre Nachricht, um Ihnen zu antworten und ein Angebot zu erstellen (Art. 6 Abs. 1 lit. b DSGVO).",
+      text: "Wir speichern Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, den Zeitpunkt und die Seite, auf der Sie das Formular abgeschickt haben. Wir brauchen das, um Ihnen zu antworten und ein Angebot zu erstellen (Art. 6 Abs. 1 lit. b DSGVO).",
+    },
+    readers: {
+      title: "Wer Ihre Anfrage liest",
+      text: "Ihre Anfrage liegt in unserer Datenbank und geht per E-Mail an zwei Postfächer auf unserem Mailserver. Eines gehört dem Betreiber, das andere unserer KI-Assistentin Thea. Liest Thea mit, geht der Inhalt an den Anbieter ihres Sprachmodells in den USA, Anthropic oder OpenAI.",
     },
     hosting: {
       title: "Wo die Daten liegen",
-      text: "Unsere Server mieten wir bei Hostinger in Rechenzentren in Deutschland. Unser Mailserver steht in der Schweiz, für die ein Angemessenheitsbeschluss der EU gilt.",
+      text: "Unsere Server mieten wir bei Hostinger in Rechenzentren in Deutschland. Unser Mailserver steht bei hosttech in der Schweiz, für die ein Angemessenheitsbeschluss der EU gilt.",
+    },
+    storage: {
+      title: "Wie lange wir speichern",
+      text: "Fehlerprotokolle löschen wir nach 180 Tagen. Für Besuchereinträge und Anfragen gibt es noch keine automatische Löschung. Schreiben Sie uns, dann löschen wir Ihre.",
     },
     rights: {
       title: "Ihre Rechte",

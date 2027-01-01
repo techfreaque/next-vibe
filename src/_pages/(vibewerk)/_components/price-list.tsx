@@ -2,7 +2,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { ExternalLink, Link } from "next-vibe/ui/components/link";
+import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -11,7 +11,7 @@ import type { JSX, ReactNode } from "react";
 import { GITHUB_REPO_URL } from "@/env/constants";
 
 import { scopedTranslation } from "../i18n";
-import { ORDER_PATH, prices } from "../offer";
+import { prices } from "../offer";
 import { site } from "../site";
 import { EnquiryButton } from "./enquiry-draft";
 import { Headline } from "./section";
@@ -58,7 +58,9 @@ function Offer({
         <Span className="text-6xl font-bold tracking-tight tabular-nums xl:text-7xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
           {formatPrice(locale, monthly)}
         </Span>
-        <Span className="text-lg">{t("prices.perMonth")}</Span>
+        <Span className="text-lg">
+          {t(monthly > 0 ? "prices.perMonthNet" : "prices.perMonth")}
+        </Span>
       </P>
       <P className="mt-6 text-lg leading-relaxed text-pretty">{text}</P>
       <Div className="mt-8 mb-8 text-base">
@@ -104,17 +106,15 @@ export function PriceList({
         monthly={prices.ourServerMonthly}
         setup={prices.setup}
         action={
-          <Button
-            asChild
+          <EnquiryButton
+            sentence={t("prices.cloud.enquiry", site)}
             className={cn(
               BUTTON,
               "bg-white text-[#191b1c] hover:bg-white/90 sm:w-full",
             )}
           >
-            <Link href={`/${locale}/${ORDER_PATH}`}>
-              {t("prices.cloud.cta", site)}
-            </Link>
-          </Button>
+            {t("prices.cloud.cta")}
+          </EnquiryButton>
         }
       />
       <Offer

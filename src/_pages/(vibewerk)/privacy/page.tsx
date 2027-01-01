@@ -13,6 +13,16 @@ import { site } from "../site";
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
+const PARTS = [
+  "visit",
+  "cookies",
+  "form",
+  "readers",
+  "hosting",
+  "storage",
+  "rights",
+] as const;
+
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
 }
@@ -35,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return metadataGenerator(locale, {
     path: "privacy",
     title: toTranslatedKey(`${t("privacy.title")}: ${site.name}`),
-    description: t("privacy.description", site),
+    description: t("privacy.description"),
     category: t("meta.category"),
     imageAlt: siteName,
     keywords: [siteName],
@@ -48,7 +58,7 @@ export function TanstackPage({ locale }: PrivacyPageData): JSX.Element {
     <TextPage
       locale={locale}
       title={t("privacy.title")}
-      intro={t("privacy.draft")}
+      intro={t("privacy.description")}
       sections={[
         {
           title: t("privacy.controller.title"),
@@ -59,7 +69,7 @@ export function TanstackPage({ locale }: PrivacyPageData): JSX.Element {
             </>
           ),
         },
-        ...(["visit", "form", "hosting", "rights"] as const).map((part) => ({
+        ...PARTS.map((part) => ({
           title: t(`privacy.${part}.title`),
           content: <P>{t(`privacy.${part}.text`)}</P>,
         })),

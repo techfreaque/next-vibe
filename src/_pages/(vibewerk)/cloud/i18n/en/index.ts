@@ -332,7 +332,7 @@ export const translations = {
     vat: "The tax for this customer could not be determined. Please write to us.",
     step: "This step does not fit the state of the order. Reload it.",
     domain:
-      "Please enter a domain such as kunde.vibewerk.ai, without path or port.",
+      "Please enter a domain such as customer.{{domain}}, without path or port.",
     domainUsed: "Another company already uses this domain.",
     domainMissing: "Enter the domain of the instance first.",
     checklist: "Tick every point of the checklist first.",

@@ -41,6 +41,7 @@ import {
 } from "@/sales/tests/fixture";
 
 import { prices } from "../offer";
+import { site } from "../site";
 import { CloudCheckRepository } from "./check/repository";
 import { vibewerkCloudDomains, vibewerkCloudOrders } from "./db";
 import {
@@ -374,12 +375,12 @@ describe("Vibewerk Cloud", () => {
         "kunde.example.com:8443",
         "user@kunde.example.com",
         "10.0.0.1",
-        "vibewerk.ai",
+        site.domain,
       ]) {
         expect(
           (await change(orderId, { instanceDomain: wrong })).message,
           wrong,
-        ).toBe(t("errors.domain"));
+        ).toBe(t("errors.domain", site));
       }
       const domain = `card-${run}.example.com`;
       expect(
