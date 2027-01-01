@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import { stableIntlLocale } from "../../core/i18n/core/language-utils";
 import { scopedTranslation } from "./i18n";
 
 type FormErrorMap = NonNullable<
@@ -14,6 +15,10 @@ type FormErrorMap = NonNullable<
  */
 export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
   const { t } = scopedTranslation.scopedT(locale);
+  // From five digits on, so that a year keeps its four.
+  const limit = new Intl.NumberFormat(stableIntlLocale(locale), {
+    useGrouping: "min2",
+  });
   return (issue) => {
     switch (issue.code) {
       case "invalid_type":
@@ -31,7 +36,9 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
             : t("formErrors.minLength", { min: String(issue.minimum) });
         }
         if (issue.origin === "number") {
-          return t("formErrors.minNumber", { min: String(issue.minimum) });
+          return t("formErrors.minNumber", {
+            min: limit.format(issue.minimum),
+          });
         }
         if (issue.origin === "array" || issue.origin === "set") {
           return t("formErrors.minItems", { min: String(issue.minimum) });
@@ -42,7 +49,9 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
           return t("formErrors.maxLength", { max: String(issue.maximum) });
         }
         if (issue.origin === "number") {
-          return t("formErrors.maxNumber", { max: String(issue.maximum) });
+          return t("formErrors.maxNumber", {
+            max: limit.format(issue.maximum),
+          });
         }
         return undefined;
       case "invalid_format":

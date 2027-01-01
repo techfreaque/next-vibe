@@ -10,7 +10,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { FormField } from "next-vibe/ui/components/form/form";
 import { NumberInput } from "next-vibe/ui/components/number-input";
 import { type JSX, useContext } from "react";
-import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import { cn } from "../../../_shared/cn";
@@ -33,6 +32,11 @@ import {
   type FieldValueSource,
   useFieldReadRole,
 } from "../_shared/field-value";
+import {
+  isRealBound,
+  numberSchema,
+  rangeProblem,
+} from "../_shared/number-range";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
@@ -43,31 +47,6 @@ import {
   isPercentPresentation,
 } from "./decimal-value";
 import type { NumberFieldWidgetConfig } from "./types";
-
-const zodTypeSchema = z.custom<z.ZodType>((val) => val instanceof z.ZodType);
-
-/** Read constraints on the number inside optional, nullable and default field schemas. */
-function numberSchema(schema: z.ZodType | undefined): z.ZodNumber | undefined {
-  let current = schema;
-  for (let depth = 0; depth < 6 && current; depth++) {
-    if (current instanceof z.ZodNumber) {
-      return current;
-    }
-    const parsedInner = zodTypeSchema.safeParse(
-      Reflect.get(current.def, "innerType"),
-    );
-    current = parsedInner.success ? parsedInner.data : undefined;
-  }
-  return undefined;
-}
-
-/**
- * `z.number().int()` reports the safe-integer range as its bounds: that is no
- * real limit, and an empty stepper must not start at -9007199254740991.
- */
-function isRealBound(bound: number): boolean {
-  return Number.isFinite(bound) && Math.abs(bound) < Number.MAX_SAFE_INTEGER;
-}
 
 export function NumberFieldWidget<
   TEndpoint extends CreateApiEndpointAny,
@@ -81,6 +60,7 @@ export function NumberFieldWidget<
   fieldName,
   presentation: chosenPresentation,
   currency,
+  problem,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
@@ -89,6 +69,8 @@ export function NumberFieldWidget<
   field: FieldValueSource;
   presentation?: DecimalPresentation;
   currency?: string | null;
+  /** What the form knows is wrong with the value, said while typing. */
+  problem?: string;
 }): JSX.Element {
   const { t: tField } = useWidgetContext();
   const locale = useWidgetLocale();
@@ -161,7 +143,13 @@ export function NumberFieldWidget<
                   12_345.6,
                 ),
               })
-            : undefined;
+            : (problem ??
+              rangeProblem(
+                field.schema,
+                formField.value,
+                fieldState.isTouched,
+                locale,
+              ));
 
         return (
           <FieldFrame

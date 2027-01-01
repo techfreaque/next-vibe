@@ -27,6 +27,7 @@ import {
   type FieldValueSource,
   useFieldReadRole,
 } from "../_shared/field-value";
+import { rangeProblem } from "../_shared/number-range";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
@@ -42,11 +43,16 @@ export function IntFieldWidget<
 >({
   field,
   fieldName,
+  problem,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
   IntFieldWidgetConfig<TKey, TSchema, TUsage>
-> & { field: FieldValueSource }): JSX.Element {
+> & {
+  field: FieldValueSource;
+  /** What the form knows is wrong with the value, said while typing. */
+  problem?: string;
+}): JSX.Element {
   const { t: tField } = useWidgetContext();
   const locale = useWidgetLocale();
   const form = useWidgetForm();
@@ -94,6 +100,15 @@ export function IntFieldWidget<
             theme={theme}
             styles={styleClassName}
             className={field.className}
+            validationMessage={
+              problem ??
+              rangeProblem(
+                field.schema,
+                formField.value,
+                fieldState.isTouched,
+                locale,
+              )
+            }
             t={tField}
           >
             {(accessibility) =>

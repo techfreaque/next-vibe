@@ -1,15 +1,12 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Div, type DivRefObject } from "next-vibe/ui/components/div";
+import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
+import { keepInView } from "next-vibe/ui/hooks/use-scroll-return";
 import type { JSX, ReactNode } from "react";
 
 import { cn } from "../../_shared/cn";
-
-function bringIntoView(row: DivRefObject | null): void {
-  row?.scrollIntoView({ block: "center" });
-}
 
 /** One row of a RecordTable on a phone: name and amount, details and action below. */
 export function RecordCompactRow({
@@ -30,7 +27,7 @@ export function RecordCompactRow({
 }): JSX.Element {
   return (
     <Div
-      ref={saved ? bringIntoView : undefined}
+      ref={saved ? keepInView : undefined}
       className={cn(
         "flex min-w-0 flex-col gap-1.5 border-b py-2.5 last:border-b-0",
         saved &&

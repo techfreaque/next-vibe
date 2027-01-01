@@ -1,5 +1,6 @@
 "use client";
 
+import { expectRowInView } from "next-vibe/ui/hooks/use-scroll-return";
 import { useSyncExternalStore } from "react";
 
 let savedId: string | undefined;
@@ -16,6 +17,7 @@ function subscribe(listener: () => void): () => void {
  */
 export function markJustSaved(id: string | undefined): void {
   savedId = id;
+  expectRowInView(id !== undefined);
   for (const listener of listeners) {
     listener();
   }

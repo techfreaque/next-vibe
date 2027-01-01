@@ -77,7 +77,6 @@ export function useRequestInAddress(
       if (
         !name ||
         !navigationField(endpoint.requestSchema, name) ||
-        !form.getFieldState(name).isDirty ||
         getCurrentPathname() !== pathname
       ) {
         return;
@@ -96,8 +95,12 @@ export function useRequestInAddress(
     // The widget's own effects run first and may have changed a field already.
     const current = form.getValues();
     for (const name of Object.keys(current)) {
-      sync(current, name);
+      if (form.getFieldState(name).isDirty) {
+        sync(current, name);
+      }
     }
+    // From here on every change counts: a widget that sets a choice itself
+    // does not mark the field as touched.
     const subscription = form.watch((values, { name }) => sync(values, name));
     return (): void => subscription.unsubscribe();
   }, [active, endpoint, form, replaceState]);

@@ -1,6 +1,7 @@
 import { Fragment, type JSX, type ReactNode } from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { keepInView } from "../hooks/use-scroll-return";
 import { Div } from "./div";
 import { EmptyBlock, type EmptyBlockProps } from "./empty-block";
 import {
@@ -47,10 +48,6 @@ export interface RecordTableProps {
   plain?: boolean;
   /** Supply only for a loaded empty result, with localized recovery actions. */
   empty?: Pick<EmptyBlockProps, "title" | "message" | "action">;
-}
-
-function bringIntoView(row: HTMLTableRowElement | null): void {
-  row?.scrollIntoView({ block: "center" });
 }
 
 export function RecordTable({
@@ -122,7 +119,7 @@ export function RecordTable({
             {rows.map((row) => (
               <Fragment key={row.id}>
                 <TableRow
-                  ref={row.saved ? bringIntoView : undefined}
+                  ref={row.saved ? keepInView : undefined}
                   onClick={row.onOpen}
                   className={cn(
                     "h-10",
