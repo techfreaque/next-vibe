@@ -437,10 +437,9 @@ describe("Favorites CRUD Integration", () => {
   });
 
   // ── F8: GET after update - verify changes ──────────────────────────────
-  // PATCH may regenerate the slug when customVariantName changes,
-  // so we re-discover the slug from the list endpoint.
-  fit("F8: get after update reflects changes", async () => {
-    // Re-discover slug via list since PATCH may have changed it
+  // Chat settings and open pages hold the slug as the favorite's id (prod
+  // aoWQO1j0JzoEmh9m): a rename that changed it lost the favorite in use.
+  fit("F8: get after update reflects changes under the same id", async () => {
     const listResponse = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: favoritesListEndpoint.GET,
@@ -463,12 +462,7 @@ describe("Favorites CRUD Integration", () => {
       return;
     }
 
-    // Update the tracked slug if it changed
-    if (updatedFav.id !== createdFavSlug1) {
-      createdSlugs.push(updatedFav.id);
-      createdFavSlug1 = updatedFav.id;
-    }
-
+    expect(updatedFav.id).toBe(createdFavSlug1);
     expectSlug(updatedFav.id, "updated favorite.id");
     expectSlugSkillId(updatedFav.skillId, "updated favorite.skillId");
   });

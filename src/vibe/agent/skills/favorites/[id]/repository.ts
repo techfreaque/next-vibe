@@ -27,9 +27,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import {
-  ensureUniqueSlug,
   formatSkillId,
-  generateFavoriteSlug,
   isSkillVariantId,
   isUuid,
   parseSkillId,
@@ -42,7 +40,6 @@ import { SkillsRepository } from "../../repository";
 import { resolveSkillGuardrails } from "../../resolve/resolver";
 import { storedTools } from "../../resolve/stored-tools";
 import { pickSkillVariant } from "../../variants/pick-variant";
-import { FavoritesCreateRepository } from "../create/repository";
 import { chatFavorites } from "../db";
 import { publishFavoritesListChange } from "../list-invalidation";
 import { ChatFavoritesRepository } from "../repository";
@@ -300,7 +297,6 @@ export class SingleFavoriteRepository {
 
       // Null inherits the skill selection. Undefined leaves the existing override in place.
 
-      // Regenerate slug if skill, variant, or customVariantName changed
       // Parse merged "skillSlug__variantId" format if provided
       const { skillId: parsedSkillId, variantId: parsedVariantId } =
         data.skillId
@@ -313,10 +309,6 @@ export class SingleFavoriteRepository {
           : data.skillId !== undefined
             ? existing.variantId // skillId was provided but no variant part - keep existing variantId
             : existing.variantId;
-      const newCustomVariantName =
-        data.customVariantName !== undefined
-          ? data.customVariantName || null
-          : existing.customVariantName;
 
       // Normalize skillId to its canonical slug form (never store UUIDs)
       const canonicalNewSkillId =
@@ -334,41 +326,11 @@ export class SingleFavoriteRepository {
         }
       }
 
-      let slugUpdate: string | undefined;
-      if (
-        !relayed &&
-        (canonicalNewSkillId !== existing.skillId ||
-          newVariantId !== existing.variantId ||
-          newCustomVariantName !== existing.customVariantName)
-      ) {
-        const skillSlug =
-          FavoritesCreateRepository.resolveSkillSlug(canonicalNewSkillId);
-        const baseSlug = generateFavoriteSlug({
-          customVariantName: newCustomVariantName,
-          skillSlug,
-          variantId: newVariantId,
-        });
-        const existingSlugs = await db
-          .select({ slug: chatFavorites.slug })
-          .from(chatFavorites)
-          .where(
-            and(
-              eq(chatFavorites.userId, userId),
-              sql`${chatFavorites.slug} LIKE ${`${baseSlug}%`}`,
-              // Exclude the current favorite from collision check
-              sql`${chatFavorites.id} != ${existing.id}`,
-            ),
-          );
-        slugUpdate = ensureUniqueSlug(
-          baseSlug || "favorite",
-          existingSlugs.map((r) => r.slug),
-        );
-      }
-
+      // The slug stays: chat settings, open pages and connected instances hold it
+      // as the favorite's id, and a new one lost the favorite in use on a rename.
       const [updated] = await db
         .update(chatFavorites)
         .set({
-          ...(slugUpdate !== undefined ? { slug: slugUpdate } : {}),
           skillId: parsedSkillId ? canonicalNewSkillId : undefined,
           variantId: data.skillId !== undefined ? newVariantId : undefined,
           customVariantName:
@@ -478,8 +440,7 @@ export class SingleFavoriteRepository {
       // the peer re-applies the edit. Suppressed when applying a relayed edit.
       if (!relayed) {
         createEndpointEmitter(favoriteByIdDefinitions.PATCH, logger, user, {
-          // Use the original favoriteId (old slug) so the peer's onRemoteEvent can
-          // find the row by slug — the peer never regenerates the slug on relay.
+          // The peer's onRemoteEvent finds the row by this id.
           urlPathParams: { id: favoriteId },
         })("favorite-updated", {
           requestData: {
