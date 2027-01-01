@@ -14,7 +14,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useState, useSyncExternalStore } from "react";
 
-import { STORY_DEMO_VISITOR } from "@/_pages/(unbottled)/story/_components/demo-visitor";
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import contactDefinitions from "@/contact/definition";
 import { ContactSubject } from "@/contact/enum";
 

@@ -6,7 +6,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { DemoContext } from "@/_pages/(unbottled)/story/_components/demo-context";
+import { DemoContext } from "@/_pages/_components/samples/demo-context";
 import taskList from "@/projects/task/list/definition";
 import { TaskListWidget } from "@/projects/task/list/widget";
 

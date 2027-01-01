@@ -14,7 +14,7 @@ import { Ul } from "next-vibe/ui/components/ul";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
-import { DeferredVisual } from "@/_pages/(unbottled)/story/_components/deferred-visual";
+import { DeferredVisual } from "@/_pages/_components/samples/deferred-visual";
 import { GITHUB_REPO_URL } from "@/env/constants";
 
 import { ChosenFieldProvider } from "./_components/chosen-field";

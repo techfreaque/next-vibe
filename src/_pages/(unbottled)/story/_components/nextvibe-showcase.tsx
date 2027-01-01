@@ -23,19 +23,19 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
 
-import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
-
-import { SITE_CONTAINER } from "../constants";
 import {
   aiRunDemoDefaults,
   mkAssistantMsg,
   mkDemoExecuteToolMsg,
   mkDemoToolMsg,
   mkUserMsg,
-} from "./demo-messages";
-import { STORY_DEMO_VISITOR } from "./demo-visitor";
+} from "@/_pages/_components/samples/demo-messages";
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
+import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
+import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
+
+import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider } from "./mock-chat-provider";
 
 type AiRunEndpoint = typeof aiRunDefinitions.POST;
 type CronCreateEndpoint = typeof cronTasksDefinitions.POST;

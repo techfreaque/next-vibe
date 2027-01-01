@@ -27,19 +27,19 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
 
-import { ExecBackend } from "@/ssh/enum";
-
-import { SITE_CONTAINER } from "../constants";
-import { mkCronTaskRow } from "./demo-cron-task";
+import { mkCronTaskRow } from "@/_pages/_components/samples/demo-cron-task";
 import {
   aiRunDemoDefaults,
   mkAssistantMsg,
   mkDemoToolMsg,
   mkUserMsg,
-} from "./demo-messages";
-import { STORY_DEMO_VISITOR } from "./demo-visitor";
+} from "@/_pages/_components/samples/demo-messages";
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
+import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
+import { ExecBackend } from "@/ssh/enum";
+
+import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider } from "./mock-chat-provider";
 
 type AiRunEndpoint = typeof aiRunDefinitions.POST;
 type CortexExecEndpoint = typeof cortexExecDefinitions.POST;

@@ -20,6 +20,7 @@ import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { ContactSubject } from "@/contact/enum";
 import { FOUNDED_YEAR } from "@/env/constants";
@@ -27,7 +28,6 @@ import { configScopedTranslation } from "@/env/i18n";
 import { getReferralRateParams } from "@/referral/config";
 
 import { ContactFormSection } from "../_components/contact-form-section";
-import { STORY_DEMO_VISITOR } from "../_components/demo-visitor";
 import {
   CardLink,
   CONTAINER,

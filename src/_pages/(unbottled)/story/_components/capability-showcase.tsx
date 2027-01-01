@@ -29,13 +29,17 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
 
+import { DeferredVisual } from "@/_pages/_components/samples/deferred-visual";
+import {
+  mkAssistantMsg,
+  mkDemoToolMsg,
+  mkUserMsg,
+} from "@/_pages/_components/samples/demo-messages";
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
+import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
 import { configScopedTranslation } from "@/env/i18n";
 
-import { DeferredVisual } from "./deferred-visual";
-import { mkAssistantMsg, mkDemoToolMsg, mkUserMsg } from "./demo-messages";
-import { STORY_DEMO_VISITOR } from "./demo-visitor";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider } from "./mock-chat-provider";
 
 type CortexSearchEndpoint = typeof cortexSearchDefinitions.GET;
 type BraveSearchEndpoint = typeof braveSearchDefinitions.GET;

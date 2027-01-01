@@ -13,15 +13,15 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import type { JSX } from "react";
 import { useMemo } from "react";
 
-import type invoices from "@/payment/invoice/list/definition";
-
 import {
   mkAssistantMsg,
   mkDemoToolMsg,
   mkUserMsg,
-} from "../_components/demo-messages";
-import { STORY_DEMO_VISITOR } from "../_components/demo-visitor";
-import { MockChatProvider } from "../_components/mock-chat-provider";
+} from "@/_pages/_components/samples/demo-messages";
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
+import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
+import type invoices from "@/payment/invoice/list/definition";
+
 import { businessChatRequest, invoiceDemo } from "./demo-data";
 import { scopedTranslation } from "./i18n";
 

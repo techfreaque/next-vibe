@@ -25,10 +25,14 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useState } from "react";
 
-import { mkAssistantMsg, mkUserMsg } from "./demo-messages";
-import { STORY_DEMO_VISITOR } from "./demo-visitor";
+import {
+  mkAssistantMsg,
+  mkUserMsg,
+} from "@/_pages/_components/samples/demo-messages";
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
+import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
+
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider } from "./mock-chat-provider";
 
 interface HomeHeroProps {
   locale: CountryLanguage;

@@ -27,16 +27,16 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import type { JSX } from "react";
 import { useMemo } from "react";
 
-import type inboxDefinitions from "@/messenger/system-mailbox/inbox/definition";
-import { MAIL_REPLY_DRAFT_ALIAS } from "@/messenger/system-mailbox/reply-draft/constants";
-import type replyDraftDefinitions from "@/messenger/system-mailbox/reply-draft/definition";
-
 import {
   mkAssistantMsg,
   mkDemoToolMsg,
   mkUserMsg,
-} from "../_components/demo-messages";
-import { MockChatProvider } from "../_components/mock-chat-provider";
+} from "@/_pages/_components/samples/demo-messages";
+import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
+import type inboxDefinitions from "@/messenger/system-mailbox/inbox/definition";
+import { MAIL_REPLY_DRAFT_ALIAS } from "@/messenger/system-mailbox/reply-draft/constants";
+import type replyDraftDefinitions from "@/messenger/system-mailbox/reply-draft/definition";
+
 import { scopedTranslation } from "./i18n";
 import { RECEIPT_CASH_COST_USD, RECEIPT_MODEL_ID } from "./subscription-models";
 

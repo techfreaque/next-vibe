@@ -6,7 +6,7 @@ import {
   TaskCategory,
 } from "next-vibe/tasks/enum";
 
-import { mkCronTaskRow } from "@/_pages/(unbottled)/story/_components/demo-cron-task";
+import { mkCronTaskRow } from "@/_pages/_components/samples/demo-cron-task";
 import { ProjectTaskStatus, TaskPriority } from "@/projects/enum";
 import type { TaskMoveResponseOutput } from "@/projects/task/[taskId]/move/definition";
 import { PROJECTS_TASKS_ALIAS } from "@/projects/task/list/constants";
