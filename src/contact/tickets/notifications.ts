@@ -23,7 +23,10 @@ import type {
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { mailGreeting } from "@/messenger/greeting/greeting";
-import { bodyOpensWithGreeting } from "@/messenger/greeting/salutation";
+import {
+  bodyOpensWithGreeting,
+  withoutBareSalutation,
+} from "@/messenger/greeting/salutation";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type { ComposeInput } from "@/messenger/system-mailbox/compose";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
@@ -84,11 +87,12 @@ export function ticketReplyMailboxMarkdown(
   input: TicketMailInput,
   t: SupportTicketsT,
 ): string {
+  const body = withoutBareSalutation(input.body);
   return [
-    ...(bodyOpensWithGreeting(input.body)
+    ...(bodyOpensWithGreeting(body)
       ? []
       : [mailGreeting(input.linkLocale, "hello", input.name)]),
-    input.body,
+    body,
     "---",
     `[${t("email.reply.cta")}](${ticketPageUrl(input.ticketNumber, input.linkLocale, input.accessToken)})`,
     t("email.reply.answerHint", {

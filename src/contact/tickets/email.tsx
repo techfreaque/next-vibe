@@ -17,7 +17,10 @@ import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
 import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
-import { bodyOpensWithGreeting } from "@/messenger/greeting/salutation";
+import {
+  bodyOpensWithGreeting,
+  withoutBareSalutation,
+} from "@/messenger/greeting/salutation";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
@@ -158,6 +161,8 @@ function TicketReplyEmail({
   recipientEmail: string;
   tracking: TrackingContext;
 }): ReactElement {
+  // "Hi," typed by support gives way to the greeting with the name.
+  const body = withoutBareSalutation(props.body);
   return (
     <EmailTemplate
       locale={locale}
@@ -167,12 +172,12 @@ function TicketReplyEmail({
       tracking={tracking}
       showFeedback={false}
     >
-      {bodyOpensWithGreeting(props.body) ? null : (
+      {bodyOpensWithGreeting(body) ? null : (
         <Text>
           <MailGreeting locale={locale} tone="hello" name={props.name} />
         </Text>
       )}
-      <MessageBlock body={props.body} />
+      <MessageBlock body={body} />
       <TicketButton href={props.ticketUrl} label={t("email.reply.cta")} />
       <Text style={{ color: "#6b7280", fontSize: "13px" }}>
         {t("email.reply.answerHint", { ticketRef: props.ticketRef })}
