@@ -614,6 +614,8 @@ async function renderWelcomeEmailByEmail(
       appName: globalT("appName"),
     }),
     leadId: user.leadId,
+    // A repeated sign-up form is answered with the same success as the first.
+    onceKey: `signup-welcome:${user.id}`,
     jsx: signupWelcomeEmailTemplate.component({
       props: templateProps,
       t: signupT,

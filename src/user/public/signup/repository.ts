@@ -1326,9 +1326,9 @@ export class SignupRepository {
   }
 
   /**
-   * When a resent POST /user/public/signup arrives after an earlier attempt
-   * already created the account (deferred verification) and its Set-Cookie
-   * response was lost on the network, re-issue the session only when the
+   * When a resent POST /user/public/signup arrives after the account exists
+   * (its Set-Cookie response was lost, or the address was confirmed in another
+   * tab), re-issue the session only when the
    * caller proves all three: the account was created within the recovery
    * window, linked to this exact lead as its signup lead, and the password
    * matches.

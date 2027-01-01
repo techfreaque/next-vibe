@@ -117,6 +117,8 @@ export interface EmailResolvedData {
   unsubscribeUrl?: string;
   /** When the code or link in it stops working: it is not sent after that. */
   validUntil?: Date;
+  /** Names a mail its reader gets once, however often the request is repeated. */
+  onceKey?: string;
 }
 
 /**

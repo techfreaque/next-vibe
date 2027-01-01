@@ -102,6 +102,7 @@ export class EmailHandlingRepository {
                 leadId,
                 unsubscribeUrl,
                 validUntil,
+                onceKey,
                 mailLocale = data.locale,
               } = resolved.data;
 
@@ -135,6 +136,7 @@ export class EmailHandlingRepository {
                   replyToName,
                   unsubscribeUrl,
                   validUntil,
+                  onceKey,
                   leadId,
                 },
                 logger,
