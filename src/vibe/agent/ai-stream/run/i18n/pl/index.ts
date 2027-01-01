@@ -100,7 +100,10 @@ export const translations: typeof enTranslations = {
       confined:
         "To uruchomienie pracuje w {{folder}}. Agent, którego uruchomi, dostaje ten sam folder i dostęp albo mniejszy. Podawaj tylko ścieżki w tym folderze, bez szerszego sandboxa i bez terminala.",
       busy: "{{name}} jeszcze działa. Wyślij mu wiadomość przez agent-say, zatrzymaj go albo użyj innej nazwy.",
-      missing: "Nie ma agenta o nazwie {{name}}.",
+      missing:
+        "Na tej instancji nie ma agenta o nazwie {{name}}. Nazwa działa tylko na instancji, która uruchomiła agenta.",
+      missingSimilar:
+        "Na tej instancji nie ma agenta o nazwie {{name}}. Podobne nazwy tutaj: {{names}}.",
       outOfReach:
         "Ten przebieg nie uruchomił agenta {{name}}. Przebieg pracujący w {{folder}} ma dostęp tylko do własnych agentów, i to tych z tym samym folderem i dostępem albo mniejszym.",
       stopPending:

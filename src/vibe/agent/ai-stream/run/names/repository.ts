@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -48,6 +48,17 @@ export async function readNamedThread(
     .where(and(eq(aiRunNames.ownerId, ownerId), eq(aiRunNames.name, name)))
     .limit(1);
   return thread;
+}
+
+/** The names one account gave its agents here, the last used first. */
+export async function readAgentNames(ownerId: string): Promise<string[]> {
+  const rows = await db
+    .select({ name: aiRunNames.name })
+    .from(aiRunNames)
+    .innerJoin(chatThreads, eq(aiRunNames.threadId, chatThreads.id))
+    .where(eq(aiRunNames.ownerId, ownerId))
+    .orderBy(desc(chatThreads.updatedAt));
+  return rows.map(({ name }) => name);
 }
 
 /** Serializes first use and fresh replacement. Previous conversations remain accessible by UUID. */

@@ -102,7 +102,10 @@ export const translations: typeof enTranslations = {
       confined:
         "Esta ejecución trabaja en {{folder}}. El agente que inicie recibe la misma carpeta y el mismo acceso, o menos. Indica solo rutas dentro de ella, sin un sandbox más amplio ni terminal.",
       busy: "{{name}} sigue en marcha. Escríbele con agent-say, detenlo o usa otro nombre.",
-      missing: "No hay ningún agente llamado {{name}}.",
+      missing:
+        "En esta instancia no hay ningún agente llamado {{name}}. Un nombre solo vale en la instancia que inició el agente.",
+      missingSimilar:
+        "En esta instancia no hay ningún agente llamado {{name}}. Nombres parecidos aquí: {{names}}.",
       outOfReach:
         "{{name}} no es un agente que haya iniciado esta ejecución. Una ejecución que trabaja en {{folder}} solo llega a sus propios agentes, y solo a los que tienen la misma carpeta y acceso o menos.",
       stopPending: "{{name}} aún no ha confirmado la parada. Detenlo otra vez.",

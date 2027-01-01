@@ -106,7 +106,10 @@ export const translations: typeof enTranslations = {
       confined:
         "Cette exécution travaille dans {{folder}}. L’agent qu’elle lance reçoit le même dossier et le même accès, ou moins. N’indiquez que des chemins à l’intérieur, sans sandbox plus large ni terminal.",
       busy: "{{name}} est encore en cours. Écrivez-lui avec agent-say, arrêtez-le ou prenez un autre nom.",
-      missing: "Aucun agent ne s’appelle {{name}}.",
+      missing:
+        "Aucun agent ne s’appelle {{name}} sur cette instance. Un nom ne vaut que sur l’instance qui a lancé l’agent.",
+      missingSimilar:
+        "Aucun agent ne s’appelle {{name}} sur cette instance. Noms proches ici : {{names}}.",
       outOfReach:
         "{{name}} n'est pas un agent lancé par cette exécution. Une exécution qui travaille dans {{folder}} n'atteint que ses propres agents, et seulement ceux qui ont le même dossier et le même accès, ou moins.",
       stopPending:

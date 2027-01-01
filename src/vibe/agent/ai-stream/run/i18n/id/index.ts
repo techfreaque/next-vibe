@@ -102,7 +102,10 @@ export const translations: typeof enTranslations = {
       confined:
         "Proses ini bekerja di {{folder}}. Agen yang dimulainya mendapat folder dan akses yang sama atau lebih sedikit. Sebutkan hanya path di dalamnya, tanpa sandbox yang lebih luas dan tanpa terminal.",
       busy: "{{name}} masih berjalan. Kirim pesan lewat agent-say, hentikan, atau pakai nama lain.",
-      missing: "Tidak ada agen bernama {{name}}.",
+      missing:
+        "Tidak ada agen bernama {{name}} di instans ini. Nama hanya berlaku di instans yang memulai agen itu.",
+      missingSimilar:
+        "Tidak ada agen bernama {{name}} di instans ini. Nama yang mirip di sini: {{names}}.",
       outOfReach:
         "{{name}} bukan agen yang dimulai oleh proses ini. Proses yang bekerja di {{folder}} hanya menjangkau agennya sendiri, dan hanya yang punya folder dan akses yang sama atau lebih sedikit.",
       stopPending:

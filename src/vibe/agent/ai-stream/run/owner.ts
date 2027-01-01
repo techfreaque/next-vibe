@@ -9,6 +9,7 @@ import {
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { closestNames } from "next-vibe/execute-tool/repository/closest-names";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -20,6 +21,7 @@ import { getCliUser } from "next-vibe/platforms/cli/auth/cli-user";
 
 import { mayUseNamedAiRunSession } from "./constants";
 import type { AiStreamRunT } from "./i18n";
+import { readAgentNames } from "./names/repository";
 import type { AgentReach } from "./session";
 
 export interface AgentOwner {
@@ -107,15 +109,34 @@ export async function asAgentOwner<T>(
       });
 }
 
-export function noSuchAgent(
+/** A confined run asked for an agent it did not start. */
+export function agentOutOfReach(
   t: AiStreamRunT,
   name: string,
-  reach: AgentReach | undefined,
+  reach: AgentReach,
 ): ErrorResponseType {
   return fail({
-    message: reach
-      ? t("agent.errors.outOfReach", { name, folder: reach.folder.path })
-      : t("agent.errors.missing", { name }),
+    message: t("agent.errors.outOfReach", { name, folder: reach.folder.path }),
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+}
+
+/** A name counts only where its agent was started, so the answer says so. */
+export async function noSuchAgent(
+  t: AiStreamRunT,
+  ownerId: string,
+  name: string,
+  reach: AgentReach | undefined,
+): Promise<ErrorResponseType> {
+  if (reach) {
+    return agentOutOfReach(t, name, reach);
+  }
+  const similar = closestNames(name, await readAgentNames(ownerId));
+  return fail({
+    message:
+      similar.length > 0
+        ? t("agent.errors.missingSimilar", { name, names: similar.join(", ") })
+        : t("agent.errors.missing", { name }),
     errorType: ErrorResponseTypes.NOT_FOUND,
   });
 }

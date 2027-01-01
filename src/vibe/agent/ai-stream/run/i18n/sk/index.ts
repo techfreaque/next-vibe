@@ -100,7 +100,10 @@ export const translations: typeof enTranslations = {
       confined:
         "Tento beh pracuje v {{folder}}. Agent, ktorého spustí, dostane rovnaký priečinok a prístup alebo menší. Uvádzaj len cesty v ňom, bez širšieho sandboxu a bez terminálu.",
       busy: "{{name}} ešte beží. Napíš mu cez agent-say, zastav ho alebo použi iný názov.",
-      missing: "Agent s názvom {{name}} neexistuje.",
+      missing:
+        "Na tejto inštancii neexistuje agent s názvom {{name}}. Názov platí len na inštancii, ktorá agenta spustila.",
+      missingSimilar:
+        "Na tejto inštancii neexistuje agent s názvom {{name}}. Podobné názvy tu: {{names}}.",
       outOfReach:
         "{{name}} nie je agent, ktorého spustil tento beh. Beh, ktorý pracuje v {{folder}}, dosiahne len na vlastných agentov, a to len na tých s rovnakým priečinkom a prístupom alebo menším.",
       stopPending: "{{name}} ešte nepotvrdil zastavenie. Zastav ho znova.",

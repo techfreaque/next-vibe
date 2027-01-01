@@ -488,6 +488,16 @@ it("lists one account's agents with the running ones first", async () => {
   expect(
     await AgentListRepository.list({ ...verb(), data: { name: "foreign" } }),
   ).toMatchObject({ success: false });
+  // A miss names this account's own similar agents, never another account's.
+  const miss = await AgentListRepository.list({
+    ...verb(),
+    data: { name: "listed-busy" },
+  });
+  expect(miss).toMatchObject({
+    success: false,
+    message: expect.stringContaining("listed-running"),
+  });
+  expect(JSON.stringify(miss)).not.toContain("foreign");
 });
 
 it("keeps a message to an idle agent in its chat for the next run", async () => {

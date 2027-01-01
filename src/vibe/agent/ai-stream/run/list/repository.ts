@@ -37,7 +37,7 @@ export class AgentListRepository {
         }
         const [session] = sessions;
         if (!session) {
-          return noSuchAgent(t, data.name, reach);
+          return await noSuchAgent(t, user.id, data.name, reach);
         }
         return success({
           agents,

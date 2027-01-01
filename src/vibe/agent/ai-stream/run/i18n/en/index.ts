@@ -98,7 +98,10 @@ export const translations = {
       confined:
         "This run works in {{folder}}. An agent it starts gets the same folder and access, or less. Name only paths inside it, no wider sandbox and no terminal.",
       busy: "{{name}} is still running. Send it a message with agent-say, stop it, or use another name.",
-      missing: "There is no agent named {{name}}.",
+      missing:
+        "There is no agent named {{name}} on this instance. A name counts only on the instance that started the agent.",
+      missingSimilar:
+        "There is no agent named {{name}} on this instance. Similar names here: {{names}}.",
       outOfReach:
         "{{name}} is not an agent this run started. A run that works in {{folder}} reaches only its own agents, and only those with the same folder and access or less.",
       stopPending: "{{name}} has not confirmed the stop yet. Stop it again.",

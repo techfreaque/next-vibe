@@ -64,7 +64,7 @@ export class AgentSayRepository {
       }
       const thread = await findAgentThread(owner.user.id, data.name, reach);
       if (!thread) {
-        return noSuchAgent(t, data.name, reach);
+        return noSuchAgent(t, owner.user.id, data.name, reach);
       }
       return (
         (await AgentSayRepository.sayToRunning(
@@ -180,6 +180,6 @@ export class AgentSayRepository {
           queued: true,
           hint: params.t("say.notRunning", { name: params.data.name }),
         })
-      : noSuchAgent(params.t, params.data.name, undefined);
+      : noSuchAgent(params.t, user.id, params.data.name, undefined);
   }
 }

@@ -46,7 +46,7 @@ import type { AiStreamRunPostResponseOutput } from "./definition";
 import { HeadlessRun } from "./headless-run";
 import { scopedTranslation as runTranslation } from "./i18n";
 import { readNamedThread } from "./names/repository";
-import { agentOwner, agentReach, noSuchAgent } from "./owner";
+import { agentOutOfReach, agentOwner, agentReach } from "./owner";
 import { withinParentFolder } from "./parent-folder";
 import { findAgentThread } from "./session";
 import {
@@ -89,7 +89,7 @@ export class AiStreamRunRepository {
       (user.isPublic ||
         !(await findAgentThread(user.id, data.appendThreadId, reach)))
     ) {
-      return noSuchAgent(
+      return agentOutOfReach(
         runTranslation.scopedT(params.locale).t,
         data.appendThreadId,
         reach,

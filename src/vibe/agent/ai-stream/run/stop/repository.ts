@@ -29,7 +29,7 @@ export class AgentStopRepository {
     return asAgentOwner<AgentStopResponse>(params, async ({ user }, reach) => {
       const thread = await findAgentThread(user.id, data.name, reach);
       if (!thread) {
-        return noSuchAgent(t, data.name, reach);
+        return await noSuchAgent(t, user.id, data.name, reach);
       }
       if (thread.streamingState === ThreadStreamingState.IDLE) {
         return success({ interrupted: false });
