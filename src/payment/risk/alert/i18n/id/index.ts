@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
       note: "Sudah dicek: orang sungguhan, pembayaran tetap.",
     },
     block: {
+      undoReason: "Sudah diperiksa: satu orang sungguhan.",
       title: "Blokir pembayaran kartu untuk akun ini",
       effect:
         "Pilih ini kalau percobaan di bawah terlihat seperti kartu curian. Kredit akun tetap ada dan akun masih bisa membayar dengan kripto.",
@@ -77,9 +78,12 @@ export const translations: typeof enTranslations = {
         "Menampilkan email yang kita kirim ke {{email}}. Kalau tidak ada yang membahas pengembalian dana, tulis kepadanya. Email kedua tidak masalah.",
       link: "Buka email terkirim",
       close: "Tutup kasus setelah pelanggan tahu",
+      closeEffect: "Menutup kasus ini dan tidak mengubah hal lain.",
+      closeNote: "Pelanggan sudah tahu soal pengembalian dana.",
     },
   },
   figures: {
+    attempts: "Percobaan kartu",
     amount: "Jumlah",
     paid: "Total yang sudah dibayar akun ini",
     score: "Skor risiko",

@@ -30,6 +30,12 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "Mails, Buchungen, Erinnerungen und Agenten warten, bis der Zeitplan wieder läuft.",
     },
+    covered: {
+      subject:
+        "Hauptserver startet seit {{time}} keine Aufgaben, der zweite Server übernimmt",
+      ifNothing:
+        "Solange der zweite Server die Aufgaben startet, bleibt nichts liegen. Fällt auch er aus, stehen Mails, Buchungen, Erinnerungen und Agenten still.",
+    },
     missed: {
       subject: "{{count}} geplante Aufgaben sind am {{day}} ausgefallen",
       summary:

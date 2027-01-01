@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
       note: "Verificado: pessoa real, os pagamentos ficam.",
     },
     block: {
+      undoReason: "Conferido: é uma pessoa real.",
       title: "Bloquear pagamentos com cartão desta conta",
       effect:
         "Escolha isto se as tentativas abaixo parecem de cartões roubados. A conta mantém os créditos e ainda pode pagar com cripto.",
@@ -77,9 +78,12 @@ export const translations: typeof enTranslations = {
         "Mostra os e-mails que enviamos para {{email}}. Se nenhum falar do reembolso, escreva para o cliente. Um segundo e-mail não faz mal.",
       link: "Abrir e-mails enviados",
       close: "Fechar o caso quando o cliente souber",
+      closeEffect: "Fecha este caso e não muda mais nada.",
+      closeNote: "O cliente já sabe do reembolso.",
     },
   },
   figures: {
+    attempts: "Tentativas com cartão",
     amount: "Valor",
     paid: "Pago por esta conta até agora",
     score: "Pontuação de risco",

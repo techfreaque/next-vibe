@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
       note: "Vérifié : une vraie personne, on garde les paiements.",
     },
     block: {
+      undoReason: "Vérifié : une vraie personne.",
       title: "Bloquer les paiements par carte de ce compte",
       effect:
         "À choisir si les essais ci-dessous ressemblent à des cartes volées. Le compte garde ses crédits et peut toujours payer en crypto.",
@@ -77,9 +78,12 @@ export const translations: typeof enTranslations = {
         "Montre nos mails envoyés à {{email}}. Si aucun ne parle du remboursement, écris-lui. Un second mail ne fait pas de mal.",
       link: "Ouvrir les mails envoyés",
       close: "Clore le dossier quand le client est au courant",
+      closeEffect: "Clôt ce dossier et ne change rien d'autre.",
+      closeNote: "Le client est au courant du remboursement.",
     },
   },
   figures: {
+    attempts: "Tentatives par carte",
     amount: "Montant",
     paid: "Payé par ce compte jusqu’ici",
     score: "Score de risque",

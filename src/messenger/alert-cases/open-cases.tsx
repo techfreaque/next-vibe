@@ -2,6 +2,7 @@
 
 /** The open alerts of a topic, for the screen that owns it. Nothing when none is open. */
 
+import { Div } from "next-vibe/ui/components/div";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
   useWidgetIsInteractive,
@@ -28,9 +29,11 @@ function OpenCaseList({
   const cases = useWidgetValue<typeof definitions.GET>()?.cases ?? [];
   return cases.length > 0 ? (
     <SectionGroup title={t(kind)}>
-      {cases.map((alert) => (
-        <CaseCard key={alert.id} alert={alert} />
-      ))}
+      <Div className="flex flex-col gap-4">
+        {cases.map((alert) => (
+          <CaseCard key={alert.id} alert={alert} />
+        ))}
+      </Div>
     </SectionGroup>
   ) : null;
 }

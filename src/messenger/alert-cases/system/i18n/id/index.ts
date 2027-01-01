@@ -30,6 +30,12 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "Email, pembukuan, pengingat, dan agen menunggu sampai penjadwal berjalan lagi.",
     },
+    covered: {
+      subject:
+        "Server utama tidak memulai tugas sejak {{time}}, server kedua yang menjalankannya",
+      ifNothing:
+        "Selama server kedua menjalankan tugas, tidak ada yang tertunda. Jika ia juga berhenti, email, pembukuan, pengingat, dan agen ikut berhenti.",
+    },
     missed: {
       subject: "{{count}} tugas terjadwal tidak berjalan pada {{day}}",
       summary:

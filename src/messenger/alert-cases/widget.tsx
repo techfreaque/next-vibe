@@ -102,16 +102,23 @@ export function CaseCard({ alert }: { alert: AlertCase }): JSX.Element {
                 {`${index + 1}. ${step.done ? t("mail.done", { step: step.title }) : step.title}`}
               </Span>
               <Span>{step.effect}</Span>
-              {step.undo && <Span>{t("mail.undo", { how: step.undo })}</Span>}
               {step.command && (
                 <Span className="font-mono text-xs [overflow-wrap:anywhere]">
                   {step.command}
                 </Span>
               )}
               {step.link && (
-                <ExternalLink href={step.link.href}>
+                <ExternalLink
+                  href={step.link.href}
+                  className="self-start font-medium text-primary hover:underline"
+                >
                   {step.link.label}
                 </ExternalLink>
+              )}
+              {step.undo && (
+                <Span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                  {t("mail.undo", { how: step.undo })}
+                </Span>
               )}
             </Div>
           ))}

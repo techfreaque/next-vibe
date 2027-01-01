@@ -28,6 +28,12 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "Maile, księgowania, przypomnienia i agenci czekają, aż harmonogram ruszy.",
     },
+    covered: {
+      subject:
+        "Główny serwer od {{time}} nie uruchamia zadań, robi to drugi serwer",
+      ifNothing:
+        "Dopóki zadania uruchamia drugi serwer, nic nie czeka. Jeśli i on stanie, staną maile, księgowania, przypomnienia i agenci.",
+    },
     missed: {
       subject: "Zadania, które nie ruszyły {{day}}: {{count}}",
       summary:

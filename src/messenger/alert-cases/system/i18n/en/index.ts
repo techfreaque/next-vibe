@@ -27,6 +27,12 @@ export const translations = {
       ifNothing:
         "Mails, bookings, reminders and agents wait until the scheduler runs again.",
     },
+    covered: {
+      subject:
+        "Main server has started no tasks since {{time}}, the second server runs them",
+      ifNothing:
+        "Nothing waits while the second server runs the tasks. If that one stops too, mails, bookings, reminders and agents stand still.",
+    },
     missed: {
       subject: "{{count}} scheduled tasks did not run on {{day}}",
       summary:

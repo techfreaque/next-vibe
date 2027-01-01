@@ -24,6 +24,8 @@ interface InternalMailStep {
   text: string;
   command?: string;
   link?: { label: string; href: string };
+  /** Stands last, so that nobody runs it in place of the command. */
+  undo?: string;
 }
 
 type InternalMailCell = string | { label: string; href: string };
@@ -139,15 +141,17 @@ export function renderInternalMail({
         "\n",
       ),
     populatedSteps.length > 0 && steps?.title,
-    ...populatedSteps.map(({ title, text: effect, command, link }, index) =>
-      [
-        `${index + 1}. ${title}`,
-        effect,
-        command,
-        link && `${link.label}: ${link.href}`,
-      ]
-        .filter(Boolean)
-        .join("\n"),
+    ...populatedSteps.map(
+      ({ title, text: effect, command, link, undo }, index) =>
+        [
+          `${index + 1}. ${title}`,
+          effect,
+          command,
+          link && `${link.label}: ${link.href}`,
+          undo,
+        ]
+          .filter(Boolean)
+          .join("\n"),
     ),
     ...closing.map(({ title, text: next }) => [title, next].join("\n")),
     action && [action.title, action.text].filter(Boolean).join("\n"),
@@ -277,7 +281,7 @@ export function renderInternalMail({
           )}
           {populatedSteps.length > 0 && <h2 style={heading}>{steps?.title}</h2>}
           {populatedSteps.map(
-            ({ title, text: effect, command, link }, index) => (
+            ({ title, text: effect, command, link, undo }, index) => (
               <div
                 key={title}
                 className="operator-panel"
@@ -322,6 +326,19 @@ export function renderInternalMail({
                   >
                     {link.label}
                   </a>
+                )}
+                {undo && (
+                  <div
+                    className="operator-muted"
+                    style={{
+                      color: "#4b5d78",
+                      fontSize: "13px",
+                      marginTop: "8px",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {undo}
+                  </div>
                 )}
               </div>
             ),

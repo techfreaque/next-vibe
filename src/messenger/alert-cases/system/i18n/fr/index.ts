@@ -30,6 +30,12 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "Mails, écritures, rappels et agents attendent que le planificateur reparte.",
     },
+    covered: {
+      subject:
+        "Le serveur principal ne lance plus de tâches depuis {{time}}, le second s'en charge",
+      ifNothing:
+        "Tant que le second serveur lance les tâches, rien n'attend. S'il s'arrête aussi, mails, écritures, rappels et agents sont à l'arrêt.",
+    },
     missed: {
       subject: "{{count}} tâches planifiées n'ont pas tourné le {{day}}",
       summary:

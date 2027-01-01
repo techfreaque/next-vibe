@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
       note: "Sprawdzone: prawdziwa osoba, płatności zostają.",
     },
     block: {
+      undoReason: "Sprawdzone: to jedna prawdziwa osoba.",
       title: "Zablokuj płatności kartą na tym koncie",
       effect:
         "Wybierz to, jeśli próby poniżej wyglądają na kradzione karty. Konto zachowuje kredyty i nadal może płacić kryptowalutą.",
@@ -77,9 +78,12 @@ export const translations: typeof enTranslations = {
         "Pokazuje maile wysłane na {{email}}. Jeśli żaden nie dotyczy zwrotu, napisz do klienta. Drugi mail nie zaszkodzi.",
       link: "Otwórz wysłane maile",
       close: "Zamknij sprawę, gdy klient już wie",
+      closeEffect: "Zamyka tę sprawę i nie zmienia niczego innego.",
+      closeNote: "Klient wie o zwrocie.",
     },
   },
   figures: {
+    attempts: "Próby płatności kartą",
     amount: "Kwota",
     paid: "Zapłacone dotąd z tego konta",
     score: "Ocena ryzyka",

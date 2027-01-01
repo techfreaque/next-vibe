@@ -29,6 +29,11 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "Maily, účtovanie, pripomienky a agenti čakajú, kým sa plánovač znova rozbehne.",
     },
+    covered: {
+      subject: "Hlavný server od {{time}} nespúšťa úlohy, robí to druhý server",
+      ifNothing:
+        "Kým úlohy spúšťa druhý server, nič nečaká. Ak sa zastaví aj on, stoja maily, účtovanie, pripomienky a agenti.",
+    },
     missed: {
       subject: "Úlohy, ktoré sa {{day}} nespustili: {{count}}",
       summary:

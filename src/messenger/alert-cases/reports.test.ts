@@ -84,6 +84,16 @@ const CASES: Record<string, [typeof AlertKindValue, Facts]> = {
       at: "2026-12-29T14:11:00.000Z",
     },
   ],
+  covered: [
+    AlertKind.SYSTEM,
+    {
+      about: "scheduler",
+      lastStart: at,
+      startedAt: at,
+      standbyStart: "2026-12-29T14:09:00.000Z",
+      at: "2026-12-29T14:11:00.000Z",
+    },
+  ],
   missed: [
     AlertKind.SYSTEM,
     { about: "missed", tasks: [{ taskId: "price-update", due: at }] },

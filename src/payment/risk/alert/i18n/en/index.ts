@@ -50,6 +50,7 @@ export const translations = {
       note: "Checked: one real person, we keep the payments.",
     },
     block: {
+      undoReason: "Checked: one real person.",
       title: "Stop card payments on this account",
       effect:
         "Choose this if the attempts below look like stolen cards. The account keeps its credits and can still pay with crypto.",
@@ -75,9 +76,12 @@ export const translations = {
         "Shows our sent mails to {{email}}. If none is about the refund, write to them. A second mail does no harm.",
       link: "Open sent mails",
       close: "Close the case once the customer knows",
+      closeEffect: "Closes this case and changes nothing else.",
+      closeNote: "The customer knows about the refund.",
     },
   },
   figures: {
+    attempts: "Card attempts",
     amount: "Amount",
     paid: "Paid by this account so far",
     score: "Risk score",

@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
       note: "Overené: skutočný človek, platby zostávajú.",
     },
     block: {
+      undoReason: "Overené: jeden skutočný človek.",
       title: "Zablokovať platby kartou na tomto účte",
       effect:
         "Zvoľ to, ak pokusy nižšie vyzerajú na kradnuté karty. Účtu zostanú kredity a ďalej môže platiť kryptomenou.",
@@ -76,9 +77,12 @@ export const translations: typeof enTranslations = {
         "Ukáže naše maily odoslané na {{email}}. Ak sa žiadny netýka vrátenia, napíš mu. Druhý mail neuškodí.",
       link: "Otvoriť odoslané maily",
       close: "Uzavrieť prípad, keď už zákazník vie",
+      closeEffect: "Uzavrie tento prípad a nič iné nezmení.",
+      closeNote: "Zákazník o vrátení peňazí vie.",
     },
   },
   figures: {
+    attempts: "Pokusy o platbu kartou",
     amount: "Suma",
     paid: "Doteraz zaplatené z tohto účtu",
     score: "Skóre rizika",

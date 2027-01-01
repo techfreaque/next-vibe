@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
       note: "Geprüft: ein echter Mensch, wir behalten die Zahlungen.",
     },
     block: {
+      undoReason: "Geprüft: eine echte Person.",
       title: "Kartenzahlung für dieses Konto sperren",
       effect:
         "Richtig, wenn die Versuche unten nach gestohlenen Karten aussehen. Das Konto behält seine Credits und kann weiter mit Krypto zahlen.",
@@ -77,9 +78,12 @@ export const translations: typeof enTranslations = {
         "Zeigt unsere gesendeten Mails an {{email}}. Geht keine davon um die Erstattung, schreib dem Kunden. Eine zweite Mail schadet nicht.",
       link: "Gesendete Mails öffnen",
       close: "Fall schließen, sobald der Kunde Bescheid weiß",
+      closeEffect: "Schließt diesen Fall und ändert sonst nichts.",
+      closeNote: "Der Kunde weiß von der Erstattung.",
     },
   },
   figures: {
+    attempts: "Kartenversuche",
     amount: "Betrag",
     paid: "Bisher von diesem Konto bezahlt",
     score: "Risikowert",

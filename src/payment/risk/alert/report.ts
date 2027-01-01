@@ -136,23 +136,36 @@ async function compose(
       href: refundCalls[0].href,
     },
   };
-  const keepCall = toolCall(
-    closeDefinition.POST,
-    { id: context.caseId, note: t("steps.keep.note") },
-    context,
-  );
-  const keep: AlertStep = {
-    title: t("steps.keep.title"),
-    effect: t("steps.keep.effect"),
-    command: keepCall.command,
-    link: { label: t("steps.keep.link"), href: keepCall.href },
+  const close = (title: string, effect: string, note: string): AlertStep => {
+    const call = toolCall(
+      closeDefinition.POST,
+      { id: context.caseId, note },
+      context,
+    );
+    return {
+      title,
+      effect,
+      command: call.command,
+      link: { label: t("steps.keep.link"), href: call.href },
+    };
   };
+  const keep = close(
+    t("steps.keep.title"),
+    t("steps.keep.effect"),
+    t("steps.keep.note"),
+  );
   const block = userId
     ? ((): AlertStep => {
         const call = (blocked: boolean): ReturnType<typeof toolCall> =>
           toolCall(
             blockDefinition.POST,
-            { userId, blocked, reason: t("steps.block.reason") },
+            {
+              userId,
+              blocked,
+              reason: t(
+                blocked ? "steps.block.reason" : "steps.block.undoReason",
+              ),
+            },
             context,
           );
         return {
@@ -210,7 +223,11 @@ async function compose(
             command: mailCall.command,
             link: { label: t("steps.told.link"), href: mailCall.href },
           },
-          { ...keep, title: t("steps.told.close") },
+          close(
+            t("steps.told.close"),
+            t("steps.told.closeEffect"),
+            t("steps.told.closeNote"),
+          ),
         ];
       default:
         return kept.length ? [refund, keep, dossier] : [dossier];
@@ -260,6 +277,12 @@ async function compose(
       {
         label: t("figures.paid"),
         value: total(payments),
+      },
+      {
+        label: t("figures.attempts"),
+        value: attempts?.attempts.length
+          ? String(attempts.attempts.length)
+          : "",
       },
       {
         label: t("figures.score"),

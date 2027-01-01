@@ -32,11 +32,10 @@ export function renderAlertMail(
         title: t("mail.steps"),
         items: report.steps.map((step) => ({
           title: step.done ? t("mail.done", { step: step.title }) : step.title,
-          text: [step.effect, step.undo && t("mail.undo", { how: step.undo })]
-            .filter(Boolean)
-            .join(" "),
+          text: step.effect,
           command: step.command,
           link: step.link,
+          undo: step.undo && t("mail.undo", { how: step.undo }),
         })),
       },
       closing: [

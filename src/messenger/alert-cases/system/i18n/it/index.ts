@@ -30,6 +30,12 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "Mail, registrazioni, promemoria e agenti aspettano che il pianificatore riparta.",
     },
+    covered: {
+      subject:
+        "Il server principale non avvia attività dalle {{time}}, ci pensa il secondo",
+      ifNothing:
+        "Finché il secondo server avvia le attività, non resta indietro nulla. Se si ferma anche lui, si fermano mail, registrazioni, promemoria e agenti.",
+    },
     missed: {
       subject: "{{count}} attività pianificate non sono partite il {{day}}",
       summary:

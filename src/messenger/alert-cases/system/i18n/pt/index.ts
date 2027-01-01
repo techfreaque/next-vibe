@@ -30,6 +30,12 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "E-mails, lançamentos, lembretes e agentes esperam até o agendador voltar.",
     },
+    covered: {
+      subject:
+        "O servidor principal não inicia tarefas desde {{time}}, o segundo cuida delas",
+      ifNothing:
+        "Enquanto o segundo servidor iniciar as tarefas, nada fica esperando. Se ele também parar, param e-mails, lançamentos, lembretes e agentes.",
+    },
     missed: {
       subject: "{{count}} tarefas agendadas não rodaram em {{day}}",
       summary:

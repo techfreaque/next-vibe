@@ -15,7 +15,8 @@ import type {
 import { type DossierT, scopedTranslation } from "./i18n";
 
 export const ATTEMPT_REPORT_WINDOW_HOURS = 24;
-const MAIL_ROWS = 25;
+/** The newest show the pattern. The dossier has them all. */
+const MAIL_ROWS = 5;
 
 export const attemptColumns = [
   "when",

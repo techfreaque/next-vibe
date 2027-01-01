@@ -30,6 +30,12 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "Correos, reservas, recordatorios y agentes esperan hasta que el programador vuelva a funcionar.",
     },
+    covered: {
+      subject:
+        "El servidor principal no inicia tareas desde {{time}}, las lleva el segundo",
+      ifNothing:
+        "Mientras el segundo servidor lleve las tareas, nada espera. Si también se para, se detienen correos, asientos, recordatorios y agentes.",
+    },
     missed: {
       subject: "{{count}} tareas programadas no se ejecutaron el {{day}}",
       summary:

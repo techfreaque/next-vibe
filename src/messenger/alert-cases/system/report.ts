@@ -321,7 +321,10 @@ async function compose(
     context,
     t,
   );
-  const subject = t(`cases.${facts.about}.subject`, values);
+  // The second server does the work: nothing stands still.
+  const about =
+    facts.about === "scheduler" && facts.standbyStart ? "covered" : facts.about;
+  const subject = t(`cases.${about}.subject`, values);
   if (context.solvedAt !== null && facts.about !== "missed") {
     const { number } = alertFormats(context.locale);
     return {
@@ -343,7 +346,7 @@ async function compose(
     effects,
     cause: { text: cause, proof: [] },
     steps,
-    ifNothing: t(`cases.${facts.about}.ifNothing`, values),
+    ifNothing: t(`cases.${about}.ifNothing`, values),
     details: [],
     tables,
   };
