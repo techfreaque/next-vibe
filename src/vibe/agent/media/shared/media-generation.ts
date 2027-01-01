@@ -30,7 +30,6 @@ import {
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
-import { ApiUnlockHold } from "@/api-keys/unlock/enum";
 import {
   creditPolicyReason,
   isPlannedAllowanceRefusal,
@@ -46,10 +45,7 @@ import {
 } from "@/credits/repository";
 import { listedSpendable } from "@/credits/spendable";
 import { currentTurnCreditHoldIds } from "@/credits/turn-holds-context";
-import {
-  CreditUsageChannel,
-  usesInferenceCreditPolicy,
-} from "@/credits/usage-channel";
+import { usesInferenceCreditPolicy } from "@/credits/usage-channel";
 import {
   currentCreditUsageChannel,
   refuseAboveCallBudget,
@@ -599,8 +595,6 @@ export async function checkMediaBalance(
     const restriction = await access.readRemoteInferenceRestriction(user);
     if (
       restriction &&
-      (attribution?.channel === CreditUsageChannel.REMOTE ||
-        restriction.hold === ApiUnlockHold.PAYMENT_RISK) &&
       (restriction.allowanceRemaining <= 0 ||
         creditCost > restriction.allowanceRemaining)
     ) {

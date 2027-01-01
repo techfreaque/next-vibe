@@ -141,6 +141,21 @@ it("shares the window across remote and API spending and applies the same approv
         ).toISOString(),
       },
     });
+    // The API shares the allowance, so it waits for the running request too.
+    const overApi = await runWithCreditUsageChannel(
+      { channel: CreditUsageChannel.API, apiKeyId: crypto.randomUUID() },
+      () =>
+        CreditRepository.reserveModelRequest(
+          { user, apiProvider: undefined, desired: 1, minimum: 1 },
+          logger,
+          creditT,
+          locale,
+        ),
+    );
+    expect(overApi).toMatchObject({
+      success: false,
+      inferenceAccess: { reason: "cap_reached", remainingCredits: 0 },
+    });
     await CreditRepository.releaseCreditHolds(
       [reservation.data.holdId],
       logger,

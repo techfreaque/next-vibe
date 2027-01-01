@@ -4115,18 +4115,15 @@ export class CreditRepository {
           );
         }
         const now = new Date();
-        const restriction =
+        // Checked again under the lock for the API as well: parallel requests
+        // would each pass the gate with the whole allowance.
+        const remote =
           inferenceAccount && access
             ? await access.readRemoteInferenceRestriction(
                 inferenceAccount,
                 tx,
                 now,
               )
-            : null;
-        const remote =
-          attribution?.channel === CreditUsageChannel.REMOTE ||
-          restriction?.hold === ApiUnlockHold.PAYMENT_RISK
-            ? restriction
             : null;
         if (remote && access && remote.allowanceRemaining <= 0) {
           return {
