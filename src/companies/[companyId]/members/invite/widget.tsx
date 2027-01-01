@@ -141,24 +141,11 @@ function MemberInviteResult({
             )
       }
     >
-      <Button
-        type="button"
-        size="sm"
-        onClick={() =>
-          navigation.replace(memberList.GET, {
-            urlPathParams: { companyId },
-            data: { search: email },
-          })
-        }
-      >
-        {t("post.widget.checkAccess")}
-      </Button>
       {/* No mail goes out: the person who invites passes the address on. */}
       {missing ? (
         <Button
           type="button"
           size="sm"
-          variant="outline"
           onClick={() => {
             void copyToClipboard(
               `${getCurrentOrigin()}/user/signup`,
@@ -169,6 +156,19 @@ function MemberInviteResult({
           {copied ? t("post.widget.signupCopied") : t("post.widget.copySignup")}
         </Button>
       ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant={missing ? "outline" : "default"}
+        onClick={() =>
+          navigation.replace(memberList.GET, {
+            urlPathParams: { companyId },
+            data: { search: email },
+          })
+        }
+      >
+        {t("post.widget.checkAccess")}
+      </Button>
     </ResultBanner>
   );
 }
