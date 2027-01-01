@@ -26,6 +26,8 @@ export function getFieldStyleClassName(
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:border-primary",
     "hover:border-primary/50",
     "disabled:cursor-not-allowed disabled:opacity-50",
+    // What the form itself says is wrong reaches the box only this way.
+    "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-destructive/20",
   );
 
   const baseLabelClassName = cn(

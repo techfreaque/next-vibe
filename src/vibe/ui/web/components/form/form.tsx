@@ -475,8 +475,9 @@ export function FormLabel({
   return (
     <Label
       className={cn(
-        error && "text-destructive dark:text-destructive",
         className,
+        // Last, so that it wins over the color of a field without an error.
+        error && "text-destructive dark:text-destructive",
       )}
       htmlFor={formItemId}
       {...props}

@@ -178,7 +178,7 @@ export function FleetVehiclePicker({
                 {`${t("logbook.noVehicles")}. ${data.canManageCars ? "" : t("logbook.askForCar")}`.trim()}
               </Div>
             )}
-            {canAdd && data?.canManageCars ? (
+            {canAdd && !chosen && data?.canManageCars ? (
               <Button
                 type="button"
                 variant="outline"

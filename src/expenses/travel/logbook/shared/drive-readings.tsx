@@ -141,7 +141,7 @@ export function DriveReadings({
     }
   }
   const start =
-    shape === "end" && lastReading !== undefined
+    shape === "end" && !state.startShown && lastReading !== undefined
       ? lastDrive?.odometerEnd === lastReading
         ? t("entry.startsAfter", {
             km: number(lastReading),
@@ -227,14 +227,14 @@ export function DriveReadings({
           ))}
         </Div>
       ) : null}
-      {start && (!state.startShown || state.sayEarlier) ? (
+      {start || state.sayEarlier ? (
         <Div className="flex min-w-0 flex-row flex-wrap gap-2">
-          {state.startShown ? null : (
+          {start ? (
             <SmallButton
               text={t("entry.otherStart")}
               onClick={state.showStart}
             />
-          )}
+          ) : null}
           {state.sayEarlier ? (
             <SmallButton text={t("entry.earlier")} onClick={state.sayEarlier} />
           ) : null}

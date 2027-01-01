@@ -10,6 +10,7 @@ import { Input } from "next-vibe/ui/components/input";
 import type { JSX } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
+import { cn } from "../../../_shared/cn";
 import type { ReactFormFieldProps } from "../../../_shared/react-types";
 import type { NumberWidgetSchema } from "../../../_shared/schema-constraints";
 import type { FieldUsageConfig } from "../../../_shared/types";
@@ -133,7 +134,7 @@ export function IntFieldWidget<
                   max={field.max}
                   step={field.step ?? 1}
                   disabled={isDisabled || field.disabled || field.readonly}
-                  className={styleClassName.inputClassName}
+                  className={cn(styleClassName.inputClassName, "h-10")}
                   name={formField.name}
                 />
               )
