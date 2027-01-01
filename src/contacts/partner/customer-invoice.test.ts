@@ -279,6 +279,7 @@ describe("Customer contact to issued invoice", () => {
       const legal = readLegalSnapshot(issued?.metadata ?? null);
       expect(legal?.customer).toEqual({
         name: customerName,
+        recipient: "Kestrel Accounts Payable",
         addressLine1: "Postfach 1188",
         addressLine2: null,
         city: "Hamburg",

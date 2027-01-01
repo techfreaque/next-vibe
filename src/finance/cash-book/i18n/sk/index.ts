@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   evidence: "Číslo dokladu",
   evidenceHelp:
     "Pri otvorení uveďte odkaz na súpis hotovosti. Pri platbe uveďte samostatný odkaz na doklad k tomuto pohybu.",
-  accountant: "Externý účtovník, ktorý odsúhlasil otvorenie",
-  acceptedOn: "Dátum odsúhlasenia",
-  acceptance: "Podklad k externému odsúhlaseniu",
-  acceptanceTitle: "Odsúhlasenie externým účtovníkom",
+  accountant: "Overil(a)",
+  acceptedOn: "Dátum overenia",
+  acceptance: "Podklad, napríklad podpísaný hárok",
+  acceptanceTitle: "Spočítanie overil niekto iný",
   relationship: "Zmluva alebo objednávka",
   relationshipHelp:
     "Pri každej čiastkovej platbe z tej istej zmluvy alebo záväzku použite rovnaké označenie, aj keď sa zmení pokladnica alebo mena.",
@@ -56,9 +56,8 @@ export const translations: typeof enTranslations = {
   recordDescription: "Zapíšte prijatú alebo vyplatenú hotovosť.",
   openHelp:
     "Zadajte spočítanú hotovosť na začiatku dňa. Musí súhlasiť so zostatkom samostatného pokladničného účtu pred týmto dátumom. Pri prázdnej pokladnici zadajte nulu.",
-  confirm: "Overil som stav hotovosti a zaznamenal súhlas externého účtovníka.",
-  confirmVoucher:
-    "Overil som podklady a celkovú sumu právneho vzťahu. Platba aj plnenie sa uskutočnili na Slovensku. Ak sa vyžaduje doklad eKasa, už bol vydaný.",
+  confirm: "Hotovosť je spočítaná a suma súhlasí.",
+  confirmVoucher: "Doklad je k dispozícii a suma súhlasí.",
   saved: "Pokladničný záznam uložený",
   replayed: "Už zaevidované",
   emptyDesks: "Zatiaľ žiadna pokladňa",
@@ -96,23 +95,29 @@ export const translations: typeof enTranslations = {
     carry:
       "Spočítaná hotovosť musí súhlasiť so stavom účtu pred otvorením. Najprv vyriešte zápisy odo dňa otvorenia alebo zápisy v inej mene.",
     acceptance:
-      "Uveďte meno externého účtovníka, dátum odsúhlasenia a odkaz na podklad.",
-    rule: "Pre túto platbu chýba overené pravidlo alebo referenčný kurz. Zaúčtovanie je zablokované.",
+      "Uveďte, kto spočítanie overil, kedy a čím to doložíte. Alebo nechajte všetky tri polia prázdne.",
+    rule: "Na tento deň chýba úradný kurz, preto sa platba nedá zaúčtovať.",
     limit:
-      "Zmenila sa deklarovaná celková suma alebo súhrn platieb či celá suma presahuje povolený limit.",
+      "Na jeden obchod je povolených najviac {{amount}} v hotovosti. Táto platba limit presahuje alebo bola pri obchode predtým iná celková suma.",
     document:
-      "Skontrolujte číslo faktúry, menu, neuhradenú sumu a účet pohľadávok alebo záväzkov. Vo funkčnej mene možno prijať aj čiastočnú úhradu odberateľa a dodávateľovi zaplatiť celú faktúru.",
+      "Táto platba nesedí s faktúrou. Vyberte schválenú dodávateľskú faktúru a zaplaťte presne otvorenú sumu, alebo otvorenú odberateľskú faktúru a prijmite najviac otvorenú sumu.",
     fiscal: "Pred zaúčtovaním uveďte identifikátor už vydaného dokladu eKasa.",
     posting:
       "Zápis sa nepodarilo zaúčtovať. Skontrolujte účty, účtovné obdobie a kurz.",
+    wholeAmount:
+      "Zadajte celú sumu obchodu. Podľa nej sa počíta limit hotovosti.",
   },
   emptyDesksHint:
     "Spočítajte hotovosť a otvorte s ňou pokladňu. Potom sem zapisujte každú platbu.",
   whichDesk: "Pokladňa",
   payment: "Platba",
   openingSection: "Pokladňa",
-  moreSection: "Patrí k faktúre",
   wholeAmount: "Je to celá suma obchodu, bez splátok",
   wholeHint:
-    "Limit hotovosti zahŕňa všetko dohodnuté s tým istým partnerom, aj časti zaplatené inak.",
+    "Na jeden obchod je povolených najviac {{amount}} v hotovosti. Počítajú sa aj časti zaplatené inak.",
+  confirmFiscal:
+    "Doklad je k dispozícii a suma súhlasí. Ak je potrebný doklad z eKasy, už je vydaný.",
+  cashLimit: "Limit hotovosti na obchod (EUR)",
+  bill: "Dodávateľská faktúra",
+  invoice: "Odberateľská faktúra",
 };

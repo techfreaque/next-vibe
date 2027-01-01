@@ -563,7 +563,15 @@ export const companyPaymentSettings = pgTable("company_payment_settings", {
   bankBic: text("bank_bic"),
   /** Bank accounts somebody confirmed to belong to all of these suppliers. */
   sharedSupplierAccounts: jsonb("shared_supplier_accounts")
-    .$type<{ iban: string; suppliers: string[] }[]>()
+    .$type<
+      {
+        iban: string;
+        suppliers: string[];
+        /** Missing on what was confirmed before 2027. */
+        confirmedByUserId?: string;
+        confirmedAt?: string;
+      }[]
+    >()
     .notNull()
     .default([]),
   stripeEnabled: boolean("stripe_enabled").notNull().default(false),

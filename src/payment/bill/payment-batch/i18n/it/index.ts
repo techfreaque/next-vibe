@@ -122,12 +122,16 @@ export const translations: typeof enTranslations = {
     title: "Lotti di pagamento",
     titleShort: "Lotti di pagamento",
     description:
-      "Paghi più fatture fornitori con un solo file bancario. Prima lo approva una seconda persona.",
+      "Paga più fatture fornitori con un solo file per la banca. Prima lo approva una seconda persona. Se lavori da solo, lo approvi tu.",
     success: {
       title: "Distinte di pagamento caricate",
       description: "Distinte di pagamento recuperate correttamente.",
     },
     fields: {
+      billIds: {
+        label: "Fatture",
+        description: "Solo i lotti che pagheranno una di queste fatture",
+      },
       companyId: {
         label: "Azienda",
         description: "Filtra le distinte di pagamento per azienda",
@@ -184,7 +188,7 @@ export const translations: typeof enTranslations = {
     title: "Nuovo lotto di pagamento",
     titleShort: "Nuovo lotto di pagamento",
     description:
-      "Scegli le fatture da pagare insieme. Un'altra persona deve approvare il gruppo di pagamenti prima che tu possa scaricare il file per la banca.",
+      "Scegli le fatture da pagare insieme. Una seconda persona approva il lotto. Se lavori da solo, lo approvi tu. Poi scarichi il file per la banca.",
     success: {
       title: "Lotto salvato",
       description:
@@ -295,6 +299,11 @@ export const translations: typeof enTranslations = {
         "Appena risolvi, queste fatture possono entrare nel lotto.",
       inRun: "Già in un lotto: {{count}}",
       purpose: "Modifica causale",
+      tickedInRun: "Già in un altro lotto, quindi non in questo: {{count}}",
+      tickedUnknown:
+        "Fatture selezionate che qui non si possono pagare: {{count}}. Sono pagate, non ancora approvate o di un'altra azienda.",
+      tickedNone:
+        "Delle fatture selezionate non ne resta nessuna per questo lotto.",
     },
   },
   get: {
@@ -328,7 +337,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       sharedConfirmed:
-        "{{names}} usano lo stesso conto bancario. Qualcuno ha confermato che è giusto.",
+        "{{names}} usano lo stesso conto bancario. Confermato prima che l'app registrasse nome e giorno.",
       giveAccess: "Dai accesso",
       soleApproverBody:
         "In azienda non ci sono altri titolari o amministratori. Se i pagamenti deve controllarli una seconda persona, dai accesso a un collega.",
@@ -392,6 +401,14 @@ export const translations: typeof enTranslations = {
       cancelledBody: "Le sue fatture sono libere per un nuovo lotto.",
       fileAgain: "Scarica di nuovo il file",
       returnedBy: "Rimandato da",
+      paidOn: "Pagato il",
+      paidTitleOn: "Dal {{date}} tutte le fatture di questo lotto sono pagate",
+      sharedConfirmedBy:
+        "{{names}} usano lo stesso conto bancario. {{name}} lo ha confermato il {{date}}.",
+      draftSoleBody:
+        "Qui puoi approvare solo tu, quindi fai entrambi i passi: chiedi l'approvazione, poi controlli e approvi.",
+      cancelledSettled:
+        "Tutte le sue fatture sono state saldate in altro modo. Non resta nulla da pagare.",
     },
   },
   approve: {
@@ -522,6 +539,7 @@ export const translations: typeof enTranslations = {
     moved: "Il {{day}} è passato, quindi ora qui c'è la data di oggi.",
     short: "Giorno passato",
     otherwiseFine: "Le fatture sono a posto. Non è ancora stato salvato nulla.",
+    change: "Cambia giorno",
   },
   fileAgain: {
     title: "Questo file è già stato creato",
@@ -531,6 +549,17 @@ export const translations: typeof enTranslations = {
     open: "Questa fattura è nel lotto {{batchNumber}}. Per pagarla in altro modo, toglila prima dal lotto.",
     atBank:
       "Il file per la banca del lotto {{batchNumber}} con questa fattura è già stato creato. Registra il lotto come pagato. Se il file non è mai stato caricato in banca, annulla prima il lotto.",
+    label: "Nel lotto {{batchNumber}}",
+    lowers:
+      "Questa fattura è nel lotto {{batchNumber}}. Dopo la registrazione contabile il lotto paga solo quanto resta aperto. Se non resta nulla, la fattura esce dal lotto.",
+    approveAgain:
+      "Il lotto è già approvato. Poiché l'importo cambia, qualcuno deve approvarlo di nuovo.",
+    creditAtBank:
+      "Il file per la banca del lotto {{batchNumber}} paga già l'intera fattura. La nota di credito non lo cambia: resta libera per un'altra fattura di questo fornitore o per un rimborso.",
+    bank: "Questa fattura è anche nel lotto {{batchNumber}}, che nessuna banca ha ancora ricevuto. L'estratto mostra che i soldi sono già usciti. Dopo il salvataggio la fattura esce dal lotto e non viene pagata due volte.",
+    bankPaid:
+      "Il lotto {{batchNumber}} paga questa fattura e il suo file per la banca è già pronto. Questa riga è quel pagamento.",
+    add: "Metti in un lotto",
   },
   problems: {
     otherRun: "Già nel lotto {{batchNumber}}.",

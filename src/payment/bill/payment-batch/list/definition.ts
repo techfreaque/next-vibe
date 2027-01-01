@@ -59,6 +59,15 @@ const fields = customWidgetObject({
       includeInCacheKey: true,
       schema: z.string().trim().max(160).optional(),
     }),
+    billIds: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TAGS,
+      label: "list.fields.billIds.label" as const,
+      description: "list.fields.billIds.description" as const,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.array(z.uuid()).max(200).optional(),
+    }),
     status: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.SELECT,

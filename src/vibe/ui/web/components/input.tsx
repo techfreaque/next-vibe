@@ -151,6 +151,8 @@ export type InputProps<
   onChangeText?: (text: string) => void;
   onBlur?: (e: InputFocusEvent<T>) => void;
   onFocus?: (e: InputFocusEvent<T>) => void;
+  /** The browser refuses the value; replaces its own message bubble. */
+  onInvalid?: () => void;
   onClick?: (e: InputMouseEvent<T>) => void;
   onKeyPress?: (e: InputKeyboardEvent<T>) => void;
   onKeyDown?: (e: InputKeyboardEvent<T>) => void;
@@ -234,6 +236,7 @@ function Input<T extends WebInputType = undefined>({
   onChangeText,
   onBlur,
   onFocus,
+  onInvalid,
   onClick,
   onKeyPress,
   onKeyDown,
@@ -411,6 +414,14 @@ function Input<T extends WebInputType = undefined>({
                 type: e.type,
               };
               onClick(customEvent);
+            }
+          : undefined
+      }
+      onInvalid={
+        onInvalid
+          ? (event): void => {
+              event.preventDefault();
+              onInvalid();
             }
           : undefined
       }

@@ -34,6 +34,7 @@ import { z } from "zod";
 import { BillStatus } from "@/payment/enum";
 import { AdvanceFigures } from "@/payment/utils/advance-figures";
 
+import { BillRuns } from "../../payment-batch/bill-runs";
 import billDefinition from "../get/definition";
 import definitions from "./definition";
 
@@ -253,6 +254,13 @@ export function BillApplyAdvanceWidget({
         <LoadingBlock message={t("widget.loading")} />
       ) : (
         <AdminFormSection title={t("widget.details")} columns={2}>
+          <Div className="col-span-full empty:hidden">
+            <BillRuns
+              companyId={undefined}
+              billIds={[billId]}
+              effect="lowers"
+            />
+          </Div>
           <Div className="col-span-full">
             <AdvanceFigures
               currency={summary.currency}

@@ -40,6 +40,7 @@ import { scopedTranslation as planTranslation } from "../../payment-plan/i18n";
 import type { PlanRowOut } from "../../payment-plan/shared/endpoint-basics";
 import { useOpenBills } from "../../payment-plan/shared/use-open-bills";
 import runDefinition from "../[batchId]/get/definition";
+import { BillRunLink } from "../bill-runs";
 import { groupedIban } from "../grouped-iban";
 import { PaymentProblems } from "../problem-list";
 import { bankPayDay, paymentProblemText } from "../problems";
@@ -129,6 +130,12 @@ export function PaymentBatchCreateWidget({
     }
   }, [batchId, firstDay, form, interactive]);
 
+  const ticked = (selectedBillIds ?? []).map((billId) =>
+    plan?.rows.find((bill) => bill.billId === billId),
+  );
+  // Why a ticked bill is missing below: never left for the reader to guess.
+  const tickedInRun = ticked.flatMap((bill) => (bill?.batchNumber ? bill : []));
+  const tickedUnknown = plan ? ticked.filter((bill) => !bill).length : 0;
   const { due, later, toSolve, otherRun, chosen } = runBills({
     rows: plan?.rows ?? [],
     currency,
@@ -305,6 +312,17 @@ export function PaymentBatchCreateWidget({
       {below}
     </Div>
   );
+  const inOtherRun = (bill: PlanRowOut): JSX.Element =>
+    named(
+      bill,
+      bill.batchId && bill.batchNumber ? (
+        <BillRunLink
+          run={{ batchId: bill.batchId, batchNumber: bill.batchNumber }}
+        />
+      ) : (
+        <></>
+      ),
+    );
   const payingIban = form.watch("debtorIban") || plan?.payingIban;
   const canSend = interactive && chosen.length > 0;
   const title = t(batchId ? "create.widget.editTitle" : "create.title");
@@ -438,6 +456,20 @@ export function PaymentBatchCreateWidget({
         <P className="text-sm text-warning">{payDayOver ?? movedFrom}</P>
       ) : null}
 
+      {tickedInRun.length > 0 ? (
+        <Div className="flex flex-col gap-1">
+          <P className="text-sm font-medium text-warning">
+            {t("create.widget.tickedInRun", { count: tickedInRun.length })}
+          </P>
+          <Div className="divide-y">{tickedInRun.map(inOtherRun)}</Div>
+        </Div>
+      ) : null}
+      {tickedUnknown > 0 ? (
+        <P className="text-sm text-warning">
+          {t("create.widget.tickedUnknown", { count: tickedUnknown })}
+        </P>
+      ) : null}
+
       <Div className="flex flex-col gap-1">
         <P className="text-base font-semibold">
           {t("create.widget.billsSection")}
@@ -452,6 +484,10 @@ export function PaymentBatchCreateWidget({
           ) : null
         ) : due.length > 0 ? (
           rows(due)
+        ) : tickedInRun.length > 0 ? (
+          <P className="text-sm text-muted-foreground">
+            {t("create.widget.tickedNone")}
+          </P>
         ) : (
           <EmptyBlock
             title={
@@ -494,30 +530,16 @@ export function PaymentBatchCreateWidget({
           {rows(later)}
         </AdminFormMore>
       ) : null}
-      {otherRun.length > 0 ? (
+      {otherRun.length > tickedInRun.length ? (
         <AdminFormMore
-          title={t("create.widget.inRun", { count: otherRun.length })}
-          expanded={otherRun.some((bill) => preselected?.includes(bill.billId))}
+          title={t("create.widget.inRun", {
+            count: otherRun.length - tickedInRun.length,
+          })}
         >
           <Div className="divide-y @lg:col-span-2">
-            {otherRun.map((bill) =>
-              named(
-                bill,
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto min-h-11 self-start p-0 underline @lg:min-h-0"
-                  onClick={() => {
-                    if (bill.batchId) {
-                      openRun(bill.batchId, push);
-                    }
-                  }}
-                >
-                  {bill.batchNumber}
-                </Button>,
-              ),
-            )}
+            {otherRun
+              .filter(({ billId }) => !selectedBillIds?.includes(billId))
+              .map(inOtherRun)}
           </Div>
         </AdminFormMore>
       ) : null}

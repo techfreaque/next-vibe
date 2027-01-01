@@ -28,10 +28,10 @@ export const translations = {
   evidence: "Receipt number",
   evidenceHelp:
     "Use the cash count reference for opening. For a payment, enter a unique receipt or document reference for this movement.",
-  accountant: "External accountant who accepted the opening",
-  acceptedOn: "Date accepted",
-  acceptance: "External acceptance reference",
-  acceptanceTitle: "External accountant acceptance",
+  accountant: "Checked by",
+  acceptedOn: "Checked on",
+  acceptance: "Proof, such as a signed sheet",
+  acceptanceTitle: "Somebody else checked the count",
   relationship: "Contract or order",
   relationshipHelp:
     "Use the same reference for every cash installment under the same contract or obligation, across all desks and currencies.",
@@ -54,9 +54,8 @@ export const translations = {
   recordDescription: "Write down cash you received or paid out.",
   openHelp:
     "Enter the counted cash at the start of the selected date. It must match your dedicated account’s prior balance. Use zero for an empty desk.",
-  confirm: "I checked the cash count and recorded the accountant’s acceptance.",
-  confirmVoucher:
-    "I checked the evidence and full agreement amount. The payment and its underlying transaction took place in Slovakia. Any required fiscal receipt has already been issued.",
+  confirm: "I counted the cash myself and it matches.",
+  confirmVoucher: "I have the receipt, and the amount is right.",
   saved: "Cash record saved",
   replayed: "Already recorded",
   emptyDesks: "No cash desk yet",
@@ -94,24 +93,30 @@ export const translations = {
     carry:
       "The count must match the ledger before the opening date. Entries on or after that date and entries in another currency must be resolved first.",
     acceptance:
-      "Record the external accountant’s name, acceptance date and evidence reference.",
-    rule: "A verified restriction or official exchange rate is unavailable for this payment. Posting is blocked.",
+      "Say who checked the count, on which day and with what proof. Or leave all three empty.",
+    rule: "The official exchange rate for this day is missing, so the payment cannot be booked.",
     limit:
-      "The full agreement or combined payments exceed the cash limit, or the declared agreement total changed.",
+      "At most {{amount}} in cash is allowed per deal. This payment goes above it, or the deal was entered with another total before.",
     document:
-      "Check the document number, currency, open balance and control account. This desk supports partial customer receipts and full supplier bill payments in functional currency.",
+      "This payment does not fit the document. Choose an approved supplier bill and pay exactly what is open, or an open customer invoice and take at most what is open.",
     fiscal:
       "Record the ID of the fiscal receipt issued for this payment before posting.",
     posting:
       "The journal could not be posted. Check the accounts, period and exchange rate.",
+    wholeAmount:
+      "Enter the whole amount of the deal. The cash limit counts it.",
   },
   emptyDesksHint:
     "Count your cash and open a cash desk with that amount. Then record every payment here.",
   whichDesk: "Cash desk",
   payment: "Payment",
   openingSection: "Cash desk",
-  moreSection: "Belongs to an invoice or bill",
   wholeAmount: "This is the whole amount of the deal, no instalments",
   wholeHint:
-    "The cash limit counts everything agreed with the same partner, also parts paid another way.",
+    "At most {{amount}} in cash is allowed per deal. Parts paid another way count too.",
+  confirmFiscal:
+    "I have the receipt, and the amount is right. If an eKasa receipt is required, it has been issued.",
+  cashLimit: "Cash limit per deal (EUR)",
+  bill: "Supplier bill",
+  invoice: "Customer invoice",
 };

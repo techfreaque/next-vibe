@@ -37,6 +37,8 @@ import { type JSX, useMemo, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
+
 import candidatesDefinition from "../candidates/definition";
 import { bankLineLabel, BankLinePicker } from "../shared/line-picker";
 import { BankPageHeader } from "../shared/page-header";
@@ -426,6 +428,13 @@ export function BankSplitWidget({
                     </Button>
                   </Div>
                 ))}
+                <BillRuns
+                  companyId={companyId}
+                  billIds={rows.flatMap(({ targetType, targetId }) =>
+                    targetType === "bill" ? [targetId] : [],
+                  )}
+                  effect="bank"
+                />
                 <Div className="flex flex-wrap items-center justify-between gap-2">
                   <Button
                     type="button"

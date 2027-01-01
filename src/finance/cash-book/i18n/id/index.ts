@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   evidence: "Nomor bukti",
   evidenceHelp:
     "Saat membuka kas, isi referensi penghitungan uang tunai. Untuk tiap pembayaran, masukkan referensi bukti yang berbeda.",
-  accountant: "Akuntan eksternal yang menyetujui pembukaan",
-  acceptedOn: "Tanggal persetujuan",
-  acceptance: "Referensi persetujuan eksternal",
-  acceptanceTitle: "Persetujuan akuntan eksternal",
+  accountant: "Diperiksa oleh",
+  acceptedOn: "Tanggal pemeriksaan",
+  acceptance: "Bukti, misalnya lembar bertanda tangan",
+  acceptanceTitle: "Orang lain memeriksa penghitungan",
   relationship: "Kontrak atau pesanan",
   relationshipHelp:
     "Gunakan referensi yang sama untuk semua cicilan dari kontrak atau kewajiban yang sama, meskipun kas atau mata uangnya berbeda.",
@@ -56,10 +56,8 @@ export const translations: typeof enTranslations = {
   recordDescription: "Catat uang tunai yang diterima atau dibayar.",
   openHelp:
     "Masukkan jumlah uang tunai yang dihitung pada awal hari yang dipilih. Jumlah harus sesuai dengan saldo sebelumnya di akun khusus kas tersebut. Masukkan nol jika kas kosong.",
-  confirm:
-    "Saya telah memeriksa hasil penghitungan uang tunai dan mencatat persetujuan akuntan eksternal.",
-  confirmVoucher:
-    "Saya telah memeriksa bukti dan jumlah penuh perjanjian. Pembayaran dan transaksinya berlangsung di Slowakia. Jika diwajibkan, struk fiskal sudah diterbitkan.",
+  confirm: "Saya sudah menghitung uang tunainya dan jumlahnya cocok.",
+  confirmVoucher: "Buktinya ada dan jumlahnya benar.",
   saved: "Transaksi kas tersimpan",
   replayed: "Sudah dicatat",
   emptyDesks: "Belum ada kas",
@@ -96,24 +94,29 @@ export const translations: typeof enTranslations = {
     carry:
       "Hasil penghitungan harus sesuai dengan saldo sebelum pembukaan. Selesaikan dulu entri sejak tanggal pembukaan dan entri dalam mata uang lain.",
     acceptance:
-      "Catat nama akuntan eksternal, tanggal persetujuan, dan referensi buktinya.",
-    rule: "Aturan terverifikasi atau kurs resmi untuk pembayaran ini tidak tersedia. Penjurnalan diblokir.",
+      "Isi siapa yang memeriksa penghitungan, kapan, dan apa buktinya. Atau kosongkan ketiganya.",
+    rule: "Kurs resmi untuk hari ini tidak ada, jadi pembayaran tidak bisa dibukukan.",
     limit:
-      "Nilai kontrak atau jumlah pembayaran melebihi batas, atau total yang dilaporkan telah berubah.",
+      "Paling banyak {{amount}} tunai per transaksi. Pembayaran ini melebihinya, atau total transaksi sebelumnya berbeda.",
     document:
-      "Periksa nomor faktur, mata uang, saldo, dan akun kontrol. Dalam mata uang fungsional, pelanggan dapat membayar sebagian dan tagihan pemasok harus dibayar penuh.",
+      "Pembayaran ini tidak cocok dengan dokumennya. Pilih tagihan pemasok yang sudah disetujui dan bayar persis sisanya, atau faktur pelanggan yang terbuka dan terima paling banyak sisanya.",
     fiscal:
       "Masukkan ID struk fiskal yang telah diterbitkan untuk pembayaran ini sebelum mencatatnya.",
     posting:
       "Entri jurnal tidak dapat dibukukan. Periksa akun, periode, dan kurs.",
+    wholeAmount: "Isi jumlah penuh transaksi. Batas tunai dihitung dari situ.",
   },
   emptyDesksHint:
     "Hitung uang tunai lalu buka kas dengan jumlah itu. Setelah itu catat setiap pembayaran di sini.",
   whichDesk: "Kas",
   payment: "Pembayaran",
   openingSection: "Kas",
-  moreSection: "Terkait faktur atau tagihan",
   wholeAmount: "Ini jumlah penuh transaksi, bukan cicilan",
   wholeHint:
-    "Batas tunai menghitung semua yang disepakati dengan pihak yang sama, juga yang dibayar dengan cara lain.",
+    "Paling banyak {{amount}} tunai per transaksi. Bagian yang dibayar dengan cara lain juga dihitung.",
+  confirmFiscal:
+    "Buktinya ada dan jumlahnya benar. Jika struk eKasa wajib, struk itu sudah diterbitkan.",
+  cashLimit: "Batas tunai per transaksi (EUR)",
+  bill: "Tagihan pemasok",
+  invoice: "Faktur pelanggan",
 };

@@ -52,7 +52,7 @@ import {
 import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i18n";
 
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
-import { isOpenPaymentRun, payingRunTextKey } from "../../payment-batch/enum";
+import { payingRunTextKey } from "../../payment-batch/enum";
 import { scopedTranslation as runTranslation } from "../../payment-batch/i18n";
 import { BillDuplicateEvidence } from "../../shared/duplicate-evidence";
 import { scopedTranslation as billApprovalCopy } from "../approve/i18n";
@@ -224,6 +224,15 @@ export function BillGetWidget({
         popNavigationOnSuccess: 1,
       });
     })();
+  };
+
+  const handleAddToRun = (): void => {
+    void import("../../payment-batch/create/definition").then(
+      ({ default: newRun }) =>
+        navigate(newRun.POST, {
+          data: { companyId: data.companyId, selectedBillIds: [data.id] },
+        }),
+    );
   };
 
   const handleApplyAdvance = (): void => {
@@ -474,9 +483,7 @@ export function BillGetWidget({
           },
         ]
       : []),
-    ...(canManage &&
-    data.status === BillStatus.APPROVED &&
-    (!run || isOpenPaymentRun(run.status))
+    ...(canManage && data.status === BillStatus.APPROVED && !run
       ? [
           {
             key: "advance",
@@ -672,15 +679,23 @@ export function BillGetWidget({
         }
         moreActions={moreActions}
         secondaryActions={
-          canAdvance && data.canEditLines
+          canManage && data.status === BillStatus.APPROVED && !run
             ? [
                 {
-                  key: "line",
-                  label: t("widget.addLine"),
-                  onClick: handleAddLine,
+                  key: "add-to-run",
+                  label: runT("inRun.add"),
+                  onClick: handleAddToRun,
                 },
               ]
-            : undefined
+            : canAdvance && data.canEditLines
+              ? [
+                  {
+                    key: "line",
+                    label: t("widget.addLine"),
+                    onClick: handleAddLine,
+                  },
+                ]
+              : undefined
         }
         facts={[
           {

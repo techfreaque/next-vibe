@@ -12,6 +12,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
 import { BillStatus } from "@/payment/enum";
 
 import { useVendorCredit, VendorCreditActionPage } from "../../action-page";
@@ -66,6 +67,11 @@ export function VendorCreditAllocateWidget({
               status: BillStatus.APPROVED,
               search: note.supplierName,
             }}
+          />
+          <BillRuns
+            companyId={note.companyId}
+            billIds={[form?.watch("billId")]}
+            effect="lowers"
           />
           <NumberFieldWidget
             fieldName="amount"

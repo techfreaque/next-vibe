@@ -65,10 +65,17 @@ import { supportTicketEvents } from "@/crm/activity/shared/support-ticket-events
 import { scopedTranslation as crmTranslation } from "@/crm/i18n";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
+import { documentStatusVariant } from "@/finance/document-status";
+import { BillRunLink } from "@/payment/bill/payment-batch/bill-runs";
+import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import { scopedTranslation as invoiceTranslation } from "@/payment/invoice/[invoiceId]/get/i18n";
 import { scopedTranslation as salesTranslation } from "@/sales/i18n";
 
-import { PartnerAddressType, PartnerKind } from "../../../enum";
+import {
+  PartnerAddressType,
+  PartnerKind,
+  PartnerSalutation,
+} from "../../../enum";
 import { invoiceAddressOf } from "../../shared/addresses";
 import { formatPartnerCurrencyAmounts } from "../../shared/balance";
 import archiveDefinition from "../archive/definition";
@@ -89,11 +96,12 @@ export function PartnerGetWidget({
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const [tab, openTab] = useAddressTab(
-    ["overview", "orders", "invoices", "mail", "tickets"],
+    ["overview", "orders", "invoices", "bills", "mail", "tickets"],
     "overview",
   );
   const { t: crmT } = crmTranslation.scopedT(locale);
   const { t: salesT } = salesTranslation.scopedT(locale);
+  const { t: paymentT } = paymentTranslation.scopedT(locale);
   const { t: invoiceT } = invoiceTranslation.scopedT(locale);
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
@@ -324,6 +332,12 @@ export function PartnerGetWidget({
         navigation.push(invoice.GET, { urlPathParams: { invoiceId } }),
     );
   };
+  const openBill = (billId: string): void => {
+    void import("@/payment/bill/[billId]/get/definition").then(
+      ({ default: bill }): void =>
+        navigation.push(bill.GET, { urlPathParams: { billId } }),
+    );
+  };
   const openRequest = (opportunityId: string): void => {
     void import("@/crm/opportunity/[opportunityId]/get/definition").then(
       ({ default: request }): void =>
@@ -365,6 +379,32 @@ export function PartnerGetWidget({
         locale,
       )}
       onClick={interactive ? () => openInvoice(invoice.id) : undefined}
+    />
+  ));
+  const billRows = workspace?.bills.map((bill): JSX.Element => (
+    <ListItem
+      key={bill.id}
+      title={bill.number ?? formatDocDate(bill.billDate, locale)}
+      subtitle={formatDocDate(bill.dueDate ?? bill.billDate, locale)}
+      badges={
+        <>
+          <StatusPill
+            status={
+              bill.overdue ? invoiceT("widget.overdue") : paymentT(bill.status)
+            }
+            variant={documentStatusVariant(bill.status, {
+              overdue: bill.overdue,
+            })}
+          />
+          {bill.paymentRun ? <BillRunLink run={bill.paymentRun} /> : null}
+        </>
+      }
+      meta={formatMoney(
+        bill.openAmount > 0 ? bill.openAmount : bill.amount,
+        bill.currency,
+        locale,
+      )}
+      onClick={interactive ? () => openBill(bill.id) : undefined}
     />
   ));
   const mailRows = workspace?.mail.map((entry): JSX.Element => (
@@ -452,6 +492,14 @@ export function PartnerGetWidget({
           value: result.parentId ? t(result.addressType) : undefined,
         },
         {
+          key: "salutation",
+          label: t("fields.salutation.label"),
+          value:
+            result.salutation && result.salutation !== PartnerSalutation.NONE
+              ? t(result.salutation)
+              : undefined,
+        },
+        {
           key: "jobTitle",
           label: t("fields.jobTitle.label"),
           value: result.jobTitle ?? undefined,
@@ -482,7 +530,13 @@ export function PartnerGetWidget({
           key: "invoiceAddress",
           label: t(PartnerAddressType.INVOICE),
           value:
-            [invoiceAddressText, invoiceAddress?.email]
+            [
+              invoiceAddress?.name === result.name
+                ? null
+                : invoiceAddress?.name,
+              invoiceAddressText,
+              invoiceAddress?.email,
+            ]
               .filter(Boolean)
               .join(", ") || undefined,
           className: "@sm:col-span-2",
@@ -700,6 +754,7 @@ export function PartnerGetWidget({
         },
       ].filter((row) => row.shown)
     : [];
+  const shownDocuments = new Set(documents.map(({ key }) => key));
   const hasHistory =
     (workspace?.orderCount ?? 0) > 0 || (result?.invoiceCount ?? 0) > 0;
 
@@ -967,10 +1022,17 @@ export function PartnerGetWidget({
                 <TabsTrigger value="overview">
                   {t("widget.relationship")}
                 </TabsTrigger>
-                <TabsTrigger value="orders">{t("widget.orders")}</TabsTrigger>
-                <TabsTrigger value="invoices">
-                  {t("widget.invoices")}
-                </TabsTrigger>
+                {shownDocuments.has("orders") ? (
+                  <TabsTrigger value="orders">{t("widget.orders")}</TabsTrigger>
+                ) : null}
+                {shownDocuments.has("invoices") ? (
+                  <TabsTrigger value="invoices">
+                    {t("widget.invoices")}
+                  </TabsTrigger>
+                ) : null}
+                {shownDocuments.has("bills") ? (
+                  <TabsTrigger value="bills">{t("widget.bills")}</TabsTrigger>
+                ) : null}
                 <TabsTrigger value="mail">
                   {t("widget.documentMail")}
                 </TabsTrigger>
@@ -980,6 +1042,7 @@ export function PartnerGetWidget({
                 <SectionGroup title={t("widget.relationship")}>
                   <Div className="divide-y">
                     {invoiceRows}
+                    {billRows?.slice(0, 5)}
                     {orderRows}
                     {workspace.requests.map((request) => (
                       <ListItem
@@ -995,6 +1058,7 @@ export function PartnerGetWidget({
                     ))}
                     {workspace.orders.length === 0 &&
                       workspace.invoices.length === 0 &&
+                      workspace.bills.length === 0 &&
                       workspace.requests.length === 0 && (
                         <EmptyLine
                           text={t(
@@ -1015,8 +1079,12 @@ export function PartnerGetWidget({
                     <EmptyLine text={t("widget.noOrders")} />
                   )}
                   {interactive && (
-                    <Button variant="outline" onClick={openOrders}>
-                      {t("widget.orders")}
+                    <Button
+                      variant="outline"
+                      className="mt-3 self-start"
+                      onClick={openOrders}
+                    >
+                      {t("widget.allOrders")}
                     </Button>
                   )}
                 </SectionGroup>
@@ -1029,8 +1097,30 @@ export function PartnerGetWidget({
                     <EmptyLine text={t("widget.noInvoices")} />
                   )}
                   {interactive && (
-                    <Button variant="outline" onClick={openInvoices}>
-                      {t("widget.invoices")}
+                    <Button
+                      variant="outline"
+                      className="mt-3 self-start"
+                      onClick={openInvoices}
+                    >
+                      {t("widget.allInvoices")}
+                    </Button>
+                  )}
+                </SectionGroup>
+              </TabsContent>
+              <TabsContent value="bills">
+                <SectionGroup title={t("widget.bills")}>
+                  {billRows?.length ? (
+                    <Div className="divide-y">{billRows}</Div>
+                  ) : (
+                    <EmptyLine text={t("widget.noBills")} />
+                  )}
+                  {interactive && (
+                    <Button
+                      variant="outline"
+                      className="mt-3 self-start"
+                      onClick={openBills}
+                    >
+                      {t("widget.allBills")}
                     </Button>
                   )}
                 </SectionGroup>

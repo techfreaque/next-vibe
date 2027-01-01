@@ -9,6 +9,11 @@ export const translations: typeof enTranslations = {
     vendor: "proveedor",
   },
   enums: {
+    partnerSalutation: {
+      ms: "Sra.",
+      mr: "Sr.",
+      none: "Sin tratamiento",
+    },
     partnerKind: {
       company: "Empresa",
       person: "Persona",
@@ -37,6 +42,25 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceName: {
+      label: "Destinatario",
+      description: "Nombre en la factura. Vacío usa el nombre del contacto.",
+      placeholder: "García S. L., administración",
+    },
+    lastName: {
+      label: "Apellidos",
+      description: "Apellidos de la persona.",
+      placeholder: "García",
+    },
+    firstName: {
+      label: "Nombre",
+      description: "Nombre de la persona.",
+      placeholder: "Ana",
+    },
+    salutation: {
+      label: "Tratamiento",
+      description: "Así se dirigen las cartas y correos a esta persona.",
+    },
     invoiceAddress: {
       description: "Calle de la dirección de facturación",
     },
@@ -526,5 +550,9 @@ export const translations: typeof enTranslations = {
     previous: "Anterior",
     next: "Siguiente",
     vatLabel: "NIF-IVA",
+    allOrders: "Todos los pedidos",
+    allInvoices: "Todas las facturas",
+    allBills: "Todas las facturas de proveedor",
+    noBills: "Este proveedor aún no tiene facturas",
   },
 };

@@ -7,6 +7,7 @@ import {
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { contactPartners } from "@/contacts/db";
@@ -21,7 +22,7 @@ import {
 } from "./db";
 import { isOpenPaymentRun, payingRunTextKey } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { unpaidRunCents } from "./model";
+import { loadBillOpenSnapshots, unpaidRunCents } from "./model";
 import {
   type PaymentFacts,
   type PaymentProblem,
@@ -110,6 +111,47 @@ export async function findPayingRuns(
   );
 }
 
+/** The same answer for the bills on a screen, of any of these companies. */
+export async function loadPayingRuns(
+  companyIds: readonly string[],
+  billIds: readonly string[],
+): Promise<Map<string, PayingRun>> {
+  if (billIds.length === 0 || companyIds.length === 0) {
+    return new Map();
+  }
+  // Most bills were never in a run: their open amounts are not needed.
+  const inRuns = await db
+    .selectDistinct({
+      companyId: paymentBatchItems.companyId,
+      billId: paymentBatchItems.billId,
+    })
+    .from(paymentBatchItems)
+    .where(
+      and(
+        inArray(paymentBatchItems.companyId, [...companyIds]),
+        inArray(paymentBatchItems.billId, [...billIds]),
+      ),
+    );
+  const byCompany = Map.groupBy(inRuns, ({ companyId }) => companyId);
+  const found = await Promise.all(
+    [...byCompany].map(([companyId, bills]) =>
+      db.transaction(async (tx) => {
+        const open = await loadBillOpenSnapshots(
+          tx,
+          companyId,
+          bills.map(({ billId }) => billId),
+        );
+        return await findPayingRuns(
+          tx,
+          companyId,
+          new Map([...open].map(([id, { openCents }]) => [id, openCents])),
+        );
+      }),
+    ),
+  );
+  return new Map(found.flatMap((runs) => [...runs]));
+}
+
 /**
  * The refusal to settle a bill another way while a run pays it, undefined when
  * nothing is in the way. Every path that settles a bill asks here. Money a
@@ -156,20 +198,29 @@ export async function findConfirmedShared(
   tx: LedgerTransaction,
   companyId: string,
   payments: readonly { supplierName: string; creditorIban: string }[],
-): Promise<string[][]> {
+): Promise<
+  { suppliers: string[]; userId: string | null; confirmedAt: string | null }[]
+> {
   const [settings] = await tx
     .select({ shared: companyPaymentSettings.sharedSupplierAccounts })
     .from(companyPaymentSettings)
     .where(eq(companyPaymentSettings.companyId, companyId))
     .limit(1);
-  return (settings?.shared ?? []).flatMap(({ iban, suppliers }) =>
-    payments.some(
-      (payment) =>
-        payment.creditorIban === iban &&
-        suppliers.some((name) => sameName(name, payment.supplierName)),
-    )
-      ? [suppliers]
-      : [],
+  return (settings?.shared ?? []).flatMap(
+    ({ iban, suppliers, confirmedByUserId, confirmedAt }) =>
+      payments.some(
+        (payment) =>
+          payment.creditorIban === iban &&
+          suppliers.some((name) => sameName(name, payment.supplierName)),
+      )
+        ? [
+            {
+              suppliers,
+              userId: confirmedByUserId ?? null,
+              confirmedAt: confirmedAt ?? null,
+            },
+          ]
+        : [],
   );
 }
 

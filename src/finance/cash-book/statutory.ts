@@ -4,30 +4,16 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { exchangeRates } from "@/chart-of-accounts/db";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
-import { getCountryProfile } from "@/tax/compliance/profiles";
+import { cashLimitOn, getCountryProfile } from "@/tax/compliance/profiles";
 
 import { cashDecimal, cashUnits } from "./model";
 
-export const slovakCashRule = {
-  id: "SK_394_2012_2026_COMPANY",
-  from: "2026-01-01",
-  through: "2026-12-31",
-  currency: "EUR",
-  limit: BigInt(50_000_000),
-  source:
-    "https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2012/394/20260101",
-  guidance:
-    "https://www.financnasprava.sk/sk/podnikatelia/dane/platby-v-hotovosti",
-};
+const LIMIT_CURRENCY = "EUR";
 
-export async function resolveCashRestriction(
-  tx: LedgerTransaction,
-  company: { country: string | null; currency: string | null },
-  day: string,
-  currency: string,
-  amount: string,
-): Promise<{
-  eurUnits: bigint;
+/** What one cash movement means for the law and for the books. */
+export interface CashRestriction {
+  /** The limit it was checked against; null where the country has none. */
+  limit: { id: string; units: bigint; eurUnits: bigint } | null;
   rateDate: string | null;
   quotePerEuro: string | null;
   journalFx?: {
@@ -35,22 +21,39 @@ export async function resolveCashRestriction(
     functionalCurrency: string;
     exchangeRate: number;
   };
-} | null> {
-  const rule = slovakCashRule;
-  if (
-    getCountryProfile(company.country ?? undefined).country !== "SK" ||
-    company.currency?.toUpperCase() !== rule.currency ||
-    day < rule.from ||
-    day > rule.through
-  ) {
+}
+
+/** Null when a needed exchange rate is missing: then nothing can be booked. */
+export async function resolveCashRestriction(
+  tx: LedgerTransaction,
+  company: { country: string | null; currency: string | null },
+  day: string,
+  currency: string,
+  amount: string,
+): Promise<CashRestriction | null> {
+  const rule = cashLimitOn(getCountryProfile(company.country).cashLimits, day);
+  const books = company.currency?.toUpperCase();
+  const units = cashUnits(amount);
+  const limited = (eurUnits: bigint): CashRestriction["limit"] =>
+    rule
+      ? {
+          id: rule.id,
+          units: BigInt(rule.amountEur) * BigInt(10_000),
+          eurUnits,
+        }
+      : null;
+  if (currency === LIMIT_CURRENCY && books === LIMIT_CURRENCY) {
+    return { limit: limited(units), rateDate: null, quotePerEuro: null };
+  }
+  if (!rule && currency === books) {
+    return { limit: null, rateDate: null, quotePerEuro: null };
+  }
+  // Books in another currency would need its own rate for the journal.
+  if (books !== LIMIT_CURRENCY) {
     return null;
   }
-  const units = cashUnits(amount);
-  if (currency === rule.currency) {
-    return { eurUnits: units, rateDate: null, quotePerEuro: null };
-  }
 
-  // § 6 requires the official reference rate valid on the day before payment.
+  // The official reference rate valid on the day before payment (SK § 6).
   // An older publication is not inferred to be applicable to a missing day.
   const rateDate = new Date(Date.parse(day) - 86_400_000)
     .toISOString()
@@ -60,7 +63,7 @@ export async function resolveCashRestriction(
     .from(exchangeRates)
     .where(
       and(
-        eq(exchangeRates.baseCurrency, rule.currency),
+        eq(exchangeRates.baseCurrency, LIMIT_CURRENCY),
         eq(exchangeRates.quoteCurrency, currency),
         eq(exchangeRates.rateDate, rateDate),
         eq(exchangeRates.source, "ECB"),
@@ -87,30 +90,28 @@ export async function resolveCashRestriction(
   ) {
     return null;
   }
-  // Only for the supported SK/EUR ordinary payment, the payment and accounting
-  // event coincide and Act 431/2002 § 24(2)(a) uses the same reference quote.
-  // A profile with another book basis must resolve it independently of the cap.
+  // Payment and accounting event are the same day, so the books use this quote.
   return {
-    eurUnits,
+    limit: limited(eurUnits),
     rateDate,
     quotePerEuro: rate.quote,
     journalFx: {
       functionalAmount: Number(cashDecimal(eurUnits)),
-      functionalCurrency: rule.currency,
+      functionalCurrency: LIMIT_CURRENCY,
       exchangeRate,
     },
   };
 }
 
 export function passesCompanyCashLimit(
+  limit: NonNullable<CashRestriction["limit"]>,
   declared: bigint,
   previous: bigint,
-  amount: bigint,
   priorDeclared: string | null,
 ): boolean {
   return (
-    declared <= slovakCashRule.limit &&
-    previous + amount <= declared &&
+    declared <= limit.units &&
+    previous + limit.eurUnits <= declared &&
     (priorDeclared === null || priorDeclared === cashDecimal(declared))
   );
 }

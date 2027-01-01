@@ -9,6 +9,11 @@ export const translations: typeof enTranslations = {
     vendor: "pemasok",
   },
   enums: {
+    partnerSalutation: {
+      ms: "Ibu",
+      mr: "Bapak",
+      none: "Tanpa sapaan",
+    },
     partnerKind: {
       company: "Perusahaan",
       person: "Perorangan",
@@ -37,6 +42,25 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceName: {
+      label: "Penerima",
+      description: "Nama di faktur. Jika kosong, dipakai nama kontak.",
+      placeholder: "PT Wijaya, bagian keuangan",
+    },
+    lastName: {
+      label: "Nama belakang",
+      description: "Nama belakang orang ini.",
+      placeholder: "Wijaya",
+    },
+    firstName: {
+      label: "Nama depan",
+      description: "Nama depan orang ini.",
+      placeholder: "Ana",
+    },
+    salutation: {
+      label: "Sapaan",
+      description: "Begini surat dan email menyapa orang ini.",
+    },
     invoiceAddress: {
       description: "Jalan alamat faktur",
     },
@@ -519,5 +543,9 @@ export const translations: typeof enTranslations = {
     previous: "Sebelumnya",
     next: "Berikutnya",
     vatLabel: "PPN",
+    allOrders: "Semua pesanan",
+    allInvoices: "Semua faktur",
+    allBills: "Semua tagihan pemasok",
+    noBills: "Belum ada tagihan dari pemasok ini",
   },
 };

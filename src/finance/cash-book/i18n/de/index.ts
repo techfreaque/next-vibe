@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   evidence: "Belegnummer",
   evidenceHelp:
     "Gib bei der Eröffnung den Nachweis der Kassenzählung an. Verwende für jede Zahlung eine eigene Belegreferenz.",
-  accountant: "Externe Buchhaltung, die die Eröffnung freigegeben hat",
-  acceptedOn: "Freigabedatum",
-  acceptance: "Nachweis der externen Freigabe",
-  acceptanceTitle: "Freigabe durch die externe Buchhaltung",
+  accountant: "Geprüft von",
+  acceptedOn: "Geprüft am",
+  acceptance: "Nachweis, zum Beispiel ein unterschriebenes Blatt",
+  acceptanceTitle: "Jemand anders hat die Zählung geprüft",
   relationship: "Vertrag oder Auftrag",
   relationshipHelp:
     "Verwende für alle Barzahlungen aus demselben Vertrag oder Schuldverhältnis dieselbe Referenz, auch über Kassen und Währungen hinweg.",
@@ -56,10 +56,8 @@ export const translations: typeof enTranslations = {
   recordDescription: "Trag ein, was du bar erhalten oder bezahlt hast.",
   openHelp:
     "Trag den Kassenbestand ein, den du zu Beginn des gewählten Tages gezählt hast. Er muss dem bisherigen Saldo des separaten Kassenkontos entsprechen. Eine leere Kasse beginnt bei null.",
-  confirm:
-    "Ich habe den Kassenbestand geprüft und die Freigabe der externen Buchhaltung dokumentiert.",
-  confirmVoucher:
-    "Ich habe die Nachweise und die gesamte Vertragssumme geprüft. Zahlung und zugrunde liegender Vorgang fanden in der Slowakei statt. Ein gegebenenfalls erforderlicher Fiskalbeleg liegt bereits vor.",
+  confirm: "Ich habe das Bargeld gezählt, und der Betrag stimmt.",
+  confirmVoucher: "Der Beleg liegt vor, und der Betrag stimmt.",
   saved: "Kassenvorgang gespeichert",
   replayed: "Bereits erfasst",
   emptyDesks: "Noch keine Kasse",
@@ -100,24 +98,30 @@ export const translations: typeof enTranslations = {
     carry:
       "Der gezählte Bestand muss dem Saldo vor dem Eröffnungstag entsprechen. Kläre zuerst die Buchungen ab diesem Datum oder in einer anderen Währung.",
     acceptance:
-      "Erfasse den Namen der externen Buchhaltung sowie das Datum und den Nachweis ihrer Freigabe.",
-    rule: "Für diese Zahlung fehlt eine geprüfte Vorschrift oder ein amtlicher Kurs. Die Buchung ist gesperrt.",
+      "Trag ein, wer die Zählung wann geprüft hat und womit du das belegst. Oder lass alle drei Felder leer.",
+    rule: "Für diesen Tag fehlt der amtliche Wechselkurs. Ohne ihn lässt sich die Zahlung nicht buchen.",
     limit:
-      "Die Vertragssumme oder die Summe der Barzahlungen übersteigt die Obergrenze oder die angegebene Vertragssumme wurde geändert.",
+      "Je Geschäft sind höchstens {{amount}} in bar erlaubt. Diese Zahlung liegt darüber, oder das Geschäft hatte vorher einen anderen Gesamtbetrag.",
     document:
-      "Prüfe Rechnungsnummer, Währung, offenen Betrag und Sammelkonto. In der funktionalen Währung kannst du Teilzahlungen von Kunden und vollständige Zahlungen an Lieferanten erfassen.",
+      "Diese Zahlung passt nicht zur Rechnung. Wähle eine freigegebene Eingangsrechnung und zahle genau den offenen Betrag, oder eine offene Ausgangsrechnung und nimm höchstens den offenen Betrag ein.",
     fiscal:
       "Erfasse vor der Buchung die Nummer des Fiskalbelegs für diese Zahlung.",
     posting:
       "Die Buchung ist fehlgeschlagen. Prüfe Konten, Buchungsperiode und Wechselkurs.",
+    wholeAmount:
+      "Trag den Gesamtbetrag des Geschäfts ein. Danach richtet sich die Bargeldgrenze.",
   },
   emptyDesksHint:
     "Zähl dein Bargeld und eröffne die Kasse mit diesem Bestand. Trag danach hier jede Zahlung ein.",
   whichDesk: "Kasse",
   payment: "Zahlung",
   openingSection: "Kasse",
-  moreSection: "Gehört zu einer Rechnung",
   wholeAmount: "Das ist der ganze Betrag des Geschäfts, keine Rate",
   wholeHint:
-    "Die Bargeldgrenze zählt alles, was mit demselben Partner vereinbart ist, auch anders bezahlte Teile.",
+    "Je Geschäft sind höchstens {{amount}} in bar erlaubt. Anders bezahlte Teile zählen mit.",
+  confirmFiscal:
+    "Der Beleg liegt vor, und der Betrag stimmt. Ist ein Beleg der eKasa nötig, gibt es ihn schon.",
+  cashLimit: "Bargeldgrenze je Geschäft (EUR)",
+  bill: "Eingangsrechnung",
+  invoice: "Ausgangsrechnung",
 };

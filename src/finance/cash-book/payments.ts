@@ -32,8 +32,8 @@ import { cashUnits } from "./model";
 
 export type CashPayment =
   | { kind: "standalone" }
-  | { kind: "invoice"; id: string; settled: boolean }
-  | { kind: "bill"; id: string; settled: boolean };
+  | { kind: "invoice"; id: string; number: string | null; settled: boolean }
+  | { kind: "bill"; id: string; number: string | null; settled: boolean };
 
 export async function resolveCashPayment(
   tx: LedgerTransaction,
@@ -43,9 +43,13 @@ export async function resolveCashPayment(
     subtype: (typeof AccountSubtype)[keyof typeof AccountSubtype];
   },
   functionalCurrency: string,
+  /** The country limits cash, so all payments of one deal count together. */
+  limited: boolean,
 ): Promise<CashPayment | null> {
   const number = data.documentNumber;
-  if (!number) {
+  const documentId =
+    data.action === CashAction.OUT ? data.billId : data.invoiceId;
+  if (!number && !documentId) {
     return counter.subtype === AccountSubtype.ACCOUNTS_PAYABLE ||
       counter.subtype === AccountSubtype.ACCOUNTS_RECEIVABLE
       ? null
@@ -64,6 +68,7 @@ export async function resolveCashPayment(
     const documents = await tx
       .select({
         id: paymentInvoices.id,
+        number: paymentInvoices.invoiceNumber,
         status: paymentInvoices.status,
         currency: paymentInvoices.currency,
         amount: paymentInvoices.amount,
@@ -73,7 +78,9 @@ export async function resolveCashPayment(
       .where(
         and(
           eq(paymentInvoices.companyId, data.companyId),
-          eq(paymentInvoices.invoiceNumber, number),
+          documentId
+            ? eq(paymentInvoices.id, documentId)
+            : eq(paymentInvoices.invoiceNumber, number ?? ""),
         ),
       )
       .limit(2)
@@ -118,13 +125,20 @@ export async function resolveCashPayment(
     const amount = cashUnits(data.amount);
     const open = cashUnits(balance?.open ?? "0");
     if (
-      differentRelationship ||
       amount > open ||
-      cashUnits(data.relationshipTotalEur ?? "0") < cashUnits(invoice.amount)
+      (limited &&
+        (differentRelationship ||
+          cashUnits(data.relationshipTotalEur ?? "0") <
+            cashUnits(invoice.amount)))
     ) {
       return null;
     }
-    return { kind: "invoice", id: invoice.id, settled: amount === open };
+    return {
+      kind: "invoice",
+      id: invoice.id,
+      number: invoice.number,
+      settled: amount === open,
+    };
   }
 
   if (
@@ -134,6 +148,7 @@ export async function resolveCashPayment(
     const documents = await tx
       .select({
         id: paymentBills.id,
+        number: paymentBills.billNumber,
         status: paymentBills.status,
         currency: paymentBills.currency,
         total: paymentBills.total,
@@ -143,7 +158,9 @@ export async function resolveCashPayment(
       .where(
         and(
           eq(paymentBills.companyId, data.companyId),
-          eq(paymentBills.billNumber, number),
+          documentId
+            ? eq(paymentBills.id, documentId)
+            : eq(paymentBills.billNumber, number ?? ""),
         ),
       )
       .limit(2)
@@ -183,7 +200,7 @@ export async function resolveCashPayment(
     if (amount !== open) {
       return null;
     }
-    return { kind: "bill", id: bill.id, settled: true };
+    return { kind: "bill", id: bill.id, number: bill.number, settled: true };
   }
 
   return null;

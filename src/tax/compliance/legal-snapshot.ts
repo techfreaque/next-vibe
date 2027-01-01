@@ -16,6 +16,8 @@ export type DocumentMetadata =
 
 export const partySnapshotSchema = z.object({
   name: z.string(),
+  /** Department or person the separate invoice address names. */
+  recipient: z.string().nullish(),
   addressLine1: z.string().nullable(),
   addressLine2: z.string().nullable(),
   city: z.string().nullable(),

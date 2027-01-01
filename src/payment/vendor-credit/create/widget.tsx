@@ -55,6 +55,7 @@ import {
 } from "@/finance/document-vat-rates";
 import billGetDefinition from "@/payment/bill/[billId]/get/definition";
 import { billDateToday } from "@/payment/bill/create/dates";
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
 import { creditLinesForAmount } from "@/payment/credit-note/create/amount-lines";
 import { scopedTranslation as customerCreditCopy } from "@/payment/credit-note/create/i18n";
 import { BillStatus } from "@/payment/enum";
@@ -378,6 +379,7 @@ export function VendorCreditCreateWidget({
         />
       </AdminFormSection>
 
+      <BillRuns companyId={companyId} billIds={[billId]} effect="credit" />
       {bill && !billCreditable ? (
         <ResultBanner variant="warning" title={t("errors.billNotCreditable")} />
       ) : null}

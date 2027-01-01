@@ -34,6 +34,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useEffectEvent, useMemo, useState } from "react";
 
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
+
 import listDefinition from "../list/definition";
 import { formatCentsDecimal, suggestAllocations } from "../shared/model";
 import type definition from "./definition";
@@ -412,6 +414,11 @@ export function MutualOffsetCreateWidget({
                   }
                 />
               </Div>
+              <BillRuns
+                companyId={companyId}
+                billIds={[...billAmounts.keys()]}
+                effect="lowers"
+              />
               <Div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
                 <Div className="flex flex-wrap items-center gap-4">
                   <Span>{`${t("create.widget.arTotalLabel")}: ${money(invoiceTotal)}`}</Span>

@@ -13,7 +13,11 @@ import {
 import { z } from "zod";
 
 import type { EarlyDiscount } from "../../payment-terms/early-discount";
-import { isOpenPaymentRun, type PaymentRunStage } from "./enum";
+import {
+  isOpenPaymentRun,
+  PaymentBatchStatusDB,
+  type PaymentRunStage,
+} from "./enum";
 import { scopedTranslation } from "./i18n";
 
 /** In the order somebody has to solve them. Every one keeps the money back. */
@@ -136,6 +140,14 @@ export function paymentProblemText(
     until: problem.until ? formatDocDate(problem.until, locale) : "",
   });
 }
+
+/** The run that is going to pay a bill, as every screen gets it. */
+export const payingRunSchema = z.object({
+  batchId: z.uuid(),
+  batchNumber: z.string(),
+  status: z.enum(PaymentBatchStatusDB),
+});
+export type PayingRunOut = z.infer<typeof payingRunSchema>;
 
 export interface PaymentFacts {
   /** The account the money would go to. */

@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   evidence: "Número do recibo",
   evidenceHelp:
     "Para abrir o caixa, informe a referência da contagem. Para cada pagamento, informe uma referência única do comprovante.",
-  accountant: "Contador externo que aprovou a abertura",
-  acceptedOn: "Data da aprovação",
-  acceptance: "Referência da aprovação externa",
-  acceptanceTitle: "Aprovação do contador externo",
+  accountant: "Conferido por",
+  acceptedOn: "Data da conferência",
+  acceptance: "Prova, por exemplo uma folha assinada",
+  acceptanceTitle: "Outra pessoa conferiu a contagem",
   relationship: "Contrato ou pedido",
   relationshipHelp:
     "Use a mesma referência em todos os pagamentos parciais do mesmo contrato ou obrigação, mesmo que o caixa ou a moeda mude.",
@@ -56,10 +56,8 @@ export const translations: typeof enTranslations = {
   recordDescription: "Anote o dinheiro recebido ou pago.",
   openHelp:
     "Informe o dinheiro contado no início da data escolhida. O valor precisa conferir com o saldo anterior da conta exclusiva do caixa. Se o caixa estiver vazio, informe zero.",
-  confirm:
-    "Conferi a contagem do caixa e registrei a aprovação do contador externo.",
-  confirmVoucher:
-    "Conferi os comprovantes e o valor integral do acordo. O pagamento e a operação ocorreram na Eslováquia. Se o cupom fiscal for obrigatório, ele já foi emitido.",
+  confirm: "Contei o dinheiro e o valor confere.",
+  confirmVoucher: "Tenho o comprovante e o valor está certo.",
   saved: "Movimentação salva",
   replayed: "Já registrado",
   emptyDesks: "Nenhum caixa ainda",
@@ -97,24 +95,30 @@ export const translations: typeof enTranslations = {
     carry:
       "A contagem precisa conferir com o saldo anterior à abertura. Resolva primeiro os lançamentos a partir dessa data e os de outra moeda.",
     acceptance:
-      "Registre o nome do contador externo, a data e a referência da aprovação.",
-    rule: "Falta uma regra verificada ou taxa oficial para este pagamento. O lançamento está bloqueado.",
+      "Informe quem conferiu a contagem, em que dia e com qual prova. Ou deixe os três campos vazios.",
+    rule: "Falta a taxa de câmbio oficial deste dia, por isso o pagamento não pode ser lançado.",
     limit:
-      "O total do acordo ou dos pagamentos supera o limite, ou o valor total declarado mudou.",
+      "São permitidos no máximo {{amount}} em dinheiro por negócio. Este pagamento passa do limite, ou antes foi informado outro total para o negócio.",
     document:
-      "Confira fatura, moeda, saldo em aberto e conta de clientes ou fornecedores. Na moeda funcional, são permitidos recebimentos parciais de clientes e pagamentos integrais a fornecedores.",
+      "Este pagamento não combina com a fatura. Escolha uma fatura de fornecedor aprovada e pague exatamente o valor em aberto, ou uma fatura de cliente aberta e receba no máximo o valor em aberto.",
     fiscal:
       "Antes de contabilizar, registre o identificador do cupom fiscal emitido para este pagamento.",
     posting:
       "Não foi possível contabilizar. Confira as contas, o período e a taxa de câmbio.",
+    wholeAmount:
+      "Informe o valor total do negócio. O limite em dinheiro depende dele.",
   },
   emptyDesksHint:
     "Conte o dinheiro e abra um caixa com esse valor. Depois registre aqui cada pagamento.",
   whichDesk: "Caixa",
   payment: "Pagamento",
   openingSection: "Caixa",
-  moreSection: "Refere-se a uma fatura",
   wholeAmount: "É o valor total do negócio, sem parcelas",
   wholeHint:
-    "O limite em dinheiro conta tudo o que foi acordado com a mesma parte, mesmo pago de outra forma.",
+    "São permitidos no máximo {{amount}} em dinheiro por negócio. Partes pagas de outra forma também contam.",
+  confirmFiscal:
+    "Tenho o comprovante e o valor está certo. Se for preciso um cupom eKasa, ele já foi emitido.",
+  cashLimit: "Limite em dinheiro por negócio (EUR)",
+  bill: "Fatura do fornecedor",
+  invoice: "Fatura do cliente",
 };

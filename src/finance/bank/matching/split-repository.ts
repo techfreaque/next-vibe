@@ -38,6 +38,7 @@ import {
   getInvoiceOpenBalanceParts,
 } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { followSettledBills } from "@/payment/bill/payment-batch/[batchId]/shared/run-lines";
 import {
   billDiscountWriteOff,
   loadBillDiscount,
@@ -88,7 +89,7 @@ export class BankSplitRepository {
 
     try {
       // A failure after the first entry was written rolls all of them back.
-      return await ledgerTransaction(async (tx) => {
+      const result = await ledgerTransaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         const access = await getDocumentAccess(
           userId,
@@ -858,6 +859,10 @@ export class BankSplitRepository {
           matchedAt,
         });
       });
+      if (result.success) {
+        await followSettledBills(data.companyId, logger);
+      }
+      return result;
     } catch (error) {
       logger.error("Bank split match failed", parseError(error));
       return fail({

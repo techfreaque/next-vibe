@@ -9,6 +9,11 @@ export const translations: typeof enTranslations = {
     vendor: "lieferant",
   },
   enums: {
+    partnerSalutation: {
+      ms: "Frau",
+      mr: "Herr",
+      none: "Ohne Anrede",
+    },
     partnerKind: {
       company: "Unternehmen",
       person: "Person",
@@ -37,6 +42,25 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceName: {
+      label: "Empfänger",
+      description: "Name auf der Rechnung. Leer nimmt den Namen des Kontakts.",
+      placeholder: "Nordwind GmbH, Rechnungseingang",
+    },
+    lastName: {
+      label: "Nachname",
+      description: "Nachname der Person.",
+      placeholder: "Berger",
+    },
+    firstName: {
+      label: "Vorname",
+      description: "Vorname der Person.",
+      placeholder: "Anna",
+    },
+    salutation: {
+      label: "Anrede",
+      description: "So sprechen Briefe und E-Mails diese Person an.",
+    },
     invoiceAddress: {
       description: "Straße der Rechnungsadresse",
     },
@@ -533,5 +557,9 @@ export const translations: typeof enTranslations = {
     previous: "Zurück",
     next: "Weiter",
     vatLabel: "EU-Umsatzsteuernummer",
+    allOrders: "Alle Aufträge",
+    allInvoices: "Alle Rechnungen",
+    allBills: "Alle Eingangsrechnungen",
+    noBills: "Noch keine Rechnungen von diesem Lieferanten",
   },
 };

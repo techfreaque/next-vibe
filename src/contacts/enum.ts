@@ -17,6 +17,17 @@ export const {
   PERSON: "enums.partnerKind.person",
 });
 
+/** How a letter or mail addresses a person. */
+export const {
+  enum: PartnerSalutation,
+  options: PartnerSalutationOptions,
+  Value: PartnerSalutationValue,
+} = createEnumOptions(scopedTranslation, {
+  MS: "enums.partnerSalutation.ms",
+  MR: "enums.partnerSalutation.mr",
+  NONE: "enums.partnerSalutation.none",
+});
+
 /** Role of a child partner under its parent company (Odoo address types). */
 export const {
   enum: PartnerAddressType,
@@ -31,6 +42,11 @@ export const {
 
 // DB enum arrays for Drizzle (stored values are the enum translation keys)
 export const PartnerKindDB = [PartnerKind.COMPANY, PartnerKind.PERSON] as const;
+export const PartnerSalutationDB = [
+  PartnerSalutation.MS,
+  PartnerSalutation.MR,
+  PartnerSalutation.NONE,
+] as const;
 export const PartnerAddressTypeDB = [
   PartnerAddressType.CONTACT,
   PartnerAddressType.INVOICE,

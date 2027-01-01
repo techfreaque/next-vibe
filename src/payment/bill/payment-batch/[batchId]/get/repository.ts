@@ -27,6 +27,7 @@ import { findConfirmedShared } from "../../check-payments";
 import { paymentBatches } from "../../db";
 import { isOpenPaymentRun } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import type { BillOpenSnapshot } from "../../model";
 import { isPayDayOver } from "../../problems";
 import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
 import { loadPaymentRunApprovers } from "../shared/approvers";
@@ -35,6 +36,14 @@ import type {
   PaymentBatchGetResponseOutput,
   PaymentBatchGetUrlPathParams,
 } from "./definition";
+
+/** The day the last of these bills was paid. */
+function lastPaidAt(bills: Iterable<BillOpenSnapshot>): Date | null {
+  return [...bills].reduce<Date | null>(
+    (last, { paidAt }) => (paidAt && (!last || paidAt > last) ? paidAt : last),
+    null,
+  );
+}
 
 export class PaymentBatchGetRepository {
   static async getBatch(
@@ -92,6 +101,7 @@ export class PaymentBatchGetRepository {
         batch.preparedByUserId,
         ...(batch.approvedByUserId ? [batch.approvedByUserId] : []),
         ...(batch.exportedByUserId ? [batch.exportedByUserId] : []),
+        ...sharedAccounts.flatMap((shared) => shared.userId ?? []),
       ];
       const userRows =
         userIds.length > 0
@@ -110,8 +120,9 @@ export class PaymentBatchGetRepository {
         isCompanyAdmin || callerRole === CompanyMemberRole.ACCOUNTANT;
 
       const isPendingApproval = batch.status === "PENDING_APPROVAL";
+      const needsApproval = isPendingApproval || batch.status === "DRAFT";
       const isMaker = userId === batch.preparedByUserId;
-      const approvers = isPendingApproval
+      const approvers = needsApproval
         ? await loadPaymentRunApprovers(
             db,
             batch.companyId,
@@ -148,7 +159,12 @@ export class PaymentBatchGetRepository {
         debtorBic: batch.debtorBic,
         requestedExecutionDate: batch.requestedExecutionDate,
         isPayDayOver: isPayDayOver({ ...batch, status: stage }, todayIso()),
-        sharedAccounts,
+        sharedAccounts: sharedAccounts.map((shared) => ({
+          suppliers: shared.suppliers,
+          confirmedByEmail: emailsById.get(shared.userId ?? "") ?? null,
+          confirmedAt: shared.confirmedAt,
+        })),
+        paidAt: stage === "PAID" ? lastPaidAt(bills.values()) : null,
         itemCount: batch.itemCount,
         controlSum: formatCentsDecimal(amountToCents(batch.controlSum)),
         preparedByUserId: batch.preparedByUserId,

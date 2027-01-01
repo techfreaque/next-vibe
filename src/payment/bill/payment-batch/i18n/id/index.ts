@@ -118,12 +118,16 @@ export const translations: typeof enTranslations = {
     title: "Batch pembayaran",
     titleShort: "Batch pembayaran",
     description:
-      "Bayar beberapa tagihan pemasok dengan satu file bank. Orang kedua menyetujuinya lebih dulu.",
+      "Bayar beberapa tagihan pemasok dengan satu file bank. Orang kedua menyetujuinya dulu. Jika kamu bekerja sendiri, kamu yang menyetujuinya.",
     success: {
       title: "Batch pembayaran dimuat",
       description: "Batch pembayaran berhasil diambil.",
     },
     fields: {
+      billIds: {
+        label: "Tagihan",
+        description: "Hanya batch yang akan membayar salah satu tagihan ini",
+      },
       companyId: {
         label: "Perusahaan",
         description: "Filter batch pembayaran menurut perusahaan",
@@ -180,7 +184,7 @@ export const translations: typeof enTranslations = {
     title: "Batch pembayaran baru",
     titleShort: "Batch pembayaran baru",
     description:
-      "Pilih tagihan yang dibayar bersamaan. Orang kedua menyetujuinya sebelum file bank tersedia.",
+      "Pilih tagihan yang ingin kamu bayar bersama. Orang kedua menyetujui batch ini. Jika kamu bekerja sendiri, kamu yang menyetujuinya. Setelah itu kamu unduh file banknya.",
     success: {
       title: "Batch disimpan",
       description: "Belum ada yang dibayar. Langkah berikutnya ada di batch.",
@@ -288,6 +292,11 @@ export const translations: typeof enTranslations = {
       solveFirstHint: "Setelah beres, tagihan ini bisa masuk ke batch.",
       inRun: "Sudah di batch: {{count}}",
       purpose: "Ubah berita transfer",
+      tickedInRun:
+        "Sudah ada di batch lain, jadi tidak masuk batch ini: {{count}}",
+      tickedUnknown:
+        "Tagihan terpilih yang tidak bisa dibayar di sini: {{count}}. Sudah lunas, belum disetujui, atau milik perusahaan lain.",
+      tickedNone: "Tidak ada tagihan terpilih yang tersisa untuk batch ini.",
     },
   },
   get: {
@@ -321,7 +330,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       sharedConfirmed:
-        "{{names}} memakai rekening bank yang sama. Seseorang sudah mengonfirmasi bahwa ini benar.",
+        "{{names}} memakai rekening bank yang sama. Dikonfirmasi sebelum aplikasi mencatat nama dan tanggal.",
       giveAccess: "Beri akses",
       soleApproverBody:
         "Tidak ada pemilik atau admin lain di perusahaan. Kalau pembayaran perlu diperiksa orang kedua, beri akses kepada rekan Anda.",
@@ -384,6 +393,14 @@ export const translations: typeof enTranslations = {
       cancelledBody: "Tagihannya bisa masuk batch baru.",
       fileAgain: "Ambil file lagi",
       returnedBy: "Dikembalikan oleh",
+      paidOn: "Dibayar pada",
+      paidTitleOn: "Semua tagihan di batch ini lunas sejak {{date}}",
+      sharedConfirmedBy:
+        "{{names}} memakai rekening bank yang sama. {{name}} mengonfirmasinya pada {{date}}.",
+      draftSoleBody:
+        "Hanya kamu yang bisa menyetujui di sini, jadi kamu menjalankan kedua langkah: minta persetujuan, lalu periksa dan setujui.",
+      cancelledSettled:
+        "Semua tagihannya sudah diselesaikan dengan cara lain. Tidak ada lagi yang harus dibayar.",
     },
   },
   approve: {
@@ -514,6 +531,7 @@ export const translations: typeof enTranslations = {
     moved: "{{day}} sudah lewat, jadi tanggal di sini sekarang hari ini.",
     short: "Hari sudah lewat",
     otherwiseFine: "Tagihannya sudah benar. Belum ada yang disimpan.",
+    change: "Ubah tanggal",
   },
   fileAgain: {
     title: "File ini sudah pernah dibuat",
@@ -523,6 +541,17 @@ export const translations: typeof enTranslations = {
     open: "Tagihan ini ada di batch {{batchNumber}}. Untuk membayarnya dengan cara lain, keluarkan dulu dari batch itu.",
     atBank:
       "File bank untuk batch {{batchNumber}} yang berisi tagihan ini sudah dibuat. Catat batch itu sebagai lunas. Jika file belum pernah diunggah ke bank, batalkan dulu batch-nya.",
+    label: "Di batch {{batchNumber}}",
+    lowers:
+      "Tagihan ini ada di batch {{batchNumber}}. Setelah dibukukan, batch hanya membayar sisa yang masih terbuka. Jika tidak ada sisa, tagihan keluar dari batch.",
+    approveAgain:
+      "Batch ini sudah disetujui. Karena jumlahnya berubah, seseorang harus menyetujuinya lagi.",
+    creditAtBank:
+      "File bank batch {{batchNumber}} sudah membayar penuh tagihan ini. Nota kredit tidak mengubahnya: nilainya tetap tersedia untuk tagihan lain dari pemasok ini atau untuk pengembalian dana.",
+    bank: "Tagihan ini juga ada di batch {{batchNumber}}, yang belum dikirim ke bank. Rekening koran menunjukkan uangnya sudah keluar. Setelah disimpan, tagihan keluar dari batch dan tidak dibayar dua kali.",
+    bankPaid:
+      "Batch {{batchNumber}} membayar tagihan ini dan file banknya sudah dibuat. Baris ini adalah pembayaran tersebut.",
+    add: "Masukkan ke batch",
   },
   problems: {
     otherRun: "Sudah ada di batch {{batchNumber}}.",

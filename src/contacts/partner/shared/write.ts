@@ -5,13 +5,21 @@
 import "server-only";
 
 import type { ContactPartner, NewContactPartner } from "../../db";
-import type { PartnerAddressTypeValue, PartnerKindValue } from "../../enum";
+import {
+  type PartnerAddressTypeValue,
+  PartnerKind,
+  type PartnerKindValue,
+  type PartnerSalutationValue,
+} from "../../enum";
 import { cleanOptional, normalizeIbanValue, normalizeVat } from "./checks";
 
 /** Editable partner input as declared in fields.ts (all optional). */
 export interface PartnerInput {
   kind?: typeof PartnerKindValue;
   name?: string;
+  salutation?: typeof PartnerSalutationValue;
+  firstName?: string;
+  lastName?: string;
   parentId?: string | null;
   addressType?: typeof PartnerAddressTypeValue;
   code?: string;
@@ -67,6 +75,25 @@ export function partnerPatch(
   }
   if (input.name !== undefined) {
     patch.name = input.name.trim();
+  }
+  if (input.salutation !== undefined) {
+    patch.salutation = input.salutation;
+  }
+  const isCompany = input.kind === PartnerKind.COMPANY;
+  const personName = (isCompany ? [] : [input.firstName, input.lastName])
+    .flatMap((part) => part?.trim() || [])
+    .join(" ");
+  if (personName) {
+    patch.name = personName;
+    patch.firstName = cleanOptional(input.firstName) ?? null;
+    patch.lastName = cleanOptional(input.lastName) ?? null;
+  } else if (input.name !== undefined) {
+    // A name typed as a whole replaces the parts of an older one.
+    patch.firstName = null;
+    patch.lastName = null;
+  }
+  if (isCompany) {
+    patch.salutation = null;
   }
   if (input.parentId !== undefined) {
     patch.parentId = input.parentId;

@@ -121,12 +121,16 @@ export const translations: typeof enTranslations = {
     title: "Remesas",
     titleShort: "Remesas",
     description:
-      "Paga varias facturas de proveedores con un solo archivo para el banco. Otra persona tiene que aprobar la remesa primero.",
+      "Paga varias facturas de proveedores con un solo fichero bancario. Antes lo aprueba una segunda persona. Si trabajas solo, lo apruebas tú.",
     success: {
       title: "Lotes de pagos cargados",
       description: "Lotes de pagos recuperados correctamente.",
     },
     fields: {
+      billIds: {
+        label: "Facturas",
+        description: "Solo remesas que van a pagar una de estas facturas",
+      },
       companyId: {
         label: "Empresa",
         description: "Filtrar lotes de pagos por empresa",
@@ -183,7 +187,7 @@ export const translations: typeof enTranslations = {
     title: "Nueva remesa",
     titleShort: "Nueva remesa",
     description:
-      "Elige las facturas que quieres pagar juntas. Otra persona debe aprobar la remesa antes de que puedas descargar el archivo bancario.",
+      "Elige las facturas que quieres pagar juntas. Una segunda persona aprueba la remesa. Si trabajas solo, la apruebas tú. Después descargas el fichero bancario.",
     success: {
       title: "Remesa guardada",
       description:
@@ -293,6 +297,10 @@ export const translations: typeof enTranslations = {
         "En cuanto lo resuelvas, estas facturas pueden entrar en la remesa.",
       inRun: "Ya en una remesa: {{count}}",
       purpose: "Cambiar concepto",
+      tickedInRun: "Ya en otra remesa, por eso no en esta: {{count}}",
+      tickedUnknown:
+        "Facturas marcadas que no se pueden pagar aquí: {{count}}. Están pagadas, sin aprobar o son de otra empresa.",
+      tickedNone: "De tus facturas marcadas no queda ninguna para esta remesa.",
     },
   },
   get: {
@@ -326,7 +334,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       sharedConfirmed:
-        "{{names}} usan la misma cuenta bancaria. Alguien confirmó que es correcto.",
+        "{{names}} usan la misma cuenta bancaria. Se confirmó antes de que la app guardara nombre y día.",
       giveAccess: "Dar acceso",
       soleApproverBody:
         "Nadie más en la empresa es propietario o administrador. Si quieres que otra persona revise los pagos, da acceso a alguien de tu equipo.",
@@ -390,6 +398,15 @@ export const translations: typeof enTranslations = {
       cancelledBody: "Sus facturas quedan libres para otra remesa.",
       fileAgain: "Obtener el archivo otra vez",
       returnedBy: "Devuelta por",
+      paidOn: "Pagado el",
+      paidTitleOn:
+        "Desde el {{date}} están pagadas todas las facturas de esta remesa",
+      sharedConfirmedBy:
+        "{{names}} usan la misma cuenta bancaria. {{name}} lo confirmó el {{date}}.",
+      draftSoleBody:
+        "Solo tú puedes aprobar aquí, así que das los dos pasos: pedir la aprobación y después revisar y aprobar.",
+      cancelledSettled:
+        "Todas sus facturas se saldaron de otra forma. No queda nada por pagar.",
     },
   },
   approve: {
@@ -520,6 +537,7 @@ export const translations: typeof enTranslations = {
     moved: "El {{day}} ya ha pasado, por eso ahora pone hoy.",
     short: "El día ya pasó",
     otherwiseFine: "Las facturas están bien. Todavía no se ha guardado nada.",
+    change: "Cambiar el día",
   },
   fileAgain: {
     title: "Este archivo ya se creó antes",
@@ -529,6 +547,17 @@ export const translations: typeof enTranslations = {
     open: "Esta factura está en la remesa {{batchNumber}}. Para pagarla de otra forma, sácala primero de la remesa.",
     atBank:
       "El fichero bancario de la remesa {{batchNumber}} con esta factura ya está creado. Registra la remesa como pagada. Si nunca subiste el fichero al banco, cancela antes la remesa.",
+    label: "En la remesa {{batchNumber}}",
+    lowers:
+      "Esta factura está en la remesa {{batchNumber}}. Cuando se contabilice, la remesa paga solo lo que quede pendiente. Si no queda nada, la factura sale de la remesa.",
+    approveAgain:
+      "La remesa ya está aprobada. Como cambia su importe, alguien tiene que aprobarla otra vez.",
+    creditAtBank:
+      "El fichero bancario de la remesa {{batchNumber}} ya paga esta factura entera. El abono no lo cambia: queda libre para otra factura de este proveedor o una devolución.",
+    bank: "Esta factura también está en la remesa {{batchNumber}}, que ningún banco tiene todavía. El extracto muestra que el dinero ya salió. Al guardar, la factura sale de la remesa y no se paga dos veces.",
+    bankPaid:
+      "La remesa {{batchNumber}} paga esta factura y su fichero bancario ya está creado. Esta línea es ese pago.",
+    add: "Añadir a una remesa",
   },
   problems: {
     otherRun: "Ya está en la remesa {{batchNumber}}.",

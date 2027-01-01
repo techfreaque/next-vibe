@@ -110,14 +110,23 @@ export class PartnerUpdateRepository {
         if (row.iban && row.iban !== partner.iban) {
           await moveBillsToAccount(tx, row, { iban: row.iban, bic: row.bic });
         }
-        const invoiceAddress = await saveInvoiceAddress(tx, row, data);
+        const invoiceAddress = await saveInvoiceAddress(
+          tx,
+          row,
+          data,
+          partner.name,
+        );
         logger.info("Contact partner updated", { partnerId: row.id });
         return success({
           partner: partnerSummary(row),
           savedPhone: row.phone,
           savedAddress: addressLine(row),
           savedInvoiceAddress: invoiceAddress
-            ? [addressLine(invoiceAddress), invoiceAddress.email]
+            ? [
+                invoiceAddress.name === row.name ? null : invoiceAddress.name,
+                addressLine(invoiceAddress),
+                invoiceAddress.email,
+              ]
                 .filter(Boolean)
                 .join(" · ")
             : null,

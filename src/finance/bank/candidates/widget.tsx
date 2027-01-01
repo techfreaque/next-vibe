@@ -54,6 +54,7 @@ import { scopedTranslation as accountCopy } from "@/chart-of-accounts/i18n";
 import { pickOwnerDrawingAccount } from "@/chart-of-accounts/shared/owner-equity";
 import { refreshBankLines } from "@/finance/document-cache";
 import { billDateToday } from "@/payment/bill/create/dates";
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
 
 import followupDefinition from "../followup/definition";
 import listDefinition from "../list/definition";
@@ -885,6 +886,14 @@ function ReconcileLine({
                   )}
               </Div>
             )}
+            {selected?.confirm?.kind === "document" &&
+            selected.confirm.type === "bill" ? (
+              <BillRuns
+                companyId={companyId}
+                billIds={[selected.confirm.id]}
+                effect="bank"
+              />
+            ) : null}
             {error && (
               <P role="alert" className="text-sm text-destructive">
                 {error}

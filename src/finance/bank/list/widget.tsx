@@ -63,6 +63,7 @@ import { type JSX, useState } from "react";
 
 import { refreshBankLines } from "@/finance/document-cache";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
 
 import bankConnectionsDefinition from "../../bank-connections/definition";
 import { scopedTranslation as privacyTranslation } from "../../bank-connections/privacy/i18n";
@@ -1153,6 +1154,16 @@ export function BankListWidget(): JSX.Element {
               );
             })}
           </Div>
+          <BillRuns
+            companyId={companyId}
+            billIds={(pending?.suggestions ?? []).flatMap(
+              ({ lineId, targetType, targetId }) =>
+                targetType === "bill" && !skipped.includes(lineId)
+                  ? [targetId]
+                  : [],
+            )}
+            effect="bank"
+          />
           <AlertDialogFooter>
             {pending?.suggestions.length === 1 && (
               <Button

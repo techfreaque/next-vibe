@@ -24,6 +24,8 @@ import {
   PartnerAddressTypeOptions,
   PartnerKindDB,
   PartnerKindOptions,
+  PartnerSalutationDB,
+  PartnerSalutationOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 
@@ -61,6 +63,33 @@ export const partnerEditableFields = {
     columns: 6,
     options: PartnerAddressTypeOptions,
     schema: z.enum(PartnerAddressTypeDB).optional(),
+  }),
+  salutation: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "fields.salutation.label" as const,
+    description: "fields.salutation.description" as const,
+    columns: 4,
+    options: PartnerSalutationOptions,
+    schema: z.enum(PartnerSalutationDB).optional(),
+  }),
+  firstName: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.firstName.label" as const,
+    description: "fields.firstName.description" as const,
+    placeholder: "fields.firstName.placeholder" as const,
+    columns: 4,
+    schema: z.string().trim().max(120).optional(),
+  }),
+  lastName: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.lastName.label" as const,
+    description: "fields.lastName.description" as const,
+    placeholder: "fields.lastName.placeholder" as const,
+    columns: 4,
+    schema: z.string().trim().max(120).optional(),
   }),
   code: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -332,6 +361,15 @@ export const partnerEditableFields = {
  * INVOICE address record; an empty address removes it.
  */
 export const partnerInvoiceAddressFields = {
+  invoiceName: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.invoiceName.label" as const,
+    description: "fields.invoiceName.description" as const,
+    placeholder: "fields.invoiceName.placeholder" as const,
+    columns: 12,
+    schema: z.string().trim().max(255).optional(),
+  }),
   invoiceEmail: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.EMAIL,

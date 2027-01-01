@@ -1,11 +1,14 @@
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
-import { owedBill } from "@/payment/bill/shared/overdue";
+import { loadPayingRuns } from "@/payment/bill/payment-batch/check-payments";
+import type { PayingRunOut } from "@/payment/bill/payment-batch/problems";
+import { overdueBill, owedBill } from "@/payment/bill/shared/overdue";
 import { paymentBills } from "@/payment/db";
+import type { BillStatusDBType } from "@/payment/enum";
 
 /** What the company still has to pay each supplier, per currency. */
 export async function readPartnerBillBalances(
@@ -46,4 +49,61 @@ export async function readPartnerBillBalances(
     ),
     ({ vendorId }) => vendorId,
   );
+}
+
+/** The supplier's bills, unpaid ones first, each with the run that pays it. */
+export async function readPartnerBills(
+  companyId: string,
+  vendorId: string,
+): Promise<
+  {
+    id: string;
+    number: string | null;
+    currency: string;
+    amount: number;
+    openAmount: number;
+    overdue: boolean;
+    status: BillStatusDBType;
+    dueDate: Date | null;
+    billDate: Date;
+    paymentRun: PayingRunOut | undefined;
+  }[]
+> {
+  const payments = getBillPaymentsSubquery(db, companyId);
+  const openAmount = sql<number>`case when ${owedBill()} then greatest(0, ${paymentBills.total} - coalesce(${payments.paid}, 0)) else 0 end`;
+  const rows = await db
+    .select({
+      id: paymentBills.id,
+      number: paymentBills.billNumber,
+      currency: paymentBills.currency,
+      amount: paymentBills.total,
+      openAmount: openAmount.mapWith(Number),
+      overdue: sql<boolean>`coalesce(${overdueBill(
+        new Date().toISOString().slice(0, 10),
+      )}, false)`.mapWith(Boolean),
+      status: paymentBills.status,
+      dueDate: paymentBills.dueDate,
+      billDate: paymentBills.billDate,
+    })
+    .from(paymentBills)
+    .leftJoin(
+      payments,
+      and(
+        eq(payments.billId, paymentBills.id),
+        eq(payments.currency, paymentBills.currency),
+      ),
+    )
+    .where(
+      and(
+        eq(paymentBills.companyId, companyId),
+        eq(paymentBills.vendorId, vendorId),
+      ),
+    )
+    .orderBy(sql`(${openAmount}) > 0 desc`, desc(paymentBills.billDate))
+    .limit(20);
+  const runs = await loadPayingRuns(
+    [companyId],
+    rows.map(({ id }) => id),
+  );
+  return rows.map((row) => ({ ...row, paymentRun: runs.get(row.id) }));
 }

@@ -7,9 +7,10 @@
 import { Div } from "next-vibe/ui/components/div";
 import { FormField } from "next-vibe/ui/components/form/form";
 import { Input } from "next-vibe/ui/components/input";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
+import { scopedTranslation as sharedTranslation } from "../../../../core/i18n/shared";
 import { cn } from "../../../_shared/cn";
 import type { ReactFormFieldProps } from "../../../_shared/react-types";
 import type { StringWidgetSchema } from "../../../_shared/schema-constraints";
@@ -52,6 +53,8 @@ export function EmailFieldWidget<
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
 
   const theme = getTheme(field.theme);
+  // What the browser refused: the message goes once the value changes.
+  const [refused, setRefused] = useState<string>();
 
   if (!form || !fieldName) {
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
@@ -80,6 +83,11 @@ export function EmailFieldWidget<
             theme={theme}
             styles={styleClassName}
             className={field.className}
+            validationMessage={
+              refused !== undefined && refused === formField.value
+                ? sharedTranslation.scopedT(locale).t("validation.invalidEmail")
+                : undefined
+            }
             t={tField}
           >
             {(accessibility) =>
@@ -99,6 +107,10 @@ export function EmailFieldWidget<
                   value={String(formField.value ?? "")}
                   onChange={(e) => formField.onChange(e.target.value)}
                   onBlur={formField.onBlur}
+                  onInvalid={() => {
+                    setRefused(formField.value);
+                    form.setFocus(fieldName);
+                  }}
                   placeholder={
                     field.placeholder ? tField(field.placeholder) : undefined
                   }

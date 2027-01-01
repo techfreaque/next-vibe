@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   evidence: "Numer dowodu",
   evidenceHelp:
     "Przy otwarciu podaj numer protokołu przeliczenia gotówki. Dla każdej płatności podaj odrębny numer dowodu.",
-  accountant: "Zewnętrzny księgowy zatwierdzający otwarcie",
-  acceptedOn: "Data zatwierdzenia",
-  acceptance: "Numer dokumentu zatwierdzenia",
-  acceptanceTitle: "Zatwierdzenie przez zewnętrznego księgowego",
+  accountant: "Sprawdził(a)",
+  acceptedOn: "Data sprawdzenia",
+  acceptance: "Potwierdzenie, na przykład podpisana kartka",
+  acceptanceTitle: "Ktoś inny sprawdził stan gotówki",
   relationship: "Umowa lub zamówienie",
   relationshipHelp:
     "Stosuj ten sam identyfikator dla wszystkich wpłat i wypłat z tej samej umowy lub zobowiązania, także w innych kasach i walutach.",
@@ -56,10 +56,8 @@ export const translations: typeof enTranslations = {
   recordDescription: "Zapisz gotówkę otrzymaną lub wypłaconą.",
   openHelp:
     "Podaj gotówkę przeliczoną na początku wybranego dnia. Kwota musi się zgadzać z wcześniejszym saldem osobnego konta kasy. Wpisz zero, jeśli kasa jest pusta.",
-  confirm:
-    "Potwierdzam stan gotówki i zapisanie zgody zewnętrznego księgowego.",
-  confirmVoucher:
-    "Sprawdziłem dokumenty i pełną kwotę zobowiązania. Płatność i związana z nią transakcja odbyły się na Słowacji. Wymagany paragon fiskalny został już wystawiony.",
+  confirm: "Gotówka została przeliczona i kwota się zgadza.",
+  confirmVoucher: "Dowód jest na miejscu, a kwota się zgadza.",
   saved: "Operacja kasowa zapisana",
   replayed: "Już zarejestrowano",
   emptyDesks: "Nie ma jeszcze kasy",
@@ -94,23 +92,28 @@ export const translations: typeof enTranslations = {
     carry:
       "Stan z przeliczenia musi odpowiadać saldu sprzed otwarcia. Najpierw rozlicz zapisy z dnia otwarcia i późniejsze oraz zapisy w innej walucie.",
     acceptance:
-      "Podaj imię i nazwisko zewnętrznego księgowego, datę akceptacji i numer dokumentu.",
-    rule: "Brakuje sprawdzonej reguły lub urzędowego kursu dla tej płatności. Księgowanie jest zablokowane.",
+      "Podaj, kto i kiedy sprawdził stan gotówki oraz jakie jest potwierdzenie. Albo zostaw wszystkie trzy pola puste.",
+    rule: "Brakuje urzędowego kursu na ten dzień, więc płatności nie można zaksięgować.",
     limit:
-      "Łączna należność lub suma wpłat i wypłat przekracza limit albo zmieniono zgłoszoną kwotę zobowiązania.",
+      "Jedna transakcja może mieć najwyżej {{amount}} gotówką. Ta płatność przekracza limit albo wcześniej podano inną kwotę całej transakcji.",
     document:
-      "Sprawdź numer faktury, walutę, pozostałą kwotę i konto rozrachunkowe. W walucie funkcjonalnej można przyjąć część należności lub zapłacić całą fakturę dostawcy.",
+      "Ta płatność nie pasuje do faktury. Wybierz zatwierdzoną fakturę zakupu i zapłać dokładnie otwartą kwotę albo otwartą fakturę sprzedaży i przyjmij najwyżej otwartą kwotę.",
     fiscal:
       "Przed zaksięgowaniem wpisz identyfikator wystawionego paragonu fiskalnego.",
     posting: "Nie udało się zaksięgować zapisu. Sprawdź konta, okres i kurs.",
+    wholeAmount: "Podaj pełną kwotę transakcji. Od niej zależy limit gotówki.",
   },
   emptyDesksHint:
     "Policz gotówkę i otwórz kasę z tą kwotą. Potem zapisuj tu każdą płatność.",
   whichDesk: "Kasa",
   payment: "Płatność",
   openingSection: "Kasa",
-  moreSection: "Dotyczy faktury",
   wholeAmount: "To cała kwota transakcji, bez rat",
   wholeHint:
-    "Limit gotówki obejmuje wszystko, co uzgodniono z tą samą stroną, także zapłacone inaczej.",
+    "Jedna transakcja może mieć najwyżej {{amount}} gotówką. Części zapłacone inaczej też się liczą.",
+  confirmFiscal:
+    "Dowód jest na miejscu, a kwota się zgadza. Jeśli wymagany jest paragon eKasa, został już wystawiony.",
+  cashLimit: "Limit gotówki na transakcję (EUR)",
+  bill: "Faktura zakupu",
+  invoice: "Faktura sprzedaży",
 };

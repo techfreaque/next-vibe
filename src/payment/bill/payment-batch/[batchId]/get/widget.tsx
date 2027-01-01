@@ -302,7 +302,11 @@ export function PaymentBatchGetWidget({
                   ]
                     .filter(Boolean)
                     .join(" ")
-                : t("get.widget.draftBody")
+                : t(
+                    data.isSoleApprover
+                      ? "get.widget.draftSoleBody"
+                      : "get.widget.draftBody",
+                  )
             }
           >
             {canSubmit
@@ -396,7 +400,13 @@ export function PaymentBatchGetWidget({
         return (
           <ResultBanner
             variant="success"
-            title={t("get.widget.paidTitle")}
+            title={
+              data.paidAt
+                ? t("get.widget.paidTitleOn", {
+                    date: formatDocDate(data.paidAt, locale),
+                  })
+                : t("get.widget.paidTitle")
+            }
             message={t("fileAgain.body")}
           >
             {data.canExport
@@ -410,7 +420,16 @@ export function PaymentBatchGetWidget({
           <ResultBanner
             variant="info"
             title={t("get.widget.cancelledTitle")}
-            message={[data.approvalNote, t("get.widget.cancelledBody")]
+            message={[
+              data.approvalNote,
+              t(
+                data.items.every(
+                  ({ currentOpenAmount }) => Number(currentOpenAmount) === 0,
+                )
+                  ? "get.widget.cancelledSettled"
+                  : "get.widget.cancelledBody",
+              ),
+            ]
               .filter(Boolean)
               .join(" ")}
           >
@@ -461,11 +480,14 @@ export function PaymentBatchGetWidget({
       />
       <FormAlertWidget field={{}} />
       {data.isPayDayOver ? (
-        <P className="text-sm text-warning">
-          {t("payDay.over", {
-            day: formatDocDate(data.requestedExecutionDate, locale),
-          })}
-        </P>
+        <Div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <P className="text-sm text-warning">
+            {t("payDay.over", {
+              day: formatDocDate(data.requestedExecutionDate, locale),
+            })}
+          </P>
+          {data.canEdit ? action(t("payDay.change"), edit, "outline") : null}
+        </Div>
       ) : null}
       {nextStep()}
       {step.refusal ? (
@@ -540,11 +562,20 @@ export function PaymentBatchGetWidget({
             amount: formatMoney(data.controlSum, data.currency, locale),
           }}
         />
-        {data.sharedAccounts.map((suppliers) => (
-          <P key={suppliers.join()} className="text-sm text-muted-foreground">
-            {t("get.widget.sharedConfirmed", { names: suppliers.join(", ") })}
-          </P>
-        ))}
+        {data.sharedAccounts.map((shared) => {
+          const names = shared.suppliers.join(", ");
+          return (
+            <P key={names} className="text-sm text-muted-foreground">
+              {shared.confirmedAt
+                ? t("get.widget.sharedConfirmedBy", {
+                    names,
+                    name: shared.confirmedByEmail ?? "",
+                    date: formatDocDate(shared.confirmedAt, locale),
+                  })
+                : t("get.widget.sharedConfirmed", { names })}
+            </P>
+          );
+        })}
         {data.status === "APPROVED" || hasFile ? (
           <P className="text-sm text-muted-foreground">
             {t("get.widget.exportFormatHint", {
@@ -613,6 +644,15 @@ export function PaymentBatchGetWidget({
                     id: "approvalNote",
                     label: t("get.widget.approvalNote"),
                     value: data.approvalNote,
+                  },
+                ]
+              : []),
+            ...(data.paidAt
+              ? [
+                  {
+                    id: "paidAt",
+                    label: t("get.widget.paidOn"),
+                    value: formatDocDate(data.paidAt, locale),
                   },
                 ]
               : []),

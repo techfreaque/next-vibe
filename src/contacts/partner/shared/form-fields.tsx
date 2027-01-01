@@ -20,9 +20,9 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode, useEffect, useRef } from "react";
 
-import { PartnerAddressType } from "../../enum";
+import { PartnerAddressType, PartnerKind } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type createDefinition from "../create/definition";
 import type {
@@ -48,6 +48,7 @@ const TERM_FIELDS = [
   "bic",
 ] as const;
 const INVOICE_FIELDS = [
+  "invoiceName",
   "invoiceEmail",
   "invoiceAddressLine1",
   "invoiceAddressLine2",
@@ -64,6 +65,53 @@ const MORE_FIELDS = [
   "tags",
   "notes",
 ] as const;
+
+/** A person's name in its parts; the contact's name follows them. */
+function PersonName({ fields }: { fields: PartnerFormChildren }): JSX.Element {
+  const form = useWidgetForm<typeof createDefinition.POST>();
+  const { setValue } = form;
+  const firstName = form.watch("firstName");
+  const lastName = form.watch("lastName");
+  const name = form.watch("name");
+
+  const isSplit = useRef(false);
+  useEffect(() => {
+    const whole = [firstName, lastName]
+      .flatMap((part) => part?.trim() || [])
+      .join(" ");
+    if (!whole && name && !isSplit.current) {
+      // A name known only as a whole: the last word is the likeliest last name.
+      const words = name.trim().split(/\s+/);
+      setValue("lastName", words.pop());
+      setValue("firstName", words.join(" ") || undefined);
+    } else if (whole || isSplit.current) {
+      setValue("name", whole);
+    }
+    isSplit.current ||= Boolean(whole || name);
+  }, [firstName, lastName, name, setValue]);
+
+  return (
+    <Div className="grid min-w-0 gap-4 @lg:col-span-2 @lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,2fr)]">
+      <SelectFieldWidget
+        fieldName="salutation"
+        field={withValue(fields.salutation, undefined, null)}
+      />
+      <TextFieldWidget
+        fieldName="firstName"
+        field={withValue(fields.firstName, undefined, null)}
+      />
+      <TextFieldWidget
+        fieldName="lastName"
+        field={withValue(fields.lastName, undefined, null)}
+      />
+      {form.formState.errors.name?.message ? (
+        <P className="col-span-full text-sm text-destructive">
+          {form.formState.errors.name.message}
+        </P>
+      ) : null}
+    </Div>
+  );
+}
 
 /** The one contact form: a new contact and an edit show the same fields. */
 export function PartnerFormFields({
@@ -89,6 +137,7 @@ export function PartnerFormFields({
     isChild &&
     (form.watch("addressType") ?? PartnerAddressType.CONTACT) !==
       PartnerAddressType.CONTACT;
+  const isPerson = form.watch("kind") === PartnerKind.PERSON && !isChildAddress;
   const isCustomer = form.watch("isCustomer") === true;
   const isVendor = form.watch("isVendor") === true;
   const addressTitle = !isChild
@@ -139,7 +188,11 @@ export function PartnerFormFields({
   return (
     <>
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <Div className="@lg:col-span-2">{nameField}</Div>
+        {isPerson ? (
+          <PersonName fields={fields} />
+        ) : (
+          <Div className="@lg:col-span-2">{nameField}</Div>
+        )}
         <SelectFieldWidget fieldName="kind" field={fields.kind} />
         {isChild ? (
           <SelectFieldWidget
@@ -218,6 +271,12 @@ export function PartnerFormFields({
           <P className="col-span-full text-sm text-muted-foreground">
             {t("widget.invoiceAddressHint")}
           </P>
+          <Div className="@lg:col-span-2">
+            <TextFieldWidget
+              fieldName="invoiceName"
+              field={withValue(fields.invoiceName, undefined, null)}
+            />
+          </Div>
           <TextFieldWidget
             fieldName="invoiceAddressLine1"
             field={withValue(fields.invoiceAddressLine1, undefined, null)}

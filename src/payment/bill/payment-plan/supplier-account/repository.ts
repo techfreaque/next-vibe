@@ -54,7 +54,12 @@ async function confirmSharedAccount(
   const before = known.find((entry) => entry.iban === iban)?.suppliers ?? [];
   const sharedSupplierAccounts = [
     ...known.filter((entry) => entry.iban !== iban),
-    { iban, suppliers: [...new Set([...before, ...suppliers])] },
+    {
+      iban,
+      suppliers: [...new Set([...before, ...suppliers])],
+      confirmedByUserId: userId,
+      confirmedAt: new Date().toISOString(),
+    },
   ];
   await tx
     .insert(companyPaymentSettings)

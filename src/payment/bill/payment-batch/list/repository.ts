@@ -35,6 +35,7 @@ import {
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
 import { todayIso } from "../../payment-plan/shared/load-plan";
+import { loadPayingRuns } from "../check-payments";
 import { paymentBatches, paymentBatchItems } from "../db";
 import type { PaymentRunStage } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -101,12 +102,20 @@ export class PaymentBatchListRepository {
         selectedCompanyId,
       );
 
+      const runIds = data.billIds && [
+        ...new Set(
+          [
+            ...(await loadPayingRuns([...companyNames.keys()], data.billIds)),
+          ].map(([, { batchId }]) => batchId),
+        ),
+      ];
       const stage = sql<PaymentRunStage>`case when ${isPaidRun(db, [...companyNames.keys()])} then 'PAID' else ${paymentBatches.status} end`;
       const search = data.search
         ? documentSearchPattern(data.search)
         : undefined;
       const where = and(
         inArray(paymentBatches.companyId, [...companyNames.keys()]),
+        runIds ? inArray(paymentBatches.id, runIds) : undefined,
         data.status ? eq(stage, data.status) : undefined,
         data.currency ? eq(paymentBatches.currency, data.currency) : undefined,
         search

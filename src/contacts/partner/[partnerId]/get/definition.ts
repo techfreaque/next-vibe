@@ -24,7 +24,8 @@ import {
 import { z } from "zod";
 
 import { supportTicketActivitySchema } from "@/crm/activity/shared/support-tickets.schema";
-import { InvoiceStatusDB } from "@/payment/enum";
+import { payingRunSchema } from "@/payment/bill/payment-batch/problems";
+import { BillStatusDB, InvoiceStatusDB } from "@/payment/enum";
 import { SalesOrderStatusDB } from "@/sales/enum";
 
 import {
@@ -34,6 +35,8 @@ import {
   PartnerKind,
   PartnerKindDB,
   PartnerKindOptions,
+  PartnerSalutationDB,
+  PartnerSalutationOptions,
 } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { partnerErrorTypes } from "../../shared/errors";
@@ -108,6 +111,22 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "fields.name.label" as const,
         schema: z.string(),
+      }),
+      salutation: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "fields.salutation.label" as const,
+        options: PartnerSalutationOptions,
+        schema: z.enum(PartnerSalutationDB).nullable(),
+      }),
+      firstName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.firstName.label" as const,
+        schema: z.string().nullable(),
+      }),
+      lastName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.lastName.label" as const,
+        schema: z.string().nullable(),
       }),
       parentId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -333,6 +352,21 @@ const { GET } = createEndpoint({
                 createdAt: dateSchema,
               }),
             ),
+            /** Bills this supplier sent, unpaid ones first. */
+            bills: z.array(
+              z.object({
+                id: z.uuid(),
+                number: z.string().nullable(),
+                currency: z.string(),
+                amount: z.number(),
+                openAmount: z.number(),
+                overdue: z.boolean(),
+                status: z.enum(BillStatusDB),
+                dueDate: dateSchema.nullable(),
+                billDate: dateSchema,
+                paymentRun: payingRunSchema.optional(),
+              }),
+            ),
             requests: z.array(
               z.object({ id: z.uuid(), title: z.string(), stage: z.string() }),
             ),
@@ -479,6 +513,9 @@ const { GET } = createEndpoint({
         kind: PartnerKind.COMPANY,
         addressType: PartnerAddressType.CONTACT,
         name: "Northwind Trading GmbH",
+        salutation: null,
+        firstName: null,
+        lastName: null,
         parentId: null,
         parentName: null,
         code: "C-1001",

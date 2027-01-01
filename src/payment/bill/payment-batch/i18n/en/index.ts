@@ -114,12 +114,16 @@ export const translations = {
     title: "Payment runs",
     titleShort: "Payment runs",
     description:
-      "Pay several supplier bills with one bank file. A second person approves it first.",
+      "Pay several supplier bills with one bank file. A second person approves it first. If you work alone, you approve it yourself.",
     success: {
       title: "Payment runs loaded",
       description: "Payment runs retrieved successfully.",
     },
     fields: {
+      billIds: {
+        label: "Bills",
+        description: "Only runs that are going to pay one of these bills",
+      },
       companyId: {
         label: "Company",
         description: "Filter payment runs by company",
@@ -175,7 +179,7 @@ export const translations = {
     title: "New payment run",
     titleShort: "New payment run",
     description:
-      "Choose the bills to pay together. A second person approves the run before you get the bank file.",
+      "Choose the bills you want to pay together. A second person approves the run. If you work alone, you approve it yourself. Then you download the bank file.",
     success: {
       title: "Payment run saved",
       description: "Nothing is paid yet. The run shows what comes next.",
@@ -281,6 +285,11 @@ export const translations = {
       solveFirstHint: "These bills can join the run as soon as this is solved.",
       inRun: "Already in a payment run: {{count}}",
       purpose: "Change reference",
+      tickedInRun:
+        "Already in another payment run, so not in this one: {{count}}",
+      tickedUnknown:
+        "Ticked bills that cannot be paid here: {{count}}. They are paid, not approved yet or belong to another company.",
+      tickedNone: "None of your ticked bills is left for this run.",
     },
   },
   get: {
@@ -314,7 +323,7 @@ export const translations = {
     },
     widget: {
       sharedConfirmed:
-        "{{names}} use the same bank account. Somebody confirmed that this is right.",
+        "{{names}} use the same bank account. This was confirmed before the app kept the name and the day.",
       giveAccess: "Give a colleague access",
       soleApproverBody:
         "Nobody else in the company is an owner or admin. If a second person should check payments, give a colleague access.",
@@ -377,6 +386,14 @@ export const translations = {
       cancelledBody: "Its bills are free for a new run.",
       fileAgain: "Get the file again",
       returnedBy: "Sent back by",
+      paidOn: "Paid on",
+      paidTitleOn: "All bills in this run were paid by {{date}}",
+      sharedConfirmedBy:
+        "{{names}} use the same bank account. {{name}} confirmed on {{date}} that this is right.",
+      draftSoleBody:
+        "You are the only one who can approve here, so you do both steps yourself: ask for approval, then check and approve.",
+      cancelledSettled:
+        "Every bill in it was settled another way, so there is nothing left to pay.",
     },
   },
   approve: {
@@ -507,6 +524,7 @@ export const translations = {
     moved: "{{day}} has passed, so this now says today.",
     short: "Day has passed",
     otherwiseFine: "The bills are fine. Nothing is saved yet.",
+    change: "Change the day",
   },
   fileAgain: {
     title: "This file was made before",
@@ -516,6 +534,17 @@ export const translations = {
     open: "This bill is in payment run {{batchNumber}}. To pay it another way, take it out of that run first.",
     atBank:
       "The bank already has the file of payment run {{batchNumber}} with this bill. Enter that run as paid. If the file was never uploaded, cancel the run first.",
+    label: "In payment run {{batchNumber}}",
+    lowers:
+      "This bill is in payment run {{batchNumber}}. Once this is booked, the run pays only what is still open. A bill with nothing left to pay leaves the run.",
+    approveAgain:
+      "The run is already approved. Because its amount changes, somebody has to approve it again.",
+    creditAtBank:
+      "The bank file of payment run {{batchNumber}} already pays the full amount of this bill. The credit does not change that: it stays free for another bill of this supplier or a refund.",
+    bank: "This bill is also in payment run {{batchNumber}}, and no bank has that run yet. The statement shows that the money has left, so once you save, the bill leaves the run and is not paid twice.",
+    bankPaid:
+      "Payment run {{batchNumber}} pays this bill, and its bank file is out. This line is that payment.",
+    add: "Put into a payment run",
   },
   problems: {
     otherRun: "Already in payment run {{batchNumber}}.",

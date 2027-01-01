@@ -596,9 +596,9 @@ test("does not grant access through platform roles or allow receipts on unsuppor
     ).success,
   ).toBe(false);
   expect((await record(opening(companyId))).success).toBe(true);
-  expect(await record(movement(companyId, "NO-RULE"))).toMatchObject({
-    success: false,
-    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  // A country without a cash limit keeps its cash book like any other.
+  expect(await record(movement(companyId, "NO-LIMIT"))).toMatchObject({
+    success: true,
   });
   const other = await company();
   const view = await CashBookRepository.read(

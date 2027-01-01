@@ -13,9 +13,11 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
@@ -37,9 +39,14 @@ import { DecimalTextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+import billDefinition from "@/payment/bill/[billId]/get/definition";
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
+import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import invoiceDefinition from "@/payment/invoice/[invoiceId]/get/definition";
+import { cashLimitOn } from "@/tax/compliance/profiles";
 
 import definition from "./definition";
 import { CashAction } from "./enum";
@@ -57,6 +64,7 @@ export function CashBookRecordWidget({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
+  const locale = useWidgetLocale();
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const { push } = useWidgetNavigation();
@@ -72,6 +80,9 @@ export function CashBookRecordWidget({
   const currency = form?.watch("currency");
   const amount = form?.watch("amount");
   const evidence = form?.watch("evidence");
+  const day = form?.watch("day");
+  const billId = form?.watch("billId");
+  const invoiceId = form?.watch("invoiceId");
   const [whole, setWhole] = useState(true);
   const result = useWidgetValue<typeof definition.POST>();
   const receipt =
@@ -98,9 +109,68 @@ export function CashBookRecordWidget({
       ? account.cash && !desks.some((desk) => desk.accountCode === account.code)
       : !account.cash,
   );
+  const limit = day
+    ? cashLimitOn(
+        book?.cashLimits ?? [],
+        new Date(day).toISOString().slice(0, 10),
+      )
+    : undefined;
   // The limit is checked in euros: another currency needs the agreed total.
   const foreign = Boolean(currency) && currency !== "EUR";
   const paysWhole = !opening && whole && !foreign;
+
+  const bill = useApiQuery({
+    endpoint: billDefinition.GET,
+    urlPathParams: { billId: billId ?? "" },
+    options: { enabled: interactive && Boolean(billId) && !receipt },
+    user,
+    logger,
+  }).data;
+  const invoice = useApiQuery({
+    endpoint: invoiceDefinition.GET,
+    urlPathParams: { invoiceId: invoiceId ?? "" },
+    options: { enabled: interactive && Boolean(invoiceId) && !receipt },
+    user,
+    logger,
+  }).data;
+  const picked =
+    action === CashAction.OUT && bill && bill.id === billId
+      ? {
+          id: bill.id,
+          number: bill.billNumber,
+          partner: bill.supplierName,
+          open: bill.openAmount,
+        }
+      : action === CashAction.IN && invoice && invoice.id === invoiceId
+        ? {
+            id: invoice.id,
+            number: invoice.invoiceNumber,
+            partner: invoice.customerName,
+            open: invoice.amountDue,
+          }
+        : undefined;
+  // The document already says who, what for and how much.
+  const fillFromDocument = useEffectEvent(() => {
+    if (!form || !picked) {
+      return;
+    }
+    const account = accounts?.find(({ settles }) => settles === action);
+    form.setValue("counterparty", picked.partner ?? undefined);
+    form.setValue("reason", picked.number ?? undefined);
+    form.setValue("amount", picked.open?.toFixed(2) ?? "");
+    if (account) {
+      form.setValue("accountCode", account.code);
+    }
+    if (!form.getValues("evidence") && picked.number) {
+      form.setValue("evidence", picked.number);
+    }
+  });
+  const documentId = picked?.id;
+  useEffect(() => {
+    if (documentId) {
+      fillFromDocument();
+    }
+  }, [documentId]);
 
   useEffect(() => {
     if (!interactive || !form || receipt) {
@@ -117,6 +187,8 @@ export function CashBookRecordWidget({
       priorAction.current = action;
       form.setValue("confirmed", false);
       form.resetField("accountCode");
+      form.resetField("billId");
+      form.resetField("invoiceId");
     }
     if (action && !form.getValues("day")) {
       const now = new Date();
@@ -128,11 +200,11 @@ export function CashBookRecordWidget({
   }, [action, companyId, form, interactive, receipt, scope, workspaceCompany]);
 
   useEffect(() => {
-    if (interactive && form && paysWhole && !receipt) {
+    if (interactive && form && limit && paysWhole && !receipt) {
       form.setValue("relationship", evidence);
       form.setValue("relationshipTotalEur", amount);
     }
-  }, [amount, evidence, form, interactive, paysWhole, receipt]);
+  }, [amount, evidence, form, interactive, limit, paysWhole, receipt]);
 
   const onlyDesk = desks.length === 1 ? desks[0] : undefined;
   useEffect(() => {
@@ -249,6 +321,29 @@ export function CashBookRecordWidget({
                 </Select>
               </Div>
             )}
+            {action === CashAction.OUT && (
+              <EntityPickerFieldWidget
+                fieldName="billId"
+                field={children.billId}
+                listData={{ companyId, status: BillStatus.APPROVED }}
+              />
+            )}
+            {action === CashAction.IN && (
+              <EntityPickerFieldWidget
+                fieldName="invoiceId"
+                field={children.invoiceId}
+                listData={{ companyId, status: InvoiceStatus.OPEN }}
+              />
+            )}
+            {billId && companyId ? (
+              <Div className="@lg:col-span-2">
+                <BillRuns
+                  companyId={companyId}
+                  billIds={[billId]}
+                  effect="refused"
+                />
+              </Div>
+            ) : null}
             {action && (
               <>
                 <DateFieldWidget
@@ -313,7 +408,7 @@ export function CashBookRecordWidget({
             )}
           </AdminFormSection>
           {action && opening && (
-            <AdminFormSection title={t("acceptanceTitle")} columns={2}>
+            <AdminFormMore title={t("acceptanceTitle")}>
               <TextFieldWidget
                 fieldName="accountant"
                 field={children.accountant}
@@ -327,11 +422,11 @@ export function CashBookRecordWidget({
                 fieldName="acceptanceReference"
                 field={children.acceptanceReference}
               />
-            </AdminFormSection>
+            </AdminFormMore>
           )}
           {action && !opening && (
             <>
-              {!foreign && (
+              {limit && !foreign && (
                 <Div className="flex items-start gap-2">
                   <Checkbox
                     id="cash-whole-amount"
@@ -344,12 +439,14 @@ export function CashBookRecordWidget({
                   >
                     <Span>{t("wholeAmount")}</Span>
                     <Span className="font-normal text-muted-foreground">
-                      {t("wholeHint")}
+                      {t("wholeHint", {
+                        amount: formatMoney(limit.amountEur, "EUR", locale),
+                      })}
                     </Span>
                   </Label>
                 </Div>
               )}
-              {!paysWhole && (
+              {limit && !paysWhole && (
                 <Div className="grid gap-4 @lg:grid-cols-2">
                   <TextFieldWidget
                     fieldName="relationship"
@@ -362,18 +459,12 @@ export function CashBookRecordWidget({
                   />
                 </Div>
               )}
-              <AdminFormMore title={t("moreSection")}>
+              {action === CashAction.IN && book?.fiscalReceipts && (
                 <TextFieldWidget
-                  fieldName="documentNumber"
-                  field={children.documentNumber}
+                  fieldName="fiscalReceipt"
+                  field={children.fiscalReceipt}
                 />
-                {action === CashAction.IN && (
-                  <TextFieldWidget
-                    fieldName="fiscalReceipt"
-                    field={children.fiscalReceipt}
-                  />
-                )}
-              </AdminFormMore>
+              )}
             </>
           )}
           {action && (
@@ -382,7 +473,13 @@ export function CashBookRecordWidget({
               field={
                 opening
                   ? children.confirmed
-                  : { ...children.confirmed, label: "confirmVoucher" }
+                  : {
+                      ...children.confirmed,
+                      label:
+                        action === CashAction.IN && book?.fiscalReceipts
+                          ? "confirmFiscal"
+                          : "confirmVoucher",
+                    }
               }
             />
           )}

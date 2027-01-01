@@ -40,6 +40,7 @@ import {
 } from "../../enum";
 import billApprove from "../[billId]/approve/definition";
 import billDetail from "../[billId]/get/definition";
+import { payingRunSchema } from "../payment-batch/problems";
 import {
   billDuplicateReportSchema,
   scheduledBillDuplicateReportSchema,
@@ -349,6 +350,12 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             label: "get.response.openAmount" as const,
             schema: z.number().nullable(),
+          }),
+          paymentRun: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.status" as const,
+            hidden: true,
+            schema: payingRunSchema.optional(),
           }),
           status: responseField(scopedTranslation, {
             type: WidgetType.BADGE,

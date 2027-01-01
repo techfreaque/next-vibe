@@ -30,6 +30,7 @@ export async function loadInvoiceAddress(
 
 /** As declared in fields.ts: undefined keeps a value, empty clears it. */
 interface InvoiceAddressInput {
+  invoiceName?: string;
   invoiceEmail?: string;
   invoiceAddressLine1?: string;
   invoiceAddressLine2?: string;
@@ -46,13 +47,21 @@ export async function saveInvoiceAddress(
   tx: Pick<typeof db, "select" | "insert" | "update">,
   contact: ContactPartner,
   input: InvoiceAddressInput,
+  previousName = contact.name,
 ): Promise<ContactPartner | null> {
   // An address or a person of a company has no invoice address of its own.
   if (contact.parentId) {
     return null;
   }
   const current = await loadInvoiceAddress(tx, contact);
+  const recipient = input.invoiceName?.trim();
   const patch = partnerPatch({
+    // Without an own recipient the invoice goes to the contact itself.
+    name:
+      recipient ||
+      (input.invoiceName !== undefined || current?.name === previousName
+        ? contact.name
+        : undefined),
     email: input.invoiceEmail,
     addressLine1: input.invoiceAddressLine1,
     addressLine2: input.invoiceAddressLine2,
@@ -60,12 +69,20 @@ export async function saveInvoiceAddress(
     city: input.invoiceCity,
     country: input.invoiceCountry,
   });
-  if (Object.keys(patch).every((key) => key === "updatedAt")) {
+  const unchanged = Object.entries(patch).every(
+    ([key, value]) =>
+      key === "updatedAt" ||
+      value === undefined ||
+      (key === "name" && value === current?.name) ||
+      (!current && key === "name" && !recipient),
+  );
+  if (unchanged) {
     return current;
   }
   const next = { ...current, ...patch };
   // The country alone is only the suggestion of the form.
   const filled = Boolean(
+    (recipient && recipient !== contact.name) ||
     next.email ||
     next.addressLine1 ||
     next.addressLine2 ||
@@ -89,7 +106,7 @@ export async function saveInvoiceAddress(
       ...patch,
       companyId: contact.companyId,
       parentId: contact.id,
-      name: contact.name,
+      name: patch.name ?? contact.name,
       kind: contact.kind,
       addressType: PartnerAddressType.INVOICE,
       country: patch.country ?? contact.country,

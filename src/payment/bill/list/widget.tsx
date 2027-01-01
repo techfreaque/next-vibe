@@ -60,6 +60,7 @@ import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { scopedTranslation as uploadTranslation } from "@/finance/supplier-evidence/upload/i18n";
 
 import { BillListStatuses, BillStatus } from "../../enum";
+import { BillRunLink } from "../payment-batch/bill-runs";
 import { scopedTranslation as paymentBatchTranslation } from "../payment-batch/i18n";
 import { scopedTranslation as paymentPlanTranslation } from "../payment-plan/i18n";
 import { BillDuplicateEvidence } from "../shared/duplicate-evidence";
@@ -564,12 +565,15 @@ export function BillListWidget(): JSX.Element {
       items={(data?.bills ?? []).map((row) => {
         const reference = row.billNumber ?? tDocument("documents.noReference");
         const badges = (
-          <StatusPill
-            status={t(row.status)}
-            variant={documentStatusVariant(row.status, {
-              overdue: row.isOverdue,
-            })}
-          />
+          <>
+            <StatusPill
+              status={t(row.status)}
+              variant={documentStatusVariant(row.status, {
+                overdue: row.isOverdue,
+              })}
+            />
+            {row.paymentRun ? <BillRunLink run={row.paymentRun} /> : null}
+          </>
         );
         const amount = (
           <BillListAmount
@@ -829,12 +833,15 @@ export function BillCollectionControls({
             ) : null;
           case "status":
             return (
-              <StatusPill
-                status={bill.isOverdue ? t("widget.overdue") : t(bill.status)}
-                variant={documentStatusVariant(bill.status, {
-                  overdue: bill.isOverdue,
-                })}
-              />
+              <Div className="flex flex-col items-start gap-0.5">
+                <StatusPill
+                  status={bill.isOverdue ? t("widget.overdue") : t(bill.status)}
+                  variant={documentStatusVariant(bill.status, {
+                    overdue: bill.isOverdue,
+                  })}
+                />
+                {bill.paymentRun ? <BillRunLink run={bill.paymentRun} /> : null}
+              </Div>
             );
           case "billTotal":
             return formatMoney(bill.billTotal, bill.currency, locale);

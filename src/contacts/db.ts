@@ -28,6 +28,7 @@ import {
   PartnerAddressTypeDB,
   PartnerKind,
   PartnerKindDB,
+  PartnerSalutationDB,
 } from "./enum";
 
 export const contactPartners = pgTable(
@@ -48,7 +49,11 @@ export const contactPartners = pgTable(
     addressType: text("address_type", { enum: PartnerAddressTypeDB })
       .notNull()
       .default(PartnerAddressType.CONTACT),
+    /** A person's is always first and last name, when those are known. */
     name: text("name").notNull(),
+    salutation: text("salutation", { enum: PartnerSalutationDB }),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
     /** Internal reference (customer/supplier number), unique per company. */
     code: text("code"),
     jobTitle: text("job_title"),

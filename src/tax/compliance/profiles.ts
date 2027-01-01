@@ -40,6 +40,17 @@ export interface ProfileVatRate {
   isDefault: boolean;
 }
 
+/** The most a business may pay or take in cash for one deal. */
+export interface ProfileCashLimit {
+  /** Stored with every voucher it was checked for, so it never changes. */
+  id: string;
+  /** In whole euros: every limit of a supported country is set in euros. */
+  amountEur: number;
+  /** Inclusive days it applies on, null = open ended. */
+  validFrom: string;
+  validTo: string | null;
+}
+
 interface ProfileVatXmlVersion {
   id: "KVDPHv25";
   /** Inclusive period dates. Omit the end while the version is current. */
@@ -83,6 +94,8 @@ export interface CountryProfile {
   };
   /** Online fiscal receipt system for cash and card sales, if any. */
   fiscalReceipts: "EKASA" | null;
+  /** Empty: no general limit is known for the country. */
+  cashLimits: readonly ProfileCashLimit[];
   eInvoicing: {
     /** Day domestic B2B structured e-invoices become mandatory, if enacted. */
     mandatoryFrom: string | null;
@@ -132,6 +145,14 @@ const ALL_TREATMENTS = [
   VatTreatment.EU_OSS,
   VatTreatment.EXEMPT,
 ] as const;
+
+/** Regulation (EU) 2024/1624 Art. 80, where no lower national limit exists. */
+const EU_CASH_LIMIT: ProfileCashLimit = {
+  id: "EU_2024_1624_ART_80",
+  amountEur: 10_000,
+  validFrom: "2027-07-10",
+  validTo: null,
+};
 
 const SK_PROFILE: CountryProfile = {
   country: "SK",
@@ -247,6 +268,28 @@ const SK_PROFILE: CountryProfile = {
   identifiers: "SK",
   vatRegistration: { threshold: 50_000, immediateThreshold: 62_500 },
   fiscalReceipts: "EKASA",
+  // Zákon 394/2012 § 4. The 5 000 € of 2026 stay when the EU limit starts:
+  // a country may keep a lower one.
+  cashLimits: [
+    {
+      id: "SK_394_2012_COMPANY",
+      amountEur: 5000,
+      validFrom: "2013-01-01",
+      validTo: "2023-06-30",
+    },
+    {
+      id: "SK_394_2012_2023_COMPANY",
+      amountEur: 15_000,
+      validFrom: "2023-07-01",
+      validTo: "2025-12-31",
+    },
+    {
+      id: "SK_394_2012_2026_COMPANY",
+      amountEur: 5000,
+      validFrom: "2026-01-01",
+      validTo: null,
+    },
+  ],
   eInvoicing: { mandatoryFrom: "2027-01-01", formats: ["sk-efaktura"] },
   // § 25 ods. 1 ZDPH: lower consideration corrects the tax base.
   settlementVatCorrection: true,
@@ -329,6 +372,7 @@ const DE_PROFILE: CountryProfile = {
   identifiers: "generic",
   vatRegistration: { threshold: null, immediateThreshold: null },
   fiscalReceipts: null,
+  cashLimits: [EU_CASH_LIMIT],
   eInvoicing: {
     mandatoryFrom: null,
     formats: ["peppol", "xrechnung"],
@@ -426,6 +470,7 @@ const AT_PROFILE: CountryProfile = {
   identifiers: "generic",
   vatRegistration: { threshold: null, immediateThreshold: null },
   fiscalReceipts: null,
+  cashLimits: [EU_CASH_LIMIT],
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   // § 16 Abs. 1 and 3 UStG.
   settlementVatCorrection: true,
@@ -501,6 +546,7 @@ const GENERIC_PROFILE: CountryProfile = {
   identifiers: "generic",
   vatRegistration: { threshold: null, immediateThreshold: null },
   fiscalReceipts: null,
+  cashLimits: [],
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   // Art. 90 VAT Directive: a price reduction after supply lowers the base.
   settlementVatCorrection: true,
@@ -541,6 +587,16 @@ export function getCountryProfile(
   country: string | null | undefined,
 ): CountryProfile {
   return PROFILES[profileCountry(country)];
+}
+
+/** The cash limit of a day (ISO date), undefined when none applies. */
+export function cashLimitOn<
+  TLimit extends Pick<ProfileCashLimit, "validFrom" | "validTo">,
+>(limits: readonly TLimit[], day: string): TLimit | undefined {
+  return limits.find(
+    ({ validFrom, validTo }) =>
+      day >= validFrom && (validTo === null || day <= validTo),
+  );
 }
 
 function isoDay(date: Date): string {

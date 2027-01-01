@@ -1933,7 +1933,11 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     expect(await read()).toMatchObject({
       data: {
         sharedAccounts: [
-          expect.arrayContaining(["Flow Paint", "Flow Paper"]),
+          {
+            suppliers: expect.arrayContaining(["Flow Paint", "Flow Paper"]),
+            confirmedByEmail: expect.stringContaining("@"),
+            confirmedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+          },
         ],
         isPayDayOver: false,
       },

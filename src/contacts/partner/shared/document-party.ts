@@ -67,6 +67,8 @@ export async function loadPartnerParty(
   const address = billing && hasAddress(billing) ? billing : commercial;
   return {
     name: commercial.name,
+    recipient:
+      billing && billing.name !== commercial.name ? billing.name : null,
     addressLine1: address.addressLine1,
     addressLine2: address.addressLine2,
     city: address.city,

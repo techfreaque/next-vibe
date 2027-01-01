@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   evidence: "Número de recibo",
   evidenceHelp:
     "Para abrir la caja, indica la referencia del arqueo. Para cada pago, indica una referencia de justificante distinta.",
-  accountant: "Profesional contable externo que aprobó la apertura",
-  acceptedOn: "Fecha de aprobación",
-  acceptance: "Referencia de la aprobación externa",
-  acceptanceTitle: "Aprobación contable externa",
+  accountant: "Revisado por",
+  acceptedOn: "Fecha de revisión",
+  acceptance: "Prueba, por ejemplo una hoja firmada",
+  acceptanceTitle: "Otra persona revisó el recuento",
   relationship: "Contrato o pedido",
   relationshipHelp:
     "Usa la misma referencia en todos los pagos parciales del mismo contrato u obligación, aunque cambie la caja o la moneda.",
@@ -56,10 +56,8 @@ export const translations: typeof enTranslations = {
   recordDescription: "Anota qué cobraste o pagaste en efectivo.",
   openHelp:
     "Indica el efectivo contado al inicio del día elegido. Debe coincidir con el saldo previo de la cuenta exclusiva de esa caja. Si está vacía, indica cero.",
-  confirm:
-    "He comprobado el arqueo y registrado la aprobación contable externa.",
-  confirmVoucher:
-    "He comprobado los justificantes y el importe total del acuerdo. El pago y la operación se realizaron en Eslovaquia. Si se exige recibo fiscal, ya se ha emitido.",
+  confirm: "He contado el efectivo y el importe es correcto.",
+  confirmVoucher: "Tengo el justificante y el importe es correcto.",
   saved: "Movimiento guardado",
   replayed: "Ya registrado",
   emptyDesks: "Aún no hay caja",
@@ -98,24 +96,30 @@ export const translations: typeof enTranslations = {
     carry:
       "El arqueo debe coincidir con el saldo anterior a la apertura. Resuelve antes los asientos desde esa fecha y los de otra moneda.",
     acceptance:
-      "Registra el nombre del profesional contable externo, la fecha y la referencia de la aprobación.",
-    rule: "Falta una norma verificada o un tipo de cambio oficial para este pago. Se ha bloqueado el asiento.",
+      "Indica quién revisó el recuento, qué día y con qué prueba. O deja los tres campos vacíos.",
+    rule: "Falta el tipo de cambio oficial de ese día, así que el pago no se puede contabilizar.",
     limit:
-      "El total del acuerdo o de los pagos supera el límite, o ha cambiado el importe declarado.",
+      "Se permiten como máximo {{amount}} en efectivo por operación. Este pago lo supera, o antes se indicó otro total para la operación.",
     document:
-      "Comprueba la factura, la moneda, el saldo pendiente y la cuenta de clientes o proveedores. En la moneda funcional se admiten cobros parciales y pagos íntegros a proveedores.",
+      "Este pago no encaja con la factura. Elige una factura de proveedor aprobada y paga justo lo pendiente, o una factura de cliente abierta y cobra como máximo lo pendiente.",
     fiscal:
       "Registra el identificador del recibo fiscal emitido para este pago antes de contabilizarlo.",
     posting:
       "No se pudo contabilizar el asiento. Revisa las cuentas, el período y el tipo de cambio.",
+    wholeAmount:
+      "Indica el importe total de la operación. El límite de efectivo depende de él.",
   },
   emptyDesksHint:
     "Cuenta el efectivo y abre la caja con ese importe. Después registra aquí cada pago.",
   whichDesk: "Caja",
   payment: "Pago",
   openingSection: "Caja",
-  moreSection: "Corresponde a una factura",
   wholeAmount: "Es el importe total de la operación, sin plazos",
   wholeHint:
-    "El límite de efectivo cuenta todo lo acordado con la misma parte, también lo pagado de otra forma.",
+    "Se permiten como máximo {{amount}} en efectivo por operación. También cuenta lo pagado de otra forma.",
+  confirmFiscal:
+    "Tengo el justificante y el importe es correcto. Si hace falta un recibo de eKasa, ya está emitido.",
+  cashLimit: "Límite de efectivo por operación (EUR)",
+  bill: "Factura de proveedor",
+  invoice: "Factura de cliente",
 };

@@ -30,7 +30,7 @@ export function AdminFormMore({
         <Span className="text-sm font-medium">{title}</Span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="grid min-w-0 gap-4 px-4 pb-4 @lg:grid-cols-2">
+      <CollapsibleContent className="grid min-w-0 gap-4 px-4 pt-2 pb-4 @lg:grid-cols-2">
         {children}
       </CollapsibleContent>
     </Collapsible>

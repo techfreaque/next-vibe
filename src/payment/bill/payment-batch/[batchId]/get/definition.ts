@@ -145,7 +145,13 @@ const { GET } = createEndpoint({
       sharedAccounts: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
-        schema: z.array(z.array(z.string())),
+        schema: z.array(
+          z.object({
+            suppliers: z.array(z.string()),
+            confirmedByEmail: z.string().nullable(),
+            confirmedAt: z.string().nullable(),
+          }),
+        ),
       }),
       itemCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -196,6 +202,12 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.widget.exportedBy" as const,
         schema: z.string().nullable(),
+      }),
+      /** The day the last bill of a paid run was settled. */
+      paidAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.widget.paidOn" as const,
+        schema: z.coerce.date().nullable(),
       }),
       exportedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -430,6 +442,7 @@ const { GET } = createEndpoint({
         approvalNote: null,
         exportedByUserId: null,
         exportedByEmail: null,
+        paidAt: null,
         exportedAt: null,
         exportSha256: null,
         revision: 1,

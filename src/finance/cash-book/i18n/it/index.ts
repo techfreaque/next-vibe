@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   evidence: "Numero della ricevuta",
   evidenceHelp:
     "Per aprire la cassa, indica il riferimento della conta. Per ogni pagamento, indica un riferimento univoco al relativo giustificativo.",
-  accountant: "Commercialista esterno che ha approvato l’apertura",
-  acceptedOn: "Data di approvazione",
-  acceptance: "Riferimento dell’approvazione esterna",
-  acceptanceTitle: "Approvazione del commercialista esterno",
+  accountant: "Controllato da",
+  acceptedOn: "Controllato il",
+  acceptance: "Prova, per esempio un foglio firmato",
+  acceptanceTitle: "Un’altra persona ha controllato la conta",
   relationship: "Contratto o ordine",
   relationshipHelp:
     "Usa lo stesso riferimento per tutti i pagamenti parziali relativi allo stesso contratto o obbligazione, anche se cambiano cassa e valuta.",
@@ -56,10 +56,8 @@ export const translations: typeof enTranslations = {
   recordDescription: "Annoti il contante ricevuto o pagato.",
   openHelp:
     "Inserisci il contante contato all’inizio della data scelta. Deve corrispondere al saldo precedente del conto dedicato. Per una cassa vuota inserisci zero.",
-  confirm:
-    "Ho verificato la conta di cassa e registrato l’approvazione del commercialista esterno.",
-  confirmVoucher:
-    "Ho verificato i giustificativi e l’intero importo pattuito. Il pagamento e l’operazione sottostante sono avvenuti in Slovacchia. L’eventuale ricevuta fiscale obbligatoria è già stata emessa.",
+  confirm: "Ho contato il contante e l’importo è giusto.",
+  confirmVoucher: "Ho il giustificativo e l’importo è giusto.",
   saved: "Movimento di cassa salvato",
   replayed: "Già registrato",
   emptyDesks: "Nessuna cassa",
@@ -98,24 +96,30 @@ export const translations: typeof enTranslations = {
     carry:
       "La conta deve coincidere con il saldo precedente all’apertura. Risolvi prima le scritture dalla data di apertura in poi e quelle in altra valuta.",
     acceptance:
-      "Registra il nome del commercialista esterno, la data e il riferimento all’approvazione.",
-    rule: "Mancano una norma verificata o un tasso di cambio ufficiale per questo pagamento. La contabilizzazione è bloccata.",
+      "Indica chi ha controllato la conta, in che giorno e con quale prova. Oppure lascia vuoti i tre campi.",
+    rule: "Manca il cambio ufficiale di questo giorno, quindi il pagamento non si può registrare.",
     limit:
-      "Il totale dell’accordo o dei pagamenti supera il limite, oppure l’importo totale dichiarato è cambiato.",
+      "Per ogni operazione sono ammessi al massimo {{amount}} in contanti. Questo pagamento li supera, oppure prima era indicato un altro totale.",
     document:
-      "Controlla fattura, valuta, saldo e conto clienti o fornitori. In valuta funzionale sono consentiti gli incassi parziali e i pagamenti integrali ai fornitori.",
+      "Questo pagamento non corrisponde alla fattura. Scegli una fattura fornitore approvata e paga esattamente il residuo, oppure una fattura cliente aperta e incassa al massimo il residuo.",
     fiscal:
       "Prima di contabilizzare, inserisci l’identificativo della ricevuta fiscale emessa per il pagamento.",
     posting:
       "Non è stato possibile contabilizzare. Controlla conti, periodo e tasso di cambio.",
+    wholeAmount:
+      "Indica l’importo totale dell’operazione. Il limite al contante dipende da questo.",
   },
   emptyDesksHint:
     "Conta il contante e apri la cassa con quell'importo. Poi registra qui ogni pagamento.",
   whichDesk: "Cassa",
   payment: "Pagamento",
   openingSection: "Cassa",
-  moreSection: "Riguarda una fattura",
   wholeAmount: "È l'intero importo dell'operazione, senza rate",
   wholeHint:
-    "Il limite al contante conta tutto ciò che è concordato con la stessa parte, anche se pagato in altro modo.",
+    "Per ogni operazione sono ammessi al massimo {{amount}} in contanti. Contano anche le parti pagate in altro modo.",
+  confirmFiscal:
+    "Ho il giustificativo e l’importo è giusto. Se serve una ricevuta eKasa, è già stata emessa.",
+  cashLimit: "Limite di contante per operazione (EUR)",
+  bill: "Fattura fornitore",
+  invoice: "Fattura cliente",
 };

@@ -88,9 +88,9 @@ export class PartnerCreateRepository {
         const [created] = await tx
           .insert(contactPartners)
           .values({
+            name: data.name.trim(),
             ...partnerPatch(data),
             companyId: data.companyId,
-            name: data.name.trim(),
             kind:
               data.kind ?? (isChild ? PartnerKind.PERSON : PartnerKind.COMPANY),
             addressType: data.addressType ?? PartnerAddressType.CONTACT,

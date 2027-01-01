@@ -26,7 +26,7 @@ import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
 import { DISCOUNT_MISS_REASONS } from "../../../payment-terms/early-discount";
-import { PaymentBatchStatusDB } from "../../payment-batch/enum";
+import { payingRunSchema } from "../../payment-batch/problems";
 import { billDuplicatePairSchema } from "../../shared/duplicate-types";
 import { ExistingBookingStateDB } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -364,13 +364,7 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "widget.paymentRun" as const,
         hidden: true,
-        schema: z
-          .object({
-            batchId: z.uuid(),
-            batchNumber: z.string(),
-            status: z.enum(PaymentBatchStatusDB),
-          })
-          .optional(),
+        schema: payingRunSchema.optional(),
       }),
       /** Supplier credit set against this bill (live allocations). */
       amountCredited: responseField(scopedTranslation, {

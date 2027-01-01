@@ -9,6 +9,11 @@ export const translations: typeof enTranslations = {
     vendor: "dodávateľ",
   },
   enums: {
+    partnerSalutation: {
+      ms: "Pani",
+      mr: "Pán",
+      none: "Bez oslovenia",
+    },
     partnerKind: {
       company: "Firma",
       person: "Osoba",
@@ -37,6 +42,25 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceName: {
+      label: "Príjemca",
+      description: "Meno na faktúre. Prázdne znamená meno kontaktu.",
+      placeholder: "Novák s. r. o., učtáreň",
+    },
+    lastName: {
+      label: "Priezvisko",
+      description: "Priezvisko osoby.",
+      placeholder: "Nováková",
+    },
+    firstName: {
+      label: "Meno",
+      description: "Meno osoby.",
+      placeholder: "Anna",
+    },
+    salutation: {
+      label: "Oslovenie",
+      description: "Takto túto osobu oslovujú listy a e-maily.",
+    },
     invoiceAddress: {
       description: "Ulica fakturačnej adresy",
     },
@@ -516,5 +540,9 @@ export const translations: typeof enTranslations = {
     previous: "Predchádzajúca",
     next: "Ďalšia",
     vatLabel: "IČ DPH",
+    allOrders: "Všetky objednávky",
+    allInvoices: "Všetky faktúry",
+    allBills: "Všetky prijaté faktúry",
+    noBills: "Od tohto dodávateľa zatiaľ nie sú faktúry",
   },
 };

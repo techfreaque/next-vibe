@@ -338,6 +338,7 @@ describe("Contacts partner master", () => {
       const party = await loadPartnerParty(db, customerId, companyId);
       expect(party).toEqual({
         name: `Northwind Trading ${run}`,
+        recipient: "Northwind Accounts Payable",
         addressLine1: "Postfach 4410",
         addressLine2: null,
         city: "Berlin",

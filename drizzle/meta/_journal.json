@@ -3243,6 +3243,13 @@
       "when": 1798796030268,
       "tag": "20270101093350_payment_run_discount",
       "breakpoints": true
+    },
+    {
+      "idx": 464,
+      "version": "7",
+      "when": 1798796572987,
+      "tag": "20270101094252_person_names_and_open_cash_books",
+      "breakpoints": true
     }
   ]
 }

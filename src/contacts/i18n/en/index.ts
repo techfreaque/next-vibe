@@ -7,6 +7,11 @@ export const translations = {
     vendor: "supplier",
   },
   enums: {
+    partnerSalutation: {
+      ms: "Ms",
+      mr: "Mr",
+      none: "No salutation",
+    },
     partnerKind: {
       company: "Company",
       person: "Person",
@@ -35,6 +40,25 @@ export const translations = {
     },
   },
   fields: {
+    invoiceName: {
+      label: "Recipient",
+      description: "Name on the invoice. Empty uses the contact's name.",
+      placeholder: "Northwind Accounts Payable",
+    },
+    lastName: {
+      label: "Last name",
+      description: "Last name of the person.",
+      placeholder: "Berger",
+    },
+    firstName: {
+      label: "First name",
+      description: "First name of the person.",
+      placeholder: "Anna",
+    },
+    salutation: {
+      label: "Salutation",
+      description: "How letters and mails address this person.",
+    },
     invoiceAddress: {
       description: "Street of the invoice address",
     },
@@ -508,5 +532,9 @@ export const translations = {
     previous: "Previous",
     next: "Next",
     vatLabel: "VAT",
+    allOrders: "All orders",
+    allInvoices: "All invoices",
+    allBills: "All supplier bills",
+    noBills: "No bills from this supplier yet",
   },
 };

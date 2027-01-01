@@ -117,12 +117,16 @@ export const translations: typeof enTranslations = {
     title: "Platobné dávky",
     titleShort: "Platobné dávky",
     description:
-      "Zaplaťte viac dodávateľských faktúr jedným bankovým súborom. Najprv ho schváli druhá osoba.",
+      "Zaplaťte viac faktúr dodávateľov jedným súborom pre banku. Najprv ho schváli druhá osoba. Ak pracujete sami, schválite ho vy.",
     success: {
       title: "Platobné balíky načítané",
       description: "Platobné balíky boli úspešne načítané.",
     },
     fields: {
+      billIds: {
+        label: "Faktúry",
+        description: "Len dávky, ktoré zaplatia niektorú z týchto faktúr",
+      },
       companyId: {
         label: "Spoločnosť",
         description: "Filtrovať platobné balíky podľa spoločnosti",
@@ -179,7 +183,7 @@ export const translations: typeof enTranslations = {
     title: "Nová platobná dávka",
     titleShort: "Nová platobná dávka",
     description:
-      "Vyberte faktúry na spoločnú úhradu. Dávku schváli druhá osoba a potom získate súbor pre banku.",
+      "Vyberte faktúry, ktoré chcete zaplatiť spolu. Dávku schváli druhá osoba. Ak pracujete sami, schválite ju vy. Potom si stiahnete súbor pre banku.",
     success: {
       title: "Dávka uložená",
       description: "Zatiaľ sa nič nezaplatilo. Dávka ukáže ďalší krok.",
@@ -284,6 +288,10 @@ export const translations: typeof enTranslations = {
       solveFirstHint: "Keď to vyriešite, tieto faktúry môžu ísť do dávky.",
       inRun: "Už v dávke: {{count}}",
       purpose: "Zmeniť účel platby",
+      tickedInRun: "Už v inej dávke, preto nie v tejto: {{count}}",
+      tickedUnknown:
+        "Označené faktúry, ktoré sa tu nedajú zaplatiť: {{count}}. Sú zaplatené, ešte neschválené alebo patria inej firme.",
+      tickedNone: "Z označených faktúr nezostala pre túto dávku žiadna.",
     },
   },
   get: {
@@ -317,7 +325,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       sharedConfirmed:
-        "{{names}} používajú ten istý bankový účet. Niekto potvrdil, že je to správne.",
+        "{{names}} používajú ten istý bankový účet. Potvrdené skôr, než aplikácia ukladala meno a deň.",
       giveAccess: "Dať prístup",
       soleApproverBody:
         "Okrem vás firma nemá iného vlastníka ani správcu. Ak má platby kontrolovať druhá osoba, dajte prístup kolegovi.",
@@ -380,6 +388,14 @@ export const translations: typeof enTranslations = {
       cancelledBody: "Jej faktúry sú voľné pre novú dávku.",
       fileAgain: "Získať súbor znova",
       returnedBy: "Vrátil(a)",
+      paidOn: "Zaplatené",
+      paidTitleOn: "Od {{date}} sú všetky faktúry v tejto dávke zaplatené",
+      sharedConfirmedBy:
+        "{{names}} používajú ten istý bankový účet. {{date}} to potvrdil používateľ {{name}}.",
+      draftSoleBody:
+        "Schvaľovať tu môžete iba vy, preto urobíte oba kroky: odovzdáte na schválenie, potom skontrolujete a schválite.",
+      cancelledSettled:
+        "Všetky faktúry v nej boli vyrovnané inak. Už nie je čo platiť.",
     },
   },
   approve: {
@@ -509,6 +525,7 @@ export const translations: typeof enTranslations = {
     moved: "{{day}} už uplynul, preto je tu teraz dnešný dátum.",
     short: "Deň uplynul",
     otherwiseFine: "Faktúry sú v poriadku. Zatiaľ nie je nič uložené.",
+    change: "Zmeniť deň",
   },
   fileAgain: {
     title: "Tento súbor už bol vytvorený",
@@ -518,6 +535,17 @@ export const translations: typeof enTranslations = {
     open: "Táto faktúra je v dávke {{batchNumber}}. Ak ju chcete zaplatiť inak, najprv ju z dávky vyberte.",
     atBank:
       "Súbor pre banku z dávky {{batchNumber}} s touto faktúrou je už vytvorený. Zapíšte dávku ako zaplatenú. Ak súbor nikdy nebol nahraný do banky, najprv dávku zrušte.",
+    label: "V dávke {{batchNumber}}",
+    lowers:
+      "Táto faktúra je v dávke {{batchNumber}}. Po zaúčtovaní dávka zaplatí len to, čo ešte zostáva. Ak nezostane nič, faktúra z dávky vypadne.",
+    approveAgain:
+      "Dávka je už schválená. Keďže sa zmení jej suma, niekto ju musí schváliť znova.",
+    creditAtBank:
+      "Súbor pre banku z dávky {{batchNumber}} už platí celú túto faktúru. Dobropis to nezmení: zostáva voľný pre inú faktúru tohto dodávateľa alebo na vrátenie peňazí.",
+    bank: "Táto faktúra je aj v dávke {{batchNumber}}, ktorú ešte žiadna banka nemá. Výpis ukazuje, že peniaze už odišli. Po uložení faktúra z dávky vypadne a nezaplatí sa dvakrát.",
+    bankPaid:
+      "Dávka {{batchNumber}} platí túto faktúru a jej súbor pre banku je už vytvorený. Tento riadok je táto platba.",
+    add: "Vložiť do dávky",
   },
   problems: {
     otherRun: "Už je v dávke {{batchNumber}}.",

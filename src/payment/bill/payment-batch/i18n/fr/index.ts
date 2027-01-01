@@ -124,12 +124,16 @@ export const translations: typeof enTranslations = {
     title: "Lots de paiement",
     titleShort: "Lots de paiement",
     description:
-      "Payez plusieurs factures fournisseurs avec un seul fichier bancaire. Une deuxième personne l'approuve d'abord.",
+      "Payez plusieurs factures fournisseurs avec un seul fichier bancaire. Une deuxième personne le valide d'abord. Si vous travaillez seul, vous le validez vous-même.",
     success: {
       title: "Lots de paiement chargés",
       description: "Lots de paiement récupérés avec succès.",
     },
     fields: {
+      billIds: {
+        label: "Factures",
+        description: "Seulement les lots qui vont payer une de ces factures",
+      },
       companyId: {
         label: "Entreprise",
         description: "Filtrer les lots de paiement par entreprise",
@@ -186,7 +190,7 @@ export const translations: typeof enTranslations = {
     title: "Nouveau lot de paiement",
     titleShort: "Nouveau lot de paiement",
     description:
-      "Choisissez les factures à payer ensemble. Une deuxième personne approuve le lot avant le fichier bancaire.",
+      "Choisissez les factures à payer ensemble. Une deuxième personne valide le lot. Si vous travaillez seul, vous le validez vous-même. Ensuite, vous téléchargez le fichier bancaire.",
     success: {
       title: "Lot enregistré",
       description: "Rien n'est encore payé. Le lot indique la prochaine étape.",
@@ -295,6 +299,10 @@ export const translations: typeof enTranslations = {
         "Une fois réglées, ces factures peuvent rejoindre le lot.",
       inRun: "Déjà dans un lot : {{count}}",
       purpose: "Modifier le motif",
+      tickedInRun: "Déjà dans un autre lot, donc pas dans celui-ci : {{count}}",
+      tickedUnknown:
+        "Factures cochées impossibles à payer ici : {{count}}. Elles sont payées, pas encore validées ou appartiennent à une autre entreprise.",
+      tickedNone: "Aucune de vos factures cochées ne reste pour ce lot.",
     },
   },
   get: {
@@ -328,7 +336,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       sharedConfirmed:
-        "{{names}} utilisent le même compte bancaire. Quelqu'un a confirmé que c'est correct.",
+        "{{names}} utilisent le même compte bancaire. Confirmé avant que l'application n'enregistre le nom et le jour.",
       giveAccess: "Donner accès",
       soleApproverBody:
         "L'entreprise n'a pas d'autre propriétaire ou administrateur. Si une deuxième personne doit vérifier les paiements, donnez accès à un collègue.",
@@ -392,6 +400,15 @@ export const translations: typeof enTranslations = {
       cancelledBody: "Ses factures sont libres pour un nouveau lot.",
       fileAgain: "Récupérer à nouveau le fichier",
       returnedBy: "Renvoyé par",
+      paidOn: "Payé le",
+      paidTitleOn:
+        "Depuis le {{date}}, toutes les factures de ce lot sont payées",
+      sharedConfirmedBy:
+        "{{names}} utilisent le même compte bancaire. {{name}} l'a confirmé le {{date}}.",
+      draftSoleBody:
+        "Vous êtes seul à pouvoir valider ici. Vous faites donc les deux étapes : demander la validation, puis vérifier et valider.",
+      cancelledSettled:
+        "Toutes ses factures ont été réglées autrement. Il ne reste rien à payer.",
     },
   },
   approve: {
@@ -524,6 +541,7 @@ export const translations: typeof enTranslations = {
       "Le {{day}} est passé, la date est donc maintenant celle d'aujourd'hui.",
     short: "Jour passé",
     otherwiseFine: "Les factures sont en ordre. Rien n'est encore enregistré.",
+    change: "Changer le jour",
   },
   fileAgain: {
     title: "Ce fichier a déjà été créé",
@@ -533,6 +551,17 @@ export const translations: typeof enTranslations = {
     open: "Cette facture est dans le lot {{batchNumber}}. Pour la payer autrement, retirez-la d'abord de ce lot.",
     atBank:
       "Le fichier bancaire du lot {{batchNumber}} avec cette facture est déjà créé. Enregistrez le lot comme payé. Si le fichier n'a jamais été envoyé à la banque, annulez d'abord le lot.",
+    label: "Dans le lot {{batchNumber}}",
+    lowers:
+      "Cette facture est dans le lot {{batchNumber}}. Une fois comptabilisé, le lot ne paie que le reste dû. S'il ne reste rien, la facture quitte le lot.",
+    approveAgain:
+      "Le lot est déjà validé. Comme son montant change, quelqu'un doit le valider à nouveau.",
+    creditAtBank:
+      "Le fichier bancaire du lot {{batchNumber}} paie déjà cette facture en entier. L'avoir n'y change rien : il reste disponible pour une autre facture de ce fournisseur ou un remboursement.",
+    bank: "Cette facture est aussi dans le lot {{batchNumber}}, qu'aucune banque n'a encore reçu. Le relevé montre que l'argent est parti. Après l'enregistrement, la facture quitte le lot et n'est pas payée deux fois.",
+    bankPaid:
+      "Le lot {{batchNumber}} paie cette facture et son fichier bancaire est déjà créé. Cette ligne est ce paiement.",
+    add: "Mettre dans un lot",
   },
   problems: {
     otherRun: "Déjà dans le lot {{batchNumber}}.",

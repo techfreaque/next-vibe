@@ -37,7 +37,10 @@ import { salesOrders, salesPricelists } from "@/sales/db";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { readPartnerBillBalances } from "../../shared/bill-balances";
+import {
+  readPartnerBillBalances,
+  readPartnerBills,
+} from "../../shared/bill-balances";
 import { requirePartnerAccess } from "../../shared/checks";
 import { readPartnerInvoiceBalances } from "../../shared/invoice-balances";
 import { readPartnerOrderBalances } from "../../shared/order-balances";
@@ -73,6 +76,7 @@ async function contactWorkspace(
     orders,
     [orderCount],
     invoices,
+    bills,
     openByCurrency,
     owedByPartner,
     toBillByPartner,
@@ -118,6 +122,7 @@ async function contactWorkspace(
         desc(paymentInvoices.id),
       )
       .limit(5),
+    readPartnerBills(companyId, partnerId),
     readPartnerInvoiceBalances([companyId], [partnerId]),
     readPartnerBillBalances([companyId], [partnerId]),
     readPartnerOrderBalances([companyId], [partnerId]),
@@ -185,6 +190,7 @@ async function contactWorkspace(
     toBillOrderIds: toBill?.orderIds ?? [],
     orders,
     invoices,
+    bills,
     requests: requests.map(({ id, title, name, nameKey }) => ({
       id,
       title,

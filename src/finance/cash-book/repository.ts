@@ -27,6 +27,7 @@ import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repositor
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, Platform } from "next-vibe/platforms/platforms";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
 import {
   accountingPeriods,
@@ -52,9 +53,12 @@ import {
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { accountingYearClosings } from "@/chart-of-accounts/year-end/db";
+import { companies } from "@/companies/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { refuseBillInRun } from "@/payment/bill/payment-batch/check-payments";
+import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import { cashBookDesks, cashBookVouchers } from "./db";
 import type {
@@ -70,11 +74,7 @@ import { scopedTranslation } from "./i18n";
 import { cashBookDashboard } from "./layout";
 import { cashDecimal, cashUnits, isCashAmount } from "./model";
 import { recordCashSettlement, resolveCashPayment } from "./payments";
-import {
-  passesCompanyCashLimit,
-  resolveCashRestriction,
-  slovakCashRule,
-} from "./statutory";
+import { passesCompanyCashLimit, resolveCashRestriction } from "./statutory";
 
 export class CashBookRepository {
   private static readonly pageSize = 30;
@@ -155,9 +155,11 @@ export class CashBookRepository {
               id: accountNodes.id,
               code: accountNodes.code,
               name: accountNodes.name,
-              cash: sql<boolean>`${accountNodes.subtype} = ${AccountSubtype.CASH}`,
+              subtype: accountNodes.subtype,
+              country: companies.country,
             })
             .from(accountNodes)
+            .innerJoin(companies, eq(companies.id, accountNodes.companyId))
             .where(
               and(
                 eq(accountNodes.companyId, data.companyId),
@@ -166,6 +168,7 @@ export class CashBookRepository {
               ),
             )
             .orderBy(asc(accountNodes.code));
+          const profile = getCountryProfile(accounts[0]?.country);
           const page = data.page ?? 1;
           const selectedDeskId = active?.desk.id ?? null;
           const filter = selectedDeskId
@@ -196,7 +199,26 @@ export class CashBookRepository {
             desks: desks.map(({ desk, balance }) =>
               this.presentDesk(desk, balance),
             ),
-            accounts,
+            accounts: accounts.map(({ id, code, name, subtype, country }) => ({
+              id,
+              code,
+              name: templateAccountLabel(country, code, name, locale),
+              cash: subtype === AccountSubtype.CASH,
+              settles:
+                subtype === AccountSubtype.ACCOUNTS_PAYABLE
+                  ? CashAction.OUT
+                  : subtype === AccountSubtype.ACCOUNTS_RECEIVABLE
+                    ? CashAction.IN
+                    : null,
+            })),
+            cashLimits: profile.cashLimits.map(
+              ({ amountEur, validFrom, validTo }) => ({
+                amountEur,
+                validFrom,
+                validTo,
+              }),
+            ),
+            fiscalReceipts: profile.fiscalReceipts !== null,
             vouchers: active
               ? entries.map((entry) => this.presentVoucher(active.desk, entry))
               : [],
@@ -287,15 +309,15 @@ export class CashBookRepository {
           });
         }
 
-        const { reason, counterparty, relationship, relationshipTotalEur } =
-          data;
+        const { reason, counterparty } = data;
+        const relationship = data.relationship || data.evidence;
+        const relationshipTotalEur = data.relationshipTotalEur ?? null;
         if (
           !reason ||
           !counterparty ||
-          !relationship ||
-          !relationshipTotalEur ||
           cashUnits(data.amount) <= BigInt(0) ||
-          !isCashAmount(relationshipTotalEur, "EUR")
+          (relationshipTotalEur !== null &&
+            !isCashAmount(relationshipTotalEur, "EUR"))
         ) {
           return fail({
             message: t("errors.validation"),
@@ -315,7 +337,7 @@ export class CashBookRepository {
           counterparty,
           relationship,
           relationshipTotalEur,
-          data.documentNumber || null,
+          data.billId ?? data.invoiceId ?? (data.documentNumber || null),
           data.fiscalReceipt ?? null,
         ]);
         const [prior] = await tx
@@ -382,7 +404,13 @@ export class CashBookRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-        const declaration = cashUnits(relationshipTotalEur);
+        const { limit } = restriction;
+        if (limit && relationshipTotalEur === null) {
+          return fail({
+            message: t("errors.wholeAmount"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         const [related] = await tx
           .select({
             priorEur: sql<string>`coalesce(sum(${cashBookVouchers.statutoryAmountEur}), 0)::text`,
@@ -398,15 +426,22 @@ export class CashBookRepository {
             ),
           );
         if (
+          limit &&
           !passesCompanyCashLimit(
-            declaration,
+            limit,
+            cashUnits(relationshipTotalEur ?? "0"),
             cashUnits(related?.priorEur ?? "0"),
-            restriction.eurUnits,
             related?.reported ?? null,
           )
         ) {
           return fail({
-            message: t("errors.limit"),
+            message: t("errors.limit", {
+              amount: formatMoney(
+                Number(cashDecimal(limit.units)),
+                "EUR",
+                locale,
+              ),
+            }),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
@@ -439,6 +474,7 @@ export class CashBookRepository {
           data,
           counter,
           company.currency?.toUpperCase() ?? "",
+          limit !== null,
         );
         if (!payment) {
           return fail({
@@ -462,6 +498,7 @@ export class CashBookRepository {
           }
         }
         if (
+          getCountryProfile(company.country).fiscalReceipts !== null &&
           data.action === CashAction.IN &&
           (payment.kind === "invoice" ||
             counter.type === AccountType.REVENUE) &&
@@ -580,13 +617,14 @@ export class CashBookRepository {
             relationship,
             relationshipTotalEur,
             fiscalReceipt: data.fiscalReceipt,
-            statutoryAmountEur: cashDecimal(restriction.eurUnits),
-            statutoryRule: slovakCashRule.id,
+            statutoryAmountEur: limit ? cashDecimal(limit.eurUnits) : null,
+            statutoryRule: limit?.id,
             statutoryRateDate: restriction.rateDate,
             statutoryQuotePerEuro: restriction.quotePerEuro,
             journalEntryId,
             journalNumber: journal.entryNumber,
-            documentNumber: data.documentNumber || null,
+            documentNumber:
+              payment.kind === "standalone" ? null : payment.number,
             invoiceId: payment.kind === "invoice" ? payment.id : null,
             billId: payment.kind === "bill" ? payment.id : null,
             postedBy: userId,
@@ -625,13 +663,16 @@ export class CashBookRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<CashBookReceipt>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const { accountant, acceptedOn, acceptanceReference } = data;
-    const acceptedDay = acceptedOn?.toISOString().slice(0, 10);
+    // Somebody else may have checked the count; then all three belong together.
+    const accountant = data.accountant || null;
+    const acceptedDay = data.acceptedOn?.toISOString().slice(0, 10) ?? null;
+    const acceptanceReference = data.acceptanceReference || null;
+    const given = [accountant, acceptedDay, acceptanceReference].filter(
+      (value) => value !== null,
+    );
     if (
-      !accountant ||
-      !acceptedDay ||
-      acceptedDay > today ||
-      !acceptanceReference
+      (given.length !== 0 && given.length !== 3) ||
+      (acceptedDay !== null && acceptedDay > today)
     ) {
       return fail({
         message: t("errors.acceptance"),

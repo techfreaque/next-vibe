@@ -59,6 +59,9 @@ export function PartnerUpdateWidget({
     const opts = { shouldDirty: false } as const;
     form.setValue("name", saved.name, opts);
     form.setValue("kind", saved.kind, opts);
+    form.setValue("salutation", saved.salutation ?? undefined, opts);
+    form.setValue("firstName", saved.firstName ?? undefined, opts);
+    form.setValue("lastName", saved.lastName ?? undefined, opts);
     form.setValue("parentId", saved.parentId, opts);
     form.setValue("addressType", saved.addressType, opts);
     form.setValue("code", saved.code ?? undefined, opts);
@@ -81,6 +84,11 @@ export function PartnerUpdateWidget({
     form.setValue("region", saved.region ?? undefined, opts);
     form.setValue("country", saved.country ?? undefined, opts);
     const invoice = invoiceAddressOf(saved.children);
+    form.setValue(
+      "invoiceName",
+      invoice && invoice.name !== saved.name ? invoice.name : undefined,
+      opts,
+    );
     form.setValue("invoiceEmail", invoice?.email ?? undefined, opts);
     form.setValue(
       "invoiceAddressLine1",

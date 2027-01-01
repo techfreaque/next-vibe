@@ -60,7 +60,7 @@ export function Opening({ desk }: { desk: CashDeskView }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const numberLocale = toIntlLocale(locale);
   return (
-    <SectionGroup title={t("acceptanceTitle")} collapsible>
+    <SectionGroup title={t("openingSection")} collapsible>
       <DetailGrid>
         <DetailField
           label={t("openedOn")}
@@ -72,12 +72,19 @@ export function Opening({ desk }: { desk: CashDeskView }): JSX.Element {
         />
         <DetailField label={t("cashAccount")} value={desk.accountCode} />
         <DetailField label={t("evidence")} value={desk.evidence} />
-        <DetailField label={t("accountant")} value={desk.accountant} />
-        <DetailField
-          label={t("acceptedOn")}
-          value={formatDocDate(desk.acceptedOn, locale)}
-        />
-        <DetailField label={t("acceptance")} value={desk.acceptanceReference} />
+        {desk.accountant && desk.acceptedOn && (
+          <>
+            <DetailField label={t("accountant")} value={desk.accountant} />
+            <DetailField
+              label={t("acceptedOn")}
+              value={formatDocDate(desk.acceptedOn, locale)}
+            />
+            <DetailField
+              label={t("acceptance")}
+              value={desk.acceptanceReference}
+            />
+          </>
+        )}
       </DetailGrid>
     </SectionGroup>
   );
@@ -155,16 +162,34 @@ export function Voucher({
             value={voucher.fiscalReceipt}
           />
         )}
-        <DetailField label={t("relationship")} value={voucher.relationship} />
-        <DetailField
-          label={t("relationshipTotal")}
-          value={formatCash(voucher.relationshipTotalEur, "EUR", numberLocale)}
-        />
-        <DetailField
-          label={t("statutoryAmount")}
-          value={formatCash(voucher.statutoryAmountEur, "EUR", numberLocale)}
-        />
-        <DetailField label={t("statutoryRule")} value={voucher.statutoryRule} />
+        {voucher.statutoryAmountEur && voucher.relationshipTotalEur && (
+          <>
+            <DetailField
+              label={t("relationship")}
+              value={voucher.relationship}
+            />
+            <DetailField
+              label={t("relationshipTotal")}
+              value={formatCash(
+                voucher.relationshipTotalEur,
+                "EUR",
+                numberLocale,
+              )}
+            />
+            <DetailField
+              label={t("statutoryAmount")}
+              value={formatCash(
+                voucher.statutoryAmountEur,
+                "EUR",
+                numberLocale,
+              )}
+            />
+            <DetailField
+              label={t("statutoryRule")}
+              value={voucher.statutoryRule}
+            />
+          </>
+        )}
         {voucher.statutoryRateDate && (
           <DetailField
             label={t("statutoryRateDate")}

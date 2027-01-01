@@ -119,12 +119,16 @@ export const translations: typeof enTranslations = {
     title: "Paczki przelewów",
     titleShort: "Paczki przelewów",
     description:
-      "Zapłać kilka faktur dostawców jednym plikiem bankowym. Najpierw zatwierdza go druga osoba.",
+      "Zapłać kilka faktur dostawców jednym plikiem dla banku. Najpierw zatwierdza go druga osoba. Jeśli pracujesz w pojedynkę, zatwierdzasz go samodzielnie.",
     success: {
       title: "Załadowano paczki przelewów",
       description: "Pobrano listę paczek przelewów.",
     },
     fields: {
+      billIds: {
+        label: "Faktury",
+        description: "Tylko paczki, które zapłacą jedną z tych faktur",
+      },
       companyId: {
         label: "Firma",
         description: "Filtruj paczki przelewów według firmy",
@@ -181,7 +185,7 @@ export const translations: typeof enTranslations = {
     title: "Nowa paczka przelewów",
     titleShort: "Nowa paczka przelewów",
     description:
-      "Wybierz faktury do wspólnej zapłaty. Druga osoba zatwierdza paczkę, potem otrzymasz plik dla banku.",
+      "Wybierz faktury, które chcesz zapłacić razem. Paczkę zatwierdza druga osoba. Jeśli pracujesz w pojedynkę, zatwierdzasz ją samodzielnie. Potem pobierasz plik dla banku.",
     success: {
       title: "Paczka zapisana",
       description:
@@ -287,6 +291,10 @@ export const translations: typeof enTranslations = {
       solveFirstHint: "Gdy to wyjaśnisz, te faktury wejdą do paczki.",
       inRun: "Już w paczce: {{count}}",
       purpose: "Zmień tytuł przelewu",
+      tickedInRun: "Już w innej paczce, więc nie w tej: {{count}}",
+      tickedUnknown:
+        "Zaznaczone faktury, których tu nie zapłacisz: {{count}}. Są zapłacone, jeszcze niezatwierdzone albo należą do innej firmy.",
+      tickedNone: "Z zaznaczonych faktur żadna nie zostaje dla tej paczki.",
     },
   },
   get: {
@@ -320,7 +328,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       sharedConfirmed:
-        "{{names}} mają to samo konto bankowe. Ktoś potwierdził, że to się zgadza.",
+        "{{names}} mają to samo konto bankowe. Potwierdzono to, zanim aplikacja zapisywała osobę i dzień.",
       giveAccess: "Daj dostęp",
       soleApproverBody:
         "Poza Tobą firma nie ma innego właściciela ani administratora. Jeśli płatności ma sprawdzać druga osoba, daj dostęp komuś z zespołu.",
@@ -383,6 +391,14 @@ export const translations: typeof enTranslations = {
       cancelledBody: "Jej faktury można dodać do nowej paczki.",
       fileAgain: "Pobierz plik ponownie",
       returnedBy: "Odesłane przez",
+      paidOn: "Zapłacono",
+      paidTitleOn: "Od {{date}} wszystkie faktury z tej paczki są zapłacone",
+      sharedConfirmedBy:
+        "{{names}} mają to samo konto bankowe. {{date}} potwierdził to użytkownik {{name}}.",
+      draftSoleBody:
+        "Tylko ty możesz tu zatwierdzać, więc oba kroki robisz samodzielnie: przekazujesz do zatwierdzenia, potem sprawdzasz i zatwierdzasz.",
+      cancelledSettled:
+        "Wszystkie faktury z tej paczki rozliczono inaczej. Nie ma już nic do zapłaty.",
     },
   },
   approve: {
@@ -512,6 +528,7 @@ export const translations: typeof enTranslations = {
     moved: "{{day}} już minął, dlatego wpisaliśmy dzisiejszą datę.",
     short: "Dzień minął",
     otherwiseFine: "Faktury są w porządku. Nic nie zostało jeszcze zapisane.",
+    change: "Zmień dzień",
   },
   fileAgain: {
     title: "Ten plik był już utworzony",
@@ -521,6 +538,17 @@ export const translations: typeof enTranslations = {
     open: "Ta faktura jest w paczce {{batchNumber}}. Żeby zapłacić inaczej, najpierw usuń ją z tej paczki.",
     atBank:
       "Plik dla banku z paczki {{batchNumber}} z tą fakturą jest już gotowy. Zapisz paczkę jako zapłaconą. Jeśli plik nigdy nie trafił do banku, najpierw anuluj paczkę.",
+    label: "W paczce {{batchNumber}}",
+    lowers:
+      "Ta faktura jest w paczce {{batchNumber}}. Po zaksięgowaniu paczka zapłaci tylko to, co jeszcze zostało. Jeśli nic nie zostało, faktura wypada z paczki.",
+    approveAgain:
+      "Paczka jest już zatwierdzona. Jej kwota się zmieni, więc ktoś musi zatwierdzić ją jeszcze raz.",
+    creditAtBank:
+      "Plik dla banku z paczki {{batchNumber}} płaci już całą tę fakturę. Korekta tego nie zmieni: zostaje do wykorzystania na inną fakturę tego dostawcy albo na zwrot.",
+    bank: "Ta faktura jest też w paczce {{batchNumber}}, której bank jeszcze nie dostał. Wyciąg pokazuje, że pieniądze już wyszły. Po zapisaniu faktura wypada z paczki i nie zostanie zapłacona dwa razy.",
+    bankPaid:
+      "Paczka {{batchNumber}} płaci tę fakturę, a jej plik dla banku jest już gotowy. Ta pozycja to właśnie ta płatność.",
+    add: "Dodaj do paczki",
   },
   problems: {
     otherRun: "Jest już w paczce {{batchNumber}}.",

@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   evidence: "Numéro du reçu",
   evidenceHelp:
     "À l’ouverture, indiquez la référence du comptage des espèces. Pour chaque paiement, utilisez une référence de pièce distincte.",
-  accountant: "Comptable externe ayant validé l’ouverture",
-  acceptedOn: "Date de validation",
-  acceptance: "Référence de la validation externe",
-  acceptanceTitle: "Validation du comptable externe",
+  accountant: "Vérifié par",
+  acceptedOn: "Vérifié le",
+  acceptance: "Preuve, par exemple une feuille signée",
+  acceptanceTitle: "Une autre personne a vérifié le comptage",
   relationship: "Contrat ou commande",
   relationshipHelp:
     "Gardez la même référence pour tous les versements liés au même contrat ou à la même obligation, quelles que soient la caisse et la devise.",
@@ -56,10 +56,8 @@ export const translations: typeof enTranslations = {
   recordDescription: "Notez les espèces reçues ou payées.",
   openHelp:
     "Saisissez les espèces comptées au début de la date choisie. Le montant doit correspondre au solde antérieur du compte dédié. Saisissez zéro pour une caisse vide.",
-  confirm:
-    "J’ai vérifié le comptage des espèces et consigné la validation du comptable externe.",
-  confirmVoucher:
-    "J’ai vérifié les justificatifs et le montant total dû. Le règlement et l’opération ont eu lieu en Slovaquie. Si un reçu fiscal est obligatoire, il a déjà été émis.",
+  confirm: "J’ai compté les espèces et le montant est juste.",
+  confirmVoucher: "J’ai le justificatif et le montant est juste.",
   saved: "Mouvement de caisse enregistré",
   replayed: "Déjà enregistré",
   emptyDesks: "Pas encore de caisse",
@@ -98,24 +96,30 @@ export const translations: typeof enTranslations = {
     carry:
       "Le comptage doit correspondre au solde avant l’ouverture. Traitez d’abord les écritures à partir de cette date ou dans une autre devise.",
     acceptance:
-      "Indiquez le nom du comptable externe, la date et la référence de sa validation.",
-    rule: "Aucune règle vérifiée ou aucun cours officiel ne couvre ce paiement. La comptabilisation est bloquée.",
+      "Indiquez qui a vérifié le comptage, quel jour et avec quelle preuve. Ou laissez les trois champs vides.",
+    rule: "Le cours officiel de ce jour manque, le paiement ne peut donc pas être comptabilisé.",
     limit:
-      "Le total du contrat ou des paiements dépasse le plafond, ou le montant total déclaré a changé.",
+      "Une opération peut être réglée en espèces jusqu’à {{amount}}. Ce paiement dépasse la limite, ou un autre total avait été saisi pour l’opération.",
     document:
-      "Vérifiez la facture, la devise, le solde et le compte de tiers. Dans la devise fonctionnelle, les clients peuvent régler une partie de leur facture et les fournisseurs doivent être réglés intégralement.",
+      "Ce paiement ne correspond pas à la facture. Choisissez une facture fournisseur approuvée et payez exactement le reste dû, ou une facture client ouverte et encaissez au plus le reste dû.",
     fiscal:
       "Avant de comptabiliser, indiquez l’identifiant du reçu fiscal émis pour ce paiement.",
     posting:
       "Impossible de comptabiliser l’écriture. Vérifiez les comptes, la période et le cours de change.",
+    wholeAmount:
+      "Indiquez le montant total de l’opération. Le plafond d’espèces en dépend.",
   },
   emptyDesksHint:
     "Comptez les espèces et ouvrez une caisse avec ce montant. Notez ensuite chaque paiement ici.",
   whichDesk: "Caisse",
   payment: "Paiement",
   openingSection: "Caisse",
-  moreSection: "Correspond à une facture",
   wholeAmount: "C'est le montant total de l'opération, sans échéance",
   wholeHint:
-    "La limite en espèces compte tout ce qui est convenu avec le même partenaire, même payé autrement.",
+    "Une opération peut être réglée en espèces jusqu’à {{amount}}. Les parts payées autrement comptent aussi.",
+  confirmFiscal:
+    "J’ai le justificatif et le montant est juste. Si un reçu eKasa est obligatoire, il est déjà émis.",
+  cashLimit: "Plafond d’espèces par opération (EUR)",
+  bill: "Facture fournisseur",
+  invoice: "Facture client",
 };

@@ -20,20 +20,15 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  type LedgerTransaction,
-  lockLedgerCompany,
-} from "@/chart-of-accounts/shared/ledger-write";
+import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { BillPayRepository } from "../../../[billId]/pay/repository";
 import { todayIso } from "../../../payment-plan/shared/load-plan";
-import { loadBillDiscounts } from "../../../shared/discount";
 import {
   type PaymentBatch,
   paymentBatches,
-  paymentBatchItems,
   type PaymentBatchStatusValue,
 } from "../../db";
 import {
@@ -45,19 +40,14 @@ import {
 import { scopedTranslation } from "../../i18n";
 import { unpaidRunCents } from "../../model";
 import { bankPayDay } from "../../problems";
-import { formatCentsDecimal } from "../../sepa-pain001";
 import {
   announcePaymentRun,
   loadPaymentRunApprovers,
   notifyPaymentRunReturned,
   settlePaymentRunNotices,
 } from "../shared/approvers";
-import {
-  checkRun,
-  itemDiscount,
-  payableToday,
-  refuseRun,
-} from "../shared/check-run";
+import { checkRun, itemDiscount, refuseRun } from "../shared/check-run";
+import { NO_DECISION, updateRunLines } from "../shared/run-lines";
 import type {
   PaymentBatchApproveRequestOutput,
   PaymentBatchApproveResponseOutput,
@@ -91,12 +81,6 @@ type Changes = Partial<typeof paymentBatches.$inferInsert> & {
   status: PaymentBatchStatusValue;
 };
 
-const NO_DECISION = {
-  approvedByUserId: null,
-  approvedAt: null,
-  approvalNote: null,
-};
-
 const stepResult = (
   run: PaymentBatch,
   stage: PaymentRunStage,
@@ -109,95 +93,6 @@ const stepResult = (
   approvedAt: run.approvedAt,
   approvalNote: run.approvalNote,
 });
-
-/** Today's accounts and amounts; what is settled or not payable leaves the run. */
-async function bringUpToDate(
-  tx: LedgerTransaction,
-  run: PaymentBatch,
-  userId: string,
-  locale: CountryLanguage,
-): Promise<Changes | ErrorResponseType> {
-  const { items, bills, problems } = await checkRun(tx, run);
-  const payDay = bankPayDay(run.requestedExecutionDate, todayIso());
-  const discounts = await loadBillDiscounts(
-    tx,
-    run.companyId,
-    items.flatMap((item) => (itemDiscount(item) ? [item.billId] : [])),
-    bills,
-  );
-  const kept = items.flatMap((item) => {
-    const bill = bills.get(item.billId);
-    const leaves = problems
-      .get(item.billId)
-      ?.some(
-        ({ kind }) =>
-          kind === "paid" || kind === "alreadyPaid" || kind === "notApproved",
-      );
-    if (!bill || leaves) {
-      return [];
-    }
-    const { iban, bic } = bill.bankDetails;
-    return [
-      {
-        id: item.id,
-        supplierName: bill.supplierName,
-        ...payableToday(
-          item,
-          bill.openCents,
-          discounts.get(item.billId) ?? null,
-          payDay,
-        ),
-        openCents: bill.openCents,
-        account:
-          iban && iban !== item.creditorIban
-            ? { creditorIban: iban, creditorBic: bic }
-            : {},
-      },
-    ];
-  });
-  if (kept.length === 0) {
-    return fail({
-      message: scopedTranslation.scopedT(locale).t("errors.nothingLeft"),
-      errorType: ErrorResponseTypes.CONFLICT,
-    });
-  }
-  const keptIds = new Set(kept.map(({ id }) => id));
-  for (const { id } of items) {
-    if (!keptIds.has(id)) {
-      await tx.delete(paymentBatchItems).where(eq(paymentBatchItems.id, id));
-    }
-  }
-  for (const {
-    id,
-    supplierName,
-    amountCents,
-    openCents,
-    discount,
-    account,
-  } of kept) {
-    await tx
-      .update(paymentBatchItems)
-      .set({
-        supplierName,
-        amount: formatCentsDecimal(amountCents),
-        billOpenAmountAtPrep: formatCentsDecimal(openCents),
-        discountAmount: discount && formatCentsDecimal(discount.cents),
-        discountUntil: discount?.until ?? null,
-        ...account,
-      })
-      .where(eq(paymentBatchItems.id, id));
-  }
-  return {
-    // Somebody else has to look at the new amounts and accounts.
-    status: run.status === "DRAFT" ? "DRAFT" : "PENDING_APPROVAL",
-    ...(run.status === "DRAFT" ? {} : NO_DECISION),
-    preparedByUserId: userId,
-    itemCount: kept.length,
-    controlSum: formatCentsDecimal(
-      kept.reduce((sum, { amountCents }) => sum + amountCents, 0),
-    ),
-  };
-}
 
 export class PaymentBatchApproveRepository {
   static async reviewBatch(
@@ -311,9 +206,16 @@ export class PaymentBatchApproveRepository {
               approvalNote: note,
             };
             break;
-          case "update":
-            changes = await bringUpToDate(tx, run, userId, locale);
+          case "update": {
+            const lines = await updateRunLines(tx, run, today);
+            changes = lines
+              ? { ...lines, preparedByUserId: userId }
+              : fail({
+                  message: t("errors.nothingLeft"),
+                  errorType: ErrorResponseTypes.CONFLICT,
+                });
             break;
+          }
           case "cancel":
             changes = {
               status: "CANCELLED",

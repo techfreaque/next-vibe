@@ -72,6 +72,7 @@ import {
   documentPage,
   documentSearchPattern,
 } from "@/finance/document-list";
+import { followSettledBills } from "@/payment/bill/payment-batch/[batchId]/shared/run-lines";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -684,6 +685,9 @@ export class BankReconciliationRepository {
           ),
         });
       });
+      if (persisted.success && !data.dryRun) {
+        await followSettledBills(data.companyId, logger);
+      }
       if (!persisted.success) {
         return persisted;
       }
@@ -741,7 +745,7 @@ export class BankReconciliationRepository {
       return auth;
     }
     try {
-      return await ledgerTransaction(async (tx) => {
+      const result = await ledgerTransaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         const access = await getDocumentAccess(
           userId,
@@ -797,6 +801,10 @@ export class BankReconciliationRepository {
           selectedAccountId: data.accountId,
         });
       });
+      if (result.success && !data.dryRun) {
+        await followSettledBills(data.companyId, logger);
+      }
+      return result;
     } catch (error) {
       logger.error("Bank auto-match failed", parseError(error));
       return fail({

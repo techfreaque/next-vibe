@@ -95,6 +95,13 @@ const accountSchema = z.object({
   code: z.string(),
   name: z.string(),
   cash: z.boolean(),
+  /** Payments of bills or customer invoices are booked here. */
+  settles: z.enum(CashDirectionDB).nullable(),
+});
+const cashLimitSchema = z.object({
+  amountEur: z.number(),
+  validFrom: z.iso.date(),
+  validTo: z.iso.date().nullable(),
 });
 const deskSchema = z.object({
   id: z.uuid(),
@@ -105,9 +112,9 @@ const deskSchema = z.object({
   openingAmount: z.string(),
   balance: z.string(),
   evidence: z.string(),
-  accountant: z.string(),
-  acceptedOn: z.iso.date(),
-  acceptanceReference: z.string(),
+  accountant: z.string().nullable(),
+  acceptedOn: z.iso.date().nullable(),
+  acceptanceReference: z.string().nullable(),
 });
 const voucherSchema = z.object({
   id: z.uuid(),
@@ -124,9 +131,9 @@ const voucherSchema = z.object({
   evidence: z.string(),
   relationship: z.string(),
   fiscalReceipt: z.string().nullable(),
-  relationshipTotalEur: z.string(),
-  statutoryAmountEur: z.string(),
-  statutoryRule: z.string(),
+  relationshipTotalEur: z.string().nullable(),
+  statutoryAmountEur: z.string().nullable(),
+  statutoryRule: z.string().nullable(),
   statutoryRateDate: z.iso.date().nullable(),
   statutoryQuotePerEuro: z.string().nullable(),
   journalEntryId: z.uuid(),
@@ -170,6 +177,7 @@ const accountField = objectField(scopedTranslation, {
     code: text("account", accountSchema.shape.code),
     name: text("account", accountSchema.shape.name),
     cash: text("cashAccount", accountSchema.shape.cash),
+    settles: text("counterAccount", accountSchema.shape.settles),
   },
 });
 const deskField = objectField(scopedTranslation, {
@@ -317,6 +325,22 @@ const { GET } = createEndpoint({
         type: WidgetType.CONTAINER,
         child: accountField,
       }),
+      cashLimits: responseArrayField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        child: objectField(scopedTranslation, {
+          ...detail,
+          children: {
+            amountEur: text("cashLimit", cashLimitSchema.shape.amountEur),
+            validFrom: text("date", cashLimitSchema.shape.validFrom),
+            validTo: text("date", cashLimitSchema.shape.validTo),
+          },
+        }),
+      }),
+      fiscalReceipts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fiscalReceipt",
+        schema: z.boolean(),
+      }),
       vouchers: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, voucherConfig),
@@ -343,6 +367,8 @@ const { GET } = createEndpoint({
         selectedDeskId: deskExample.id,
         desks: [deskExample],
         accounts: [],
+        cashLimits: [],
+        fiscalReceipts: false,
         vouchers: [],
         total: 0,
         pageSize: 30,
@@ -469,6 +495,24 @@ const { POST } = createEndpoint({
         label: "relationshipTotal",
         description: "relationshipTotalHelp",
         schema: amountSchema.optional(),
+      }),
+      billId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "bill",
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/payment/bill/list/definition")).default.GET,
+        labelField: "billNumber",
+      }),
+      invoiceId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "invoice",
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/payment/invoice/list/definition")).default.GET,
+        labelField: "invoiceNumber",
       }),
       documentNumber: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

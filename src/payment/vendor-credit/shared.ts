@@ -44,6 +44,7 @@ import {
   getVendorCreditRemainingSubquery,
   vendorCreditRemaining,
 } from "@/finance/document-balance";
+import { followSettledBills } from "@/payment/bill/payment-batch/[batchId]/shared/run-lines";
 import {
   type DimensionShare,
   dimensionSharesByLine,
@@ -178,7 +179,7 @@ export async function withNoteForWrite<T>(
   if (!access.success) {
     return access;
   }
-  return await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const company = await lockLedgerCompany(tx, observed.companyId);
     const [note] = await tx
       .select()
@@ -200,6 +201,10 @@ export async function withNoteForWrite<T>(
     }
     return await run(tx, note, (company?.currency ?? "EUR").toUpperCase());
   });
+  if (result.success) {
+    await followSettledBills(observed.companyId, logger);
+  }
+  return result;
 }
 
 /** Open amount of a bill in 1/10000 units: total minus payments and credit. */

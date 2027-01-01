@@ -10,6 +10,8 @@ import {
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
+
 import { VendorCreditActionPage } from "../../action-page";
 import { VendorCreditStatus } from "../../enum";
 import type definition from "./definition";
@@ -72,15 +74,22 @@ export function VendorCreditPostWidget(_props: {
           : undefined
       }
     >
-      {(note) =>
-        note.hasStockedLines ? (
-          <ResultBanner
-            variant="info"
-            title={t("get.widget.stockHint")}
-            message={t("post.widget.stockHint")}
+      {(note) => (
+        <>
+          <BillRuns
+            companyId={note.companyId}
+            billIds={[note.originalBillId]}
+            effect="credit"
           />
-        ) : null
-      }
+          {note.hasStockedLines ? (
+            <ResultBanner
+              variant="info"
+              title={t("get.widget.stockHint")}
+              message={t("post.widget.stockHint")}
+            />
+          ) : null}
+        </>
+      )}
     </VendorCreditActionPage>
   );
 }

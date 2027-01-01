@@ -65,6 +65,7 @@ import { paymentBills } from "../../db";
 import { BillListStatus, BillStatus } from "../../enum";
 import { decimalToUnits } from "../../settlement";
 import { BillDuplicateReviewRepository } from "../duplicate-review/repository";
+import { loadPayingRuns } from "../payment-batch/check-payments";
 import {
   billActualCost,
   billCreditAmounts,
@@ -426,6 +427,12 @@ export class BillListRepository {
           : undefined,
         readSupplierBankGaps(today, companyIds),
       ]);
+      const payingRuns = await loadPayingRuns(
+        companyIds,
+        rows.flatMap(({ id, status: saved }) =>
+          saved === BillStatus.APPROVED ? [id] : [],
+        ),
+      );
       const settlingRows = rows.filter(
         (row) =>
           row.status === BillStatus.APPROVED || row.status === BillStatus.PAID,
@@ -509,6 +516,7 @@ export class BillListRepository {
             actualCost: costs.get(row.id),
             openAmount: openExact === null ? null : Number(openExact),
             companyName: companyNames.get(row.companyId) ?? null,
+            paymentRun: payingRuns.get(row.id),
           }),
         ),
       });

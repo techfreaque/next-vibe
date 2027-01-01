@@ -38,9 +38,10 @@ export const cashBookDesks = pgTable(
       scale: 4,
     }).notNull(),
     evidence: text("evidence").notNull(),
-    accountant: text("accountant").notNull(),
-    acceptedOn: date("accepted_on").notNull(),
-    acceptanceReference: text("acceptance_reference").notNull(),
+    /** Filled in when somebody else checked the opening amount. */
+    accountant: text("accountant"),
+    acceptedOn: date("accepted_on"),
+    acceptanceReference: text("acceptance_reference"),
     openedBy: uuid("opened_by").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     requestDigest: text("request_digest").notNull(),
@@ -87,12 +88,13 @@ export const cashBookVouchers = pgTable(
     relationshipTotalEur: numeric("relationship_total_eur", {
       precision: 14,
       scale: 4,
-    }).notNull(),
+    }),
+    /** With the two beside it: null where the country has no cash limit. */
     statutoryAmountEur: numeric("statutory_amount_eur", {
       precision: 14,
       scale: 4,
-    }).notNull(),
-    statutoryRule: text("statutory_rule").notNull(),
+    }),
+    statutoryRule: text("statutory_rule"),
     statutoryRateDate: date("statutory_rate_date"),
     statutoryQuotePerEuro: numeric("statutory_quote_per_euro", {
       precision: 16,

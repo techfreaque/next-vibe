@@ -9,6 +9,11 @@ export const translations: typeof enTranslations = {
     vendor: "वेंडर",
   },
   enums: {
+    partnerSalutation: {
+      ms: "सुश्री",
+      mr: "श्री",
+      none: "बिना संबोधन",
+    },
     partnerKind: {
       company: "कंपनी",
       person: "व्यक्ति",
@@ -37,6 +42,25 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    invoiceName: {
+      label: "प्राप्तकर्ता",
+      description: "इनवॉइस पर नाम। खाली हो तो संपर्क का नाम लगेगा।",
+      placeholder: "शर्मा ट्रेडर्स, लेखा विभाग",
+    },
+    lastName: {
+      label: "उपनाम",
+      description: "व्यक्ति का उपनाम।",
+      placeholder: "शर्मा",
+    },
+    firstName: {
+      label: "पहला नाम",
+      description: "व्यक्ति का पहला नाम।",
+      placeholder: "अंजलि",
+    },
+    salutation: {
+      label: "संबोधन",
+      description: "पत्र और ईमेल इस व्यक्ति को ऐसे संबोधित करते हैं।",
+    },
     invoiceAddress: {
       description: "इनवॉइस पते की गली",
     },
@@ -504,5 +528,9 @@ export const translations: typeof enTranslations = {
     previous: "पिछला",
     next: "अगला",
     vatLabel: "वैट",
+    allOrders: "सभी ऑर्डर",
+    allInvoices: "सभी इनवॉइस",
+    allBills: "सभी वेंडर बिल",
+    noBills: "इस सप्लायर का अभी कोई बिल नहीं है",
   },
 };

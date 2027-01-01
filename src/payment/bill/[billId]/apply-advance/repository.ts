@@ -55,6 +55,7 @@ import {
   toStoredResponse,
 } from "@/payment/settlement-requests";
 
+import { followSettledBills } from "../../payment-batch/[batchId]/shared/run-lines";
 import { refuseBillInRun } from "../../payment-batch/check-payments";
 import { billSupplierKey, getSupplierAdvanceBalance } from "./advances";
 import definitions, {
@@ -197,7 +198,7 @@ export class BillApplyAdvanceRepository {
       }
       const companyId = observed.companyId;
 
-      return await db.transaction(async (tx) => {
+      const result = await db.transaction(async (tx) => {
         const companyRow = await lockLedgerCompany(tx, companyId);
         const [bill] = await tx
           .select()
@@ -417,6 +418,10 @@ export class BillApplyAdvanceRepository {
         }
         return success(response);
       });
+      if (result.success) {
+        await followSettledBills(companyId, logger);
+      }
+      return result;
     } catch (error) {
       logger.error("Failed to apply supplier advance", parseError(error));
       return fail({

@@ -123,12 +123,16 @@ export const translations: typeof enTranslations = {
     title: "Zahlungsläufe",
     titleShort: "Zahlungsläufe",
     description:
-      "Mehrere Lieferantenrechnungen mit einer Bankdatei bezahlen. Vorher gibt eine zweite Person sie frei.",
+      "Mehrere Lieferantenrechnungen mit einer Bankdatei bezahlen. Vorher gibt eine zweite Person sie frei. Arbeitest du allein, gibst du sie selbst frei.",
     success: {
       title: "Zahlungsläufe geladen",
       description: "Zahlungsläufe erfolgreich abgerufen.",
     },
     fields: {
+      billIds: {
+        label: "Rechnungen",
+        description: "Nur Läufe, die eine dieser Rechnungen noch bezahlen",
+      },
       companyId: {
         label: "Unternehmen",
         description: "Zahlungsläufe nach Unternehmen filtern",
@@ -185,7 +189,7 @@ export const translations: typeof enTranslations = {
     title: "Neuer Zahlungslauf",
     titleShort: "Neuer Zahlungslauf",
     description:
-      "Wähle die Rechnungen, die du zusammen bezahlen willst. Eine zweite Person gibt den Zahlungslauf frei. Danach kannst du die Bankdatei herunterladen.",
+      "Wähle die Rechnungen, die du zusammen bezahlen willst. Eine zweite Person gibt den Zahlungslauf frei. Arbeitest du allein, gibst du ihn selbst frei. Danach lädst du die Bankdatei herunter.",
     success: {
       title: "Zahlungslauf gespeichert",
       description:
@@ -296,6 +300,12 @@ export const translations: typeof enTranslations = {
         "Sobald das geklärt ist, können diese Rechnungen mit in den Lauf.",
       inRun: "Schon in einem Zahlungslauf: {{count}}",
       purpose: "Verwendungszweck ändern",
+      tickedInRun:
+        "Schon in einem anderen Zahlungslauf, deshalb nicht in diesem: {{count}}",
+      tickedUnknown:
+        "Angekreuzte Rechnungen, die hier nicht zahlbar sind: {{count}}. Sie sind bezahlt, noch nicht freigegeben oder gehören zu einem anderen Unternehmen.",
+      tickedNone:
+        "Von deinen angekreuzten Rechnungen bleibt für diesen Lauf keine übrig.",
     },
   },
   get: {
@@ -329,7 +339,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       sharedConfirmed:
-        "{{names}} nutzen dasselbe Bankkonto. Jemand hat bestätigt, dass das stimmt.",
+        "{{names}} nutzen dasselbe Bankkonto. Das wurde bestätigt, bevor die App Name und Tag festhielt.",
       giveAccess: "Zugang geben",
       soleApproverBody:
         "Außer dir gibt es im Unternehmen keinen Inhaber oder Admin. Soll eine zweite Person Zahlungen prüfen, gib jemandem aus dem Team Zugang.",
@@ -394,6 +404,14 @@ export const translations: typeof enTranslations = {
       cancelledBody: "Die Rechnungen sind frei für einen neuen Lauf.",
       fileAgain: "Datei noch einmal holen",
       returnedBy: "Zurückgegeben von",
+      paidOn: "Bezahlt am",
+      paidTitleOn: "Seit {{date}} sind alle Rechnungen in diesem Lauf bezahlt",
+      sharedConfirmedBy:
+        "{{names}} nutzen dasselbe Bankkonto. {{name}} hat das am {{date}} bestätigt.",
+      draftSoleBody:
+        "Nur du kannst hier freigeben. Deshalb machst du beide Schritte selbst: zur Freigabe geben, dann prüfen und freigeben.",
+      cancelledSettled:
+        "Alle Rechnungen darin wurden anders beglichen. Es ist nichts mehr zu zahlen.",
     },
   },
   approve: {
@@ -527,6 +545,7 @@ export const translations: typeof enTranslations = {
     short: "Tag ist vorbei",
     otherwiseFine:
       "Die Rechnungen sind in Ordnung. Noch ist nichts gespeichert.",
+    change: "Tag ändern",
   },
   fileAgain: {
     title: "Diese Datei gab es schon einmal",
@@ -536,6 +555,17 @@ export const translations: typeof enTranslations = {
     open: "Diese Rechnung ist im Zahlungslauf {{batchNumber}}. Willst du sie anders bezahlen, nimm sie dort zuerst heraus.",
     atBank:
       "Die Bankdatei des Zahlungslaufs {{batchNumber}} mit dieser Rechnung ist schon erstellt. Trage den Lauf als bezahlt ein. Wurde die Datei nie hochgeladen, brich den Lauf zuerst ab.",
+    label: "Im Zahlungslauf {{batchNumber}}",
+    lowers:
+      "Diese Rechnung ist im Zahlungslauf {{batchNumber}}. Sobald das gebucht ist, zahlt der Lauf nur noch, was offen ist. Ist nichts mehr offen, fällt die Rechnung aus dem Lauf.",
+    approveAgain:
+      "Der Lauf ist schon freigegeben. Weil sich sein Betrag ändert, muss ihn jemand noch einmal freigeben.",
+    creditAtBank:
+      "Die Bankdatei des Zahlungslaufs {{batchNumber}} zahlt diese Rechnung schon voll. Die Gutschrift ändert das nicht mehr: Sie bleibt frei für eine andere Rechnung dieses Lieferanten oder eine Rückzahlung.",
+    bank: "Diese Rechnung ist auch im Zahlungslauf {{batchNumber}}, den noch keine Bank hat. Der Auszug zeigt, dass das Geld schon weg ist. Nach dem Speichern fällt die Rechnung aus dem Lauf und wird nicht doppelt bezahlt.",
+    bankPaid:
+      "Der Zahlungslauf {{batchNumber}} zahlt diese Rechnung, seine Bankdatei ist schon erstellt. Diese Zeile ist die Zahlung daraus.",
+    add: "In einen Zahlungslauf",
   },
   problems: {
     otherRun: "Schon im Zahlungslauf {{batchNumber}}.",
