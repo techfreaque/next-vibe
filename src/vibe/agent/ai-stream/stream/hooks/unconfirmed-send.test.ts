@@ -20,13 +20,13 @@ const page = Object.assign(new EventTarget(), {
 /** New for each test: the page lifecycle keeps its clock on the window. */
 let line = new EventTarget();
 const previous = [
-  [globalThis, "document"],
-  [globalThis, "window"],
-  [navigator, "onLine"],
-].map(([owner, name]) => ({
+  { owner: globalThis, name: "document" },
+  { owner: globalThis, name: "window" },
+  { owner: navigator, name: "onLine" },
+].map(({ owner, name }) => ({
   owner,
-  name: String(name),
-  value: Object.getOwnPropertyDescriptor(owner, String(name)),
+  name,
+  value: Object.getOwnPropertyDescriptor(owner, name),
 }));
 
 function setOnline(value: boolean): void {

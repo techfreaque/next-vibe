@@ -1085,7 +1085,7 @@ export function useAIStream(): UseAIStreamReturn {
       const wasGivenBack =
         !!data.userMessageId && sendGivenBackAgain(data.userMessageId);
       const giveUp = new AbortController();
-      let reportGivenBack: ReportLostWrite | null = null;
+      const givenBack: { report: ReportLostWrite | null } = { report: null };
       const copies: AbortController[] = [];
       const sendPost = async (): ReturnType<
         typeof streamMutation.mutateAsync
@@ -1199,7 +1199,7 @@ export function useAIStream(): UseAIStreamReturn {
             ...lineEvidence,
             online: isOnline(),
           };
-          reportGivenBack = (loss) =>
+          givenBack.report = (loss): void =>
             logger.error(MESSAGE_GIVEN_BACK, { ...loss, ...evidence });
           giveUp.abort();
           abortController.abort();
@@ -1219,7 +1219,7 @@ export function useAIStream(): UseAIStreamReturn {
         logger,
         locale,
         onUndelivered: sayNotArrived,
-        givenBack: () => reportGivenBack,
+        givenBack: () => givenBack.report,
       });
       const postStarted = post.then(
         (response) => response.success,
