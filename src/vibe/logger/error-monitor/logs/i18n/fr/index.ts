@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "Passez fingerprint ou id.",
     idNotUnique:
       "Le préfixe d'id {{id}} correspond à {{count}} lignes. Utilisez l'empreinte ou l'id complet.",
+    selectorUnmatched:
+      "Aucun groupe ne correspond à {{selector}}. Une empreinte compte 16 caractères. Une note sans statut n'est enregistrée que sur les groupes ouverts.",
   },
 
   statusFilter: {

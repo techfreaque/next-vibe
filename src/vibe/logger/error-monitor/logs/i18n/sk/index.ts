@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "Zadajte odtlačok chyby alebo ID záznamu.",
     idNotUnique:
       "Predpone ID {{id}} zodpovedá viacero záznamov ({{count}}). Zadajte odtlačok chyby alebo celé ID.",
+    selectorUnmatched:
+      "Hodnote {{selector}} nezodpovedá žiadna skupina. Odtlačok chyby má 16 znakov. Poznámka bez stavu sa uloží len pri otvorených skupinách.",
   },
 
   statusFilter: {

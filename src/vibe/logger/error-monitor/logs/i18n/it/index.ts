@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "Passare le impronte o id.",
     idNotUnique:
       "Id prefix {{id}} corrisponde alle righe {{count}}. Usa l'impronta digitale o l'id completo.",
+    selectorUnmatched:
+      "Nessun gruppo corrisponde a {{selector}}. Un'impronta ha 16 caratteri. Una nota senza stato viene salvata solo nei gruppi aperti.",
   },
 
   statusFilter: {

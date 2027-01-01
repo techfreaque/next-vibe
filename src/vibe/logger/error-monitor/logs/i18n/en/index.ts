@@ -16,6 +16,8 @@ export const translations = {
     missingTarget: "Pass fingerprint or id.",
     idNotUnique:
       "Id prefix {{id}} matches {{count}} rows. Use the fingerprint or the full id.",
+    selectorUnmatched:
+      "No group matches {{selector}}. A fingerprint has 16 characters. A note without a status is saved on open groups only.",
   },
 
   statusFilter: {

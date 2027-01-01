@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "Pase huellas dactilares o id.",
     idNotUnique:
       "Prefijo Id {{id}} coincide con las filas {{count}}. Usa la huella o el id completo.",
+    selectorUnmatched:
+      "Ningún grupo coincide con {{selector}}. Una huella tiene 16 caracteres. Una nota sin estado solo se guarda en grupos abiertos.",
   },
 
   statusFilter: {

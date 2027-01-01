@@ -384,7 +384,7 @@ it.each([
         message:
           selectorKind !== "id" && rowIdShapedCount > 0
             ? t("patch.fields.id.description")
-            : t("patch.errors.notFound.title"),
+            : expect.stringMatching(/^No group matches [^{]+\. A fingerprint/),
       });
       expect(warning.mock.calls).toEqual([
         [

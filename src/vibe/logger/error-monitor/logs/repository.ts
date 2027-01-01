@@ -831,7 +831,9 @@ export class ErrorLogsRepository {
       message:
         selectorKind !== "id" && rowIdShapedCount > 0
           ? t("patch.fields.id.description")
-          : t("patch.errors.notFound.title"),
+          : t("errors.selectorUnmatched", {
+              selector: distinctSelectors.slice(0, 5).join(", "),
+            }),
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
   }

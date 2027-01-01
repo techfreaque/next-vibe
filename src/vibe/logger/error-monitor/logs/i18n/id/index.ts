@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "Sertakan fingerprint atau ID.",
     idNotUnique:
       "Awalan ID {{id}} cocok dengan {{count}} baris. Gunakan fingerprint atau ID lengkap.",
+    selectorUnmatched:
+      "Tidak ada grup yang cocok dengan {{selector}}. Fingerprint terdiri dari 16 karakter. Catatan tanpa status hanya disimpan pada grup yang masih terbuka.",
   },
 
   statusFilter: {

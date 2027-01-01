@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "Informe o fingerprint ou o ID.",
     idNotUnique:
       "O prefixo {{id}} corresponde a {{count}} linhas. Use o fingerprint ou o ID completo.",
+    selectorUnmatched:
+      "Nenhum grupo corresponde a {{selector}}. Um fingerprint tem 16 caracteres. Uma nota sem status só é salva em grupos abertos.",
   },
 
   statusFilter: {

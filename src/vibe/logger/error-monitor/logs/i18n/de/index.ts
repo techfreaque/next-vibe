@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "Fingerprint oder ID angeben.",
     idNotUnique:
       "ID-Präfix {{id}} trifft {{count}} Zeilen. Fingerprint oder volle ID nutzen.",
+    selectorUnmatched:
+      "Keine Gruppe passt zu {{selector}}. Ein Fingerprint hat 16 Zeichen. Eine Notiz ohne Status wird nur an offenen Gruppen gespeichert.",
   },
 
   statusFilter: {

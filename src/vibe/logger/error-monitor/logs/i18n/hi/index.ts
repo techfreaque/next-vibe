@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "fingerprint या id दें।",
     idNotUnique:
       "Id प्रीफ़िक्स {{id}} से {{count}} रो मेल खाती हैं। fingerprint या पूरी id इस्तेमाल करें।",
+    selectorUnmatched:
+      "{{selector}} से कोई ग्रुप मेल नहीं खाता। fingerprint में 16 अक्षर होते हैं। बिना स्टेटस वाला नोट केवल खुले ग्रुप में सेव होता है।",
   },
 
   statusFilter: {

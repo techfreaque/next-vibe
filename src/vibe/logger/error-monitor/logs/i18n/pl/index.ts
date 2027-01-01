@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
     missingTarget: "Podaj fingerprint albo id.",
     idNotUnique:
       "Prefiks id {{id}} pasuje do {{count}} wierszy. Użyj fingerprintu albo pełnego id.",
+    selectorUnmatched:
+      "Żadna grupa nie pasuje do {{selector}}. Fingerprint ma 16 znaków. Notatka bez statusu zapisuje się tylko przy otwartych grupach.",
   },
 
   statusFilter: {
