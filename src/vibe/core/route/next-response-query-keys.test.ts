@@ -599,10 +599,14 @@ it("keeps the endpoint, caller and root error key on a generic 500", () => {
     fail({
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
       message: t("errorTypes.internal_error"),
-      cause: fail({
-        errorType: ErrorResponseTypes.DATABASE_ERROR,
-        message: t("errorTypes.database_error"),
-      }),
+      cause: withRouteFailureSource(
+        fail({
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+          message: t("errorTypes.database_error"),
+        }),
+        "handler-result",
+        "fixture-cause-branch",
+      ),
     }),
     { ...logger, error },
     locale,
@@ -617,6 +621,7 @@ it("keeps the endpoint, caller and root error key on a generic 500", () => {
       causeKey: "errorTypes.database_error",
       refusalDetail: expect.objectContaining({
         causeKeys: ["errorTypes.internal_error", "errorTypes.database_error"],
+        causeDenialCodes: ["fixture-cause-branch"],
         client: "script",
         referer: "/en-US/",
       }),

@@ -73,10 +73,13 @@ function buildErrorChain(error: ErrorResponseType): {
   logChain: string[];
   humanReadable: string;
   causeKeys: string[];
+  causeDenialCodes: string[];
 } {
   const logChain: string[] = [];
   const humanReadableParts: string[] = [];
   const causeKeys: string[] = [];
+  // Which branch below the answer refused: two causes often share one errorKey.
+  const causeDenialCodes: string[] = [];
   // The confirmation prompt includes the address the caller just verified
   // with a password. Keep the delivery outcome and error keys in server logs.
   const logMessages =
@@ -102,6 +105,11 @@ function buildErrorChain(error: ErrorResponseType): {
     humanReadableParts.push(`${indent}${currentError.message}`);
 
     causeKeys.push(currentError.errorType.errorKey);
+    const denialCode =
+      depth > 0 ? httpFailureSource(currentError)?.denialCode : undefined;
+    if (denialCode) {
+      causeDenialCodes.push(denialCode);
+    }
     currentError = currentError.cause;
     depth++;
   }
@@ -110,6 +118,7 @@ function buildErrorChain(error: ErrorResponseType): {
     logChain,
     humanReadable: humanReadableParts.join("\n"),
     causeKeys,
+    causeDenialCodes,
   };
 }
 
@@ -299,7 +308,8 @@ export function wrapErrorResponse(
   refusalAlreadyReported = false,
 ): NextResponse<ErrorResponseType> {
   // Build clean error chain
-  const { logChain, humanReadable, causeKeys } = buildErrorChain(error);
+  const { logChain, humanReadable, causeKeys, causeDenialCodes } =
+    buildErrorChain(error);
 
   // 4xx: delivered to the caller - usually expected (bad input, auth, no
   // credits), but several real client bugs only ever surfaced here (guest UI
@@ -373,6 +383,7 @@ export function wrapErrorResponse(
     : null;
   const refusalDetail = {
     causeKeys,
+    ...(causeDenialCodes.length ? { causeDenialCodes } : {}),
     chain: logChain.join("\n"),
     ...requestMeta,
     ...(toolRefusal ? { toolRefusal: { ...toolRefusal } } : {}),
