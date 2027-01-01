@@ -28,3 +28,12 @@ export function parseFormDate(
   const parsed = new Date(value);
   return Number.isFinite(parsed.getTime()) ? parsed : undefined;
 }
+
+/** What was typed and names no day. An empty field holds nothing to complain about. */
+export function unreadableDate(
+  value: Date | string | null | undefined,
+): string | undefined {
+  return typeof value === "string" && value.trim() && !parseFormDate(value)
+    ? value
+    : undefined;
+}

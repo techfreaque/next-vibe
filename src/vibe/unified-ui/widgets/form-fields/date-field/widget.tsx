@@ -22,7 +22,7 @@ import {
 } from "../../../_shared/use-widget-context";
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
-import { parseFormDate } from "../_shared/date-value";
+import { parseFormDate, unreadableDate } from "../_shared/date-value";
 import { FieldFrame } from "../_shared/field-frame";
 import {
   FieldValue,
@@ -134,12 +134,7 @@ export function DateFieldWidget<
                     )
                   }
                   onUnreadable={formField.onChange}
-                  unreadable={
-                    typeof formField.value === "string" &&
-                    !parseFormDate(formField.value)
-                      ? formField.value
-                      : undefined
-                  }
+                  unreadable={unreadableDate(formField.value)}
                   ref={formField.ref}
                   onBlur={formField.onBlur}
                   locale={locale}

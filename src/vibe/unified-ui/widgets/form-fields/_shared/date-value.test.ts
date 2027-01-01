@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseFormDate } from "./date-value";
+import { parseFormDate, unreadableDate } from "./date-value";
 
 test("restores serialized instants and preserves calendar days in the user's timezone", () => {
   const day = parseFormDate("2024-02-29");
@@ -20,4 +20,11 @@ test("restores serialized instants and preserves calendar days in the user's tim
   ]) {
     expect(parseFormDate(bad)).toBeUndefined();
   }
+});
+
+test("keeps typed text that names no day, and is silent about an empty field", () => {
+  expect(unreadableDate("31.02.")).toBe("31.02.");
+  expect(unreadableDate("")).toBeUndefined();
+  expect(unreadableDate(undefined)).toBeUndefined();
+  expect(unreadableDate("2027-01-31")).toBeUndefined();
 });

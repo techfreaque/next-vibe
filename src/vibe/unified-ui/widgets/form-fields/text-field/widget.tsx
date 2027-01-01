@@ -25,7 +25,7 @@ import {
 } from "../../../_shared/use-widget-context";
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
-import { parseFormDate } from "../_shared/date-value";
+import { parseFormDate, unreadableDate } from "../_shared/date-value";
 import { FieldFrame } from "../_shared/field-frame";
 import {
   FieldValue,
@@ -187,11 +187,7 @@ export function TextFieldWidget<
                   }
                   onBlur={formField.onBlur}
                   onUnreadable={formField.onChange}
-                  unreadable={
-                    formField.value && !parseFormDate(formField.value)
-                      ? String(formField.value)
-                      : undefined
-                  }
+                  unreadable={unreadableDate(formField.value)}
                   locale={locale}
                   aria-label={label ? withoutDateFormat(label) : undefined}
                   placeholder={datePlaceholder}
