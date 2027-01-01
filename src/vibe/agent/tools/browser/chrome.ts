@@ -240,6 +240,8 @@ async function launch(
     "--disable-background-networking",
     "--disable-sync",
     "--disable-extensions",
+    // A window would give screenshots the colours of its screen.
+    "--force-color-profile=srgb",
     "--disable-dev-shm-usage",
     ...(browserEnv.CHROME_SANDBOX
       ? []
