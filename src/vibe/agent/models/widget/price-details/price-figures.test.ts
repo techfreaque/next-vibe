@@ -31,6 +31,23 @@ describe("figures in the price box", () => {
     expect(ten?.credits).toBeCloseTo(10 * (one?.credits ?? 0));
   });
 
+  it("names the size where the price depends on it", () => {
+    const [anyModel] = paid;
+    const figures = priceFigures({
+      ...anyModel,
+      creditCostPerSecond: 3,
+      defaultDurationSeconds: 5,
+      pricingByResolution: { "1080p": 14, "480p": 2, "720p": 3 },
+    });
+    expect(figures?.examples.map(({ size }) => size)).toEqual([
+      "480p",
+      "720p",
+      "1080p",
+    ]);
+    const [small, , large] = figures?.examples ?? [];
+    expect((large?.credits ?? 0) / (small?.credits ?? 1)).toBeCloseTo(7, 1);
+  });
+
   it("only promises a saving the rates show", () => {
     for (const option of paid) {
       const figures = priceFigures(option);

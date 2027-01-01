@@ -80,10 +80,13 @@ export function PriceDetails({
       {figures && state === "priced" ? (
         <>
           <Div className="flex flex-col gap-1.5">
-            {figures.examples.map(({ key, credits, count }) => (
+            {figures.examples.map(({ key, credits, count, size }) => (
               <Row
-                key={`${key}${count ?? ""}`}
-                label={t(`example.${key}`, { count: count ?? 0 })}
+                key={`${key}${count ?? ""}${size ?? ""}`}
+                label={[
+                  t(`example.${key}`, { count: count ?? 0 }),
+                  ...(size ? [size] : []),
+                ].join(", ")}
                 value={amount(credits)}
               />
             ))}

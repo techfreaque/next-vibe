@@ -22,6 +22,8 @@ import { tokenPrices } from "../../pricing/token-prices";
 const SPEECH_CHARACTERS_PER_MINUTE = 900;
 const SHORT_MESSAGE_CHARACTERS = 200;
 const VIDEO_SECONDS = [5, 10] as const;
+/** A box lists no more sizes than this, the cheapest first. */
+const MAX_SIZES = 3;
 const MINUTE = 60;
 
 export type PriceUnit =
@@ -54,6 +56,8 @@ export interface PriceExample {
   credits: number;
   /** Length of a video. */
   count?: number;
+  /** Size of the picture or video, where the price depends on it. */
+  size?: string;
 }
 
 export type PriceRateKey =
@@ -126,18 +130,42 @@ function plain(
   return { unit, examples, cachedSaving: null, fixed: false, rates };
 }
 
+type PricedModel = CreditCostInput & {
+  id?: string;
+  minimumCreditsPerRequest?: number;
+  pricingByResolution?: Partial<Record<string, number>>;
+};
+
+/** Sizes with a price of their own; empty where every size costs the same. */
+function pricedSizes(model: PricedModel): { size: string; rate: number }[] {
+  const sizes = Object.entries(model.pricingByResolution ?? {})
+    .flatMap(([size, rate]) => (rate === undefined ? [] : [{ size, rate }]))
+    .toSorted((a, b) => a.rate - b.rate);
+  return new Set(sizes.map(({ rate }) => rate)).size > 1
+    ? sizes.slice(0, MAX_SIZES)
+    : [];
+}
+
 /** Null for a model that costs nothing. */
 export function priceFigures(
-  model: CreditCostInput & {
-    id?: string;
-    minimumCreditsPerRequest?: number;
-  },
+  model: PricedModel,
   /** Expected price of the next message of the open chat. */
   nextInChat?: number,
 ): PriceFigures | null {
   const price = getModelPrice(model);
   if (price === 0) {
     return null;
+  }
+  const sizes = pricedSizes(model);
+  if (model.creditCostPerImage && sizes.length > 0) {
+    return plain(
+      "picture",
+      sizes.map(({ size, rate }) => ({
+        key: "picture",
+        size,
+        credits: getModelPrice({ ...model, creditCostPerImage: rate }),
+      })),
+    );
   }
   if (model.creditCostPerImage) {
     return plain("picture", [
@@ -153,6 +181,22 @@ export function priceFigures(
   }
   const perSecond = model.creditCostPerSecond;
   if (perSecond !== undefined && model.defaultDurationSeconds !== undefined) {
+    const [seconds] = VIDEO_SECONDS;
+    if (sizes.length > 0) {
+      return plain(
+        "video",
+        sizes.map(({ size, rate }) => ({
+          key: "seconds",
+          count: seconds,
+          size,
+          credits: getModelPrice({
+            ...model,
+            creditCostPerSecond: rate,
+            defaultDurationSeconds: seconds,
+          }),
+        })),
+      );
+    }
     return plain(
       "video",
       VIDEO_SECONDS.map((count) => ({
