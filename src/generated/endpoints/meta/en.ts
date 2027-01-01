@@ -11961,7 +11961,7 @@ const chunk1: EndpointMeta[] = [
     title: "Free Credit Farming Blocked",
     titleShort: "Farming Blocked",
     description:
-      "Blocked free-credit farming attempts per bucket: subnet budget full (accounts or guests), duplicate email, disposable email. A spike means someone is farming.",
+      "Blocked free-credit farming attempts per bucket: subnet budget full (accounts or guests). A spike means someone is farming.",
     icon: "shield",
     category: "analytics",
     subCategory: "creditsData",

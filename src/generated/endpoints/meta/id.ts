@@ -1418,7 +1418,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Upaya farming kredit gratis diblokir",
     titleShort: "Farming diblokir",
     description:
-      "Upaya farming kredit gratis yang diblokir per interval: kuota subnet penuh (akun atau tamu), email duplikat, atau email sekali pakai. Lonjakan menandakan adanya aktivitas farming.",
+      "Upaya farming kredit gratis yang diblokir per interval: kuota subnet penuh (akun atau tamu). Lonjakan menandakan adanya aktivitas farming.",
   },
   "credits-free-grants": {
     title: "Pemberian kredit gratis",

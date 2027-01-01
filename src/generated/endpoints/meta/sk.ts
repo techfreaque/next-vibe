@@ -1414,7 +1414,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Zablokované pokusy o zneužitie bezplatných kreditov",
     titleShort: "Zablokované pokusy o zneužitie",
     description:
-      "Počet zablokovaných pokusov o hromadné získavanie bezplatných kreditov za interval. Dôvody zahŕňajú vyčerpaný limit podsiete pre účty alebo hostí, opakované použitie tej istej adresy a dočasný e-mail. Prudký nárast naznačuje zneužitie.",
+      "Počet zablokovaných pokusov o hromadné získavanie bezplatných kreditov za interval. Dôvodom je vyčerpaný limit podsiete pre účty alebo hostí. Prudký nárast naznačuje zneužitie.",
   },
   "credits-free-grants": {
     title: "Pridelené bezplatné kredity",

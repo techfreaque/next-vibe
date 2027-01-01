@@ -1427,7 +1427,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Free Credit Farming Bloccato",
     titleShort: "Agricoltura bloccata",
     description:
-      "Bloccato tentativi di free-credit per secchio: budget subnet pieno (conti o ospiti), e-mail duplicata, e-mail usa e getta. Un picco significa che qualcuno è l'agricoltura.",
+      "Bloccato tentativi di free-credit per secchio: budget subnet pieno (conti o ospiti). Un picco significa che qualcuno è l'agricoltura.",
   },
   "credits-free-grants": {
     title: "Credits Contributi gratuiti",

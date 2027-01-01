@@ -1415,7 +1415,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Bloqueios de abuso de créditos gratuitos",
     titleShort: "Abusos bloqueados",
     description:
-      "Tentativas bloqueadas de abuso de créditos gratuitos por intervalo: cota da sub-rede esgotada (contas ou visitantes), e-mail duplicado ou e-mail descartável. Um pico indica que alguém está tentando burlar o limite gratuito.",
+      "Tentativas bloqueadas de abuso de créditos gratuitos por intervalo: cota da sub-rede esgotada (contas ou visitantes). Um pico indica que alguém está tentando burlar o limite gratuito.",
   },
   "credits-free-grants": {
     title: "Créditos grátis concedidos",

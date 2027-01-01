@@ -1414,7 +1414,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "credits-farming-blocked": {
     title: "Crédito libre Farming Blocked",
     description:
-      "Bloqueo de los intentos de cultivo de crédito libre por cubo: presupuesto de subred completo (cuentas o invitados), correo electrónico duplicado, correo electrónico desechable. Un pico significa que alguien está cultivando.",
+      "Bloqueo de los intentos de cultivo de crédito libre por cubo: presupuesto de subred completo (cuentas o invitados). Un pico significa que alguien está cultivando.",
   },
   "credits-free-grants": {
     titleShort: "Subvenciones gratuitas",

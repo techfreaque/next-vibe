@@ -1417,7 +1417,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Farming de crédits gratuits bloqué",
     titleShort: "Farming bloqué",
     description:
-      "Tentatives de farming de crédits gratuits bloquées par intervalle : budget du sous-réseau épuisé (comptes ou invités), e-mail en double, e-mail jetable. Un pic signifie que quelqu'un farme.",
+      "Tentatives de farming de crédits gratuits bloquées par intervalle : budget du sous-réseau épuisé (comptes ou invités). Un pic signifie que quelqu'un farme.",
   },
   "credits-free-grants": {
     title: "Crédits gratuits offerts",

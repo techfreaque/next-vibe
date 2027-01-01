@@ -1423,7 +1423,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Gratis-Credit-Farming geblockt",
     titleShort: "Farming geblockt",
     description:
-      "Abgewehrte Versuche, Gratis-Credits abzugreifen, pro Bucket: Subnetz-Kontingent voll (Konten oder Gäste), doppelte E-Mail, Wegwerf-E-Mail. Ein Ausschlag heißt: Hier farmt jemand.",
+      "Abgewehrte Versuche, Gratis-Credits abzugreifen, pro Bucket: Subnetz-Kontingent voll (Konten oder Gäste). Ein Ausschlag heißt: Hier farmt jemand.",
   },
   "credits-free-grants": {
     title: "Kostenlose Credit-Zuweisungen",

@@ -1411,7 +1411,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Zablokowany farming darmowych kredytów",
     titleShort: "Zablokowany farming",
     description:
-      "Zablokowane próby wyłudzenia darmowych kredytów w każdym przedziale: limit podsieci wyczerpany (konta lub goście), powtórzony e-mail, jednorazowy e-mail. Skok oznacza, że ktoś farmi.",
+      "Zablokowane próby wyłudzenia darmowych kredytów w każdym przedziale: limit podsieci wyczerpany (konta lub goście). Skok oznacza, że ktoś farmi.",
   },
   "credits-free-grants": {
     title: "Darmowe granty kredytów",
