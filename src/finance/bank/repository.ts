@@ -6,7 +6,6 @@ import {
   count,
   eq,
   getTableColumns,
-  gt,
   gte,
   ilike,
   inArray,
@@ -32,7 +31,6 @@ import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repositor
 import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { z } from "zod";
 
 import {
   accountNodes,
@@ -41,7 +39,6 @@ import {
 } from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
-  JournalEntryStatus,
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
@@ -61,10 +58,6 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { screenBankFileRows } from "@/finance/bank-connections/privacy/repository";
 import {
-  getBillPaymentsSubquery,
-  getInvoiceOpenBalanceParts,
-} from "@/finance/document-balance";
-import {
   canManageCompanyDocuments,
   getDocumentAccess,
 } from "@/finance/document-company-scope";
@@ -74,13 +67,8 @@ import {
   documentSearchPattern,
 } from "@/finance/document-list";
 import { followSettledBills } from "@/payment/bill/payment-batch/[batchId]/shared/run-lines";
-import {
-  loadBillCredits,
-  loadSupplierTermLines,
-} from "@/payment/bill/shared/discount";
 import { paymentBills, paymentInvoices } from "@/payment/db";
-import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { getCountryProfile } from "@/tax/compliance/profiles";
+import { BillStatus } from "@/payment/enum";
 
 import type {
   BankAutoMatchRequest,
@@ -112,10 +100,12 @@ import type {
 } from "./match/definition";
 import { postBankAdjustment } from "./matching/adjustment";
 import {
+  findLineCandidates,
+  firstCandidate,
+  matchingCriteria,
+} from "./matching/candidates";
+import {
   canAcceptBankSuggestion,
-  dateDistanceDays,
-  discountKeptByLine,
-  findSwitchedOffAccount,
   getCompanyBankAccountStatuses,
   runBankAutoMatch,
 } from "./matching/engine";
@@ -124,7 +114,6 @@ import { getBankPaymentBasis } from "./matching/payment-basis";
 import { bankUnits, planBankMatch } from "./matching/plan";
 import { BankSplitRepository } from "./matching/split-repository";
 import { openBankLine } from "./shared/open-line";
-import type { bankDocumentCandidateSchema } from "./shared/schemas";
 import { parseStatementFile } from "./statement/file";
 import {
   type NormalizedBankImport,
@@ -134,73 +123,6 @@ import {
 import { keyStatementRows } from "./statement/identity";
 import { parsePdfStatementBase64 } from "./statement/pdf";
 import { BankStatementRepository } from "./statement/repository";
-
-type MatchReason = "amount" | "date" | "counterparty" | "reference";
-
-function comparable(value: string | null | undefined): string {
-  return (value ?? "")
-    .normalize("NFKC")
-    .toUpperCase()
-    .replaceAll(/\s+/gu, " ")
-    .trim();
-}
-
-/** The evidence behind a proposed match, in the order the owner reads it. */
-function matchReasons(input: {
-  amount: boolean;
-  dayDistance?: number;
-  lineTexts: (string | null | undefined)[];
-  candidateTexts: (string | null | undefined)[];
-  reference?: string | null;
-}): MatchReason[] {
-  const lineTexts = input.lineTexts
-    .map(comparable)
-    .filter((v) => v.length >= 3);
-  const candidateTexts = input.candidateTexts
-    .map(comparable)
-    .filter((v) => v.length >= 3);
-  const reference = comparable(input.reference);
-  const reasons: MatchReason[] = [];
-  if (
-    reference.length >= 3 &&
-    lineTexts.some((text) => text.includes(reference))
-  ) {
-    reasons.push("reference");
-  }
-  if (input.amount) {
-    reasons.push("amount");
-  }
-  if (input.dayDistance !== undefined && input.dayDistance <= 3) {
-    reasons.push("date");
-  }
-  if (
-    lineTexts.some((text) =>
-      candidateTexts.some(
-        (candidate) => text.includes(candidate) || candidate.includes(text),
-      ),
-    )
-  ) {
-    reasons.push("counterparty");
-  }
-  return reasons;
-}
-
-function reasonScore(
-  reasons: readonly MatchReason[],
-  invoice: boolean,
-  incoming: boolean,
-): number {
-  const weights: Record<MatchReason, number> = {
-    reference: 50,
-    amount: 40,
-    counterparty: 20,
-    date: 10,
-  };
-  return (
-    reasons.reduce((sum, reason) => sum + weights[reason], 0) +
-    (invoice === incoming ? 15 : 0)
-  );
-}
 
 export class BankReconciliationRepository {
   private static readonly pageSize = 25;
@@ -1138,6 +1060,20 @@ export class BankReconciliationRepository {
           },
         ]),
       );
+      // No sure match is not the same as none: the page of the line shows it.
+      const unsureIds = canManage
+        ? openLineIds.filter((id) => !suggestionsByLine.has(id))
+        : [];
+      const hints = unsureIds.length
+        ? await findLineCandidates(
+            db,
+            await db
+              .select()
+              .from(bankStatementLines)
+              .where(inArray(bankStatementLines.id, unsureIds)),
+            locale,
+          )
+        : undefined;
       const [settings] = canManage
         ? await db
             .select({
@@ -1163,10 +1099,14 @@ export class BankReconciliationRepository {
         : [];
       return success({
         ...page,
-        lines: page.lines.map((line) => ({
-          ...line,
-          suggestion: suggestionsByLine.get(line.id),
-        })),
+        lines: page.lines.map((line) => {
+          const candidates = hints?.get(line.id);
+          return {
+            ...line,
+            suggestion: suggestionsByLine.get(line.id),
+            hint: candidates && firstCandidate(candidates),
+          };
+        }),
         bookingRange,
         appliedSearch: search,
         selectedCompanyId: companyId,
@@ -1324,117 +1264,13 @@ export class BankReconciliationRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      const [settings] = await db
-        .select()
-        .from(bankAccountReconciliationSettings)
-        .where(
-          and(
-            eq(bankAccountReconciliationSettings.accountId, line.accountId),
-            eq(bankAccountReconciliationSettings.companyId, line.companyId),
-          ),
-        );
       const [company] = await db
-        .select({ currency: companies.currency, country: companies.country })
+        .select({ country: companies.country })
         .from(companies)
         .where(eq(companies.id, line.companyId));
-      const withAdjustments =
-        settings &&
-        company?.currency === line.currency &&
-        (settings.foreignCurrency || (settings.feeAccountId && line.feeAmount));
-      const interval = (settings?.maxDateDistanceDays ?? 0) * 86_400_000;
-      const booked = new Date(line.bookedDate).getTime();
-      const candidates = line.matchedJournalLineId
-        ? []
-        : await db
-            .select({
-              id: journalEntryLines.id,
-              entryNumber: journalEntries.entryNumber,
-              description: sql<string>`coalesce(${journalEntryLines.description}, ${journalEntries.description})`,
-              journalDate: journalEntries.date,
-              sign: journalEntryLines.type,
-              amount: journalEntryLines.amount,
-              sourceId: journalEntries.sourceId,
-              sourceType: journalEntries.sourceType,
-            })
-            .from(journalEntryLines)
-            .innerJoin(
-              journalEntries,
-              eq(journalEntries.id, journalEntryLines.journalEntryId),
-            )
-            .leftJoin(
-              bankStatementLines,
-              eq(bankStatementLines.matchedJournalLineId, journalEntryLines.id),
-            )
-            .where(
-              and(
-                BankReconciliationRepository.matchingCriteria(line, false),
-                isNull(bankStatementLines.id),
-                or(
-                  BankReconciliationRepository.matchingCriteria(line),
-                  withAdjustments
-                    ? and(
-                        inArray(journalEntries.sourceType, [
-                          JournalSourceType.AR_PAYMENT,
-                          JournalSourceType.AP_PAYMENT,
-                        ]),
-                        gte(journalEntries.date, new Date(booked - interval)),
-                        lt(
-                          journalEntries.date,
-                          new Date(booked + interval + 86_400_000),
-                        ),
-                      )
-                    : undefined,
-                ),
-              ),
-            )
-            .orderBy(
-              sql`abs((case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end) - ${line.amount}::numeric)`,
-              sql`abs(${journalEntries.date}::date - ${line.bookedDate}::date)`,
-              asc(journalEntries.date),
-              asc(journalEntryLines.id),
-            )
-            .limit(50);
-      const matched = await Promise.all(
-        candidates.map(async (candidate) => {
-          const carrying = `${candidate.sign === LineType.CREDIT ? "-" : ""}${candidate.amount.toFixed(4)}`;
-          const document =
-            carrying !== line.amount && withAdjustments
-              ? await getBankPaymentBasis(db, line.companyId, candidate)
-              : undefined;
-          const plan = planBankMatch({
-            ...line,
-            carrying,
-            booked: line.amount,
-            carryingDate: candidate.journalDate,
-            settings,
-            document,
-          });
-          const dayDistance = Math.round(
-            dateDistanceDays(line.bookedDate, candidate.journalDate),
-          );
-          return plan
-            ? {
-                id: candidate.id,
-                entryNumber: candidate.entryNumber,
-                description:
-                  candidate.description &&
-                  readableEntryText(candidate.description, locale),
-                journalDate: candidate.journalDate,
-                kind: plan.kind,
-                fee: Number(plan.fee) / 10_000,
-                fx: Number(plan.fx) / 10_000,
-                dayDistance,
-                reasons: matchReasons({
-                  amount: carrying === line.amount,
-                  dayDistance,
-                  lineTexts: [line.counterparty, line.description],
-                  candidateTexts: [candidate.description],
-                }),
-              }
-            : null;
-        }),
-      );
-      const matches = matched.filter((row) => row !== null);
+      const { matches, documentCandidates } = (
+        await findLineCandidates(db, [line], locale)
+      ).get(line.id) ?? { matches: [], documentCandidates: [] };
 
       const splitsRows = await db
         .select({
@@ -1501,176 +1337,6 @@ export class BankReconciliationRepository {
             )
             .where(eq(journalEntryLines.id, line.matchedJournalLineId))
         : [];
-
-      const documentCandidates: Array<
-        z.infer<typeof bankDocumentCandidateSchema> & { reasons: MatchReason[] }
-      > = [];
-      if (!line.matchedJournalLineId && !line.matchedAt) {
-        const lineUnits = bankUnits(line.amount);
-        const balanceParts = getInvoiceOpenBalanceParts(
-          db,
-          line.companyId,
-          line.currency,
-        );
-        const openInvoices = await db
-          .select({
-            id: paymentInvoices.id,
-            invoiceNumber: paymentInvoices.invoiceNumber,
-            providerInvoiceId: paymentInvoices.providerInvoiceId,
-            currency: paymentInvoices.currency,
-            dueDate: paymentInvoices.dueDate,
-            metadata: paymentInvoices.metadata,
-            openAmount: balanceParts.openAmount,
-          })
-          .from(paymentInvoices)
-          .leftJoin(balanceParts.payments, balanceParts.paymentJoin)
-          .leftJoin(balanceParts.credits, balanceParts.creditJoin)
-          .where(
-            and(
-              eq(paymentInvoices.companyId, line.companyId),
-              eq(paymentInvoices.status, InvoiceStatus.OPEN),
-              sql`${paymentInvoices.currency} = ${line.currency}`,
-            ),
-          )
-          .limit(30);
-        for (const inv of openInvoices) {
-          const openCents = Math.round(Number(inv.openAmount) * 100);
-          if (openCents <= 0) {
-            continue;
-          }
-          const customerName =
-            typeof inv.metadata === "object" &&
-            inv.metadata !== null &&
-            "customerName" in inv.metadata &&
-            typeof inv.metadata.customerName === "string"
-              ? inv.metadata.customerName
-              : "";
-          const documentNumber = inv.invoiceNumber ?? inv.providerInvoiceId;
-          documentCandidates.push({
-            id: inv.id,
-            documentType: "invoice",
-            documentNumber,
-            counterpartyName: customerName,
-            openAmount: (openCents / 100).toFixed(4),
-            currency: inv.currency,
-            dueDate: inv.dueDate?.toISOString().slice(0, 10) ?? null,
-            reasons: matchReasons({
-              amount: lineUnits === BigInt(openCents) * BigInt(100),
-              dayDistance: inv.dueDate
-                ? dateDistanceDays(line.bookedDate, inv.dueDate)
-                : undefined,
-              lineTexts: [line.counterparty, line.description],
-              candidateTexts: [customerName],
-              reference: documentNumber,
-            }),
-          });
-        }
-
-        // Approved bills only (they carry the AP liability), offered at what
-        // partial payments, splits and credit notes left open.
-        const billPayments = getBillPaymentsSubquery(
-          db,
-          line.companyId,
-          line.currency,
-        );
-        const openBills = await db
-          .select({
-            id: paymentBills.id,
-            billNumber: paymentBills.billNumber,
-            supplierName: paymentBills.supplierName,
-            vendorId: paymentBills.vendorId,
-            billDate: paymentBills.billDate,
-            total: paymentBills.total,
-            paid: sql<string>`coalesce(${billPayments.paid}, 0)`,
-            currency: paymentBills.currency,
-            dueDate: paymentBills.dueDate,
-          })
-          .from(paymentBills)
-          .leftJoin(
-            billPayments,
-            sql`${billPayments.billId} = ${paymentBills.id}`,
-          )
-          .where(
-            and(
-              eq(paymentBills.companyId, line.companyId),
-              eq(paymentBills.status, BillStatus.APPROVED),
-              sql`${paymentBills.currency} = ${line.currency}`,
-            ),
-          )
-          .limit(30);
-        const supplierTerms = await loadSupplierTermLines(
-          db,
-          line.companyId,
-          openBills.map(({ vendorId }) => vendorId),
-        );
-        const billCredits = await loadBillCredits(
-          db,
-          line.companyId,
-          openBills.map(({ id }) => id),
-        );
-        const closedDiscountAccount = await findSwitchedOffAccount(
-          db,
-          line.companyId,
-          "discount",
-          getCountryProfile(company?.country).discountReceivedAccount,
-        );
-        for (const row of openBills) {
-          const open =
-            Math.round(row.total * 10_000) -
-            Math.round(Number(row.paid) * 10_000);
-          if (open <= 0) {
-            continue;
-          }
-          const bill = { ...row, total: open / 10_000 };
-          const kept = discountKeptByLine(
-            line,
-            row,
-            open,
-            supplierTerms,
-            billCredits,
-          );
-          const reasonsFor = (amount: boolean): MatchReason[] =>
-            matchReasons({
-              amount,
-              dayDistance: bill.dueDate
-                ? dateDistanceDays(line.bookedDate, bill.dueDate)
-                : undefined,
-              lineTexts: [line.counterparty, line.description],
-              candidateTexts: [bill.supplierName],
-              reference: bill.billNumber,
-            });
-          const plain = reasonsFor(lineUnits === -BigInt(open));
-          const discounted =
-            kept.full || (kept.cents > 0 && plain.includes("reference"));
-          documentCandidates.push({
-            id: bill.id,
-            documentType: "bill",
-            documentNumber: bill.billNumber ?? bill.id,
-            counterpartyName: bill.supplierName ?? "",
-            openAmount: bill.total.toFixed(4),
-            currency: bill.currency,
-            dueDate: bill.dueDate?.toISOString().slice(0, 10) ?? null,
-            reasons: discounted ? reasonsFor(true) : plain,
-            discount: discounted ? kept.cents / 100 : undefined,
-            blockedAccount: discounted ? closedDiscountAccount : undefined,
-          });
-        }
-        // Strongest evidence first: the row the reconciliation screen preselects.
-        const incoming = Number(line.amount) > 0;
-        documentCandidates.sort(
-          (left, right) =>
-            reasonScore(
-              right.reasons,
-              right.documentType === "invoice",
-              incoming,
-            ) -
-            reasonScore(
-              left.reasons,
-              left.documentType === "invoice",
-              incoming,
-            ),
-        );
-      }
 
       const canMatch = canManageCompanyDocuments(auth.data.role);
       const accounts =
@@ -1859,7 +1525,7 @@ export class BankReconciliationRepository {
           .where(
             and(
               eq(journalEntryLines.id, data.journalLineId),
-              BankReconciliationRepository.matchingCriteria(line, false),
+              matchingCriteria(line, false),
             ),
           )
           .limit(1)
@@ -2052,7 +1718,7 @@ export class BankReconciliationRepository {
         )
         .where(
           and(
-            BankReconciliationRepository.matchingCriteria(line),
+            matchingCriteria(line),
             isNull(bankStatementLines.id),
             sql`${paymentBills.currency} = ${documentedCurrency}`,
             eq(paymentBills.total, documentedAmount),
@@ -2127,27 +1793,5 @@ export class BankReconciliationRepository {
       ? await query.for("share", { of: accountNodes })
       : await query;
     return account;
-  }
-
-  private static matchingCriteria(
-    bankLine: Pick<
-      typeof bankStatementLines.$inferSelect,
-      "companyId" | "accountId" | "amount" | "currency"
-    >,
-    exact = true,
-  ): SQL | undefined {
-    return and(
-      eq(journalEntries.companyId, bankLine.companyId),
-      eq(journalEntries.status, JournalEntryStatus.POSTED),
-      ne(journalEntries.sourceType, JournalSourceType.BANK_RECONCILIATION),
-      isNull(journalEntries.reversedById),
-      eq(journalEntryLines.accountId, bankLine.accountId),
-      eq(journalEntryLines.currency, bankLine.currency),
-      inArray(journalEntryLines.type, [LineType.DEBIT, LineType.CREDIT]),
-      gt(journalEntryLines.amount, 0),
-      exact
-        ? sql`(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end) = ${bankLine.amount}::numeric`
-        : undefined,
-    );
   }
 }

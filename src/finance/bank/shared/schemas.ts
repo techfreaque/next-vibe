@@ -48,6 +48,13 @@ export const selectedBankSuggestionSchema = autoMatchItemSchema.pick({
   bookedDate: true,
 });
 
+/** What may fit an open line when nothing proves it. */
+export const bankLineHintSchema = z.object({
+  targetType: z.enum(["journal_line", "invoice", "bill"]),
+  target: z.string(),
+  reasons: z.array(matchReasonSchema),
+});
+
 export const bankLineSchema = z.object({
   id: z.uuid(),
   accountId: z.uuid().optional(),
@@ -57,6 +64,7 @@ export const bankLineSchema = z.object({
   accountName: z.string().optional(),
   isMatched: z.boolean().optional(),
   suggestion: autoMatchItemSchema.extend({ canAccept: z.boolean() }).optional(),
+  hint: bankLineHintSchema.optional(),
   amount: z.string(),
   currency: z.string(),
   statementId: z.uuid().nullable().optional(),

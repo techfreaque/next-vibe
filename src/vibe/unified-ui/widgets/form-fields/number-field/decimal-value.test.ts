@@ -56,7 +56,7 @@ test("accepts only the viewer's grouping and decimal syntax", () => {
   expect(parseDecimalInput("1,234,567.89", "hi-IN", "quantity")).toBeNaN();
 });
 
-test("round-trips the exact edit value and retains legacy decimal strings", () => {
+test("round-trips the exact edit value and writes a stored decimal string like a number", () => {
   for (const value of [-12.3456789012345, 0.0000000123456789, 0]) {
     const text = decimalInputText(value, "de-DE", "money", true, "KWD");
     expect(parseDecimalInput(text, "de-DE", "money")).toBe(value);
@@ -64,9 +64,15 @@ test("round-trips the exact edit value and retains legacy decimal strings", () =
   expect(decimalInputText(12.3456, "de-DE", "money", false, "KWD")).toBe(
     "12,346",
   );
-  expect(decimalInputText("12.3456", "de-DE", "money", false, "KWD")).toBe(
-    "12.3456",
+  expect(decimalInputText("-35.7000", "de-DE", "money", false, "EUR")).toBe(
+    "-35,70",
   );
+  expect(decimalInputText("-35.7000", "de-DE", "money", true, "EUR")).toBe(
+    "-35,7",
+  );
+  expect(
+    decimalInputText("12345678901234.5678", "de-DE", "money", false, "EUR"),
+  ).toBe("12345678901234.5678");
 });
 
 test("shows stored cents as an amount and stores a typed amount as cents", () => {

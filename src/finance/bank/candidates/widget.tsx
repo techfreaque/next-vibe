@@ -44,7 +44,6 @@ import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useMemo, useRef, useState } from "react";
-import type { z } from "zod";
 
 import { accountOptions } from "@/chart-of-accounts/account/account-field";
 import { everydayCosts } from "@/chart-of-accounts/account/everyday-costs/everyday-costs";
@@ -59,15 +58,13 @@ import { BillRuns } from "@/payment/bill/payment-batch/bill-runs";
 import followupDefinition from "../followup/definition";
 import listDefinition from "../list/definition";
 import matchDefinition from "../match/definition";
+import { fitsLine, type MatchReason } from "../shared/evidence";
 import { BankPageHeader } from "../shared/page-header";
-import type { matchReasonSchema } from "../shared/schemas";
 import { SuggestionNotes } from "../shared/suggestion-notes";
 import splitDefinition from "../split/definition";
 import { formatStatementMoney } from "../statement/display";
 import type definition from "./definition";
 import type { BankCandidatesResponse } from "./definition";
-
-type MatchReason = z.infer<typeof matchReasonSchema>;
 
 export function BankCandidatesWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -131,6 +128,8 @@ type Suggestion = {
   amount?: string;
   notes?: Parameters<typeof SuggestionNotes>[0]["item"];
   reasons: readonly MatchReason[];
+  /** The open invoice or bill it is about, also when it cannot be confirmed as it is. */
+  paper?: { type: "invoice" | "bill"; id: string };
   confirm?:
     | { kind: "journal"; id: string }
     | { kind: "document"; type: "invoice" | "bill"; id: string };
@@ -280,6 +279,7 @@ function ReconcileLine({
       amount: formatStatementMoney(doc.openAmount, doc.currency, locale),
       reasons: doc.reasons ?? [],
       notes: doc,
+      paper: { type: doc.documentType, id: doc.id },
       confirm:
         (doc.reasons ?? []).includes("amount") && !doc.blockedAccount
           ? {
@@ -290,11 +290,8 @@ function ReconcileLine({
           : undefined,
     })),
   ];
-  // A date close by says nothing on its own: only what shares the amount, the
-  // reference or the name counts as a suggestion.
   const fitting = allSuggestions.filter(
-    ({ confirm, reasons }) =>
-      confirm !== undefined || reasons.some((reason) => reason !== "date"),
+    ({ confirm, reasons }) => confirm !== undefined || fitsLine(reasons),
   );
   const showOthers = othersFor === statementLine.id;
   const suggestions = showOthers ? allSuggestions : fitting.slice(0, 6);
@@ -438,7 +435,18 @@ function ReconcileLine({
       push(routes.POST, {
         renderInModal: false,
         popNavigationOnSuccess: 1,
-        data: { companyId, lineId: statementLine.id },
+        data: {
+          companyId,
+          lineId: statementLine.id,
+          // The bill on the screen goes along; the split fills in its amount.
+          allocations: selected?.paper && [
+            {
+              targetType: selected.paper.type,
+              targetId: selected.paper.id,
+              amount: "",
+            },
+          ],
+        },
       }),
     );
   };
@@ -891,11 +899,10 @@ function ReconcileLine({
                   )}
               </Div>
             )}
-            {selected?.confirm?.kind === "document" &&
-            selected.confirm.type === "bill" ? (
+            {selected?.paper?.type === "bill" ? (
               <BillRuns
                 companyId={companyId}
-                billIds={[selected.confirm.id]}
+                billIds={[selected.paper.id]}
                 effect="bank"
               />
             ) : null}

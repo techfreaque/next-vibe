@@ -44,21 +44,27 @@ import { bankLineLabel, BankLinePicker } from "../shared/line-picker";
 import { BankPageHeader } from "../shared/page-header";
 import { formatStatementMoney } from "../statement/display";
 import type definition from "./definition";
+import {
+  amountFor,
+  emptyRow,
+  firstRows,
+  restOf,
+  splitGap,
+  type SplitRow,
+  type SplitTargetType,
+} from "./rows";
 
-type SplitTargetType = "journal_line" | "invoice" | "bill" | "account";
-
-const SPLIT_TARGET_JOURNAL: SplitTargetType = "journal_line";
-const SPLIT_TARGET_INVOICE: SplitTargetType = "invoice";
-const SPLIT_TARGET_BILL: SplitTargetType = "bill";
-const SPLIT_TARGET_ACCOUNT: SplitTargetType = "account";
-
-interface DraftAllocation {
-  key: string;
-  targetType: SplitTargetType;
-  targetId: string;
-  amount: string;
-  description: string;
+interface TargetOption {
+  id: string;
+  label: string;
 }
+
+const TARGET_TYPES: readonly SplitTargetType[] = [
+  "invoice",
+  "bill",
+  "account",
+  "journal_line",
+];
 
 export function BankSplitWidget({
   field,
@@ -113,62 +119,44 @@ export function BankSplitWidget({
 
   const accounts = review?.accounts ?? [];
 
-  const [rows, setRows] = useState<DraftAllocation[]>([
-    {
-      key: "row-1",
-      targetType: "invoice",
-      targetId: "",
-      amount: "",
-      description: "",
-    },
-  ]);
+  const [asked] = useState(() => form.getValues("allocations"));
+  const [edited, setEdited] = useState<{ line: string; rows: SplitRow[] }>();
+  const suggested = useMemo(
+    () => (review ? firstRows(review, asked) : []),
+    [review, asked],
+  );
+  const rows = edited?.line === lineId ? edited.rows : suggested;
+  const setRows = (change: (rows: SplitRow[]) => SplitRow[]): void =>
+    setEdited({ line: lineId, rows: change(rows) });
 
-  const lineAmount = Number(review?.statementLine.amount ?? 0);
   const lineCurrency = review?.statementLine.currency ?? "EUR";
-  const allocatedTotal = rows.reduce((sum, r) => {
-    const val = Number(r.amount);
-    return Number.isFinite(val) ? sum + val : sum;
-  }, 0);
-  const remaining = Math.round((lineAmount - allocatedTotal) * 10_000) / 10_000;
-  const isBalanced =
-    review !== undefined &&
-    Math.abs(remaining) < 0.00005 &&
-    rows.length > 0 &&
-    rows.every(
-      (r) =>
-        z.uuid().safeParse(r.targetId).success &&
-        /^-?(?:0|[1-9]\d{0,9})(?:\.\d{1,4})?$/u.test(r.amount.trim()) &&
-        Number(r.amount) !== 0,
-    );
+  const remaining = review ? restOf(review, rows) : 0;
+  const gap = review && splitGap(review, rows);
 
-  const addRow = (): void => {
-    const nextAmount = remaining !== 0 ? remaining.toFixed(4) : "";
-    setRows((prev) => [
-      ...prev,
-      {
-        key: `row-${Date.now()}-${prev.length}`,
-        targetType: lineAmount >= 0 ? "invoice" : "bill",
-        targetId: "",
-        amount: nextAmount,
-        description: "",
-      },
-    ]);
-  };
+  const addRow = (): void =>
+    setRows((prev) => [...prev, emptyRow(review, remaining)]);
 
-  const updateRow = (
-    key: string,
-    patch: Partial<Omit<DraftAllocation, "key">>,
-  ): void => {
+  const updateRow = (key: string, patch: Partial<SplitRow>): void =>
     setRows((prev) =>
       prev.map((row) => (row.key === key ? { ...row, ...patch } : row)),
     );
-  };
 
-  const removeRow = (key: string): void => {
-    setRows((prev) =>
-      prev.length > 1 ? prev.filter((r) => r.key !== key) : prev,
-    );
-  };
+  const chooseTarget = (row: SplitRow, targetId: string): void =>
+    updateRow(row.key, {
+      targetId,
+      amount:
+        row.typed || !review
+          ? row.amount
+          : amountFor(
+              review,
+              row.targetType,
+              targetId,
+              remaining + (Number(row.amount) || 0),
+            ),
+    });
+
+  const removeRow = (key: string): void =>
+    setRows((prev) => prev.filter((row) => row.key !== key));
 
   const submitSplit = (): void => {
     form.setValue(
@@ -185,13 +173,25 @@ export function BankSplitWidget({
     onSubmit?.();
   };
 
-  const invoiceOptions = (review?.documentCandidates ?? []).filter(
-    (d) => d.documentType === "invoice",
-  );
-  const billOptions = (review?.documentCandidates ?? []).filter(
-    (d) => d.documentType === "bill",
-  );
-  const journalOptions = review?.matches ?? [];
+  const papers = (type: "invoice" | "bill"): TargetOption[] =>
+    (review?.documentCandidates ?? [])
+      .filter(({ documentType }) => documentType === type)
+      .map((doc) => ({
+        id: doc.id,
+        label: `${[doc.documentNumber, doc.counterpartyName].filter(Boolean).join(" · ")} (${formatStatementMoney(doc.openAmount, doc.currency, locale)})`,
+      }));
+  const options: Record<SplitTargetType, TargetOption[]> = {
+    invoice: papers("invoice"),
+    bill: papers("bill"),
+    account: accounts.map(({ id, code, name }) => ({
+      id,
+      label: `${code} ${name}`,
+    })),
+    journal_line: (review?.matches ?? []).map((entry) => ({
+      id: entry.id,
+      label: `${entry.entryNumber} · ${entry.description}`,
+    })),
+  };
 
   return (
     <WidgetShell layout="page">
@@ -240,18 +240,9 @@ export function BankSplitWidget({
                 companyId={companyId}
                 value={lineId}
                 status="open"
-                onSelect={(id) => {
-                  form.setValue("lineId", id, { shouldDirty: true });
-                  setRows([
-                    {
-                      key: "row-1",
-                      targetType: SPLIT_TARGET_INVOICE,
-                      targetId: "",
-                      amount: "",
-                      description: "",
-                    },
-                  ]);
-                }}
+                onSelect={(id) =>
+                  form.setValue("lineId", id, { shouldDirty: true })
+                }
               />
             )}
           {candidateRead?.isError && (
@@ -287,7 +278,7 @@ export function BankSplitWidget({
                   value={
                     <Span
                       className={
-                        Math.abs(remaining) < 0.00005
+                        remaining === 0
                           ? "font-semibold text-success tabular-nums"
                           : "font-semibold text-warning tabular-nums"
                       }
@@ -306,21 +297,16 @@ export function BankSplitWidget({
                 {rows.map((row) => (
                   <Div
                     key={row.key}
-                    className="grid gap-2 rounded-lg border bg-card p-3 @md:grid-cols-[10rem_minmax(0,1.4fr)_8rem_minmax(0,1fr)_auto]"
+                    className="grid gap-2 rounded-lg border bg-card p-3 @2xl:grid-cols-2 @5xl:grid-cols-[13rem_minmax(0,1.6fr)_9rem_minmax(0,1fr)_auto]"
                   >
                     <Select
                       value={row.targetType}
                       onValueChange={(value) => {
-                        if (
-                          value === "journal_line" ||
-                          value === "invoice" ||
-                          value === "bill" ||
-                          value === "account"
-                        ) {
-                          updateRow(row.key, {
-                            targetType: value,
-                            targetId: "",
-                          });
+                        const targetType = TARGET_TYPES.find(
+                          (type) => type === value,
+                        );
+                        if (targetType) {
+                          updateRow(row.key, { targetType, targetId: "" });
                         }
                       }}
                     >
@@ -328,71 +314,34 @@ export function BankSplitWidget({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={SPLIT_TARGET_INVOICE}>
-                          {t("split.types.invoice")}
-                        </SelectItem>
-                        <SelectItem value={SPLIT_TARGET_BILL}>
-                          {t("split.types.bill")}
-                        </SelectItem>
-                        <SelectItem value={SPLIT_TARGET_ACCOUNT}>
-                          {t("split.types.account")}
-                        </SelectItem>
-                        <SelectItem value={SPLIT_TARGET_JOURNAL}>
-                          {t("split.types.journal_line")}
-                        </SelectItem>
+                        {TARGET_TYPES.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {t(`split.types.${type}`)}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
 
                     <Select
                       value={row.targetId}
-                      onValueChange={(val) => {
-                        let autoAmt = row.amount;
-                        if (!autoAmt) {
-                          if (row.targetType === "invoice") {
-                            const inv = invoiceOptions.find(
-                              (d) => d.id === val,
-                            );
-                            if (inv) {
-                              autoAmt = inv.openAmount;
-                            }
-                          } else if (row.targetType === "bill") {
-                            const bl = billOptions.find((d) => d.id === val);
-                            if (bl) {
-                              autoAmt = `-${bl.openAmount}`;
-                            }
-                          }
-                        }
-                        updateRow(row.key, { targetId: val, amount: autoAmt });
-                      }}
+                      disabled={options[row.targetType].length === 0}
+                      onValueChange={(id) => chooseTarget(row, id)}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder={t("split.selectTarget")} />
+                        <SelectValue
+                          placeholder={t(
+                            options[row.targetType].length === 0
+                              ? "split.nothingOpen"
+                              : "split.selectTarget",
+                          )}
+                        />
                       </SelectTrigger>
                       <SelectContent>
-                        {row.targetType === "invoice" &&
-                          invoiceOptions.map((inv) => (
-                            <SelectItem key={inv.id} value={inv.id}>
-                              {`${inv.documentNumber} · ${inv.counterpartyName} (${formatStatementMoney(inv.openAmount, inv.currency, locale)})`}
-                            </SelectItem>
-                          ))}
-                        {row.targetType === "bill" &&
-                          billOptions.map((bl) => (
-                            <SelectItem key={bl.id} value={bl.id}>
-                              {`${bl.documentNumber} · ${bl.counterpartyName} (${formatStatementMoney(bl.openAmount, bl.currency, locale)})`}
-                            </SelectItem>
-                          ))}
-                        {row.targetType === "account" &&
-                          accounts.map((acct) => (
-                            <SelectItem key={acct.id} value={acct.id}>
-                              {`${acct.code} ${acct.name}`}
-                            </SelectItem>
-                          ))}
-                        {row.targetType === "journal_line" &&
-                          journalOptions.map((jl) => (
-                            <SelectItem key={jl.id} value={jl.id}>
-                              {`${jl.entryNumber} · ${jl.description}`}
-                            </SelectItem>
-                          ))}
+                        {options[row.targetType].map(({ id, label }) => (
+                          <SelectItem key={id} value={id}>
+                            {label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
 
@@ -402,9 +351,14 @@ export function BankSplitWidget({
                       presentation="money"
                       currency={lineCurrency}
                       aria-label={t("fields.amount")}
-                      onClear={() => updateRow(row.key, { amount: "" })}
+                      onClear={() =>
+                        updateRow(row.key, { amount: "", typed: false })
+                      }
                       onChange={(amount) =>
-                        updateRow(row.key, { amount: String(amount) })
+                        updateRow(row.key, {
+                          amount: String(amount),
+                          typed: true,
+                        })
                       }
                       placeholder={t("fields.amount")}
                     />
@@ -444,13 +398,31 @@ export function BankSplitWidget({
                   >
                     {t("split.addRow")}
                   </Button>
-                  <Button
-                    type="button"
-                    disabled={isSubmitting || !isBalanced || !review.canMatch}
-                    onClick={submitSplit}
-                  >
-                    {t("split.confirmAction")}
-                  </Button>
+                  <Div className="flex flex-wrap items-center justify-end gap-3">
+                    {gap && (
+                      <Span
+                        aria-live="polite"
+                        className="text-sm text-muted-foreground"
+                      >
+                        {"amount" in gap
+                          ? t(`split.missing.${gap.reason}`, {
+                              amount: formatStatementMoney(
+                                gap.amount,
+                                lineCurrency,
+                                locale,
+                              ),
+                            })
+                          : t(`split.missing.${gap.reason}`)}
+                      </Span>
+                    )}
+                    <Button
+                      type="button"
+                      disabled={isSubmitting || Boolean(gap)}
+                      onClick={submitSplit}
+                    >
+                      {t("split.confirmAction")}
+                    </Button>
+                  </Div>
                 </Div>
               </Div>
             </SectionGroup>

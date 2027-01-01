@@ -47,7 +47,12 @@ export function decimalInputText(
   currency?: string | null,
 ): string {
   if (typeof value === "string") {
-    return value;
+    // Amounts from the database are strings. More digits than a number keeps
+    // stay as they are.
+    return /^-?\d+(?:\.\d+)?$/u.test(value) &&
+      value.replaceAll(/\D/gu, "").length <= 15
+      ? decimalInputText(Number(value), locale, presentation, editing, currency)
+      : value;
   }
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "";

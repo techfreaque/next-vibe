@@ -448,6 +448,16 @@ export function BankListWidget(): JSX.Element {
   const acceptable = lines.flatMap(({ suggestion }) =>
     suggestion?.canAccept ? [suggestion] : [],
   );
+  const hintText = ({
+    targetType,
+    target,
+  }: NonNullable<BankLine["hint"]>): string =>
+    t("workList.maybe", {
+      target:
+        targetType === "journal_line"
+          ? target
+          : `${t(`split.types.${targetType}`)} ${target}`,
+    });
   const rows = lines.map((line) => {
     const { suggestion } = line;
     const target = suggestion?.targetDescription ?? suggestion?.targetLabel;
@@ -493,6 +503,15 @@ export function BankListWidget(): JSX.Element {
           {t(`autoMatch.basis.${suggestion.basis}`)}
         </Span>
         <SuggestionNotes item={suggestion} />
+      </Div>
+    ) : line.hint ? (
+      <Div className="flex min-w-0 flex-col gap-0.5">
+        <Span>{hintText(line.hint)}</Span>
+        <Span className="text-xs text-muted-foreground">
+          {line.hint.reasons
+            .map((reason) => t(`reconcile.reasons.${reason}`))
+            .join(" · ")}
+        </Span>
       </Div>
     ) : (
       <Span className="text-muted-foreground">{t("workList.none")}</Span>
@@ -915,6 +934,7 @@ export function BankListWidget(): JSX.Element {
                         <Span className="min-w-0 truncate">
                           {line.suggestion?.targetDescription ??
                             line.suggestion?.targetLabel ??
+                            (line.hint && hintText(line.hint)) ??
                             (activeStatus === "open"
                               ? t("workList.none")
                               : statusLabel(line))}
