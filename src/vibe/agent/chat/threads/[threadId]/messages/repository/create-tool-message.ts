@@ -2,7 +2,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -13,7 +13,6 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
-import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatModelId } from "../../../../../ai-stream/models";
@@ -23,12 +22,10 @@ import { isCompletedMediaToolResult } from "../../../media/items";
 import { publishMediaChangeByThread } from "../../../media/list-invalidation";
 import { scopedTranslation } from "../i18n";
 import {
-  describeParentMiss,
   insertUnderHeldParent,
   PARENT_GONE,
-  parentDeletedMidRun,
   type ParentWriteEvidence,
-  resolveMissingParent,
+  writeUnderParent,
 } from "./missing-parent";
 import { sanitizeToolCallForJsonb } from "./tool-call-jsonb";
 
@@ -92,66 +89,6 @@ export async function createToolMessage(params: {
     });
   }
 
-  // Verify parent exists — tool messages reference an assistant message as parent;
-  // parallel tool execution can race against the parent commit. Fall back to last
-  // committed so the chain stays connected instead of throwing an FK violation.
-  const resolveParent = async (
-    requestedParentId: string | null,
-  ): Promise<string | null> => {
-    if (!requestedParentId) {
-      return null;
-    }
-    const [parent] = await repeatDatabaseCall(
-      "message parent",
-      () =>
-        db
-          .select({ id: chatMessages.id })
-          .from(chatMessages)
-          .where(
-            and(
-              eq(chatMessages.id, requestedParentId),
-              eq(chatMessages.threadId, params.threadId),
-            ),
-          )
-          .limit(1),
-      params.logger,
-      { messageId: params.messageId },
-    );
-    if (parent) {
-      return requestedParentId;
-    }
-    const parentMiss = await describeParentMiss(
-      params.threadId,
-      requestedParentId,
-    );
-    const fallback = await resolveMissingParent(
-      params.threadId,
-      parentMiss.lastCommittedId,
-      params.parentEvidence,
-    );
-    const missMeta = {
-      ...parentMiss,
-      parentEvidence: params.parentEvidence
-        ? { ...params.parentEvidence }
-        : null,
-      fallback: fallback.fallback,
-      requestedParentId,
-      resolvedParentId: fallback.parentId,
-      messageId: params.messageId,
-      threadId: params.threadId,
-      toolName: params.toolCall.toolName,
-    };
-    if (parentDeletedMidRun(params.parentEvidence, parentMiss.parentLookup)) {
-      params.logger.info(OperationalOutcome.CHAT_RUN_PARENT_DELETED, missMeta);
-    } else {
-      params.logger.warn(
-        "createToolMessage: parent not found, using last committed message",
-        missMeta,
-      );
-    }
-    return fallback.parentId;
-  };
-
   const insertToolRow = async (
     parentId: string | null,
   ): Promise<Error | null | typeof PARENT_GONE> => {
@@ -188,24 +125,18 @@ export async function createToolMessage(params: {
     }
   };
 
-  let resolvedParentId = await resolveParent(params.parentId);
-  let insertError = await insertToolRow(resolvedParentId);
-  // The parent passed the check above and was deleted before the insert
-  // landed (prod 12-18 09:36: the user deleted a message while the run's
-  // rename-thread call was being written; the insert failed on the parent
-  // FK and the run lost its tool row). Resolve again: the parent is missing
-  // now, so the same evidence path classifies the delete and the row lands
-  // on the nearest surviving ancestor of the run.
-  if (insertError === PARENT_GONE) {
-    resolvedParentId = await resolveParent(resolvedParentId);
-    insertError = await insertToolRow(resolvedParentId);
-  }
-  if (insertError === PARENT_GONE) {
-    // The fallback parent was deleted too: land the row as a root rather
-    // than losing it.
-    resolvedParentId = null;
-    insertError = await insertToolRow(null);
-  }
+  const insertError = await writeUnderParent(
+    {
+      writer: "createToolMessage",
+      threadId: params.threadId,
+      messageId: params.messageId,
+      parentId: params.parentId,
+      parentEvidence: params.parentEvidence,
+      logger: params.logger,
+      evidence: { toolName: params.toolCall.toolName },
+    },
+    insertToolRow,
+  );
 
   if (!insertError) {
     if (isCompletedMediaToolResult(params.toolCall)) {
@@ -235,7 +166,6 @@ export async function createToolMessage(params: {
     threadId: params.threadId,
     toolName: params.toolCall.toolName,
     parentId: params.parentId,
-    resolvedParentId,
     sequenceId: params.sequenceId,
   });
   const { t } = scopedTranslation.scopedT(params.locale);

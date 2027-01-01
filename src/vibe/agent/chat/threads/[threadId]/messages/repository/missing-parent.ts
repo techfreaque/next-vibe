@@ -6,7 +6,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../../../db";
@@ -56,7 +57,7 @@ export interface ParentWriteEvidence {
  * this run's chain. Only without one does it fall back to the thread's last
  * committed message, which may sit on another branch.
  */
-export async function resolveMissingParent(
+async function resolveMissingParent(
   threadId: string,
   lastCommittedId: string | null,
   evidence: ParentWriteEvidence | undefined,
@@ -129,7 +130,7 @@ export async function insertUnderHeldParent<T>(
 }
 
 /** A parent this run wrote, saw land, and now cannot find was deleted. */
-export function parentDeletedMidRun(
+function parentDeletedMidRun(
   evidence: ParentWriteEvidence | undefined,
   parentLookup: string,
 ): boolean {
@@ -223,4 +224,75 @@ export async function describeParentMiss(
     lastCommittedRole: lastCommitted?.role ?? null,
     lastCommittedAt: lastCommitted?.createdAt.toISOString() ?? null,
   };
+}
+
+/** Where a row whose parent is gone goes, and why the parent is gone. */
+async function replaceMissingParent(
+  params: ParentedWrite,
+  requestedParentId: string,
+): Promise<string | null> {
+  const miss = await describeParentMiss(params.threadId, requestedParentId);
+  const committed = miss.parentLookup === "committed-after-first-read";
+  const fallback = committed
+    ? { parentId: requestedParentId, fallback: "requested" as const }
+    : await resolveMissingParent(
+        params.threadId,
+        miss.lastCommittedId,
+        params.parentEvidence,
+      );
+  const missMeta = {
+    ...miss,
+    ...params.evidence,
+    streamFailureEvidence: {
+      ...miss.streamFailureEvidence,
+      ...params.writeEvidence,
+    },
+    parentEvidence: params.parentEvidence ? { ...params.parentEvidence } : null,
+    fallback: fallback.fallback,
+    requestedParentId,
+    resolvedParentId: fallback.parentId,
+    messageId: params.messageId,
+    threadId: params.threadId,
+  };
+  if (parentDeletedMidRun(params.parentEvidence, miss.parentLookup)) {
+    params.logger.info(OperationalOutcome.CHAT_RUN_PARENT_DELETED, missMeta);
+  } else {
+    params.logger.warn(
+      committed
+        ? `${params.writer}: parent committed during the write`
+        : `${params.writer}: parent not found, using last committed message`,
+      missMeta,
+    );
+  }
+  return fallback.parentId;
+}
+
+interface ParentedWrite {
+  writer: "createTextMessage" | "createToolMessage" | "createErrorMessage";
+  threadId: string;
+  messageId: string;
+  parentId: string | null;
+  /** What the run knows about parentId. */
+  parentEvidence: ParentWriteEvidence | undefined;
+  logger: EndpointLogger;
+  evidence?: Record<string, LoggerMetadata>;
+  writeEvidence?: Record<string, LoggerMetadata>;
+}
+
+/**
+ * Lands a row a run writes. `write` holds its parent and reports PARENT_GONE;
+ * the row then goes to the nearest surviving place, and to the root of the
+ * thread rather than getting lost.
+ */
+export async function writeUnderParent<T>(
+  params: ParentedWrite,
+  write: (parentId: string | null) => Promise<T | typeof PARENT_GONE>,
+): Promise<T | typeof PARENT_GONE> {
+  let parentId = params.parentId;
+  let result = await write(parentId);
+  for (let miss = 0; result === PARENT_GONE && parentId && miss < 2; miss++) {
+    parentId = await replaceMissingParent(params, parentId);
+    result = await write(parentId);
+  }
+  return result === PARENT_GONE ? write(null) : result;
 }

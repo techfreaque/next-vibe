@@ -24,7 +24,11 @@ import { createCreditRefusalEmitter } from "../../../../chat/threads/[threadId]/
 import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages/repository";
 import { serializeError } from "../../errors/error-utils";
 import type { ProviderFailureDetail } from "../../timing/turn-timing-schema";
-import { type DbWriterState, noteThreadGoneWrite } from "./shared";
+import {
+  type DbWriterState,
+  noteThreadGoneWrite,
+  parentWriteEvidence,
+} from "./shared";
 import { buildSseMessageRow } from "./sse-row";
 
 /**
@@ -303,6 +307,7 @@ export async function emitErrorMessage(
       user,
       sequenceId,
       logger: w.deps.logger,
+      parentEvidence: parentWriteEvidence(w, parentId),
     });
   }
 }

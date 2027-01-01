@@ -2,7 +2,7 @@
 
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { postgresSafeText } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
 import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
@@ -16,6 +16,11 @@ import {
 } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { creditRefusalAuthor, isCreditRefusalMessage } from "../credit-refusal";
+import {
+  PARENT_GONE,
+  type ParentWriteEvidence,
+  writeUnderParent,
+} from "./missing-parent";
 
 export async function createErrorMessage(params: {
   messageId: string;
@@ -31,6 +36,8 @@ export async function createErrorMessage(params: {
   sequenceId?: string | null;
   logger: EndpointLogger;
   ownerRunId?: string;
+  /** What the run knows about parentId (see ParentWriteEvidence). */
+  parentEvidence?: ParentWriteEvidence;
 }): Promise<boolean> {
   const metadata: MessageMetadata & {
     errorType: string;
@@ -54,110 +61,105 @@ export async function createErrorMessage(params: {
 
   const safeContent = postgresSafeText(params.content);
 
-  const created = await repeatDatabaseCall(
-    "error message",
-    () =>
-      db.transaction(async (tx) => {
-        // Lock the thread so concurrent deletion either wins before the insert
-        // or waits for it to commit instead of hitting a thread_id FK error.
-        const [threadExists] = await tx
-          .select({ id: chatThreads.id, runId: chatThreads.streamingRunId })
-          .from(chatThreads)
-          .where(eq(chatThreads.id, params.threadId))
-          .for(params.ownerRunId === undefined ? "key share" : "no key update");
-        if (!threadExists) {
-          params.logger.warn(
-            "createErrorMessage: thread does not exist, dropping ERROR message",
-            {
-              threadId: params.threadId,
-              messageId: params.messageId,
-              parentId: params.parentId,
-              errorType: params.errorType,
-            },
-          );
-          return false;
-        }
-
-        if (
-          params.ownerRunId !== undefined &&
-          threadExists.runId !== params.ownerRunId
-        ) {
-          return false;
-        }
-
-        // Verify parent exists: an error bubble emitted during stream failure or
-        // cancellation can point at an assistant placeholder that never flushed.
-        // Fall back to the thread's last committed message so the chain stays
-        // connected without violating chat_messages_parent_id_chat_messages_id_fk.
-        // The key-share lock holds a found parent until this insert commits, so
-        // a concurrent message delete cannot void it in between (the parent FK
-        // race the tool and user writes retry on).
-        let resolvedParentId = params.parentId;
-        if (resolvedParentId) {
-          const [parent] = await tx
-            .select({ id: chatMessages.id })
-            .from(chatMessages)
-            .where(
-              and(
-                eq(chatMessages.id, resolvedParentId),
-                eq(chatMessages.threadId, params.threadId),
-              ),
-            )
-            .limit(1)
-            .for("key share");
-          if (!parent) {
-            const [lastCommitted] = await tx
-              .select({ id: chatMessages.id })
-              .from(chatMessages)
-              .where(eq(chatMessages.threadId, params.threadId))
-              .orderBy(desc(chatMessages.createdAt))
-              .limit(1);
+  const insertErrorRow = (
+    parentId: string | null,
+  ): Promise<boolean | typeof PARENT_GONE> =>
+    repeatDatabaseCall(
+      "error message",
+      () =>
+        db.transaction(async (tx) => {
+          // Lock the thread so concurrent deletion either wins before the insert
+          // or waits for it to commit instead of hitting a thread_id FK error.
+          const [threadExists] = await tx
+            .select({ id: chatThreads.id, runId: chatThreads.streamingRunId })
+            .from(chatThreads)
+            .where(eq(chatThreads.id, params.threadId))
+            .for(
+              params.ownerRunId === undefined ? "key share" : "no key update",
+            );
+          if (!threadExists) {
             params.logger.warn(
-              "createErrorMessage: parent not found, using last committed message",
+              "createErrorMessage: thread does not exist, dropping ERROR message",
               {
-                requestedParentId: resolvedParentId,
-                resolvedParentId: lastCommitted?.id ?? null,
-                messageId: params.messageId,
                 threadId: params.threadId,
+                messageId: params.messageId,
+                parentId: params.parentId,
                 errorType: params.errorType,
               },
             );
-            resolvedParentId = lastCommitted?.id ?? null;
+            return false;
           }
-        }
 
-        await tx
-          .insert(chatMessages)
-          .values({
-            id: params.messageId,
-            threadId: params.threadId,
-            role: ChatMessageRole.ERROR,
-            content: safeContent,
-            parentId: resolvedParentId,
-            authorId: isCreditRefusalMessage({
+          if (
+            params.ownerRunId !== undefined &&
+            threadExists.runId !== params.ownerRunId
+          ) {
+            return false;
+          }
+
+          // The key-share lock holds the parent until this insert commits, so a
+          // concurrent message delete cannot void it in between.
+          if (parentId) {
+            const [parent] = await tx
+              .select({ id: chatMessages.id })
+              .from(chatMessages)
+              .where(
+                and(
+                  eq(chatMessages.id, parentId),
+                  eq(chatMessages.threadId, params.threadId),
+                ),
+              )
+              .limit(1)
+              .for("key share");
+            if (!parent) {
+              return PARENT_GONE;
+            }
+          }
+
+          await tx
+            .insert(chatMessages)
+            .values({
+              id: params.messageId,
+              threadId: params.threadId,
               role: ChatMessageRole.ERROR,
-              metadata,
-              errorType: params.errorType,
-              errorCode: null,
               content: safeContent,
+              parentId,
+              authorId: isCreditRefusalMessage({
+                role: ChatMessageRole.ERROR,
+                metadata,
+                errorType: params.errorType,
+                errorCode: null,
+                content: safeContent,
+              })
+                ? creditRefusalAuthor(params.user)
+                : (params.user.id ?? null),
+              isAI: false,
+              sequenceId: params.sequenceId ?? null,
+              // The column is what reloads read (message.errorType); metadata alone
+              // turned a reloaded "stopped" indicator into a generic error bubble.
+              errorType: params.errorType,
+              metadata,
             })
-              ? creditRefusalAuthor(params.user)
-              : (params.user.id ?? null),
-            isAI: false,
-            sequenceId: params.sequenceId ?? null,
-            // The column is what reloads read (message.errorType); metadata alone
-            // turned a reloaded "stopped" indicator into a generic error bubble.
-            errorType: params.errorType,
-            metadata,
-          })
-          .onConflictDoNothing({ target: chatMessages.id });
-        return true;
-      }),
-    params.logger,
-    { messageId: params.messageId },
+            .onConflictDoNothing({ target: chatMessages.id });
+          return true;
+        }),
+      params.logger,
+      { messageId: params.messageId },
+    );
+  const created = await writeUnderParent(
+    {
+      writer: "createErrorMessage",
+      threadId: params.threadId,
+      messageId: params.messageId,
+      parentId: params.parentId,
+      parentEvidence: params.parentEvidence,
+      logger: params.logger,
+      evidence: { errorType: params.errorType },
+    },
+    insertErrorRow,
   );
 
-  if (!created) {
+  if (created !== true) {
     return false;
   }
 

@@ -6,6 +6,10 @@ import {
   DefaultFolderId,
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import {
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -307,6 +311,48 @@ it("a turn parent deleted before the first answer write is a mid-run delete, not
       parentLandedThisRun: true,
     },
   });
+});
+
+it("files the error of a turn whose question was deleted without a warning", async () => {
+  info.mockClear();
+  warn.mockClear();
+  const { threadId, userMessageId, ctx } = await newRun(true);
+  const earlierId = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO chat_messages (id, thread_id, role) VALUES ($1, $2, 'error')",
+    [earlierId, threadId],
+  );
+  await db.delete(chatMessages).where(eq(chatMessages.id, userMessageId));
+  const errorId = crypto.randomUUID();
+
+  await ctx.dbWriter.emitErrorMessage({
+    threadId,
+    messageId: errorId,
+    errorType: "STREAM_ERROR",
+    error: fail({
+      message: "provider broke off",
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+    content: "provider broke off",
+    parentId: userMessageId,
+    sequenceId: ctx.sequenceId,
+    user: {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000001",
+      roles: [UserPermissionRole.PUBLIC],
+    },
+  });
+
+  const [row] = await db
+    .select({ parentId: chatMessages.parentId })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, errorId));
+  expect(row?.parentId).toBe(earlierId);
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+    expect.objectContaining({ requestedParentId: userMessageId }),
+  );
 });
 
 it("keeps the warning for a missing turn parent the setup never saw land", async () => {

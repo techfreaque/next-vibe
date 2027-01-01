@@ -44,7 +44,11 @@ beforeAll(async () => {
   const originalDatabase = { ...(await import("next-vibe/database")) };
   await mock.module("next-vibe/database", () => ({ ...originalDatabase, db }));
   await pg.exec(`
-    CREATE TABLE chat_threads (id uuid PRIMARY KEY, streaming_run_id text);
+    CREATE TABLE chat_threads (
+      id uuid PRIMARY KEY, root_folder_id text, streaming_state text,
+      streaming_run_id text,
+      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+    );
     CREATE TABLE cron_tasks (
       id text PRIMARY KEY, task_input jsonb NOT NULL, enabled boolean NOT NULL
     );

@@ -218,6 +218,9 @@ const CHAT_PARENT_REPORTS = new Set([
   "createTextMessage: parent not found, using last committed message",
   "createTextMessage: parent committed during the write",
   "createToolMessage: parent not found, using last committed message",
+  "createToolMessage: parent committed during the write",
+  "createErrorMessage: parent not found, using last committed message",
+  "createErrorMessage: parent committed during the write",
 ]);
 const PROXY_BODY_READ_FAILURE = "[Proxy] Failed to read request body";
 const UPSTREAM_BODY_READ_FAILURE =
