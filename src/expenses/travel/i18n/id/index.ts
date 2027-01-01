@@ -254,6 +254,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Pilih mobil perusahaan untuk melihat perjalanannya.",
   },
   trip: {
+    routeHelp:
+      "Dari mana ke mana, misalnya Jakarta - Bandung - Jakarta.",
     odometerHelp:
       "Terisi angka odometer tertinggi sejauh ini. Ubah jika Anda mencatat perjalanan lama.",
     chooseDate: "Pilih tanggal",

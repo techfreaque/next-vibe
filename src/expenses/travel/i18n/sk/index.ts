@@ -252,6 +252,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Vyberte firemné auto a uvidíte jeho jazdy.",
   },
   trip: {
+    routeHelp:
+      "Odkiaľ a kam, napríklad Bratislava - Žilina - Bratislava.",
     odometerHelp:
       "Vyplnený je zatiaľ najvyšší stav. Zmeňte ho, ak dopĺňate staršiu jazdu.",
     chooseDate: "Vyber dátum",

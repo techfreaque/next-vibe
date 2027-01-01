@@ -251,6 +251,8 @@ export const translations = {
     chooseCar: "Choose a company car to see its trips.",
   },
   trip: {
+    routeHelp:
+      "From where to where, for example Berlin - Munich - Berlin.",
     odometerHelp:
       "The start is filled in with the highest reading so far. Change it when you enter an older drive.",
     chooseDate: "Choose date",

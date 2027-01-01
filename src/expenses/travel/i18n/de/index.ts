@@ -256,6 +256,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "Wähle einen Firmenwagen, um seine Fahrten zu sehen.",
   },
   trip: {
+    routeHelp:
+      "Von wo nach wo, zum Beispiel Berlin - München - Berlin.",
     odometerHelp:
       "Eingesetzt ist der höchste Stand bisher. Ändere ihn, wenn du eine ältere Fahrt nachträgst.",
     chooseDate: "Datum wählen",

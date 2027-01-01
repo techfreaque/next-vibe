@@ -115,8 +115,8 @@ export function TravelDateTime({
           missing === "create.badTime" ? !typing : Boolean(fieldState.error);
 
         return (
-          <FormItem className="min-w-0">
-            <FormLabel>{label}</FormLabel>
+          <FormItem className="min-w-0 space-y-1.5">
+            <FormLabel className="flex min-h-6 items-center">{label}</FormLabel>
             <Div className="flex min-w-0 gap-2">
               <FormControl>
                 <DatePicker

@@ -251,6 +251,8 @@ export const translations: typeof enTranslations = {
     chooseCar: "यात्राएँ देखने के लिए कंपनी की कार चुनें।",
   },
   trip: {
+    routeHelp:
+      "कहाँ से कहाँ तक, जैसे दिल्ली - जयपुर - दिल्ली।",
     odometerHelp:
       "यहाँ अब तक की सबसे ऊँची रीडिंग भरी है। पुरानी ट्रिप दर्ज करते समय इसे बदलें।",
     chooseDate: "तारीख चुनें",

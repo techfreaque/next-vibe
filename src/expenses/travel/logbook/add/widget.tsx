@@ -239,7 +239,10 @@ export function VehicleTripAddWidget({
           utcCalendarDay
           field={{ ...c.tripDate, placeholder: "trip.chooseDate" }}
         />
-        <TextFieldWidget fieldName="route" field={c.route} />
+        <TextFieldWidget
+          fieldName="route"
+          field={{ ...c.route, description: "trip.routeHelp" }}
+        />
         {!fromTravelOrder && (
           <SelectFieldWidget fieldName="purpose" field={c.purpose} />
         )}
