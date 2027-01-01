@@ -23,7 +23,7 @@ import { z } from "zod";
 import {
   PaymentBatchApprovalActionDB,
   PaymentBatchApprovalActionOptions,
-  PaymentBatchStatusDB,
+  PaymentRunStageDB,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { refreshPaymentRun } from "../shared/refresh";
@@ -99,6 +99,13 @@ const { POST } = createEndpoint({
         placeholder: "approve.fields.note.placeholder" as const,
         schema: z.string().trim().max(500).optional(),
       }),
+      paidOn: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "approve.fields.paidOn.label" as const,
+        description: "approve.fields.paidOn.description" as const,
+        schema: z.iso.date().optional(),
+      }),
 
       id: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -113,7 +120,7 @@ const { POST } = createEndpoint({
       status: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "approve.response.status" as const,
-        schema: z.enum(PaymentBatchStatusDB),
+        schema: z.enum(PaymentRunStageDB),
       }),
       revision: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

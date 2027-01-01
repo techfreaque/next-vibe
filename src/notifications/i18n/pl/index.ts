@@ -2,14 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Powiadomienia",
-
   tags: {
     notifications: "powiadomienia",
     list: "lista",
     unread: "nieprzeczytane",
     read: "przeczytane",
   },
-
   enums: {
     type: {
       paymentRunApproval: "Paczka do zatwierdzenia",
@@ -22,12 +20,12 @@ export const translations: typeof enTranslations = {
       contractNotice: "Termin wypowiedzenia",
       contractEnding: "Umowa wygasa",
       waitsForApproval: "Czeka na zgodę",
+      paymentRunReturned: "Paczka do poprawy",
     },
   },
-
   templates: {
     paymentRunApproval: {
-      body: "Sprawdź kwoty i konta, potem zatwierdź albo odrzuć.",
+      body: "Sprawdź kwoty i konta, a potem zatwierdź albo odeślij.",
       title: "Paczka {{name}} czeka na Ciebie",
     },
     taskComplete: {
@@ -67,8 +65,11 @@ export const translations: typeof enTranslations = {
       body: "Zadanie w tle chce użyć narzędzia. Otwórz czat i zezwól albo odmów.",
     },
     fallbackTaskName: "Zadanie w tle",
+    paymentRunReturned: {
+      title: "Paczka {{name}} wróciła do poprawy",
+      body: "Popraw, co trzeba, i wyślij ją ponownie. {{note}}",
+    },
   },
-
   list: {
     get: {
       title: "Powiadomienia",
@@ -105,14 +106,12 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   record: {
     title: "Powiadomienie",
     description: "Przeczytaj powiadomienie i otwórz powiązaną sprawę.",
     openResult: "Otwórz powiązaną sprawę",
     openContract: "Otwórz umowę",
   },
-
   unreadCount: {
     get: {
       title: "Liczba nieprzeczytanych powiadomień",
@@ -123,7 +122,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   read: {
     post: {
       title: "Oznacz powiadomienia jako przeczytane",
@@ -147,7 +145,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   bell: {
     label: "Powiadomienia",
     empty: "Wszystko ogarnięte.",
@@ -156,7 +153,6 @@ export const translations: typeof enTranslations = {
     loading: "Ładowanie...",
     unreadBadge: "{{count}} nieprzeczytanych powiadomień",
   },
-
   errors: {
     validation: {
       title: "Błąd walidacji",
@@ -197,7 +193,6 @@ export const translations: typeof enTranslations = {
     },
     idOrAllRequired: "Podaj id powiadomienia albo all=true.",
   },
-
   success: {
     title: "Sukces",
     description: "Operacja zakończona pomyślnie",

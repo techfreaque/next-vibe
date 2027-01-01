@@ -1,25 +1,24 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, not, or } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
-import { supplierPaymentReceipt } from "@/finance/supplier-evidence/awaiting-bank";
 import { paymentBills } from "@/payment/db";
 import { BillStatus, type BillStatusDBType } from "@/payment/enum";
 import { loadTerms } from "@/payment/payment-terms/shared";
 
+import { checkPayments } from "../../payment-batch/check-payments";
 import { paymentBatches, paymentBatchItems } from "../../payment-batch/db";
 import {
-  ACTIVE_PAYMENT_BATCH_STATUSES,
-  type PaymentBatchStatusValue,
+  isOpenPaymentRun,
+  OPEN_PAYMENT_RUN_STATUSES,
 } from "../../payment-batch/enum";
-import {
-  loadBillOpenSnapshots,
-  resolveCompanyDebtorBank,
-} from "../../payment-batch/model";
+import { isPaidRun, loadBillOpenSnapshots } from "../../payment-batch/model";
+import type { PaymentProblem } from "../../payment-batch/problems";
+import { amountToCents } from "../../payment-batch/sepa-pain001";
 import { overdueBill } from "../../shared/overdue";
 import { paymentBillSchedules } from "../db";
 import type { PlanDateSourceValue, PlanStatusValue } from "../enum";
@@ -31,12 +30,6 @@ export const PLANNABLE_BILL_STATUSES = [
   BillStatus.RECEIVED,
   BillStatus.APPROVED,
 ] as const;
-
-/** A bill in one of these batches is already on its way to the bank. */
-const BATCH_LOCK_STATUSES = [
-  ...ACTIVE_PAYMENT_BATCH_STATUSES,
-  "EXPORTED",
-] as const satisfies readonly PaymentBatchStatusValue[];
 
 export interface PlanRow {
   billId: string;
@@ -63,9 +56,9 @@ export interface PlanRow {
   manualAmount: boolean;
   batchId: string | null;
   batchNumber: string | null;
-  hasIban: boolean;
-  isOwnAccount: boolean;
-  accountSharedWith: string | null;
+  iban: string | null;
+  bic: string | null;
+  problems: PaymentProblem[];
 }
 
 /**
@@ -77,6 +70,8 @@ export async function loadPaymentPlan(
   tx: LedgerTransaction,
   companyId: string,
   today: string,
+  /** A run that is being changed: its bills count as free. */
+  changedRunId?: string,
 ): Promise<PlanRow[]> {
   const bills = await tx
     .select({
@@ -86,7 +81,6 @@ export async function loadPaymentPlan(
       dueDate: paymentBills.dueDate,
       total: paymentBills.total,
       overdue: overdueBill(today),
-      supplierPaid: supplierPaymentReceipt(),
     })
     .from(paymentBills)
     .where(
@@ -101,28 +95,6 @@ export async function loadPaymentPlan(
   }
   const billIds = bills.map((bill) => bill.id);
   const snapshots = await loadBillOpenSnapshots(tx, companyId, billIds);
-
-  const ownIban = (await resolveCompanyDebtorBank(tx, companyId))?.debtorIban;
-  const ibans = [...snapshots.values()].flatMap(
-    ({ bankDetails }) => bankDetails.iban ?? [],
-  );
-  const contactIban = sql<string>`upper(regexp_replace(${contactPartners.iban}, '\\s', '', 'g'))`;
-  const sameAccount =
-    ibans.length > 0
-      ? await tx
-          .select({
-            id: contactPartners.id,
-            name: contactPartners.name,
-            iban: contactIban,
-          })
-          .from(contactPartners)
-          .where(
-            and(
-              eq(contactPartners.companyId, companyId),
-              inArray(contactIban, [...new Set(ibans)]),
-            ),
-          )
-      : [];
 
   const schedules = await tx
     .select()
@@ -174,11 +146,16 @@ export async function loadPaymentPlan(
     ]),
   );
 
+  // A bill waits in a run until the run is paid, also after the bank file.
   const batched = await tx
     .select({
       billId: paymentBatchItems.billId,
       batchId: paymentBatches.id,
       batchNumber: paymentBatches.batchNumber,
+      batchStatus: paymentBatches.status,
+      amount: paymentBatchItems.amount,
+      iban: paymentBatchItems.creditorIban,
+      bic: paymentBatchItems.creditorBic,
     })
     .from(paymentBatchItems)
     .innerJoin(paymentBatches, eq(paymentBatches.id, paymentBatchItems.batchId))
@@ -186,18 +163,25 @@ export async function loadPaymentPlan(
       and(
         eq(paymentBatchItems.companyId, companyId),
         inArray(paymentBatchItems.billId, billIds),
-        inArray(paymentBatches.status, [...BATCH_LOCK_STATUSES]),
+        or(
+          inArray(paymentBatches.status, [...OPEN_PAYMENT_RUN_STATUSES]),
+          and(
+            eq(paymentBatches.status, "EXPORTED"),
+            not(isPaidRun(tx, [companyId])),
+          ),
+        ),
+        changedRunId ? ne(paymentBatches.id, changedRunId) : undefined,
       ),
     );
   const batchByBill = new Map(batched.map((row) => [row.billId, row]));
 
-  const rows: PlanRow[] = [];
+  const planned: Omit<PlanRow, "problems">[] = [];
+  const payments: Parameters<typeof checkPayments>[2][number][] = [];
   for (const bill of bills) {
     const snapshot = snapshots.get(bill.id);
     if (!snapshot || snapshot.openCents <= 0) {
       continue;
     }
-    const { iban } = snapshot.bankDetails;
     const schedule = scheduleByBill.get(bill.id);
     const date = choosePlanDate({
       billDate: bill.billDate,
@@ -223,7 +207,26 @@ export async function loadPaymentPlan(
     );
     const batch = batchByBill.get(bill.id);
     const onHold = schedule?.onHold ?? false;
-    rows.push({
+    const supplierIban = snapshot.bankDetails.iban;
+    const iban = batch ? batch.iban : supplierIban;
+    // Once the bank has the file, nothing about the payment can be changed.
+    if (!batch || isOpenPaymentRun(batch.batchStatus)) {
+      payments.push({
+        billId: bill.id,
+        billNumber: snapshot.billNumber ?? "",
+        supplierName: snapshot.supplierName,
+        vendorId: bill.vendorId,
+        iban,
+        supplierIban,
+        isApproved: snapshot.status === BillStatus.APPROVED,
+        hasReceipt: snapshot.hasReceipt,
+        isHeld: !batch && onHold,
+        amountCents: batch ? amountToCents(batch.amount) : plannedCents,
+        openCents: snapshot.openCents,
+        otherRun: null,
+      });
+    }
+    planned.push({
       billId: bill.id,
       billNumber: snapshot.billNumber,
       supplierName: snapshot.supplierName,
@@ -240,7 +243,7 @@ export async function loadPaymentPlan(
       discountUntil: date.discountUntil,
       status: planStatus({
         inBatch: batch !== undefined,
-        supplierPaid: bill.supplierPaid,
+        supplierPaid: snapshot.hasReceipt,
         onHold,
       }),
       overdue: bill.overdue,
@@ -250,22 +253,18 @@ export async function loadPaymentPlan(
       manualAmount: manualCents !== null,
       batchId: batch?.batchId ?? null,
       batchNumber: batch?.batchNumber ?? null,
-      hasIban: Boolean(iban),
-      isOwnAccount: iban !== null && iban === ownIban,
-      accountSharedWith:
-        sameAccount
-          .filter(
-            (contact) => contact.iban === iban && contact.id !== bill.vendorId,
-          )
-          .map((contact) => contact.name)
-          .join(", ") || null,
+      iban,
+      bic: batch ? batch.bic : snapshot.bankDetails.bic,
     });
   }
-  return rows.toSorted(
-    (left, right) =>
-      left.plannedDate.localeCompare(right.plannedDate) ||
-      left.supplierName.localeCompare(right.supplierName),
-  );
+  const problems = await checkPayments(tx, companyId, payments);
+  return planned
+    .map((row) => ({ ...row, problems: problems.get(row.billId) ?? [] }))
+    .toSorted(
+      (left, right) =>
+        left.plannedDate.localeCompare(right.plannedDate) ||
+        left.supplierName.localeCompare(right.supplierName),
+    );
 }
 
 /** The currency a payment run uses unless someone picks another one. */
@@ -313,8 +312,8 @@ export function planRowOut(row: PlanRow): PlanRowOut {
     manualAmount: row.manualAmount,
     batchId: row.batchId,
     batchNumber: row.batchNumber,
-    hasIban: row.hasIban,
-    isOwnAccount: row.isOwnAccount,
-    accountSharedWith: row.accountSharedWith,
+    iban: row.iban,
+    bic: row.bic,
+    problems: row.problems,
   };
 }

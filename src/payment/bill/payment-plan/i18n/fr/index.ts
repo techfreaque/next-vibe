@@ -42,44 +42,28 @@ export const translations: typeof enTranslations = {
       "Déplacez la date de paiement, payez une partie ou suspendez la facture. Un champ vide reste inchangé.",
     success: "Enregistré",
     submit: "Enregistrer",
-    noIban: "Ce fournisseur n’a pas encore de compte bancaire",
-    noIbanHint:
-      "La facture reste hors des lots tant qu’il manque. Une fois ajouté, il sert pour toutes les factures de ce fournisseur.",
   },
   release: {
     noPayingAccountHint:
       "Ajoutez l’IBAN une fois. Tous les lots l’utiliseront.",
     noPayingAccount: "Votre entreprise n’a pas de compte bancaire pour payer",
     paidEarly: "Prévu le {{date}}, part plus tôt avec ce lot",
-    ownAccount: "Votre propre compte bancaire est enregistré pour {{supplier}}",
-    sharedAccount:
-      "Le même compte bancaire est enregistré pour {{names}}. Est-ce exact ?",
-    checkAccount: "Vérifier le compte",
     plannedFor: "Prévu le {{date}}",
-    reasons: {
-      alreadyPaid: "déjà payée d'après le reçu",
-      held: "suspendue",
-      notApproved: "pas encore validée",
-      noIban: "compte bancaire manquant",
-    },
-    solve: {
-      notApproved: "Ouvrir la facture",
-    },
     nothing: "Aucune facture ne peut être payée d’ici ce jour",
     nothingHint:
       "La facture doit être validée et prévue d’ici ce jour, et le fournisseur doit avoir un compte bancaire.",
-    leftOut: "Écartées : {{count}}",
   },
   sums: {
-    open: "Toutes les factures fournisseurs en attente",
-    due: "Dont à payer d'ici le {{date}}",
+    open: "Vous devez à vos fournisseurs",
+    due: "Payable d'ici le {{date}}",
     inBatch: "Dont déjà dans un ordre de paiement",
     held: "Dont mises en attente",
     awaitingBank: "Dont payées selon le reçu, écriture bancaire manquante",
     later: "Dont prévues plus tard",
     discounts: "Escompte économisé",
-    overdue: "En retard (déjà compté ci-dessus)",
-    openShort: "Factures en attente : {{amount}}",
+    overdue: "En retard, déjà compris ci-dessus",
+    openShort: "Vous devez {{amount}} à vos fournisseurs",
+    blocked: "Quelque chose à régler d'abord",
   },
   fields: {
     payingAccount: "Payé depuis le compte",
@@ -119,8 +103,11 @@ export const translations: typeof enTranslations = {
     open: "Reste à payer",
     dateSource: "Pourquoi ce jour",
     status: "Statut",
-    blocked: "Pas encore payable",
-    blockedHint: "Factures suspendues, non validées ou sans compte bancaire.",
+    blocked: "À régler d'abord",
+    blockedHint:
+      "Factures à débloquer avant paiement : en attente, non approuvées, ou compte ou montant incorrect.",
+    changedRunHint:
+      "Un lot en cours de modification : ses factures comptent comme libres.",
   },
   errors: {
     validation: {
@@ -166,8 +153,29 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Cette facture est payée, annulée ou encore en brouillon : elle n'est pas dans le plan.",
     billInBatch:
-      "Cette facture est déjà dans le lot {{batchNumber}}. Annulez le lot pour la modifier.",
+      "Cette facture est déjà dans le lot {{batchNumber}}. Retirez-la du lot pour la modifier.",
     dateInPast: "La date de paiement est dans le passé.",
     amountAboveOpen: "Le montant dépasse le reste à payer ({{open}}).",
+  },
+  account: {
+    title: "Compte du fournisseur",
+    titleShort: "Compte",
+    description:
+      "Vos paiements à ce fournisseur vont sur ce compte. Il vaut pour toutes ses factures.",
+    iban: "IBAN du fournisseur",
+    ibanHint: "Il figure sur la facture du fournisseur.",
+    bic: "BIC (facultatif)",
+    bicHint: "Inutile pour les comptes en Europe.",
+    confirmShared: "Oui, ils partagent bien ce compte",
+    confirmSharedHint:
+      "Par exemple deux sociétés d'un même groupe. Nous ne poserons plus la question.",
+    sharedRefused:
+      "{{names}} a le même compte. Corrigez l'IBAN ou confirmez ci-dessous qu'ils le partagent.",
+    otherWrong: "L'erreur est chez {{names}} ? Corrigez-la dans ce contact.",
+    save: "Enregistrer le compte",
+    success: "Compte enregistré",
+    badIban:
+      "Cet IBAN n'est pas valide. Vérifiez qu'il n'y a pas de faute de frappe.",
+    badBic: "Ce BIC n'est pas valide. Laissez vide en cas de doute.",
   },
 };

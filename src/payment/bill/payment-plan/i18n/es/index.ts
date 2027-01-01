@@ -43,43 +43,28 @@ export const translations: typeof enTranslations = {
       "Mueve la fecha de pago, paga solo una parte o retén la factura. Un campo vacío no cambia.",
     success: "Guardado",
     submit: "Guardar",
-    noIban: "Este proveedor aún no tiene cuenta bancaria",
-    noIbanHint:
-      "La factura no entra en ninguna remesa hasta que la añadas. Después vale para todas las facturas de este proveedor.",
   },
   release: {
     noPayingAccountHint: "Añade el IBAN una vez. Todas las remesas lo usarán.",
     noPayingAccount: "Tu empresa no tiene cuenta bancaria para pagar",
     paidEarly: "Previsto para el {{date}}, con esta remesa sale antes",
-    ownAccount: "{{supplier}} tiene guardada tu propia cuenta bancaria",
-    sharedAccount: "{{names}} tiene la misma cuenta bancaria. ¿Es correcto?",
-    checkAccount: "Revisar la cuenta",
     plannedFor: "Previsto para el {{date}}",
-    reasons: {
-      alreadyPaid: "ya pagada según el recibo",
-      held: "retenida",
-      notApproved: "aún sin aprobar",
-      noIban: "sin cuenta bancaria",
-    },
-    solve: {
-      notApproved: "Abrir factura",
-    },
     nothing: "No se puede pagar ninguna factura hasta este día",
     nothingHint:
       "La factura debe estar aprobada y prevista hasta ese día, y el proveedor necesita una cuenta bancaria.",
-    leftOut: "Fuera de la remesa: {{count}}",
   },
   sums: {
-    open: "Todas las facturas de proveedores pendientes",
-    due: "De ellas, a pagar hasta el {{date}}",
+    open: "Debes a tus proveedores",
+    due: "Se puede pagar hasta el {{date}}",
     inBatch: "De ellas, ya en una remesa",
     held: "De ellas, retenidas",
     awaitingBank:
       "De ellas, pagadas según el recibo, falta el movimiento bancario",
     later: "De ellas, previstas para más adelante",
     discounts: "Descuento que ahorras",
-    overdue: "Vencidas (ya contadas arriba)",
-    openShort: "Facturas pendientes: {{amount}}",
+    overdue: "Vencido, ya incluido arriba",
+    openShort: "Debes a tus proveedores {{amount}}",
+    blocked: "Hay algo que resolver antes",
   },
   fields: {
     payingAccount: "Se paga desde",
@@ -119,8 +104,11 @@ export const translations: typeof enTranslations = {
     open: "Pendiente",
     dateSource: "Por qué este día",
     status: "Estado",
-    blocked: "Aún no se puede pagar",
-    blockedHint: "Facturas retenidas, sin aprobar o sin cuenta bancaria.",
+    blocked: "Resolver antes",
+    blockedHint:
+      "Facturas que no se pueden pagar hasta resolver algo: en espera, sin aprobar o con un problema en la cuenta o el importe.",
+    changedRunHint:
+      "Una remesa que estás cambiando: sus facturas cuentan como libres.",
   },
   errors: {
     validation: {
@@ -166,8 +154,28 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Esta factura está pagada, anulada o sigue en borrador, así que no está en el plan.",
     billInBatch:
-      "Esta factura ya está en la remesa {{batchNumber}}. Cancela la remesa para cambiarla.",
+      "Esta factura ya está en la remesa {{batchNumber}}. Sácala de ahí para cambiarla.",
     dateInPast: "La fecha de pago está en el pasado.",
     amountAboveOpen: "El importe supera lo pendiente ({{open}}).",
+  },
+  account: {
+    title: "Cuenta del proveedor",
+    titleShort: "Cuenta",
+    description:
+      "Tus pagos a este proveedor van a esta cuenta. Vale para todas sus facturas.",
+    iban: "IBAN del proveedor",
+    ibanHint: "Aparece en la factura del proveedor.",
+    bic: "BIC (opcional)",
+    bicHint: "No hace falta para cuentas en Europa.",
+    confirmShared: "Sí, comparten de verdad esta cuenta",
+    confirmSharedHint:
+      "Por ejemplo, dos empresas del mismo grupo. No volveremos a preguntar por ellas.",
+    sharedRefused:
+      "{{names}} tiene la misma cuenta. Corrige el IBAN o confirma abajo que la comparten.",
+    otherWrong: "¿Está mal en {{names}}? Corrígelo en ese contacto.",
+    save: "Guardar cuenta",
+    success: "Cuenta guardada",
+    badIban: "Este IBAN no es válido. Comprueba si hay una errata.",
+    badBic: "Este BIC no es válido. Déjalo vacío si no estás seguro.",
   },
 };

@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -17,28 +17,28 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
-import {
-  type LedgerTransaction,
-  lockLedgerCompany,
-} from "@/chart-of-accounts/shared/ledger-write";
+import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { BillStatus } from "@/payment/enum";
 
 import { PlanStatus } from "../../payment-plan/enum";
-import { planBlockers } from "../../payment-plan/shared/blockers";
 import {
   loadCompanyCurrency,
   loadPaymentPlan,
+  type PlanRow,
   todayIso,
 } from "../../payment-plan/shared/load-plan";
-import { announcePaymentRun } from "../[batchId]/shared/approvers";
 import {
-  ACTIVE_PAYMENT_BATCH_STATUSES,
-  paymentBatches,
-  paymentBatchItems,
-} from "../db";
+  announcePaymentRun,
+  settlePaymentRunNotices,
+} from "../[batchId]/shared/approvers";
+import { refusePayment } from "../[batchId]/shared/check-run";
+import { checkPayments, type PaymentToCheck } from "../check-payments";
+import { paymentBatches, paymentBatchItems } from "../db";
+import { isOpenPaymentRun, paymentBatchStatusLabelKey } from "../enum";
 import { scopedTranslation } from "../i18n";
 import {
   isValidIsoCalendarDate,
@@ -46,6 +46,7 @@ import {
   nextPaymentBatchNumber,
   resolveCompanyDebtorBank,
 } from "../model";
+import { savingProblems } from "../problems";
 import {
   amountToCents,
   formatCentsDecimal,
@@ -85,30 +86,31 @@ interface ValidatedBatchItem {
 type SkippedBill = PaymentBatchCreateResponseOutput["skipped"][number];
 
 /** The bills the payment plan pays by the execution date, and what stays out. */
-async function plannedItems(
-  tx: LedgerTransaction,
+function plannedItems(
+  plan: readonly PlanRow[],
   data: PaymentBatchCreateRequestOutput,
   currency: string,
-): Promise<{ items: NormalizedRequestItem[]; skipped: SkippedBill[] }> {
+): { items: NormalizedRequestItem[]; skipped: SkippedBill[] } {
   const chosen = data.selectedBillIds ? new Set(data.selectedBillIds) : null;
-  const due = (await loadPaymentPlan(tx, data.companyId, todayIso())).filter(
-    (row) =>
-      row.currency === currency &&
-      row.status !== PlanStatus.IN_BATCH &&
-      (chosen
-        ? chosen.has(row.billId)
-        : row.plannedDate <= data.requestedExecutionDate),
-  );
   const items: NormalizedRequestItem[] = [];
   const skipped: SkippedBill[] = [];
-  for (const row of due) {
-    const [reason] = planBlockers(row);
-    if (reason) {
+  for (const row of plan) {
+    if (
+      row.currency !== currency ||
+      row.status === PlanStatus.IN_BATCH ||
+      (chosen
+        ? !chosen.has(row.billId)
+        : row.plannedDate > data.requestedExecutionDate)
+    ) {
+      continue;
+    }
+    const [problem] = row.problems;
+    if (problem) {
       skipped.push({
         billId: row.billId,
         billNumber: row.billNumber,
         supplierName: row.supplierName,
-        reason,
+        problem,
       });
     } else {
       items.push({ billId: row.billId, amount: row.plannedCents / 100 });
@@ -212,8 +214,42 @@ export class PaymentBatchCreateRepository {
           return txAuth;
         }
 
+        const [changed] = data.batchId
+          ? await tx
+              .select()
+              .from(paymentBatches)
+              .where(
+                and(
+                  eq(paymentBatches.id, data.batchId),
+                  eq(paymentBatches.companyId, data.companyId),
+                ),
+              )
+              .limit(1)
+              .for("update")
+          : [];
+        if (data.batchId && !changed) {
+          return fail({
+            message: t("errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        if (changed && !isOpenPaymentRun(changed.status)) {
+          return fail({
+            message: t("errors.invalidStatusTransition", {
+              status: t(paymentBatchStatusLabelKey(changed.status)),
+            }),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        if (changed && changed.revision !== data.expectedRevision) {
+          return fail({
+            message: t("errors.staleRevision"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+
         // Idempotent replay before bill conflict checks so retrying the same key returns the existing batch.
-        if (idempotencyKey && !isDryRun) {
+        if (idempotencyKey && !isDryRun && !changed) {
           const [existing] = await tx
             .select()
             .from(paymentBatches)
@@ -270,27 +306,36 @@ export class PaymentBatchCreateRepository {
           }
         }
 
-        let executionDate = data.requestedExecutionDate;
+        // No bank pays into the past.
+        const today = todayIso();
+        const executionDate =
+          data.requestedExecutionDate < today
+            ? today
+            : data.requestedExecutionDate;
+        const plan = await loadPaymentPlan(
+          tx,
+          data.companyId,
+          today,
+          changed?.id,
+        );
         if (fromPlan) {
           const currency =
             data.paymentCurrency ??
             (await loadCompanyCurrency(data.companyId, tx));
-          ({ items: requestedItems, skipped } = await plannedItems(
-            tx,
+          ({ items: requestedItems, skipped } = plannedItems(
+            plan,
             data,
             currency,
           ));
           if (requestedItems.length === 0) {
             return fail({
               message: t("errors.nothingToPay", {
-                date: executionDate,
+                date: formatDocDate(data.requestedExecutionDate, locale),
                 currency,
               }),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
             });
           }
-          const today = todayIso();
-          executionDate = executionDate < today ? today : executionDate;
         }
 
         const companyBank = await resolveCompanyDebtorBank(tx, data.companyId);
@@ -344,40 +389,8 @@ export class PaymentBatchCreateRepository {
           }
         }
 
-        // Prevent the same bill from appearing in two active (DRAFT/PENDING_APPROVAL/APPROVED) batches simultaneously.
-        const activeConflicts = await tx
-          .select({
-            billId: paymentBatchItems.billId,
-            billNumber: paymentBatchItems.billNumber,
-            batchNumber: paymentBatches.batchNumber,
-          })
-          .from(paymentBatchItems)
-          .innerJoin(
-            paymentBatches,
-            eq(paymentBatches.id, paymentBatchItems.batchId),
-          )
-          .where(
-            and(
-              eq(paymentBatches.companyId, data.companyId),
-              inArray(paymentBatches.status, [
-                ...ACTIVE_PAYMENT_BATCH_STATUSES,
-              ]),
-              inArray(paymentBatchItems.billId, billIds),
-            ),
-          )
-          .limit(1);
-
-        const activeConflict = activeConflicts[0];
-        if (activeConflict) {
-          return fail({
-            message: t("errors.billInActiveBatch", {
-              billNumber: activeConflict.billNumber,
-              batchNumber: activeConflict.batchNumber,
-            }),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
-        }
-
+        const planned = new Map(plan.map((row) => [row.billId, row]));
+        const payments: PaymentToCheck[] = [];
         const validatedItems: ValidatedBatchItem[] = [];
         let batchCurrency: string | null = null;
 
@@ -392,16 +405,6 @@ export class PaymentBatchCreateRepository {
 
           const billRef = snapshot.billNumber?.trim() || snapshot.id;
 
-          if (snapshot.status !== BillStatus.APPROVED) {
-            return fail({
-              message: t("errors.billNotApproved", {
-                billNumber: billRef,
-                status: snapshot.status,
-              }),
-              errorType: ErrorResponseTypes.CONFLICT,
-            });
-          }
-
           const itemCurrency = snapshot.currency.trim().toUpperCase();
           if (batchCurrency === null) {
             batchCurrency = itemCurrency;
@@ -415,54 +418,34 @@ export class PaymentBatchCreateRepository {
             });
           }
 
-          if (snapshot.openCents <= 0) {
-            return fail({
-              message: t("errors.billZeroOpenAmount", { billNumber: billRef }),
-              errorType: ErrorResponseTypes.CONFLICT,
-            });
-          }
-
           const requestedCents =
             reqItem.amount !== undefined
               ? amountToCents(reqItem.amount)
               : snapshot.openCents;
 
-          if (requestedCents <= 0) {
-            return fail({
-              message: t("errors.validation.description"),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            });
-          }
-
-          if (requestedCents > snapshot.openCents) {
-            return fail({
-              message: t("errors.amountExceedsOpen", {
-                requested: formatCentsDecimal(requestedCents),
-                billNumber: billRef,
-                open: formatCentsDecimal(snapshot.openCents),
-              }),
-              errorType: ErrorResponseTypes.CONFLICT,
-            });
-          }
-
-          const creditorIbanRaw =
-            reqItem.creditorIban?.trim() || snapshot.bankDetails.iban || "";
-          if (!creditorIbanRaw) {
-            return fail({
-              message: t("errors.missingCreditorIban", { billNumber: billRef }),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            });
-          }
-          const creditorIban = normalizeIban(creditorIbanRaw);
-          if (!isValidIban(creditorIban)) {
-            return fail({
-              message: t("errors.invalidCreditorIban", {
-                iban: creditorIban,
-                billNumber: billRef,
-              }),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            });
-          }
+          const supplierIban = snapshot.bankDetails.iban;
+          const typedIban = reqItem.creditorIban?.trim();
+          const creditorIban = typedIban
+            ? normalizeIban(typedIban)
+            : supplierIban;
+          const row = planned.get(snapshot.id);
+          payments.push({
+            billId: snapshot.id,
+            billNumber: billRef,
+            supplierName: snapshot.supplierName,
+            vendorId: snapshot.vendorId,
+            iban: creditorIban,
+            supplierIban,
+            isApproved: snapshot.status === BillStatus.APPROVED,
+            hasReceipt: snapshot.hasReceipt,
+            isHeld: row?.onHold ?? false,
+            amountCents: requestedCents,
+            openCents: snapshot.openCents,
+            otherRun:
+              row?.batchId && row.batchNumber
+                ? { batchId: row.batchId, batchNumber: row.batchNumber }
+                : null,
+          });
 
           const creditorBic = normalizeBic(
             reqItem.creditorBic ?? snapshot.bankDetails.bic,
@@ -487,7 +470,7 @@ export class PaymentBatchCreateRepository {
             billId: snapshot.id,
             supplierName: snapshot.supplierName,
             billNumber: billRef,
-            creditorIban,
+            creditorIban: creditorIban ?? "",
             creditorBic,
             remittanceInfo,
             endToEndIdInput: reqItem.endToEndId?.trim(),
@@ -498,6 +481,20 @@ export class PaymentBatchCreateRepository {
         }
 
         const currency = batchCurrency ?? "EUR";
+        const problems = await checkPayments(
+          tx,
+          data.companyId,
+          payments,
+          debtorIban,
+        );
+        const wrong = payments.flatMap((payment) => {
+          const found = savingProblems(problems.get(payment.billId) ?? []);
+          return found.length > 0 ? [{ ...payment, problems: found }] : [];
+        });
+        if (wrong.length > 0) {
+          return refusePayment(wrong, currency, locale);
+        }
+
         const controlSumCents = validatedItems.reduce(
           (sum, item) => sum + item.amountCents,
           0,
@@ -507,11 +504,9 @@ export class PaymentBatchCreateRepository {
         const targetStatus = data.saveAsDraft ? "DRAFT" : "PENDING_APPROVAL";
 
         if (isDryRun) {
-          const previewNumber = await nextPaymentBatchNumber(
-            tx,
-            data.companyId,
-            now,
-          );
+          const previewNumber =
+            changed?.batchNumber ??
+            (await nextPaymentBatchNumber(tx, data.companyId, now));
           return success({
             id: null,
             batchNumber: previewNumber,
@@ -545,32 +540,50 @@ export class PaymentBatchCreateRepository {
           });
         }
 
-        const batchNumber = await nextPaymentBatchNumber(
-          tx,
-          data.companyId,
-          now,
-        );
-
-        const [createdBatch] = await tx
-          .insert(paymentBatches)
-          .values({
-            companyId: data.companyId,
-            batchNumber,
-            status: targetStatus,
-            currency,
-            debtorName,
-            debtorIban,
-            debtorBic,
-            requestedExecutionDate: executionDate,
-            itemCount: validatedItems.length,
-            controlSum,
-            idempotencyKey,
-            preparedByUserId: userId,
-            revision: 1,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .returning();
+        const values = {
+          status: targetStatus,
+          currency,
+          debtorName,
+          debtorIban,
+          debtorBic,
+          requestedExecutionDate: executionDate,
+          itemCount: validatedItems.length,
+          controlSum,
+          // Whoever decides what is paid is not the one who approves it.
+          preparedByUserId: userId,
+          updatedAt: now,
+        } as const;
+        const batchNumber =
+          changed?.batchNumber ??
+          (await nextPaymentBatchNumber(tx, data.companyId, now));
+        if (changed) {
+          await tx
+            .delete(paymentBatchItems)
+            .where(eq(paymentBatchItems.batchId, changed.id));
+        }
+        const [createdBatch] = changed
+          ? await tx
+              .update(paymentBatches)
+              .set({
+                ...values,
+                approvedByUserId: null,
+                approvedAt: null,
+                approvalNote: null,
+                revision: changed.revision + 1,
+              })
+              .where(eq(paymentBatches.id, changed.id))
+              .returning()
+          : await tx
+              .insert(paymentBatches)
+              .values({
+                ...values,
+                companyId: data.companyId,
+                batchNumber,
+                idempotencyKey,
+                revision: 1,
+                createdAt: now,
+              })
+              .returning();
 
         if (!createdBatch) {
           return fail({
@@ -641,18 +654,18 @@ export class PaymentBatchCreateRepository {
       if (
         created.success &&
         created.data.id &&
-        created.data.status === "PENDING_APPROVAL" &&
         !created.data.idempotentReplay
       ) {
-        await announcePaymentRun(
-          {
-            id: created.data.id,
-            companyId: data.companyId,
-            batchNumber: created.data.batchNumber,
-          },
-          userId,
-          logger,
-        );
+        const { id, batchNumber, revision, status } = created.data;
+        await settlePaymentRunNotices(id, logger);
+        if (status === "PENDING_APPROVAL") {
+          await announcePaymentRun(
+            { id, companyId: data.companyId, batchNumber },
+            userId,
+            revision,
+            logger,
+          );
+        }
       }
       return created;
     } catch (error) {

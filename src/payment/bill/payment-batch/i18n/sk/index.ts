@@ -25,13 +25,17 @@ export const translations: typeof enTranslations = {
       DRAFT: "Koncept",
       PENDING_APPROVAL: "Čaká na schválenie",
       APPROVED: "Schválený",
-      EXPORTED: "Exportovaný",
-      CANCELLED: "Zrušený",
+      EXPORTED: "Súbor pre banku vytvorený",
+      CANCELLED: "Zrušená",
+      PAID: "Zaplatená",
     },
     approvalAction: {
       approve: "Schváliť",
-      reject: "Zamietnuť",
+      reject: "Vrátiť na opravu",
       cancel: "Zrušiť dávku",
+      submit: "Poslať na schválenie",
+      update: "Aktualizovať dávku",
+      paid: "Označiť ako zaplatenú",
     },
     exportFormat: {
       sepa_pain001: "Bankový súbor na prevody (SEPA XML)",
@@ -40,8 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    supplierIbanReviewRequired:
-      "Účet na úhradu faktúry {{billNumber}} sa zmenil. Pred uvoľnením platby overte IBAN dodávateľa v audítorských kontrolách.",
     validation: {
       title: "Chyba validácie",
       description: "Skontrolujte údaje platobného balíka a skúste znova.",
@@ -84,20 +86,13 @@ export const translations: typeof enTranslations = {
     duplicateBillInRequest:
       "Faktúra {{billId}} je v tomto balíku uvedená viackrát.",
     billNotFound: "Faktúra {{billId}} sa v tejto spoločnosti nenašla.",
-    billNotApproved:
-      "Faktúra {{billNumber}} má stav {{status}} a pred zaradením do platobného balíka musí byť v stave APPROVED.",
     mixedCurrencies:
       "Faktúry v {{first}} a {{other}} uhraďte v samostatných dávkach.",
-    billZeroOpenAmount: "Faktúra {{billNumber}} je už celá uhradená.",
-    amountExceedsOpen:
-      "Požadovaná suma {{requested}} pre faktúru {{billNumber}} prekračuje jej otvorený zostatok {{open}}.",
-    billInActiveBatch: "Faktúra {{billNumber}} je už v dávke {{batchNumber}}.",
     missingDebtorIban:
       "Chýba účet, z ktorého sa má platiť. Uložte svoj IBAN vo firme v časti „Platobné nastavenia“.",
     invalidDebtorIban:
       "Váš IBAN {{iban}} nie je platný. Skontrolujte preklepy.",
     invalidDebtorBic: "BIC platiteľa {{bic}} je neplatný.",
-    missingCreditorIban: "Zadajte IBAN dodávateľa pre faktúru {{billNumber}}.",
     invalidCreditorIban:
       "IBAN dodávateľa {{iban}} pri faktúre {{billNumber}} nie je platný. Skontrolujte preklepy.",
     invalidCreditorBic:
@@ -105,16 +100,18 @@ export const translations: typeof enTranslations = {
     selfApprovalForbidden:
       "Túto dávku ste vytvorili vy, preto ju musí schváliť niekto iný z firmy.",
     staleRevision:
-      "Niekto medzitým dávku zmenil (verzia {{expected}}, teraz {{current}}). Načítajte stránku znova.",
-    invalidStatusTransition:
-      "Akcia {{action}} nie je povolená pri stave balíka {{status}}.",
-    billChangedSincePrep:
-      "Faktúra {{billNumber}} už nie je spôsobilá na úhradu (stav {{status}}, otvorený zostatok {{open}}, suma v balíku {{amount}}).",
+      "Niekto medzitým túto dávku zmenil. Načítajte stránku znova a skontrolujte ju ešte raz.",
+    invalidStatusTransition: "V tomto stave to nejde: {{status}}.",
     exportRequiresApproved:
-      "Platobný balík musí byť pred exportom schválený (aktuálny stav: {{status}}).",
+      "Súbor pre banku získate po schválení. Aktuálny stav: {{status}}.",
     sepaRequiresEur:
       "Bankový súbor (SEPA) funguje len pre eurá. Pre {{currency}} zvoľte CSV alebo JSON.",
     invalidExecutionDate: "Vyberte deň, keď má banka odoslať peniaze.",
+    solveFirst: "Najprv vyriešte toto. {{bills}}",
+    nothingLeft: "Žiadna z týchto faktúr sa už nedá zaplatiť. Zrušte dávku.",
+    paidInFuture: "Tento deň ešte nenastal. Vyberte deň, keď banka zaplatila.",
+    notBooked:
+      "{{bill}} sa nepodarilo označiť ako zaplatenú: {{reason}} Predchádzajúce faktúry sú zapísané. Stlačte znova a pokračujte.",
   },
   list: {
     title: "Platobné dávky",
@@ -171,6 +168,12 @@ export const translations: typeof enTranslations = {
       itemsCount: "Faktúry: {{count}}",
       executionDate: "Úhrada {{date}}",
     },
+    search: {
+      label: "Hľadať",
+      placeholder: "Dodávateľ, faktúra alebo číslo dávky",
+      description:
+        "Nájde dávky podľa dodávateľa, čísla faktúry alebo čísla dávky.",
+    },
   },
   create: {
     title: "Nová platobná dávka",
@@ -179,7 +182,7 @@ export const translations: typeof enTranslations = {
       "Vyberte faktúry na spoločnú úhradu. Dávku schváli druhá osoba a potom získate súbor pre banku.",
     success: {
       title: "Dávka uložená",
-      description: "Zatiaľ sa nič neuhradilo. Teraz dávku schváli druhá osoba.",
+      description: "Zatiaľ sa nič nezaplatilo. Dávka ukáže ďalší krok.",
     },
     fields: {
       companyId: {
@@ -238,6 +241,11 @@ export const translations: typeof enTranslations = {
         label: "Len skontrolovať, neukladať",
         description: "Ukáže, či sú všetky faktúry a čísla účtov správne.",
       },
+      batchId: {
+        label: "Zmeniť túto dávku",
+        description:
+          "Zmení existujúcu dávku namiesto vytvorenia novej. Schválenú dávku treba potom schváliť znova.",
+      },
     },
     response: {
       skipped: "Vynechané",
@@ -255,32 +263,27 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Dnes netreba nič zaplatiť. Ďalšia faktúra je naplánovaná na {{date}}, preto je tento deň už vyplnený.",
       summary: "Faktúry: {{count}} · {{amount}}",
-      accountsMissing:
-        "Pri týchto faktúrach ešte chýba bankový účet. Označ jednu a zadaj IBAN.",
-      payNext: "Zaplatiť radšej ďalšiu {{date}}",
       plannedLater: "Naplánované na neskôr: {{count}}",
-      enterAccount:
-        "{{supplier}} nemá uložený bankový účet. Zadaj IBAN sem pre túto platbu alebo ho ulož pri dodávateľovi.",
-      bankDetails: "Bankové údaje a správa pre príjemcu",
-      moreOptions: "Iný účet, koncept alebo iba kontrola",
+      moreOptions: "Zaplatiť z iného účtu",
       noOpenBills: "Nemáš žiadne otvorené faktúry od dodávateľov.",
       back: "Späť",
       billsSection: "Ktoré faktúry chcete uhradiť?",
       selectCompanyFirst: "Vyberte firmu a zobrazia sa jej schválené faktúry.",
       noDueDate: "Dátum splatnosti nie je zadaný",
-      assignedRun: "Už v dávke platieb {{batchNumber}}",
-      creditorIban: "IBAN dodávateľa",
-      creditorBic: "BIC dodávateľa",
       remittanceInfo: "Správa pre prijímateľa",
-      submitButton: "Vytvoriť dávku",
-      dryRunTitle: "Všetko je v poriadku",
-      dryRunMessage:
-        "Faktúry: {{count}}, spolu {{total}}. Zatiaľ sa nič neuložilo. Vytvorte dávku nižšie.",
+      submitButton: "Poslať na schválenie",
+      dryRunTitle: "Všetko je v poriadku. Zatiaľ sa nič neuložilo.",
+      dryRunMessage: "Faktúry: {{count}}, spolu {{total}}.",
       idempotentReplay:
         "Bol vrátený existujúci balík pre tento kľúč idempotencie.",
       viewBatch: "Otvoriť dávku",
-      savedAccount: "Uložené pri dodávateľovi",
-      missingAccount: "Chýba, zadaj ho sem",
+      saveDraft: "Uložiť koncept",
+      checkOnly: "Iba skontrolovať",
+      editTitle: "Zmeniť platobnú dávku",
+      solveFirst: "Najprv vyriešiť: {{count}}",
+      solveFirstHint: "Keď to vyriešite, tieto faktúry môžu ísť do dávky.",
+      inRun: "Už v dávke: {{count}}",
+      purpose: "Zmeniť účel platby",
     },
   },
   get: {
@@ -318,17 +321,12 @@ export const translations: typeof enTranslations = {
         "Okrem vás firma nemá iného vlastníka ani správcu. Ak má platby kontrolovať druhá osoba, dajte prístup kolegovi.",
       soleApproverTitle: "Túto dávku schválite sami",
       approvers: "Schváliť môžu: {{names}}.",
-      currentOpenAmount: "Aktuálna neuhradená suma",
       balanceComparison:
         "Neuhradené pri príprave: {{before}} · Neuhradené teraz: {{now}}",
-      balanceWarning: "Táto dávka platí priveľa",
-      balanceDifference:
-        "{{bills}}: v dávke je {{saved}}, no uhradiť zostáva len {{open}}. To je o {{difference}} viac. Zruš dávku a vytvor ju znova s neuhradenými sumami.",
       createAgain: "Vytvoriť znova s neuhradenými sumami",
       exportFormatHint: "Formát súboru: {{format}}.",
       sepaExportExplanation:
         "Importuj tento súbor do internet bankingu a zadaj viac prevodov naraz.",
-      exportAfterApproval: "Súbor môžeš exportovať po schválení.",
       back: "Späť",
       submit: "Zobraziť",
       reviewAndApprove: "Skontrolovať a schváliť",
@@ -357,10 +355,34 @@ export const translations: typeof enTranslations = {
       endToEndId: "End-to-End ID",
       amount: "Suma",
       openAtPrep: "Otvorené pri príprave",
+      edit: "Upraviť",
+      cancel: "Zrušiť dávku",
+      problemsTitle: "Najprv vyriešte toto",
+      problemsBody: "Kým tu niečo nesedí, touto dávkou neodídu žiadne peniaze.",
+      updateHint:
+        "Aktualizácia prevezme dnešné účty a otvorené sumy. Zaplatené faktúry z dávky vypadnú.",
+      draftTitle: "Toto je koncept",
+      draftBody: "O schválenie ešte nikto nebol požiadaný.",
+      returnedTitle: "{{name}} vracia dávku na opravu",
+      returnedBody: "Upravte, čo treba, a pošlite ju znova.",
+      approveTitle: "Táto dávka čaká na vaše schválenie",
+      approveBody: "Porovnajte sumy a účty s faktúrami.",
+      waitingTitle: "Čaká na schválenie",
+      approvedTitle: "Schválená. Teraz získajte súbor pre banku",
+      approvedBody:
+        "Nahráte ho v internetbankingu. Peniaze odídu až po potvrdení tam.",
+      exportedTitle: "Nahrajte súbor do svojej banky",
+      exportedBody:
+        "Keď banka zaplatí, označte tu dávku ako zaplatenú. Ak namiesto toho spárujete bankové pohyby, zmení sa na „Zaplatená“ sama.",
+      paidTitle: "Všetky faktúry v tejto dávke sú zaplatené",
+      cancelledTitle: "Táto dávka je zrušená",
+      cancelledBody: "Jej faktúry sú voľné pre novú dávku.",
+      fileAgain: "Získať súbor znova",
+      returnedBy: "Vrátil(a)",
     },
   },
   approve: {
-    title: "Schváliť alebo zamietnuť dávku",
+    title: "Skontrolovať a schváliť",
     titleShort: "Schváliť",
     description: "Dávku musí schváliť niekto iný ako jej autor.",
     success: {
@@ -375,7 +397,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Rozhodnutie",
         description:
-          "Po zamietnutí alebo zrušení sa faktúry uvoľnia pre inú dávku.",
+          "Vrátením sa dávka zmení späť na koncept. Zrušením sa faktúry uvoľnia.",
       },
       expectedRevision: {
         label: "Verzia",
@@ -385,7 +407,11 @@ export const translations: typeof enTranslations = {
       note: {
         label: "Poznámka",
         description: "Voliteľné. Zostane uložená pri dávke.",
-        placeholder: "Overené IBANy dodávateľov a sumy faktúr",
+        placeholder: "Čo ste skontrolovali alebo čo treba zmeniť",
+      },
+      paidOn: {
+        label: "Zaplatené dňa",
+        description: "Deň, keď banka poslala peniaze.",
       },
     },
     response: {
@@ -410,7 +436,7 @@ export const translations: typeof enTranslations = {
       keepRun: "Ponechať dávku",
       back: "Späť",
       submitApprove: "Schváliť",
-      submitReject: "Zamietnuť",
+      submitReject: "Vrátiť na opravu",
       submitCancel: "Zrušiť dávku",
       makerCheckerNotice:
         "Pred schválením sa znova overí, či je každá faktúra stále neuhradená a schválená.",
@@ -420,6 +446,10 @@ export const translations: typeof enTranslations = {
       batchSummary: "{{batchNumber}} · Faktúry: {{count}} · {{total}}",
       viewBatch: "Späť na dávku",
       exportNow: "Získať súbor pre banku",
+      paidBody:
+        "Každá faktúra v tejto dávke sa zaúčtuje ako zaplatená z vášho účtu.",
+      cancelExported:
+        "Zrušte ju, len ak ste súbor nikdy nenahrali. Ak ho banka už má, peniaze aj tak odídu.",
     },
   },
   export: {
@@ -471,6 +501,29 @@ export const translations: typeof enTranslations = {
       disclaimerTitle: "Zatiaľ nie je nič zaplatené",
       nonEurNotice: "SEPA XML funguje len pre dávky v eurách.",
       viewBatch: "Späť na dávku",
+    },
+  },
+  problems: {
+    otherRun: "Už je v dávke {{batchNumber}}.",
+    paid: "Už je zaplatená.",
+    alreadyPaid: "Podľa dokladu už zaplatená.",
+    held: "Pozastavená.",
+    notApproved: "Faktúra ešte nie je schválená.",
+    noAccount: "Chýba bankový účet.",
+    invalidAccount: "IBAN nie je platný.",
+    ownAccount: "Toto je váš vlastný účet.",
+    sharedAccount: "Rovnaký účet ako {{names}}.",
+    newAccount: "Dodávateľ má teraz iný účet.",
+    unreviewedAccount: "Účet sa zmenil a nikto to neskontroloval.",
+    tooMuch: "Platí o {{tooMuch}} viac. Ešte otvorené: {{open}}.",
+    solve: {
+      addAccount: "Doplniť účet",
+      account: "Skontrolovať účet",
+      audit: "Skontrolovať zmenu",
+      bill: "Otvoriť faktúru",
+      run: "Otvoriť dávku",
+      schedule: "Zmeniť platbu",
+      update: "Aktualizovať dávku",
     },
   },
 };

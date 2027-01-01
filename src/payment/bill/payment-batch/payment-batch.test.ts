@@ -1,4 +1,7 @@
-import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
+import {
+  applyTestMigrationStatements,
+  applyTestMigrations,
+} from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -102,6 +105,7 @@ beforeAll(async () => {
       bank_account_holder text,
       bank_iban text,
       bank_bic text,
+      shared_supplier_accounts jsonb NOT NULL DEFAULT '[]',
       stripe_enabled boolean NOT NULL DEFAULT false,
       stripe_account_label text,
       stripe_clearing_account_id uuid,
@@ -288,7 +292,20 @@ beforeAll(async () => {
 beforeAll(async () => {
   // Bill open balances also subtract bank-split allocations and supplier credit notes.
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
+  await pg.exec(
+    "CREATE TABLE IF NOT EXISTS supplier_evidence_records (id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_id uuid, kind text NOT NULL)",
+  );
+  await pg.exec(
+    "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid, ADD COLUMN IF NOT EXISTS iban text, ADD COLUMN IF NOT EXISTS bic text, ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true",
+  );
   await applyTestMigrations(pg, "20261211141306_dusty_fallen_one");
+  await applyTestMigrationStatements(
+    pg,
+    "20261211162538_sourcing_payment_plan",
+    (statement) =>
+      statement.includes('"payment_bill_schedules"') &&
+      !statement.includes("purchase"),
+  );
 });
 
 afterAll(async () => {
@@ -1005,7 +1022,7 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       expect(selfReject.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
     }
 
-    // Second admin rejects -> transitions to CANCELLED and frees the bill
+    // Second admin sends it back: a draft its maker changes or cancels
     const rejected = await PaymentBatchApproveRepository.reviewBatch(
       checkerAdminId,
       { batchId },
@@ -1015,8 +1032,16 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     );
     expect(rejected.success).toBe(true);
     if (rejected.success) {
-      expect(rejected.data.status).toBe("CANCELLED");
+      expect(rejected.data.status).toBe("DRAFT");
     }
+    const cancelled = await PaymentBatchApproveRepository.reviewBatch(
+      makerAdminId,
+      { batchId },
+      { action: "cancel", expectedRevision: 2 },
+      logger,
+      defaultLocale,
+    );
+    expect(cancelled.success && cancelled.data.status).toBe("CANCELLED");
 
     // Re-batching the freed bill now succeeds
     const recreated = await PaymentBatchCreateRepository.createBatch(

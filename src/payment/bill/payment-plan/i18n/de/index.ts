@@ -43,44 +43,28 @@ export const translations: typeof enTranslations = {
       "Zahltag verschieben, nur einen Teil zahlen oder die Rechnung zurückstellen. Leere Felder bleiben unverändert.",
     success: "Gespeichert",
     submit: "Speichern",
-    noIban: "Für diesen Lieferanten fehlt das Bankkonto",
-    noIbanHint:
-      "Die Rechnung bleibt aus allen Zahlungsläufen ausgeschlossen, bis du die Angabe ergänzt. Danach gilt sie für alle Rechnungen dieses Lieferanten.",
   },
   release: {
     noPayingAccountHint:
       "Trage die IBAN einmal ein. Danach nutzt sie jeder Zahlungslauf.",
     noPayingAccount: "Für dein Unternehmen ist kein Bankkonto hinterlegt",
     paidEarly: "Geplant für {{date}}, geht mit diesem Lauf früher raus",
-    ownAccount: "Für {{supplier}} ist dein eigenes Bankkonto hinterlegt",
-    sharedAccount:
-      "Dasselbe Bankkonto ist auch bei {{names}} hinterlegt. Stimmt das?",
-    checkAccount: "Bankkonto prüfen",
     plannedFor: "Geplant für {{date}}",
-    reasons: {
-      alreadyPaid: "laut Beleg schon bezahlt",
-      held: "zurückgestellt",
-      notApproved: "noch nicht freigegeben",
-      noIban: "Bankkonto fehlt",
-    },
-    solve: {
-      notApproved: "Rechnung öffnen",
-    },
     nothing: "Bis zu diesem Tag lässt sich keine Rechnung zahlen",
     nothingHint:
       "Die Rechnung muss freigegeben und bis zu diesem Tag geplant sein, und der Lieferant braucht ein Bankkonto.",
-    leftOut: "Nicht dabei: {{count}}",
   },
   sums: {
-    open: "Alle offenen Lieferantenrechnungen",
-    due: "Davon zu zahlen bis {{date}}",
+    open: "Du schuldest deinen Lieferanten",
+    due: "Davon bis {{date}} zahlbar",
     inBatch: "Davon schon in einem Zahlungslauf",
     held: "Davon zurückgestellt",
     awaitingBank: "Davon laut Beleg bezahlt, Bankbuchung fehlt noch",
     later: "Davon erst später geplant",
     discounts: "Skonto, das du sparst",
-    overdue: "Überfällig (oben schon mitgezählt)",
-    openShort: "Offene Rechnungen: {{amount}}",
+    overdue: "Überfällig, oben schon enthalten",
+    openShort: "Du schuldest deinen Lieferanten {{amount}}",
+    blocked: "Davon vorher etwas klären",
   },
   fields: {
     payingAccount: "Bezahlt von Konto",
@@ -120,9 +104,11 @@ export const translations: typeof enTranslations = {
     open: "Noch offen",
     dateSource: "Warum dieser Tag",
     status: "Status",
-    blocked: "Noch nicht zahlbar",
+    blocked: "Vorher klären",
     blockedHint:
-      "Rechnungen, die zurückgestellt oder nicht freigegeben sind oder bei denen das Bankkonto fehlt.",
+      "Rechnungen, die erst bezahlt werden können, wenn etwas geklärt ist: zurückgestellt, nicht freigegeben oder Bankkonto oder Betrag stimmen nicht.",
+    changedRunHint:
+      "Ein Lauf, den du gerade änderst: Seine Rechnungen gelten als frei.",
   },
   errors: {
     validation: {
@@ -169,8 +155,29 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Diese Rechnung ist bezahlt, storniert oder noch ein Entwurf und steht deshalb nicht im Plan.",
     billInBatch:
-      "Diese Rechnung ist schon im Zahlungslauf {{batchNumber}}. Storniere den Lauf, bevor du sie änderst.",
+      "Diese Rechnung ist schon im Zahlungslauf {{batchNumber}}. Nimm sie dort heraus, um sie zu ändern.",
     dateInPast: "Der Zahltag liegt in der Vergangenheit.",
     amountAboveOpen: "Der Betrag ist höher als der offene Rest ({{open}}).",
+  },
+  account: {
+    title: "Bankkonto des Lieferanten",
+    titleShort: "Bankkonto",
+    description:
+      "Auf dieses Konto gehen deine Zahlungen an den Lieferanten. Es gilt für alle seine Rechnungen.",
+    iban: "IBAN des Lieferanten",
+    ibanHint: "Sie steht auf der Rechnung des Lieferanten.",
+    bic: "BIC (optional)",
+    bicHint: "Für Konten in Europa nicht nötig.",
+    confirmShared: "Ja, sie nutzen wirklich dasselbe Konto",
+    confirmSharedHint:
+      "Zum Beispiel zwei Firmen einer Gruppe. Für sie fragen wir dann nicht mehr.",
+    sharedRefused:
+      "{{names}} hat dasselbe Bankkonto. Korrigiere die IBAN oder bestätige unten, dass beide es nutzen.",
+    otherWrong:
+      "Ist es bei {{names}} falsch? Dann korrigiere es dort im Kontakt.",
+    save: "Bankkonto speichern",
+    success: "Bankkonto gespeichert",
+    badIban: "Diese IBAN ist ungültig. Prüfe sie auf Tippfehler.",
+    badBic: "Dieser BIC ist ungültig. Lass ihn leer, wenn du unsicher bist.",
   },
 };

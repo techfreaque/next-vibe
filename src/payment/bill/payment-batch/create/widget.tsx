@@ -7,7 +7,6 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -20,36 +19,33 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
+import { useSubmitThen } from "next-vibe/unified-ui/hooks/use-submit-then";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useEffectEvent, useState } from "react";
+import { type JSX, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { scopedTranslation as planTranslation } from "../../payment-plan/i18n";
-import { PLAN_BLOCKER_KEYS } from "../../payment-plan/shared/blockers";
 import type { PlanRowOut } from "../../payment-plan/shared/endpoint-basics";
 import { useOpenBills } from "../../payment-plan/shared/use-open-bills";
+import runDefinition from "../[batchId]/get/definition";
 import { groupedIban } from "../grouped-iban";
+import { PaymentProblems } from "../problem-list";
+import { paymentProblemText } from "../problems";
 import { RunBillRow } from "./bill-row";
 import type definition from "./definition";
-import { LeftOutBills } from "./left-out";
-import {
-  firstPayDay,
-  type PaymentDetails,
-  runBills,
-  runCurrencies,
-  runItems,
-} from "./run-bills";
+import { firstPayDay, runBills, runCurrencies, runItems } from "./run-bills";
 
 /** Puts supplier bills into one payment run: what is due comes ticked. */
 export function PaymentBatchCreateWidget({
@@ -66,15 +62,43 @@ export function PaymentBatchCreateWidget({
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
 
-  const [companyId, payDate, chosenCurrency, selectedBillIds] = form.watch([
-    "companyId",
-    "requestedExecutionDate",
-    "paymentCurrency",
-    "selectedBillIds",
-  ]);
-  const plan = useOpenBills(companyId, interactive && !data?.id);
+  const [companyId, payDate, chosenCurrency, selectedBillIds, batchId] =
+    form.watch([
+      "companyId",
+      "requestedExecutionDate",
+      "paymentCurrency",
+      "selectedBillIds",
+      "batchId",
+    ]);
+  const plan = useOpenBills(companyId, interactive && !data?.id, batchId);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
-  const [details, setDetails] = useState<Record<string, PaymentDetails>>({});
+  const [purposes, setPurposes] = useState<Record<string, string>>({});
+  const run = useApiQuery({
+    endpoint: runDefinition.GET,
+    urlPathParams: { batchId: batchId ?? "" },
+    options: { enabled: interactive && Boolean(batchId) },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  }).data;
+  // A change starts from the run as it is saved.
+  const startedFrom = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!run || startedFrom.current === run.id) {
+      return;
+    }
+    startedFrom.current = run.id;
+    form.setValue("expectedRevision", run.revision);
+    form.setValue("requestedExecutionDate", run.requestedExecutionDate);
+    form.setValue("paymentCurrency", run.currency);
+    form.setValue("debtorName", run.debtorName);
+    form.setValue("debtorIban", run.debtorIban);
+    form.setValue("debtorBic", run.debtorBic ?? undefined);
+    setPurposes(
+      Object.fromEntries(
+        run.items.map((item) => [item.billId, item.remittanceInfo]),
+      ),
+    );
+  }, [form, run]);
 
   // Bills somebody ticked elsewhere count only for the company they belong to.
   const preselected = plan?.rows.some((bill) =>
@@ -88,21 +112,25 @@ export function PaymentBatchCreateWidget({
   const currency = chosenCurrency || preferred;
   const firstDay = plan ? firstPayDay(plan, currency, preselected) : undefined;
   useEffect(() => {
-    if (interactive && firstDay && !form.getValues("requestedExecutionDate")) {
+    if (
+      interactive &&
+      firstDay &&
+      !batchId &&
+      !form.getValues("requestedExecutionDate")
+    ) {
       form.setValue("requestedExecutionDate", firstDay);
     }
-  }, [firstDay, form, interactive]);
+  }, [batchId, firstDay, form, interactive]);
 
-  const { due, later, left, chosen } = runBills({
+  const { due, later, toSolve, otherRun, chosen } = runBills({
     rows: plan?.rows ?? [],
     currency,
     payDate: payDate ?? "",
     preselected,
+    inRun: batchId ? (run?.items.map((item) => item.billId) ?? []) : undefined,
     picked,
   });
-  // The plan lists bills by day, so the first one with an account is the next.
-  const nextReady = later.find((bill) => bill.hasIban);
-  const items = runItems(chosen, details);
+  const items = runItems(chosen, purposes);
   const choice = interactive && plan ? JSON.stringify(items) : undefined;
   const applyItems = useEffectEvent(() => form.setValue("items", items));
   useEffect(() => {
@@ -111,8 +139,7 @@ export function PaymentBatchCreateWidget({
     }
   }, [choice]);
 
-  // The check counts for exactly what was checked: then the next click saves
-  // the run. After any change its result goes and the check is on again.
+  // What was checked; any change afterwards takes the answer away.
   const request = JSON.stringify(
     form.watch([
       "companyId",
@@ -123,27 +150,27 @@ export function PaymentBatchCreateWidget({
       "debtorBic",
     ]),
   );
-  const [check, setCheck] = useState<{
-    result: typeof data;
-    request: string;
-  }>();
-  const hasCheck = Boolean(interactive && data?.dryRunResult);
-  if (hasCheck && check?.result !== data) {
-    setCheck({ result: data, request });
-  }
-  const checkIsCurrent = hasCheck && check?.request === request;
-  useEffect(() => {
-    if (hasCheck) {
-      form.setValue("dryRun", !checkIsCurrent);
-    }
-  }, [checkIsCurrent, form, hasCheck]);
+  const [checked, setChecked] = useState<string>();
+  const { submitThen, isRunning } = useSubmitThen();
+  const send = (how: "check" | "draft" | "approval"): void => {
+    setChecked(undefined);
+    form.setValue("dryRun", how === "check");
+    form.setValue("saveAsDraft", how === "draft");
+    void submitThen(() => {
+      if (how === "check") {
+        setChecked(request);
+      }
+    });
+  };
 
-  const openRun = (batchId: string, go: typeof push | typeof replace): void => {
+  const openRun = (id: string, go: typeof push | typeof replace): void => {
     void import("../[batchId]/get/definition").then(({ default: batch }) =>
-      go(batch.GET, { urlPathParams: { batchId } }),
+      go(batch.GET, { urlPathParams: { batchId: id } }),
     );
   };
-  useOpenSaved(data?.id, (batchId) => openRun(batchId, replace));
+  useOpenSaved(data?.id, (savedId) =>
+    batchId && canGoBack ? pop() : openRun(savedId, replace),
+  );
 
   const backButton = canGoBack ? (
     <Button
@@ -188,7 +215,7 @@ export function PaymentBatchCreateWidget({
             <Span className="text-sm font-medium">
               {`${data.batchNumber} · ${formatMoney(data.controlSum, data.currency, locale)}`}
             </Span>
-            {interactive && data.id && (
+            {interactive && data.id ? (
               <Button
                 type="button"
                 size="sm"
@@ -200,19 +227,21 @@ export function PaymentBatchCreateWidget({
               >
                 {t("create.widget.viewBatch")}
               </Button>
-            )}
+            ) : null}
           </Div>
         </ResultBanner>
         {data.skipped.length > 0 ? (
           <ResultBanner
             variant="warning"
-            title={planT("release.leftOut", { count: data.skipped.length })}
+            title={t("create.widget.solveFirst", {
+              count: data.skipped.length,
+            })}
             message={data.skipped
               .map(
                 (bill) =>
-                  `${bill.supplierName} ${bill.billNumber ?? ""}: ${planT(PLAN_BLOCKER_KEYS[bill.reason])}`,
+                  `${bill.supplierName} ${bill.billNumber ?? ""}: ${paymentProblemText(bill.problem, data.currency, locale)}`,
               )
-              .join("; ")}
+              .join(" ")}
           />
         ) : null}
       </WidgetShell>
@@ -220,28 +249,46 @@ export function PaymentBatchCreateWidget({
   }
 
   const rows = (bills: PlanRowOut[]): JSX.Element => (
-    <Div className="divide-y rounded-lg border @lg:col-span-2">
+    <Div className="divide-y @lg:col-span-2">
       {bills.map((bill) => (
         <RunBillRow
           key={bill.billId}
           bill={bill}
           payDate={payDate ?? ""}
           checked={chosen.includes(bill)}
-          details={details[bill.billId]}
-          onCheck={(checked) =>
-            setPicked({ ...picked, [bill.billId]: checked })
+          purpose={purposes[bill.billId]}
+          onCheck={(isPicked) =>
+            setPicked({ ...picked, [bill.billId]: isPicked })
           }
-          onDetails={(typed) =>
-            setDetails({ ...details, [bill.billId]: typed })
+          onPurpose={(purpose) =>
+            setPurposes({ ...purposes, [bill.billId]: purpose })
           }
         />
       ))}
     </Div>
   );
+  const named = (bill: PlanRowOut, below: JSX.Element): JSX.Element => (
+    <Div key={bill.billId} className="flex flex-col gap-1 py-3">
+      <Div className="flex items-start justify-between gap-3">
+        <Span className="min-w-0 break-words">
+          {[bill.supplierName, bill.billNumber].filter(Boolean).join(", ")}
+        </Span>
+        <Span className="shrink-0 tabular-nums">
+          {formatMoney(bill.plannedAmount, bill.currency, locale)}
+        </Span>
+      </Div>
+      {below}
+    </Div>
+  );
+  const payingIban = form.watch("debtorIban") || plan?.payingIban;
+  const canSend = interactive && chosen.length > 0;
+  const title = t(batchId ? "create.widget.editTitle" : "create.title");
 
   return (
     <AdminForm
-      title={t("create.title")}
+      title={title}
+      overrideTitle={Boolean(batchId)}
+      about={run?.batchNumber}
       description={t("create.description")}
       backButton={backButton}
       selection={
@@ -260,25 +307,53 @@ export function PaymentBatchCreateWidget({
             })
           : undefined
       }
+      status={
+        data?.dryRunResult && checked === request ? (
+          <ResultBanner
+            variant="success"
+            title={t("create.widget.dryRunTitle")}
+            message={t("create.widget.dryRunMessage", {
+              count: data.itemCount,
+              total: formatMoney(data.controlSum, data.currency, locale),
+            })}
+          />
+        ) : null
+      }
       stickyPrimaryAction
       primaryAction={
-        interactive && chosen.length > 0 ? (
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "create.widget.submitButton" as const }}
-          />
+        canSend ? (
+          <Button
+            type="button"
+            disabled={isRunning}
+            onClick={() => send("approval")}
+          >
+            {t("create.widget.submitButton")}
+          </Button>
+        ) : undefined
+      }
+      secondaryActions={
+        canSend ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isRunning}
+              onClick={() => send("draft")}
+            >
+              {t("create.widget.saveDraft")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={isRunning}
+              onClick={() => send("check")}
+            >
+              {t("create.widget.checkOnly")}
+            </Button>
+          </>
         ) : undefined
       }
     >
-      {data && checkIsCurrent && (
-        <ResultBanner
-          variant="info"
-          title={t("create.widget.dryRunTitle")}
-          message={t("create.widget.dryRunMessage", {
-            count: data.itemCount,
-            total: formatMoney(data.controlSum, data.currency, locale),
-          })}
-        />
-      )}
       {plan?.canManage && !plan.payingIban ? (
         <ResultBanner
           variant="warning"
@@ -302,10 +377,12 @@ export function PaymentBatchCreateWidget({
       ) : null}
 
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <EntityPickerFieldWidget
-          fieldName="companyId"
-          field={field.children.companyId}
-        />
+        {batchId ? null : (
+          <EntityPickerFieldWidget
+            fieldName="companyId"
+            field={field.children.companyId}
+          />
+        )}
         <TextFieldWidget
           fieldName="requestedExecutionDate"
           field={field.children.requestedExecutionDate}
@@ -317,14 +394,18 @@ export function PaymentBatchCreateWidget({
             field={field.children.paymentCurrency}
           />
         ) : null}
-        {plan?.payingIban ? (
+        {payingIban ? (
           <DetailField
             label={planT("fields.payingAccount")}
-            value={groupedIban(plan.payingIban)}
+            value={groupedIban(payingIban)}
           />
         ) : null}
       </Div>
-      {plan && !preselected && firstDay === payDate && payDate > plan.today ? (
+      {plan &&
+      !batchId &&
+      !preselected &&
+      firstDay === payDate &&
+      payDate > plan.today ? (
         <P className="text-sm">
           {t("create.widget.nextPayable", {
             date: formatDocDate(payDate, locale),
@@ -332,74 +413,91 @@ export function PaymentBatchCreateWidget({
         </P>
       ) : null}
 
-      {due.length > 0 &&
-      chosen.length === 0 &&
-      due.every((bill) => !bill.hasIban) ? (
-        <ResultBanner
-          variant="warning"
-          title={t("create.widget.accountsMissing")}
+      <Div className="flex flex-col gap-1">
+        <P className="text-base font-semibold">
+          {t("create.widget.billsSection")}
+        </P>
+        {!companyId ? (
+          <P className="text-sm text-muted-foreground">
+            {t("create.widget.selectCompanyFirst")}
+          </P>
+        ) : !plan || (batchId && !run) ? (
+          interactive ? (
+            <LoadingBlock size="sm" />
+          ) : null
+        ) : due.length > 0 ? (
+          rows(due)
+        ) : (
+          <EmptyBlock
+            title={
+              plan.rows.length > 0
+                ? planT("release.nothing")
+                : t("create.widget.noOpenBills")
+            }
+            message={planT("release.nothingHint")}
+          />
+        )}
+      </Div>
+      {plan && toSolve.length > 0 ? (
+        <AdminFormMore
+          title={t("create.widget.solveFirst", { count: toSolve.length })}
+          expanded
         >
-          {nextReady ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                form.setValue("requestedExecutionDate", nextReady.plannedDate)
-              }
-            >
-              {t("create.widget.payNext", {
-                date: formatDocDate(nextReady.plannedDate, locale),
-              })}
-            </Button>
-          ) : null}
-        </ResultBanner>
+          <Div className="@lg:col-span-2">
+            <P className="text-sm text-muted-foreground">
+              {t("create.widget.solveFirstHint")}
+            </P>
+            <Div className="divide-y">
+              {toSolve.map((bill) =>
+                named(
+                  bill,
+                  <PaymentProblems
+                    bill={bill}
+                    companyId={plan.scopeCompanyId}
+                  />,
+                ),
+              )}
+            </Div>
+          </Div>
+        </AdminFormMore>
+      ) : null}
+      {later.length > 0 ? (
+        <AdminFormMore
+          title={t("create.widget.plannedLater", { count: later.length })}
+          expanded={due.length === 0}
+        >
+          {rows(later)}
+        </AdminFormMore>
+      ) : null}
+      {otherRun.length > 0 ? (
+        <AdminFormMore
+          title={t("create.widget.inRun", { count: otherRun.length })}
+          expanded={otherRun.some((bill) => preselected?.includes(bill.billId))}
+        >
+          <Div className="divide-y @lg:col-span-2">
+            {otherRun.map((bill) =>
+              named(
+                bill,
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto min-h-11 self-start p-0 underline @lg:min-h-0"
+                  onClick={() => {
+                    if (bill.batchId) {
+                      openRun(bill.batchId, push);
+                    }
+                  }}
+                >
+                  {bill.batchNumber}
+                </Button>,
+              ),
+            )}
+          </Div>
+        </AdminFormMore>
       ) : null}
 
-      <SectionGroup title={t("create.widget.billsSection")}>
-        <Div className="flex flex-col gap-3">
-          {!companyId ? (
-            <P className="text-sm text-muted-foreground">
-              {t("create.widget.selectCompanyFirst")}
-            </P>
-          ) : !plan ? (
-            interactive ? (
-              <LoadingBlock size="sm" />
-            ) : null
-          ) : due.length > 0 ? (
-            rows(due)
-          ) : (
-            <EmptyBlock
-              title={
-                plan.rows.length > 0
-                  ? planT("release.nothing")
-                  : t("create.widget.noOpenBills")
-              }
-              message={planT("release.nothingHint")}
-            />
-          )}
-          {later.length > 0 ? (
-            <AdminFormMore
-              title={t("create.widget.plannedLater", { count: later.length })}
-              expanded={due.length === 0}
-            >
-              {rows(later)}
-            </AdminFormMore>
-          ) : null}
-          <LeftOutBills
-            bills={left}
-            expanded={
-              due.length + later.length === 0 ||
-              left.some((bill) => preselected?.includes(bill.billId))
-            }
-          />
-        </Div>
-      </SectionGroup>
-
-      <AdminFormMore
-        title={t("create.widget.moreOptions")}
-        expanded={form.formState.isSubmitted}
-      >
+      <AdminFormMore title={t("create.widget.moreOptions")}>
         <TextFieldWidget
           fieldName="debtorName"
           field={field.children.debtorName}
@@ -412,16 +510,6 @@ export function PaymentBatchCreateWidget({
           fieldName="debtorBic"
           field={field.children.debtorBic}
         />
-        <Div className="flex flex-col gap-4">
-          <BooleanFieldWidget
-            fieldName="saveAsDraft"
-            field={field.children.saveAsDraft}
-          />
-          <BooleanFieldWidget
-            fieldName="dryRun"
-            field={field.children.dryRun}
-          />
-        </Div>
       </AdminFormMore>
     </AdminForm>
   );

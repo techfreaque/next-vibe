@@ -24,13 +24,11 @@ import { CollectionResult } from "next-vibe/unified-ui/templates/collection/resu
 import { type JSX, type ReactNode, useState } from "react";
 
 import batchGet from "../payment-batch/[batchId]/get/definition";
+import { canGoIntoRun } from "../payment-batch/create/run-bills";
+import { PaymentProblems } from "../payment-batch/problem-list";
+import { paymentProblemText } from "../payment-batch/problems";
 import type definition from "./definition";
 import { PlanDateSource, PlanStatus, type PlanStatusValue } from "./enum";
-import {
-  canGoIntoRun,
-  PLAN_BLOCKER_KEYS,
-  planBlockers,
-} from "./shared/blockers";
 import type { PlanRowOut } from "./shared/endpoint-basics";
 
 const STATUS_VARIANTS = {
@@ -39,6 +37,10 @@ const STATUS_VARIANTS = {
   [PlanStatus.HELD]: "warning",
   [PlanStatus.IN_BATCH]: "success",
 } as const satisfies Record<PlanStatusValue, string>;
+
+/** The pill already says "on hold" and "paid by receipt". */
+const shownProblems = (row: PlanRowOut): PlanRowOut["problems"] =>
+  row.problems.filter(({ kind }) => kind !== "held" && kind !== "alreadyPaid");
 
 /** The words of one plan row: why this day, what is in the way, its state. */
 function usePlanWords(): {
@@ -59,25 +61,15 @@ function usePlanWords(): {
       row.dateSource === PlanDateSource.DISCOUNT && row.discountAmount
         ? `${t(row.dateSource)} (-${money(row.discountAmount, row.currency)})`
         : t(row.dateSource),
-    // The pill already says "on hold": the reason someone gave says more.
     obstacles: (row) =>
       [
-        row.isOwnAccount
-          ? t("release.ownAccount", { supplier: row.supplierName })
-          : row.accountSharedWith
-            ? t("release.sharedAccount", { names: row.accountSharedWith })
-            : null,
-        ...planBlockers(row).map((blocker) =>
-          blocker === "held"
-            ? row.holdReason
-            : // The pill says it already.
-              blocker === "alreadyPaid"
-              ? null
-              : t(PLAN_BLOCKER_KEYS[blocker]),
+        row.holdReason,
+        ...shownProblems(row).map((problem) =>
+          paymentProblemText(problem, row.currency, locale),
         ),
       ]
         .filter(Boolean)
-        .join(" · "),
+        .join(" "),
     status: (row) =>
       [
         row.overdue ? t("fields.isOverdue") : null,
@@ -210,7 +202,6 @@ export function PaymentPlanControls({
         if (column !== "status") {
           return undefined;
         }
-        const obstacles = words.obstacles(row);
         const { batchId } = row;
         return (
           <Div className="min-w-0">
@@ -244,10 +235,16 @@ export function PaymentPlanControls({
                 {row.batchNumber}
               </Button>
             ) : null}
-            {obstacles ? (
+            {row.holdReason ? (
               <Span className="block text-xs whitespace-normal text-muted-foreground">
-                {obstacles}
+                {row.holdReason}
               </Span>
+            ) : null}
+            {data ? (
+              <PaymentProblems
+                bill={{ ...row, problems: shownProblems(row) }}
+                companyId={data.scopeCompanyId}
+              />
             ) : null}
           </Div>
         );

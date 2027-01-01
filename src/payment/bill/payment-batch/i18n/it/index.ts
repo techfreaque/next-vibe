@@ -25,13 +25,17 @@ export const translations: typeof enTranslations = {
       DRAFT: "Bozza",
       PENDING_APPROVAL: "In attesa di approvazione",
       APPROVED: "Approvato",
-      EXPORTED: "Esportato",
+      EXPORTED: "File per la banca creato",
       CANCELLED: "Annullato",
+      PAID: "Pagato",
     },
     approvalAction: {
       approve: "Approva",
-      reject: "Rifiuta",
+      reject: "Rimanda indietro",
       cancel: "Annulla lotto",
+      submit: "Invia per l'approvazione",
+      update: "Aggiorna il lotto",
+      paid: "Segna come pagato",
     },
     exportFormat: {
       sepa_pain001: "File bancario per bonifici (SEPA XML)",
@@ -40,8 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    supplierIbanReviewRequired:
-      "Il conto di pagamento della fattura {{billNumber}} è cambiato. Prima di autorizzare il pagamento, verifica l’IBAN del fornitore nei controlli di audit.",
     validation: {
       title: "Errore di validazione",
       description: "Controlla i campi della distinta di pagamento e riprova.",
@@ -86,22 +88,13 @@ export const translations: typeof enTranslations = {
       "La fattura {{billId}} è indicata più volte in questa distinta.",
     billNotFound:
       "La fattura {{billId}} non è stata trovata in questa azienda.",
-    billNotApproved:
-      "La fattura {{billNumber}} ha stato {{status}} e deve essere APPROVATA prima di essere inclusa in una distinta di pagamento.",
     mixedCurrencies:
       "Paghi le fatture in {{first}} e {{other}} in lotti separati.",
-    billZeroOpenAmount: "La fattura {{billNumber}} è già pagata per intero.",
-    amountExceedsOpen:
-      "L'importo richiesto {{requested}} per la fattura {{billNumber}} supera il saldo aperto di {{open}}.",
-    billInActiveBatch:
-      "La fattura {{billNumber}} è già nel lotto {{batchNumber}}.",
     missingDebtorIban:
       "Manca il conto da cui pagare. Salva il tuo IBAN nell'azienda, in «Impostazioni pagamenti».",
     invalidDebtorIban:
       "Il tuo IBAN {{iban}} non è valido. Controlla di averlo scritto bene.",
     invalidDebtorBic: "Il BIC ordinante {{bic}} non è valido.",
-    missingCreditorIban:
-      "Inserisci l'IBAN del fornitore per la fattura {{billNumber}}.",
     invalidCreditorIban:
       "L'IBAN {{iban}} del fornitore per la fattura {{billNumber}} non è valido. Controlla di averlo scritto bene.",
     invalidCreditorBic:
@@ -109,17 +102,21 @@ export const translations: typeof enTranslations = {
     selfApprovalForbidden:
       "Hai creato tu questa distinta. Deve approvarla un'altra persona dell'azienda.",
     staleRevision:
-      "Qualcuno ha modificato la distinta (versione {{expected}}, ora {{current}}). Ricarica la pagina.",
-    invalidStatusTransition:
-      "L'azione {{action}} non è consentita con lo stato {{status}}.",
-    billChangedSincePrep:
-      "La fattura {{billNumber}} non è più idonea (stato {{status}}, saldo aperto {{open}}, importo distinta {{amount}}).",
+      "Nel frattempo qualcuno ha modificato questo lotto. Ricarica la pagina e ricontrollalo.",
+    invalidStatusTransition: "Non è possibile in questo stato: {{status}}.",
     exportRequiresApproved:
-      "La distinta di pagamento deve essere approvata prima dell'esportazione (stato attuale: {{status}}).",
+      "Il file per la banca arriva dopo l'approvazione. Stato attuale: {{status}}.",
     sepaRequiresEur:
       "Il file per la banca (SEPA) è disponibile solo per i pagamenti in euro. Per {{currency}} scegli CSV o JSON.",
     invalidExecutionDate:
       "Scegli il giorno in cui la banca deve fare il bonifico.",
+    solveFirst: "Prima risolvi questo. {{bills}}",
+    nothingLeft:
+      "Nessuna di queste fatture può più essere pagata. Annulla il lotto.",
+    paidInFuture:
+      "Questo giorno non è ancora arrivato. Scegli il giorno in cui la banca ha pagato.",
+    notBooked:
+      "Non è stato possibile segnare come pagata {{bill}}: {{reason}} Le fatture precedenti sono registrate. Premi di nuovo per continuare.",
   },
   list: {
     title: "Lotti di pagamento",
@@ -176,6 +173,12 @@ export const translations: typeof enTranslations = {
       itemsCount: "Fatture: {{count}}",
       executionDate: "Pagamento il {{date}}",
     },
+    search: {
+      label: "Cerca",
+      placeholder: "Fornitore, fattura o numero di lotto",
+      description:
+        "Trova i lotti per fornitore, numero di fattura o numero di lotto.",
+    },
   },
   create: {
     title: "Nuovo lotto di pagamento",
@@ -185,7 +188,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Lotto salvato",
       description:
-        "Non è ancora stato pagato nulla. Ora deve approvarlo un'altra persona.",
+        "Non è ancora pagato nulla. Il lotto mostra il prossimo passo.",
     },
     fields: {
       companyId: {
@@ -247,6 +250,11 @@ export const translations: typeof enTranslations = {
         label: "Solo controllo, senza salvare",
         description: "Indica se tutte le fatture e i conti sono corretti.",
       },
+      batchId: {
+        label: "Modifica questo lotto",
+        description:
+          "Modifica un lotto esistente invece di crearne uno. Un lotto approvato va poi approvato di nuovo.",
+      },
     },
     response: {
       skipped: "Escluse",
@@ -264,33 +272,29 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Oggi non c'è nulla da pagare. La prossima fattura è prevista per il {{date}}, quindi trovi già questo giorno.",
       summary: "Fatture: {{count}} · {{amount}}",
-      accountsMissing:
-        "A queste fatture manca ancora il conto bancario. Selezionane una e inserisci l'IBAN.",
-      payNext: "Paga invece la prossima il {{date}}",
       plannedLater: "Previste più avanti: {{count}}",
-      enterAccount:
-        "{{supplier}} non ha un conto bancario salvato. Inserisci qui l'IBAN per questo pagamento oppure salvalo nel fornitore.",
-      bankDetails: "Dati bancari e causale",
-      moreOptions: "Altro conto, bozza o solo verifica",
+      moreOptions: "Paga da un altro conto",
       noOpenBills: "Non hai fatture fornitori da pagare.",
       back: "Indietro",
       billsSection: "Quali fatture vuoi pagare?",
       selectCompanyFirst:
         "Scegli un'azienda per vedere le sue fatture approvate.",
       noDueDate: "Nessuna scadenza registrata",
-      assignedRun: "Già incluso nel lotto di pagamenti {{batchNumber}}",
-      creditorIban: "IBAN del fornitore",
-      creditorBic: "BIC del fornitore",
       remittanceInfo: "Causale",
-      submitButton: "Crea lotto",
-      dryRunTitle: "Tutto a posto",
-      dryRunMessage:
-        "Fatture: {{count}}, totale {{total}}. Non è ancora salvato nulla. Crei il lotto qui sotto.",
+      submitButton: "Invia per l'approvazione",
+      dryRunTitle: "Tutto a posto. Non è ancora salvato nulla.",
+      dryRunMessage: "Fatture: {{count}}, totale {{total}}.",
       idempotentReplay:
         "Restituita la distinta esistente per questa chiave di idempotenza.",
       viewBatch: "Apri lotto",
-      savedAccount: "Salvato con il fornitore",
-      missingAccount: "Manca, inseriscilo qui",
+      saveDraft: "Salva bozza",
+      checkOnly: "Solo controlla",
+      editTitle: "Modifica il lotto",
+      solveFirst: "Da risolvere prima: {{count}}",
+      solveFirstHint:
+        "Appena risolvi, queste fatture possono entrare nel lotto.",
+      inRun: "Già in un lotto: {{count}}",
+      purpose: "Modifica causale",
     },
   },
   get: {
@@ -328,17 +332,12 @@ export const translations: typeof enTranslations = {
         "In azienda non ci sono altri titolari o amministratori. Se i pagamenti deve controllarli una seconda persona, dai accesso a un collega.",
       soleApproverTitle: "Questo lotto lo approvi tu",
       approvers: "Possono approvare: {{names}}.",
-      currentOpenAmount: "Saldo ancora da pagare",
       balanceComparison:
         "Da pagare alla preparazione: {{before}} · Da pagare ora: {{now}}",
-      balanceWarning: "Questo lotto paga troppo",
-      balanceDifference:
-        "{{bills}}: nel lotto ci sono {{saved}}, ma restano da pagare solo {{open}}. Sono {{difference}} di troppo. Annulla il lotto e ricrealo con gli importi ancora aperti.",
       createAgain: "Ricrea con gli importi aperti",
       exportFormatHint: "Formato del file: {{format}}.",
       sepaExportExplanation:
         "Importa questo file nella tua banca online per caricare più bonifici insieme.",
-      exportAfterApproval: "Puoi esportare il file dopo l’approvazione.",
       back: "Indietro",
       submit: "Mostra",
       reviewAndApprove: "Controlla e approva",
@@ -367,10 +366,35 @@ export const translations: typeof enTranslations = {
       endToEndId: "ID End-to-End",
       amount: "Importo",
       openAtPrep: "Saldo aperto alla preparazione",
+      edit: "Modifica",
+      cancel: "Annulla lotto",
+      problemsTitle: "Prima risolvi questo",
+      problemsBody:
+        "Finché qualcosa non torna, con questo lotto non esce denaro.",
+      updateHint:
+        "L'aggiornamento prende i conti e gli importi aperti di oggi. Le fatture pagate escono dal lotto.",
+      draftTitle: "Questa è una bozza",
+      draftBody: "Nessuno ha ancora ricevuto la richiesta di approvazione.",
+      returnedTitle: "{{name}} ha rimandato indietro il lotto",
+      returnedBody: "Modifica ciò che serve e invialo di nuovo.",
+      approveTitle: "Questo lotto aspetta la tua approvazione",
+      approveBody: "Confronta importi e conti con le fatture.",
+      waitingTitle: "In attesa di approvazione",
+      approvedTitle: "Approvato. Ora scarica il file per la banca",
+      approvedBody:
+        "Lo carichi nell'home banking. Il denaro parte solo quando confermi lì.",
+      exportedTitle: "Carica il file nella tua banca",
+      exportedBody:
+        "Quando la banca ha pagato, segna qui il lotto come pagato. Se invece riconcili i movimenti bancari, diventa «Pagato» da solo.",
+      paidTitle: "Tutte le fatture di questo lotto sono pagate",
+      cancelledTitle: "Questo lotto è annullato",
+      cancelledBody: "Le sue fatture sono libere per un nuovo lotto.",
+      fileAgain: "Scarica di nuovo il file",
+      returnedBy: "Rimandato da",
     },
   },
   approve: {
-    title: "Approva o rifiuta un lotto",
+    title: "Controlla e approva",
     titleShort: "Approva",
     description: "Deve approvarlo una persona diversa da chi l'ha creato.",
     success: {
@@ -385,7 +409,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Decisione",
         description:
-          "Se rifiuti o annulli, le fatture tornano libere per un altro lotto.",
+          "Se rimandato, il lotto torna bozza. Se annullato, libera le fatture.",
       },
       expectedRevision: {
         label: "Versione",
@@ -395,7 +419,11 @@ export const translations: typeof enTranslations = {
       note: {
         label: "Nota",
         description: "Facoltativa. Resta salvata con il lotto.",
-        placeholder: "IBAN fornitori e totali fatture verificati",
+        placeholder: "Cosa hai controllato o cosa va cambiato",
+      },
+      paidOn: {
+        label: "Pagato il",
+        description: "Il giorno in cui la banca ha inviato il denaro.",
       },
     },
     response: {
@@ -421,7 +449,7 @@ export const translations: typeof enTranslations = {
       keepRun: "Mantieni il lotto",
       back: "Indietro",
       submitApprove: "Approva",
-      submitReject: "Rifiuta",
+      submitReject: "Rimanda indietro",
       submitCancel: "Annulla lotto",
       makerCheckerNotice:
         "Prima dell'approvazione si ricontrolla che ogni fattura sia ancora aperta e approvata.",
@@ -431,6 +459,10 @@ export const translations: typeof enTranslations = {
       batchSummary: "{{batchNumber}} · Fatture: {{count}} · {{total}}",
       viewBatch: "Torna al lotto",
       exportNow: "Scarica il file per la banca",
+      paidBody:
+        "Ogni fattura di questo lotto viene registrata come pagata dal tuo conto.",
+      cancelExported:
+        "Annulla solo se non hai mai caricato il file. Se la banca ce l'ha, il denaro parte comunque.",
     },
   },
   export: {
@@ -482,6 +514,29 @@ export const translations: typeof enTranslations = {
       disclaimerTitle: "Non è ancora stato pagato nulla",
       nonEurNotice: "SEPA XML funziona solo per i lotti in euro.",
       viewBatch: "Torna al lotto",
+    },
+  },
+  problems: {
+    otherRun: "Già nel lotto {{batchNumber}}.",
+    paid: "Già pagata.",
+    alreadyPaid: "Già pagata secondo la ricevuta.",
+    held: "In sospeso.",
+    notApproved: "La fattura non è ancora approvata.",
+    noAccount: "Manca il conto bancario.",
+    invalidAccount: "L'IBAN non è valido.",
+    ownAccount: "Questo è il tuo conto.",
+    sharedAccount: "Stesso conto di {{names}}.",
+    newAccount: "Il fornitore ora ha un altro conto.",
+    unreviewedAccount: "Il conto è cambiato e nessuno l'ha verificato.",
+    tooMuch: "Paga {{tooMuch}} di troppo. Ancora aperto: {{open}}.",
+    solve: {
+      addAccount: "Aggiungi conto",
+      account: "Controlla il conto",
+      audit: "Controlla la modifica",
+      bill: "Apri fattura",
+      run: "Apri il lotto",
+      schedule: "Modifica pagamento",
+      update: "Aggiorna il lotto",
     },
   },
 };

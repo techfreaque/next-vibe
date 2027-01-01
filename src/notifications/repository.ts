@@ -32,8 +32,8 @@ import type { NotificationsUnreadCountGetResponseOutput } from "./unread-count/d
 export interface NotifyParams {
   userId: string;
   type: typeof NotificationTypeValue;
-  /** Template params: `name` (subject), `amount` (credits or days), `date` (when the thing behind it happened) */
-  params: { name?: string; amount?: number; date?: Date };
+  /** Template params: `name` (subject), `amount` (credits or days), `date` (when the thing behind it happened), `note` (what somebody wrote to the reader) */
+  params: { name?: string; amount?: number; date?: Date; note?: string };
   /** In-app href without locale prefix */
   link: string | null;
   /** Stable id of the thing that happened; same key = same notification */
@@ -55,6 +55,7 @@ function resolveCopy(
           params.date,
         )
       : "",
+    note: params.note ?? "",
   };
   switch (type) {
     case NotificationType.TASK_COMPLETE:
@@ -98,6 +99,11 @@ function resolveCopy(
       return {
         title: t("templates.paymentRunApproval.title", vars),
         body: t("templates.paymentRunApproval.body"),
+      };
+    case NotificationType.PAYMENT_RUN_RETURNED:
+      return {
+        title: t("templates.paymentRunReturned.title", vars),
+        body: t("templates.paymentRunReturned.body", vars).trim(),
       };
     case NotificationType.CONTRACT_ENDING:
     default:

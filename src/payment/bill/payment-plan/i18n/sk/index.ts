@@ -43,42 +43,27 @@ export const translations: typeof enTranslations = {
       "Posuňte deň úhrady, zaplaťte len časť alebo faktúru pozdržte. Prázdne pole ostane bez zmeny.",
     success: "Uložené",
     submit: "Uložiť",
-    noIban: "Tento dodávateľ ešte nemá bankový účet",
-    noIbanHint:
-      "Faktúra nepôjde do žiadnej dávky, kým ho nepridáte. Potom platí pre všetky faktúry tohto dodávateľa.",
   },
   release: {
     noPayingAccountHint: "Zadajte IBAN raz. Použije ho každá dávka.",
     noPayingAccount: "Vaša firma nemá účet, z ktorého by platila",
     paidEarly: "Naplánované na {{date}}, v tejto dávke odíde skôr",
-    ownAccount: "Pri {{supplier}} je uložený tvoj vlastný bankový účet",
-    sharedAccount: "Rovnaký bankový účet má aj {{names}}. Je to správne?",
-    checkAccount: "Skontrolovať účet",
     plannedFor: "Naplánované na {{date}}",
-    reasons: {
-      alreadyPaid: "podľa dokladu už zaplatená",
-      held: "pozdržaná",
-      notApproved: "ešte neschválená",
-      noIban: "chýba bankový účet",
-    },
-    solve: {
-      notApproved: "Otvoriť faktúru",
-    },
     nothing: "Do tohto dňa sa nedá uhradiť žiadna faktúra",
     nothingHint:
       "Faktúra musí byť schválená a naplánovaná do tohto dňa a dodávateľ musí mať bankový účet.",
-    leftOut: "Vynechané: {{count}}",
   },
   sums: {
-    open: "Všetky otvorené faktúry od dodávateľov",
-    due: "Z toho zaplatiť do {{date}}",
+    open: "Dlhujete dodávateľom",
+    due: "Z toho možno zaplatiť do {{date}}",
     inBatch: "Z toho už v hromadnej platbe",
     held: "Z toho pozastavené",
     awaitingBank: "Z toho zaplatené podľa dokladu, chýba pohyb v banke",
     later: "Z toho naplánované na neskôr",
     discounts: "Skonto, ktoré ušetríš",
-    overdue: "Po splatnosti (už započítané vyššie)",
-    openShort: "Otvorené faktúry: {{amount}}",
+    overdue: "Po splatnosti, už zahrnuté vyššie",
+    openShort: "Dlhujete dodávateľom {{amount}}",
+    blocked: "Z toho treba najprv niečo vyriešiť",
   },
   fields: {
     payingAccount: "Z účtu",
@@ -118,9 +103,10 @@ export const translations: typeof enTranslations = {
     open: "Zostáva uhradiť",
     dateSource: "Prečo tento deň",
     status: "Stav",
-    blocked: "Zatiaľ sa nedá uhradiť",
+    blocked: "Najprv vyriešiť",
     blockedHint:
-      "Faktúry, ktoré sú pozdržané, neschválené alebo bez bankového účtu.",
+      "Faktúry, ktoré sa dajú zaplatiť až po vyriešení: pozastavené, neschválené alebo s chybným účtom či sumou.",
+    changedRunHint: "Dávka, ktorú meníte: jej faktúry sa berú ako voľné.",
   },
   errors: {
     validation: {
@@ -166,8 +152,29 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Táto faktúra je uhradená, stornovaná alebo je to ešte koncept, preto v pláne nie je.",
     billInBatch:
-      "Táto faktúra už je v dávke {{batchNumber}}. Ak ju chcete zmeniť, zrušte dávku.",
+      "Táto faktúra je už v dávke {{batchNumber}}. Ak ju chcete zmeniť, vyberte ju odtiaľ.",
     dateInPast: "Deň úhrady je v minulosti.",
     amountAboveOpen: "Suma je vyššia ako zostatok na úhradu ({{open}}).",
+  },
+  account: {
+    title: "Účet dodávateľa",
+    titleShort: "Účet",
+    description:
+      "Na tento účet idú vaše platby dodávateľovi. Platí pre všetky jeho faktúry.",
+    iban: "IBAN dodávateľa",
+    ibanHint: "Nájdete ho na faktúre dodávateľa.",
+    bic: "BIC (nepovinné)",
+    bicHint: "Pri účtoch v Európe netreba.",
+    confirmShared: "Áno, naozaj používajú ten istý účet",
+    confirmSharedHint:
+      "Napríklad dve firmy jednej skupiny. Znova sa na ne nespýtame.",
+    sharedRefused:
+      "{{names}} má rovnaký účet. Opravte IBAN alebo nižšie potvrďte, že je spoločný.",
+    otherWrong: "Je chyba pri {{names}}? Opravte ju v tom kontakte.",
+    save: "Uložiť účet",
+    success: "Účet uložený",
+    badIban: "Tento IBAN nie je platný. Skontrolujte preklepy.",
+    badBic:
+      "Tento BIC nie je platný. Ak si nie ste istí, nechajte pole prázdne.",
   },
 };

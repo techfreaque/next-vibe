@@ -100,10 +100,37 @@ export async function notifyPaymentRunApprovers(
   return reached;
 }
 
-/** Tells the approvers about a new run. The run stands even if that fails. */
+/** Tells the person who prepared a run that it came back, and why. */
+export async function notifyPaymentRunReturned(
+  run: {
+    id: string;
+    companyId: string;
+    batchNumber: string;
+    preparedByUserId: string;
+    revision: number;
+    approvalNote: string | null;
+  },
+  logger: EndpointLogger,
+): Promise<void> {
+  await NotificationsRepository.notify(
+    {
+      userId: run.preparedByUserId,
+      type: NotificationType.PAYMENT_RUN_RETURNED,
+      params: { name: run.batchNumber, note: run.approvalNote ?? "" },
+      link: runLink(run.id),
+      dedupeKey: `payment-run:${run.id}:returned:${run.revision}`,
+      metadata: { batchId: run.id, companyId: run.companyId },
+    },
+    logger,
+  );
+}
+
+/** Tells the approvers about a run. The run stands even if that fails. */
 export async function announcePaymentRun(
   run: Parameters<typeof notifyPaymentRunApprovers>[0],
   makerId: string,
+  /** Every version somebody has to look at is its own occasion. */
+  revision: number,
   logger: EndpointLogger,
 ): Promise<void> {
   try {
@@ -112,7 +139,12 @@ export async function announcePaymentRun(
       run.companyId,
       makerId,
     );
-    await notifyPaymentRunApprovers(run, others, "prepared", logger);
+    await notifyPaymentRunApprovers(
+      run,
+      others,
+      `prepared:${revision}`,
+      logger,
+    );
   } catch (error) {
     logger.error("Failed to announce the payment run", parseError(error), {
       batchId: run.id,

@@ -43,43 +43,28 @@ export const translations: typeof enTranslations = {
       "Mude a data, pague só uma parte ou retenha a fatura. Campo vazio fica como está.",
     success: "Salvo",
     submit: "Salvar",
-    noIban: "Este fornecedor ainda não tem conta bancária",
-    noIbanHint:
-      "A fatura fica fora dos lotes até você adicionar a conta. Depois ela vale para todas as faturas deste fornecedor.",
   },
   release: {
     noPayingAccountHint: "Informe o IBAN uma vez. Todo lote vai usá-lo.",
     noPayingAccount: "Sua empresa não tem conta bancária para pagar",
     paidEarly: "Previsto para {{date}}, sai antes neste lote",
-    ownAccount: "Sua própria conta bancária está salva em {{supplier}}",
-    sharedAccount: "{{names}} tem a mesma conta bancária. Está certo?",
-    checkAccount: "Verificar a conta",
     plannedFor: "Previsto para {{date}}",
-    reasons: {
-      alreadyPaid: "já paga segundo o recibo",
-      held: "retida",
-      notApproved: "ainda não aprovada",
-      noIban: "sem conta bancária",
-    },
-    solve: {
-      notApproved: "Abrir conta",
-    },
     nothing: "Nenhuma fatura pode ser paga até este dia",
     nothingHint:
       "A fatura precisa estar aprovada e planejada até este dia, e o fornecedor precisa ter conta bancária.",
-    leftOut: "De fora: {{count}}",
   },
   sums: {
-    open: "Todas as faturas de fornecedores em aberto",
-    due: "Das quais a pagar até {{date}}",
+    open: "Você deve aos fornecedores",
+    due: "Pode ser pago até {{date}}",
     inBatch: "Das quais já em um lote de pagamento",
     held: "Das quais retidas",
     awaitingBank:
       "Das quais pagas segundo o recibo, falta o lançamento bancário",
     later: "Das quais previstas para mais tarde",
     discounts: "Desconto que você economiza",
-    overdue: "Vencidas (já contadas acima)",
-    openShort: "Faturas em aberto: {{amount}}",
+    overdue: "Vencido, já incluído acima",
+    openShort: "Você deve aos fornecedores {{amount}}",
+    blocked: "Há algo a resolver antes",
   },
   fields: {
     payingAccount: "Pago pela conta",
@@ -118,8 +103,11 @@ export const translations: typeof enTranslations = {
     open: "Em aberto",
     dateSource: "Por que este dia",
     status: "Status",
-    blocked: "Ainda não pode ser paga",
-    blockedHint: "Faturas retidas, não aprovadas ou sem conta bancária.",
+    blocked: "Resolver antes",
+    blockedHint:
+      "Faturas que só podem ser pagas depois de resolver algo: em espera, não aprovadas ou com erro na conta ou no valor.",
+    changedRunHint:
+      "Um lote que você está alterando: as faturas contam como livres.",
   },
   errors: {
     validation: {
@@ -165,8 +153,28 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Esta fatura está paga, cancelada ou ainda é rascunho, por isso não está no plano.",
     billInBatch:
-      "Esta fatura já está no lote {{batchNumber}}. Cancele o lote para alterá-la.",
+      "Esta fatura já está no lote {{batchNumber}}. Retire-a do lote para alterá-la.",
     dateInPast: "A data de pagamento já passou.",
     amountAboveOpen: "O valor é maior que o saldo em aberto ({{open}}).",
+  },
+  account: {
+    title: "Conta do fornecedor",
+    titleShort: "Conta",
+    description:
+      "Seus pagamentos a este fornecedor vão para esta conta. Vale para todas as faturas dele.",
+    iban: "IBAN do fornecedor",
+    ibanHint: "Está na fatura do fornecedor.",
+    bic: "BIC (opcional)",
+    bicHint: "Não é necessário para contas na Europa.",
+    confirmShared: "Sim, eles usam mesmo a mesma conta",
+    confirmSharedHint:
+      "Por exemplo, duas empresas do mesmo grupo. Não perguntaremos de novo.",
+    sharedRefused:
+      "{{names}} tem a mesma conta. Corrija o IBAN ou confirme abaixo que a conta é a mesma.",
+    otherWrong: "Está errado em {{names}}? Corrija nesse contato.",
+    save: "Salvar conta",
+    success: "Conta salva",
+    badIban: "Este IBAN não é válido. Veja se há erro de digitação.",
+    badBic: "Este BIC não é válido. Deixe vazio em caso de dúvida.",
   },
 };

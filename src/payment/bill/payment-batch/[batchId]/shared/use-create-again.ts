@@ -15,7 +15,7 @@ export function useCreateRunAgain(): (
         data: {
           companyId,
           selectedBillIds: items
-            .filter((item) => Number(item.currentOpenAmount ?? 0) > 0)
+            .filter((item) => Number(item.currentOpenAmount) > 0)
             .map((item) => item.billId),
         },
       }),

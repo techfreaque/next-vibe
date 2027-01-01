@@ -4,7 +4,17 @@
 
 import "server-only";
 
-import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -22,10 +32,12 @@ import {
   canManageDocumentsInCompanySelection,
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
-import { documentPage } from "@/finance/document-list";
+import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
 import { paymentBatches, paymentBatchItems } from "../db";
+import type { PaymentRunStage } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { isPaidRun } from "../model";
 import type {
   PaymentBatchListRequestOutput,
   PaymentBatchListResponseOutput,
@@ -87,10 +99,33 @@ export class PaymentBatchListRepository {
         selectedCompanyId,
       );
 
+      const stage = sql<PaymentRunStage>`case when ${isPaidRun(db, [...companyNames.keys()])} then 'PAID' else ${paymentBatches.status} end`;
+      const search = data.search
+        ? documentSearchPattern(data.search)
+        : undefined;
       const where = and(
         inArray(paymentBatches.companyId, [...companyNames.keys()]),
-        data.status ? eq(paymentBatches.status, data.status) : undefined,
+        data.status ? eq(stage, data.status) : undefined,
         data.currency ? eq(paymentBatches.currency, data.currency) : undefined,
+        search
+          ? or(
+              ilike(paymentBatches.batchNumber, search),
+              exists(
+                db
+                  .select({ id: paymentBatchItems.id })
+                  .from(paymentBatchItems)
+                  .where(
+                    and(
+                      eq(paymentBatchItems.batchId, paymentBatches.id),
+                      or(
+                        ilike(paymentBatchItems.supplierName, search),
+                        ilike(paymentBatchItems.billNumber, search),
+                      ),
+                    ),
+                  ),
+              ),
+            )
+          : undefined,
       );
 
       const [totalRow] = await db
@@ -106,7 +141,7 @@ export class PaymentBatchListRepository {
           id: paymentBatches.id,
           companyId: paymentBatches.companyId,
           batchNumber: paymentBatches.batchNumber,
-          status: paymentBatches.status,
+          status: stage,
           currency: paymentBatches.currency,
           debtorName: paymentBatches.debtorName,
           debtorIban: paymentBatches.debtorIban,

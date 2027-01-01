@@ -23,13 +23,17 @@ export const translations = {
       DRAFT: "Draft",
       PENDING_APPROVAL: "Pending approval",
       APPROVED: "Approved",
-      EXPORTED: "Exported",
+      EXPORTED: "Bank file created",
       CANCELLED: "Cancelled",
+      PAID: "Paid",
     },
     approvalAction: {
       approve: "Approve",
-      reject: "Reject",
+      reject: "Send back",
       cancel: "Cancel payment run",
+      submit: "Send for approval",
+      update: "Update the run",
+      paid: "Enter as paid",
     },
     exportFormat: {
       sepa_pain001: "Bank file for transfers (SEPA XML)",
@@ -38,31 +42,29 @@ export const translations = {
     },
   },
   errors: {
-    supplierIbanReviewRequired:
-      "The payout account for bill {{billNumber}} changed. Check the supplier IBAN in Audit Checks before releasing this payment.",
     validation: {
       title: "Validation error",
-      description: "Check the payment batch fields and try again.",
+      description: "Check the payment run fields and try again.",
     },
     unauthorized: {
       title: "Not signed in",
-      description: "Sign in to manage payment batches.",
+      description: "Sign in to manage payment runs.",
     },
     forbidden: {
       title: "Access denied",
-      description: "You do not have permission for this payment batch action.",
+      description: "You do not have permission for this payment run action.",
     },
     notFound: {
       title: "Not found",
-      description: "Payment batch or bill was not found.",
+      description: "Payment run or bill was not found.",
     },
     conflict: {
       title: "Conflict",
-      description: "The payment batch state prevents this action.",
+      description: "The payment run state prevents this action.",
     },
     server: {
       title: "Server error",
-      description: "Could not process the payment batch. Try again.",
+      description: "Could not process the payment run. Try again.",
     },
     unknown: {
       title: "Unknown error",
@@ -80,22 +82,14 @@ export const translations = {
     nothingToPay:
       "No approved bills in {{currency}} are planned up to {{date}}.",
     duplicateBillInRequest:
-      "Bill {{billId}} is listed more than once in this batch.",
+      "Bill {{billId}} is listed more than once in this run.",
     billNotFound: "Bill {{billId}} was not found in this company.",
-    billNotApproved:
-      "Bill {{billNumber}} has status {{status}} and must be APPROVED before inclusion in a payment batch.",
     mixedCurrencies: "Pay {{first}} and {{other}} bills in separate runs.",
-    billZeroOpenAmount: "Bill {{billNumber}} is already paid in full.",
-    amountExceedsOpen:
-      "Requested amount {{requested}} for bill {{billNumber}} exceeds its open balance of {{open}}.",
-    billInActiveBatch:
-      "Bill {{billNumber}} is already in payment run {{batchNumber}}.",
     missingDebtorIban:
       "The account to pay from is missing. Save your IBAN in the company under “Payment settings”.",
     invalidDebtorIban:
       "Your IBAN {{iban}} is not valid. Please check it for a typo.",
     invalidDebtorBic: "Debtor BIC {{bic}} is invalid.",
-    missingCreditorIban: "Enter the supplier's IBAN for bill {{billNumber}}.",
     invalidCreditorIban:
       "The supplier's IBAN {{iban}} on bill {{billNumber}} is not valid. Please check it for a typo.",
     invalidCreditorBic:
@@ -103,16 +97,18 @@ export const translations = {
     selfApprovalForbidden:
       "You created this run, so someone else in the company has to approve it.",
     staleRevision:
-      "Someone changed this run in the meantime (version {{expected}}, now {{current}}). Load the page again.",
-    invalidStatusTransition:
-      "Action {{action}} is not allowed while batch status is {{status}}.",
-    billChangedSincePrep:
-      "Bill {{billNumber}} is no longer eligible (status {{status}}, open balance {{open}}, batch amount {{amount}}).",
+      "Someone changed this run in the meantime. Load the page again and take another look.",
+    invalidStatusTransition: "That does not work in this state: {{status}}.",
     exportRequiresApproved:
-      "Payment batch must be approved before exporting (current status: {{status}}).",
+      "You get the bank file once the run is approved. Now it is: {{status}}.",
     sepaRequiresEur:
       "The bank file (SEPA) only works for euros. For {{currency}}, choose CSV or JSON.",
     invalidExecutionDate: "Choose the day the bank should send the money.",
+    solveFirst: "Solve this first. {{bills}}",
+    nothingLeft: "None of these bills can be paid any more. Cancel the run.",
+    paidInFuture: "The bank cannot have paid on a day that has not come yet.",
+    notBooked:
+      "{{bill}} could not be entered as paid: {{reason}} Bills before it are entered. Press again to go on.",
   },
   list: {
     title: "Payment runs",
@@ -120,17 +116,17 @@ export const translations = {
     description:
       "Pay several supplier bills with one bank file. A second person approves it first.",
     success: {
-      title: "Payment batches loaded",
-      description: "Payment batches retrieved successfully.",
+      title: "Payment runs loaded",
+      description: "Payment runs retrieved successfully.",
     },
     fields: {
       companyId: {
         label: "Company",
-        description: "Filter payment batches by company",
+        description: "Filter payment runs by company",
       },
       status: {
         label: "Status",
-        description: "Filter payment batches by approval status",
+        description: "Filter payment runs by approval status",
         placeholder: "All statuses",
       },
       currency: {
@@ -144,13 +140,13 @@ export const translations = {
       },
       pageSize: {
         label: "Page size",
-        description: "Number of batches per page",
+        description: "Number of runs per page",
       },
     },
     response: {
       suppliers: "Suppliers",
-      totalCount: "Total batches",
-      batches: "Payment batches",
+      totalCount: "Total runs",
+      batches: "Payment runs",
       batchNumber: "Payment run",
       status: "Status",
       currency: "Currency",
@@ -169,6 +165,11 @@ export const translations = {
       itemsCount: "Bills: {{count}}",
       executionDate: "Pays on {{date}}",
     },
+    search: {
+      label: "Search",
+      placeholder: "Supplier, bill or run number",
+      description: "Finds runs by supplier, bill number or run number.",
+    },
   },
   create: {
     title: "New payment run",
@@ -177,7 +178,7 @@ export const translations = {
       "Choose the bills to pay together. A second person approves the run before you get the bank file.",
     success: {
       title: "Payment run saved",
-      description: "Nothing is paid yet. Next, another person approves it.",
+      description: "Nothing is paid yet. The run shows what comes next.",
     },
     fields: {
       companyId: {
@@ -225,7 +226,7 @@ export const translations = {
       },
       idempotencyKey: {
         label: "Idempotency key",
-        description: "Optional unique key to safely retry batch creation",
+        description: "Optional unique key to safely retry creating the run",
         placeholder: "batch-2026-12-run-1",
       },
       saveAsDraft: {
@@ -238,48 +239,48 @@ export const translations = {
         description:
           "Tells you whether all bills and account numbers are fine.",
       },
+      batchId: {
+        label: "Change this run",
+        description:
+          "Changes an existing run instead of adding a new one. An approved run then needs approval again.",
+      },
     },
     response: {
       skipped: "Left out",
-      id: "Batch ID",
-      batchNumber: "Batch number",
+      id: "Run ID",
+      batchNumber: "Run number",
       status: "Status",
       currency: "Currency",
       itemCount: "Items",
       controlSum: "Control sum",
       revision: "Revision",
       dryRun: "Dry run",
-      idempotentReplay: "Existing batch returned",
+      idempotentReplay: "Existing run returned",
     },
     widget: {
       nextPayable:
         "No bill is due today. The next one is planned for {{date}}, so that day is already filled in.",
       summary: "Bills: {{count}} · {{amount}}",
-      accountsMissing:
-        "These bills have no bank account yet. Tick one and enter the IBAN.",
-      payNext: "Pay the next one on {{date}} instead",
       plannedLater: "Planned for later: {{count}}",
-      enterAccount:
-        "{{supplier}} has no bank account saved. Enter the IBAN here for this run, or save it with the supplier.",
-      bankDetails: "Bank details and reference",
-      moreOptions: "Pay from another account, save as draft or only check",
+      moreOptions: "Pay from another account",
       noOpenBills: "You have no open supplier bills.",
       back: "Back",
       billsSection: "Which bills do you want to pay?",
       selectCompanyFirst: "Choose a company to see its approved bills.",
       noDueDate: "No due date recorded",
-      assignedRun: "Already in payment run {{batchNumber}}",
-      creditorIban: "Supplier's IBAN",
-      creditorBic: "Supplier's BIC",
       remittanceInfo: "Payment reference",
-      submitButton: "Create payment run",
-      dryRunTitle: "Everything is fine",
-      dryRunMessage:
-        "Bills: {{count}}, total {{total}}. Nothing is saved yet. Create the payment run below.",
-      idempotentReplay: "Returned existing batch for this idempotency key.",
+      submitButton: "Send for approval",
+      dryRunTitle: "Everything is fine. Nothing is saved yet.",
+      dryRunMessage: "Bills: {{count}}, total {{total}}.",
+      idempotentReplay: "Returned existing run for this idempotency key.",
       viewBatch: "Open payment run",
-      savedAccount: "Saved with the supplier",
-      missingAccount: "Missing, enter it here",
+      saveDraft: "Save as draft",
+      checkOnly: "Only check",
+      editTitle: "Change payment run",
+      solveFirst: "Solve first: {{count}}",
+      solveFirstHint: "These bills can join the run as soon as this is solved.",
+      inRun: "Already in a payment run: {{count}}",
+      purpose: "Change reference",
     },
   },
   get: {
@@ -298,8 +299,8 @@ export const translations = {
       },
     },
     response: {
-      id: "Batch ID",
-      batchNumber: "Batch number",
+      id: "Run ID",
+      batchNumber: "Run number",
       status: "Status",
       currency: "Currency",
       debtorName: "Debtor name",
@@ -317,16 +318,11 @@ export const translations = {
         "Nobody else in the company is an owner or admin. If a second person should check payments, give a colleague access.",
       soleApproverTitle: "You approve this run yourself",
       approvers: "Can approve: {{names}}.",
-      currentOpenAmount: "Open balance now",
       balanceComparison: "Open when prepared: {{before}} · Open now: {{now}}",
-      balanceWarning: "This run pays too much",
-      balanceDifference:
-        "{{bills}}: the run holds {{saved}}, but only {{open}} is still open. That is {{difference}} too much. Cancel this run and create it again with the open amounts.",
       createAgain: "Create again with open amounts",
       exportFormatHint: "File format: {{format}}.",
       sepaExportExplanation:
         "Import this bank file into online banking to enter several transfers at once.",
-      exportAfterApproval: "Export is available after approval.",
       back: "Back",
       submit: "Show",
       reviewAndApprove: "Check and approve",
@@ -355,10 +351,35 @@ export const translations = {
       endToEndId: "End-to-End ID",
       amount: "Amount",
       openAtPrep: "Open at preparation",
+      edit: "Edit",
+      cancel: "Cancel run",
+      problemsTitle: "Solve this first",
+      problemsBody:
+        "No money leaves with this run until everything here is right.",
+      updateHint:
+        "Updating takes today's bank accounts and open amounts. Paid bills leave the run.",
+      draftTitle: "This is a draft",
+      draftBody: "Nobody has been asked to approve it yet.",
+      returnedTitle: "{{name}} sent this run back",
+      returnedBody: "Change what is needed, then send it again.",
+      approveTitle: "This run waits for your approval",
+      approveBody: "Compare amounts and bank accounts with the bills.",
+      waitingTitle: "Waits for approval",
+      approvedTitle: "Approved. Now get the file for your bank",
+      approvedBody:
+        "You upload it in your online banking. Money only moves when you confirm there.",
+      exportedTitle: "Upload the file at your bank",
+      exportedBody:
+        "Once the bank has paid, enter the run as paid here. If you match your bank lines instead, it turns to paid by itself.",
+      paidTitle: "All bills in this run are paid",
+      cancelledTitle: "This run is cancelled",
+      cancelledBody: "Its bills are free for a new run.",
+      fileAgain: "Get the file again",
+      returnedBy: "Sent back by",
     },
   },
   approve: {
-    title: "Approve or reject a payment run",
+    title: "Check and approve",
     titleShort: "Approve",
     description:
       "Someone other than the person who created the run has to approve it.",
@@ -373,7 +394,8 @@ export const translations = {
       },
       action: {
         label: "Decision",
-        description: "Rejecting or cancelling frees the bills for another run.",
+        description:
+          "Sending back turns the run into a draft again. Cancelling frees its bills.",
       },
       expectedRevision: {
         label: "Version",
@@ -383,12 +405,16 @@ export const translations = {
       note: {
         label: "Note",
         description: "Optional. Stays with the payment run.",
-        placeholder: "Verified supplier IBANs and invoice totals",
+        placeholder: "What you checked, or what has to change",
+      },
+      paidOn: {
+        label: "Paid on",
+        description: "The day the bank sent the money.",
       },
     },
     response: {
-      id: "Batch ID",
-      batchNumber: "Batch number",
+      id: "Run ID",
+      batchNumber: "Run number",
       status: "Status",
       revision: "Revision",
       approvedByUserId: "Approved by",
@@ -408,7 +434,7 @@ export const translations = {
       keepRun: "Keep the run",
       back: "Back",
       submitApprove: "Approve",
-      submitReject: "Reject",
+      submitReject: "Send back",
       submitCancel: "Cancel payment run",
       makerCheckerNotice:
         "Before approving, we check again that every bill is still open and approved.",
@@ -418,6 +444,10 @@ export const translations = {
       batchSummary: "{{batchNumber}} · Bills: {{count}} · {{total}}",
       viewBatch: "Back to the payment run",
       exportNow: "Get the bank file",
+      paidBody:
+        "Every bill in this run is booked as paid from your bank account.",
+      cancelExported:
+        "Only cancel if you never uploaded the file. If the bank has it, the money still goes out.",
     },
   },
   export: {
@@ -441,8 +471,8 @@ export const translations = {
       },
     },
     response: {
-      batchId: "Batch ID",
-      batchNumber: "Batch number",
+      batchId: "Run ID",
+      batchNumber: "Run number",
       status: "Status",
       format: "Format",
       fileName: "File name",
@@ -469,6 +499,29 @@ export const translations = {
       disclaimerTitle: "Nothing is paid yet",
       nonEurNotice: "SEPA XML only works for payment runs in euro.",
       viewBatch: "Back to the payment run",
+    },
+  },
+  problems: {
+    otherRun: "Already in payment run {{batchNumber}}.",
+    paid: "Already paid.",
+    alreadyPaid: "Already paid according to the receipt.",
+    held: "On hold.",
+    notApproved: "The bill is not approved yet.",
+    noAccount: "No bank account.",
+    invalidAccount: "The IBAN is not valid.",
+    ownAccount: "This is your own bank account.",
+    sharedAccount: "Same bank account as {{names}}.",
+    newAccount: "The supplier has a different bank account now.",
+    unreviewedAccount: "The bank account changed and nobody has checked it.",
+    tooMuch: "Pays {{tooMuch}} too much. Still open: {{open}}.",
+    solve: {
+      addAccount: "Add bank account",
+      account: "Check bank account",
+      audit: "Check the change",
+      bill: "Open bill",
+      run: "Open the run",
+      schedule: "Change payment",
+      update: "Update the run",
     },
   },
 };

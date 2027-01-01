@@ -2,14 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Notificaciones",
-
   tags: {
     notifications: "notificaciones",
     list: "lista",
     unread: "sin leer",
     read: "leídas",
   },
-
   enums: {
     type: {
       paymentRunApproval: "Remesa por aprobar",
@@ -22,12 +20,12 @@ export const translations: typeof enTranslations = {
       contractNotice: "Plazo de preaviso",
       contractEnding: "Contrato por vencer",
       waitsForApproval: "Espera aprobación",
+      paymentRunReturned: "Remesa devuelta",
     },
   },
-
   templates: {
     paymentRunApproval: {
-      body: "Revisa importes y cuentas, y apruébala o recházala.",
+      body: "Revisa importes y cuentas, y apruébala o devuélvela.",
       title: "La remesa {{name}} te espera",
     },
     taskComplete: {
@@ -67,8 +65,11 @@ export const translations: typeof enTranslations = {
       body: "Una tarea en segundo plano quiere usar una herramienta. Abre el chat y permítela o recházala.",
     },
     fallbackTaskName: "Tarea en segundo plano",
+    paymentRunReturned: {
+      title: "La remesa {{name}} ha vuelto",
+      body: "Cambia lo necesario y envíala de nuevo. {{note}}",
+    },
   },
-
   list: {
     get: {
       title: "Notificaciones",
@@ -105,14 +106,12 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   record: {
     title: "Notificación",
     description: "Lee el aviso y abre el elemento vinculado.",
     openResult: "Abrir el elemento vinculado",
     openContract: "Abrir contrato",
   },
-
   unreadCount: {
     get: {
       title: "Notificaciones sin leer",
@@ -123,7 +122,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   read: {
     post: {
       title: "Marcar notificaciones como leídas",
@@ -147,7 +145,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   bell: {
     label: "Notificaciones",
     empty: "Estás al día.",
@@ -156,7 +153,6 @@ export const translations: typeof enTranslations = {
     loading: "Cargando...",
     unreadBadge: "{{count}} notificaciones sin leer",
   },
-
   errors: {
     validation: {
       title: "Error de validación",
@@ -197,7 +193,6 @@ export const translations: typeof enTranslations = {
     },
     idOrAllRequired: "Envía un id de notificación o all=true.",
   },
-
   success: {
     title: "Operación completada",
     description: "La operación se completó correctamente",

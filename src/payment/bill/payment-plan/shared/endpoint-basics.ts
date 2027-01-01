@@ -6,6 +6,7 @@ import { EndpointErrorTypes } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
+import { paymentProblemSchema } from "../../payment-batch/problems";
 import { PlanDateSourceDB, PlanStatusDB } from "../enum";
 
 export const paymentPlanRoles = [
@@ -80,11 +81,11 @@ export const planRowSchema = z.object({
   manualAmount: z.boolean(),
   batchId: z.uuid().nullable(),
   batchNumber: z.string().nullable(),
-  hasIban: z.boolean(),
-  /** The supplier's account is the company's own one. */
-  isOwnAccount: z.boolean(),
-  /** Other contacts with the same account, by name. */
-  accountSharedWith: z.string().nullable(),
+  /** Where the money goes: the run's account, else the supplier's. */
+  iban: z.string().nullable(),
+  bic: z.string().nullable(),
+  /** What keeps the bill from being paid, in the order to solve it. */
+  problems: z.array(paymentProblemSchema),
 });
 export type PlanRowOut = z.infer<typeof planRowSchema>;
 
@@ -99,7 +100,10 @@ export const planTotalSchema = z.object({
   currency: z.string(),
   /** Every open bill, whatever its day or state. */
   open: z.string(),
+  /** Can be paid until the last day the plan shows. */
   due: z.string(),
+  /** Would be due, but something has to be solved first. */
+  blocked: z.string(),
   /** Planned after the last day the plan shows. */
   later: z.string(),
   overdue: z.string(),

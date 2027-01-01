@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -22,14 +22,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { findUnreviewedPaymentIban } from "@/finance/audit-controls/payment-iban";
 
+import { todayIso } from "../../../payment-plan/shared/load-plan";
+import { paymentBatches, type PaymentBatchExportFormatValue } from "../../db";
 import {
-  paymentBatches,
-  type PaymentBatchExportFormatValue,
-  paymentBatchItems,
-} from "../../db";
-import { defaultPaymentBatchExportFormat } from "../../enum";
+  defaultPaymentBatchExportFormat,
+  paymentBatchStatusLabelKey,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   buildPaymentBatchCsvExport,
@@ -41,6 +40,7 @@ import {
   formatCentsDecimal,
   isValidIban,
 } from "../../sepa-pain001";
+import { checkRun, refuseRun } from "../shared/check-run";
 import type {
   PaymentBatchExportRequestOutput,
   PaymentBatchExportResponseOutput,
@@ -119,37 +119,30 @@ export class PaymentBatchExportRepository {
         if (batch.status !== "APPROVED" && batch.status !== "EXPORTED") {
           return fail({
             message: t("errors.exportRequiresApproved", {
-              status: batch.status,
+              status: t(paymentBatchStatusLabelKey(batch.status)),
             }),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
 
-        const items = await tx
-          .select()
-          .from(paymentBatchItems)
-          .where(eq(paymentBatchItems.batchId, batch.id))
-          .orderBy(asc(paymentBatchItems.createdAt), asc(paymentBatchItems.id));
-
+        const today = await checkRun(tx, batch);
+        const { items } = today;
         if (items.length === 0) {
           return fail({
             message: t("errors.emptyItems"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
-        const unreviewedBill = await findUnreviewedPaymentIban(
-          tx,
-          batch.companyId,
-          items,
-        );
-        if (unreviewedBill !== null) {
-          return fail({
-            message: t("errors.supplierIbanReviewRequired", {
-              billNumber: unreviewedBill,
-            }),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
+        const refused = refuseRun(batch, today, locale);
+        if (refused) {
+          return refused;
         }
+        // The first file names a day the bank can still pay on.
+        const executionDate =
+          batch.status === "APPROVED" &&
+          batch.requestedExecutionDate < todayIso()
+            ? todayIso()
+            : batch.requestedExecutionDate;
 
         const currency = batch.currency.trim().toUpperCase();
         const requestedFormat: PaymentBatchExportFormatValue =
@@ -162,6 +155,7 @@ export class PaymentBatchExportRepository {
           });
         }
 
+        const dated = { ...batch, requestedExecutionDate: executionDate };
         const disclaimer = t("disclaimer");
         let content: string;
         let sha256: string;
@@ -194,7 +188,7 @@ export class PaymentBatchExportRepository {
             messageId: `MSG-${batch.batchNumber}`,
             paymentInfoId: `PMT-${batch.batchNumber}`,
             creationDateTime: batch.approvedAt ?? batch.createdAt,
-            requestedExecutionDate: batch.requestedExecutionDate,
+            requestedExecutionDate: executionDate,
             debtorName: batch.debtorName,
             debtorIban: batch.debtorIban,
             debtorBic: batch.debtorBic,
@@ -210,11 +204,11 @@ export class PaymentBatchExportRepository {
           });
           content = sepa.xml;
           sha256 = sepa.sha256;
-          fileName = `${batch.batchNumber.toLowerCase()}-pain.001.001.03.xml`;
+          fileName = `${batch.batchNumber.toLowerCase()}-sepa.xml`;
           mimeType = "application/xml;charset=utf-8";
           controlSum = sepa.ctrlSum;
         } else if (requestedFormat === "csv") {
-          const csv = buildPaymentBatchCsvExport(batch, items);
+          const csv = buildPaymentBatchCsvExport(dated, items);
           content = csv.content;
           sha256 = csv.sha256;
           fileName = csv.fileName;
@@ -223,7 +217,7 @@ export class PaymentBatchExportRepository {
             items.reduce((sum, item) => sum + amountToCents(item.amount), 0),
           );
         } else {
-          const json = buildPaymentBatchJsonExport(batch, items, disclaimer);
+          const json = buildPaymentBatchJsonExport(dated, items, disclaimer);
           content = json.content;
           sha256 = json.sha256;
           fileName = json.fileName;
@@ -246,6 +240,7 @@ export class PaymentBatchExportRepository {
             exportedByUserId,
             exportedAt,
             exportSha256: storedSha256,
+            requestedExecutionDate: executionDate,
             updatedAt: now,
           })
           .where(eq(paymentBatches.id, batch.id))

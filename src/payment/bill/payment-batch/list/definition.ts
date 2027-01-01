@@ -24,7 +24,7 @@ import {
 import { z } from "zod";
 
 import paymentBatchGet from "../[batchId]/get/definition";
-import { PaymentBatchStatusDB, PaymentBatchStatusOptions } from "../enum";
+import { PaymentBatchStatusOptions, PaymentRunStageDB } from "../enum";
 import { scopedTranslation } from "../i18n";
 
 const PaymentBatchListWidgetLazy = lazyWidget(() =>
@@ -50,6 +50,15 @@ const fields = customWidgetObject({
         (await import("@/companies/list/definition")).default.GET,
       labelField: "name",
     }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "list.search.label" as const,
+      placeholder: "list.search.placeholder" as const,
+      description: "list.search.description" as const,
+      includeInCacheKey: true,
+      schema: z.string().trim().max(160).optional(),
+    }),
     status: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.SELECT,
@@ -58,7 +67,7 @@ const fields = customWidgetObject({
       placeholder: "list.fields.status.placeholder" as const,
       options: PaymentBatchStatusOptions,
       includeInCacheKey: true,
-      schema: z.enum(PaymentBatchStatusDB).optional(),
+      schema: z.enum(PaymentRunStageDB).optional(),
     }),
     currency: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -157,7 +166,7 @@ const fields = customWidgetObject({
             type: WidgetType.BADGE,
             text: "list.response.status" as const,
             options: PaymentBatchStatusOptions,
-            schema: z.enum(PaymentBatchStatusDB),
+            schema: z.enum(PaymentRunStageDB),
           }),
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -263,17 +272,12 @@ const { GET } = createEndpoint({
       controls: PaymentBatchListControls,
       rows: "batches" as const,
       identity: "id",
-      title: "batchNumber",
+      title: "suppliers",
       presentation: {
-        priority: [
-          "suppliers",
-          "requestedExecutionDate",
-          "status",
-          "controlSum",
-        ],
+        reference: "batchNumber",
+        priority: ["requestedExecutionDate", "status", "controlSum"],
       },
       columns: [
-        "batchNumber",
         "suppliers",
         "requestedExecutionDate",
         "itemCount",
@@ -297,6 +301,11 @@ const { GET } = createEndpoint({
       savable: ["status"],
       presets: [
         {
+          id: "drafts",
+          title: "enums.batchStatus.DRAFT",
+          request: { status: "DRAFT" as const },
+        },
+        {
           id: "to-approve",
           title: "enums.batchStatus.PENDING_APPROVAL",
           request: { status: "PENDING_APPROVAL" as const },
@@ -310,6 +319,11 @@ const { GET } = createEndpoint({
           id: "exported",
           title: "enums.batchStatus.EXPORTED",
           request: { status: "EXPORTED" as const },
+        },
+        {
+          id: "paid",
+          title: "enums.batchStatus.PAID",
+          request: { status: "PAID" as const },
         },
       ],
       empty: {

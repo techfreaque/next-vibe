@@ -119,6 +119,15 @@ const fields = customWidgetObject({
       includeInCacheKey: true,
       schema: z.boolean().optional(),
     }),
+    changedRunId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.batchNumber" as const,
+      description: "fields.changedRunHint" as const,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+    }),
 
     scopeCompanyId: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
@@ -289,20 +298,20 @@ const fields = customWidgetObject({
             label: "fields.batchNumber" as const,
             schema: planRowSchema.shape.batchNumber,
           }),
-          hasIban: responseField(scopedTranslation, {
+          iban: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             hidden: true,
-            schema: planRowSchema.shape.hasIban,
+            schema: planRowSchema.shape.iban,
           }),
-          isOwnAccount: responseField(scopedTranslation, {
+          bic: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             hidden: true,
-            schema: planRowSchema.shape.isOwnAccount,
+            schema: planRowSchema.shape.bic,
           }),
-          accountSharedWith: responseField(scopedTranslation, {
+          problems: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             hidden: true,
-            schema: planRowSchema.shape.accountSharedWith,
+            schema: planRowSchema.shape.problems,
           }),
           canChange: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -434,6 +443,7 @@ const { GET } = createEndpoint({
             open: "1200.00",
             later: "0.00",
             due: "1176.00",
+            blocked: "0.00",
             overdue: "0.00",
             held: "0.00",
             inBatch: "0.00",
@@ -466,9 +476,9 @@ const { GET } = createEndpoint({
             manualAmount: false,
             batchId: null,
             batchNumber: null,
-            hasIban: true,
-            isOwnAccount: false,
-            accountSharedWith: null,
+            iban: "SK3112000000198742637541",
+            bic: null,
+            problems: [],
             canChange: true,
           },
         ],

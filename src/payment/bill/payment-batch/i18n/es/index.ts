@@ -25,13 +25,17 @@ export const translations: typeof enTranslations = {
       DRAFT: "Borrador",
       PENDING_APPROVAL: "Pendiente de aprobación",
       APPROVED: "Aprobado",
-      EXPORTED: "Exportado",
-      CANCELLED: "Cancelado",
+      EXPORTED: "Archivo para el banco creado",
+      CANCELLED: "Cancelada",
+      PAID: "Pagada",
     },
     approvalAction: {
       approve: "Aprobar",
-      reject: "Rechazar",
+      reject: "Devolver",
       cancel: "Cancelar remesa",
+      submit: "Enviar a aprobación",
+      update: "Actualizar la remesa",
+      paid: "Marcar como pagada",
     },
     exportFormat: {
       sepa_pain001: "Archivo bancario para transferencias (SEPA XML)",
@@ -40,8 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    supplierIbanReviewRequired:
-      "Cambió la cuenta de pago de la factura {{billNumber}}. Comprueba el IBAN del proveedor en Controles de auditoría antes de liberar el pago.",
     validation: {
       title: "Error de validación",
       description: "Revisa los datos de la remesa y vuelve a intentarlo.",
@@ -85,23 +87,13 @@ export const translations: typeof enTranslations = {
     duplicateBillInRequest:
       "La factura {{billId}} aparece más de una vez en este lote.",
     billNotFound: "No se encontró la factura {{billId}} en esta empresa.",
-    billNotApproved:
-      "La factura {{billNumber}} tiene estado {{status}} y debe estar APROBADA antes de incluirse en un lote de pagos.",
     mixedCurrencies:
       "Paga las facturas en {{first}} y {{other}} en remesas distintas.",
-    billZeroOpenAmount:
-      "La factura {{billNumber}} ya está pagada por completo.",
-    amountExceedsOpen:
-      "El importe solicitado {{requested}} para la factura {{billNumber}} supera su saldo pendiente de {{open}}.",
-    billInActiveBatch:
-      "La factura {{billNumber}} ya está en la remesa {{batchNumber}}.",
     missingDebtorIban:
       "Falta la cuenta desde la que se hará el pago. Guarda tu IBAN en la empresa, en «Ajustes de pago».",
     invalidDebtorIban:
       "Tu IBAN {{iban}} no es válido. Comprueba que lo has escrito bien.",
     invalidDebtorBic: "El BIC del ordenante {{bic}} no es válido.",
-    missingCreditorIban:
-      "Introduce el IBAN del proveedor para la factura {{billNumber}}.",
     invalidCreditorIban:
       "El IBAN {{iban}} del proveedor en la factura {{billNumber}} no es válido. Comprueba que lo has escrito bien.",
     invalidCreditorBic:
@@ -109,17 +101,21 @@ export const translations: typeof enTranslations = {
     selfApprovalForbidden:
       "Has creado esta remesa. Tiene que aprobarla otra persona de la empresa.",
     staleRevision:
-      "Alguien ha modificado la remesa (versión {{expected}}, ahora {{current}}). Recarga la página.",
-    invalidStatusTransition:
-      "La acción {{action}} no está permitida mientras el estado del lote es {{status}}.",
-    billChangedSincePrep:
-      "La factura {{billNumber}} ya no es elegible (estado {{status}}, saldo pendiente {{open}}, importe del lote {{amount}}).",
+      "Alguien ha cambiado esta remesa mientras tanto. Recarga la página y revísala de nuevo.",
+    invalidStatusTransition: "No es posible en este estado: {{status}}.",
     exportRequiresApproved:
-      "El lote de pagos debe aprobarse antes de exportar (estado actual: {{status}}).",
+      "El archivo para el banco se obtiene tras la aprobación. Estado actual: {{status}}.",
     sepaRequiresEur:
       "El archivo bancario (SEPA) solo admite euros. Para {{currency}}, elige CSV o JSON.",
     invalidExecutionDate:
       "Elige el día en que el banco debe hacer la transferencia.",
+    solveFirst: "Resuelve esto primero. {{bills}}",
+    nothingLeft:
+      "Ya no se puede pagar ninguna de estas facturas. Cancela la remesa.",
+    paidInFuture:
+      "Ese día aún no ha llegado. Elige el día en que pagó el banco.",
+    notBooked:
+      "No se pudo marcar como pagada {{bill}}: {{reason}} Las facturas anteriores ya constan. Pulsa otra vez para seguir.",
   },
   list: {
     title: "Remesas",
@@ -176,6 +172,12 @@ export const translations: typeof enTranslations = {
       itemsCount: "Facturas: {{count}}",
       executionDate: "Se paga el {{date}}",
     },
+    search: {
+      label: "Buscar",
+      placeholder: "Proveedor, factura o número de remesa",
+      description:
+        "Encuentra remesas por proveedor, número de factura o número de remesa.",
+    },
   },
   create: {
     title: "Nueva remesa",
@@ -185,7 +187,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Remesa guardada",
       description:
-        "Todavía no se ha pagado nada. Ahora debe aprobarla otra persona.",
+        "Aún no se ha pagado nada. La remesa muestra el siguiente paso.",
     },
     fields: {
       companyId: {
@@ -246,6 +248,11 @@ export const translations: typeof enTranslations = {
         label: "Solo comprobar, sin guardar",
         description: "Indica si todas las facturas y cuentas son correctas.",
       },
+      batchId: {
+        label: "Cambiar esta remesa",
+        description:
+          "Cambia una remesa existente en lugar de crear otra. Si estaba aprobada, habrá que aprobarla de nuevo.",
+      },
     },
     response: {
       skipped: "Fuera de la remesa",
@@ -263,34 +270,29 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Hoy no toca pagar nada. La próxima factura está prevista para el {{date}}, por eso ya aparece ese día.",
       summary: "Facturas: {{count}} · {{amount}}",
-      accountsMissing:
-        "A estas facturas les falta la cuenta bancaria. Marca una y escribe el IBAN.",
-      payNext: "Pagar en su lugar la siguiente el {{date}}",
       plannedLater: "Previstas para más adelante: {{count}}",
-      enterAccount:
-        "{{supplier}} no tiene una cuenta bancaria guardada. Escribe aquí el IBAN para esta remesa o guárdalo en el proveedor.",
-      bankDetails: "Datos bancarios y concepto",
-      moreOptions:
-        "Pagar desde otra cuenta, guardar como borrador o solo comprobar",
+      moreOptions: "Pagar desde otra cuenta",
       noOpenBills: "No tienes facturas de proveedores pendientes.",
       back: "Volver",
       billsSection: "¿Qué facturas quieres pagar?",
       selectCompanyFirst:
         "Elige una empresa para ver las facturas que tiene aprobadas.",
       noDueDate: "Sin fecha de vencimiento registrada",
-      assignedRun: "Ya incluida en el lote de pagos {{batchNumber}}",
-      creditorIban: "IBAN del proveedor",
-      creditorBic: "BIC del proveedor",
       remittanceInfo: "Concepto",
-      submitButton: "Crear remesa",
-      dryRunTitle: "Todo correcto",
-      dryRunMessage:
-        "Facturas: {{count}}, total {{total}}. Aún no se ha guardado nada. Cree la remesa abajo.",
+      submitButton: "Enviar a aprobación",
+      dryRunTitle: "Todo está bien. Aún no se ha guardado nada.",
+      dryRunMessage: "Facturas: {{count}}, total {{total}}.",
       idempotentReplay:
         "Se devolvió el lote existente para esta clave de idempotencia.",
       viewBatch: "Abrir remesa",
-      savedAccount: "Guardado con el proveedor",
-      missingAccount: "Falta, escríbelo aquí",
+      saveDraft: "Guardar borrador",
+      checkOnly: "Solo comprobar",
+      editTitle: "Cambiar la remesa",
+      solveFirst: "Resolver antes: {{count}}",
+      solveFirstHint:
+        "En cuanto lo resuelvas, estas facturas pueden entrar en la remesa.",
+      inRun: "Ya en una remesa: {{count}}",
+      purpose: "Cambiar concepto",
     },
   },
   get: {
@@ -328,18 +330,12 @@ export const translations: typeof enTranslations = {
         "Nadie más en la empresa es propietario o administrador. Si quieres que otra persona revise los pagos, da acceso a alguien de tu equipo.",
       soleApproverTitle: "Esta remesa la apruebas tú",
       approvers: "Pueden aprobar: {{names}}.",
-      currentOpenAmount: "Saldo pendiente actual",
       balanceComparison:
         "Pendiente al preparar: {{before}} · Pendiente ahora: {{now}}",
-      balanceWarning: "Esta remesa paga de más",
-      balanceDifference:
-        "{{bills}}: la remesa incluye {{saved}}, pero solo quedan {{open}} por pagar. Sobran {{difference}}. Cancela la remesa y créala de nuevo con los importes pendientes.",
       createAgain: "Crear de nuevo con lo pendiente",
       exportFormatHint: "Formato del archivo: {{format}}.",
       sepaExportExplanation:
         "Importa este archivo en tu banca en línea para cargar varias transferencias a la vez.",
-      exportAfterApproval:
-        "Puedes exportar el archivo después de la aprobación.",
       back: "Volver",
       submit: "Mostrar",
       reviewAndApprove: "Revisar y aprobar",
@@ -368,10 +364,34 @@ export const translations: typeof enTranslations = {
       endToEndId: "ID End-to-End",
       amount: "Importe",
       openAtPrep: "Pendiente al preparar",
+      edit: "Editar",
+      cancel: "Cancelar remesa",
+      problemsTitle: "Resuelve esto primero",
+      problemsBody: "Mientras algo no cuadre, no sale dinero con esta remesa.",
+      updateHint:
+        "Al actualizar se toman las cuentas y los importes de hoy. Las facturas pagadas salen de la remesa.",
+      draftTitle: "Es un borrador",
+      draftBody: "Aún no se ha pedido a nadie que la apruebe.",
+      returnedTitle: "{{name}} ha devuelto la remesa",
+      returnedBody: "Cambia lo necesario y envíala de nuevo.",
+      approveTitle: "Esta remesa espera tu aprobación",
+      approveBody: "Compara importes y cuentas con las facturas.",
+      waitingTitle: "Espera aprobación",
+      approvedTitle: "Aprobada. Ahora obtén el archivo para el banco",
+      approvedBody:
+        "Se sube en la banca online. El dinero solo sale cuando confirmas allí.",
+      exportedTitle: "Sube el archivo a tu banco",
+      exportedBody:
+        "Cuando el banco haya pagado, márcala aquí como pagada. Si concilias los movimientos del banco, pasa a «Pagada» sola.",
+      paidTitle: "Todas las facturas de esta remesa están pagadas",
+      cancelledTitle: "Esta remesa está cancelada",
+      cancelledBody: "Sus facturas quedan libres para otra remesa.",
+      fileAgain: "Obtener el archivo otra vez",
+      returnedBy: "Devuelta por",
     },
   },
   approve: {
-    title: "Aprobar o rechazar una remesa",
+    title: "Revisar y aprobar",
     titleShort: "Aprobar",
     description: "Debe aprobarla alguien distinto de quien creó la remesa.",
     success: {
@@ -386,7 +406,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Decisión",
         description:
-          "Al rechazar o cancelar, las facturas quedan libres para otra remesa.",
+          "Al devolverla vuelve a ser un borrador. Al cancelarla se liberan las facturas.",
       },
       expectedRevision: {
         label: "Versión",
@@ -396,7 +416,11 @@ export const translations: typeof enTranslations = {
       note: {
         label: "Nota",
         description: "Opcional. Se guarda con la remesa.",
-        placeholder: "IBAN de proveedores e importes verificados",
+        placeholder: "Qué has revisado o qué hay que cambiar",
+      },
+      paidOn: {
+        label: "Pagada el",
+        description: "El día en que el banco envió el dinero.",
       },
     },
     response: {
@@ -422,7 +446,7 @@ export const translations: typeof enTranslations = {
       keepRun: "Mantener la remesa",
       back: "Volver",
       submitApprove: "Aprobar",
-      submitReject: "Rechazar",
+      submitReject: "Devolver",
       submitCancel: "Cancelar remesa",
       makerCheckerNotice:
         "Antes de aprobar se comprueba de nuevo que cada factura siga pendiente y aprobada.",
@@ -432,6 +456,10 @@ export const translations: typeof enTranslations = {
       batchSummary: "{{batchNumber}} · Facturas: {{count}} · {{total}}",
       viewBatch: "Volver a la remesa",
       exportNow: "Obtener el archivo para el banco",
+      paidBody:
+        "Cada factura de esta remesa se registra como pagada desde tu cuenta.",
+      cancelExported:
+        "Cancela solo si nunca subiste el archivo. Si el banco ya lo tiene, el dinero saldrá igualmente.",
     },
   },
   export: {
@@ -483,6 +511,29 @@ export const translations: typeof enTranslations = {
       disclaimerTitle: "Todavía no se ha pagado nada",
       nonEurNotice: "SEPA XML solo sirve para remesas en euros.",
       viewBatch: "Volver a la remesa",
+    },
+  },
+  problems: {
+    otherRun: "Ya está en la remesa {{batchNumber}}.",
+    paid: "Ya está pagada.",
+    alreadyPaid: "Según el recibo, ya está pagada.",
+    held: "En espera.",
+    notApproved: "La factura aún no está aprobada.",
+    noAccount: "Falta la cuenta bancaria.",
+    invalidAccount: "El IBAN no es válido.",
+    ownAccount: "Esta es tu propia cuenta.",
+    sharedAccount: "Misma cuenta que {{names}}.",
+    newAccount: "El proveedor tiene ahora otra cuenta.",
+    unreviewedAccount: "La cuenta ha cambiado y nadie la ha revisado.",
+    tooMuch: "Paga {{tooMuch}} de más. Pendiente: {{open}}.",
+    solve: {
+      addAccount: "Añadir cuenta",
+      account: "Revisar cuenta",
+      audit: "Revisar el cambio",
+      bill: "Abrir factura",
+      run: "Abrir la remesa",
+      schedule: "Cambiar el pago",
+      update: "Actualizar la remesa",
     },
   },
 };

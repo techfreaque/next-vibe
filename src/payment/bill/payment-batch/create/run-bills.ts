@@ -1,16 +1,19 @@
 /** Which bills a new payment run offers, which are ticked, and why others stay out. */
 
-import { canGoIntoRun } from "../../payment-plan/shared/blockers";
+import { PlanStatus } from "../../payment-plan/enum";
 import type { PlanRowOut } from "../../payment-plan/shared/endpoint-basics";
 import type { PaymentBatchCreateRequestOutput } from "./definition";
 
 type RequestItem = NonNullable<
   PaymentBatchCreateRequestOutput["items"]
 >[number];
-export type PaymentDetails = Pick<
-  RequestItem,
-  "creditorIban" | "creditorBic" | "remittanceInfo"
->;
+
+/** Nothing has to be solved and no run has the bill yet. */
+export function canGoIntoRun(
+  row: Pick<PlanRowOut, "status" | "problems">,
+): boolean {
+  return row.status !== PlanStatus.IN_BATCH && row.problems.length === 0;
+}
 
 interface RunPlan {
   rows: PlanRowOut[];
@@ -63,45 +66,51 @@ export function runBills({
   currency,
   payDate,
   preselected,
+  inRun,
   picked,
 }: {
   rows: PlanRowOut[];
   currency: string;
   payDate: string;
   preselected: readonly string[] | undefined;
+  /** The bills of the run that is being changed: only they come ticked. */
+  inRun: readonly string[] | undefined;
   picked: Readonly<Record<string, boolean>>;
-}): Record<"due" | "later" | "left" | "chosen", PlanRowOut[]> {
+}): Record<"due" | "later" | "toSolve" | "otherRun" | "chosen", PlanRowOut[]> {
   const bills = rows.filter((bill) => bill.currency === currency);
   const payable = bills.filter(canGoIntoRun);
   const isDue = (bill: PlanRowOut): boolean =>
     preselected
       ? preselected.includes(bill.billId)
-      : bill.plannedDate <= payDate;
+      : bill.plannedDate <= payDate || inRun?.includes(bill.billId) === true;
   return {
     due: payable.filter(isDue),
     later: payable.filter((bill) => !isDue(bill)),
-    left: bills.filter((bill) => !canGoIntoRun(bill)),
+    toSolve: bills.filter(
+      (bill) =>
+        bill.status !== PlanStatus.IN_BATCH &&
+        // Paid by receipt: it only matters to who ticked it.
+        (bill.status !== PlanStatus.AWAITING_BANK ||
+          preselected?.includes(bill.billId) === true) &&
+        bill.problems.length > 0,
+    ),
+    otherRun: bills.filter((bill) => bill.status === PlanStatus.IN_BATCH),
     chosen: payable.filter(
       (bill) =>
         picked[bill.billId] ??
-        (isDue(bill) && (preselected !== undefined || bill.hasIban)),
+        (inRun ? inRun.includes(bill.billId) : isDue(bill)),
     ),
   };
 }
 
-/** What the server pays: the planned amount and what someone typed in. */
+/** What the server pays: the planned amount and the reference typed in. */
 export function runItems(
   chosen: readonly PlanRowOut[],
-  details: Readonly<Record<string, PaymentDetails>>,
+  purposes: Readonly<Record<string, string>>,
 ): RequestItem[] {
-  return chosen.map((bill) => {
-    const typed = details[bill.billId];
-    return {
-      billId: bill.billId,
-      amount: Number(bill.plannedAmount),
-      creditorIban: typed?.creditorIban?.trim() || undefined,
-      creditorBic: typed?.creditorBic?.trim() || undefined,
-      remittanceInfo: typed?.remittanceInfo?.trim() || undefined,
-    };
-  });
+  return chosen.map(({ billId, plannedAmount }) => ({
+    billId,
+    amount: Number(plannedAmount),
+    remittanceInfo: purposes[billId]?.trim() || undefined,
+  }));
 }

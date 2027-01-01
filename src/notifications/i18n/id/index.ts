@@ -2,14 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Notifikasi",
-
   tags: {
     notifications: "Notifikasi",
     list: "Daftar",
     unread: "Belum dibaca",
     read: "Dibaca",
   },
-
   enums: {
     type: {
       paymentRunApproval: "Batch menunggu persetujuan",
@@ -22,14 +20,14 @@ export const translations: typeof enTranslations = {
       contractNotice: "Batas pemberitahuan",
       contractEnding: "Kontrak segera berakhir",
       waitsForApproval: "Menunggu persetujuan",
+      paymentRunReturned: "Batch dikembalikan",
     },
   },
-
   // Copy per type. Rendered in the recipient's own locale when the
   // notification is created. {{params}} come from the event source.
   templates: {
     paymentRunApproval: {
-      body: "Periksa jumlah dan rekening, lalu setujui atau tolak.",
+      body: "Periksa jumlah dan rekening, lalu setujui atau kembalikan.",
       title: "Batch {{name}} menunggu Anda",
     },
     taskComplete: {
@@ -69,8 +67,11 @@ export const translations: typeof enTranslations = {
       body: "Tugas di latar belakang ingin memakai sebuah alat. Buka obrolannya, lalu izinkan atau tolak.",
     },
     fallbackTaskName: "Tugas latar belakang",
+    paymentRunReturned: {
+      title: "Batch {{name}} dikembalikan",
+      body: "Ubah yang perlu dan kirim lagi. {{note}}",
+    },
   },
-
   list: {
     get: {
       title: "Notifikasi",
@@ -107,14 +108,12 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   record: {
     title: "Notifikasi",
     description: "Baca pemberitahuan dan buka item terkait.",
     openResult: "Buka item terkait",
     openContract: "Buka kontrak",
   },
-
   unreadCount: {
     get: {
       title: "Jumlah notifikasi belum dibaca",
@@ -125,7 +124,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   read: {
     post: {
       title: "Tandai notifikasi sudah dibaca",
@@ -149,7 +147,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   bell: {
     label: "Notifikasi",
     empty: "Semua notifikasi sudah dibaca.",
@@ -158,7 +155,6 @@ export const translations: typeof enTranslations = {
     loading: "Memuat…",
     unreadBadge: "{{count}} notifikasi belum dibaca",
   },
-
   errors: {
     validation: {
       title: "Kesalahan validasi",
@@ -199,7 +195,6 @@ export const translations: typeof enTranslations = {
     },
     idOrAllRequired: "Kirim id notifikasi atau all=true.",
   },
-
   success: {
     title: "Berhasil",
     description: "Operasi selesai",

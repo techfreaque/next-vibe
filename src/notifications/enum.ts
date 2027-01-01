@@ -25,6 +25,7 @@ export const {
   CONTRACT_ENDING: "enums.type.contractEnding",
   WAITS_FOR_APPROVAL: "enums.type.waitsForApproval",
   PAYMENT_RUN_APPROVAL: "enums.type.paymentRunApproval",
+  PAYMENT_RUN_RETURNED: "enums.type.paymentRunReturned",
 });
 
 export const NotificationTypeDB = [
@@ -38,6 +39,7 @@ export const NotificationTypeDB = [
   NotificationType.CONTRACT_ENDING,
   NotificationType.WAITS_FOR_APPROVAL,
   NotificationType.PAYMENT_RUN_APPROVAL,
+  NotificationType.PAYMENT_RUN_RETURNED,
 ] as const;
 
 export const notificationGroupTypes = {
@@ -45,6 +47,7 @@ export const notificationGroupTypes = {
     NotificationType.CONTRACT_NOTICE,
     NotificationType.CONTRACT_ENDING,
     NotificationType.PAYMENT_RUN_APPROVAL,
+    NotificationType.PAYMENT_RUN_RETURNED,
   ],
   technical: [
     NotificationType.TASK_COMPLETE,

@@ -16,18 +16,19 @@ import {
 import { loadBillFacts } from "./facts";
 
 /**
- * Check the actual payout account, including an override entered at batch
+ * The bills whose payout account changed without a review. It checks the
+ * actual account, including an override entered at batch
  * preparation. A subsequent bill using the same account still needs the
  * review of the most recent change to that account.
  */
-export async function findUnreviewedPaymentIban(
+export async function findUnreviewedPaymentIbans(
   tx: LedgerTransaction,
   companyId: string,
-  items: readonly Pick<
-    PaymentBatchItem,
-    "billId" | "billNumber" | "creditorIban"
-  >[],
-): Promise<string | null> {
+  items: readonly Pick<PaymentBatchItem, "billId" | "creditorIban">[],
+): Promise<Set<string>> {
+  if (items.length === 0) {
+    return new Set();
+  }
   const bills = await loadBillFacts(companyId, undefined, tx);
   const billById = new Map(bills.map((bill) => [bill.id, bill]));
   const supplierBills = new Map<string, SupplierBillFact[]>();
@@ -58,7 +59,7 @@ export async function findUnreviewedPaymentIban(
     return risk ? [{ item, risk }] : [];
   });
   if (pending.length === 0) {
-    return null;
+    return new Set();
   }
 
   const reviewed = await tx
@@ -83,12 +84,15 @@ export async function findUnreviewedPaymentIban(
   const decisions = new Map(
     reviewed.map((finding) => [finding.fingerprint, finding.evidence]),
   );
-  const unresolved = pending.find(({ risk }) => {
-    const evidence = decisions.get(risk.fingerprint);
-    return (
-      evidence?.previousIban !== risk.evidence.previousIban ||
-      evidence?.newIban !== risk.evidence.newIban
-    );
-  });
-  return unresolved?.item.billNumber ?? null;
+  return new Set(
+    pending
+      .filter(({ risk }) => {
+        const evidence = decisions.get(risk.fingerprint);
+        return (
+          evidence?.previousIban !== risk.evidence.previousIban ||
+          evidence?.newIban !== risk.evidence.newIban
+        );
+      })
+      .map(({ item }) => item.billId),
+  );
 }

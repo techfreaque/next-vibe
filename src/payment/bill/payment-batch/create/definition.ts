@@ -3,6 +3,7 @@
  * POST: put supplier bills into one payment run. With `items` or `billIds` it
  * pays exactly those; without them it pays what the payment plan has due by the
  * execution date (or the `selectedBillIds`) and names what it leaves out.
+ * With `batchId` it changes that run instead of adding one.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -24,9 +25,9 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { PLAN_BLOCKERS } from "../../payment-plan/shared/blockers";
 import { PaymentBatchStatusDB } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { paymentProblemSchema } from "../problems";
 
 const PaymentBatchCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentBatchCreateWidget })),
@@ -45,7 +46,7 @@ const skippedBillSchema = z.object({
   billId: z.uuid(),
   billNumber: z.string().nullable(),
   supplierName: z.string(),
-  reason: z.enum(PLAN_BLOCKERS),
+  problem: paymentProblemSchema,
 });
 
 const { POST } = createEndpoint({
@@ -100,6 +101,22 @@ const { POST } = createEndpoint({
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
+      }),
+      batchId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "create.fields.batchId.label" as const,
+        description: "create.fields.batchId.description" as const,
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
+      expectedRevision: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "approve.fields.expectedRevision.label" as const,
+        description: "approve.fields.expectedRevision.description" as const,
+        hidden: true,
+        schema: z.number().int().min(1).optional(),
       }),
       requestedExecutionDate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

@@ -25,13 +25,17 @@ export const translations: typeof enTranslations = {
       DRAFT: "ड्राफ्ट",
       PENDING_APPROVAL: "स्वीकृति लंबित",
       APPROVED: "स्वीकृत",
-      EXPORTED: "निर्यातित",
+      EXPORTED: "बैंक फ़ाइल बन गई",
       CANCELLED: "रद्द",
+      PAID: "भुगतान हो गया",
     },
     approvalAction: {
       approve: "मंज़ूर करें",
-      reject: "नामंज़ूर करें",
+      reject: "वापस भेजें",
       cancel: "पेमेंट रन रद्द करें",
+      submit: "मंज़ूरी के लिए भेजें",
+      update: "रन अपडेट करें",
+      paid: "भुगतान दर्ज करें",
     },
     exportFormat: {
       sepa_pain001: "ट्रांसफ़र के लिए बैंक फ़ाइल (SEPA XML)",
@@ -40,8 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    supplierIbanReviewRequired:
-      "बिल {{billNumber}} के भुगतान का खाता बदल गया है। भुगतान जारी करने से पहले ऑडिट जाँच में सप्लायर का IBAN सत्यापित करें।",
     validation: {
       title: "मान्यता त्रुटि",
       description: "भुगतान बैच फ़ील्ड जांचें और पुनः प्रयास करें।",
@@ -82,34 +84,28 @@ export const translations: typeof enTranslations = {
     nothingToPay: "{{date}} तक {{currency}} में कोई मंज़ूर बिल प्लान नहीं है।",
     duplicateBillInRequest: "बिल {{billId}} इस बैच में एक से अधिक बार सूचीबद्ध है।",
     billNotFound: "बिल {{billId}} इस कंपनी में नहीं मिला।",
-    billNotApproved:
-      "बिल {{billNumber}} की स्थिति {{status}} है और भुगतान बैच में शामिल करने से पहले इसका स्वीकृत (APPROVED) होना आवश्यक है।",
     mixedCurrencies: "{{first}} और {{other}} के बिल अलग-अलग रन में चुकाएँ।",
-    billZeroOpenAmount: "बिल {{billNumber}} पहले ही पूरा चुकाया जा चुका है।",
-    amountExceedsOpen:
-      "बिल {{billNumber}} के लिए अनुरोधित राशि {{requested}} इसके शेष {{open}} से अधिक है।",
-    billInActiveBatch: "बिल {{billNumber}} पहले से पेमेंट रन {{batchNumber}} में है।",
     missingDebtorIban:
       "भुगतान किस खाते से होगा, यह दर्ज नहीं है। कंपनी में “पेमेंट सेटिंग्स” के तहत अपना IBAN सहेजें।",
     invalidDebtorIban: "आपका IBAN {{iban}} सही नहीं है। कृपया टाइपिंग की गलती जाँचें।",
     invalidDebtorBic: "देनदार BIC {{bic}} अमान्य है।",
-    missingCreditorIban: "बिल {{billNumber}} के लिए सप्लायर का IBAN भरें।",
     invalidCreditorIban:
       "बिल {{billNumber}} में सप्लायर का IBAN {{iban}} सही नहीं है। कृपया जाँचें।",
     invalidCreditorBic: "बिल {{billNumber}} का लेनदार BIC {{bic}} अमान्य है।",
     selfApprovalForbidden:
       "यह रन आपने बनाया है, इसलिए कंपनी के किसी और व्यक्ति को मंज़ूरी देनी होगी।",
-    staleRevision:
-      "इस बीच किसी ने रन बदल दिया (संस्करण {{expected}}, अब {{current}})। पेज फिर से लोड करें।",
-    invalidStatusTransition:
-      "बैच स्थिति {{status}} होने पर क्रिया {{action}} की अनुमति नहीं है।",
-    billChangedSincePrep:
-      "बिल {{billNumber}} अब पात्र नहीं है (स्थिति {{status}}, शेष {{open}}, बैच राशि {{amount}})।",
+    staleRevision: "इस बीच किसी ने यह रन बदल दिया। पेज दोबारा लोड करके फिर से देखें।",
+    invalidStatusTransition: "इस स्थिति में यह नहीं हो सकता: {{status}}.",
     exportRequiresApproved:
-      "निर्यात से पहले भुगतान बैच स्वीकृत होना चाहिए (वर्तमान स्थिति: {{status}})।",
+      "बैंक फ़ाइल मंज़ूरी के बाद मिलती है। अभी स्थिति: {{status}}.",
     sepaRequiresEur:
       "बैंक फ़ाइल (SEPA) सिर्फ़ यूरो के लिए है। {{currency}} के लिए CSV या JSON चुनें।",
     invalidExecutionDate: "वह दिन चुनें जब बैंक को पैसा भेजना है।",
+    solveFirst: "पहले इसे ठीक करें। {{bills}}",
+    nothingLeft: "इनमें से किसी बिल का भुगतान अब नहीं हो सकता। रन रद्द करें।",
+    paidInFuture: "यह दिन अभी आया नहीं है। वह दिन चुनें जब बैंक ने भुगतान किया।",
+    notBooked:
+      "{{bill}} का भुगतान दर्ज नहीं हो सका: {{reason}} इससे पहले के बिल दर्ज हैं। आगे बढ़ने के लिए फिर दबाएं।",
   },
   list: {
     title: "पेमेंट रन",
@@ -165,6 +161,11 @@ export const translations: typeof enTranslations = {
       itemsCount: "बिल: {{count}}",
       executionDate: "भुगतान {{date}} को",
     },
+    search: {
+      label: "खोजें",
+      placeholder: "सप्लायर, बिल या रन नंबर",
+      description: "सप्लायर, बिल नंबर या रन नंबर से रन खोजता है।",
+    },
   },
   create: {
     title: "नया पेमेंट रन",
@@ -173,7 +174,7 @@ export const translations: typeof enTranslations = {
       "वे बिल चुनें जिन्हें साथ में चुकाना है। बैंक फ़ाइल मिलने से पहले कोई दूसरा व्यक्ति मंज़ूरी देता है।",
     success: {
       title: "पेमेंट रन सहेजा गया",
-      description: "अभी कुछ चुकाया नहीं गया है। अब कोई दूसरा व्यक्ति इसे मंज़ूर करेगा।",
+      description: "अभी कोई भुगतान नहीं हुआ है। रन में अगला कदम दिखेगा।",
     },
     fields: {
       companyId: {
@@ -229,6 +230,11 @@ export const translations: typeof enTranslations = {
         label: "सिर्फ़ जाँचें, सहेजें नहीं",
         description: "बताता है कि सभी बिल और खाता नंबर सही हैं या नहीं।",
       },
+      batchId: {
+        label: "यह रन बदलें",
+        description:
+          "नया रन बनाने के बजाय मौजूदा रन बदलता है। मंज़ूर रन को फिर से मंज़ूरी चाहिए होगी।",
+      },
     },
     response: {
       skipped: "छोड़े गए",
@@ -246,31 +252,26 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "आज कोई बिल नहीं चुकाना है। अगला बिल {{date}} के लिए तय है, इसलिए वही तारीख पहले से भरी है।",
       summary: "बिल: {{count}} · {{amount}}",
-      accountsMissing:
-        "इन बिलों का बैंक खाता अभी नहीं है। किसी एक पर निशान लगाएँ और IBAN लिखें।",
-      payNext: "इसके बजाय अगला बिल {{date}} को चुकाएँ",
       plannedLater: "बाद के लिए तय: {{count}}",
-      enterAccount:
-        "{{supplier}} का कोई बैंक खाता सेव नहीं है। इस भुगतान के लिए IBAN यहाँ लिखें या सप्लायर में सेव करें।",
-      bankDetails: "बैंक विवरण और भुगतान संदर्भ",
-      moreOptions: "दूसरे खाते से भुगतान, ड्राफ़्ट या सिर्फ़ जाँच",
+      moreOptions: "दूसरे खाते से भुगतान करें",
       noOpenBills: "सप्लायर का कोई बिल बकाया नहीं है।",
       back: "वापस",
       billsSection: "आप कौन से बिल चुकाना चाहते हैं?",
       selectCompanyFirst: "मंज़ूर बिल देखने के लिए कंपनी चुनें।",
       noDueDate: "भुगतान की अंतिम तारीख दर्ज नहीं है",
-      assignedRun: "भुगतान समूह {{batchNumber}} में पहले से शामिल है",
-      creditorIban: "सप्लायर का IBAN",
-      creditorBic: "सप्लायर का BIC",
       remittanceInfo: "भुगतान संदर्भ",
-      submitButton: "पेमेंट रन बनाएँ",
-      dryRunTitle: "सब ठीक है",
-      dryRunMessage:
-        "बिल: {{count}}, कुल {{total}}। अभी कुछ सहेजा नहीं गया। नीचे से पेमेंट रन बनाएँ।",
+      submitButton: "मंज़ूरी के लिए भेजें",
+      dryRunTitle: "सब ठीक है। अभी कुछ सहेजा नहीं गया है।",
+      dryRunMessage: "बिल: {{count}}, कुल {{total}}.",
       idempotentReplay: "इस आइडेंपोटेंसी कुंजी के लिए मौजूदा बैच लौटाया गया।",
       viewBatch: "पेमेंट रन खोलें",
-      savedAccount: "सप्लायर के साथ सहेजा हुआ",
-      missingAccount: "नहीं है, यहाँ लिखें",
+      saveDraft: "ड्राफ़्ट सहेजें",
+      checkOnly: "सिर्फ़ जांचें",
+      editTitle: "पेमेंट रन बदलें",
+      solveFirst: "पहले ठीक करें: {{count}}",
+      solveFirstHint: "यह ठीक होते ही ये बिल रन में आ सकते हैं।",
+      inRun: "पहले से किसी रन में: {{count}}",
+      purpose: "रेफ़रेंस बदलें",
     },
   },
   get: {
@@ -307,16 +308,11 @@ export const translations: typeof enTranslations = {
         "कंपनी में आपके अलावा कोई मालिक या एडमिन नहीं है। अगर भुगतान कोई दूसरा भी जाँचे, तो किसी सहकर्मी को एक्सेस दें।",
       soleApproverTitle: "यह रन आप खुद मंज़ूर करेंगे",
       approvers: "मंज़ूरी दे सकते हैं: {{names}}।",
-      currentOpenAmount: "अभी बकाया",
       balanceComparison: "तैयारी के समय बकाया: {{before}} · अभी बकाया: {{now}}",
-      balanceWarning: "यह रन ज़्यादा भुगतान कर रहा है",
-      balanceDifference:
-        "{{bills}}: रन में {{saved}} हैं, जबकि बकाया सिर्फ़ {{open}} है। यानी {{difference}} ज़्यादा। यह रन रद्द करें और बकाया राशि के साथ नया बनाएँ।",
       createAgain: "बकाया राशि के साथ फिर बनाएँ",
       exportFormatHint: "फ़ाइल फ़ॉर्मैट: {{format}}।",
       sepaExportExplanation:
         "कई ट्रांसफ़र एक साथ दर्ज करने के लिए इस फ़ाइल को ऑनलाइन बैंकिंग में आयात करें।",
-      exportAfterApproval: "मंज़ूरी के बाद फ़ाइल बनाई जा सकती है।",
       back: "वापस",
       submit: "दिखाएँ",
       reviewAndApprove: "जाँचें और मंज़ूर करें",
@@ -345,10 +341,33 @@ export const translations: typeof enTranslations = {
       endToEndId: "एंड-टू-एंड ID",
       amount: "राशि",
       openAtPrep: "तैयारी के समय शेष",
+      edit: "बदलें",
+      cancel: "रन रद्द करें",
+      problemsTitle: "पहले इसे ठीक करें",
+      problemsBody: "जब तक यहां सब सही नहीं है, इस रन से पैसा नहीं जाएगा।",
+      updateHint:
+        "अपडेट करने पर आज के बैंक खाते और बकाया रकम ली जाती है। चुकाए गए बिल रन से हट जाते हैं।",
+      draftTitle: "यह ड्राफ़्ट है",
+      draftBody: "अभी किसी से मंज़ूरी नहीं मांगी गई है।",
+      returnedTitle: "{{name}} ने रन वापस भेजा",
+      returnedBody: "ज़रूरी बदलाव करें और फिर से भेजें।",
+      approveTitle: "यह रन आपकी मंज़ूरी का इंतज़ार कर रहा है",
+      approveBody: "रकम और बैंक खाते बिलों से मिलाएं।",
+      waitingTitle: "मंज़ूरी का इंतज़ार",
+      approvedTitle: "मंज़ूर। अब बैंक के लिए फ़ाइल लें",
+      approvedBody: "इसे ऑनलाइन बैंकिंग में अपलोड करें। वहां पुष्टि करने पर ही पैसा जाएगा।",
+      exportedTitle: "फ़ाइल अपने बैंक में अपलोड करें",
+      exportedBody:
+        "बैंक के भुगतान के बाद यहां रन का भुगतान दर्ज करें। अगर आप बैंक लाइनें मिलाते हैं, तो यह अपने आप हो जाता है।",
+      paidTitle: "इस रन के सभी बिल चुकाए जा चुके हैं",
+      cancelledTitle: "यह रन रद्द है",
+      cancelledBody: "इसके बिल नए रन के लिए उपलब्ध हैं।",
+      fileAgain: "फ़ाइल फिर से लें",
+      returnedBy: "वापस भेजा",
     },
   },
   approve: {
-    title: "पेमेंट रन मंज़ूर या नामंज़ूर करें",
+    title: "जांचें और मंज़ूर करें",
     titleShort: "मंज़ूरी",
     description: "रन बनाने वाले के अलावा किसी और को इसे मंज़ूर करना होगा।",
     success: {
@@ -362,7 +381,8 @@ export const translations: typeof enTranslations = {
       },
       action: {
         label: "निर्णय",
-        description: "नामंज़ूर या रद्द करने पर बिल दूसरे रन के लिए खाली हो जाते हैं।",
+        description:
+          "वापस भेजने पर रन फिर ड्राफ़्ट बनता है। रद्द करने पर बिल मुक्त हो जाते हैं।",
       },
       expectedRevision: {
         label: "संस्करण",
@@ -372,7 +392,11 @@ export const translations: typeof enTranslations = {
       note: {
         label: "नोट",
         description: "वैकल्पिक। पेमेंट रन के साथ सेव रहता है।",
-        placeholder: "आपूर्तिकर्ता IBAN और बिल राशि सत्यापित",
+        placeholder: "आपने क्या जांचा या क्या बदलना है",
+      },
+      paidOn: {
+        label: "भुगतान की तारीख",
+        description: "जिस दिन बैंक ने पैसा भेजा।",
       },
     },
     response: {
@@ -397,7 +421,7 @@ export const translations: typeof enTranslations = {
       keepRun: "रन रहने दें",
       back: "वापस",
       submitApprove: "मंज़ूर करें",
-      submitReject: "नामंज़ूर करें",
+      submitReject: "वापस भेजें",
       submitCancel: "पेमेंट रन रद्द करें",
       makerCheckerNotice:
         "मंज़ूरी से पहले फिर जाँचा जाता है कि हर बिल बकाया और मंज़ूर है।",
@@ -407,6 +431,9 @@ export const translations: typeof enTranslations = {
       batchSummary: "{{batchNumber}} · बिल: {{count}} · {{total}}",
       viewBatch: "पेमेंट रन पर वापस",
       exportNow: "बैंक फ़ाइल लें",
+      paidBody: "इस रन का हर बिल आपके बैंक खाते से चुकाया हुआ दर्ज होगा।",
+      cancelExported:
+        "तभी रद्द करें जब फ़ाइल कभी अपलोड न की हो। बैंक के पास फ़ाइल है तो पैसा फिर भी जाएगा।",
     },
   },
   export: {
@@ -458,6 +485,29 @@ export const translations: typeof enTranslations = {
       disclaimerTitle: "अभी कुछ भुगतान नहीं हुआ",
       nonEurNotice: "SEPA XML सिर्फ़ यूरो वाले रन में चलता है।",
       viewBatch: "पेमेंट रन पर वापस",
+    },
+  },
+  problems: {
+    otherRun: "पहले से पेमेंट रन {{batchNumber}} में है।",
+    paid: "भुगतान पहले ही हो चुका है।",
+    alreadyPaid: "रसीद के अनुसार भुगतान हो चुका है।",
+    held: "रोका हुआ है।",
+    notApproved: "बिल अभी मंज़ूर नहीं है।",
+    noAccount: "बैंक खाता नहीं है।",
+    invalidAccount: "IBAN सही नहीं है।",
+    ownAccount: "यह आपका अपना बैंक खाता है।",
+    sharedAccount: "{{names}} का भी यही बैंक खाता है।",
+    newAccount: "सप्लायर का बैंक खाता अब अलग है।",
+    unreviewedAccount: "बैंक खाता बदला है और किसी ने जांचा नहीं है।",
+    tooMuch: "{{tooMuch}} ज़्यादा भुगतान। बाकी: {{open}}.",
+    solve: {
+      addAccount: "बैंक खाता जोड़ें",
+      account: "बैंक खाता जांचें",
+      audit: "बदलाव जांचें",
+      bill: "बिल खोलें",
+      run: "रन खोलें",
+      schedule: "भुगतान बदलें",
+      update: "रन अपडेट करें",
     },
   },
 };

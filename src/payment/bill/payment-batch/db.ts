@@ -24,7 +24,6 @@ import { paymentBills } from "@/payment/db";
 import { PaymentBatchStatusDB } from "./enum";
 
 export {
-  ACTIVE_PAYMENT_BATCH_STATUSES,
   PaymentBatchApprovalActionDB,
   type PaymentBatchApprovalActionValue,
   PaymentBatchExportFormatDB,

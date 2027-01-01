@@ -2,14 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Benachrichtigungen",
-
   tags: {
     notifications: "benachrichtigungen",
     list: "liste",
     unread: "ungelesen",
     read: "gelesen",
   },
-
   enums: {
     type: {
       paymentRunApproval: "Zahlungslauf freigeben",
@@ -22,12 +20,12 @@ export const translations: typeof enTranslations = {
       contractNotice: "Kündigungsfrist läuft",
       contractEnding: "Vertrag endet",
       waitsForApproval: "Wartet auf Freigabe",
+      paymentRunReturned: "Zahlungslauf zurückgegeben",
     },
   },
-
   templates: {
     paymentRunApproval: {
-      body: "Prüfe Beträge und Konten, dann gib ihn frei oder lehne ab.",
+      body: "Prüfe Beträge und Konten und gib ihn dann frei oder zurück.",
       title: "Zahlungslauf {{name}} wartet auf dich",
     },
     taskComplete: {
@@ -67,8 +65,11 @@ export const translations: typeof enTranslations = {
       body: "Ein Lauf im Hintergrund will ein Werkzeug benutzen. Öffne den Chat und erlaube es oder lehne ab.",
     },
     fallbackTaskName: "Hintergrundaufgabe",
+    paymentRunReturned: {
+      title: "Zahlungslauf {{name}} kam zurück",
+      body: "Ändere, was nötig ist, und gib ihn wieder zur Freigabe. {{note}}",
+    },
   },
-
   list: {
     get: {
       title: "Benachrichtigungen",
@@ -105,14 +106,12 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   record: {
     title: "Benachrichtigung",
     description: "Lies den Hinweis und öffne den verknüpften Eintrag.",
     openResult: "Verknüpften Eintrag öffnen",
     openContract: "Vertrag öffnen",
   },
-
   unreadCount: {
     get: {
       title: "Anzahl ungelesener Benachrichtigungen",
@@ -123,7 +122,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   read: {
     post: {
       title: "Benachrichtigungen als gelesen markieren",
@@ -147,7 +145,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   bell: {
     label: "Benachrichtigungen",
     empty: "Alles erledigt. Nichts offen.",
@@ -156,7 +153,6 @@ export const translations: typeof enTranslations = {
     loading: "Lädt...",
     unreadBadge: "{{count}} ungelesene Benachrichtigungen",
   },
-
   errors: {
     validation: {
       title: "Validierungsfehler",
@@ -197,7 +193,6 @@ export const translations: typeof enTranslations = {
     },
     idOrAllRequired: "Sende eine Benachrichtigungs-ID oder all=true.",
   },
-
   success: {
     title: "Erfolg",
     description: "Vorgang erfolgreich abgeschlossen",

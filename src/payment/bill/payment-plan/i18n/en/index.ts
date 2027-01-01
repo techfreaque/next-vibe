@@ -40,42 +40,27 @@ export const translations = {
       "Move the pay date, pay only part of the bill, or hold it back. Leave a field empty to keep it.",
     success: "Saved",
     submit: "Save",
-    noIban: "This supplier has no bank account yet",
-    noIbanHint:
-      "The bill stays out of payment runs until you add it. Then it counts for all bills of this supplier.",
   },
   release: {
     noPayingAccountHint: "Add its IBAN once. Every payment run then uses it.",
     noPayingAccount: "Your company has no bank account to pay from",
     paidEarly: "Planned for {{date}}, goes out early in this run",
-    ownAccount: "Your own bank account is saved for {{supplier}}",
-    sharedAccount: "{{names}} has the same bank account. Is that right?",
-    checkAccount: "Check bank account",
     plannedFor: "Planned for {{date}}",
-    reasons: {
-      alreadyPaid: "already paid according to the receipt",
-      held: "on hold",
-      notApproved: "not approved yet",
-      noIban: "no bank account",
-    },
-    solve: {
-      notApproved: "Open bill",
-    },
     nothing: "No bill can be paid by this day",
     nothingHint:
       "A bill must be approved and planned by this day, and its supplier needs a bank account.",
-    leftOut: "Left out: {{count}}",
   },
   sums: {
-    open: "All open supplier bills",
-    due: "To pay by {{date}}",
+    open: "You owe your suppliers",
+    due: "Can be paid by {{date}}",
     inBatch: "Already in a payment run",
     held: "On hold",
     awaitingBank: "Paid according to the receipt, bank entry still missing",
     later: "Planned for later",
     discounts: "Discount you save",
-    overdue: "Overdue (already counted above)",
-    openShort: "Open bills: {{amount}}",
+    overdue: "Overdue, already included above",
+    openShort: "You owe your suppliers {{amount}}",
+    blocked: "Something to solve first",
   },
   fields: {
     payingAccount: "Paid from",
@@ -114,9 +99,10 @@ export const translations = {
     open: "Still open",
     dateSource: "Why this day",
     status: "Status",
-    blocked: "Cannot be paid yet",
+    blocked: "Solve first",
     blockedHint:
-      "Bills that are on hold, not approved or without a bank account.",
+      "Bills that cannot be paid until something is solved: on hold, not approved, or something is wrong with the bank account or amount.",
+    changedRunHint: "A run you are changing: its bills count as free.",
   },
   errors: {
     validation: {
@@ -162,8 +148,29 @@ export const translations = {
     billNotOpen:
       "This bill is paid, voided or still a draft, so it is not in the plan.",
     billInBatch:
-      "This bill is already in payment run {{batchNumber}}. Cancel the run to change it.",
+      "This bill is already in payment run {{batchNumber}}. Take it out of the run to change it.",
     dateInPast: "The pay date is in the past.",
     amountAboveOpen: "The amount is higher than what is still open ({{open}}).",
+  },
+  account: {
+    title: "Supplier's bank account",
+    titleShort: "Bank account",
+    description:
+      "Your payments to this supplier go to this account. It is saved for all of their bills.",
+    iban: "Supplier's IBAN",
+    ibanHint: "You find it on the supplier's bill.",
+    bic: "BIC (optional)",
+    bicHint: "Not needed for accounts in Europe.",
+    confirmShared: "Yes, they really share this account",
+    confirmSharedHint:
+      "For example two companies of one group. We will not ask again for them.",
+    sharedRefused:
+      "{{names}} has the same bank account. Correct the IBAN, or confirm below that they share it.",
+    otherWrong:
+      "Is it wrong for {{names}} instead? Then correct it in that contact.",
+    save: "Save bank account",
+    success: "Bank account saved",
+    badIban: "This IBAN is not valid. Check it for a typo.",
+    badBic: "This BIC is not valid. Leave it empty if you are not sure.",
   },
 };

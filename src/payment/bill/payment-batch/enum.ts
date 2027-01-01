@@ -19,21 +19,28 @@ export const PaymentBatchStatusDB = [
 
 export type PaymentBatchStatusValue = (typeof PaymentBatchStatusDB)[number];
 
-/**
- * Statuses during which a bill is locked against inclusion in another payment batch.
- */
-export const ACTIVE_PAYMENT_BATCH_STATUSES = [
+/** What a person sees: an exported run is paid once the books settle its bills. */
+export const PaymentRunStageDB = [...PaymentBatchStatusDB, "PAID"] as const;
+export type PaymentRunStage = (typeof PaymentRunStageDB)[number];
+
+/** Before the bank file exists a run is checked against today's bills. */
+export const OPEN_PAYMENT_RUN_STATUSES = [
   "DRAFT",
   "PENDING_APPROVAL",
   "APPROVED",
 ] as const satisfies readonly PaymentBatchStatusValue[];
 
-/**
- * Approval workflow actions.
- */
+export function isOpenPaymentRun(status: PaymentRunStage): boolean {
+  return OPEN_PAYMENT_RUN_STATUSES.some((open) => open === status);
+}
+
+/** The steps of a run: each moves it on, back, or brings it up to date. */
 export const PaymentBatchApprovalActionDB = [
+  "submit",
   "approve",
   "reject",
+  "update",
+  "paid",
   "cancel",
 ] as const;
 
@@ -67,17 +74,19 @@ export const {
   PENDING_APPROVAL: "enums.batchStatus.PENDING_APPROVAL",
   APPROVED: "enums.batchStatus.APPROVED",
   EXPORTED: "enums.batchStatus.EXPORTED",
+  PAID: "enums.batchStatus.PAID",
   CANCELLED: "enums.batchStatus.CANCELLED",
 } as const);
 
 export const PaymentBatchStatusOptions: Array<{
-  value: PaymentBatchStatusValue;
+  value: PaymentRunStage;
   label: PaymentBatchTranslationKey;
 }> = [
   { value: "DRAFT", label: "enums.batchStatus.DRAFT" },
   { value: "PENDING_APPROVAL", label: "enums.batchStatus.PENDING_APPROVAL" },
   { value: "APPROVED", label: "enums.batchStatus.APPROVED" },
   { value: "EXPORTED", label: "enums.batchStatus.EXPORTED" },
+  { value: "PAID", label: "enums.batchStatus.PAID" },
   { value: "CANCELLED", label: "enums.batchStatus.CANCELLED" },
 ];
 
@@ -85,8 +94,11 @@ export const PaymentBatchApprovalActionOptions: Array<{
   value: PaymentBatchApprovalActionValue;
   label: PaymentBatchTranslationKey;
 }> = [
+  { value: "submit", label: "enums.approvalAction.submit" },
   { value: "approve", label: "enums.approvalAction.approve" },
   { value: "reject", label: "enums.approvalAction.reject" },
+  { value: "update", label: "enums.approvalAction.update" },
+  { value: "paid", label: "enums.approvalAction.paid" },
   { value: "cancel", label: "enums.approvalAction.cancel" },
 ];
 
@@ -100,35 +112,37 @@ export const PaymentBatchExportFormatOptions: Array<{
 ];
 
 const PAYMENT_BATCH_STATUS_LABEL_KEYS: Record<
-  PaymentBatchStatusValue,
+  PaymentRunStage,
   PaymentBatchTranslationKey
 > = {
   DRAFT: "enums.batchStatus.DRAFT",
   PENDING_APPROVAL: "enums.batchStatus.PENDING_APPROVAL",
   APPROVED: "enums.batchStatus.APPROVED",
   EXPORTED: "enums.batchStatus.EXPORTED",
+  PAID: "enums.batchStatus.PAID",
   CANCELLED: "enums.batchStatus.CANCELLED",
 };
 
 export function paymentBatchStatusLabelKey(
-  status: PaymentBatchStatusValue,
+  status: PaymentRunStage,
 ): PaymentBatchTranslationKey {
   return PAYMENT_BATCH_STATUS_LABEL_KEYS[status];
 }
 
 const PAYMENT_BATCH_STATUS_VARIANTS: Record<
-  PaymentBatchStatusValue,
+  PaymentRunStage,
   "default" | "success" | "warning" | "danger" | "info" | "muted"
 > = {
   DRAFT: "muted",
   PENDING_APPROVAL: "warning",
   APPROVED: "info",
-  EXPORTED: "success",
-  CANCELLED: "danger",
+  EXPORTED: "info",
+  PAID: "success",
+  CANCELLED: "muted",
 };
 
 export function paymentBatchStatusVariant(
-  status: PaymentBatchStatusValue,
+  status: PaymentRunStage,
 ): "default" | "success" | "warning" | "danger" | "info" | "muted" {
   return PAYMENT_BATCH_STATUS_VARIANTS[status];
 }

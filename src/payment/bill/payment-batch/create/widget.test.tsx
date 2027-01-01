@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
@@ -6,7 +7,7 @@ import { PlanStatus } from "../../payment-plan/enum";
 import { scopedTranslation } from "../i18n";
 import definition, { type PaymentBatchCreateRequestInput } from "./definition";
 
-test("the form ticks what is due, asks for a missing account and names the run a bill is in", async () => {
+test("the form ticks what can be paid and names what keeps every other bill back", async () => {
   const { t } = scopedTranslation.scopedT("de-DE");
   const companyId = "fixture-company";
   const bill = {
@@ -17,14 +18,14 @@ test("the form ticks what is due, asks for a missing account and names the run a
     plannedDate: "2026-12-17",
     plannedAmount: "100.00",
     status: PlanStatus.PLANNED,
-    hasIban: true,
-    isOwnAccount: false,
-    accountSharedWith: null,
+    iban: "AT611904300234573201",
+    bic: null,
+    problems: [],
     batchId: null,
     batchNumber: null,
   };
   const rows = [
-    { ...bill, billId: "due", supplierName: "Papier", billNumber: "R-42", isOwnAccount: true },
+    { ...bill, billId: "due", supplierName: "Papier", billNumber: "R-42" },
     {
       ...bill,
       billId: "assigned",
@@ -40,7 +41,15 @@ test("the form ticks what is due, asks for a missing account and names the run a
       supplierName: "Büro",
       billNumber: "R-44",
       dueDate: null,
-      hasIban: false,
+      iban: null,
+      problems: [{ kind: "noAccount", names: [], amount: null }],
+    },
+    {
+      ...bill,
+      billId: "own-account",
+      supplierName: "Lager",
+      billNumber: "R-45",
+      problems: [{ kind: "ownAccount", names: [], amount: null }],
     },
   ];
   const context = {
@@ -88,25 +97,28 @@ test("the form ticks what is due, asks for a missing account and names the run a
       },
     });
     return (
-      <FormProvider {...form}>
-        <PaymentBatchCreateWidget field={definition.POST.fields} />
-      </FormProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <FormProvider {...form}>
+          <PaymentBatchCreateWidget field={definition.POST.fields} />
+        </FormProvider>
+      </QueryClientProvider>
     );
   }
   const everything = renderToStaticMarkup(<Picker />);
   expect(everything).toContain("Geplant für 17. Dez. 2026");
-  expect(everything).toContain("Für Papier ist dein eigenes Bankkonto hinterlegt");
-  expect(everything).toContain("Keine Fälligkeit hinterlegt");
-  expect(everything).toContain("Nicht dabei: 1");
-  // Due and with an account: ticked. Without an account it waits for a tick.
+  // What cannot be paid yet stands apart, each with what solves it.
+  expect(everything).toContain("Vorher klären: 2");
+  expect(everything).toContain("Bankkonto fehlt.");
+  expect(everything).toContain("Bankkonto eintragen");
+  expect(everything).toContain("Hier steht dein eigenes Bankkonto.");
   expect(everything).toContain("Rechnungen: 1 · 100,00");
 
-  // Bills somebody ticked in a list stay ticked and ask for what is missing.
+  // Ticked in a list: still only what can really be paid counts.
   const chosen = renderToStaticMarkup(
     <Picker selected={["due", "no-account"]} />,
   );
-  expect(chosen).toContain("Rechnungen: 2 · 200,00");
-  expect(chosen).toContain("Für Büro ist kein Bankkonto hinterlegt");
+  expect(chosen).toContain("Rechnungen: 1 · 100,00");
+  expect(chosen).toContain("Bankkonto fehlt.");
 
   const assigned = renderToStaticMarkup(<Picker selected={["assigned"]} />);
   expect(assigned).toContain("Schon in Zahlungslauf PAY-2026-0042");

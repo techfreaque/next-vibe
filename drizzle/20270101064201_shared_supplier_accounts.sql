@@ -1,0 +1,1 @@
+ALTER TABLE "company_payment_settings" ADD COLUMN IF NOT EXISTS "shared_supplier_accounts" jsonb DEFAULT '[]'::jsonb NOT NULL;

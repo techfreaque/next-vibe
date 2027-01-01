@@ -25,13 +25,17 @@ export const translations: typeof enTranslations = {
       DRAFT: "Rascunho",
       PENDING_APPROVAL: "Pendente de aprovação",
       APPROVED: "Aprovado",
-      EXPORTED: "Exportado",
+      EXPORTED: "Arquivo do banco criado",
       CANCELLED: "Cancelado",
+      PAID: "Pago",
     },
     approvalAction: {
       approve: "Aprovar",
-      reject: "Recusar",
+      reject: "Devolver",
       cancel: "Cancelar lote",
+      submit: "Enviar para aprovação",
+      update: "Atualizar o lote",
+      paid: "Marcar como pago",
     },
     exportFormat: {
       sepa_pain001: "Arquivo bancário para transferências (SEPA XML)",
@@ -40,8 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    supplierIbanReviewRequired:
-      "A conta de pagamento da fatura {{billNumber}} mudou. Confira o IBAN do fornecedor nas verificações de auditoria antes de liberar o pagamento.",
     validation: {
       title: "Erro de validação",
       description:
@@ -86,22 +88,13 @@ export const translations: typeof enTranslations = {
     duplicateBillInRequest:
       "A fatura {{billId}} surge mais de uma vez neste lote.",
     billNotFound: "A fatura {{billId}} não foi encontrada nesta empresa.",
-    billNotApproved:
-      "A fatura {{billNumber}} tem o estado {{status}} e tem de estar APROVADA antes de ser incluída num lote de pagamentos.",
     mixedCurrencies:
       "Pague faturas em {{first}} e {{other}} em lotes separados.",
-    billZeroOpenAmount: "A fatura {{billNumber}} já foi paga por completo.",
-    amountExceedsOpen:
-      "O montante solicitado {{requested}} para a fatura {{billNumber}} excede o saldo em aberto de {{open}}.",
-    billInActiveBatch:
-      "A fatura {{billNumber}} já está no lote {{batchNumber}}.",
     missingDebtorIban:
       "Falta a conta de onde pagar. Salve seu IBAN na empresa, em “Configurações de pagamento”.",
     invalidDebtorIban:
       "Seu IBAN {{iban}} não é válido. Confira se há erro de digitação.",
     invalidDebtorBic: "O BIC ordenante {{bic}} é inválido.",
-    missingCreditorIban:
-      "Informe o IBAN do fornecedor da fatura {{billNumber}}.",
     invalidCreditorIban:
       "O IBAN {{iban}} do fornecedor na fatura {{billNumber}} não é válido. Confira a digitação.",
     invalidCreditorBic:
@@ -109,17 +102,20 @@ export const translations: typeof enTranslations = {
     selfApprovalForbidden:
       "Você criou este lote, então outra pessoa da empresa precisa aprová-lo.",
     staleRevision:
-      "Alguém alterou o lote nesse meio-tempo (versão {{expected}}, agora {{current}}). Recarregue a página.",
-    invalidStatusTransition:
-      "A ação {{action}} não é permitida com o estado do lote {{status}}.",
-    billChangedSincePrep:
-      "A fatura {{billNumber}} já não é elegível (estado {{status}}, saldo em aberto {{open}}, montante no lote {{amount}}).",
+      "Alguém alterou este lote nesse meio-tempo. Recarregue a página e confira de novo.",
+    invalidStatusTransition: "Não é possível neste estado: {{status}}.",
     exportRequiresApproved:
-      "O lote de pagamentos tem de estar aprovado antes da exportação (estado atual: {{status}}).",
+      "O arquivo do banco fica disponível após a aprovação. Estado atual: {{status}}.",
     sepaRequiresEur:
       "O arquivo bancário (SEPA) só funciona em euros. Para {{currency}}, escolha CSV ou JSON.",
     invalidExecutionDate:
       "Escolha o dia em que o banco deve enviar o dinheiro.",
+    solveFirst: "Resolva isto primeiro. {{bills}}",
+    nothingLeft: "Nenhuma destas faturas pode mais ser paga. Cancele o lote.",
+    paidInFuture:
+      "Esse dia ainda não chegou. Escolha o dia em que o banco pagou.",
+    notBooked:
+      "Não foi possível marcar {{bill}} como paga: {{reason}} As faturas anteriores já constam. Pressione de novo para continuar.",
   },
   list: {
     title: "Lotes de pagamento",
@@ -176,6 +172,12 @@ export const translations: typeof enTranslations = {
       itemsCount: "Faturas: {{count}}",
       executionDate: "Pagamento em {{date}}",
     },
+    search: {
+      label: "Buscar",
+      placeholder: "Fornecedor, fatura ou número do lote",
+      description:
+        "Encontra lotes por fornecedor, número da fatura ou número do lote.",
+    },
   },
   create: {
     title: "Novo lote de pagamento",
@@ -184,7 +186,7 @@ export const translations: typeof enTranslations = {
       "Escolha as faturas para pagar juntas. Outra pessoa aprova o lote antes de você receber o arquivo bancário.",
     success: {
       title: "Lote salvo",
-      description: "Nada foi pago ainda. Agora outra pessoa precisa aprovar.",
+      description: "Nada foi pago ainda. O lote mostra o próximo passo.",
     },
     fields: {
       companyId: {
@@ -244,6 +246,11 @@ export const translations: typeof enTranslations = {
         label: "Só verificar, sem salvar",
         description: "Mostra se todas as faturas e contas estão corretas.",
       },
+      batchId: {
+        label: "Alterar este lote",
+        description:
+          "Altera um lote existente em vez de criar outro. Um lote aprovado precisará de nova aprovação.",
+      },
     },
     response: {
       skipped: "Ficaram de fora",
@@ -261,32 +268,27 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Hoje não há nada para pagar. A próxima fatura está prevista para {{date}}, por isso esse dia já está preenchido.",
       summary: "Faturas: {{count}} · {{amount}}",
-      accountsMissing:
-        "Ainda falta a conta bancária destas faturas. Marque uma e digite o IBAN.",
-      payNext: "Pagar a próxima em {{date}}",
       plannedLater: "Previstas para mais tarde: {{count}}",
-      enterAccount:
-        "{{supplier}} não tem uma conta bancária salva. Digite o IBAN aqui para este pagamento ou salve-o no fornecedor.",
-      bankDetails: "Dados bancários e referência",
-      moreOptions: "Outra conta, rascunho ou só verificar",
+      moreOptions: "Pagar de outra conta",
       noOpenBills: "Você não tem faturas de fornecedores em aberto.",
       back: "Voltar",
       billsSection: "Quais faturas você quer pagar?",
       selectCompanyFirst: "Escolha uma empresa para ver as faturas aprovadas.",
       noDueDate: "Sem data de vencimento registrada",
-      assignedRun: "Já está no lote de pagamentos {{batchNumber}}",
-      creditorIban: "IBAN do fornecedor",
-      creditorBic: "BIC do fornecedor",
       remittanceInfo: "Referência do pagamento",
-      submitButton: "Criar lote",
-      dryRunTitle: "Está tudo certo",
-      dryRunMessage:
-        "Faturas: {{count}}, total {{total}}. Nada foi salvo ainda. Crie o lote abaixo.",
+      submitButton: "Enviar para aprovação",
+      dryRunTitle: "Está tudo certo. Nada foi salvo ainda.",
+      dryRunMessage: "Faturas: {{count}}, total {{total}}.",
       idempotentReplay:
         "Foi devolvido o lote existente para esta chave de idempotência.",
       viewBatch: "Abrir lote",
-      savedAccount: "Salvo no fornecedor",
-      missingAccount: "Falta, digite aqui",
+      saveDraft: "Salvar rascunho",
+      checkOnly: "Só conferir",
+      editTitle: "Alterar o lote",
+      solveFirst: "Resolver antes: {{count}}",
+      solveFirstHint: "Assim que resolver, estas faturas podem entrar no lote.",
+      inRun: "Já em um lote: {{count}}",
+      purpose: "Alterar referência",
     },
   },
   get: {
@@ -324,17 +326,12 @@ export const translations: typeof enTranslations = {
         "Ninguém mais na empresa é proprietário ou administrador. Se uma segunda pessoa deve conferir os pagamentos, dê acesso a um colega.",
       soleApproverTitle: "Você mesmo aprova este lote",
       approvers: "Podem aprovar: {{names}}.",
-      currentOpenAmount: "Saldo atual em aberto",
       balanceComparison:
         "Em aberto na preparação: {{before}} · Em aberto agora: {{now}}",
-      balanceWarning: "Este lote paga a mais",
-      balanceDifference:
-        "{{bills}}: o lote tem {{saved}}, mas só faltam {{open}}. São {{difference}} a mais. Cancele o lote e crie de novo com os valores em aberto.",
       createAgain: "Criar de novo com os valores em aberto",
       exportFormatHint: "Formato do arquivo: {{format}}.",
       sepaExportExplanation:
         "Importe esse arquivo no internet banking para cadastrar várias transferências de uma vez.",
-      exportAfterApproval: "Podes exportar o ficheiro após a aprovação.",
       back: "Voltar",
       submit: "Mostrar",
       reviewAndApprove: "Conferir e aprovar",
@@ -363,10 +360,35 @@ export const translations: typeof enTranslations = {
       endToEndId: "ID End-to-End",
       amount: "Montante",
       openAtPrep: "Em aberto na preparação",
+      edit: "Editar",
+      cancel: "Cancelar lote",
+      problemsTitle: "Resolva isto primeiro",
+      problemsBody:
+        "Enquanto algo não estiver certo, nenhum dinheiro sai com este lote.",
+      updateHint:
+        "A atualização usa as contas e valores em aberto de hoje. Faturas pagas saem do lote.",
+      draftTitle: "Isto é um rascunho",
+      draftBody: "Ninguém foi chamado a aprová-lo ainda.",
+      returnedTitle: "{{name}} devolveu este lote",
+      returnedBody: "Altere o necessário e envie de novo.",
+      approveTitle: "Este lote espera a sua aprovação",
+      approveBody: "Compare valores e contas com as faturas.",
+      waitingTitle: "Aguarda aprovação",
+      approvedTitle: "Aprovado. Agora pegue o arquivo para o banco",
+      approvedBody:
+        "Você o envia no internet banking. O dinheiro só sai quando você confirma lá.",
+      exportedTitle: "Envie o arquivo ao seu banco",
+      exportedBody:
+        "Quando o banco pagar, marque o lote como pago aqui. Se você conciliar os lançamentos do banco, ele muda para “Pago” sozinho.",
+      paidTitle: "Todas as faturas deste lote estão pagas",
+      cancelledTitle: "Este lote está cancelado",
+      cancelledBody: "As faturas estão livres para um novo lote.",
+      fileAgain: "Pegar o arquivo de novo",
+      returnedBy: "Devolvido por",
     },
   },
   approve: {
-    title: "Aprovar ou recusar um lote",
+    title: "Conferir e aprovar",
     titleShort: "Aprovar",
     description: "Quem aprova deve ser outra pessoa, não quem criou o lote.",
     success: {
@@ -381,7 +403,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Decisão",
         description:
-          "Ao rejeitar ou cancelar, as contas ficam livres para outro lote.",
+          "Devolver faz o lote voltar a rascunho. Cancelar libera as faturas.",
       },
       expectedRevision: {
         label: "Versão",
@@ -391,7 +413,11 @@ export const translations: typeof enTranslations = {
       note: {
         label: "Observação",
         description: "Opcional. Fica salva com o lote.",
-        placeholder: "IBANs dos fornecedores e totais verificados",
+        placeholder: "O que você conferiu ou o que precisa mudar",
+      },
+      paidOn: {
+        label: "Pago em",
+        description: "O dia em que o banco enviou o dinheiro.",
       },
     },
     response: {
@@ -417,7 +443,7 @@ export const translations: typeof enTranslations = {
       keepRun: "Manter o lote",
       back: "Voltar",
       submitApprove: "Aprovar",
-      submitReject: "Recusar",
+      submitReject: "Devolver",
       submitCancel: "Cancelar lote",
       makerCheckerNotice:
         "Antes de aprovar, verificamos de novo se cada fatura continua em aberto e aprovada.",
@@ -427,6 +453,9 @@ export const translations: typeof enTranslations = {
       batchSummary: "{{batchNumber}} · Faturas: {{count}} · {{total}}",
       viewBatch: "Voltar ao lote",
       exportNow: "Obter o arquivo do banco",
+      paidBody: "Cada fatura deste lote é lançada como paga pela sua conta.",
+      cancelExported:
+        "Cancele só se nunca enviou o arquivo. Se o banco já o tem, o dinheiro sai mesmo assim.",
     },
   },
   export: {
@@ -478,6 +507,29 @@ export const translations: typeof enTranslations = {
       disclaimerTitle: "Nada foi pago ainda",
       nonEurNotice: "SEPA XML só funciona para lotes em euro.",
       viewBatch: "Voltar ao lote",
+    },
+  },
+  problems: {
+    otherRun: "Já está no lote {{batchNumber}}.",
+    paid: "Já foi paga.",
+    alreadyPaid: "Já paga, segundo o recibo.",
+    held: "Em espera.",
+    notApproved: "A fatura ainda não foi aprovada.",
+    noAccount: "Falta a conta bancária.",
+    invalidAccount: "O IBAN não é válido.",
+    ownAccount: "Esta é a sua própria conta.",
+    sharedAccount: "Mesma conta de {{names}}.",
+    newAccount: "O fornecedor tem outra conta agora.",
+    unreviewedAccount: "A conta mudou e ninguém a conferiu.",
+    tooMuch: "Paga {{tooMuch}} a mais. Em aberto: {{open}}.",
+    solve: {
+      addAccount: "Adicionar conta",
+      account: "Conferir conta",
+      audit: "Conferir a mudança",
+      bill: "Abrir fatura",
+      run: "Abrir o lote",
+      schedule: "Alterar pagamento",
+      update: "Atualizar o lote",
     },
   },
 };

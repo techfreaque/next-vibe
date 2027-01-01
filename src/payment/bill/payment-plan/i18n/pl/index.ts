@@ -43,42 +43,27 @@ export const translations: typeof enTranslations = {
       "Przesuń dzień zapłaty, zapłać tylko część albo wstrzymaj rachunek. Puste pole zostaje bez zmian.",
     success: "Zapisano",
     submit: "Zapisz",
-    noIban: "Ten dostawca nie ma jeszcze konta bankowego",
-    noIbanHint:
-      "Rachunek nie trafi do żadnej paczki, dopóki go nie dodasz. Potem konto obowiązuje dla wszystkich rachunków tego dostawcy.",
   },
   release: {
     noPayingAccountHint: "Wpisz IBAN raz. Każda paczka go użyje.",
     noPayingAccount: "Twoja firma nie ma rachunku do przelewów",
     paidEarly: "Zaplanowano na {{date}}, w tej paczce wyjdzie wcześniej",
-    ownAccount: "Przy {{supplier}} zapisano Twoje własne konto bankowe",
-    sharedAccount: "To samo konto bankowe ma też {{names}}. Czy to się zgadza?",
-    checkAccount: "Sprawdź konto",
     plannedFor: "Zaplanowano na {{date}}",
-    reasons: {
-      alreadyPaid: "według potwierdzenia już zapłacony",
-      held: "wstrzymany",
-      notApproved: "jeszcze niezaakceptowany",
-      noIban: "brak konta bankowego",
-    },
-    solve: {
-      notApproved: "Otwórz fakturę",
-    },
     nothing: "Do tego dnia nie można zapłacić żadnego rachunku",
     nothingHint:
       "Rachunek musi być zaakceptowany i zaplanowany do tego dnia, a dostawca musi mieć konto bankowe.",
-    leftOut: "Pominięte: {{count}}",
   },
   sums: {
-    open: "Wszystkie otwarte faktury od dostawców",
+    open: "Jesteś winien dostawcom",
     due: "Z tego do zapłaty do {{date}}",
     inBatch: "Z tego już w paczce przelewów",
     held: "Z tego wstrzymane",
     awaitingBank: "Z tego zapłacone według dowodu, brakuje operacji bankowej",
     later: "Z tego zaplanowane na później",
     discounts: "Skonto, które oszczędzasz",
-    overdue: "Po terminie (już wliczone powyżej)",
-    openShort: "Otwarte faktury: {{amount}}",
+    overdue: "Po terminie, już ujęte wyżej",
+    openShort: "Jesteś winien dostawcom {{amount}}",
+    blocked: "Z tego najpierw do wyjaśnienia",
   },
   fields: {
     payingAccount: "Z rachunku",
@@ -119,9 +104,11 @@ export const translations: typeof enTranslations = {
     open: "Do zapłaty",
     dateSource: "Skąd ten dzień",
     status: "Status",
-    blocked: "Nie można jeszcze zapłacić",
+    blocked: "Najpierw wyjaśnij",
     blockedHint:
-      "Rachunki wstrzymane, niezaakceptowane albo bez konta bankowego.",
+      "Faktury, których nie można zapłacić bez wyjaśnienia: wstrzymane, niezatwierdzone albo z błędnym kontem lub kwotą.",
+    changedRunHint:
+      "Paczka, którą zmieniasz: jej faktury liczą się jako wolne.",
   },
   errors: {
     validation: {
@@ -167,9 +154,31 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Ten rachunek jest zapłacony, anulowany albo to jeszcze szkic, więc nie ma go w planie.",
     billInBatch:
-      "Ten rachunek jest już w paczce {{batchNumber}}. Anuluj paczkę, żeby go zmienić.",
+      "Ta faktura jest już w paczce {{batchNumber}}. Wyjmij ją stamtąd, aby ją zmienić.",
     dateInPast: "Dzień zapłaty jest w przeszłości.",
     amountAboveOpen:
       "Kwota jest wyższa niż to, co zostało do zapłaty ({{open}}).",
+  },
+  account: {
+    title: "Konto dostawcy",
+    titleShort: "Konto",
+    description:
+      "Na to konto trafiają Twoje płatności dla dostawcy. Obowiązuje dla wszystkich jego faktur.",
+    iban: "IBAN dostawcy",
+    ibanHint: "Znajdziesz go na fakturze dostawcy.",
+    bic: "BIC (opcjonalnie)",
+    bicHint: "Niepotrzebny dla kont w Europie.",
+    confirmShared: "Tak, naprawdę mają wspólne konto",
+    confirmSharedHint:
+      "Na przykład dwie firmy z jednej grupy. Nie zapytamy o nie ponownie.",
+    sharedRefused:
+      "{{names}} ma to samo konto. Popraw IBAN albo potwierdź niżej, że jest wspólne.",
+    otherWrong:
+      "Błąd jest po stronie {{names}}? Popraw konto w tamtym kontakcie.",
+    save: "Zapisz konto",
+    success: "Konto zapisane",
+    badIban: "Ten IBAN jest nieprawidłowy. Sprawdź, czy nie ma literówki.",
+    badBic:
+      "Ten BIC jest nieprawidłowy. W razie wątpliwości zostaw puste pole.",
   },
 };

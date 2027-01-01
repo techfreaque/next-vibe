@@ -43,13 +43,16 @@ import { type JSX, useMemo } from "react";
 import {
   defaultPaymentBatchExportFormat,
   paymentBatchStatusLabelKey,
-  type PaymentBatchStatusValue,
   paymentBatchStatusVariant,
+  type PaymentRunStage,
 } from "../../enum";
 import { groupedIban } from "../../grouped-iban";
+import { PaymentProblems } from "../../problem-list";
+import { PAYMENT_SOLUTIONS } from "../../problems";
 import remindDefinition from "../remind/definition";
 import { PaymentBatchReminded } from "../remind/widget";
 import { useCreateRunAgain } from "../shared/use-create-again";
+import { useRunStep } from "../shared/use-run-step";
 import type definition from "./definition";
 
 /** One payment run: how much, from which account, who approved it, which bills. */
@@ -66,6 +69,7 @@ export function PaymentBatchGetWidget({
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const recordPage = useRecordPage();
   const createAgain = useCreateRunAgain();
+  const step = useRunStep(data);
   const batchId = data?.id ?? "";
   const remind = useEndpoint(
     remindDefinition,
@@ -108,11 +112,20 @@ export function PaymentBatchGetWidget({
     );
   }
 
-  const openDecision = (action: "approve" | "cancel"): void => {
+  const openStep = (action: "approve" | "cancel" | "paid"): void => {
     void import("../approve/definition").then((def) =>
       push(def.default.POST, {
         urlPathParams: { batchId: data.id },
         data: { action, expectedRevision: data.revision },
+        renderInModal: action !== "approve",
+        popNavigationOnSuccess: 1,
+      }),
+    );
+  };
+  const edit = (): void => {
+    void import("../../create/definition").then((def) =>
+      push(def.default.POST, {
+        data: { companyId: data.companyId, batchId: data.id },
       }),
     );
   };
@@ -132,41 +145,25 @@ export function PaymentBatchGetWidget({
   };
 
   const exportFormat = defaultPaymentBatchExportFormat(data.currency);
-  const awaitingApproval =
-    data.status === "DRAFT" || data.status === "PENDING_APPROVAL";
-  const overpaid = data.items.flatMap((item) =>
-    typeof item.currentOpenAmount === "string" &&
-    Number(item.amount) > Number(item.currentOpenAmount)
-      ? [{ ...item, open: Number(item.currentOpenAmount) }]
-      : [],
+  const wrong = data.items.filter((item) => item.problems.length > 0);
+  const needsUpdate = wrong.some((item) =>
+    item.problems.some(({ kind }) => PAYMENT_SOLUTIONS[kind] === "update"),
   );
-  // Nobody can approve such a run, so asking for approval would mislead.
-  const paysTooMuch = awaitingApproval && overpaid.length > 0;
-  const canApprove = data.canApprove && !paysTooMuch;
-  const savedAmount = overpaid.reduce(
-    (sum, bill) => sum + Number(bill.amount),
-    0,
-  );
-  const openAmount = overpaid.reduce((sum, bill) => sum + bill.open, 0);
-  const money = (amount: number): string =>
-    formatMoney(amount, data.currency, locale);
+  const isWrong = wrong.length > 0;
+  const canApprove = data.canApprove && !isWrong;
+  const canSubmit = data.canSubmit && !isWrong;
 
   // The bank names its own number for a transfer only once the file is out.
+  const hasFile = data.status === "EXPORTED" || data.status === "PAID";
   const reference = (item: (typeof data.items)[number]): string =>
-    data.status === "EXPORTED"
+    hasFile
       ? `${item.remittanceInfo} · ${item.endToEndId}`
       : item.remittanceInfo;
 
   const amountComparison = (
     item: (typeof data.items)[number],
-  ): JSX.Element | null => {
-    if (
-      typeof item.currentOpenAmount !== "string" ||
-      item.currentOpenAmount === item.billOpenAmountAtPrep
-    ) {
-      return null;
-    }
-    return (
+  ): JSX.Element | null =>
+    hasFile || item.currentOpenAmount === item.billOpenAmountAtPrep ? null : (
       <Span className="block text-xs whitespace-normal text-muted-foreground">
         {t("get.widget.balanceComparison", {
           before: formatMoney(item.billOpenAmountAtPrep, item.currency, locale),
@@ -174,7 +171,6 @@ export function PaymentBatchGetWidget({
         })}
       </Span>
     );
-  };
 
   const openExport = (): void => {
     void (async (): Promise<void> => {
@@ -197,51 +193,248 @@ export function PaymentBatchGetWidget({
     [at ? formatDocDate(at, locale) : null, email ?? userId]
       .filter(Boolean)
       .join(" · ");
-  const buttons = interactive ? (
-    <>
-      {data.canCreateAgain ? (
-        <Button type="button" size="sm" onClick={(): void => createAgain(data)}>
-          {t("get.widget.createAgain")}
-        </Button>
-      ) : null}
-      {canApprove ? (
-        <Button
-          type="button"
-          size="sm"
-          onClick={(): void => openDecision("approve")}
+  const buttons =
+    interactive && (data.canEdit || data.canCancel) ? (
+      <>
+        {data.canEdit ? (
+          <Button type="button" size="sm" variant="outline" onClick={edit}>
+            {t("get.widget.edit")}
+          </Button>
+        ) : null}
+        {data.canCancel ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={(): void => openStep("cancel")}
+          >
+            {t("get.widget.cancel")}
+          </Button>
+        ) : null}
+      </>
+    ) : null;
+
+  const action = (
+    label: string,
+    onClick: () => void,
+    variant?: "outline",
+  ): JSX.Element | null =>
+    interactive ? (
+      <Button
+        type="button"
+        size="sm"
+        variant={variant}
+        disabled={step.isRunning}
+        onClick={onClick}
+      >
+        {label}
+      </Button>
+    ) : null;
+  const approvers =
+    data.approverNames.length > 0
+      ? t("get.widget.approvers", { names: data.approverNames.join(", ") })
+      : undefined;
+
+  /** Where the run is and the one thing to do next. */
+  const nextStep = (): JSX.Element => {
+    if (isWrong) {
+      return (
+        <ResultBanner
+          variant="warning"
+          title={t("get.widget.problemsTitle")}
+          message={t("get.widget.problemsBody")}
         >
-          {t("get.widget.reviewAndApprove")}
-        </Button>
-      ) : null}
-      {data.canExport ? (
-        <Button type="button" size="sm" onClick={openExport}>
-          {t("get.widget.exportFile")}
-        </Button>
-      ) : null}
-      {data.canCancel && !paysTooMuch ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={(): void => openDecision("cancel")}
-        >
-          {t("approve.widget.submitCancel")}
-        </Button>
-      ) : null}
-    </>
-  ) : null;
+          <Div className="flex w-full min-w-0 flex-col gap-3">
+            {wrong.map((item) => (
+              <Div key={item.id} className="min-w-0">
+                <Span className="block text-sm font-medium break-words">
+                  {`${item.supplierName}, ${item.billNumber}`}
+                </Span>
+                <PaymentProblems
+                  bill={{
+                    ...item,
+                    iban: item.creditorIban,
+                    bic: item.creditorBic,
+                    batchId: data.id,
+                  }}
+                  companyId={data.companyId}
+                  hideSolutions={["update"]}
+                />
+              </Div>
+            ))}
+            {needsUpdate && data.canEdit ? (
+              <Div className="flex flex-col items-start gap-2">
+                <Span className="text-sm text-muted-foreground">
+                  {t("get.widget.updateHint")}
+                </Span>
+                {action(t("enums.approvalAction.update"), () =>
+                  step.take("update"),
+                )}
+              </Div>
+            ) : null}
+          </Div>
+        </ResultBanner>
+      );
+    }
+    switch (data.status) {
+      case "DRAFT": {
+        const wasReturned = data.approvedAt !== null;
+        return (
+          <ResultBanner
+            variant="info"
+            title={
+              wasReturned
+                ? t("get.widget.returnedTitle", {
+                    name: data.approvedByEmail ?? "",
+                  })
+                : t("get.widget.draftTitle")
+            }
+            message={
+              wasReturned
+                ? [
+                    data.approvalNote ? `„${data.approvalNote}“` : null,
+                    t("get.widget.returnedBody"),
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
+                : t("get.widget.draftBody")
+            }
+          >
+            {canSubmit
+              ? action(t("enums.approvalAction.submit"), () =>
+                  step.take("submit"),
+                )
+              : null}
+          </ResultBanner>
+        );
+      }
+      case "PENDING_APPROVAL":
+        if (canApprove) {
+          return (
+            <ResultBanner
+              variant="info"
+              title={t(
+                data.isSoleApprover
+                  ? "get.widget.soleApproverTitle"
+                  : "get.widget.approveTitle",
+              )}
+              message={t(
+                data.isSoleApprover
+                  ? "get.widget.soleApproverBody"
+                  : "get.widget.approveBody",
+              )}
+            >
+              {action(t("get.widget.reviewAndApprove"), () =>
+                openStep("approve"),
+              )}
+              {data.isSoleApprover
+                ? action(t("get.widget.giveAccess"), giveAccess, "outline")
+                : null}
+            </ResultBanner>
+          );
+        }
+        return (
+          <ResultBanner
+            variant="info"
+            title={t(
+              data.isMakerSelfApprovalBlocked
+                ? "get.widget.selfApprovalNoticeTitle"
+                : "get.widget.waitingTitle",
+            )}
+            message={
+              data.isMakerSelfApprovalBlocked
+                ? [t("get.widget.selfApprovalNoticeBody"), approvers]
+                    .filter(Boolean)
+                    .join(" ")
+                : approvers
+            }
+          >
+            {data.isMakerSelfApprovalBlocked &&
+            data.approverNames.length > 0 &&
+            !reminded
+              ? action(
+                  t("remind.titleShort"),
+                  () => void remind?.submitForm(),
+                  "outline",
+                )
+              : null}
+          </ResultBanner>
+        );
+      case "APPROVED":
+        return (
+          <ResultBanner
+            variant="info"
+            title={t("get.widget.approvedTitle")}
+            message={t("get.widget.approvedBody")}
+          >
+            {data.canExport
+              ? action(t("get.widget.exportFile"), openExport)
+              : null}
+          </ResultBanner>
+        );
+      case "EXPORTED":
+        return (
+          <ResultBanner
+            variant="info"
+            title={t("get.widget.exportedTitle")}
+            message={t("get.widget.exportedBody")}
+          >
+            {data.canMarkPaid
+              ? action(t("enums.approvalAction.paid"), () => openStep("paid"))
+              : null}
+            {data.canExport
+              ? action(t("get.widget.fileAgain"), openExport, "outline")
+              : null}
+          </ResultBanner>
+        );
+      case "PAID":
+        return (
+          <ResultBanner variant="success" title={t("get.widget.paidTitle")}>
+            {data.canExport
+              ? action(t("get.widget.fileAgain"), openExport, "outline")
+              : null}
+          </ResultBanner>
+        );
+      case "CANCELLED":
+      default:
+        return (
+          <ResultBanner
+            variant="info"
+            title={t("get.widget.cancelledTitle")}
+            message={[data.approvalNote, t("get.widget.cancelledBody")]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            {data.canCreateAgain
+              ? action(t("get.widget.createAgain"), () => createAgain(data))
+              : null}
+          </ResultBanner>
+        );
+    }
+  };
 
   const sheet = (
     <RecordSheet>
       <RecordStageActions
         actions={
           {
+            PENDING_APPROVAL:
+              interactive && canSubmit
+                ? (): void => step.take("submit")
+                : undefined,
             APPROVED:
               interactive && canApprove
-                ? (): void => openDecision("approve")
+                ? (): void => openStep("approve")
                 : undefined,
-            EXPORTED: interactive && data.canExport ? openExport : undefined,
-          } satisfies Partial<Record<PaymentBatchStatusValue, () => void>>
+            EXPORTED:
+              interactive && data.status === "APPROVED" && data.canExport
+                ? openExport
+                : undefined,
+            PAID:
+              interactive && data.canMarkPaid && !isWrong
+                ? (): void => openStep("paid")
+                : undefined,
+          } satisfies Partial<Record<PaymentRunStage, () => void>>
         }
       />
       <RecordSheetTitle
@@ -258,81 +451,14 @@ export function PaymentBatchGetWidget({
         }
       />
       <FormAlertWidget field={{}} />
-      {paysTooMuch ? (
-        <ResultBanner
-          variant="warning"
-          title={t("get.widget.balanceWarning")}
-          message={t("get.widget.balanceDifference", {
-            bills: overpaid.map((bill) => bill.billNumber).join(", "),
-            saved: money(savedAmount),
-            open: money(openAmount),
-            difference: money(savedAmount - openAmount),
-          })}
-        >
-          {interactive && data.canCancel ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={(): void => openDecision("cancel")}
-            >
-              {t("approve.widget.submitCancel")}
-            </Button>
-          ) : null}
-        </ResultBanner>
-      ) : null}
-      {data.isMakerSelfApprovalBlocked && !paysTooMuch ? (
-        <ResultBanner
-          variant="info"
-          title={t("get.widget.selfApprovalNoticeTitle")}
-          message={[
-            t("get.widget.selfApprovalNoticeBody"),
-            data.approverNames.length > 0
-              ? t("get.widget.approvers", {
-                  names: data.approverNames.join(", "),
-                })
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          {interactive && data.approverNames.length > 0 && !reminded ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={remind?.isSubmitting}
-              onClick={(): void => void remind?.submitForm()}
-            >
-              {t("remind.titleShort")}
-            </Button>
-          ) : null}
-        </ResultBanner>
+      {nextStep()}
+      {step.refusal ? (
+        <ResultBanner variant="danger" title={step.refusal} />
       ) : null}
       {reminded?.success ? (
         <PaymentBatchReminded reminded={reminded.data.reminded} />
       ) : reminded ? (
         <ResultBanner variant="danger" title={reminded.message} />
-      ) : null}
-      {data.isSoleApprover ? (
-        <ResultBanner
-          variant="info"
-          title={t("get.widget.soleApproverTitle")}
-          message={t("get.widget.soleApproverBody")}
-        >
-          {interactive ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={giveAccess}
-            >
-              {t("get.widget.giveAccess")}
-            </Button>
-          ) : null}
-        </ResultBanner>
-      ) : null}
-      {data.canExport ? (
-        <ResultBanner variant="info" title={t("disclaimer")} />
       ) : null}
       <Div className="flex min-w-0 flex-col gap-2">
         <P className="text-base font-semibold">
@@ -394,10 +520,9 @@ export function PaymentBatchGetWidget({
             amount: formatMoney(data.controlSum, data.currency, locale),
           }}
         />
-        {data.status !== "CANCELLED" ? (
+        {data.status === "APPROVED" || hasFile ? (
           <P className="text-sm text-muted-foreground">
             {[
-              awaitingApproval ? t("get.widget.exportAfterApproval") : null,
               exportFormat === "sepa_pain001"
                 ? t("get.widget.sepaExportExplanation")
                 : null,
@@ -454,7 +579,11 @@ export function PaymentBatchGetWidget({
             },
             {
               id: "approvedBy",
-              label: t("get.widget.approvedBy"),
+              label: t(
+                data.status === "DRAFT" && data.approvedAt
+                  ? "get.widget.returnedBy"
+                  : "get.widget.approvedBy",
+              ),
               value: by(
                 data.approvedAt,
                 data.approvedByEmail,

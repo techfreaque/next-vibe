@@ -1,4 +1,5 @@
-import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
+import {
+  applyTestMigrations, applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Payment plan on isolated PGlite with the real migration SQL for
  * payment_bill_schedules: computed pay dates (due date, reachable Skonto,
@@ -100,6 +101,7 @@ beforeAll(async () => {
       bank_account_holder text,
       bank_iban text,
       bank_bic text,
+      shared_supplier_accounts jsonb NOT NULL DEFAULT '[]',
       stripe_enabled boolean NOT NULL DEFAULT false,
       stripe_account_label text,
       stripe_clearing_account_id uuid,
@@ -250,9 +252,10 @@ beforeAll(async () => {
     "CREATE TABLE IF NOT EXISTS supplier_evidence_records (id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_id uuid, kind text NOT NULL)",
   );
   await pg.exec(
-    "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid, ADD COLUMN IF NOT EXISTS iban text, ADD COLUMN IF NOT EXISTS bic text",
+    "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid, ADD COLUMN IF NOT EXISTS iban text, ADD COLUMN IF NOT EXISTS bic text, ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true",
   );
   await runMigrationFor("payment_bill_schedules");
+  await applyTestMigrations(pg, "20261211141306_dusty_fallen_one");
 
   await pg.query(
     `INSERT INTO users (id, email) VALUES ($1, 'accountant@example.test'), ($2, 'viewer@example.test')`,
@@ -295,6 +298,17 @@ afterAll(async () => {
   await pg.close();
 });
 
+/** An account of its own per supplier: a shared one holds the bill back. */
+function accountOf(supplier: string): string {
+  const number = [...supplier].reduce(
+    (sum, letter) => (sum * 31n + BigInt(letter.charCodeAt(0))) % 10n ** 16n,
+    7n,
+  );
+  const account = number.toString().padStart(16, "0");
+  const check = 98n - (BigInt(`${account}102900`) % 97n);
+  return `AT${check.toString().padStart(2, "0")}${account}`;
+}
+
 async function insertBill(params: {
   billNumber: string;
   status: string;
@@ -320,7 +334,11 @@ async function insertBill(params: {
       params.vendorId ?? null,
       params.iban === false
         ? null
-        : JSON.stringify({ creditorIban: CREDITOR_IBAN_AT }),
+        : JSON.stringify({
+            creditorIban: params.vendorId
+              ? CREDITOR_IBAN_AT
+              : accountOf(params.billNumber),
+          }),
     ],
   );
   return id;
@@ -427,11 +445,13 @@ describe("payment plan", () => {
     ]);
 
     expect(byNumber.get("B-RECEIVED")?.approved).toBe(false);
-    expect(byNumber.get("B-NOIBAN")?.hasIban).toBe(false);
+    expect(byNumber.get("B-NOIBAN")?.problems.map((problem) => problem.kind)).toEqual(["noAccount"]);
 
     const eur = plan.data.totals.find((total) => total.currency === "EUR");
-    // 980 + 300 + 80 + 55.50; Skonto still reachable 20.
-    expect(eur?.due).toBe("1415.50");
+    // 980 + 300 can be paid; 80 waits for approval, 55.50 for an account.
+    // Skonto still reachable 20.
+    expect(eur?.due).toBe("1280.00");
+    expect(eur?.blocked).toBe("135.50");
     expect(eur?.overdue).toBe("300.00");
     expect(eur?.discounts).toBe("20.00");
     // The overdue bill is due today.
@@ -480,10 +500,12 @@ describe("payment plan", () => {
     const planned = await db.transaction((tx) =>
       loadPaymentPlan(tx, companyId, day(0)),
     );
-    expect(planned.find((row) => row.billId === plain)?.isOwnAccount).toBe(true);
-    expect(
-      planned.find((row) => row.billId === skontoBill)?.isOwnAccount,
-    ).toBe(false);
+    const kinds = (billId: string): string[] | undefined =>
+      planned
+        .find((row) => row.billId === billId)
+        ?.problems.map((problem) => problem.kind);
+    expect(kinds(plain)).toContain("ownAccount");
+    expect(kinds(skontoBill)).toEqual([]);
     await pg.query("UPDATE contact_partners SET iban = NULL WHERE id = $1", [
       vendorId,
     ]);
@@ -638,6 +660,7 @@ describe("payment plan", () => {
     for (const total of totals) {
       const parts = [
         total.due,
+        total.blocked,
         total.inBatch,
         total.held,
         total.awaitingBank,
@@ -674,7 +697,7 @@ describe("payment plan", () => {
       return;
     }
     const plan = loaded.data;
-    const total = { open: "10.00", later: "0.00", due: "10.00", overdue: "0.00", discounts: "0.00", inBatch: "0.00",
+    const total = { open: "10.00", later: "0.00", due: "10.00", overdue: "0.00", discounts: "0.00", blocked: "0.00", inBatch: "0.00",
       held: "0.00",
       awaitingBank: "0.00",
     };
@@ -716,7 +739,7 @@ describe("payment plan", () => {
       return;
     }
     expect(chosen.data.controlSum).toBe("999.00");
-    expect(chosen.data.skipped.map((bill) => bill.reason)).toEqual([
+    expect(chosen.data.skipped.map((bill) => bill.problem.kind)).toEqual([
       "notApproved",
     ]);
   });
@@ -751,10 +774,10 @@ describe("payment plan", () => {
     expect(released.data.controlSum).toBe("1100.00");
     expect(released.data.requestedExecutionDateResponse).toBe(day(10));
     const reasons = new Map(
-      released.data.skipped.map((bill) => [bill.billNumber, bill.reason]),
+      released.data.skipped.map((bill) => [bill.billNumber, bill.problem.kind]),
     );
     expect(reasons.get("B-RECEIVED")).toBe("notApproved");
-    expect(reasons.get("B-NOIBAN")).toBe("noIban");
+    expect(reasons.get("B-NOIBAN")).toBe("noAccount");
 
     const items = await pg.query<{ bill_id: string; amount: string }>(
       "SELECT bill_id, amount FROM payment_batch_items WHERE batch_id = $1 ORDER BY amount",

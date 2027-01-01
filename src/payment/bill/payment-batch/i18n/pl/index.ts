@@ -25,13 +25,17 @@ export const translations: typeof enTranslations = {
       DRAFT: "Szkic",
       PENDING_APPROVAL: "Oczekuje na zatwierdzenie",
       APPROVED: "Zatwierdzona",
-      EXPORTED: "Wyeksportowana",
+      EXPORTED: "Plik dla banku gotowy",
       CANCELLED: "Anulowana",
+      PAID: "Opłacona",
     },
     approvalAction: {
       approve: "Zatwierdź",
-      reject: "Odrzuć",
+      reject: "Odeślij do poprawy",
       cancel: "Anuluj paczkę",
+      submit: "Wyślij do zatwierdzenia",
+      update: "Zaktualizuj paczkę",
+      paid: "Zapisz jako opłaconą",
     },
     exportFormat: {
       sepa_pain001: "Plik do banku z przelewami (SEPA XML)",
@@ -40,8 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    supplierIbanReviewRequired:
-      "Zmieniono rachunek do wypłaty dla faktury {{billNumber}}. Przed zwolnieniem płatności sprawdź IBAN dostawcy w kontrolach audytowych.",
     validation: {
       title: "Błąd walidacji",
       description: "Sprawdź pola paczki przelewów i spróbuj ponownie.",
@@ -85,21 +87,13 @@ export const translations: typeof enTranslations = {
     duplicateBillInRequest:
       "Faktura {{billId}} występuje w tej paczce więcej niż raz.",
     billNotFound: "Faktura {{billId}} nie została znaleziona w tej firmie.",
-    billNotApproved:
-      "Faktura {{billNumber}} ma status {{status}} i musi mieć status APPROVED przed dodaniem do paczki przelewów.",
     mixedCurrencies:
       "Faktury w {{first}} i {{other}} zapłać w osobnych paczkach.",
-    billZeroOpenAmount: "Faktura {{billNumber}} jest już w całości zapłacona.",
-    amountExceedsOpen:
-      "Żądana kwota {{requested}} dla faktury {{billNumber}} przekracza otwarte saldo {{open}}.",
-    billInActiveBatch:
-      "Faktura {{billNumber}} jest już w paczce {{batchNumber}}.",
     missingDebtorIban:
       "Brakuje konta, z którego zapłacić. Zapisz swój IBAN w firmie, w sekcji „Ustawienia płatności”.",
     invalidDebtorIban:
       "Twój IBAN {{iban}} jest nieprawidłowy. Sprawdź, czy nie ma literówki.",
     invalidDebtorBic: "Kod BIC nadawcy {{bic}} jest nieprawidłowy.",
-    missingCreditorIban: "Podaj IBAN dostawcy dla faktury {{billNumber}}.",
     invalidCreditorIban:
       "IBAN dostawcy {{iban}} przy fakturze {{billNumber}} jest nieprawidłowy. Sprawdź, czy nie ma literówki.",
     invalidCreditorBic:
@@ -107,16 +101,19 @@ export const translations: typeof enTranslations = {
     selfApprovalForbidden:
       "To Ty utworzyłeś tę paczkę, więc musi ją zatwierdzić ktoś inny z firmy.",
     staleRevision:
-      "Ktoś w międzyczasie zmienił paczkę (wersja {{expected}}, teraz {{current}}). Odśwież stronę.",
-    invalidStatusTransition:
-      "Akcja {{action}} jest niedozwolona przy statusie paczki {{status}}.",
-    billChangedSincePrep:
-      "Faktura {{billNumber}} nie kwalifikuje się już do wypłaty (status {{status}}, otwarte saldo {{open}}, kwota w paczce {{amount}}).",
+      "Ktoś w międzyczasie zmienił tę paczkę. Odśwież stronę i sprawdź ją jeszcze raz.",
+    invalidStatusTransition: "W tym stanie to niemożliwe: {{status}}.",
     exportRequiresApproved:
-      "Paczka przelewów musi zostać zatwierdzona przed eksportem (bieżący status: {{status}}).",
+      "Plik dla banku dostaniesz po zatwierdzeniu. Teraz stan paczki to: {{status}}.",
     sepaRequiresEur:
       "Plik bankowy (SEPA) działa tylko dla euro. Dla {{currency}} wybierz CSV lub JSON.",
     invalidExecutionDate: "Wybierz dzień, w którym bank ma wysłać pieniądze.",
+    solveFirst: "Najpierw to wyjaśnij. {{bills}}",
+    nothingLeft: "Żadnej z tych faktur nie można już zapłacić. Anuluj paczkę.",
+    paidInFuture:
+      "Ten dzień jeszcze nie nadszedł. Wybierz dzień, w którym bank zapłacił.",
+    notBooked:
+      "Nie udało się zapisać płatności za {{bill}}: {{reason}} Wcześniejsze faktury są zapisane. Naciśnij ponownie, aby dokończyć.",
   },
   list: {
     title: "Paczki przelewów",
@@ -173,6 +170,12 @@ export const translations: typeof enTranslations = {
       itemsCount: "Faktury: {{count}}",
       executionDate: "Płatność {{date}}",
     },
+    search: {
+      label: "Szukaj",
+      placeholder: "Dostawca, faktura lub numer paczki",
+      description:
+        "Znajduje paczki po dostawcy, numerze faktury lub numerze paczki.",
+    },
   },
   create: {
     title: "Nowa paczka przelewów",
@@ -182,7 +185,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Paczka zapisana",
       description:
-        "Nic jeszcze nie zapłacono. Teraz paczkę zatwierdza druga osoba.",
+        "Nic jeszcze nie zapłacono. W paczce zobaczysz następny krok.",
     },
     fields: {
       companyId: {
@@ -241,6 +244,11 @@ export const translations: typeof enTranslations = {
         label: "Tylko sprawdź, nie zapisuj",
         description: "Pokaże, czy wszystkie faktury i numery kont są poprawne.",
       },
+      batchId: {
+        label: "Zmień tę paczkę",
+        description:
+          "Zmienia istniejącą paczkę zamiast tworzyć nową. Zatwierdzona paczka wymaga potem ponownego zatwierdzenia.",
+      },
     },
     response: {
       skipped: "Pominięte",
@@ -258,32 +266,27 @@ export const translations: typeof enTranslations = {
       nextPayable:
         "Dziś nie ma nic do zapłaty. Następna faktura jest zaplanowana na {{date}}, więc ten dzień jest już wpisany.",
       summary: "Rachunki: {{count}} · {{amount}}",
-      accountsMissing:
-        "Te faktury nie mają jeszcze konta bankowego. Zaznacz jedną i wpisz IBAN.",
-      payNext: "Zapłać zamiast tego następną {{date}}",
       plannedLater: "Zaplanowane na później: {{count}}",
-      enterAccount:
-        "{{supplier}} nie ma zapisanego konta bankowego. Wpisz IBAN tutaj dla tego przelewu albo zapisz go u dostawcy.",
-      bankDetails: "Dane bankowe i tytuł przelewu",
-      moreOptions: "Inne konto, wersja robocza albo samo sprawdzenie",
+      moreOptions: "Zapłać z innego konta",
       noOpenBills: "Nie masz otwartych faktur od dostawców.",
       back: "Wstecz",
       billsSection: "Które faktury chcesz zapłacić?",
       selectCompanyFirst: "Wybierz firmę, aby zobaczyć zatwierdzone faktury.",
       noDueDate: "Brak terminu płatności",
-      assignedRun: "Już w paczce przelewów {{batchNumber}}",
-      creditorIban: "IBAN dostawcy",
-      creditorBic: "BIC dostawcy",
       remittanceInfo: "Tytuł przelewu",
-      submitButton: "Utwórz paczkę",
-      dryRunTitle: "Wszystko się zgadza",
-      dryRunMessage:
-        "Faktury: {{count}}, razem {{total}}. Nic jeszcze nie zapisano. Utwórz paczkę poniżej.",
+      submitButton: "Wyślij do zatwierdzenia",
+      dryRunTitle: "Wszystko się zgadza. Nic jeszcze nie zapisano.",
+      dryRunMessage: "Faktury: {{count}}, razem {{total}}.",
       idempotentReplay:
         "Zwrócono istniejącą paczkę dla tego klucza idempotentności.",
       viewBatch: "Otwórz paczkę",
-      savedAccount: "Zapisany u dostawcy",
-      missingAccount: "Brak, wpisz tutaj",
+      saveDraft: "Zapisz szkic",
+      checkOnly: "Tylko sprawdź",
+      editTitle: "Zmień paczkę płatności",
+      solveFirst: "Najpierw wyjaśnij: {{count}}",
+      solveFirstHint: "Gdy to wyjaśnisz, te faktury wejdą do paczki.",
+      inRun: "Już w paczce: {{count}}",
+      purpose: "Zmień tytuł przelewu",
     },
   },
   get: {
@@ -321,17 +324,12 @@ export const translations: typeof enTranslations = {
         "Poza Tobą firma nie ma innego właściciela ani administratora. Jeśli płatności ma sprawdzać druga osoba, daj dostęp komuś z zespołu.",
       soleApproverTitle: "Tę paczkę zatwierdzasz samodzielnie",
       approvers: "Zatwierdzić mogą: {{names}}.",
-      currentOpenAmount: "Bieżąca kwota do zapłaty",
       balanceComparison:
         "Do zapłaty przy tworzeniu: {{before}} · Teraz do zapłaty: {{now}}",
-      balanceWarning: "Ta paczka płaci za dużo",
-      balanceDifference:
-        "{{bills}}: w paczce jest {{saved}}, a do zapłaty zostało tylko {{open}}. To o {{difference}} za dużo. Anuluj paczkę i utwórz ją ponownie z kwotami, które zostały do zapłaty.",
       createAgain: "Utwórz ponownie z aktualnymi kwotami",
       exportFormatHint: "Format pliku: {{format}}.",
       sepaExportExplanation:
         "Wczytaj ten plik w bankowości internetowej, aby wprowadzić kilka przelewów naraz.",
-      exportAfterApproval: "Plik możesz wyeksportować po zatwierdzeniu.",
       back: "Wstecz",
       submit: "Pokaż",
       reviewAndApprove: "Sprawdź i zatwierdź",
@@ -360,10 +358,34 @@ export const translations: typeof enTranslations = {
       endToEndId: "ID End-to-End",
       amount: "Kwota",
       openAtPrep: "Otwarte w chwili przygotowania",
+      edit: "Edytuj",
+      cancel: "Anuluj paczkę",
+      problemsTitle: "Najpierw to wyjaśnij",
+      problemsBody: "Dopóki coś się tu nie zgadza, żadne pieniądze nie wyjdą.",
+      updateHint:
+        "Aktualizacja wczyta dzisiejsze konta i kwoty do zapłaty. Opłacone faktury wypadną z paczki.",
+      draftTitle: "To jest szkic",
+      draftBody: "Nikt jeszcze nie dostał prośby o zatwierdzenie.",
+      returnedTitle: "{{name}} odsyła paczkę do poprawy",
+      returnedBody: "Popraw, co trzeba, i wyślij ją ponownie.",
+      approveTitle: "Ta paczka czeka na Twoje zatwierdzenie",
+      approveBody: "Porównaj kwoty i konta z fakturami.",
+      waitingTitle: "Czeka na zatwierdzenie",
+      approvedTitle: "Zatwierdzona. Pobierz teraz plik dla banku",
+      approvedBody:
+        "Wgrasz go w bankowości internetowej. Pieniądze wyjdą dopiero po potwierdzeniu tam.",
+      exportedTitle: "Wgraj plik w swoim banku",
+      exportedBody:
+        "Gdy bank zapłaci, zapisz tu paczkę jako opłaconą. Jeśli zamiast tego uzgodnisz wyciąg, sama zmieni stan na „Opłacona”.",
+      paidTitle: "Wszystkie faktury z tej paczki są opłacone",
+      cancelledTitle: "Ta paczka jest anulowana",
+      cancelledBody: "Jej faktury można dodać do nowej paczki.",
+      fileAgain: "Pobierz plik ponownie",
+      returnedBy: "Odesłane przez",
     },
   },
   approve: {
-    title: "Zatwierdź lub odrzuć paczkę",
+    title: "Sprawdź i zatwierdź",
     titleShort: "Zatwierdź",
     description: "Zatwierdzić musi ktoś inny niż autor paczki.",
     success: {
@@ -378,7 +400,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Decyzja",
         description:
-          "Po odrzuceniu lub anulowaniu faktury mogą trafić do innej paczki.",
+          "Odesłanie zmienia paczkę z powrotem w szkic. Anulowanie zwalnia faktury.",
       },
       expectedRevision: {
         label: "Wersja",
@@ -388,7 +410,11 @@ export const translations: typeof enTranslations = {
       note: {
         label: "Notatka",
         description: "Opcjonalnie. Zostaje przy paczce przelewów.",
-        placeholder: "Zweryfikowano numery IBAN dostawców i kwoty faktur",
+        placeholder: "Co sprawdzono albo co trzeba zmienić",
+      },
+      paidOn: {
+        label: "Data zapłaty",
+        description: "Dzień, w którym bank wysłał pieniądze.",
       },
     },
     response: {
@@ -413,7 +439,7 @@ export const translations: typeof enTranslations = {
       keepRun: "Zostaw paczkę",
       back: "Wstecz",
       submitApprove: "Zatwierdź",
-      submitReject: "Odrzuć",
+      submitReject: "Odeślij do poprawy",
       submitCancel: "Anuluj paczkę",
       makerCheckerNotice:
         "Przed zatwierdzeniem ponownie sprawdzamy, czy każda faktura jest nadal otwarta i zatwierdzona.",
@@ -423,6 +449,10 @@ export const translations: typeof enTranslations = {
       batchSummary: "{{batchNumber}} · Rachunki: {{count}} · {{total}}",
       viewBatch: "Wróć do paczki",
       exportNow: "Pobierz plik dla banku",
+      paidBody:
+        "Każda faktura z tej paczki zostanie zaksięgowana jako opłacona z Twojego konta.",
+      cancelExported:
+        "Anuluj tylko wtedy, gdy plik nie trafił do banku. Jeśli bank go ma, pieniądze i tak wyjdą.",
     },
   },
   export: {
@@ -474,6 +504,29 @@ export const translations: typeof enTranslations = {
       disclaimerTitle: "Nic nie zostało jeszcze zapłacone",
       nonEurNotice: "SEPA XML działa tylko dla paczek w euro.",
       viewBatch: "Wróć do paczki",
+    },
+  },
+  problems: {
+    otherRun: "Jest już w paczce {{batchNumber}}.",
+    paid: "Już opłacona.",
+    alreadyPaid: "Według potwierdzenia już opłacona.",
+    held: "Wstrzymana.",
+    notApproved: "Faktura nie jest jeszcze zatwierdzona.",
+    noAccount: "Brak konta bankowego.",
+    invalidAccount: "IBAN jest nieprawidłowy.",
+    ownAccount: "To jest Twoje własne konto.",
+    sharedAccount: "To samo konto co {{names}}.",
+    newAccount: "Dostawca ma teraz inne konto.",
+    unreviewedAccount: "Konto się zmieniło i nikt tego nie sprawdził.",
+    tooMuch: "O {{tooMuch}} za dużo. Do zapłaty zostało: {{open}}.",
+    solve: {
+      addAccount: "Dodaj konto",
+      account: "Sprawdź konto",
+      audit: "Sprawdź zmianę",
+      bill: "Otwórz fakturę",
+      run: "Otwórz paczkę",
+      schedule: "Zmień płatność",
+      update: "Zaktualizuj paczkę",
     },
   },
 };

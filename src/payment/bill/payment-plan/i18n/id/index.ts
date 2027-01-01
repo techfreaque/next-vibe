@@ -43,43 +43,27 @@ export const translations: typeof enTranslations = {
       "Geser tanggal bayar, bayar sebagian, atau tahan tagihan. Kolom kosong tidak berubah.",
     success: "Tersimpan",
     submit: "Simpan",
-    noIban: "Pemasok ini belum punya rekening bank",
-    noIbanHint:
-      "Tagihan tidak masuk batch apa pun sampai Anda menambahkannya. Setelah itu berlaku untuk semua tagihan pemasok ini.",
   },
   release: {
     noPayingAccountHint: "Isi IBAN sekali. Setiap batch akan memakainya.",
     noPayingAccount: "Perusahaan Anda belum punya rekening untuk membayar",
     paidEarly: "Direncanakan {{date}}, dengan batch ini keluar lebih awal",
-    ownAccount: "Rekening bank kamu sendiri tersimpan untuk {{supplier}}",
-    sharedAccount:
-      "Rekening bank yang sama juga dipakai {{names}}. Apakah benar?",
-    checkAccount: "Periksa rekening",
     plannedFor: "Direncanakan {{date}}",
-    reasons: {
-      alreadyPaid: "sudah dibayar menurut bukti",
-      held: "ditahan",
-      notApproved: "belum disetujui",
-      noIban: "rekening bank belum ada",
-    },
-    solve: {
-      notApproved: "Buka tagihan",
-    },
     nothing: "Tidak ada tagihan yang bisa dibayar sampai hari ini",
     nothingHint:
       "Tagihan harus sudah disetujui dan dijadwalkan sampai hari ini, dan pemasoknya punya rekening bank.",
-    leftOut: "Tidak dimasukkan: {{count}}",
   },
   sums: {
-    open: "Semua tagihan pemasok yang belum dibayar",
-    due: "Di antaranya dibayar sampai {{date}}",
+    open: "Utang Anda ke pemasok",
+    due: "Bisa dibayar sampai {{date}}",
     inBatch: "Di antaranya sudah masuk pembayaran massal",
     held: "Di antaranya ditahan",
     awaitingBank: "Di antaranya lunas menurut bukti, mutasi bank belum ada",
     later: "Di antaranya dijadwalkan nanti",
     discounts: "Diskon yang kamu hemat",
-    overdue: "Lewat jatuh tempo (sudah dihitung di atas)",
-    openShort: "Tagihan belum dibayar: {{amount}}",
+    overdue: "Lewat jatuh tempo, sudah termasuk di atas",
+    openShort: "Utang Anda ke pemasok: {{amount}}",
+    blocked: "Ada yang harus diselesaikan dulu",
   },
   fields: {
     payingAccount: "Dibayar dari rekening",
@@ -120,9 +104,10 @@ export const translations: typeof enTranslations = {
     open: "Sisa tagihan",
     dateSource: "Kenapa hari ini",
     status: "Status",
-    blocked: "Belum bisa dibayar",
+    blocked: "Selesaikan dulu",
     blockedHint:
-      "Tagihan yang ditahan, belum disetujui, atau tanpa rekening bank.",
+      "Tagihan yang baru bisa dibayar setelah ada yang diselesaikan: ditahan, belum disetujui, atau rekening atau jumlahnya salah.",
+    changedRunHint: "Batch yang sedang diubah: tagihannya dianggap bebas.",
   },
   errors: {
     validation: {
@@ -168,8 +153,28 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Tagihan ini sudah dibayar, dibatalkan, atau masih draf, jadi tidak ada di rencana.",
     billInBatch:
-      "Tagihan ini sudah ada di batch {{batchNumber}}. Batalkan batch untuk mengubahnya.",
+      "Tagihan ini sudah ada di batch {{batchNumber}}. Keluarkan dulu untuk mengubahnya.",
     dateInPast: "Tanggal bayar sudah lewat.",
     amountAboveOpen: "Jumlahnya lebih besar dari sisa terbuka ({{open}}).",
+  },
+  account: {
+    title: "Rekening pemasok",
+    titleShort: "Rekening",
+    description:
+      "Pembayaran Anda ke pemasok ini masuk ke rekening ini. Berlaku untuk semua tagihannya.",
+    iban: "IBAN pemasok",
+    ibanHint: "Tercantum di tagihan pemasok.",
+    bic: "BIC (opsional)",
+    bicHint: "Tidak perlu untuk rekening di Eropa.",
+    confirmShared: "Ya, mereka memang memakai rekening yang sama",
+    confirmSharedHint:
+      "Misalnya dua perusahaan satu grup. Kami tidak akan bertanya lagi.",
+    sharedRefused:
+      "{{names}} memakai rekening yang sama. Perbaiki IBAN atau konfirmasi di bawah bahwa rekeningnya sama.",
+    otherWrong: "Salah di {{names}}? Perbaiki di kontak itu.",
+    save: "Simpan rekening",
+    success: "Rekening disimpan",
+    badIban: "IBAN ini tidak valid. Periksa salah ketik.",
+    badBic: "BIC ini tidak valid. Kosongkan jika ragu.",
   },
 };

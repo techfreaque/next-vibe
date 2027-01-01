@@ -9,17 +9,24 @@
 
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import type { db } from "next-vibe/database";
 import { z } from "zod";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
+import { supplierPaymentReceipt } from "@/finance/supplier-evidence/awaiting-bank";
 import { companyPaymentSettings, paymentBills } from "@/payment/db";
 import type { BillStatusDBType } from "@/payment/enum";
 
-import { type PaymentBatch, paymentBatches, type PaymentBatchItem } from "./db";
+import {
+  type PaymentBatch,
+  paymentBatches,
+  type PaymentBatchItem,
+  paymentBatchItems,
+} from "./db";
 import {
   amountToCents,
   formatCentsDecimal,
@@ -161,9 +168,12 @@ export interface BillOpenSnapshot {
   id: string;
   companyId: string;
   supplierName: string;
+  vendorId: string | null;
   billNumber: string | null;
   currency: string;
   status: BillStatusDBType;
+  /** A receipt says the supplier already has the money. */
+  hasReceipt: boolean;
   totalCents: number;
   paidCents: number;
   openCents: number;
@@ -197,6 +207,7 @@ export async function loadBillOpenSnapshots(
       total: paymentBills.total,
       paidAt: paymentBills.paidAt,
       metadata: paymentBills.metadata,
+      hasReceipt: supplierPaymentReceipt(),
     })
     .from(paymentBills)
     .where(
@@ -246,9 +257,11 @@ export async function loadBillOpenSnapshots(
       id: bill.id,
       companyId: bill.companyId,
       supplierName: bill.supplierName,
+      vendorId: bill.vendorId,
       billNumber: bill.billNumber,
       currency: bill.currency,
       status: bill.status,
+      hasReceipt: bill.hasReceipt,
       totalCents,
       paidCents,
       openCents,
@@ -261,6 +274,40 @@ export async function loadBillOpenSnapshots(
   }
 
   return result;
+}
+
+/**
+ * An exported run whose bills are all settled by the amount the run pays.
+ * Derived from the books and never stored, so the two cannot disagree.
+ */
+export function isPaidRun(
+  client: Pick<typeof db, "select">,
+  companyIds: readonly string[],
+): SQL {
+  const payments = getBillPaymentsSubquery(client, companyIds);
+  const paidRuns = client
+    .select({ id: paymentBatchItems.batchId })
+    .from(paymentBatchItems)
+    .innerJoin(paymentBatches, eq(paymentBatches.id, paymentBatchItems.batchId))
+    .innerJoin(paymentBills, eq(paymentBills.id, paymentBatchItems.billId))
+    .leftJoin(
+      payments,
+      and(
+        sql`${payments.billId}::text = ${paymentBills.id}::text`,
+        sql`upper(${payments.currency}) = upper(${paymentBills.currency})`,
+      ),
+    )
+    .where(
+      and(
+        inArray(paymentBatches.companyId, [...companyIds]),
+        eq(paymentBatches.status, "EXPORTED"),
+      ),
+    )
+    .groupBy(paymentBatchItems.batchId)
+    .having(
+      sql`bool_and(${paymentBills.paidAt} is not null or round(${paymentBills.total} - coalesce(${payments.paid}, 0), 2) <= ${paymentBatchItems.billOpenAmountAtPrep} - ${paymentBatchItems.amount})`,
+    );
+  return inArray(paymentBatches.id, paidRuns);
 }
 
 /** Allocate the next company-scoped annual payment batch number (PAY-YYYY-NNNN) under lockLedgerCompany. */
@@ -286,6 +333,16 @@ export async function nextPaymentBatchNumber(
     .toString()
     .padStart(4, "0");
   return `${prefix}${nextSeq}`;
+}
+
+/** What the run still has to pay on a bill; 0 once the books settle its part. */
+export function unpaidRunCents(
+  item: Pick<PaymentBatchItem, "amount" | "billOpenAmountAtPrep">,
+  openCents: number,
+): number {
+  const amount = amountToCents(item.amount);
+  const left = openCents - (amountToCents(item.billOpenAmountAtPrep) - amount);
+  return Math.max(0, Math.min(amount, openCents, left));
 }
 
 /** Validate YYYY-MM-DD calendar date strictly. */

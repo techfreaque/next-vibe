@@ -23,7 +23,6 @@ import { PlanStatus, type PlanStatusValue } from "./enum";
 import { paymentPlanFigures } from "./figures";
 import { scopedTranslation } from "./i18n";
 import { paymentPlanDashboard } from "./layout";
-import { planBlockers } from "./shared/blockers";
 import {
   centsToAmount,
   loadCompanyCurrency,
@@ -42,15 +41,14 @@ function defaultUntil(today: string): string {
 
 /** Somebody has to do something first. A bill already paid waits for nobody. */
 function isBlocked(row: PlanRow): boolean {
-  return (
-    row.status !== PlanStatus.AWAITING_BANK && planBlockers(row).length > 0
-  );
+  return row.status !== PlanStatus.AWAITING_BANK && row.problems.length > 0;
 }
 
 /** Cents per currency; the parts of `open` and, beside them, what is overdue. */
 const NO_TOTALS = {
   open: 0,
   due: 0,
+  blocked: 0,
   later: 0,
   overdue: 0,
   held: 0,
@@ -131,7 +129,12 @@ export class PaymentPlanRepository {
       }
       const canManage = canManageCompanyDocuments(member.data.role);
       const { all, payingIban } = await db.transaction(async (tx) => ({
-        all: await loadPaymentPlan(tx, data.companyId, today),
+        all: await loadPaymentPlan(
+          tx,
+          data.companyId,
+          today,
+          data.changedRunId,
+        ),
         payingIban: canManage
           ? ((await resolveCompanyDebtorBank(tx, data.companyId))?.debtorIban ??
             null)
@@ -182,7 +185,7 @@ export class PaymentPlanRepository {
             total.awaitingBank += row.plannedCents;
             break;
           default:
-            total.due += row.plannedCents;
+            total[isBlocked(row) ? "blocked" : "due"] += row.plannedCents;
         }
       }
 
@@ -222,6 +225,7 @@ export class PaymentPlanRepository {
             open: centsToAmount(total.open),
             later: centsToAmount(total.later),
             due: centsToAmount(total.due),
+            blocked: centsToAmount(total.blocked),
             overdue: centsToAmount(total.overdue),
             held: centsToAmount(total.held),
             inBatch: centsToAmount(total.inBatch),

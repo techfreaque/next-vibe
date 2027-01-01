@@ -20,11 +20,12 @@ export const translations: typeof enTranslations = {
       contractNotice: "नोटिस की आखिरी तारीख",
       contractEnding: "कॉन्ट्रैक्ट खत्म हो रहा है",
       waitsForApproval: "मंज़ूरी का इंतज़ार",
+      paymentRunReturned: "पेमेंट रन वापस आया",
     },
   },
   templates: {
     paymentRunApproval: {
-      body: "रकम और खाते जाँचें, फिर मंज़ूर या नामंज़ूर करें।",
+      body: "रकम और खाते जांचें, फिर मंज़ूर करें या वापस भेजें।",
       title: "पेमेंट रन {{name}} आपकी राह देख रहा है",
     },
     taskComplete: {
@@ -64,6 +65,10 @@ export const translations: typeof enTranslations = {
       body: "बैकग्राउंड का एक काम टूल इस्तेमाल करना चाहता है। चैट खोलें और अनुमति दें या मना करें।",
     },
     fallbackTaskName: "बैकग्राउंड टास्क",
+    paymentRunReturned: {
+      title: "पेमेंट रन {{name}} वापस आया",
+      body: "ज़रूरी बदलाव करें और फिर भेजें। {{note}}",
+    },
   },
   list: {
     get: {
@@ -106,7 +111,6 @@ export const translations: typeof enTranslations = {
     openResult: "जुड़ा हुआ काम खोलें",
     openContract: "अनुबंध खोलें",
   },
-
   unreadCount: {
     get: {
       title: "अनपढ़े नोटिफ़िकेशन की संख्या",

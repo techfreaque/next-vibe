@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -28,9 +27,9 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useRef } from "react";
 
 import billGet from "../../[billId]/get/definition";
+import { PaymentProblems } from "../../payment-batch/problem-list";
 import { PlanDateSource, PlanStatus } from "../enum";
 import { useOpenBills } from "../shared/use-open-bills";
-import { useSolveBlocker } from "../shared/use-solve-blocker";
 import type definition from "./definition";
 
 export function PaymentPlanScheduleWidget({
@@ -42,7 +41,6 @@ export function PaymentPlanScheduleWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
-  const solveBlocker = useSolveBlocker();
   const form = useWidgetForm<typeof definition.POST>();
   const [billId, onHold] = form.watch(["billId", "onHold"]);
   const bill = useApiQuery({
@@ -127,21 +125,12 @@ export function PaymentPlanScheduleWidget({
           ) : null}
         </DetailGrid>
       ) : null}
-      {planned?.vendorId && !planned.hasIban && !row ? (
-        <ResultBanner
-          variant="warning"
-          title={t("schedule.noIban")}
-          message={t("schedule.noIbanHint")}
-        >
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={(): void => solveBlocker("noIban", planned)}
-          >
-            {t("plan.addIban")}
-          </Button>
-        </ResultBanner>
+      {bill && planned && !row ? (
+        <PaymentProblems
+          bill={planned}
+          companyId={bill.companyId}
+          hideSolutions={["schedule"]}
+        />
       ) : null}
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <TextFieldWidget fieldName="plannedDate" field={c.plannedDate} />

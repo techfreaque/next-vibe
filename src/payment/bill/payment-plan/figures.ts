@@ -25,6 +25,7 @@ export function paymentPlanFigures(
   const labels = {
     open: t("sums.open"),
     due: t("sums.due", { date: formatDocDate(untilOut, locale) }),
+    blocked: t("sums.blocked"),
     inBatch: t("sums.inBatch"),
     held: t("sums.held"),
     awaitingBank: t("sums.awaitingBank"),
@@ -38,6 +39,7 @@ export function paymentPlanFigures(
     "due" as const,
     ...(
       [
+        "blocked",
         "inBatch",
         "held",
         "awaitingBank",

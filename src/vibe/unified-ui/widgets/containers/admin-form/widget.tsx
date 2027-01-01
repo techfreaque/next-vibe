@@ -30,6 +30,7 @@ export function AdminForm({
   stickyPrimaryAction = false,
   secondaryActions,
   selection,
+  status,
   alert,
   notice,
   result,
@@ -52,6 +53,11 @@ export function AdminForm({
   secondaryActions?: ReactNode;
   /** What the ticked rows add up to: it stays in view with the actions. */
   selection?: ReactNode;
+  /**
+   * What the last press found, right above the buttons. Given (also as null),
+   * refusals show there too: a long form keeps its answer where people look.
+   */
+  status?: ReactNode;
   /** Replaces the message a refused submit shows. */
   alert?: ReactNode;
   /** Something to know before filling in the form; refusals still show. */
@@ -93,6 +99,12 @@ export function AdminForm({
             : "sticky bottom-0 z-10 @3xl/page:static"),
       )}
     >
+      {status === undefined ? null : (
+        <Div className="flex flex-col gap-2 empty:hidden @md:basis-full">
+          <FormAlertWidget field={{}} />
+          {status}
+        </Div>
+      )}
       {selection ? (
         <Div
           className={cn(
@@ -128,7 +140,7 @@ export function AdminForm({
         backButton={backButton}
         border={!inTools}
       />
-      {alert ?? <FormAlertWidget field={{}} />}
+      {alert ?? (status === undefined ? <FormAlertWidget field={{}} /> : null)}
       {done ? null : notice}
       {done ? null : inTools ? (
         <Div

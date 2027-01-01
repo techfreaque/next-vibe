@@ -43,44 +43,28 @@ export const translations: typeof enTranslations = {
       "Sposta la data, paga solo una parte o sospendi la fattura. Un campo vuoto resta com'è.",
     success: "Salvato",
     submit: "Salva",
-    noIban: "Questo fornitore non ha ancora un conto bancario",
-    noIbanHint:
-      "La fattura resta fuori dai lotti finché non lo aggiungi. Poi vale per tutte le fatture di questo fornitore.",
   },
   release: {
     noPayingAccountHint: "Inserisca l’IBAN una volta. Ogni lotto lo userà.",
     noPayingAccount: "La sua azienda non ha un conto da cui pagare",
     paidEarly: "Previsto per il {{date}}, con questo lotto parte prima",
-    ownAccount: "Per {{supplier}} è salvato il tuo conto bancario",
-    sharedAccount:
-      "Lo stesso conto bancario è salvato anche per {{names}}. È corretto?",
-    checkAccount: "Controlla il conto",
     plannedFor: "Previsto per il {{date}}",
-    reasons: {
-      alreadyPaid: "già pagata secondo la ricevuta",
-      held: "sospesa",
-      notApproved: "non ancora approvata",
-      noIban: "manca il conto bancario",
-    },
-    solve: {
-      notApproved: "Apri la fattura",
-    },
     nothing: "Entro questo giorno non si può pagare nessuna fattura",
     nothingHint:
       "La fattura deve essere approvata e pianificata entro questo giorno, e il fornitore deve avere un conto bancario.",
-    leftOut: "Escluse: {{count}}",
   },
   sums: {
-    open: "Tutte le fatture fornitori aperte",
-    due: "Di cui da pagare entro il {{date}}",
+    open: "Devi ai tuoi fornitori",
+    due: "Pagabile entro il {{date}}",
     inBatch: "Di cui già in un pagamento cumulativo",
     held: "Di cui sospese",
     awaitingBank:
       "Di cui pagate secondo la ricevuta, manca il movimento bancario",
     later: "Di cui previste più avanti",
     discounts: "Sconto che risparmi",
-    overdue: "Scadute (già contate sopra)",
-    openShort: "Fatture aperte: {{amount}}",
+    overdue: "Scaduto, già incluso sopra",
+    openShort: "Devi ai tuoi fornitori {{amount}}",
+    blocked: "Prima c'è qualcosa da risolvere",
   },
   fields: {
     payingAccount: "Pagato dal conto",
@@ -121,8 +105,11 @@ export const translations: typeof enTranslations = {
     open: "Ancora da pagare",
     dateSource: "Perché questo giorno",
     status: "Stato",
-    blocked: "Non ancora pagabile",
-    blockedHint: "Fatture sospese, non approvate o senza conto bancario.",
+    blocked: "Da risolvere prima",
+    blockedHint:
+      "Fatture da sbloccare prima di pagarle: in sospeso, non approvate o con conto o importo errato.",
+    changedRunHint:
+      "Un lotto che stai modificando: le sue fatture contano come libere.",
   },
   errors: {
     validation: {
@@ -168,8 +155,29 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Questa fattura è pagata, annullata o ancora in bozza, quindi non è nel piano.",
     billInBatch:
-      "Questa fattura è già nel lotto {{batchNumber}}. Annulla il lotto per modificarla.",
+      "Questa fattura è già nel lotto {{batchNumber}}. Toglila da lì per modificarla.",
     dateInPast: "La data di pagamento è nel passato.",
     amountAboveOpen: "L'importo supera quanto resta da pagare ({{open}}).",
+  },
+  account: {
+    title: "Conto del fornitore",
+    titleShort: "Conto",
+    description:
+      "I tuoi pagamenti a questo fornitore vanno su questo conto. Vale per tutte le sue fatture.",
+    iban: "IBAN del fornitore",
+    ibanHint: "Lo trovi sulla fattura del fornitore.",
+    bic: "BIC (facoltativo)",
+    bicHint: "Non serve per i conti in Europa.",
+    confirmShared: "Sì, usano davvero lo stesso conto",
+    confirmSharedHint:
+      "Per esempio due aziende dello stesso gruppo. Non lo chiederemo più.",
+    sharedRefused:
+      "{{names}} ha lo stesso conto. Correggi l'IBAN o conferma sotto che lo condividono.",
+    otherWrong: "È sbagliato per {{names}}? Correggilo in quel contatto.",
+    save: "Salva conto",
+    success: "Conto salvato",
+    badIban:
+      "Questo IBAN non è valido. Controlla se c'è un errore di battitura.",
+    badBic: "Questo BIC non è valido. Se hai dubbi, lascialo vuoto.",
   },
 };

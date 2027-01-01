@@ -1,13 +1,11 @@
 export const translations = {
   category: "Notifications",
-
   tags: {
     notifications: "notifications",
     list: "list",
     unread: "unread",
     read: "read",
   },
-
   enums: {
     type: {
       paymentRunApproval: "Payment run to approve",
@@ -20,14 +18,14 @@ export const translations = {
       contractNotice: "Contract notice due",
       contractEnding: "Contract ending",
       waitsForApproval: "Waiting for approval",
+      paymentRunReturned: "Payment run sent back",
     },
   },
-
   // Copy per type. Rendered in the recipient's own locale when the
   // notification is created. {{params}} come from the event source.
   templates: {
     paymentRunApproval: {
-      body: "Check amounts and accounts, then approve or reject it.",
+      body: "Check amounts and accounts, then approve it or send it back.",
       title: "Payment run {{name}} waits for you",
     },
     taskComplete: {
@@ -67,8 +65,11 @@ export const translations = {
       body: "A run in the background wants to use a tool. Open the chat, then allow or reject it.",
     },
     fallbackTaskName: "Background task",
+    paymentRunReturned: {
+      title: "Payment run {{name}} came back",
+      body: "Change what is needed and send it again. {{note}}",
+    },
   },
-
   list: {
     get: {
       title: "Notifications",
@@ -104,14 +105,12 @@ export const translations = {
       },
     },
   },
-
   record: {
     title: "Notification",
     description: "Read the notification and open the linked work.",
     openResult: "Open linked work",
     openContract: "Open contract",
   },
-
   unreadCount: {
     get: {
       title: "Unread notification count",
@@ -122,7 +121,6 @@ export const translations = {
       },
     },
   },
-
   read: {
     post: {
       title: "Mark notifications read",
@@ -146,7 +144,6 @@ export const translations = {
       },
     },
   },
-
   bell: {
     label: "Notifications",
     empty: "You are all caught up.",
@@ -155,7 +152,6 @@ export const translations = {
     loading: "Loading...",
     unreadBadge: "{{count}} unread notifications",
   },
-
   errors: {
     validation: {
       title: "Validation Error",
@@ -196,7 +192,6 @@ export const translations = {
     },
     idOrAllRequired: "Send a notification id, or all=true.",
   },
-
   success: {
     title: "Success",
     description: "Operation completed successfully",

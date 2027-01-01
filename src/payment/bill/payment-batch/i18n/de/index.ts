@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     payment: "zahlung",
     bill: "rechnung",
     ap: "kreditorenbuchhaltung",
-    paymentBatch: "zahlungsstapel",
+    paymentBatch: "zahlungslauf",
     sepa: "sepa",
   },
   disclaimer:
@@ -25,13 +25,17 @@ export const translations: typeof enTranslations = {
       DRAFT: "Entwurf",
       PENDING_APPROVAL: "Wartet auf Freigabe",
       APPROVED: "Freigegeben",
-      EXPORTED: "Exportiert",
-      CANCELLED: "Storniert",
+      EXPORTED: "Bankdatei erstellt",
+      CANCELLED: "Abgebrochen",
+      PAID: "Bezahlt",
     },
     approvalAction: {
       approve: "Freigeben",
-      reject: "Ablehnen",
+      reject: "Zurückgeben",
       cancel: "Zahlungslauf abbrechen",
+      submit: "Zur Freigabe geben",
+      update: "Lauf aktualisieren",
+      paid: "Als bezahlt eintragen",
     },
     exportFormat: {
       sepa_pain001: "Bankdatei für Überweisungen (SEPA-XML)",
@@ -40,8 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    supplierIbanReviewRequired:
-      "Für die Rechnung {{billNumber}} hat sich die Bankverbindung geändert. Prüfe die Lieferanten-IBAN in den Prüfungen vor der Freigabe.",
     validation: {
       title: "Validierungsfehler",
       description:
@@ -58,16 +60,16 @@ export const translations: typeof enTranslations = {
     },
     notFound: {
       title: "Nicht gefunden",
-      description: "Zahlungsstapel oder Rechnung wurde nicht gefunden.",
+      description: "Zahlungslauf oder Rechnung wurde nicht gefunden.",
     },
     conflict: {
       title: "Konflikt",
-      description: "Der Status des Zahlungsstapels verhindert diese Aktion.",
+      description: "Der Status des Zahlungslaufs verhindert diese Aktion.",
     },
     server: {
       title: "Serverfehler",
       description:
-        "Der Zahlungsstapel konnte nicht verarbeitet werden. Bitte erneut versuchen.",
+        "Der Zahlungslauf konnte nicht verarbeitet werden. Bitte erneut versuchen.",
     },
     unknown: {
       title: "Unbekannter Fehler",
@@ -85,26 +87,16 @@ export const translations: typeof enTranslations = {
     nothingToPay:
       "Bis {{date}} sind keine freigegebenen Rechnungen in {{currency}} geplant.",
     duplicateBillInRequest:
-      "Rechnung {{billId}} ist in diesem Stapel mehrfach aufgeführt.",
+      "Rechnung {{billId}} ist in diesem Lauf mehrfach aufgeführt.",
     billNotFound:
       "Rechnung {{billId}} wurde in diesem Unternehmen nicht gefunden.",
-    billNotApproved:
-      "Rechnung {{billNumber}} hat den Status {{status}} und muss vor der Aufnahme in einen Zahlungsstapel freigegeben sein.",
     mixedCurrencies:
       "Bezahle Rechnungen in {{first}} und {{other}} in getrennten Zahlungsläufen.",
-    billZeroOpenAmount:
-      "Rechnung {{billNumber}} ist schon vollständig bezahlt.",
-    amountExceedsOpen:
-      "Der angeforderte Betrag {{requested}} für Rechnung {{billNumber}} übersteigt den offenen Betrag von {{open}}.",
-    billInActiveBatch:
-      "Rechnung {{billNumber}} ist schon im Zahlungslauf {{batchNumber}}.",
     missingDebtorIban:
       "Das Konto für die Zahlung fehlt. Hinterlege deine IBAN beim Unternehmen unter „Zahlungseinstellungen“.",
     invalidDebtorIban:
       "Deine IBAN {{iban}} ist ungültig. Prüfe sie auf Tippfehler.",
     invalidDebtorBic: "Auftraggeber-BIC {{bic}} ist ungültig.",
-    missingCreditorIban:
-      "Gib für Rechnung {{billNumber}} die IBAN des Lieferanten ein.",
     invalidCreditorIban:
       "Die IBAN {{iban}} des Lieferanten auf Rechnung {{billNumber}} ist ungültig. Prüfe sie auf Tippfehler.",
     invalidCreditorBic:
@@ -112,16 +104,20 @@ export const translations: typeof enTranslations = {
     selfApprovalForbidden:
       "Du hast diesen Zahlungslauf erstellt. Jemand anderes im Unternehmen muss ihn freigeben.",
     staleRevision:
-      "Jemand hat diesen Zahlungslauf geändert (Version {{expected}}, jetzt {{current}}). Lade die Seite neu.",
-    invalidStatusTransition:
-      "Aktion {{action}} ist im Stapelstatus {{status}} nicht zulässig.",
-    billChangedSincePrep:
-      "Rechnung {{billNumber}} ist nicht mehr zahlbar (Status {{status}}, offener Betrag {{open}}, Stapelbetrag {{amount}}).",
+      "Jemand hat diesen Zahlungslauf inzwischen geändert. Lade die Seite neu und sieh ihn dir noch einmal an.",
+    invalidStatusTransition: "Das geht in diesem Zustand nicht: {{status}}.",
     exportRequiresApproved:
-      "Der Zahlungsstapel muss vor dem Export freigegeben sein (aktueller Status: {{status}}).",
+      "Die Bankdatei gibt es nach der Freigabe. Jetzt ist der Lauf: {{status}}.",
     sepaRequiresEur:
       "Die Bankdatei (SEPA) gibt es nur für Euro. Wähle für {{currency}} CSV oder JSON.",
     invalidExecutionDate: "Wähle den Tag, an dem die Bank überweisen soll.",
+    solveFirst: "Kläre zuerst das hier. {{bills}}",
+    nothingLeft:
+      "Von diesen Rechnungen lässt sich keine mehr bezahlen. Brich den Lauf ab.",
+    paidInFuture:
+      "Dieser Tag liegt in der Zukunft. Wähle den Tag, an dem die Bank bezahlt hat.",
+    notBooked:
+      "{{bill}} ließ sich nicht als bezahlt eintragen: {{reason}} Die Rechnungen davor sind eingetragen. Drück noch einmal, um weiterzumachen.",
   },
   list: {
     title: "Zahlungsläufe",
@@ -129,17 +125,17 @@ export const translations: typeof enTranslations = {
     description:
       "Mehrere Lieferantenrechnungen mit einer Bankdatei bezahlen. Vorher gibt eine zweite Person sie frei.",
     success: {
-      title: "Zahlungsstapel geladen",
-      description: "Zahlungsstapel erfolgreich abgerufen.",
+      title: "Zahlungsläufe geladen",
+      description: "Zahlungsläufe erfolgreich abgerufen.",
     },
     fields: {
       companyId: {
         label: "Unternehmen",
-        description: "Zahlungsstapel nach Unternehmen filtern",
+        description: "Zahlungsläufe nach Unternehmen filtern",
       },
       status: {
         label: "Status",
-        description: "Zahlungsstapel nach Freigabestatus filtern",
+        description: "Zahlungsläufe nach Freigabestatus filtern",
         placeholder: "Alle Status",
       },
       currency: {
@@ -153,13 +149,13 @@ export const translations: typeof enTranslations = {
       },
       pageSize: {
         label: "Seitengröße",
-        description: "Anzahl der Stapel pro Seite",
+        description: "Anzahl der Läufe pro Seite",
       },
     },
     response: {
       suppliers: "Lieferanten",
-      totalCount: "Gesamtanzahl Stapel",
-      batches: "Zahlungsstapel",
+      totalCount: "Zahlungsläufe insgesamt",
+      batches: "Zahlungsläufe",
       batchNumber: "Zahlungslauf",
       status: "Status",
       currency: "Währung",
@@ -178,6 +174,12 @@ export const translations: typeof enTranslations = {
       itemsCount: "Rechnungen: {{count}}",
       executionDate: "Zahlung am {{date}}",
     },
+    search: {
+      label: "Suche",
+      placeholder: "Lieferant, Rechnung oder Laufnummer",
+      description:
+        "Findet Läufe nach Lieferant, Rechnungsnummer oder Laufnummer.",
+    },
   },
   create: {
     title: "Neuer Zahlungslauf",
@@ -187,7 +189,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Zahlungslauf gespeichert",
       description:
-        "Noch ist nichts bezahlt. Als Nächstes gibt eine zweite Person den Lauf frei.",
+        "Noch ist nichts bezahlt. Im Lauf steht, was als Nächstes kommt.",
     },
     fields: {
       companyId: {
@@ -249,50 +251,51 @@ export const translations: typeof enTranslations = {
         label: "Nur prüfen, nicht speichern",
         description: "Zeigt, ob alle Rechnungen und Kontonummern stimmen.",
       },
+      batchId: {
+        label: "Diesen Lauf ändern",
+        description:
+          "Ändert einen bestehenden Lauf, statt einen neuen anzulegen. Ein freigegebener Lauf braucht danach eine neue Freigabe.",
+      },
     },
     response: {
       skipped: "Nicht aufgenommen",
-      id: "Stapel-ID",
-      batchNumber: "Stapelnummer",
+      id: "Lauf-ID",
+      batchNumber: "Laufnummer",
       status: "Status",
       currency: "Währung",
       itemCount: "Positionen",
       controlSum: "Kontrollsumme",
       revision: "Revision",
       dryRun: "Testlauf",
-      idempotentReplay: "Bestehender Stapel zurückgegeben",
+      idempotentReplay: "Bestehender Zahlungslauf zurückgegeben",
     },
     widget: {
       nextPayable:
         "Heute ist keine Rechnung dran. Die nächste ist für den {{date}} geplant, deshalb steht dieser Tag schon drin.",
       summary: "Rechnungen: {{count}} · {{amount}}",
-      accountsMissing:
-        "Bei diesen Rechnungen fehlt noch das Bankkonto. Hake eine an und trag die IBAN ein.",
-      payNext: "Stattdessen die nächste am {{date}} bezahlen",
       plannedLater: "Erst später geplant: {{count}}",
-      enterAccount:
-        "Für {{supplier}} ist kein Bankkonto hinterlegt. Trag die IBAN hier für diesen Lauf ein oder speichere sie beim Lieferanten.",
-      bankDetails: "Bankdaten und Verwendungszweck",
-      moreOptions: "Anderes Konto, Entwurf oder nur prüfen",
+      moreOptions: "Von einem anderen Konto bezahlen",
       noOpenBills: "Du hast keine offenen Lieferantenrechnungen.",
       back: "Zurück",
       billsSection: "Welche Rechnungen willst du bezahlen?",
       selectCompanyFirst:
         "Wähle ein Unternehmen, um seine freigegebenen Rechnungen zu sehen.",
       noDueDate: "Keine Fälligkeit hinterlegt",
-      assignedRun: "Schon in Zahlungslauf {{batchNumber}}",
-      creditorIban: "IBAN des Lieferanten",
-      creditorBic: "BIC des Lieferanten",
       remittanceInfo: "Verwendungszweck",
-      submitButton: "Zahlungslauf erstellen",
-      dryRunTitle: "Alles in Ordnung",
-      dryRunMessage:
-        "{{count}} Rechnungen, zusammen {{total}}. Die Auswahl ist noch ungespeichert. Erstelle unten den Zahlungslauf.",
+      submitButton: "Zur Freigabe geben",
+      dryRunTitle: "Alles in Ordnung. Noch ist nichts gespeichert.",
+      dryRunMessage: "Rechnungen: {{count}}, zusammen {{total}}.",
       idempotentReplay:
-        "Bestehender Stapel für diesen Idempotenzschlüssel zurückgegeben.",
+        "Bestehender Zahlungslauf für diesen Idempotenzschlüssel zurückgegeben.",
       viewBatch: "Zahlungslauf öffnen",
-      savedAccount: "Beim Lieferanten hinterlegt",
-      missingAccount: "Fehlt, hier eintragen",
+      saveDraft: "Als Entwurf speichern",
+      checkOnly: "Nur prüfen",
+      editTitle: "Zahlungslauf ändern",
+      solveFirst: "Vorher klären: {{count}}",
+      solveFirstHint:
+        "Sobald das geklärt ist, können diese Rechnungen mit in den Lauf.",
+      inRun: "Schon in einem Zahlungslauf: {{count}}",
+      purpose: "Verwendungszweck ändern",
     },
   },
   get: {
@@ -311,8 +314,8 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
-      id: "Stapel-ID",
-      batchNumber: "Stapelnummer",
+      id: "Lauf-ID",
+      batchNumber: "Laufnummer",
       status: "Status",
       currency: "Währung",
       debtorName: "Auftraggebername",
@@ -330,17 +333,12 @@ export const translations: typeof enTranslations = {
         "Außer dir gibt es im Unternehmen keinen Inhaber oder Admin. Soll eine zweite Person Zahlungen prüfen, gib jemandem aus dem Team Zugang.",
       soleApproverTitle: "Du gibst diesen Lauf selbst frei",
       approvers: "Freigeben können: {{names}}.",
-      currentOpenAmount: "Jetzt offen",
       balanceComparison:
         "Bei Erstellung offen: {{before}} · Jetzt offen: {{now}}",
-      balanceWarning: "Dieser Lauf zahlt zu viel",
-      balanceDifference:
-        "{{bills}}: Im Lauf stehen {{saved}}, offen sind nur noch {{open}}. Das sind {{difference}} zu viel. Brich den Lauf ab und erstelle ihn mit den offenen Beträgen neu.",
       createAgain: "Mit offenen Beträgen neu erstellen",
       exportFormatHint: "Dateiformat: {{format}}.",
       sepaExportExplanation:
         "Mit dieser Bankdatei kannst du mehrere Überweisungen auf einmal ins Onlinebanking übernehmen.",
-      exportAfterApproval: "Nach der Freigabe kannst du die Datei erstellen.",
       back: "Zurück",
       submit: "Anzeigen",
       reviewAndApprove: "Prüfen und freigeben",
@@ -369,10 +367,36 @@ export const translations: typeof enTranslations = {
       endToEndId: "End-to-End-ID",
       amount: "Betrag",
       openAtPrep: "Offen bei Vorbereitung",
+      edit: "Bearbeiten",
+      cancel: "Lauf abbrechen",
+      problemsTitle: "Das musst du zuerst klären",
+      problemsBody:
+        "Solange hier etwas nicht stimmt, geht mit diesem Lauf kein Geld raus.",
+      updateHint:
+        "Beim Aktualisieren kommen die heutigen Bankkonten und offenen Beträge in den Lauf. Bezahlte Rechnungen fallen raus.",
+      draftTitle: "Das ist ein Entwurf",
+      draftBody: "Noch wurde niemand um die Freigabe gebeten.",
+      returnedTitle: "{{name}} hat den Lauf zurückgegeben",
+      returnedBody:
+        "Ändere, was nötig ist, und gib ihn dann wieder zur Freigabe.",
+      approveTitle: "Dieser Lauf wartet auf deine Freigabe",
+      approveBody: "Vergleiche Beträge und Bankkonten mit den Rechnungen.",
+      waitingTitle: "Wartet auf Freigabe",
+      approvedTitle: "Freigegeben. Hol jetzt die Datei für deine Bank",
+      approvedBody:
+        "Du lädst sie im Onlinebanking hoch. Geld fließt erst, wenn du dort bestätigst.",
+      exportedTitle: "Lade die Datei bei deiner Bank hoch",
+      exportedBody:
+        "Hat die Bank bezahlt, trag den Lauf hier als bezahlt ein. Gleichst du stattdessen die Bankbuchungen ab, wird er von selbst zu „Bezahlt“.",
+      paidTitle: "Alle Rechnungen in diesem Lauf sind bezahlt",
+      cancelledTitle: "Dieser Lauf ist abgebrochen",
+      cancelledBody: "Die Rechnungen sind frei für einen neuen Lauf.",
+      fileAgain: "Datei noch einmal holen",
+      returnedBy: "Zurückgegeben von",
     },
   },
   approve: {
-    title: "Zahlungslauf freigeben oder ablehnen",
+    title: "Prüfen und freigeben",
     titleShort: "Freigeben",
     description:
       "Freigeben muss jemand anderes als die Person, die den Lauf erstellt hat.",
@@ -388,7 +412,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Entscheidung",
         description:
-          "Nach Ablehnen oder Stornieren sind die Rechnungen wieder frei für einen anderen Lauf.",
+          "Zurückgeben macht den Lauf wieder zum Entwurf. Abbrechen gibt die Rechnungen frei.",
       },
       expectedRevision: {
         label: "Version",
@@ -398,12 +422,16 @@ export const translations: typeof enTranslations = {
       note: {
         label: "Notiz",
         description: "Optional. Bleibt beim Zahlungslauf gespeichert.",
-        placeholder: "Lieferanten-IBANs und Rechnungsbeträge geprüft",
+        placeholder: "Was du geprüft hast oder was sich ändern muss",
+      },
+      paidOn: {
+        label: "Bezahlt am",
+        description: "Der Tag, an dem die Bank überwiesen hat.",
       },
     },
     response: {
-      id: "Stapel-ID",
-      batchNumber: "Stapelnummer",
+      id: "Lauf-ID",
+      batchNumber: "Laufnummer",
       status: "Status",
       revision: "Revision",
       approvedByUserId: "Freigegeben von",
@@ -424,7 +452,7 @@ export const translations: typeof enTranslations = {
       keepRun: "Lauf behalten",
       back: "Zurück",
       submitApprove: "Freigeben",
-      submitReject: "Ablehnen",
+      submitReject: "Zurückgeben",
       submitCancel: "Zahlungslauf abbrechen",
       makerCheckerNotice:
         "Vor der Freigabe wird nochmals geprüft, ob jede Rechnung offen und freigegeben ist.",
@@ -434,6 +462,10 @@ export const translations: typeof enTranslations = {
       batchSummary: "{{batchNumber}} · Rechnungen: {{count}} · {{total}}",
       viewBatch: "Zurück zum Zahlungslauf",
       exportNow: "Bankdatei holen",
+      paidBody:
+        "Jede Rechnung in diesem Lauf wird als von deinem Bankkonto bezahlt gebucht.",
+      cancelExported:
+        "Brich nur ab, wenn du die Datei nie hochgeladen hast. Hat die Bank sie schon, geht das Geld trotzdem raus.",
     },
   },
   export: {
@@ -458,8 +490,8 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
-      batchId: "Stapel-ID",
-      batchNumber: "Stapelnummer",
+      batchId: "Lauf-ID",
+      batchNumber: "Laufnummer",
       status: "Status",
       format: "Format",
       fileName: "Dateiname",
@@ -486,6 +518,30 @@ export const translations: typeof enTranslations = {
       disclaimerTitle: "Noch ist nichts bezahlt",
       nonEurNotice: "SEPA-XML geht nur für Zahlungsläufe in Euro.",
       viewBatch: "Zurück zum Zahlungslauf",
+    },
+  },
+  problems: {
+    otherRun: "Schon im Zahlungslauf {{batchNumber}}.",
+    paid: "Ist schon bezahlt.",
+    alreadyPaid: "Laut Beleg schon bezahlt.",
+    held: "Zurückgestellt.",
+    notApproved: "Die Rechnung ist noch nicht freigegeben.",
+    noAccount: "Bankkonto fehlt.",
+    invalidAccount: "Die IBAN ist ungültig.",
+    ownAccount: "Hier steht dein eigenes Bankkonto.",
+    sharedAccount: "Gleiches Bankkonto wie {{names}}.",
+    newAccount: "Der Lieferant hat jetzt ein anderes Bankkonto.",
+    unreviewedAccount:
+      "Das Bankkonto hat sich geändert. Das hat noch niemand geprüft.",
+    tooMuch: "Zahlt {{tooMuch}} zu viel. Noch offen: {{open}}.",
+    solve: {
+      addAccount: "Bankkonto eintragen",
+      account: "Bankkonto prüfen",
+      audit: "Änderung prüfen",
+      bill: "Rechnung öffnen",
+      run: "Lauf öffnen",
+      schedule: "Zahlung ändern",
+      update: "Lauf aktualisieren",
     },
   },
 };

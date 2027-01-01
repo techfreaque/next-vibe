@@ -1237,7 +1237,8 @@ export function ResourceWorkspace({
               <Div
                 title={row.cellText?.[column.id]}
                 className={cn(
-                  "min-w-0 truncate [&_*]:max-w-full [&_*]:truncate",
+                  // One line per cell; what somebody has to act on wraps.
+                  "min-w-0 truncate has-[[data-wrap]]:whitespace-normal [&_*]:max-w-full [&_:not([data-wrap],[data-wrap]_*)]:truncate",
                   cellContent,
                 )}
               >

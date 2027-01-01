@@ -561,6 +561,11 @@ export const companyPaymentSettings = pgTable("company_payment_settings", {
   bankAccountHolder: text("bank_account_holder"),
   bankIban: text("bank_iban"),
   bankBic: text("bank_bic"),
+  /** Bank accounts somebody confirmed to belong to all of these suppliers. */
+  sharedSupplierAccounts: jsonb("shared_supplier_accounts")
+    .$type<{ iban: string; suppliers: string[] }[]>()
+    .notNull()
+    .default([]),
   stripeEnabled: boolean("stripe_enabled").notNull().default(false),
   stripeAccountLabel: text("stripe_account_label"),
   stripeClearingAccountId: uuid("stripe_clearing_account_id"),

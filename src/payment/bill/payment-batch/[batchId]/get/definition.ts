@@ -22,8 +22,9 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { PaymentBatchStatusDB, PaymentBatchStatusOptions } from "../../enum";
+import { PaymentBatchStatusOptions, PaymentRunStageDB } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { paymentProblemSchema } from "../../problems";
 
 const PaymentBatchGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentBatchGetWidget })),
@@ -65,6 +66,7 @@ const { GET } = createEndpoint({
         "PENDING_APPROVAL" as const,
         "APPROVED" as const,
         "EXPORTED" as const,
+        "PAID" as const,
       ],
     },
   },
@@ -107,7 +109,7 @@ const { GET } = createEndpoint({
       status: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         enumOptions: PaymentBatchStatusOptions,
-        schema: z.enum(PaymentBatchStatusDB),
+        schema: z.enum(PaymentRunStageDB),
       }),
       currency: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -234,6 +236,21 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      canEdit: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean(),
+      }),
+      canSubmit: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean(),
+      }),
+      canMarkPaid: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean(),
+      }),
       canCreateAgain: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -298,8 +315,18 @@ const { GET } = createEndpoint({
             }),
             currentOpenAmount: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
-              label: "get.widget.currentOpenAmount" as const,
-              schema: z.string().nullable().optional(),
+              label: "get.widget.amount" as const,
+              schema: z.string(),
+            }),
+            vendorId: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.uuid().nullable(),
+            }),
+            problems: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.array(paymentProblemSchema),
             }),
             billOpenAmountAtPrep: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
@@ -392,6 +419,9 @@ const { GET } = createEndpoint({
         canCancel: true,
         approverNames: ["owner@example.com"],
         canExport: false,
+        canEdit: true,
+        canSubmit: false,
+        canMarkPaid: false,
         canCreateAgain: false,
         items: [
           {
@@ -405,6 +435,9 @@ const { GET } = createEndpoint({
             endToEndId: "E2E-PAY-2026-0001-1",
             amount: "123.45",
             currency: "EUR",
+            currentOpenAmount: "123.45",
+            vendorId: null,
+            problems: [],
             billOpenAmountAtPrep: "123.45",
           },
         ],

@@ -1,16 +1,17 @@
 /**
- * Payment Batch Approve Repository
- * Enforces maker-checker separation, ADMIN/OWNER role, optimistic revision concurrency,
- * and live re-verification of every bill's APPROVED status & open balance under lockLedgerCompany.
+ * The steps of a payment run: send, approve, return, update, enter as paid,
+ * cancel. Each locks the company's books, checks the version somebody saw and,
+ * before money could move, everything that is wrong with the run.
  */
 
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   success,
@@ -19,25 +20,165 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  type LedgerTransaction,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { findUnreviewedPaymentIban } from "@/finance/audit-controls/payment-iban";
-import { BillStatus } from "@/payment/enum";
 
-import { paymentBatches, paymentBatchItems } from "../../db";
-import { scopedTranslation } from "../../i18n";
-import { loadBillOpenSnapshots } from "../../model";
-import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
+import { BillPayRepository } from "../../../[billId]/pay/repository";
+import { todayIso } from "../../../payment-plan/shared/load-plan";
 import {
+  type PaymentBatch,
+  paymentBatches,
+  paymentBatchItems,
+  type PaymentBatchStatusValue,
+} from "../../db";
+import {
+  OPEN_PAYMENT_RUN_STATUSES,
+  type PaymentBatchApprovalActionValue,
+  paymentBatchStatusLabelKey,
+  type PaymentRunStage,
+} from "../../enum";
+import { scopedTranslation } from "../../i18n";
+import { unpaidRunCents } from "../../model";
+import { formatCentsDecimal } from "../../sepa-pain001";
+import {
+  announcePaymentRun,
   loadPaymentRunApprovers,
+  notifyPaymentRunReturned,
   settlePaymentRunNotices,
 } from "../shared/approvers";
+import { checkRun, refuseRun } from "../shared/check-run";
 import type {
   PaymentBatchApproveRequestOutput,
   PaymentBatchApproveResponseOutput,
   PaymentBatchApproveUrlPathParams,
 } from "./definition";
+
+/** From where a step may be taken, and who may take it. */
+const STEPS: Record<
+  PaymentBatchApprovalActionValue,
+  {
+    from: readonly PaymentRunStage[];
+    role: typeof CompanyMemberRole.ACCOUNTANT | typeof CompanyMemberRole.ADMIN;
+  }
+> = {
+  submit: { from: ["DRAFT"], role: CompanyMemberRole.ACCOUNTANT },
+  approve: { from: ["PENDING_APPROVAL"], role: CompanyMemberRole.ADMIN },
+  reject: { from: ["PENDING_APPROVAL"], role: CompanyMemberRole.ADMIN },
+  update: {
+    from: OPEN_PAYMENT_RUN_STATUSES,
+    role: CompanyMemberRole.ACCOUNTANT,
+  },
+  paid: { from: ["EXPORTED"], role: CompanyMemberRole.ACCOUNTANT },
+  // Whoever prepared a run may also take it back.
+  cancel: {
+    from: [...OPEN_PAYMENT_RUN_STATUSES, "EXPORTED"],
+    role: CompanyMemberRole.ADMIN,
+  },
+};
+
+type Changes = Partial<typeof paymentBatches.$inferInsert> & {
+  status: PaymentBatchStatusValue;
+};
+
+const NO_DECISION = {
+  approvedByUserId: null,
+  approvedAt: null,
+  approvalNote: null,
+};
+
+/** A day that has passed moves to today: no bank pays into the past. */
+const notBeforeToday = (day: string): string => {
+  const today = todayIso();
+  return day < today ? today : day;
+};
+
+const stepResult = (
+  run: PaymentBatch,
+  stage: PaymentRunStage,
+): PaymentBatchApproveResponseOutput => ({
+  id: run.id,
+  batchNumber: run.batchNumber,
+  status: stage,
+  revision: run.revision,
+  approvedByUserId: run.approvedByUserId,
+  approvedAt: run.approvedAt,
+  approvalNote: run.approvalNote,
+});
+
+/** Today's accounts and amounts; what is settled or not payable leaves the run. */
+async function bringUpToDate(
+  tx: LedgerTransaction,
+  run: PaymentBatch,
+  userId: string,
+  locale: CountryLanguage,
+): Promise<Changes | ErrorResponseType> {
+  const { items, bills, problems } = await checkRun(tx, run);
+  const kept = items.flatMap((item) => {
+    const bill = bills.get(item.billId);
+    const leaves = problems
+      .get(item.billId)
+      ?.some(
+        ({ kind }) =>
+          kind === "paid" || kind === "alreadyPaid" || kind === "notApproved",
+      );
+    if (!bill || leaves) {
+      return [];
+    }
+    const { iban, bic } = bill.bankDetails;
+    return [
+      {
+        id: item.id,
+        supplierName: bill.supplierName,
+        amountCents: Math.min(
+          Math.round(Number(item.amount) * 100),
+          bill.openCents,
+        ),
+        openCents: bill.openCents,
+        account:
+          iban && iban !== item.creditorIban
+            ? { creditorIban: iban, creditorBic: bic }
+            : {},
+      },
+    ];
+  });
+  if (kept.length === 0) {
+    return fail({
+      message: scopedTranslation.scopedT(locale).t("errors.nothingLeft"),
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+  }
+  const keptIds = new Set(kept.map(({ id }) => id));
+  for (const { id } of items) {
+    if (!keptIds.has(id)) {
+      await tx.delete(paymentBatchItems).where(eq(paymentBatchItems.id, id));
+    }
+  }
+  for (const { id, supplierName, amountCents, openCents, account } of kept) {
+    await tx
+      .update(paymentBatchItems)
+      .set({
+        supplierName,
+        amount: formatCentsDecimal(amountCents),
+        billOpenAmountAtPrep: formatCentsDecimal(openCents),
+        ...account,
+      })
+      .where(eq(paymentBatchItems.id, id));
+  }
+  return {
+    // Somebody else has to look at the new amounts and accounts.
+    status: run.status === "DRAFT" ? "DRAFT" : "PENDING_APPROVAL",
+    ...(run.status === "DRAFT" ? {} : NO_DECISION),
+    preparedByUserId: userId,
+    itemCount: kept.length,
+    controlSum: formatCentsDecimal(
+      kept.reduce((sum, { amountCents }) => sum + amountCents, 0),
+    ),
+  };
+}
 
 export class PaymentBatchApproveRepository {
   static async reviewBatch(
@@ -48,6 +189,13 @@ export class PaymentBatchApproveRepository {
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<PaymentBatchApproveResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
+    const { action } = data;
+    const step = STEPS[action];
+    const notFound = (): ErrorResponseType =>
+      fail({
+        message: t("errors.notFound.title"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
 
     try {
       const [observed] = await db
@@ -58,308 +206,212 @@ export class PaymentBatchApproveRepository {
         .from(paymentBatches)
         .where(eq(paymentBatches.id, urlPathParams.batchId))
         .limit(1);
-
       if (!observed) {
-        return fail({
-          message: t("errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return notFound();
       }
-
-      // Whoever prepared a run may also take it back.
-      const minimumRole =
-        data.action === "cancel" && observed.preparedByUserId === userId
+      const role =
+        action === "cancel" && observed.preparedByUserId === userId
           ? CompanyMemberRole.ACCOUNTANT
-          : CompanyMemberRole.ADMIN;
-      const authResult = await CompanyAuthRepository.requireMember(
-        userId,
-        observed.companyId,
-        minimumRole,
-        logger,
-        locale,
-      );
-      if (!authResult.success) {
-        return authResult;
-      }
+          : step.role;
 
-      const reviewed = await db.transaction(async (tx) => {
+      const checked = await db.transaction<
+        ResponseType<{ run: PaymentBatch; stage: PaymentRunStage }>
+      >(async (tx) => {
         await lockLedgerCompany(tx, observed.companyId);
-
-        const txAuth = await CompanyAuthRepository.requireMember(
+        const member = await CompanyAuthRepository.requireMember(
           userId,
           observed.companyId,
-          minimumRole,
+          role,
           logger,
           locale,
           tx,
         );
-        if (!txAuth.success) {
-          return txAuth;
+        if (!member.success) {
+          return member;
         }
-
-        const [batch] = await tx
+        const [run] = await tx
           .select()
           .from(paymentBatches)
-          .where(
-            and(
-              eq(paymentBatches.id, urlPathParams.batchId),
-              eq(paymentBatches.companyId, observed.companyId),
-            ),
-          )
+          .where(eq(paymentBatches.id, urlPathParams.batchId))
           .limit(1)
           .for("update");
-
-        if (!batch) {
+        if (!run) {
+          return notFound();
+        }
+        if (run.revision !== data.expectedRevision) {
           return fail({
-            message: t("errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
+            message: t("errors.staleRevision"),
+            errorType: ErrorResponseTypes.CONFLICT,
           });
         }
-
-        if (batch.revision !== data.expectedRevision) {
+        // Maker and checker are two people, unless the owner is the only
+        // person in the company who could check.
+        if (
+          (action === "approve" || action === "reject") &&
+          userId === run.preparedByUserId &&
+          !(await loadPaymentRunApprovers(tx, run.companyId, userId))
+            .makerIsSoleApprover
+        ) {
           return fail({
-            message: t("errors.staleRevision", {
-              expected: data.expectedRevision,
-              current: batch.revision,
+            message: t("errors.selfApprovalForbidden"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        const today = await checkRun(tx, run);
+        if (!step.from.includes(today.stage)) {
+          return fail({
+            message: t("errors.invalidStatusTransition", {
+              status: t(paymentBatchStatusLabelKey(today.stage)),
             }),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
+        if (action === "paid") {
+          return success({ run, stage: today.stage });
+        }
+        if (action === "submit" || action === "approve") {
+          const refused = refuseRun(run, today, locale);
+          if (refused) {
+            return refused;
+          }
+        }
 
-        const note = data.note?.trim() || null;
         const now = new Date();
-        const nextRevision = batch.revision + 1;
-
-        if (data.action === "approve" || data.action === "reject") {
-          // Maker and checker are two people, unless the owner is the only
-          // person in the company who could check.
-          if (
-            userId === batch.preparedByUserId &&
-            !(await loadPaymentRunApprovers(tx, batch.companyId, userId))
-              .makerIsSoleApprover
-          ) {
-            return fail({
-              message: t("errors.selfApprovalForbidden"),
-              errorType: ErrorResponseTypes.FORBIDDEN,
-            });
-          }
-
-          if (batch.status !== "PENDING_APPROVAL") {
-            return fail({
-              message: t("errors.invalidStatusTransition", {
-                action: data.action,
-                status: batch.status,
-              }),
-              errorType: ErrorResponseTypes.CONFLICT,
-            });
-          }
-
-          if (data.action === "approve") {
-            const items = await tx
-              .select()
-              .from(paymentBatchItems)
-              .where(eq(paymentBatchItems.batchId, batch.id))
-              .orderBy(
-                asc(paymentBatchItems.createdAt),
-                asc(paymentBatchItems.id),
-              );
-
-            if (items.length === 0) {
-              return fail({
-                message: t("errors.emptyItems"),
-                errorType: ErrorResponseTypes.CONFLICT,
-              });
-            }
-
-            const snapshots = await loadBillOpenSnapshots(
-              tx,
-              batch.companyId,
-              items.map((item) => item.billId),
-            );
-
-            for (const item of items) {
-              const snapshot = snapshots.get(item.billId);
-              const itemCents = amountToCents(item.amount);
-              if (!snapshot) {
-                return fail({
-                  message: t("errors.billChangedSincePrep", {
-                    billNumber: item.billNumber,
-                    status: "MISSING",
-                    open: "0.00",
-                    amount: formatCentsDecimal(itemCents),
-                  }),
-                  errorType: ErrorResponseTypes.CONFLICT,
-                });
-              }
-
-              const billCurrency = snapshot.currency.trim().toUpperCase();
-              const batchCurrency = batch.currency.trim().toUpperCase();
-              if (
-                snapshot.status !== BillStatus.APPROVED ||
-                snapshot.paidAt !== null ||
-                billCurrency !== batchCurrency ||
-                snapshot.openCents < itemCents
-              ) {
-                return fail({
-                  message: t("errors.billChangedSincePrep", {
-                    billNumber: item.billNumber,
-                    status: snapshot.status,
-                    open: formatCentsDecimal(snapshot.openCents),
-                    amount: formatCentsDecimal(itemCents),
-                  }),
-                  errorType: ErrorResponseTypes.CONFLICT,
-                });
-              }
-            }
-
-            const unreviewedBill = await findUnreviewedPaymentIban(
-              tx,
-              batch.companyId,
-              items,
-            );
-            if (unreviewedBill !== null) {
-              return fail({
-                message: t("errors.supplierIbanReviewRequired", {
-                  billNumber: unreviewedBill,
-                }),
-                errorType: ErrorResponseTypes.CONFLICT,
-              });
-            }
-
-            const [updated] = await tx
-              .update(paymentBatches)
-              .set({
-                status: "APPROVED",
-                approvedByUserId: userId,
-                approvedAt: now,
-                approvalNote: note,
-                revision: nextRevision,
-                updatedAt: now,
-              })
-              .where(eq(paymentBatches.id, batch.id))
-              .returning();
-
-            if (!updated) {
-              return fail({
-                message: t("errors.server.title"),
-                errorType: ErrorResponseTypes.INTERNAL_ERROR,
-              });
-            }
-
-            logger.info("AP payment batch approved", {
-              batchId: updated.id,
-              batchNumber: updated.batchNumber,
-              preparedByUserId: updated.preparedByUserId,
-              approvedByUserId: userId,
-              revision: updated.revision,
-            });
-
-            return success({
-              id: updated.id,
-              batchNumber: updated.batchNumber,
-              status: updated.status,
-              revision: updated.revision,
-              approvedByUserId: updated.approvedByUserId,
-              approvedAt: updated.approvedAt,
-              approvalNote: updated.approvalNote,
-            });
-          }
-
-          // action === "reject"
-          const [rejected] = await tx
-            .update(paymentBatches)
-            .set({
-              status: "CANCELLED",
+        const note = data.note?.trim() || null;
+        let changes: Changes | ErrorResponseType;
+        switch (action) {
+          case "submit":
+            changes = { status: "PENDING_APPROVAL", ...NO_DECISION };
+            break;
+          case "approve":
+          case "reject":
+            changes = {
+              status: action === "approve" ? "APPROVED" : "DRAFT",
               approvedByUserId: userId,
               approvedAt: now,
               approvalNote: note,
-              revision: nextRevision,
-              updatedAt: now,
-            })
-            .where(eq(paymentBatches.id, batch.id))
-            .returning();
-
-          if (!rejected) {
-            return fail({
-              message: t("errors.server.title"),
-              errorType: ErrorResponseTypes.INTERNAL_ERROR,
-            });
-          }
-
-          logger.info("AP payment batch rejected", {
-            batchId: rejected.id,
-            batchNumber: rejected.batchNumber,
-            rejectedByUserId: userId,
-            revision: rejected.revision,
-          });
-
-          return success({
-            id: rejected.id,
-            batchNumber: rejected.batchNumber,
-            status: rejected.status,
-            revision: rejected.revision,
-            approvedByUserId: rejected.approvedByUserId,
-            approvedAt: rejected.approvedAt,
-            approvalNote: rejected.approvalNote,
-          });
+            };
+            break;
+          case "update":
+            changes = await bringUpToDate(tx, run, userId, locale);
+            break;
+          case "cancel":
+            changes = {
+              status: "CANCELLED",
+              approvalNote: note ?? run.approvalNote,
+            };
         }
-
-        // action === "cancel"
-        if (batch.status !== "DRAFT" && batch.status !== "PENDING_APPROVAL") {
-          return fail({
-            message: t("errors.invalidStatusTransition", {
-              action: data.action,
-              status: batch.status,
-            }),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
+        if ("success" in changes) {
+          return changes;
         }
-
-        const [cancelled] = await tx
+        const [updated] = await tx
           .update(paymentBatches)
           .set({
-            status: "CANCELLED",
-            approvalNote: note ?? batch.approvalNote,
-            revision: nextRevision,
+            ...changes,
+            ...(action === "submit" || action === "approve"
+              ? {
+                  requestedExecutionDate: notBeforeToday(
+                    run.requestedExecutionDate,
+                  ),
+                }
+              : {}),
+            revision: run.revision + 1,
             updatedAt: now,
           })
-          .where(eq(paymentBatches.id, batch.id))
+          .where(eq(paymentBatches.id, run.id))
           .returning();
-
-        if (!cancelled) {
-          return fail({
-            message: t("errors.server.title"),
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          });
-        }
-
-        logger.info("AP payment batch cancelled", {
-          batchId: cancelled.id,
-          batchNumber: cancelled.batchNumber,
-          cancelledByUserId: userId,
-          revision: cancelled.revision,
-        });
-
-        return success({
-          id: cancelled.id,
-          batchNumber: cancelled.batchNumber,
-          status: cancelled.status,
-          revision: cancelled.revision,
-          approvedByUserId: cancelled.approvedByUserId,
-          approvedAt: cancelled.approvedAt,
-          approvalNote: cancelled.approvalNote,
-        });
+        return updated
+          ? success({ run: updated, stage: updated.status })
+          : notFound();
       });
-      if (reviewed.success) {
-        await settlePaymentRunNotices(reviewed.data.id, logger);
+      if (!checked.success) {
+        return checked;
       }
-      return reviewed;
+
+      const { run } = checked.data;
+      if (action === "paid") {
+        return await this.enterAsPaid(userId, run, data.paidOn, logger, locale);
+      }
+      logger.info("Payment run moved", {
+        batchId: run.id,
+        batchNumber: run.batchNumber,
+        action,
+        userId,
+        status: run.status,
+        revision: run.revision,
+      });
+      await settlePaymentRunNotices(run.id, logger);
+      if (run.status === "PENDING_APPROVAL") {
+        await announcePaymentRun(
+          run,
+          run.preparedByUserId,
+          run.revision,
+          logger,
+        );
+      } else if (action === "reject" && run.preparedByUserId !== userId) {
+        await notifyPaymentRunReturned(run, logger);
+      }
+      return success(stepResult(run, run.status));
     } catch (error) {
-      logger.error("Failed to review payment batch", parseError(error));
+      logger.error("Failed to move the payment run", parseError(error), {
+        batchId: urlPathParams.batchId,
+        action,
+      });
       return fail({
         message: t("errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * Books what the run paid on each bill that is still open. Every bill is its
+   * own booking, so a second try goes on where the first one stopped.
+   */
+  private static async enterAsPaid(
+    userId: string,
+    run: PaymentBatch,
+    paidOn: string | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<PaymentBatchApproveResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const today = todayIso();
+    if (paidOn && paidOn > today) {
+      return fail({
+        message: t("errors.paidInFuture"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const { items, bills } = await db.transaction((tx) => checkRun(tx, run));
+    for (const item of items) {
+      const openCents = bills.get(item.billId)?.openCents ?? 0;
+      const cents = unpaidRunCents(item, openCents);
+      if (cents === 0) {
+        continue;
+      }
+      const booked = await BillPayRepository.payBill(
+        userId,
+        { billId: item.billId },
+        {
+          amount: cents / 100,
+          paidAt: new Date(`${paidOn ?? today}T12:00:00.000Z`),
+          reference: run.batchNumber,
+          requestKey: `run.${item.id}.${openCents}`,
+        },
+        logger,
+        locale,
+      );
+      if (!booked.success) {
+        return fail({
+          message: t("errors.notBooked", {
+            bill: `${item.supplierName}, ${item.billNumber}`,
+            reason: booked.message,
+          }),
+          errorType: booked.errorType,
+        });
+      }
+    }
+    return success(stepResult(run, "PAID"));
   }
 }

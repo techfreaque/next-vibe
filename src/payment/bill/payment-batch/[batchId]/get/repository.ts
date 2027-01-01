@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { asc, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -22,11 +22,12 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { paymentBatches, paymentBatchItems } from "../../db";
+import { paymentBatches } from "../../db";
+import { isOpenPaymentRun } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { loadBillOpenSnapshots } from "../../model";
 import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
 import { loadPaymentRunApprovers } from "../shared/approvers";
+import { checkRun } from "../shared/check-run";
 import type {
   PaymentBatchGetResponseOutput,
   PaymentBatchGetUrlPathParams,
@@ -72,24 +73,9 @@ export class PaymentBatchGetRepository {
         .where(eq(companies.id, batch.companyId))
         .limit(1);
 
-      const items = await db
-        .select()
-        .from(paymentBatchItems)
-        .where(eq(paymentBatchItems.batchId, batch.id))
-        .orderBy(asc(paymentBatchItems.createdAt), asc(paymentBatchItems.id));
-
-      const currentBalances = await db.transaction((tx) =>
-        loadBillOpenSnapshots(
-          tx,
-          batch.companyId,
-          items.map((item) => item.billId),
-        ),
+      const { items, bills, problems, stage } = await db.transaction((tx) =>
+        checkRun(tx, batch),
       );
-      const currentOpenAmount = (billId: string): string | null => {
-        const snapshot = currentBalances.get(billId);
-        return snapshot ? formatCentsDecimal(snapshot.openCents) : null;
-      };
-
       const userIds = [
         batch.preparedByUserId,
         ...(batch.approvedByUserId ? [batch.approvedByUserId] : []),
@@ -125,26 +111,25 @@ export class PaymentBatchGetRepository {
         isAccountantOrHigher && isPendingApproval && isMaker && !isSoleApprover;
       const canApprove =
         isCompanyAdmin && isPendingApproval && (!isMaker || isSoleApprover);
+      const isOpen = isOpenPaymentRun(stage);
       const canCancel =
         (isCompanyAdmin || (isMaker && isAccountantOrHigher)) &&
-        (isPendingApproval || batch.status === "DRAFT");
+        (isOpen || stage === "EXPORTED");
       const canExport =
         isAccountantOrHigher &&
-        (batch.status === "APPROVED" || batch.status === "EXPORTED");
-
+        problems.size === 0 &&
+        (stage === "APPROVED" || stage === "EXPORTED" || stage === "PAID");
       const canCreateAgain =
         isAccountantOrHigher &&
-        batch.status === "CANCELLED" &&
-        items.some(
-          (item) => (currentBalances.get(item.billId)?.openCents ?? 0) > 0,
-        );
+        stage === "CANCELLED" &&
+        items.some((item) => (bills.get(item.billId)?.openCents ?? 0) > 0);
 
       return success({
         id: batch.id,
         companyId: batch.companyId,
         companyName: company?.name ?? "",
         batchNumber: batch.batchNumber,
-        status: batch.status,
+        status: stage,
         currency: batch.currency,
         debtorName: batch.debtorName,
         debtorIban: batch.debtorIban,
@@ -174,6 +159,9 @@ export class PaymentBatchGetRepository {
         canCancel,
         approverNames: approvers?.others.map(({ name }) => name) ?? [],
         canExport,
+        canEdit: isAccountantOrHigher && isOpen,
+        canSubmit: isAccountantOrHigher && stage === "DRAFT",
+        canMarkPaid: isAccountantOrHigher && stage === "EXPORTED",
         canCreateAgain,
         items: items.map((item) => ({
           id: item.id,
@@ -186,7 +174,11 @@ export class PaymentBatchGetRepository {
           endToEndId: item.endToEndId,
           amount: formatCentsDecimal(amountToCents(item.amount)),
           currency: item.currency,
-          currentOpenAmount: currentOpenAmount(item.billId),
+          currentOpenAmount: formatCentsDecimal(
+            bills.get(item.billId)?.openCents ?? 0,
+          ),
+          vendorId: bills.get(item.billId)?.vendorId ?? null,
+          problems: problems.get(item.billId) ?? [],
           billOpenAmountAtPrep: formatCentsDecimal(
             amountToCents(item.billOpenAmountAtPrep),
           ),

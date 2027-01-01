@@ -16,11 +16,13 @@ const NO_END = "9899-12-31";
 export function useOpenBills(
   companyId: string | undefined,
   enabled = true,
+  /** A run that is being changed: its bills count as free. */
+  changedRunId?: string,
 ): PaymentPlanResponse | undefined {
   const interactive = useWidgetIsInteractive();
   return useApiQuery({
     endpoint: planDefinition.GET,
-    requestData: { companyId: companyId ?? "", until: NO_END },
+    requestData: { companyId: companyId ?? "", until: NO_END, changedRunId },
     options: { enabled: interactive && enabled && Boolean(companyId) },
     logger: useWidgetLogger(),
     user: useWidgetUser(),

@@ -2,14 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Oznámenia",
-
   tags: {
     notifications: "oznámenia",
     list: "zoznam",
     unread: "neprečítané",
     read: "prečítané",
   },
-
   enums: {
     type: {
       paymentRunApproval: "Dávka na schválenie",
@@ -22,14 +20,14 @@ export const translations: typeof enTranslations = {
       contractNotice: "Lehota na výpoveď",
       contractEnding: "Zmluva končí",
       waitsForApproval: "Čaká na schválenie",
+      paymentRunReturned: "Dávka vrátená na opravu",
     },
   },
-
   // Copy per type. Rendered in the recipient's own locale when the
   // notification is created. {{params}} come from the event source.
   templates: {
     paymentRunApproval: {
-      body: "Skontrolujte sumy a účty, potom ju schváľte alebo zamietnite.",
+      body: "Skontrolujte sumy a účty a potom ju schváľte alebo vráťte.",
       title: "Dávka {{name}} čaká na vás",
     },
     taskComplete: {
@@ -69,8 +67,11 @@ export const translations: typeof enTranslations = {
       body: "Úloha na pozadí chce použiť nástroj. Otvorte chat a povoľte ho alebo odmietnite.",
     },
     fallbackTaskName: "Úloha na pozadí",
+    paymentRunReturned: {
+      title: "Dávka {{name}} sa vrátila",
+      body: "Upravte, čo treba, a pošlite ju znova. {{note}}",
+    },
   },
-
   list: {
     get: {
       title: "Oznámenia",
@@ -107,14 +108,12 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   record: {
     title: "Oznámenie",
     description: "Prečítaj si oznámenie a otvor prepojenú položku.",
     openResult: "Otvoriť prepojenú položku",
     openContract: "Otvoriť zmluvu",
   },
-
   unreadCount: {
     get: {
       title: "Počet neprečítaných oznámení",
@@ -125,7 +124,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   read: {
     post: {
       title: "Označiť oznámenia ako prečítané",
@@ -149,7 +147,6 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-
   bell: {
     label: "Oznámenia",
     empty: "Všetky oznámenia máš prečítané.",
@@ -158,7 +155,6 @@ export const translations: typeof enTranslations = {
     loading: "Načítava sa…",
     unreadBadge: "Neprečítané oznámenia: {{count}}",
   },
-
   errors: {
     validation: {
       title: "Neplatné údaje",
@@ -199,7 +195,6 @@ export const translations: typeof enTranslations = {
     },
     idOrAllRequired: "Zadaj ID oznámenia alebo all=true.",
   },
-
   success: {
     title: "Hotovo",
     description: "Operácia sa dokončila",
