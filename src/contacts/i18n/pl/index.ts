@@ -44,7 +44,8 @@ export const translations: typeof enTranslations = {
   fields: {
     invoiceName: {
       label: "Odbiorca",
-      description: "Na fakturze pod nazwą kontaktu, na przykład dział lub osoba.",
+      description:
+        "Na fakturze pod nazwą kontaktu, na przykład dział lub osoba.",
       placeholder: "Nowak sp. z o.o., księgowość",
     },
     lastName: {

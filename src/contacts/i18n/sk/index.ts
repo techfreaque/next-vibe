@@ -44,7 +44,8 @@ export const translations: typeof enTranslations = {
   fields: {
     invoiceName: {
       label: "Príjemca",
-      description: "Na faktúre je pod menom kontaktu, napríklad oddelenie alebo osoba.",
+      description:
+        "Na faktúre je pod menom kontaktu, napríklad oddelenie alebo osoba.",
       placeholder: "Novák s. r. o., učtáreň",
     },
     lastName: {

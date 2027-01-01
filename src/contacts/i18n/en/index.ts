@@ -42,7 +42,8 @@ export const translations = {
   fields: {
     invoiceName: {
       label: "Recipient",
-      description: "Printed below the contact's name, such as a department or a person.",
+      description:
+        "Printed below the contact's name, such as a department or a person.",
       placeholder: "Northwind Accounts Payable",
     },
     lastName: {

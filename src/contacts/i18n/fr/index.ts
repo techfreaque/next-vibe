@@ -44,7 +44,8 @@ export const translations: typeof enTranslations = {
   fields: {
     invoiceName: {
       label: "Destinataire",
-      description: "Sur la facture, sous le nom du contact : un service ou une personne, par exemple.",
+      description:
+        "Sur la facture, sous le nom du contact : un service ou une personne, par exemple.",
       placeholder: "Bernard SARL, comptabilité",
     },
     lastName: {

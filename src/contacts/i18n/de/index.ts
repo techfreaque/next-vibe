@@ -44,7 +44,8 @@ export const translations: typeof enTranslations = {
   fields: {
     invoiceName: {
       label: "Empfänger",
-      description: "Steht auf der Rechnung unter dem Namen des Kontakts, zum Beispiel eine Abteilung oder Person.",
+      description:
+        "Steht auf der Rechnung unter dem Namen des Kontakts, zum Beispiel eine Abteilung oder Person.",
       placeholder: "Nordwind GmbH, Rechnungseingang",
     },
     lastName: {
