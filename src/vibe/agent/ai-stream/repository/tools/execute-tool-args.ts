@@ -630,6 +630,17 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
       input: { model: input["model"], prompt: nestedImageInput["prompt"] },
     };
   }
+  // tool-help describes tools and has no model filter: a call with one is a
+  // call of the model list (uncensored-lm-v1.2, prod 2027-01-01 63yZ97QX).
+  if (
+    target === TOOL_HELP_ALIAS &&
+    MODEL_FILTERS.some((key) => Object.hasOwn(input, key)) &&
+    Object.keys(input).every(
+      (key) => key === "query" || MODEL_FILTERS.includes(key),
+    )
+  ) {
+    return normalizeExecuteToolArgs({ ...out, toolName: MODEL_LIST_ALIAS });
+  }
   // A media model id used as the tool name is a call of that model's tool
   // with the model picked (prod 2026-12-20: glm-5.3 sent execute-tool
   // { toolName: "flux-3-klein", input: { prompt } }). The model stays the
@@ -651,6 +662,13 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   const renamed = renameToolFieldAliases(target, null, input);
   return renamed === input ? out : { ...out, input: renamed };
 }
+
+/** Filters only the model list has. */
+const MODEL_FILTERS: readonly string[] = [
+  "modelType",
+  "inputType",
+  "contentLevel",
+];
 
 /** Media generation tools and the model ids each one takes. */
 const MEDIA_MODEL_TOOLS: readonly {

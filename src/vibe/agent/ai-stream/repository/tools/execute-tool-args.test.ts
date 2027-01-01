@@ -2292,6 +2292,20 @@ describe("renameToolFieldAliases", () => {
     ).toEqual({ path: "/a.md", find: "x", replace: "y" });
   });
 
+  it("sends a tool-help call that filters models to the model list", () => {
+    const input = { modelType: "image", inputType: "image" };
+    expect(
+      normalizeExecuteToolArgs({ toolName: "tool-help", input }),
+    ).toEqual({ toolName: "models", input });
+    for (const other of [
+      { query: "image" },
+      { ...input, toolName: "generate_image" },
+    ]) {
+      const call = { toolName: "tool-help", input: other };
+      expect(normalizeExecuteToolArgs(call)).toEqual(call);
+    }
+  });
+
   it("reads the content next to a find text as its replacement", () => {
     const edit = { path: "/documents/notes.md", find: "draft" };
     const call = (input: WidgetData): WidgetData =>
