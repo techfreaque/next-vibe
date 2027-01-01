@@ -626,6 +626,7 @@ export const translations = {
     },
   },
   workflow: {
+    notAway: "Not away: {{present}} of {{total}}",
     cover: "Who is away?",
     coverDate: "Date to check",
     upcoming: "Upcoming confirmed absences",

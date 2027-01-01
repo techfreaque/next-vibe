@@ -175,6 +175,14 @@ const fields = customWidgetObject({
     ...hrPagingFields,
 
     ...hrListResponseFields,
+    department: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.departmentId.label",
+      hidden: true,
+      schema: z
+        .object({ total: z.number().int(), notAway: z.array(z.string()) })
+        .optional(),
+    }),
     requests: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
       columns: 12,

@@ -112,6 +112,17 @@ export function TimeOffListControls({
               />
             </Div>
           )}
+          {date && departmentId && data?.department && (
+            <P className="px-2 py-2 text-sm">
+              {t("workflow.notAway", {
+                present: data.department.notAway.length,
+                total: data.department.total,
+              })}
+              {data.department.notAway.length > 0
+                ? ` (${data.department.notAway.join(", ")})`
+                : ""}
+            </P>
+          )}
           {nextWeek && (
             <P className="px-2 py-2 text-sm text-muted-foreground">
               {t("workflow.weekRange", {

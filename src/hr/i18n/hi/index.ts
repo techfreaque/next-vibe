@@ -626,6 +626,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    notAway: "छुट्टी पर नहीं: {{total}} में से {{present}}",
     cover: "कौन छुट्टी पर है?",
     coverDate: "छुट्टी की तारीख़",
     upcoming: "आने वाली मंज़ूर छुट्टियाँ",

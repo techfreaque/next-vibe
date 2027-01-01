@@ -658,6 +658,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    notAway: "Non assenti: {{present}} su {{total}}",
     cover: "Chi è assente?",
     coverDate: "Data dell’assenza",
     upcoming: "Prossime assenze approvate",

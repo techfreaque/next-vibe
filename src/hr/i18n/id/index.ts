@@ -647,6 +647,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    notAway: "Tidak absen: {{present}} dari {{total}}",
     cover: "Siapa yang tidak masuk?",
     coverDate: "Tanggal ketidakhadiran",
     upcoming: "Izin mendatang yang disetujui",

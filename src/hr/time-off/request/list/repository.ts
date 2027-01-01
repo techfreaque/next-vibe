@@ -61,6 +61,44 @@ import type {
   TimeOffRequestListResponseOutput,
 } from "./definition";
 
+/** Who of a department has no approved time off on a day. */
+async function departmentOnDay(
+  companyId: string,
+  departmentId: string,
+  day: string,
+  visible: string[] | undefined,
+): Promise<{ total: number; notAway: string[] }> {
+  const people = await db
+    .select({
+      id: hrEmployees.id,
+      name: hrEmployees.name,
+      away: hrTimeOffRequests.id,
+    })
+    .from(hrEmployees)
+    .leftJoin(
+      hrTimeOffRequests,
+      and(
+        eq(hrTimeOffRequests.employeeId, hrEmployees.id),
+        eq(hrTimeOffRequests.status, TimeOffRequestStatus.APPROVED),
+        lte(hrTimeOffRequests.startDate, day),
+        gte(hrTimeOffRequests.endDate, day),
+      ),
+    )
+    .where(
+      and(
+        eq(hrEmployees.companyId, companyId),
+        eq(hrEmployees.departmentId, departmentId),
+        eq(hrEmployees.isActive, true),
+        visible ? inArray(hrEmployees.id, visible) : undefined,
+      ),
+    )
+    .orderBy(asc(hrEmployees.name));
+  return {
+    total: new Set(people.map((person) => person.id)).size,
+    notAway: people.flatMap(({ name, away }) => (away ? [] : [name])),
+  };
+}
+
 export class TimeOffRequestListRepository {
   static async listRequests(
     data: TimeOffRequestListRequestOutput,
@@ -218,11 +256,22 @@ export class TimeOffRequestListRepository {
         .limit(data.pageSize)
         .offset((pagination.currentPage - 1) * data.pageSize);
 
+      const department =
+        day && data.departmentId
+          ? await departmentOnDay(
+              companyId,
+              data.departmentId,
+              day,
+              seesAll ? undefined : visible,
+            )
+          : undefined;
+
       const writer = member.role !== CompanyMemberRole.VIEWER;
       return success({
         ...empty,
         total,
         ...pagination,
+        department,
         requests: rows.map((row) => {
           const own = row.employeeUserId === userId;
           const manages =
