@@ -241,8 +241,8 @@ export const translations: typeof enTranslations = {
       },
       elster: {
         title: "ELSTER",
-        state: "Zum Teil",
-        text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. In ELSTER geben Sie sie selbst ein. Eine Datei zum Hochladen ist in Arbeit.",
+        state: "Ja",
+        text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. Dazu bekommen Sie eine Datei, die Sie in Mein ELSTER hochladen. Abschicken müssen Sie dort selbst. Für die Jahreserklärung bekommen Sie die Zahlen zum Eintragen.",
       },
       gobd: {
         title: "GoBD",

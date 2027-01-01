@@ -574,6 +574,12 @@ export const translations = {
     description:
       "Hier sehen Sie, was Sie voraussichtlich zahlen, und stellen die Zahlen für Ihre Steuerberatung zusammen.",
     workflow: { draft: "Entwurf · bitte vor der Zahlung prüfen" },
+    enums: {
+      vatXmlValidation: {
+        portalUpload:
+          "Laden Sie die Datei herunter, melden Sie sich bei Mein ELSTER an, öffnen Sie die Umsatzsteuer-Voranmeldung und wählen Sie „Formulardaten hochladen“. Das Portal füllt die Felder aus und prüft sie. Vergleichen Sie die Zahlen und senden Sie die Meldung dort ab. Vorher ist sie nicht abgegeben.",
+      },
+    },
     dueByFormat: {
       GENERIC_VAT: "Die Abgabefrist nennt Ihnen Ihr Finanzamt.",
     },

@@ -93,7 +93,7 @@ export const translations = {
       things: {
         first: {
           title: "Work out the VAT return",
-          text: "VAT collected, VAT paid, the difference. With the box numbers the German tax office asks for.",
+          text: "VAT collected, VAT paid, the difference. Plus the file you upload to the German tax portal.",
         },
         second: {
           title: "VAT from your invoices",

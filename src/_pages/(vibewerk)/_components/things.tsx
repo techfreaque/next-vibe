@@ -25,6 +25,7 @@ const AS_CARDS: readonly Screen[] = [
   "purchasing",
   "inventory",
   "replenishment",
+  "timesheets",
   "timeOff",
   "payroll",
 ];

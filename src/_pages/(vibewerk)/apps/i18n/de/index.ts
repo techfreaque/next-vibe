@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
       things: {
         first: {
           title: "Die Voranmeldung ausrechnen",
-          text: "Eingenommene Steuer, bezahlte Steuer, Unterschied. Mit den Kennzahlen, die ELSTER haben will.",
+          text: "Eingenommene Steuer, bezahlte Steuer, Unterschied. Dazu die Datei, die Sie in Mein ELSTER hochladen.",
         },
         second: {
           title: "Umsatzsteuer aus Ihren Rechnungen",

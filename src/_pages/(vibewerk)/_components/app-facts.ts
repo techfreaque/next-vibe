@@ -138,7 +138,6 @@ export const APP_FACTS = {
   payroll: {
     screens: ["payroll", "reports", "employees"],
     worksWith: ["hr", "bank", "accounting"],
-    duties: ["move"],
   },
   aiChat: {
     screens: ["chat", "approval", "schedule"],

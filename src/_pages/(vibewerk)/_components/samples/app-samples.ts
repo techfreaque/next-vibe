@@ -26,6 +26,7 @@ import {
 } from "@/projects/enum";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { SalesInvoiceStatus, SalesOrderStatus } from "@/sales/enum";
+import { buildElsterXml } from "@/tax/vat-return/de-elster";
 import { VatXmlValidation } from "@/tax/vat-return/enum";
 
 import { daysAfter, type SampleCalendar, sampleCalendar } from "./calendar";
@@ -518,7 +519,7 @@ function payroll(
         totalNetPayable: net.toFixed(2),
         totalOpen: (isOpen ? net : 0).toFixed(2),
         isBalanced: true,
-        status: "RECONCILED",
+        status: isOpen ? "RECONCILED" : "POSTED",
       };
     }),
   };
@@ -752,6 +753,9 @@ function cents(value: number): number {
 }
 
 /** VAT on the revenue and the material of the profit and loss sample. */
+/** The number the tax offices publish for trials. */
+const SAMPLE_TAX_NUMBER = "9198011310010";
+
 function tax(calendar: SampleCalendar): AppSamples["tax"] {
   const { from, to } = lastMonth(calendar);
   const rate = 19;
@@ -763,24 +767,23 @@ function tax(calendar: SampleCalendar): AppSamples["tax"] {
   return {
     returnCompanyId: company.companyId,
     returnCompanyName: company.companyName,
-    country: "XX",
+    country: "DE",
     currency,
-    filingFormat: "GENERIC_VAT",
+    filingFormat: "DE_USTVA",
     smallBusinessExempt: false,
     returnPeriod: to.slice(0, 7),
     periodFrom: from,
     periodTo: to,
     lines: [
       {
-        line: `OUT-${rate}%`,
-        key: "outRate",
+        line: "Kz 81",
+        key: "deKz81",
         rate,
         base: sales,
         amount: outputVat,
       },
-      { line: "OUT-TOT", key: "outTotal", amount: outputVat, isTotal: true },
-      { line: "IN-VAT", key: "inputVat", base: purchases, amount: inputVat },
-      { line: "NET-VAT", key: "netPayable", amount: netDue, isTotal: true },
+      { line: "Kz 66", key: "deKz66", amount: inputVat },
+      { line: "Kz 83", key: "deKz83", amount: netDue, isTotal: true },
     ],
     sections: [],
     warnings: [],
@@ -792,9 +795,26 @@ function tax(calendar: SampleCalendar): AppSamples["tax"] {
       findings: [],
       totals: [],
     },
-    kvXml: "",
-    kvFileName: "",
-    xmlValidation: VatXmlValidation.NO_XML,
+    kvXml: buildElsterXml({
+      sender: {
+        name: company.companyName,
+        street: null,
+        postalCode: null,
+        city: null,
+        phone: null,
+        email: null,
+      },
+      taxNumber: SAMPLE_TAX_NUMBER,
+      year: Number(to.slice(0, 4)),
+      period: to.slice(5, 7),
+      fields: {
+        81: { value: sales, cents: false },
+        66: { value: inputVat, cents: true },
+        83: { value: netDue, cents: true },
+      },
+    }),
+    kvFileName: `UStVA-${to.slice(0, 7)}.xml`,
+    xmlValidation: VatXmlValidation.PORTAL_UPLOAD,
     exportCsv: "",
     exportCsvFileName: "",
   };

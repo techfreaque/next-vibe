@@ -241,8 +241,8 @@ export const translations = {
       },
       elster: {
         title: "ELSTER",
-        state: "In part",
-        text: "{{name}} works out the German VAT return with its box numbers. You enter it in ELSTER yourself. A file to upload is in progress.",
+        state: "Yes",
+        text: "{{name}} works out the German VAT return with its box numbers. You get a file to upload in Mein ELSTER, and you send it from there yourself. For the yearly return you get the figures to enter.",
       },
       gobd: {
         title: "GoBD",
