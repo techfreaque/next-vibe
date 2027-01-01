@@ -63,7 +63,8 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE users (
       id uuid PRIMARY KEY, email text UNIQUE, password text, private_name text,
       public_name text, locale text, signup_locale text, email_verified bool,
-      email_verification_deferred_for text, marketing_consent bool
+      email_verification_deferred_for text, marketing_consent bool,
+      created_at timestamp DEFAULT now()
     );
     CREATE TABLE leads (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text, business_name text, country text,
@@ -824,6 +825,78 @@ it("counts a browser resend inside the cooldown after an accepted mail", async (
     expect.objectContaining({ limits: ["email-cooldown"] }),
   );
   expect(deliver).toHaveBeenCalledTimes(1);
+});
+
+it("counts a second spelling of an inbox whose code was just confirmed", async () => {
+  const { issueSignupChallenge } = await import("./pending");
+  const { setHttpSecurityContext } =
+    await import("next-vibe/logger/security-event");
+  const refuse = async (
+    inbox: string,
+    account: { verified: boolean; age: string } | null,
+  ): Promise<{ counted: number; warned: number }> => {
+    const leadId = randomUUID();
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+    await pg.query(
+      "INSERT INTO signup_mail_attempts (scope, sent_at) VALUES ($1, now() - interval '30 seconds')",
+      [`email:${inbox}@gmail.com`],
+    );
+    if (account) {
+      await pg.query(
+        `INSERT INTO users (id, email, email_verified, created_at)
+         VALUES ($1, $2, $3, now() - $4::interval)`,
+        [randomUUID(), `${inbox}@gmail.com`, account.verified, account.age],
+      );
+    }
+    const logger = createEndpointLogger(false, defaultLocale);
+    const request = new NextRequest(
+      "https://example.test/api/en-US/user/public/signup",
+      { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const deliver = mock(async () => "fixture");
+    const refused = await issueSignupChallenge(
+      {
+        leadId,
+        email: `${inbox.slice(0, 3)}.${inbox.slice(3)}@gmail.com`,
+        passwordHash: "fixture",
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+      },
+      null,
+      null,
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      deliver,
+    );
+    expect(refused.success).toBe(false);
+    expect(deliver).not.toHaveBeenCalled();
+    const named = (calls: [message: string, ...metadata: LoggerMetadata[]][]): number =>
+      calls.filter(
+        ([message]) => message === "Signup confirmation send rate limited",
+      ).length;
+    return {
+      counted: named(info.mock.calls),
+      warned: named(warn.mock.calls),
+    };
+  };
+
+  expect(
+    await refuse("spellingone", { verified: true, age: "20 seconds" }),
+  ).toEqual({ counted: 1, warned: 0 });
+  // Nothing shows that the code arrived: the refusal stays visible.
+  const warned = { counted: 0, warned: 1 };
+  expect(await refuse("spellingtwo", null)).toEqual(warned);
+  expect(
+    await refuse("spellingthree", { verified: false, age: "20 seconds" }),
+  ).toEqual(warned);
+  expect(
+    await refuse("spellingfour", { verified: true, age: "1 day" }),
+  ).toEqual(warned);
 });
 
 it("counts an hourly refusal of another account after this browser confirmed one", async () => {

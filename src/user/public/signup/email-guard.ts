@@ -15,6 +15,7 @@ import {
   type AnyColumn,
   asc,
   eq,
+  gte,
   inArray,
   not,
   type SQL,
@@ -118,4 +119,25 @@ export async function findAliasAccounts(
     .from(users)
     .where(excludeUserId ? and(match, not(eq(users.id, excludeUserId))) : match)
     .orderBy(asc(users.createdAt), asc(users.id));
+}
+
+/** An account on the same inbox was created, with a confirmed address, since then. */
+export async function inboxConfirmedSince(
+  reader: Pick<typeof db, "select">,
+  email: string,
+  since: Date,
+): Promise<boolean> {
+  const [row] = await reader
+    .select({ id: users.id })
+    .from(users)
+    .where(
+      and(
+        inboxDomainFilter(email),
+        gte(users.createdAt, since),
+        eq(users.emailVerified, true),
+        eq(normalizedEmailSql(), normalizeEmailForUniqueness(email)),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }

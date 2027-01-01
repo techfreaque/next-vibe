@@ -66,7 +66,7 @@ import {
 } from "./db";
 import type { SignupPatchResponseOutput } from "./definition";
 import { mailNetworkKey } from "./disposable-mx";
-import { caseFoldedEmailSql } from "./email-guard";
+import { caseFoldedEmailSql, inboxConfirmedSince } from "./email-guard";
 import { emailDomain, normalizeEmailForUniqueness } from "./email-identity";
 import { SignupEventType } from "./event-type";
 import { recordExpiredSignups, recordSignupEvents } from "./events";
@@ -510,6 +510,15 @@ export async function issueSignupChallenge(
           );
         hasAcceptedRecentChallenge = recentAccepted.some(
           (row) => normalizeEmailForUniqueness(row.email) === normalizedTarget,
+        );
+      }
+      // A confirmed sign-up deletes its pending row: then the account shows that
+      // the code arrived.
+      if (isSameOriginEmailCooldown && !hasAcceptedRecentChallenge) {
+        hasAcceptedRecentChallenge = await inboxConfirmedSince(
+          tx,
+          input.email,
+          new Date(now.getTime() - MINUTE),
         );
       }
       const browserResendInCooldown =
