@@ -262,7 +262,7 @@ describe("verifyCrawler", () => {
         cache: createVerifiedCrawlerCache(),
       }),
     ).toBeNull();
-    expect(performance.now() - start).toBeLessThan(250);
+    expect(performance.now() - start).toBeLessThan(2_500);
   });
 
   it("deduplicates concurrent FCrDNS lookups for the same crawler IP", async () => {

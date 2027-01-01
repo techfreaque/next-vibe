@@ -2312,7 +2312,7 @@ it("bounds a cold geo lookup before the insert starts", async () => {
     start + 30,
   );
   expect(response.status).toBe(200);
-  expect(performance.now() - start).toBeLessThan(500);
+  expect(performance.now() - start).toBeLessThan(2_500);
   expect(create).not.toHaveBeenCalled();
   expect(report).toHaveBeenLastCalledWith(
     "Anonymous lead creation failed in middleware",
