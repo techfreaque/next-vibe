@@ -211,7 +211,15 @@ function FileAttachmentItem({
     return <GenericAttachment attachment={attachment} displayUrl={null} />;
   }
   if (isImage(mimeType)) {
-    return <ImageAttachment attachment={attachment} displayUrl={displayUrl} />;
+    return (
+      <ImageAttachment
+        attachment={attachment}
+        displayUrl={displayUrl}
+        imageSrc={
+          safeUrl ? safeUrl : `data:${mimeType};base64,${attachment.data ?? ""}`
+        }
+      />
+    );
   }
   if (isVideo(mimeType)) {
     return (
@@ -236,9 +244,16 @@ function UnavailableAttachment(): JSX.Element {
 function ImageAttachment({
   attachment,
   displayUrl,
+  imageSrc,
 }: {
   attachment: FileAttachment;
-  displayUrl: string | null;
+  displayUrl: string;
+  /**
+   * Inline bytes go into the picture itself: a browser whose blob storage is
+   * broken reads every blob: URL as 0 bytes (prod NSEEtzPWyGyoZxsf). The link
+   * keeps the blob: URL, browsers open no data: URL in a tab.
+   */
+  imageSrc: string;
 }): JSX.Element {
   const retry = useImageLoadRetry(displayUrl);
   // Opening or saving the full image may leave the page's session (iOS
@@ -247,12 +262,12 @@ function ImageAttachment({
 
   // The person's own file is there, this browser just cannot decode it (prod
   // W02o2NYy06N3aZDj): show the file row, as for a video.
-  if (retry.failed && displayUrl?.startsWith("blob:")) {
+  if (retry.failed && displayUrl.startsWith("blob:")) {
     return (
       <GenericAttachment attachment={attachment} displayUrl={displayUrl} />
     );
   }
-  if (retry.failed || (displayUrl !== null && openUrl === null)) {
+  if (retry.failed || openUrl === null) {
     return (
       <Div className="rounded-xl overflow-hidden bg-muted/20 border border-border/50">
         <UnavailableAttachment />
@@ -264,14 +279,14 @@ function ImageAttachment({
   return (
     <Div className="rounded-xl overflow-hidden bg-muted/20 border border-border/50">
       <ExternalLink
-        href={openUrl ?? withAttachmentLinkVia(displayUrl ?? "", "fallback")}
+        href={openUrl ?? withAttachmentLinkVia(displayUrl, "fallback")}
         target="_blank"
         rel="noopener noreferrer"
         className="block"
       >
         <Image
           key={retry.key}
-          src={displayUrl ?? ""}
+          src={imageSrc}
           alt={attachment.filename}
           width={800}
           height={600}

@@ -1329,7 +1329,6 @@ export function handleResourceLoadError(
         event.isTrusted &&
         image &&
         !image.isConnected &&
-        details.resourceScheme === "blob:" &&
         localImageBytes !== null &&
         localImageBytes !== "pending" &&
         localImageBytes.size > 0 &&
