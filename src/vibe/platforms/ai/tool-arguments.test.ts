@@ -321,6 +321,29 @@ describe("model tool arguments", () => {
     ).toEqual({ input: { query: "fixture" }, issues: [] });
   });
 
+  it("takes a short enum name for a target's field", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const { input } = await completeNamedTargetInput(
+      "web-search",
+      { query: "fixture", provider: "brave" },
+      {
+        user,
+        logger: createEndpointLogger(false, defaultLocale),
+        toolExecutionContext: rootlessToolExecutionContext(),
+      },
+    );
+
+    expect(input).toEqual({
+      query: "fixture",
+      provider: "enums.provider.BRAVE",
+    });
+  });
+
   it("points wrapped skill creation at the actual variant model selection field", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

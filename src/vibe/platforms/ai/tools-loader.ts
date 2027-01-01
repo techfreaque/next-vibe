@@ -1776,6 +1776,19 @@ const TEXT_LEAVING_CHAT: Readonly<Record<string, readonly string[]>> = {
  * Fill in what the turn and its chat leave only one reading for (the folder
  * of a named chat, the chat's only image). `issues` name what stays open.
  */
+/** Short enum names, for a target reached through execute-tool as well. */
+function withEnumKeyValues(
+  properties: () => JSONSchema7["properties"],
+  input: WidgetData,
+): WidgetData {
+  return input !== null &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    !(input instanceof Date)
+    ? matchEnumKeyValues(properties(), input)
+    : input;
+}
+
 async function completeTargetInput(
   target: CreateApiEndpointAny,
   input: WidgetData,
@@ -1868,10 +1881,13 @@ async function completeTargetInput(
         withoutBlankFieldAnnotations(
           knownFields,
           withPaginationLimit(
-            withCurrentChat(
-              name,
-              withMediaModelId(name, childInput),
-              context.toolExecutionContext.threadId,
+            withEnumKeyValues(
+              () => schema().properties,
+              withCurrentChat(
+                name,
+                withMediaModelId(name, childInput),
+                context.toolExecutionContext.threadId,
+              ),
             ),
             () => schema().properties,
           ),
