@@ -187,13 +187,13 @@ function robotsCacheWindows(
   return { expiresAt, staleUntil };
 }
 
-const PLAIN_TEXT_CONTENT_TYPES = new Set([
-  "text/plain",
-  "text/markdown",
-  "text/css",
-  "text/javascript",
-  "application/javascript",
-]);
+/** Every text type but a page: source code, CSV and calendars never end as a list. */
+function isPlainTextContentType(mime: string | undefined): boolean {
+  return (
+    mime === "application/javascript" ||
+    (mime?.startsWith("text/") === true && mime !== "text/html")
+  );
+}
 
 export function isJsonContentType(mime: string | undefined): boolean {
   return (
@@ -221,7 +221,7 @@ export function skipsHtmlConversion(mime: string | undefined): boolean {
     isJsonContentType(normalized) ||
     (normalized !== "application/xhtml+xml" && isXmlContentType(normalized)) ||
     normalized === PDF_CONTENT_TYPE ||
-    (normalized !== undefined && PLAIN_TEXT_CONTENT_TYPES.has(normalized))
+    isPlainTextContentType(normalized)
   );
 }
 

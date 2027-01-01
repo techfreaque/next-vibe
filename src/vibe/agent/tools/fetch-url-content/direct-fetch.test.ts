@@ -127,6 +127,27 @@ describe("fetchDirect application/octet-stream", () => {
     });
   });
 
+  it("reads source code and tables under their own text type", async () => {
+    // Prod FGEzvWBO 2027-01-01: a C file as text/x-c was refused.
+    const { fetchDirect, skipsHtmlConversion } = await loadDirect();
+    answers = { "raw.example.com": ["93.184.215.14"] };
+    const source = "#include <stdio.h>\nint main(void) { return 0; }\n";
+    for (const type of ["text/x-c", "text/csv; charset=utf-8"]) {
+      const result = await fetchDirect(
+        "https://raw.example.com/main.c",
+        recordingFetch([], (url) =>
+          url.endsWith("/robots.txt")
+            ? new Response(null, { status: 404 })
+            : new Response(source, { headers: { "content-type": type } }),
+        ),
+        5000,
+      );
+      expect(result).toMatchObject({ ok: true, html: source });
+      expect(skipsHtmlConversion(result.evidence.contentType)).toBe(true);
+    }
+    expect(skipsHtmlConversion("text/html")).toBe(false);
+  });
+
   it("tells text from binary bytes", async () => {
     const { looksLikeText } = await loadDirect();
     const encode = (value: string): Uint8Array =>
