@@ -1,6 +1,7 @@
 import { AlertKind } from "@/messenger/alert-cases/enum";
 import type { AlertSignal } from "@/messenger/alert-cases/repository";
 
+import { FINANCE_CONFIG } from "../config";
 import {
   AlertSeverity,
   FinanceAlertType,
@@ -18,21 +19,46 @@ import type { FinanceAlertFacts, ProviderAlertFacts } from "./facts";
 /** What a rise in spending means for our money. */
 export type SpendMood = "covered" | "loss" | "unexplained";
 
+/**
+ * What the use behind a spending was worth in credits. Free credits are no
+ * income: we pay for them.
+ */
+export function bookedUsd(metadata: AlertCandidate["metadata"]): {
+  paid: number;
+  free: number;
+} {
+  const usd = (dollars: string, credits: string): number | undefined => {
+    const known = metadata[dollars];
+    const counted = metadata[credits];
+    return typeof known === "number"
+      ? known
+      : typeof counted === "number"
+        ? counted * FINANCE_CONFIG.creditValueUsd
+        : undefined;
+  };
+  const { billedUsd } = metadata;
+  return {
+    paid:
+      usd("packCreditsUsd", "ledgerPackCredits") ??
+      (typeof billedUsd === "number" ? billedUsd : 0),
+    free: usd("freeCreditsUsd", "ledgerFreeCredits") ?? 0,
+  };
+}
+
 export function spendMood({
   metadata,
 }: Pick<AlertCandidate, "metadata">): SpendMood {
-  if (metadata.spendBasis === "provider-api") {
-    return metadata.ledgerAboveProvider !== true &&
-      hasUnexplainedSpend(providerSpendEvidence(metadata)) &&
-      metadata.ledgerExplained !== true &&
-      metadata.providerReceiptsMatch !== true
-      ? "unexplained"
-      : "covered";
+  if (
+    metadata.spendBasis === "provider-api" &&
+    metadata.ledgerAboveProvider !== true &&
+    hasUnexplainedSpend(providerSpendEvidence(metadata)) &&
+    metadata.ledgerExplained !== true &&
+    metadata.providerReceiptsMatch !== true
+  ) {
+    return "unexplained";
   }
-  const { billedUsd, spendUsd } = metadata;
-  return typeof billedUsd === "number" &&
-    typeof spendUsd === "number" &&
-    billedUsd < spendUsd
+  const { spendUsd } = metadata;
+  return typeof spendUsd === "number" && bookedUsd(metadata).paid < spendUsd
     ? "loss"
     : "covered";
 }

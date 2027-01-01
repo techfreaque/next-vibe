@@ -65,6 +65,7 @@ import {
 import { ApiProvider } from "@/vibe/agent/models/models";
 
 import { financeSignals } from "./alert/signal";
+import { lowBalanceLimit } from "./alert/state";
 import { FINANCE_CONFIG } from "./config";
 import { ConsumptionRepository } from "./consumption-repository";
 import {
@@ -494,7 +495,6 @@ interface LowBalanceObservation {
   provider: typeof FinanceSourceValue;
   candidate: AlertCandidate | null;
   spendEvidence?: SpendEvidence;
-  floorUsd?: number;
   autoTopUp?: { balanceUsd: number; floorUsd: number; graceHours: number };
 }
 
@@ -1440,13 +1440,15 @@ export class FinanceRepository {
           });
       }
 
-      const observation = FinanceRepository.lowBalanceObservation({
+      const observation = await FinanceRepository.lowBalanceObservation({
         provider,
         label: adapter.label,
         account,
         balanceUsd,
         balanceNative,
+        autoTopUp: (account ?? result).autoTopUp,
         thresholds,
+        now,
       });
       if (observation) {
         balances.push({ ...observation, spendEvidence: alertEvidence });
@@ -1498,19 +1500,28 @@ export class FinanceRepository {
 
   /**
    * What one provider reading means for its low-balance floor: an auto top-up
-   * wallet (grace window), the uncensored.ai key balance, or a plain credit or
-   * USD floor. null when the provider has no floor.
+   * wallet (grace window), the uncensored.ai key balance, or another wallet
+   * that somebody has to fill. null when the provider has no floor.
    */
-  private static lowBalanceObservation(input: {
+  private static async lowBalanceObservation(input: {
     provider: (typeof ProviderSources)[number];
     label: string;
     account: ProviderReadingOk | null;
     balanceUsd: number | null;
     balanceNative: number | null;
+    autoTopUp?: ProviderReadingOk["autoTopUp"];
     thresholds: Thresholds;
-  }): LowBalanceObservation | null {
-    const { provider, label, account, balanceUsd, balanceNative, thresholds } =
-      input;
+    now: Date;
+  }): Promise<LowBalanceObservation | null> {
+    const {
+      provider,
+      label,
+      account,
+      balanceUsd,
+      balanceNative,
+      thresholds,
+      now,
+    } = input;
     const autoTopUp = AUTO_TOP_UP_THRESHOLDS[provider];
     if (autoTopUp && balanceUsd !== null && Number.isFinite(balanceUsd)) {
       return {
@@ -1528,15 +1539,24 @@ export class FinanceRepository {
       if (activeKeyCredits === undefined) {
         return null;
       }
-      const floorUsd = thresholds.uncensoredAiLowBalanceUsd;
+      const limit = await lowBalanceLimit(
+        provider,
+        {
+          amount: thresholds.uncensoredAiLowBalanceUsd,
+          criticalFraction:
+            FINANCE_CONFIG.uncensoredAiLowBalanceCriticalFraction,
+        },
+        now,
+      );
       return {
         provider,
-        floorUsd,
         candidate: detectCreditLowBalance({
           provider,
           providerLabel: label,
           balance: activeKeyCredits * UNCENSORED_CREDIT_USD,
-          warningFloor: floorUsd,
+          warningFloor: limit.warning,
+          criticalFloor: limit.critical,
+          byUse: limit.byUse,
           unit: "usd",
           activeKeyCredits,
           // A top-up lands in the account wallet; only credits assigned to
@@ -1553,8 +1573,6 @@ export class FinanceRepository {
                     Math.max(0, account.balanceNative - activeKeyCredits) *
                     UNCENSORED_CREDIT_USD,
                 },
-          criticalFraction:
-            FINANCE_CONFIG.uncensoredAiLowBalanceCriticalFraction,
         }),
       };
     }
@@ -1563,13 +1581,24 @@ export class FinanceRepository {
     if (!creditFloor || judgedNative === null) {
       return null;
     }
+    // A working automatic top-up refills long before days of use are left.
+    const limit = await lowBalanceLimit(
+      provider,
+      {
+        amount: thresholds[creditFloor],
+        fixed: input.autoTopUp !== undefined && !input.autoTopUp.failed,
+      },
+      now,
+    );
     return {
       provider,
       candidate: detectCreditLowBalance({
         provider,
         providerLabel: label,
         balance: judgedNative,
-        warningFloor: thresholds[creditFloor],
+        warningFloor: limit.warning,
+        criticalFloor: limit.critical,
+        byUse: limit.byUse,
         unit: USD_BALANCE_FLOOR_SOURCES.has(provider) ? "usd" : "credits",
       }),
     };
@@ -2890,14 +2919,16 @@ export class FinanceRepository {
     const live =
       reading &&
       provider &&
-      FinanceRepository.lowBalanceObservation({
+      (await FinanceRepository.lowBalanceObservation({
         provider,
         label: providerLabel(provider),
         account: reading,
         balanceUsd: reading.balanceUsd,
         balanceNative: reading.balanceNative,
+        autoTopUp: reading.autoTopUp,
         thresholds,
-      });
+        now,
+      }));
     // Unreadable now, or the live reading carries no floor figure: the run's
     // reading stands.
     if (!live) {
@@ -2933,7 +2964,7 @@ export class FinanceRepository {
       logger,
     );
     const { provider, autoTopUp } = observation;
-    const floorUsd = autoTopUp?.floorUsd ?? observation.floorUsd ?? null;
+    const floorUsd = autoTopUp?.floorUsd ?? null;
     const claim = await db.transaction(
       async (tx): Promise<AlertClaim | null> => {
         const query = tx
@@ -3135,7 +3166,7 @@ export class FinanceRepository {
           (ledgerExplained === true || providerReceiptsMatch === true) &&
           ledgerUnderRecorded === false &&
           !unexplainedProviderSpend)) &&
-      (delivery === "sent" || delivery === "known");
+      (delivery === "sent" || delivery === "shown" || delivery === "known");
     const log = drainObservationDelivered
       ? logger.info.bind(logger)
       : logger.error.bind(logger);

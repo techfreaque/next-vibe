@@ -404,26 +404,32 @@ export const translations: typeof enTranslations = {
         "OpenRouter: próg alertu o doładowaniu automatycznym (USD)",
       openrouterAutoTopUpGraceHours:
         "OpenRouter: czas na doładowanie automatyczne (godziny)",
-      gabLowBalanceCredits: "Gab AI: minimalne saldo (kredyty)",
+      gabLowBalanceCredits:
+        "Gab AI: minimalne saldo (kredyty, gdy zużycie nie jest znane)",
       uncensoredAiLowBalanceUsd:
-        "Minimalne saldo kluczy API uncensored.ai (USD)",
-      freedomGptLowBalanceCredits: "FreedomGPT: minimalne saldo (kredyty)",
+        "Minimalne saldo kluczy API uncensored.ai (USD, gdy zużycie nie jest znane)",
+      freedomGptLowBalanceCredits:
+        "FreedomGPT: minimalne saldo (kredyty, gdy zużycie nie jest znane)",
       nanoGptAutoTopUpFloorUsd:
         "NanoGPT próg alarmu dla automatycznego doładowania (USD)",
       nanoGptAutoTopUpGraceHours:
         "NanoGPT czas oczekiwania na automatyczne doładowanie (godziny)",
       veniceAutoTopUpFloorUsd:
         "Venice próg alarmu dla automatycznego doładowania (USD)",
-      modelsLabLowBalanceUsd: "Próg salda ModelsLab (USD, doładowanie ręczne)",
+      modelsLabLowBalanceUsd:
+        "Próg salda ModelsLab (USD, doładowanie ręczne, gdy zużycie nie jest znane)",
       aimlApiAutoTopUpFloorUsd:
         "AI/ML API próg alarmu dla automatycznego doładowania (USD)",
       aimlApiAutoTopUpGraceHours:
         "AI/ML API czas oczekiwania na automatyczne doładowanie (godziny)",
-      edenAiLowBalanceUsd: "Próg salda Eden AI (USD)",
-      mojeekLowBalanceUsd: "Próg salda Mojeek (USD)",
-      yepLowBalanceUsd: "Próg salda Yep (USD)",
-      braveLowBalanceUsd: "Próg salda Brave Search (USD)",
-      kagiLowBalanceUsd: "Próg salda Kagi (USD)",
+      edenAiLowBalanceUsd:
+        "Próg salda Eden AI (USD, gdy zużycie nie jest znane)",
+      mojeekLowBalanceUsd:
+        "Próg salda Mojeek (USD, gdy zużycie nie jest znane)",
+      yepLowBalanceUsd: "Próg salda Yep (USD, gdy zużycie nie jest znane)",
+      braveLowBalanceUsd:
+        "Próg salda Brave Search (USD, gdy zużycie nie jest znane)",
+      kagiLowBalanceUsd: "Próg salda Kagi (USD, gdy zużycie nie jest znane)",
       openUncensoredLowBalanceUsd: "Próg salda OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Venice czas oczekiwania na automatyczne doładowanie (godziny)",

@@ -10,7 +10,7 @@ export const translations = {
     topUp: {
       title: "Top up {{amount}} at {{provider}}",
       effect:
-        "Lasts about 7 days at the current use. Only Max can pay. What is paid in stays there.",
+        "Together with the rest, that lasts about {{covers}} at the current use. Only Max can pay. What is paid in stays there.",
     },
     assign: {
       title: "Assign {{unassigned}} to the API key at {{provider}}",
@@ -20,7 +20,7 @@ export const translations = {
     reread: {
       title: "Read the balances again",
       effect:
-        "Do this after the payment. This case ends by itself as soon as the money covers a day.",
+        "Do this after the payment. This case ends by itself within an hour once the money lasts {{enough}}.",
       link: "Read balances",
     },
     usage: {
@@ -102,6 +102,15 @@ export const translations = {
         "Shows each attempt with the answer of the bank. Changes nothing.",
       link: "Open the attempts",
     },
+    topUpOpen: {
+      title: "Top up at {{provider}}",
+      effect: "Only Max can pay. What is paid in stays there.",
+    },
+    freeLimit: {
+      title: "Look at today's limit for free credits",
+      effect: "Shows how much of it is used and who uses it. Changes nothing.",
+      link: "Open the limit",
+    },
   },
   cause: {
     unassigned:
@@ -112,7 +121,7 @@ export const translations = {
       "The balance is below {{trigger}}, and the automatic top-up has not come in yet.",
     moreUse:
       "More use than normal: {{spend}} in the last 24 hours instead of {{normal}}.",
-    normalUse: "Normal use. The last top-up is used up.",
+    normalUse: "Normal use. The last top-up is almost used up.",
     unreadable: "The provider answered: {{reason}}",
     hosts:
       "{{provider}} passes our calls on to other hosts, and its own credit at {{hosts}} is used up. Ours is fine.",
@@ -128,6 +137,8 @@ export const translations = {
     declined: "The banks declined {{declines}} attempts.",
     notReached:
       "No attempt reached a bank. The checkout page or the messages from the payment provider may be broken.",
+    usedUp: "Normal use. The last top-up is used up.",
+    free: "{{freeShare}} of it ran on free credits, which we pay for.",
   },
   ifNothing: {
     stop: "{{stopCount}} models stop answering, because no other provider has them: {{stopNames}}.",
@@ -141,6 +152,9 @@ export const translations = {
     loss: "We lose money with each of these answers.",
     unexplained:
       "If it is a stolen key, it goes on until the money there is gone.",
+    search:
+      "Web search goes on with another search engine. Only people who picked {{provider}} themselves get an error.",
+    searchStops: "Web search stops, because no other search engine is set up.",
   },
   proof: {
     calls: "{{calls}} calls from {{accounts}} accounts",
@@ -154,9 +168,8 @@ export const translations = {
   },
   over: {
     money: {
-      subject: "{{provider}} has money again: {{left}}",
-      summary:
-        "The balance covers at least a day at the current use. Nothing is left to do.",
+      subject: "{{provider}}: {{left}} lasts {{lasts}}",
+      summary: "That is enough at the current use. Nothing is left to do.",
     },
     subject: "{{provider}}: back to normal",
     named: "Over: {{subject}}",
@@ -207,9 +220,7 @@ export const translations = {
     low: {
       subject: "{{provider}} is empty in {{lasts}}: {{left}} left",
       summary:
-        "{{provider}} has {{left}} left and loses {{rate}} an hour. That lasts {{lasts}}.",
-      belowLimit:
-        "{{provider}} has {{left}} left. The warning limit is {{threshold}}.",
+        "{{provider}} has {{left}} left and uses {{rate}}. That lasts {{lasts}}.",
     },
     empty: {
       subject: "{{provider}} refuses our calls: the money is used up",
@@ -312,6 +323,11 @@ export const translations = {
       cause: "The checkout does not finish.",
       ifNothing: "We lose every sale as long as the checkout is broken.",
     },
+    lowUnknown: {
+      subject: "{{provider}} is running low: {{left}} left",
+      summary:
+        "{{provider}} has {{left}} left. The warning limit is {{threshold}}.",
+    },
   },
   marginCauses: {
     shownPrice: "Cost above the shown price",
@@ -321,4 +337,6 @@ export const translations = {
     unsettled: "Provider receipts missing from the ledger",
     unexplained: "Unexplained wallet debits",
   },
+  perHour: "{{amount}} an hour",
+  perDay: "{{amount}} a day",
 };

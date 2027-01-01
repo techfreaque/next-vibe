@@ -1,22 +1,33 @@
 import "server-only";
 
-import { beforeAll, describe, expect, it } from "bun:test";
+import { afterEach, beforeAll, describe, expect, it, mock } from "bun:test";
+import { eq, inArray } from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import type { JsonValue } from "next-vibe/core/utils/json";
+import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { alertCases } from "@/messenger/alert-cases/db";
 import { AlertKind, type AlertKindValue } from "@/messenger/alert-cases/enum";
+import { scopedTranslation as casesTranslation } from "@/messenger/alert-cases/i18n";
 import { alertComposer } from "@/messenger/alert-cases/kinds";
 import type { AlertReport } from "@/messenger/alert-cases/report";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
+import type {
+  PlatformMailInput,
+  PlatformMailResult,
+} from "@/messenger/system-mailbox/platform-send";
 
+import { financeProviderSnapshots } from "../db";
 import { AlertSeverity, FinanceAlertType, FinanceSource } from "../enum";
 import type { AlertCandidate } from "../logic";
 import type { FinanceAlertFacts } from "./facts";
 import { financeSignals } from "./signal";
+import { lowBalanceLimit } from "./state";
 
 const LOCALES: readonly CountryLanguage[] = [
   defaultLocale,
@@ -241,5 +252,156 @@ describe("finance and provider reports", () => {
       [`spend:${FinanceSource.VENICE}`, 2],
       [`balance:${FinanceSource.VENICE}`, 1],
     ]);
+  });
+});
+
+/** Hourly readings of the last 8 days, as the balance task stores them. */
+async function seedReadings(
+  provider: typeof FinanceSource.MOJEEK | typeof FinanceSource.GAB,
+  reading: (hoursAgo: number) => Partial<
+    typeof financeProviderSnapshots.$inferInsert
+  >,
+): Promise<void> {
+  const hour = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+  await db.delete(financeProviderSnapshots).where(
+    eq(financeProviderSnapshots.provider, provider),
+  );
+  await db.insert(financeProviderSnapshots).values(
+    Array.from({ length: 180 }, (_entry, hoursAgo) => {
+      const at = new Date(hour - hoursAgo * 3_600_000);
+      return { provider, bucketAt: at, capturedAt: at, ...reading(hoursAgo) };
+    }),
+  );
+}
+
+describe("a wallet that is low", () => {
+  afterEach(async () => {
+    await db
+      .delete(financeProviderSnapshots)
+      .where(
+        inArray(financeProviderSnapshots.provider, [
+          FinanceSource.MOJEEK,
+          FinanceSource.GAB,
+        ]),
+      );
+  });
+
+  // Production, 2027-01-01: "Mojeek is empty in 33 days: 4.6 credits left.
+  // Top up $20, lasts about 7 days."
+  it("counts the days that are left, in dollars", async () => {
+    await seedReadings(FinanceSource.MOJEEK, () => ({
+      balanceUsd: 4.62,
+      balanceNative: 4.62,
+      unit: "usd",
+      spendUsd: 0.13 / 24,
+      elapsedHours: 1,
+    }));
+    const limit = await lowBalanceLimit(FinanceSource.MOJEEK, { amount: 5 });
+    expect(limit.byUse).toBe(true);
+    expect(limit.warning).toBeCloseTo(0.39);
+    const stored = {
+      provider: FinanceSource.MOJEEK,
+      item: {
+        ...finding(FinanceAlertType.LOW_BALANCE, FinanceSource.MOJEEK, {
+          balanceCredits: 4.62,
+          thresholdCredits: 5,
+        }),
+      },
+    };
+    const report = await compose(AlertKind.PROVIDER, stored);
+    expect(report.summary).toBe(
+      "Mojeek has $4.62 left and uses $0.13 a day. That lasts 36 days.",
+    );
+    expect(report.steps[0]).toMatchObject({
+      title: "Top up $20.00 at Mojeek",
+      effect: expect.stringContaining("lasts about 189 days"),
+    });
+    expect(JSON.stringify(report)).not.toMatch(/No model stops|4.6 credits/);
+    const composer = await alertComposer(AlertKind.PROVIDER);
+    const now = new Date();
+    const seen = new Date(now.getTime() - 60 * 60_000);
+    expect(await composer.isOver(stored, seen, now)).toBe(true);
+  });
+
+  it("counts a wallet without dollars in credits, by what it lost", async () => {
+    await seedReadings(FinanceSource.GAB, (hoursAgo) => ({
+      balanceUsd: null,
+      balanceNative: 40 + hoursAgo,
+      unit: "credits",
+      // Our estimate is far off for such a wallet.
+      spendNative: 20,
+    }));
+    const report = await compose(AlertKind.PROVIDER, {
+      provider: FinanceSource.GAB,
+      item: finding(FinanceAlertType.LOW_BALANCE, FinanceSource.GAB, {
+        balanceCredits: 40,
+        thresholdCredits: 72,
+      }),
+    });
+    expect(report.summary).toContain("40 credits left");
+    expect(report.summary).toContain("lasts 40 hours");
+    expect(report.steps[0]?.title).not.toContain("$");
+  });
+});
+
+describe("spending that our users paid for", () => {
+  const { t } = casesTranslation.scopedT(defaultLocale);
+  const logger = createEndpointLogger(false, defaultLocale);
+  const realDeps = AlertCasesRepository.deps;
+  const [covered] = financeSignals([FINDINGS.covered]);
+  afterEach(async () => {
+    AlertCasesRepository.deps = realDeps;
+    await db
+      .delete(alertCases)
+      .where(eq(alertCases.caseKey, covered.signal.key));
+  });
+
+  it("shows in the app and mails only when it turns into a loss", async () => {
+    const send = mock(
+      async (mail: PlatformMailInput): Promise<PlatformMailResult> => ({
+        ok: mail.subject !== "",
+        detail: "sent",
+        messageId: "<fixture@test>",
+      }),
+    );
+    AlertCasesRepository.deps = { mails: () => true, send };
+    expect(await AlertCasesRepository.raise(covered.signal, logger)).toBe(
+      "shown",
+    );
+    await AlertCasesRepository.check(logger, t);
+    expect(send).not.toHaveBeenCalled();
+    const list = await AlertCasesRepository.list(
+      { kind: AlertKind.PROVIDER, limit: 50 },
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(
+      list.success &&
+        list.data.cases.some(({ subject }) => subject.includes("covered")),
+    ).toBe(true);
+
+    // Free credits are no income.
+    const [loss] = financeSignals([
+      finding(FinanceAlertType.BALANCE_DRAIN, FinanceSource.VENICE, {
+        ...coveredDrain,
+        spendUsd: 11.4,
+        billedUsd: 18.39,
+        packCreditsUsd: 0,
+        freeCreditsUsd: 18.39,
+      }),
+    ]);
+    expect(await AlertCasesRepository.raise(loss.signal, logger)).toBe(
+      "mailed",
+    );
+    expect(send.mock.calls[0]?.[0].subject).toContain("$11.40 lost");
+    expect(send.mock.calls[0]?.[0].text).toContain("ran on free credits");
+    // Who got a mail about it also hears that it is over.
+    await AlertCasesRepository.check(
+      logger,
+      t,
+      new Date(Date.now() + 4 * 3_600_000),
+    );
+    expect(send.mock.calls.length).toBe(2);
   });
 });

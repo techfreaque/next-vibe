@@ -10,6 +10,7 @@ import { db } from "next-vibe/database";
 
 import type { EnvKeyName } from "@/generated/env/keys";
 
+import { lowBalanceLimit } from "../alert/state";
 import { financeProviderSnapshots } from "../db";
 import { FinanceSource, type FinanceSourceValue } from "../enum";
 import {
@@ -62,16 +63,17 @@ export type ProviderKeyReading =
   /** This provider has no balance API to ask. */
   | { state: "unmeasured"; balance: ProviderBalance | null };
 
-function toBalance(
+async function toBalance(
   source: typeof FinanceSourceValue,
   reading: {
     balanceUsd: number | null;
     balanceNative: number | null;
     spendableNative?: number;
+    autoTopUp?: { failed: boolean };
   },
   thresholds: Thresholds,
   readAt: Date,
-): ProviderBalance | null {
+): Promise<ProviderBalance | null> {
   const usdKey =
     source === FinanceSource.UNCENSORED_AI
       ? "uncensoredAiLowBalanceUsd"
@@ -89,7 +91,17 @@ function toBalance(
   return {
     amount,
     unit: inUsd ? "usd" : "credits",
-    lowBelow: key && inUsd === floorInUsd ? thresholds[key] : null,
+    lowBelow:
+      key && inUsd === floorInUsd
+        ? (
+            await lowBalanceLimit(source, {
+              amount: thresholds[key],
+              fixed:
+                AUTO_TOP_UP_THRESHOLDS[source] !== undefined ||
+                reading.autoTopUp?.failed === false,
+            })
+          ).warning
+        : null,
     readAt: readAt.toISOString(),
   };
 }
@@ -119,7 +131,12 @@ export async function readProviderKey(
       // Without a balance, some wallets report their call count.
       balance:
         snapshot && snapshot.unit !== "calls"
-          ? toBalance(entry.source, snapshot, thresholds, snapshot.capturedAt)
+          ? await toBalance(
+              entry.source,
+              snapshot,
+              thresholds,
+              snapshot.capturedAt,
+            )
           : null,
     };
   }
@@ -131,7 +148,7 @@ export async function readProviderKey(
   if (result.status === "ok") {
     return {
       state: "working",
-      balance: toBalance(entry.source, result, thresholds, new Date()),
+      balance: await toBalance(entry.source, result, thresholds, new Date()),
     };
   }
   return /\bHTTP 40[13]\b/.test(result.reason)

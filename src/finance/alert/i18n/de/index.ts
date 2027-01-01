@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     topUp: {
       title: "{{amount}} bei {{provider}} aufladen",
       effect:
-        "Reicht beim aktuellen Verbrauch etwa 7 Tage. Nur Max kann zahlen. Eingezahltes Geld bleibt dort.",
+        "Reicht zusammen mit dem Rest beim aktuellen Verbrauch etwa {{covers}}. Nur Max kann zahlen. Eingezahltes Geld bleibt dort.",
     },
     assign: {
       title: "{{unassigned}} bei {{provider}} dem API-Schlüssel zuweisen",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     reread: {
       title: "Guthaben neu abfragen",
       effect:
-        "Nach der Zahlung ausführen. Der Fall schließt sich von selbst, sobald das Geld für einen Tag reicht.",
+        "Nach der Zahlung ausführen. Der Fall schließt sich innerhalb einer Stunde von selbst, sobald das Geld {{enough}} reicht.",
       link: "Guthaben abfragen",
     },
     usage: {
@@ -104,6 +104,16 @@ export const translations: typeof enTranslations = {
       effect: "Zeigt jeden Versuch mit der Antwort der Bank. Ändert nichts.",
       link: "Versuche öffnen",
     },
+    topUpOpen: {
+      title: "Bei {{provider}} aufladen",
+      effect: "Nur Max kann zahlen. Eingezahltes Geld bleibt dort.",
+    },
+    freeLimit: {
+      title: "Das heutige Limit für kostenlose Credits ansehen",
+      effect:
+        "Zeigt, wie viel davon verbraucht ist und von wem. Ändert nichts.",
+      link: "Limit öffnen",
+    },
   },
   cause: {
     unassigned:
@@ -114,7 +124,8 @@ export const translations: typeof enTranslations = {
       "Das Guthaben liegt unter {{trigger}}, die automatische Aufladung ist noch nicht eingegangen.",
     moreUse:
       "Mehr Verbrauch als sonst: {{spend}} in den letzten 24 Stunden statt {{normal}}.",
-    normalUse: "Normaler Verbrauch. Die letzte Aufladung ist aufgebraucht.",
+    normalUse:
+      "Normaler Verbrauch. Die letzte Aufladung ist fast aufgebraucht.",
     unreadable: "Der Anbieter antwortete: {{reason}}",
     hosts:
       "{{provider}} reicht unsere Anfragen an andere Hoster weiter, und deren Guthaben bei {{hosts}} ist aufgebraucht. Unseres ist in Ordnung.",
@@ -131,6 +142,8 @@ export const translations: typeof enTranslations = {
     declined: "Die Banken haben {{declines}} Versuche abgelehnt.",
     notReached:
       "Kein Versuch erreichte eine Bank. Vielleicht ist die Bezahlseite defekt, oder die Meldungen des Zahlungsanbieters kommen nicht an.",
+    usedUp: "Normaler Verbrauch. Die letzte Aufladung ist aufgebraucht.",
+    free: "{{freeShare}} davon liefen über kostenlose Credits, und die zahlen wir.",
   },
   ifNothing: {
     stop: "{{stopCount}} Modelle antworten nicht mehr, weil kein anderer Anbieter sie hat: {{stopNames}}.",
@@ -144,6 +157,10 @@ export const translations: typeof enTranslations = {
     loss: "Wir verlieren mit jeder dieser Antworten Geld.",
     unexplained:
       "Ist es ein gestohlener Schlüssel, geht es weiter, bis das Geld dort weg ist.",
+    search:
+      "Die Websuche läuft mit einer anderen Suchmaschine weiter. Nur wer {{provider}} selbst ausgewählt hat, bekommt einen Fehler.",
+    searchStops:
+      "Die Websuche fällt aus, weil keine andere Suchmaschine eingerichtet ist.",
   },
   proof: {
     calls: "{{calls}} Aufrufe von {{accounts}} Konten",
@@ -157,9 +174,9 @@ export const translations: typeof enTranslations = {
   },
   over: {
     money: {
-      subject: "{{provider}} hat wieder Geld: {{left}}",
+      subject: "{{provider}}: {{left}} reichen {{lasts}}",
       summary:
-        "Das Guthaben reicht beim aktuellen Verbrauch mindestens einen Tag. Es ist nichts mehr zu tun.",
+        "Das genügt beim aktuellen Verbrauch. Es ist nichts mehr zu tun.",
     },
     subject: "{{provider}}: wieder normal",
     named: "Erledigt: {{subject}}",
@@ -210,9 +227,7 @@ export const translations: typeof enTranslations = {
     low: {
       subject: "{{provider}} ist in {{lasts}} leer: noch {{left}}",
       summary:
-        "{{provider}} hat noch {{left}} und verliert {{rate}} pro Stunde. Das reicht {{lasts}}.",
-      belowLimit:
-        "{{provider}} hat noch {{left}}. Die Warngrenze liegt bei {{threshold}}.",
+        "{{provider}} hat noch {{left}} und verbraucht {{rate}}. Das reicht {{lasts}}.",
     },
     empty: {
       subject:
@@ -322,6 +337,11 @@ export const translations: typeof enTranslations = {
       ifNothing:
         "Solange das Bezahlen nicht klappt, verlieren wir jeden Verkauf.",
     },
+    lowUnknown: {
+      subject: "{{provider}} geht zur Neige: noch {{left}}",
+      summary:
+        "{{provider}} hat noch {{left}}. Die Warngrenze liegt bei {{threshold}}.",
+    },
   },
   marginCauses: {
     shownPrice: "Kosten über dem angezeigten Preis",
@@ -331,4 +351,6 @@ export const translations: typeof enTranslations = {
     unsettled: "Anbieterbelege fehlen im Buchungsjournal",
     unexplained: "Ungeklärte Abbuchungen vom Guthaben",
   },
+  perHour: "{{amount}} pro Stunde",
+  perDay: "{{amount}} pro Tag",
 };

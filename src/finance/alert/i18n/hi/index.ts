@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     topUp: {
       title: "{{provider}} में {{amount}} डालें",
       effect:
-        "मौजूदा इस्तेमाल पर करीब 7 दिन चलेगा। भुगतान सिर्फ़ Max कर सकते हैं। डाला गया पैसा वहीं रहता है।",
+        "बचे हुए पैसे के साथ यह मौजूदा इस्तेमाल पर करीब {{covers}} चलेगा। भुगतान सिर्फ़ Max कर सकते हैं। डाला गया पैसा वहीं रहता है।",
     },
     assign: {
       title: "{{provider}} में {{unassigned}} को API कुंजी से जोड़ें",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     reread: {
       title: "बैलेंस दोबारा पढ़ें",
       effect:
-        "भुगतान के बाद करें। जैसे ही पैसा एक दिन के लिए काफ़ी होगा, मामला अपने आप बंद हो जाएगा।",
+        "भुगतान के बाद यह करें। जब पैसा {{enough}} चलने लायक होगा, मामला एक घंटे के अंदर अपने आप बंद हो जाएगा।",
       link: "बैलेंस पढ़ें",
     },
     usage: {
@@ -100,6 +100,15 @@ export const translations: typeof enTranslations = {
       effect: "हर कोशिश और बैंक का जवाब दिखाता है। कुछ नहीं बदलता।",
       link: "कोशिशें खोलें",
     },
+    topUpOpen: {
+      title: "{{provider}} में पैसा डालें",
+      effect: "भुगतान सिर्फ़ Max कर सकते हैं। डाला गया पैसा वहीं रहता है।",
+    },
+    freeLimit: {
+      title: "आज की मुफ़्त क्रेडिट सीमा देखें",
+      effect: "दिखाता है कि कितना खर्च हुआ और किसने किया। कुछ नहीं बदलता।",
+      link: "सीमा खोलें",
+    },
   },
   cause: {
     unassigned:
@@ -108,7 +117,7 @@ export const translations: typeof enTranslations = {
     autoTopUpDue: "बैलेंस {{trigger}} से नीचे है और अपने आप भरने वाली रकम अभी नहीं आई।",
     moreUse:
       "सामान्य से ज़्यादा इस्तेमाल: पिछले 24 घंटों में {{normal}} की जगह {{spend}}।",
-    normalUse: "सामान्य इस्तेमाल। पिछली बार डाला गया पैसा खत्म हो गया।",
+    normalUse: "सामान्य इस्तेमाल। पिछला टॉप-अप लगभग खत्म हो गया है।",
     unreadable: "प्रदाता का जवाब: {{reason}}",
     hosts:
       "{{provider}} हमारी कॉल दूसरे होस्ट को भेजता है और {{hosts}} पर उसका अपना क्रेडिट खत्म है। हमारा ठीक है।",
@@ -124,6 +133,8 @@ export const translations: typeof enTranslations = {
     declined: "बैंकों ने {{declines}} कोशिशें ठुकराईं।",
     notReached:
       "कोई कोशिश बैंक तक नहीं पहुँची। शायद भुगतान का पेज खराब है या भुगतान प्रदाता के संदेश हम तक नहीं आ रहे।",
+    usedUp: "सामान्य इस्तेमाल। पिछला टॉप-अप खत्म हो गया है।",
+    free: "इसका {{freeShare}} मुफ़्त क्रेडिट से चला, जिसका खर्च हम उठाते हैं।",
   },
   ifNothing: {
     stop: "{{stopCount}} मॉडल जवाब देना बंद कर देंगे, क्योंकि वे किसी और प्रदाता के पास नहीं हैं: {{stopNames}}।",
@@ -136,6 +147,9 @@ export const translations: typeof enTranslations = {
       "कुछ नहीं रुकता, कमाई इसे पूरा करती है। बस {{left}} का बैलेंस जल्दी खत्म होगा।",
     loss: "ऐसे हर जवाब पर हमारा पैसा जाता है।",
     unexplained: "अगर कुंजी चोरी हुई है, तो यह वहाँ का पैसा खत्म होने तक चलेगा।",
+    search:
+      "वेब सर्च दूसरे सर्च इंजन से चलता रहेगा। एरर सिर्फ़ उन्हें दिखेगा जिन्होंने खुद {{provider}} चुना है।",
+    searchStops: "वेब सर्च बंद हो जाएगा, क्योंकि कोई दूसरा सर्च इंजन सेट नहीं है।",
   },
   proof: {
     calls: "{{accounts}} खातों से {{calls}} कॉल",
@@ -148,8 +162,8 @@ export const translations: typeof enTranslations = {
   },
   over: {
     money: {
-      subject: "{{provider}} में फिर पैसा है: {{left}}",
-      summary: "मौजूदा इस्तेमाल पर बैलेंस कम से कम एक दिन चलेगा। अब कुछ नहीं करना है।",
+      subject: "{{provider}}: {{left}} {{lasts}} चलेंगे",
+      summary: "मौजूदा इस्तेमाल पर यह काफ़ी है। अब कुछ नहीं करना है।",
     },
     subject: "{{provider}}: सब फिर सामान्य",
     named: "खत्म: {{subject}}",
@@ -200,9 +214,7 @@ export const translations: typeof enTranslations = {
     low: {
       subject: "{{provider}} {{lasts}} में खाली हो जाएगा: {{left}} बचे हैं",
       summary:
-        "{{provider}} में {{left}} बचे हैं और हर घंटे {{rate}} खर्च हो रहे हैं। यह {{lasts}} चलेगा।",
-      belowLimit:
-        "{{provider}} में {{left}} बचे हैं। चेतावनी की सीमा {{threshold}} है।",
+        "{{provider}} में {{left}} बचे हैं और {{rate}} खर्च हो रहे हैं। यह {{lasts}} चलेगा।",
     },
     empty: {
       subject: "{{provider}} हमारी कॉल ठुकरा रहा है: पैसा खत्म",
@@ -299,6 +311,10 @@ export const translations: typeof enTranslations = {
       cause: "खरीदारी आखिर तक नहीं पहुँचती।",
       ifNothing: "जब तक भुगतान खराब है, हर बिक्री हाथ से जाती है।",
     },
+    lowUnknown: {
+      subject: "{{provider}} में पैसा कम है: {{left}} बचे हैं",
+      summary: "{{provider}} में {{left}} बचे हैं। चेतावनी की सीमा {{threshold}} है।",
+    },
   },
   marginCauses: {
     shownPrice: "दिखाई गई कीमत से अधिक लागत",
@@ -308,4 +324,6 @@ export const translations: typeof enTranslations = {
     unsettled: "प्रदाता की रसीदें बही में दर्ज नहीं हैं",
     unexplained: "वॉलेट से कटी ऐसी रकम जिसका हिसाब नहीं मिला",
   },
+  perHour: "हर घंटे {{amount}}",
+  perDay: "हर दिन {{amount}}",
 };

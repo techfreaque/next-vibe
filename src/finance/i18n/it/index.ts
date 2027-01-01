@@ -415,26 +415,29 @@ export const translations: typeof enTranslations = {
       openrouterAutoTopUpGraceHours:
         "Tempo di attesa per la ricarica automatica di OpenRouter (ore)",
       uncensoredAiLowBalanceUsd:
-        "Saldo minimo delle chiavi API di uncensored.ai (USD)",
+        "Saldo minimo delle chiavi API di uncensored.ai (USD, se l'uso non è noto)",
       freedomGptLowBalanceCredits:
-        "Soglia minima del saldo FreedomGPT (crediti)",
-      gabLowBalanceCredits: "Soglia minima del saldo Gab AI (crediti)",
+        "Soglia minima del saldo FreedomGPT (crediti, se l'uso non è noto)",
+      gabLowBalanceCredits:
+        "Soglia minima del saldo Gab AI (crediti, se l'uso non è noto)",
       nanoGptAutoTopUpFloorUsd:
         "Soglia di avviso per la ricarica automatica di NanoGPT (USD)",
       nanoGptAutoTopUpGraceHours:
         "Tempo di attesa per la ricarica automatica di NanoGPT (ore)",
       veniceAutoTopUpFloorUsd:
         "Soglia di avviso per la ricarica automatica di Venice (USD)",
-      modelsLabLowBalanceUsd: "Soglia saldo ModelsLab (USD, ricarica manuale)",
+      modelsLabLowBalanceUsd:
+        "Soglia saldo ModelsLab (USD, ricarica manuale, se l'uso non è noto)",
       aimlApiAutoTopUpFloorUsd:
         "Soglia di allarme ricarica automatica AI/ML API (USD)",
       aimlApiAutoTopUpGraceHours:
         "Tolleranza ricarica automatica AI/ML API (ore)",
-      edenAiLowBalanceUsd: "Soglia saldo Eden AI (USD)",
-      mojeekLowBalanceUsd: "Soglia saldo Mojeek (USD)",
-      yepLowBalanceUsd: "Soglia saldo Yep (USD)",
-      braveLowBalanceUsd: "Soglia saldo Brave Search (USD)",
-      kagiLowBalanceUsd: "Soglia saldo Kagi (USD)",
+      edenAiLowBalanceUsd: "Soglia saldo Eden AI (USD, se l'uso non è noto)",
+      mojeekLowBalanceUsd: "Soglia saldo Mojeek (USD, se l'uso non è noto)",
+      yepLowBalanceUsd: "Soglia saldo Yep (USD, se l'uso non è noto)",
+      braveLowBalanceUsd:
+        "Soglia saldo Brave Search (USD, se l'uso non è noto)",
+      kagiLowBalanceUsd: "Soglia saldo Kagi (USD, se l'uso non è noto)",
       openUncensoredLowBalanceUsd: "Soglia saldo OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Tempo di attesa per la ricarica automatica di Venice (ore)",

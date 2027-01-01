@@ -414,10 +414,12 @@ export const translations: typeof enTranslations = {
         "OpenRouter: Guthabengrenze bei automatischer Aufladung (USD)",
       openrouterAutoTopUpGraceHours:
         "OpenRouter: Wartezeit für automatische Aufladung (Stunden)",
-      gabLowBalanceCredits: "Gab AI: Mindestguthaben (Credits)",
+      gabLowBalanceCredits:
+        "Gab AI: Mindestguthaben (Credits, nur ohne bekannten Verbrauch)",
       uncensoredAiLowBalanceUsd:
-        "uncensored.ai: Mindestguthaben der API-Schlüssel (USD)",
-      freedomGptLowBalanceCredits: "FreedomGPT: Mindestguthaben (Credits)",
+        "uncensored.ai: Mindestguthaben der API-Schlüssel (USD, nur ohne bekannten Verbrauch)",
+      freedomGptLowBalanceCredits:
+        "FreedomGPT: Mindestguthaben (Credits, nur ohne bekannten Verbrauch)",
       nanoGptAutoTopUpFloorUsd:
         "NanoGPT Alarmschwelle bei automatischer Aufladung (USD)",
       nanoGptAutoTopUpGraceHours:
@@ -425,16 +427,21 @@ export const translations: typeof enTranslations = {
       veniceAutoTopUpFloorUsd:
         "Venice Alarmschwelle bei automatischer Aufladung (USD)",
       modelsLabLowBalanceUsd:
-        "ModelsLab-Guthabenuntergrenze (USD, manuelle Aufladung)",
+        "ModelsLab-Guthabenuntergrenze (USD, manuelle Aufladung, nur ohne bekannten Verbrauch)",
       aimlApiAutoTopUpFloorUsd:
         "AI/ML API Alarmschwelle bei automatischer Aufladung (USD)",
       aimlApiAutoTopUpGraceHours:
         "AI/ML API Wartezeit für automatische Aufladung (Stunden)",
-      edenAiLowBalanceUsd: "Eden-AI-Guthabenuntergrenze (USD)",
-      mojeekLowBalanceUsd: "Mojeek-Guthabenuntergrenze (USD)",
-      yepLowBalanceUsd: "Yep-Guthabenuntergrenze (USD)",
-      braveLowBalanceUsd: "Brave Search-Guthabenuntergrenze (USD)",
-      kagiLowBalanceUsd: "Kagi-Guthabenuntergrenze (USD)",
+      edenAiLowBalanceUsd:
+        "Eden-AI-Guthabenuntergrenze (USD, nur ohne bekannten Verbrauch)",
+      mojeekLowBalanceUsd:
+        "Mojeek-Guthabenuntergrenze (USD, nur ohne bekannten Verbrauch)",
+      yepLowBalanceUsd:
+        "Yep-Guthabenuntergrenze (USD, nur ohne bekannten Verbrauch)",
+      braveLowBalanceUsd:
+        "Brave Search-Guthabenuntergrenze (USD, nur ohne bekannten Verbrauch)",
+      kagiLowBalanceUsd:
+        "Kagi-Guthabenuntergrenze (USD, nur ohne bekannten Verbrauch)",
       openUncensoredLowBalanceUsd: "OpenUncensored-Guthabenuntergrenze (USD)",
       veniceAutoTopUpGraceHours:
         "Venice Wartezeit für automatische Aufladung (Stunden)",

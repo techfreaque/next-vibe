@@ -61,8 +61,14 @@ export interface AlertSignal {
   facts: AlertFacts;
 }
 
-/** What came of a signal: told now, waiting for the next check, or no news. */
-export type AlertRaised = "mailed" | "waiting" | "known";
+/**
+ * What came of a signal: told now, waiting for the next check, in the app only,
+ * or no news.
+ */
+export type AlertRaised = "mailed" | "waiting" | "shown" | "known";
+
+/** News older than this is no mail any more. */
+const UNSENT_DAYS = 7;
 
 /** What a person decided holds this long for the same cause. */
 const DECIDED_MS = 24 * 60 * MINUTE_MS;
@@ -171,7 +177,10 @@ export class AlertCasesRepository {
     if (mail === "now" && (await this.deliver(raised.caseId, logger, now))) {
       return "mailed";
     }
-    return raised.news ? "waiting" : "known";
+    if (!raised.news) {
+      return "known";
+    }
+    return composer.appOnly(facts) ? "shown" : "waiting";
   }
 
   /**
@@ -302,7 +311,15 @@ export class AlertCasesRepository {
       const waiting = await db
         .selectDistinct({ caseId: alertCaseEvents.caseId })
         .from(alertCaseEvents)
-        .where(isNull(alertCaseEvents.mailedAt));
+        .where(
+          and(
+            isNull(alertCaseEvents.mailedAt),
+            gte(
+              alertCaseEvents.at,
+              new Date(now.getTime() - UNSENT_DAYS * 24 * 60 * MINUTE_MS),
+            ),
+          ),
+        );
       for (const { caseId } of waiting) {
         await this.deliver(caseId, logger, now);
       }
@@ -353,6 +370,23 @@ export class AlertCasesRepository {
     if (!row) {
       return false;
     }
+    const composer = await alertComposer(row.kind);
+    const unsent = await db
+      .select({ facts: alertCaseEvents.facts })
+      .from(alertCaseEvents)
+      .where(
+        and(
+          eq(alertCaseEvents.caseId, row.id),
+          isNull(alertCaseEvents.mailedAt),
+        ),
+      );
+    // Who got a mail about a case also hears that it is over.
+    if (
+      !(row.solvedAt && row.rootMessageId) &&
+      unsent.every(({ facts }) => composer.appOnly(facts))
+    ) {
+      return false;
+    }
     // Claimed before the send: a mail that may have gone out never goes twice,
     // whichever server or restart comes next.
     const claimed = await db
@@ -372,7 +406,6 @@ export class AlertCasesRepository {
       return false;
     }
     const locale = getInternalMailLocale();
-    const composer = await alertComposer(row.kind);
     const report = await composer.compose(latest.facts, {
       caseId: row.id,
       logger,

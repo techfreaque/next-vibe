@@ -2094,12 +2094,12 @@ describe("finance ingest (mocked externals)", () => {
     };
 
     expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([]);
-    // An alert under the retired credit floor must not suppress the new policy.
+    // An alert under the retired fixed floor must not suppress the new policy.
     await db
       .update(financeSourceStatus)
       .set({
         lowBalanceSeverity: AlertSeverity.WARNING,
-        lowBalanceFloorUsd: null,
+        lowBalanceFloorUsd: 10,
       })
       .where(eq(financeSourceStatus.source, FinanceSource.UNCENSORED_AI));
     remaining = 199;
@@ -2296,8 +2296,8 @@ describe("finance ingest (mocked externals)", () => {
       provider,
       bucketAt: new Date("2031-03-04T11:00:00Z"),
       capturedAt,
-      balanceUsd: 31.91,
-      balanceNative: 31.91,
+      balanceUsd: 36.14,
+      balanceNative: 36.14,
       unit: "usd",
     });
     let walletReads = 0;
@@ -2333,7 +2333,7 @@ describe("finance ingest (mocked externals)", () => {
         alert.subject === provider && alert.type === FinanceAlertType.LOW_BALANCE,
     );
     if (alerts) {
-      expect(runway?.message).toContain("will last about 5.41 hours");
+      expect(runway?.message).toContain("will last about 4.87 hours");
     } else {
       expect(runway).toBeUndefined();
     }
@@ -2390,7 +2390,7 @@ describe("finance ingest (mocked externals)", () => {
         severity: AlertSeverity.CRITICAL,
         type: FinanceAlertType.LOW_BALANCE,
         message: expect.stringContaining(
-          "10 credits ($0.50) remaining on active API keys, below $0.60",
+          "10 credits ($0.50) remaining on active API keys, below $1.50",
         ),
       }),
     );
@@ -3744,7 +3744,10 @@ describe("finance ingest (mocked externals)", () => {
       const providerAlerts = (
         run: FinanceIngestResponseOutput,
       ): FinanceIngestResponseOutput["alerts"] =>
-        run.alerts.filter((alert) => alert.subject === provider);
+        run.alerts.filter(
+          ({ subject, type }) =>
+            subject === provider && type !== FinanceAlertType.LOW_BALANCE,
+        );
       FinanceRepository.deps = {
         ...testDeps,
         apiKey: (source): string | undefined =>
@@ -4321,6 +4324,7 @@ describe("finance ingest (mocked externals)", () => {
         ...EMPTY_LEDGER_BREAKDOWN,
         upstreamCostUsd: 4.103859,
         estimatedUpstreamCostUsd: 4.103859,
+        packCredits: 800,
         calls: 97,
         walletCount: 16,
       },
@@ -4531,7 +4535,7 @@ describe("detectBalanceRunway", () => {
   });
   it("goes critical under 1.5 hours with its own dedup key", () => {
     const alert = detectBalanceRunway(
-      { ...input, balanceUsd: 8, spendUsd: 2, elapsedHours: 0.25 },
+      { ...input, balanceUsd: 8, spendUsd: 6, elapsedHours: 1 },
       t,
     );
     expect(alert?.severity).toBe(AlertSeverity.CRITICAL);
@@ -4544,13 +4548,12 @@ describe("detectBalanceRunway", () => {
     );
     expect(warning?.severity).toBe(AlertSeverity.WARNING);
   });
-  it("judges the hourly rate on a 15 minute window", () => {
-    expect(
-      detectBalanceRunway(
-        { ...input, balanceUsd: 10, spendUsd: 1.5, elapsedHours: 0.25 },
-        t,
-      ),
-    ).not.toBeNull();
+  it("does not turn 15 minutes into an hour", () => {
+    // ModelsLab, 2026-12-31: one clip, and the money lasted for weeks.
+    const clip = { ...input, balanceUsd: 19.89, elapsedHours: 0.25 };
+    expect(detectBalanceRunway({ ...clip, spendUsd: 1.08 }, t)).toBeNull();
+    // A fast drain is seen in its first 15 minutes.
+    expect(detectBalanceRunway({ ...clip, spendUsd: 3.5 }, t)).not.toBeNull();
   });
   it("still warns when missed runs stretch the window", () => {
     expect(

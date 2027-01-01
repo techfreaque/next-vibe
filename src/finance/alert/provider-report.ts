@@ -3,6 +3,7 @@ import "server-only";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 
 import usageDefinition from "@/credits/analytics/usage/definition";
+import capDefinition from "@/credits/public-cap/definition";
 import { alertFormats } from "@/messenger/alert-cases/format";
 import {
   type AlertContext,
@@ -22,11 +23,12 @@ import marginDefinition from "../margin-guard/definition";
 import { PROVIDER_ADAPTERS } from "../sources/providers";
 import { type ProviderAlertFacts, providerAlertFactsSchema } from "./facts";
 import { scopedTranslation } from "./i18n";
-import { spendMood } from "./signal";
+import { bookedUsd, spendMood } from "./signal";
 import {
+  dailyUse,
   loadProviderMoney,
   modelsAtProvider,
-  type ProviderMoney,
+  searchGoesOn,
 } from "./state";
 
 /** Balances are read every 15 minutes. */
@@ -34,6 +36,11 @@ const BALANCE_QUIET_MINUTES = 45;
 /** Without a readable balance only time can end the case. */
 const UNREADABLE_QUIET_MINUTES = 6 * 60;
 const TOP_UP_DAYS = 7;
+const MIN_TOP_UP_USD = 20;
+/** Above this, a rate per hour says less than one per day. */
+const RATE_PER_DAY_FROM_HOURS = 48;
+/** One cause is the cause when it makes at least this much of it. */
+const MAIN_SHARE = 0.5;
 const MODEL_NAMES_SHOWN = 6;
 
 type Case =
@@ -60,12 +67,6 @@ function caseOf({ item }: ProviderAlertFacts): Case {
 
 const isMoneyCase = (kind: Case): boolean => kind === "low" || kind === "empty";
 
-/** A day at the current use, or a normal one if that is more. */
-function dayNeed(money: ProviderMoney | null, perHourUsd: number): number {
-  const measured = Math.max(money?.daySpendUsd ?? 0, money?.normalDayUsd ?? 0);
-  return measured > 0 ? measured : perHourUsd * 24;
-}
-
 async function compose(
   facts: ProviderAlertFacts,
   context: AlertContext,
@@ -87,37 +88,56 @@ async function compose(
   const money = await loadProviderMoney(facts.provider);
   const solved = context.solvedAt !== null;
 
-  const perHour = num("perHourUsd") ?? (money?.daySpendUsd ?? 0) / 24;
+  // Only a wallet that shows no dollars is counted in credits.
+  const inCredits =
+    money?.unit === "credits" ||
+    (money === null &&
+      num("balanceUsd") === undefined &&
+      num("balanceCredits") !== undefined);
+  const format = (value: number): string =>
+    inCredits
+      ? t("credits", { count: number.format(value) })
+      : usd.format(value);
   const balance =
-    (solved ? money?.balanceUsd : undefined) ??
-    num("balanceUsd") ??
-    money?.balanceUsd ??
+    (solved ? money?.balance : undefined) ??
+    num(inCredits ? "balanceCredits" : "balanceUsd") ??
+    money?.balance ??
     null;
-  const credits = num("balanceCredits");
-  const left =
-    credits !== undefined
-      ? t("credits", { count: number.format(credits) })
-      : balance === null
-        ? t("unknown")
-        : usd.format(balance);
-  const need = dayNeed(money, perHour);
+  const left = balance === null ? t("unknown") : format(balance);
+  const measured = dailyUse(money);
+  const perHour = num("perHourUsd");
+  // A burst is judged by its own hour, everything else by a whole day.
+  const need =
+    !solved && perHour !== undefined
+      ? Math.max(perHour * 24, measured ?? 0)
+      : measured;
+  const lastsFor = (amount: number): number | undefined =>
+    need ? (amount / need) * 24 : undefined;
   const runway =
-    num("runwayHours") ??
-    (balance !== null && need > 0 ? (balance / need) * 24 : undefined);
+    (solved ? undefined : num("runwayHours")) ??
+    (balance === null ? undefined : lastsFor(balance));
+  // A burst does not last a week: the top-up follows a day, not an hour.
+  const day = measured ?? (perHour ?? 0) * 24;
   const topUp = Math.max(
-    20,
-    Math.ceil((need * TOP_UP_DAYS - (balance ?? 0)) / 10) * 10,
+    MIN_TOP_UP_USD,
+    Math.ceil((day * TOP_UP_DAYS - (balance ?? 0)) / 10) * 10,
   );
+  const canPrice = !inCredits && day > 0;
 
   const spend = num("spendUsd") ?? 0;
   const hours = num("elapsedHours") ?? 1;
   const normalHour = num("trailingAvgHourlyUsd");
   const evidence = providerSpendEvidence(metadata);
-  const billed =
-    num("billedUsd") ??
-    ((num("ledgerPackCredits") ?? 0) + (num("ledgerFreeCredits") ?? 0)) *
-      FINANCE_CONFIG.creditValueUsd;
+  const { paid: billed, free } = bookedUsd(metadata);
+  const loss = Math.max(0, spend - billed);
   const absorbed = num("ledgerAbsorbedCostUsd") ?? 0;
+  const freeShare = billed + free > 0 ? free / (billed + free) : 0;
+  const lossBy =
+    absorbed >= loss * MAIN_SHARE
+      ? "absorbed"
+      : freeShare >= MAIN_SHARE
+        ? "free"
+        : "person";
   // Stored as "user <id>", or a list of them with their share.
   const top = [metadata.topWallet, metadata.topWallets]
     .flatMap((value) => (typeof value === "string" ? [value] : []))
@@ -137,14 +157,28 @@ async function compose(
     provider,
     left,
     amount: usd.format(topUp),
-    rate: usd.format(perHour),
+    covers: canPrice
+      ? duration((((balance ?? 0) + topUp) / day) * 24)
+      : t("unknown"),
+    enough: duration(
+      perHour === undefined
+        ? (FINANCE_CONFIG.lowBalanceDays + 1) * 24
+        : FINANCE_CONFIG.balanceRunwayAlertHours,
+    ),
+    rate:
+      need === null
+        ? t("unknown")
+        : (runway ?? 0) < RATE_PER_DAY_FROM_HOURS
+          ? t("perHour", { amount: format(need / 24) })
+          : t("perDay", { amount: format(need) }),
     lasts: runway === undefined ? t("unknown") : duration(runway),
     spend: usd.format(spend),
     hours: duration(hours),
     normal: normalHour === undefined ? "" : usd.format(normalHour * hours),
     ratio: normalHour && hours ? number.format(spend / hours / normalHour) : "",
     billed: usd.format(billed),
-    loss: usd.format(Math.max(0, spend - billed)),
+    loss: usd.format(loss),
+    freeShare: percent.format(freeShare),
     absorbed: usd.format(absorbed),
     unexplained: usd.format(evidence.unexplainedUsd),
     share: Number.isNaN(share) ? "" : percent.format(share / 100),
@@ -185,6 +219,7 @@ async function compose(
     context,
   );
   const absorbedCosts = toolCall(absorbedDefinition.GET, { days: 2 }, context);
+  const freeLimit = toolCall(capDefinition.GET, {}, context);
   const margins = toolCall(marginDefinition.POST, { dryRun: true }, context);
   const steps: Record<
     | "topUp"
@@ -195,12 +230,19 @@ async function compose(
     | "key"
     | "write"
     | "absorbed"
+    | "freeLimit"
     | "margins",
     AlertStep
   > = {
     topUp: {
-      title: t("steps.topUp.title", values),
-      effect: t("steps.topUp.effect", values),
+      title: t(
+        canPrice ? "steps.topUp.title" : "steps.topUpOpen.title",
+        values,
+      ),
+      effect: t(
+        canPrice ? "steps.topUp.effect" : "steps.topUpOpen.effect",
+        values,
+      ),
       link: account,
     },
     assign: {
@@ -210,7 +252,7 @@ async function compose(
     },
     reread: {
       title: t("steps.reread.title"),
-      effect: t("steps.reread.effect"),
+      effect: t("steps.reread.effect", values),
       command: reread.command,
       link: { label: t("steps.reread.link"), href: reread.href },
     },
@@ -240,6 +282,12 @@ async function compose(
       command: absorbedCosts.command,
       link: { label: t("steps.absorbed.link"), href: absorbedCosts.href },
     },
+    freeLimit: {
+      title: t("steps.freeLimit.title"),
+      effect: t("steps.freeLimit.effect"),
+      command: freeLimit.command,
+      link: { label: t("steps.freeLimit.link"), href: freeLimit.href },
+    },
     margins: {
       title: t("steps.margins.title"),
       effect: t("steps.margins.effect"),
@@ -259,7 +307,14 @@ async function compose(
     unreadable: [steps.key, steps.reread],
     hosts: [steps.write, steps.usage],
     covered: [steps.usage],
-    loss: [steps.usage, absorbed > 0 ? steps.absorbed : steps.margins],
+    loss: [
+      steps.usage,
+      {
+        absorbed: steps.absorbed,
+        free: steps.freeLimit,
+        person: steps.margins,
+      }[lossBy],
+    ],
     unexplained: [steps.compare, steps.usage],
   };
 
@@ -278,14 +333,14 @@ async function compose(
             values,
           );
         }
-        return money?.normalDayUsd &&
-          money.daySpendUsd !== null &&
-          money.daySpendUsd > 1.5 * money.normalDayUsd
+        return money?.normalDay &&
+          money.daySpend !== null &&
+          money.daySpend > 1.5 * money.normalDay
           ? t("cause.moreUse", {
-              spend: usd.format(money.daySpendUsd),
-              normal: usd.format(money.normalDayUsd),
+              spend: format(money.daySpend),
+              normal: format(money.normalDay),
             })
-          : t("cause.normalUse");
+          : t(kind === "empty" ? "cause.usedUp" : "cause.normalUse");
       case "unreadable":
         return t("cause.unreadable", values);
       case "hosts":
@@ -293,18 +348,29 @@ async function compose(
       case "unexplained":
         return t("cause.unexplained", values);
       default:
-        return absorbed > 0 && kind === "loss"
-          ? t("cause.absorbed", values)
-          : t(share >= 50 ? "cause.onePerson" : "cause.manyPeople", values);
+        if (kind === "loss" && lossBy !== "person") {
+          return t(`cause.${lossBy}`, values);
+        }
+        return t(
+          share >= MAIN_SHARE * 100 ? "cause.onePerson" : "cause.manyPeople",
+          values,
+        );
     }
   })();
 
-  const stops =
-    stop.length > 0 ? t("ifNothing.stop", values) : t("ifNothing.noStop");
-  const moves = moveCount > 0 ? t("ifNothing.move", values) : "";
+  const searching = searchGoesOn(facts.provider);
+  const without =
+    searching === null
+      ? [
+          stop.length > 0 ? t("ifNothing.stop", values) : t("ifNothing.noStop"),
+          moveCount > 0 ? t("ifNothing.move", values) : "",
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : t(searching ? "ifNothing.search" : "ifNothing.searchStops", values);
   const consequence = {
-    low: [stops, moves].filter(Boolean).join(" "),
-    empty: [stops, moves].filter(Boolean).join(" "),
+    low: without,
+    empty: without,
     unreadable: t("ifNothing.unreadable"),
     hosts: t("ifNothing.hosts"),
     covered: t("ifNothing.covered", values),
@@ -324,23 +390,16 @@ async function compose(
         })
       : t("proof.estimate"),
   ];
+  const text = kind === "low" && runway === undefined ? "lowUnknown" : kind;
+  const overText =
+    isMoneyCase(kind) && runway !== undefined ? "over.money" : "over";
   return {
     subject: t(
-      solved
-        ? isMoneyCase(kind)
-          ? "over.money.subject"
-          : "over.subject"
-        : `cases.${kind}.subject`,
+      solved ? `${overText}.subject` : `cases.${text}.subject`,
       values,
     ),
     summary: t(
-      solved
-        ? isMoneyCase(kind)
-          ? "over.money.summary"
-          : "over.summary"
-        : kind === "low" && runway === undefined
-          ? "cases.low.belowLimit"
-          : `cases.${kind}.summary`,
+      solved ? `${overText}.summary` : `cases.${text}.summary`,
       values,
     ),
     effects: [
@@ -350,13 +409,11 @@ async function compose(
       runway === undefined || solved || !isMoneyCase(kind)
         ? null
         : { label: t("figures.lasts"), value: values.lasts },
-      money?.daySpendUsd
+      money?.daySpend
         ? {
             label: t("figures.daySpend"),
-            value: usd.format(money.daySpendUsd),
-            normal: money.normalDayUsd
-              ? usd.format(money.normalDayUsd)
-              : undefined,
+            value: format(money.daySpend),
+            normal: money.normalDay ? format(money.normalDay) : undefined,
           }
         : null,
       isMoneyCase(kind) && stop.length > 0 && !solved
@@ -407,21 +464,31 @@ export const providerAlert = defineAlert({
   schema: providerAlertFactsSchema,
   tag: "finance",
   compose,
-  /** Money is there again when it covers a day, not when one check is quiet. */
+  /** Spending that our users paid for needs nobody. */
+  appOnly: (facts) => caseOf(facts) === "covered",
+  /** Money is there again when it lasts, not when one check is quiet. */
   isOver: async (facts, quiet) => {
-    const kind = caseOf(facts);
-    if (!isMoneyCase(kind) || quiet < BALANCE_QUIET_MINUTES) {
+    if (!isMoneyCase(caseOf(facts)) || quiet < BALANCE_QUIET_MINUTES) {
       return false;
     }
     const money = await loadProviderMoney(facts.provider);
-    if (!money || money.balanceUsd === null) {
+    if (!money || money.balance === null) {
       return quiet >= UNREADABLE_QUIET_MINUTES;
     }
-    const { thresholdUsd } = facts.item.metadata;
-    return (
-      money.balanceUsd > dayNeed(money, 0) &&
-      money.balanceUsd >= (typeof thresholdUsd === "number" ? thresholdUsd : 0)
+    const use = dailyUse(money);
+    const { perHourUsd, autoTopUpTriggerUsd, thresholdUsd, limitByUse } =
+      facts.item.metadata;
+    const floor = [autoTopUpTriggerUsd, limitByUse ? null : thresholdUsd].find(
+      (value) => typeof value === "number",
     );
+    if (use === null) {
+      return money.balance > (typeof floor === "number" ? floor : 0);
+    }
+    const days =
+      typeof perHourUsd === "number"
+        ? FINANCE_CONFIG.balanceRunwayAlertHours / 24
+        : FINANCE_CONFIG.lowBalanceDays + 1;
+    return money.balance > 0 && money.balance >= use * days;
   },
   quietMinutes: (facts) => {
     const kind = caseOf(facts);

@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     topUp: {
       title: "Isi {{amount}} di {{provider}}",
       effect:
-        "Cukup sekitar 7 hari dengan pemakaian saat ini. Hanya Max yang bisa membayar. Uang yang masuk tetap di sana.",
+        "Bersama sisanya, cukup sekitar {{covers}} dengan pemakaian saat ini. Hanya Max yang bisa membayar. Uang yang masuk tetap di sana.",
     },
     assign: {
       title: "Pindahkan {{unassigned}} ke kunci API di {{provider}}",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     reread: {
       title: "Baca saldo lagi",
       effect:
-        "Lakukan setelah pembayaran. Kasus ini menutup sendiri begitu uangnya cukup untuk sehari.",
+        "Lakukan setelah pembayaran. Kasus ini tertutup sendiri dalam satu jam begitu uangnya cukup untuk {{enough}}.",
       link: "Baca saldo",
     },
     usage: {
@@ -105,6 +105,16 @@ export const translations: typeof enTranslations = {
         "Menampilkan setiap percobaan dan jawaban bank. Tidak mengubah apa pun.",
       link: "Buka percobaan",
     },
+    topUpOpen: {
+      title: "Isi saldo di {{provider}}",
+      effect: "Hanya Max yang bisa membayar. Uang yang masuk tetap di sana.",
+    },
+    freeLimit: {
+      title: "Lihat batas kredit gratis hari ini",
+      effect:
+        "Menunjukkan berapa yang terpakai dan oleh siapa. Tidak mengubah apa pun.",
+      link: "Buka batasnya",
+    },
   },
   cause: {
     unassigned:
@@ -115,7 +125,7 @@ export const translations: typeof enTranslations = {
       "Saldo di bawah {{trigger}} dan isi ulang otomatis belum masuk.",
     moreUse:
       "Pemakaian lebih tinggi dari biasanya: {{spend}} dalam 24 jam terakhir, biasanya {{normal}}.",
-    normalUse: "Pemakaian normal. Isi ulang terakhir sudah habis.",
+    normalUse: "Pemakaian normal. Isi ulang terakhir hampir habis.",
     unreadable: "Jawaban penyedia: {{reason}}",
     hosts:
       "{{provider}} meneruskan panggilan kita ke host lain dan kreditnya sendiri di {{hosts}} habis. Saldo kita aman.",
@@ -132,6 +142,8 @@ export const translations: typeof enTranslations = {
     declined: "Bank menolak {{declines}} percobaan.",
     notReached:
       "Tidak ada percobaan yang sampai ke bank. Mungkin halaman pembayaran rusak atau pesan dari penyedia pembayaran tidak masuk.",
+    usedUp: "Pemakaian normal. Isi ulang terakhir sudah habis.",
+    free: "{{freeShare}} di antaranya memakai kredit gratis, dan itu kita yang bayar.",
   },
   ifNothing: {
     stop: "{{stopCount}} model berhenti menjawab karena tidak ada di penyedia lain: {{stopNames}}.",
@@ -145,6 +157,10 @@ export const translations: typeof enTranslations = {
     loss: "Kita rugi di setiap jawaban seperti ini.",
     unexplained:
       "Kalau kuncinya dicuri, ini berlanjut sampai uang di sana habis.",
+    search:
+      "Pencarian web tetap jalan dengan mesin pencari lain. Hanya orang yang memilih {{provider}} sendiri yang mendapat error.",
+    searchStops:
+      "Pencarian web berhenti, karena tidak ada mesin pencari lain yang diatur.",
   },
   proof: {
     calls: "{{calls}} panggilan dari {{accounts}} akun",
@@ -158,9 +174,9 @@ export const translations: typeof enTranslations = {
   },
   over: {
     money: {
-      subject: "{{provider}} terisi lagi: {{left}}",
+      subject: "{{provider}}: {{left}} cukup untuk {{lasts}}",
       summary:
-        "Saldo cukup paling sedikit sehari dengan pemakaian saat ini. Tidak ada lagi yang perlu dilakukan.",
+        "Itu cukup dengan pemakaian saat ini. Tidak ada lagi yang perlu dilakukan.",
     },
     subject: "{{provider}}: kembali normal",
     named: "Selesai: {{subject}}",
@@ -212,9 +228,7 @@ export const translations: typeof enTranslations = {
     low: {
       subject: "{{provider}} habis dalam {{lasts}}: sisa {{left}}",
       summary:
-        "Sisa di {{provider}} {{left}} dan berkurang {{rate}} per jam. Cukup untuk {{lasts}}.",
-      belowLimit:
-        "Sisa di {{provider}} {{left}}. Batas peringatannya {{threshold}}.",
+        "Sisa di {{provider}} {{left}}, terpakai {{rate}}. Cukup untuk {{lasts}}.",
     },
     empty: {
       subject: "{{provider}} menolak panggilan kita: uangnya habis",
@@ -318,6 +332,11 @@ export const translations: typeof enTranslations = {
       cause: "Pembelian tidak sampai selesai.",
       ifNothing: "Kita kehilangan setiap penjualan selama pembayaran rusak.",
     },
+    lowUnknown: {
+      subject: "{{provider}} hampir habis: sisa {{left}}",
+      summary:
+        "Sisa di {{provider}} {{left}}. Batas peringatannya {{threshold}}.",
+    },
   },
   marginCauses: {
     shownPrice: "Biaya di atas harga yang ditampilkan",
@@ -327,4 +346,6 @@ export const translations: typeof enTranslations = {
     unsettled: "Tagihan penyedia belum tercatat",
     unexplained: "Debit saldo yang belum terjelaskan",
   },
+  perHour: "{{amount}} per jam",
+  perDay: "{{amount}} per hari",
 };

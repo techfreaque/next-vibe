@@ -408,25 +408,34 @@ export const translations: typeof enTranslations = {
         "Ambang peringatan isi saldo otomatis OpenRouter (USD)",
       openrouterAutoTopUpGraceHours:
         "Masa tenggang isi saldo otomatis OpenRouter (jam)",
-      gabLowBalanceCredits: "Ambang saldo Gab AI (kredit)",
-      uncensoredAiLowBalanceUsd: "Ambang saldo kunci API uncensored.ai (USD)",
-      freedomGptLowBalanceCredits: "Ambang saldo FreedomGPT (kredit)",
+      gabLowBalanceCredits:
+        "Ambang saldo Gab AI (kredit, jika pemakaian tidak diketahui)",
+      uncensoredAiLowBalanceUsd:
+        "Ambang saldo kunci API uncensored.ai (USD, jika pemakaian tidak diketahui)",
+      freedomGptLowBalanceCredits:
+        "Ambang saldo FreedomGPT (kredit, jika pemakaian tidak diketahui)",
       nanoGptAutoTopUpFloorUsd:
         "Ambang peringatan isi saldo otomatis NanoGPT (USD)",
       nanoGptAutoTopUpGraceHours:
         "Masa tenggang isi saldo otomatis NanoGPT (jam)",
       veniceAutoTopUpFloorUsd:
         "Ambang peringatan isi saldo otomatis Venice (USD)",
-      modelsLabLowBalanceUsd: "Ambang saldo ModelsLab (USD, isi ulang manual)",
+      modelsLabLowBalanceUsd:
+        "Ambang saldo ModelsLab (USD, isi ulang manual, jika pemakaian tidak diketahui)",
       aimlApiAutoTopUpFloorUsd:
         "Ambang peringatan isi saldo otomatis AI/ML API (USD)",
       aimlApiAutoTopUpGraceHours:
         "Masa tenggang isi saldo otomatis AI/ML API (jam)",
-      edenAiLowBalanceUsd: "Ambang saldo Eden AI (USD)",
-      mojeekLowBalanceUsd: "Ambang saldo Mojeek (USD)",
-      yepLowBalanceUsd: "Ambang saldo Yep (USD)",
-      braveLowBalanceUsd: "Ambang saldo Brave Search (USD)",
-      kagiLowBalanceUsd: "Ambang saldo Kagi (USD)",
+      edenAiLowBalanceUsd:
+        "Ambang saldo Eden AI (USD, jika pemakaian tidak diketahui)",
+      mojeekLowBalanceUsd:
+        "Ambang saldo Mojeek (USD, jika pemakaian tidak diketahui)",
+      yepLowBalanceUsd:
+        "Ambang saldo Yep (USD, jika pemakaian tidak diketahui)",
+      braveLowBalanceUsd:
+        "Ambang saldo Brave Search (USD, jika pemakaian tidak diketahui)",
+      kagiLowBalanceUsd:
+        "Ambang saldo Kagi (USD, jika pemakaian tidak diketahui)",
       openUncensoredLowBalanceUsd: "Ambang saldo OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Masa tenggang isi saldo otomatis Venice (jam)",

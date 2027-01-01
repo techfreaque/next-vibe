@@ -396,20 +396,25 @@ export const translations = {
       openrouterAutoTopUpFloorUsd: "OpenRouter auto top-up alert floor (USD)",
       openrouterAutoTopUpGraceHours:
         "OpenRouter auto top-up grace period (hours)",
-      gabLowBalanceCredits: "Gab AI balance floor (credits)",
-      uncensoredAiLowBalanceUsd: "uncensored.ai API key balance floor (USD)",
-      freedomGptLowBalanceCredits: "FreedomGPT balance floor (credits)",
+      gabLowBalanceCredits:
+        "Gab AI balance floor (credits, if the use is unknown)",
+      uncensoredAiLowBalanceUsd:
+        "uncensored.ai API key balance floor (USD, if the use is unknown)",
+      freedomGptLowBalanceCredits:
+        "FreedomGPT balance floor (credits, if the use is unknown)",
       nanoGptAutoTopUpFloorUsd: "NanoGPT auto top-up alert floor (USD)",
       nanoGptAutoTopUpGraceHours: "NanoGPT auto top-up grace period (hours)",
       veniceAutoTopUpFloorUsd: "Venice auto top-up alert floor (USD)",
-      modelsLabLowBalanceUsd: "ModelsLab balance floor (USD, manual top-up)",
+      modelsLabLowBalanceUsd:
+        "ModelsLab balance floor (USD, manual top-up, if the use is unknown)",
       aimlApiAutoTopUpFloorUsd: "AI/ML API auto top-up alert floor (USD)",
       aimlApiAutoTopUpGraceHours: "AI/ML API auto top-up grace period (hours)",
-      edenAiLowBalanceUsd: "Eden AI balance floor (USD)",
-      mojeekLowBalanceUsd: "Mojeek balance floor (USD)",
-      yepLowBalanceUsd: "Yep balance floor (USD)",
-      braveLowBalanceUsd: "Brave Search balance floor (USD)",
-      kagiLowBalanceUsd: "Kagi balance floor (USD)",
+      edenAiLowBalanceUsd: "Eden AI balance floor (USD, if the use is unknown)",
+      mojeekLowBalanceUsd: "Mojeek balance floor (USD, if the use is unknown)",
+      yepLowBalanceUsd: "Yep balance floor (USD, if the use is unknown)",
+      braveLowBalanceUsd:
+        "Brave Search balance floor (USD, if the use is unknown)",
+      kagiLowBalanceUsd: "Kagi balance floor (USD, if the use is unknown)",
       openUncensoredLowBalanceUsd: "OpenUncensored balance floor (USD)",
       veniceAutoTopUpGraceHours: "Venice auto top-up grace period (hours)",
       marginFloorPct: "Margin floor (%)",

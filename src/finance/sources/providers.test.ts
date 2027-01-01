@@ -213,6 +213,7 @@ describe("USD low-balance floor", () => {
       providerLabel: "Eden AI",
       balance: 2,
       warningFloor: 5,
+      criticalFloor: 2.5,
       unit: "usd",
     });
     expect(alert?.message).toContain("$2.00 remaining, below $2.50");
@@ -224,6 +225,7 @@ describe("USD low-balance floor", () => {
       providerLabel: "uncensored.ai",
       balance: 8.8,
       warningFloor: 10,
+      criticalFloor: 3,
       unit: "usd",
       activeKeyCredits: 176,
       unassigned: { credits: 0, balance: 0 },
@@ -257,6 +259,7 @@ describe("USD low-balance floor", () => {
       providerLabel: "ModelsLab",
       balance: 7,
       warningFloor: 10,
+      criticalFloor: 5,
       unit: "usd",
     });
     expect(alert?.severity).toBe(AlertSeverity.WARNING);

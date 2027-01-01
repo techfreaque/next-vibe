@@ -414,9 +414,11 @@ export const translations: typeof enTranslations = {
       openrouterAutoTopUpGraceHours:
         "Tiempo de espera para la recarga automática de OpenRouter (horas)",
       uncensoredAiLowBalanceUsd:
-        "Saldo mínimo de las claves API de uncensored.ai (USD)",
-      freedomGptLowBalanceCredits: "Umbral de saldo de FreedomGPT (créditos)",
-      gabLowBalanceCredits: "Saldo mínimo de Gab AI (créditos)",
+        "Saldo mínimo de las claves API de uncensored.ai (USD, si no se conoce el uso)",
+      freedomGptLowBalanceCredits:
+        "Umbral de saldo de FreedomGPT (créditos, si no se conoce el uso)",
+      gabLowBalanceCredits:
+        "Saldo mínimo de Gab AI (créditos, si no se conoce el uso)",
       nanoGptAutoTopUpFloorUsd:
         "Umbral de alerta de recarga automática de NanoGPT (USD)",
       nanoGptAutoTopUpGraceHours:
@@ -424,16 +426,20 @@ export const translations: typeof enTranslations = {
       veniceAutoTopUpFloorUsd:
         "Umbral de alerta de recarga automática de Venice (USD)",
       modelsLabLowBalanceUsd:
-        "Umbral de saldo de ModelsLab (USD, recarga manual)",
+        "Umbral de saldo de ModelsLab (USD, recarga manual, si no se conoce el uso)",
       aimlApiAutoTopUpFloorUsd:
         "Umbral de alerta de recarga automática de AI/ML API (USD)",
       aimlApiAutoTopUpGraceHours:
         "Margen para la recarga automática de AI/ML API (horas)",
-      edenAiLowBalanceUsd: "Umbral de saldo de Eden AI (USD)",
-      mojeekLowBalanceUsd: "Umbral de saldo de Mojeek (USD)",
-      yepLowBalanceUsd: "Umbral de saldo de Yep (USD)",
-      braveLowBalanceUsd: "Umbral de saldo de Brave Search (USD)",
-      kagiLowBalanceUsd: "Umbral de saldo de Kagi (USD)",
+      edenAiLowBalanceUsd:
+        "Umbral de saldo de Eden AI (USD, si no se conoce el uso)",
+      mojeekLowBalanceUsd:
+        "Umbral de saldo de Mojeek (USD, si no se conoce el uso)",
+      yepLowBalanceUsd: "Umbral de saldo de Yep (USD, si no se conoce el uso)",
+      braveLowBalanceUsd:
+        "Umbral de saldo de Brave Search (USD, si no se conoce el uso)",
+      kagiLowBalanceUsd:
+        "Umbral de saldo de Kagi (USD, si no se conoce el uso)",
       openUncensoredLowBalanceUsd: "Umbral de saldo de OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Tiempo de espera para la recarga automática de Venice (horas)",

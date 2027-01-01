@@ -75,6 +75,8 @@ interface AlertDefinition<TFacts> {
   isOver?: (facts: TFacts, quiet: number) => Promise<boolean>;
   /** Over when no check has reported it for this long. */
   quietMinutes?: (facts: TFacts) => number;
+  /** True when nobody has to act. The case shows in the app and mails nobody. */
+  appOnly?: (facts: TFacts) => boolean;
   /** Further people who get the mails. */
   alsoTo?: (facts: TFacts) => readonly string[];
 }
@@ -87,6 +89,7 @@ export interface AlertComposer {
     context: AlertContext,
   ) => Promise<AlertReport | null>;
   isOver: (facts: JsonValue, seenAt: Date, now: Date) => Promise<boolean>;
+  appOnly: (facts: JsonValue) => boolean;
   alsoTo: (facts: JsonValue) => readonly string[];
 }
 
@@ -112,6 +115,10 @@ export function defineAlert<TFacts>(
         (limit !== undefined && quiet >= limit) ||
         ((await alert.isOver?.(facts, quiet)) ?? false)
       );
+    },
+    appOnly: (stored) => {
+      const facts = parse(stored);
+      return facts !== undefined && (alert.appOnly?.(facts) ?? false);
     },
     alsoTo: (stored) => {
       const facts = parse(stored);

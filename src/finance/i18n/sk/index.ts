@@ -407,10 +407,12 @@ export const translations: typeof enTranslations = {
         "Prah upozornenia na automatické dobitie OpenRouter (USD)",
       openrouterAutoTopUpGraceHours:
         "Lehota na automatické dobitie OpenRouter (hodiny)",
-      gabLowBalanceCredits: "Minimálny zostatok Gab AI (kredity)",
+      gabLowBalanceCredits:
+        "Minimálny zostatok Gab AI (kredity, ak spotreba nie je známa)",
       uncensoredAiLowBalanceUsd:
-        "Minimálny zostatok na API kľúčoch uncensored.ai (USD)",
-      freedomGptLowBalanceCredits: "Minimálny zostatok FreedomGPT (kredity)",
+        "Minimálny zostatok na API kľúčoch uncensored.ai (USD, ak spotreba nie je známa)",
+      freedomGptLowBalanceCredits:
+        "Minimálny zostatok FreedomGPT (kredity, ak spotreba nie je známa)",
       nanoGptAutoTopUpFloorUsd:
         "Prah upozornenia na automatické dobitie NanoGPT (USD)",
       nanoGptAutoTopUpGraceHours:
@@ -418,16 +420,21 @@ export const translations: typeof enTranslations = {
       veniceAutoTopUpFloorUsd:
         "Prah upozornenia na automatické dobitie Venice (USD)",
       modelsLabLowBalanceUsd:
-        "Minimálny zostatok ModelsLab (USD, ručné dobitie)",
+        "Minimálny zostatok ModelsLab (USD, ručné dobitie, ak spotreba nie je známa)",
       aimlApiAutoTopUpFloorUsd:
         "Prah upozornenia na automatické dobitie AI/ML API (USD)",
       aimlApiAutoTopUpGraceHours:
         "Lehota na automatické dobitie AI/ML API (hodiny)",
-      edenAiLowBalanceUsd: "Minimálny zostatok Eden AI (USD)",
-      mojeekLowBalanceUsd: "Minimálny zostatok Mojeek (USD)",
-      yepLowBalanceUsd: "Minimálny zostatok Yep (USD)",
-      braveLowBalanceUsd: "Minimálny zostatok Brave Search (USD)",
-      kagiLowBalanceUsd: "Minimálny zostatok Kagi (USD)",
+      edenAiLowBalanceUsd:
+        "Minimálny zostatok Eden AI (USD, ak spotreba nie je známa)",
+      mojeekLowBalanceUsd:
+        "Minimálny zostatok Mojeek (USD, ak spotreba nie je známa)",
+      yepLowBalanceUsd:
+        "Minimálny zostatok Yep (USD, ak spotreba nie je známa)",
+      braveLowBalanceUsd:
+        "Minimálny zostatok Brave Search (USD, ak spotreba nie je známa)",
+      kagiLowBalanceUsd:
+        "Minimálny zostatok Kagi (USD, ak spotreba nie je známa)",
       openUncensoredLowBalanceUsd: "Minimálny zostatok OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Lehota na automatické dobitie Venice (hodiny)",

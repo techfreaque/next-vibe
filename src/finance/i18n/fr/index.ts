@@ -410,10 +410,12 @@ export const translations: typeof enTranslations = {
         "OpenRouter : seuil d’alerte de recharge automatique (USD)",
       openrouterAutoTopUpGraceHours:
         "OpenRouter : délai de recharge automatique (heures)",
-      gabLowBalanceCredits: "Gab AI : solde minimum (crédits)",
+      gabLowBalanceCredits:
+        "Gab AI : solde minimum (crédits, si l'utilisation est inconnue)",
       uncensoredAiLowBalanceUsd:
-        "Solde minimum des clés API uncensored.ai (USD)",
-      freedomGptLowBalanceCredits: "FreedomGPT : solde minimum (crédits)",
+        "Solde minimum des clés API uncensored.ai (USD, si l'utilisation est inconnue)",
+      freedomGptLowBalanceCredits:
+        "FreedomGPT : solde minimum (crédits, si l'utilisation est inconnue)",
       nanoGptAutoTopUpFloorUsd:
         "NanoGPT seuil d’alerte de recharge automatique (USD)",
       nanoGptAutoTopUpGraceHours:
@@ -421,16 +423,21 @@ export const translations: typeof enTranslations = {
       veniceAutoTopUpFloorUsd:
         "Venice seuil d’alerte de recharge automatique (USD)",
       modelsLabLowBalanceUsd:
-        "Seuil de solde ModelsLab (USD, recharge manuelle)",
+        "Seuil de solde ModelsLab (USD, recharge manuelle, si l'utilisation est inconnue)",
       aimlApiAutoTopUpFloorUsd:
         "AI/ML API seuil d’alerte de recharge automatique (USD)",
       aimlApiAutoTopUpGraceHours:
         "AI/ML API délai de recharge automatique (heures)",
-      edenAiLowBalanceUsd: "Seuil de solde Eden AI (USD)",
-      mojeekLowBalanceUsd: "Seuil de solde Mojeek (USD)",
-      yepLowBalanceUsd: "Seuil de solde Yep (USD)",
-      braveLowBalanceUsd: "Seuil de solde Brave Search (USD)",
-      kagiLowBalanceUsd: "Seuil de solde Kagi (USD)",
+      edenAiLowBalanceUsd:
+        "Seuil de solde Eden AI (USD, si l'utilisation est inconnue)",
+      mojeekLowBalanceUsd:
+        "Seuil de solde Mojeek (USD, si l'utilisation est inconnue)",
+      yepLowBalanceUsd:
+        "Seuil de solde Yep (USD, si l'utilisation est inconnue)",
+      braveLowBalanceUsd:
+        "Seuil de solde Brave Search (USD, si l'utilisation est inconnue)",
+      kagiLowBalanceUsd:
+        "Seuil de solde Kagi (USD, si l'utilisation est inconnue)",
       openUncensoredLowBalanceUsd: "Seuil de solde OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Venice délai de recharge automatique (heures)",

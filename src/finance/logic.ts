@@ -539,9 +539,12 @@ export function detectBalanceRunway(
   if (autoTopUp && !autoTopUp.failed && balanceUsd >= autoTopUp.triggerUsd) {
     return null;
   }
-  const perHour = spendUsd / elapsedHours;
-  // The rate covers windows shorter than an hour (the balance task runs every
-  // 15 minutes), the total covers windows stretched by missed runs.
+  // Part of an hour counts as what it has cost so far. Projecting one clip of
+  // a 15 minute window called a wallet empty in 5 hours that lasted two weeks
+  // (ModelsLab, 2026-12-31).
+  const perHour =
+    spendUsd / Math.max(elapsedHours, FINANCE_CONFIG.fullSpendWindowHours);
+  // The total covers windows stretched by missed runs.
   if (Math.max(perHour, spendUsd) < input.minSpikeUsd) {
     return null;
   }
@@ -750,23 +753,29 @@ export function detectCreditLowBalance(input: {
   providerLabel: string;
   balance: number;
   warningFloor: number;
+  /** Critical below this. */
+  criticalFloor: number;
+  /** The floor is some days of use, not a fixed amount. */
+  byUse?: boolean;
   /** "usd" for a dollar wallet; credits otherwise */
   unit?: "usd" | "credits";
   activeKeyCredits?: number;
   /** Bought credits still in the account wallet, not on any API key. */
   unassigned?: { credits: number; balance: number };
-  criticalFraction?: number;
 }): AlertCandidate | null {
-  const { provider, providerLabel, balance, warningFloor, activeKeyCredits } =
-    input;
+  const {
+    provider,
+    providerLabel,
+    balance,
+    warningFloor,
+    criticalFloor,
+    activeKeyCredits,
+  } = input;
   const amount = (value: number): string =>
     input.unit === "usd" ? money(value) : `${value} credits`;
   if (warningFloor <= 0 || balance >= warningFloor) {
     return null;
   }
-  const criticalFloor =
-    warningFloor *
-    (input.criticalFraction ?? FINANCE_CONFIG.creditLowBalanceCriticalFraction);
   const critical = balance < criticalFloor;
   const threshold = critical ? criticalFloor : warningFloor;
   const remaining =
@@ -779,9 +788,15 @@ export function detectCreditLowBalance(input: {
     subject: provider,
     dedupKey: `low-balance:${provider}:${critical ? "critical" : "warning"}`,
     message: `Low ${providerLabel} balance: ${remaining}, below ${amount(threshold)}. ${unassignedAdvice(input.unassigned, balance, warningFloor, amount)}`,
-    metadata:
-      activeKeyCredits === undefined
-        ? { balanceCredits: balance, thresholdCredits: threshold }
+    metadata: {
+      ...(input.byUse ? { limitByUse: true } : {}),
+      ...(activeKeyCredits === undefined
+        ? input.unit === "usd"
+          ? {
+              balanceUsd: roundToTwoDecimals(balance),
+              thresholdUsd: roundToTwoDecimals(threshold),
+            }
+          : { balanceCredits: balance, thresholdCredits: threshold }
         : {
             balanceCredits: activeKeyCredits,
             balanceUsd: roundToTwoDecimals(balance),
@@ -797,7 +812,8 @@ export function detectCreditLowBalance(input: {
                     ),
                   ),
                 }),
-          },
+          }),
+    },
   };
 }
 
@@ -1232,7 +1248,6 @@ export function detectProviderAnomalies(input: {
     balanceUsd:
       input.balanceUsd === null ? null : roundToTwoDecimals(input.balanceUsd),
   };
-  const reconciledUsage = ledgerExplained ? input.ledgerUsage : undefined;
   const providerFacts = {
     ...spendFacts,
     ...reconcileSpend({
@@ -1265,12 +1280,12 @@ export function detectProviderAnomalies(input: {
         }
       : {}),
     ledgerShortfallUsd: roundToTwoDecimals(Math.max(0, ledgerShortfall)),
-    ...(reconciledUsage && {
-      ledgerAction: "reconciled-provider-debit",
-      ledgerCalls: reconciledUsage.calls,
-      ledgerWallets: reconciledUsage.walletCount,
-      ledgerFreeCredits: reconciledUsage.freeCredits,
-      ledgerPackCredits: reconciledUsage.packCredits,
+    ...(ledgerExplained && { ledgerAction: "reconciled-provider-debit" }),
+    ...(input.ledgerUsage && {
+      ledgerCalls: input.ledgerUsage.calls,
+      ledgerWallets: input.ledgerUsage.walletCount,
+      ledgerFreeCredits: input.ledgerUsage.freeCredits,
+      ledgerPackCredits: input.ledgerUsage.packCredits,
     }),
     topWallets: input.ledgerUsage ? describeTopWallets(input.ledgerUsage) : "",
     hourlySpendCapUsd: th.hourlySpendCapUsd,

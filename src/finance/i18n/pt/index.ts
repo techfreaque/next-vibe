@@ -412,26 +412,33 @@ export const translations: typeof enTranslations = {
         "Limite de alerta para recarga automática da OpenRouter (USD)",
       openrouterAutoTopUpGraceHours:
         "Prazo de tolerância para recarga automática da OpenRouter (horas)",
-      gabLowBalanceCredits: "Saldo mínimo da Gab AI (créditos)",
+      gabLowBalanceCredits:
+        "Saldo mínimo da Gab AI (créditos, se o uso não for conhecido)",
       uncensoredAiLowBalanceUsd:
-        "Saldo mínimo da chave de API da uncensored.ai (USD)",
-      freedomGptLowBalanceCredits: "Saldo mínimo da FreedomGPT (créditos)",
+        "Saldo mínimo da chave de API da uncensored.ai (USD, se o uso não for conhecido)",
+      freedomGptLowBalanceCredits:
+        "Saldo mínimo da FreedomGPT (créditos, se o uso não for conhecido)",
       nanoGptAutoTopUpFloorUsd:
         "Limite de alerta para recarga automática da NanoGPT (USD)",
       nanoGptAutoTopUpGraceHours:
         "Prazo de tolerância para recarga automática da NanoGPT (horas)",
       veniceAutoTopUpFloorUsd:
         "Limite de alerta para recarga automática da Venice (USD)",
-      modelsLabLowBalanceUsd: "Saldo mínimo da ModelsLab (USD, recarga manual)",
+      modelsLabLowBalanceUsd:
+        "Saldo mínimo da ModelsLab (USD, recarga manual, se o uso não for conhecido)",
       aimlApiAutoTopUpFloorUsd:
         "Limite de alerta para recarga automática da AI/ML API (USD)",
       aimlApiAutoTopUpGraceHours:
         "Prazo de tolerância para recarga automática da AI/ML API (horas)",
-      edenAiLowBalanceUsd: "Saldo mínimo da Eden AI (USD)",
-      mojeekLowBalanceUsd: "Saldo mínimo da Mojeek (USD)",
-      yepLowBalanceUsd: "Saldo mínimo da Yep (USD)",
-      braveLowBalanceUsd: "Saldo mínimo da Brave Search (USD)",
-      kagiLowBalanceUsd: "Saldo mínimo da Kagi (USD)",
+      edenAiLowBalanceUsd:
+        "Saldo mínimo da Eden AI (USD, se o uso não for conhecido)",
+      mojeekLowBalanceUsd:
+        "Saldo mínimo da Mojeek (USD, se o uso não for conhecido)",
+      yepLowBalanceUsd: "Saldo mínimo da Yep (USD, se o uso não for conhecido)",
+      braveLowBalanceUsd:
+        "Saldo mínimo da Brave Search (USD, se o uso não for conhecido)",
+      kagiLowBalanceUsd:
+        "Saldo mínimo da Kagi (USD, se o uso não for conhecido)",
       openUncensoredLowBalanceUsd: "Saldo mínimo da OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Prazo de tolerância para recarga automática da Venice (horas)",

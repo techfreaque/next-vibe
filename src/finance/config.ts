@@ -76,7 +76,14 @@ export const FINANCE_CONFIG = {
    */
   fullSpendWindowHours: 0.9,
 
-  /** Native-credit balances reach critical at half the warning threshold. */
+  /**
+   * A wallet without automatic top-up is low when it lasts fewer days than this
+   * at its current use. Only a person can pay, and a weekend has to fit in.
+   */
+  lowBalanceDays: 3,
+  lowBalanceCriticalDays: 1,
+
+  /** Without a known use, balances reach critical at half the warning threshold. */
   creditLowBalanceCriticalFraction: 0.5,
   /** uncensored.ai reaches critical at $3 with the default $10 warning floor. */
   uncensoredAiLowBalanceCriticalFraction: 0.3,

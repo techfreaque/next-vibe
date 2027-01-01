@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     topUp: {
       title: "Dobiť {{amount}} u {{provider}}",
       effect:
-        "Pri súčasnej spotrebe vystačí asi na 7 dní. Platiť môže len Max. Vložené peniaze tam zostanú.",
+        "Spolu so zvyškom to pri súčasnej spotrebe vystačí asi na {{covers}}. Platiť môže len Max. Vložené peniaze tam zostanú.",
     },
     assign: {
       title: "Priradiť {{unassigned}} ku kľúču API u {{provider}}",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     reread: {
       title: "Načítať zostatky znova",
       effect:
-        "Urob to po platbe. Prípad sa zavrie sám, keď peniaze vystačia na deň.",
+        "Spustite to po platbe. Prípad sa do hodiny uzavrie sám, keď peniaze vystačia na {{enough}}.",
       link: "Načítať zostatky",
     },
     usage: {
@@ -102,6 +102,15 @@ export const translations: typeof enTranslations = {
       effect: "Ukáže každý pokus s odpoveďou banky. Nič nezmení.",
       link: "Otvoriť pokusy",
     },
+    topUpOpen: {
+      title: "Dobiť u {{provider}}",
+      effect: "Platiť môže len Max. Vložené peniaze tam zostanú.",
+    },
+    freeLimit: {
+      title: "Pozrieť dnešný limit bezplatných kreditov",
+      effect: "Ukáže, koľko sa už minulo a kto ho využíva. Nič nemení.",
+      link: "Otvoriť limit",
+    },
   },
   cause: {
     unassigned:
@@ -112,7 +121,7 @@ export const translations: typeof enTranslations = {
       "Zostatok je pod {{trigger}} a automatické dobitie ešte neprišlo.",
     moreUse:
       "Vyššia spotreba ako zvyčajne: {{spend}} za posledných 24 hodín namiesto {{normal}}.",
-    normalUse: "Bežná spotreba. Posledné dobitie sa minulo.",
+    normalUse: "Bežná spotreba. Posledné dobitie je takmer minuté.",
     unreadable: "Poskytovateľ odpovedal: {{reason}}",
     hosts:
       "{{provider}} posiela naše volania iným hostiteľom a jeho vlastný kredit u {{hosts}} sa minul. Náš je v poriadku.",
@@ -128,6 +137,8 @@ export const translations: typeof enTranslations = {
     declined: "Počet pokusov, ktoré banky odmietli: {{declines}}.",
     notReached:
       "Žiadny pokus sa nedostal do banky. Možno nefunguje platobná stránka alebo k nám nechodia správy od platobnej brány.",
+    usedUp: "Bežná spotreba. Posledné dobitie sa minulo.",
+    free: "{{freeShare}} z toho išlo cez bezplatné kredity a tie platíme my.",
   },
   ifNothing: {
     stop: "Prestanú odpovedať modely, ktoré nemá žiadny iný poskytovateľ ({{stopCount}}): {{stopNames}}.",
@@ -142,6 +153,10 @@ export const translations: typeof enTranslations = {
     loss: "Na každej takej odpovedi strácame peniaze.",
     unexplained:
       "Ak ide o ukradnutý kľúč, bude to pokračovať, kým sa tam neminú peniaze.",
+    search:
+      "Vyhľadávanie na webe pokračuje cez iný vyhľadávač. Chybu uvidia len ľudia, ktorí si sami vybrali {{provider}}.",
+    searchStops:
+      "Vyhľadávanie na webe prestane fungovať, lebo nie je nastavený iný vyhľadávač.",
   },
   proof: {
     calls: "Volania: {{calls}}, účty: {{accounts}}",
@@ -155,9 +170,8 @@ export const translations: typeof enTranslations = {
   },
   over: {
     money: {
-      subject: "{{provider}} má znova peniaze: {{left}}",
-      summary:
-        "Zostatok vystačí pri súčasnej spotrebe aspoň na deň. Netreba už nič robiť.",
+      subject: "{{provider}}: {{left}} vystačí na {{lasts}}",
+      summary: "Pri súčasnej spotrebe to stačí. Netreba už nič robiť.",
     },
     subject: "{{provider}}: všetko je opäť v norme",
     named: "Skončilo sa: {{subject}}",
@@ -208,9 +222,7 @@ export const translations: typeof enTranslations = {
     low: {
       subject: "{{provider}} bude prázdny o {{lasts}}: zostáva {{left}}",
       summary:
-        "U {{provider}} zostáva {{left}} a každú hodinu ubudne {{rate}}. Vystačí to na {{lasts}}.",
-      belowLimit:
-        "U {{provider}} zostáva {{left}}. Hranica varovania je {{threshold}}.",
+        "U {{provider}} zostáva {{left}} a minie sa {{rate}}. Vystačí to na {{lasts}}.",
     },
     empty: {
       subject: "{{provider}} odmieta naše volania: peniaze sa minuli",
@@ -312,6 +324,11 @@ export const translations: typeof enTranslations = {
       cause: "Nákup sa nedostane do konca.",
       ifNothing: "Kým platba nefunguje, strácame každý predaj.",
     },
+    lowUnknown: {
+      subject: "{{provider}}: peniaze sa míňajú, zostáva {{left}}",
+      summary:
+        "U {{provider}} zostáva {{left}}. Hranica varovania je {{threshold}}.",
+    },
   },
   marginCauses: {
     shownPrice: "Náklady nad zobrazenou cenou",
@@ -321,4 +338,6 @@ export const translations: typeof enTranslations = {
     unsettled: "Doklady od poskytovateľa chýbajú v evidencii",
     unexplained: "Nevysvetlené zrážky zo zostatku",
   },
+  perHour: "{{amount}} za hodinu",
+  perDay: "{{amount}} za deň",
 };

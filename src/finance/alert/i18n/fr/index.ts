@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     topUp: {
       title: "Recharger {{amount}} chez {{provider}}",
       effect:
-        "Tient environ 7 jours au rythme actuel. Seul Max peut payer. L'argent versé reste là-bas.",
+        "Avec ce qui reste, cela tient environ {{covers}} au rythme actuel. Seul Max peut payer. L'argent versé reste là-bas.",
     },
     assign: {
       title: "Attribuer {{unassigned}} à la clé API chez {{provider}}",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     reread: {
       title: "Relire les soldes",
       effect:
-        "À faire après le paiement. Le dossier se ferme tout seul dès que l'argent couvre une journée.",
+        "À faire après le paiement. Le cas se ferme tout seul en moins d'une heure dès que l'argent tient {{enough}}.",
       link: "Lire les soldes",
     },
     usage: {
@@ -105,6 +105,15 @@ export const translations: typeof enTranslations = {
         "Affiche chaque essai avec la réponse de la banque. Ne change rien.",
       link: "Ouvrir les essais",
     },
+    topUpOpen: {
+      title: "Recharger chez {{provider}}",
+      effect: "Seul Max peut payer. L'argent versé reste là-bas.",
+    },
+    freeLimit: {
+      title: "Regarder la limite du jour pour les crédits gratuits",
+      effect: "Montre ce qui est déjà utilisé et par qui. Ne change rien.",
+      link: "Ouvrir la limite",
+    },
   },
   cause: {
     unassigned:
@@ -115,7 +124,7 @@ export const translations: typeof enTranslations = {
       "Le solde est sous {{trigger}} et la recharge automatique n'est pas encore arrivée.",
     moreUse:
       "Plus d'utilisation que d'habitude : {{spend}} en 24 heures au lieu de {{normal}}.",
-    normalUse: "Utilisation normale. La dernière recharge est épuisée.",
+    normalUse: "Utilisation normale. La dernière recharge est presque épuisée.",
     unreadable: "Le fournisseur a répondu : {{reason}}",
     hosts:
       "{{provider}} transmet nos appels à d'autres hébergeurs et son propre crédit chez {{hosts}} est épuisé. Le nôtre va bien.",
@@ -134,6 +143,8 @@ export const translations: typeof enTranslations = {
     declined: "Les banques ont refusé {{declines}} essais.",
     notReached:
       "Aucun essai n'a atteint une banque. La page de paiement est peut-être en panne, ou les messages du prestataire de paiement n'arrivent pas.",
+    usedUp: "Utilisation normale. La dernière recharge est épuisée.",
+    free: "{{freeShare}} sont passés par des crédits gratuits, que nous payons.",
   },
   ifNothing: {
     stop: "{{stopCount}} modèles ne répondent plus, car aucun autre fournisseur ne les propose : {{stopNames}}.",
@@ -149,6 +160,10 @@ export const translations: typeof enTranslations = {
     loss: "Nous perdons de l'argent à chacune de ces réponses.",
     unexplained:
       "Si la clé est volée, cela continue jusqu'à ce qu'il n'y ait plus d'argent.",
+    search:
+      "La recherche web continue avec un autre moteur. Seuls ceux qui ont choisi {{provider}} voient une erreur.",
+    searchStops:
+      "La recherche web s'arrête, car aucun autre moteur n'est configuré.",
   },
   proof: {
     calls: "{{calls}} appels de {{accounts}} comptes",
@@ -162,9 +177,8 @@ export const translations: typeof enTranslations = {
   },
   over: {
     money: {
-      subject: "{{provider}} a de nouveau de l'argent : {{left}}",
-      summary:
-        "Le solde couvre au moins une journée au rythme actuel. Il n'y a plus rien à faire.",
+      subject: "{{provider}} : {{left}} tiennent {{lasts}}",
+      summary: "C'est suffisant au rythme actuel. Il n'y a plus rien à faire.",
     },
     subject: "{{provider}} : retour à la normale",
     named: "Terminé : {{subject}}",
@@ -215,9 +229,7 @@ export const translations: typeof enTranslations = {
     low: {
       subject: "{{provider}} sera vide dans {{lasts}} : il reste {{left}}",
       summary:
-        "Il reste {{left}} chez {{provider}}, qui perd {{rate}} par heure. Cela tient {{lasts}}.",
-      belowLimit:
-        "Il reste {{left}} chez {{provider}}. Le seuil d'alerte est de {{threshold}}.",
+        "Il reste {{left}} chez {{provider}}, pour une dépense de {{rate}}. Cela tient {{lasts}}.",
     },
     empty: {
       subject: "{{provider}} refuse nos appels : il n'y a plus d'argent",
@@ -323,6 +335,11 @@ export const translations: typeof enTranslations = {
       cause: "L'achat n'arrive pas au bout.",
       ifNothing: "Nous perdons chaque vente tant que le paiement est en panne.",
     },
+    lowUnknown: {
+      subject: "{{provider}} s'épuise : il reste {{left}}",
+      summary:
+        "Il reste {{left}} chez {{provider}}. Le seuil d'alerte est de {{threshold}}.",
+    },
   },
   marginCauses: {
     shownPrice: "Coût supérieur au prix affiché",
@@ -332,4 +349,6 @@ export const translations: typeof enTranslations = {
     unsettled: "Justificatifs du fournisseur absents du registre",
     unexplained: "Débits inexpliqués du portefeuille",
   },
+  perHour: "{{amount}} par heure",
+  perDay: "{{amount}} par jour",
 };

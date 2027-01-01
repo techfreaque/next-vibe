@@ -185,6 +185,8 @@ export const signupAlert = defineAlert({
       ? composeWave(facts, context, t)
       : composeLimits(facts, context, t);
   },
+  /** The limits did their work. A wave still mails at once. */
+  appOnly: ({ about }) => about === "limits",
   quietMinutes: ({ about }) =>
     about === "wave"
       ? 24 * 60

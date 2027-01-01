@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     topUp: {
       title: "Doładuj {{amount}} u {{provider}}",
       effect:
-        "Przy obecnym zużyciu starczy na około 7 dni. Zapłacić może tylko Max. Wpłacone pieniądze zostają na koncie.",
+        "Razem z tym, co zostało, starczy przy obecnym zużyciu na około {{covers}}. Zapłacić może tylko Max. Wpłacone pieniądze zostają na koncie.",
     },
     assign: {
       title: "Przypisz {{unassigned}} do klucza API u {{provider}}",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     reread: {
       title: "Odczytaj salda jeszcze raz",
       effect:
-        "Zrób to po wpłacie. Sprawa zamknie się sama, gdy pieniędzy starczy na dzień.",
+        "Zrób to po wpłacie. Sprawa zamknie się sama w ciągu godziny, gdy pieniędzy starczy na {{enough}}.",
       link: "Odczytaj salda",
     },
     usage: {
@@ -104,6 +104,16 @@ export const translations: typeof enTranslations = {
       effect: "Pokazuje każdą próbę z odpowiedzią banku. Niczego nie zmienia.",
       link: "Otwórz próby",
     },
+    topUpOpen: {
+      title: "Doładuj konto u {{provider}}",
+      effect: "Zapłacić może tylko Max. Wpłacone pieniądze zostają na koncie.",
+    },
+    freeLimit: {
+      title: "Zobacz dzisiejszy limit darmowych kredytów",
+      effect:
+        "Pokazuje, ile już zużyto i kto z niego korzysta. Niczego nie zmienia.",
+      link: "Otwórz limit",
+    },
   },
   cause: {
     unassigned:
@@ -114,7 +124,7 @@ export const translations: typeof enTranslations = {
       "Saldo jest poniżej {{trigger}}, a automatyczne doładowanie jeszcze nie przyszło.",
     moreUse:
       "Zużycie większe niż zwykle: {{spend}} w ostatnich 24 godzinach zamiast {{normal}}.",
-    normalUse: "Zwykłe zużycie. Ostatnie doładowanie się skończyło.",
+    normalUse: "Zwykłe zużycie. Ostatnie doładowanie prawie się skończyło.",
     unreadable: "Dostawca odpowiedział: {{reason}}",
     hosts:
       "{{provider}} przekazuje nasze zapytania innym hostom, a jego środki u {{hosts}} się skończyły. Nasze są w porządku.",
@@ -130,6 +140,8 @@ export const translations: typeof enTranslations = {
     declined: "Liczba prób odrzuconych przez banki: {{declines}}.",
     notReached:
       "Żadna próba nie dotarła do banku. Być może strona płatności nie działa albo nie docierają do nas powiadomienia od operatora.",
+    usedUp: "Zwykłe zużycie. Ostatnie doładowanie się skończyło.",
+    free: "{{freeShare}} tego zużycia to darmowe kredyty, a za nie płacimy my.",
   },
   ifNothing: {
     stop: "Przestaną odpowiadać modele, których nie ma żaden inny dostawca ({{stopCount}}): {{stopNames}}.",
@@ -144,6 +156,10 @@ export const translations: typeof enTranslations = {
     loss: "Na każdej takiej odpowiedzi tracimy pieniądze.",
     unexplained:
       "Jeśli to skradziony klucz, potrwa to, aż skończą się tam pieniądze.",
+    search:
+      "Wyszukiwanie w sieci działa dalej na innej wyszukiwarce. Błąd zobaczą tylko osoby, które same wybrały {{provider}}.",
+    searchStops:
+      "Wyszukiwanie w sieci przestanie działać, bo nie ma skonfigurowanej innej wyszukiwarki.",
   },
   proof: {
     calls: "Wywołania: {{calls}}, konta: {{accounts}}",
@@ -156,9 +172,8 @@ export const translations: typeof enTranslations = {
   },
   over: {
     money: {
-      subject: "{{provider}} znów ma pieniądze: {{left}}",
-      summary:
-        "Przy obecnym zużyciu saldo starczy co najmniej na dzień. Nie trzeba nic robić.",
+      subject: "{{provider}}: {{left}} starczy na {{lasts}}",
+      summary: "Przy obecnym zużyciu to wystarczy. Nie trzeba nic robić.",
     },
     subject: "{{provider}}: wszystko wróciło do normy",
     named: "Po sprawie: {{subject}}",
@@ -209,9 +224,7 @@ export const translations: typeof enTranslations = {
     low: {
       subject: "{{provider}} będzie puste za {{lasts}}: zostało {{left}}",
       summary:
-        "U {{provider}} zostało {{left}}, a co godzinę ubywa {{rate}}. Starczy na {{lasts}}.",
-      belowLimit:
-        "U {{provider}} zostało {{left}}. Próg ostrzeżenia to {{threshold}}.",
+        "U {{provider}} zostało {{left}}, a zużycie to {{rate}}. Starczy na {{lasts}}.",
     },
     empty: {
       subject: "{{provider}} odrzuca nasze zapytania: skończyły się pieniądze",
@@ -315,6 +328,11 @@ export const translations: typeof enTranslations = {
       cause: "Płatność nie dochodzi do końca.",
       ifNothing: "Dopóki płatność nie działa, tracimy każdą sprzedaż.",
     },
+    lowUnknown: {
+      subject: "{{provider}}: kończą się środki, zostało {{left}}",
+      summary:
+        "U {{provider}} zostało {{left}}. Próg ostrzeżenia to {{threshold}}.",
+    },
   },
   marginCauses: {
     shownPrice: "Koszt powyżej wyświetlonej ceny",
@@ -324,4 +342,6 @@ export const translations: typeof enTranslations = {
     unsettled: "Brak rozliczeń dostawcy w rejestrze",
     unexplained: "Niewyjaśnione obciążenia portfela",
   },
+  perHour: "{{amount}} na godzinę",
+  perDay: "{{amount}} dziennie",
 };
