@@ -74,6 +74,7 @@ afterAll(() => {
 
 async function openCard(args: Record<string, WidgetData>): Promise<{
   text: string;
+  all: string;
   unshown: string | undefined;
   confirmed: FieldValues | undefined;
 }> {
@@ -128,6 +129,7 @@ async function openCard(args: Record<string, WidgetData>): Promise<{
   const text = [...container.querySelectorAll("[role=combobox]")]
     .map((box) => box.textContent)
     .join("|");
+  const all = container.textContent ?? "";
   await act(async () =>
     container
       .querySelector<HTMLElement>('[data-testid="tool-confirm-button"]')
@@ -135,7 +137,7 @@ async function openCard(args: Record<string, WidgetData>): Promise<{
   );
   await act(async () => root.unmount());
   container.remove();
-  return { text, unshown, confirmed: confirmations[0] };
+  return { text, all, unshown, confirmed: confirmations[0] };
 }
 
 it("shows the value a short word stands for and confirms that value", async () => {
@@ -152,6 +154,8 @@ it("names a value the tool cannot read and one it has no field for", async () =>
     reason: "Customer is waiting.",
   });
   expect(card.unshown).toContain("very urgent");
+  // Also at the field itself, which cannot draw the value.
+  expect(card.all).toContain('"very urgent": The tool does not accept');
   expect(card.unshown).toContain("Customer is waiting.");
   expect(card.unshown?.split("does not accept")).toHaveLength(3);
 });

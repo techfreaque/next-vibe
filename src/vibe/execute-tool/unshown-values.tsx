@@ -12,7 +12,7 @@ import { Label } from "next-vibe/ui/components/label";
 import { Pre } from "next-vibe/ui/components/pre";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
@@ -46,6 +46,12 @@ export function stillUnread(
     (name) => JSON.stringify(current[name]) === JSON.stringify(initial[name]),
   );
 }
+
+/** Marks the errors set here, so that no other error is ever cleared. */
+const UNREAD_ERROR = "unread";
+const refusalSchema = z.array(
+  z.object({ name: z.string(), message: z.string().nullable() }),
+);
 
 /** Place it after the form: fields sign up with the form while they render. */
 export function UnshownValues({
@@ -84,10 +90,34 @@ export function UnshownValues({
     () => "[]",
   );
   const names = z.array(z.string()).parse(JSON.parse(listed));
+  const { t } = scopedTranslation.scopedT(locale);
+  // A field cannot draw a value it does not know: say so where it stays empty.
+  const refusals = JSON.stringify(
+    unread.map((name) => {
+      const value = values[name];
+      return {
+        name,
+        message: !names.includes(name)
+          ? null
+          : (typeof value === "string" && value.length <= 60) ||
+              typeof value === "number"
+            ? `"${value}": ${t("unreadValue")}`
+            : t("unreadValue"),
+      };
+    }),
+  );
+  useEffect(() => {
+    for (const { name, message } of refusalSchema.parse(JSON.parse(refusals))) {
+      if (message !== null) {
+        form.setError(name, { type: UNREAD_ERROR, message });
+      } else if (form.getFieldState(name).error?.type === UNREAD_ERROR) {
+        form.clearErrors(name);
+      }
+    }
+  }, [form, refusals]);
   if (names.length === 0) {
     return null;
   }
-  const { t } = scopedTranslation.scopedT(locale);
   const scoped = endpoint.scopedTranslation.scopedT(locale);
   const fields = new Map(extractAllFields(endpoint.fields));
   return (
