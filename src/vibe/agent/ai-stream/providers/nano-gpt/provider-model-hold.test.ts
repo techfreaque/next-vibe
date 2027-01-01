@@ -124,8 +124,8 @@ describe("provider model hold", () => {
     const asked: string[] = [];
     const fetched = spyOn(globalThis, "fetch").mockImplementation(
       Object.assign(
-        async (input: Parameters<typeof fetch>[0]) => {
-          const url = String(input);
+        async (input: string | URL | Request) => {
+          const url = input instanceof Request ? input.url : String(input);
           asked.push(url);
           return url.includes(TEE_MODEL)
             ? Response.json({ id: TEE_MODEL, status: "paused", available: false, unavailable_reason: "tee_verification" })
