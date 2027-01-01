@@ -1,3 +1,5 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { companyPaymentSettings } from "@/payment/db";
 import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * SEPA direct debit (r128) on isolated PGlite with the real migration SQL:
@@ -148,12 +150,7 @@ beforeAll(async () => {
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (id uuid PRIMARY KEY, name text NOT NULL, currency text, country text, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid, role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp, created_at timestamp, updated_at timestamp);
-    CREATE TABLE company_payment_settings (
-      company_id uuid PRIMARY KEY, bank_account_holder text, bank_iban text, bank_bic text,
-      stripe_enabled boolean NOT NULL DEFAULT false, stripe_account_label text, stripe_clearing_account_id uuid,
-      auto_book_stripe_payments boolean NOT NULL DEFAULT true, recurring_invoices_enabled boolean NOT NULL DEFAULT false,
-      updated_by_user_id uuid, updated_at timestamp NOT NULL DEFAULT now()
-    );
+    ${looseTable(companyPaymentSettings)}
     CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, user_id uuid, invoice_number text,
       invoice_sequence_number int, amount numeric(10,2), currency text, status text, due_date timestamp, metadata jsonb);
     ${CONTACT_PARTNERS_TEST_DDL}

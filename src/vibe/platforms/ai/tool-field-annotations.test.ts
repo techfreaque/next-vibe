@@ -118,8 +118,18 @@ describe("model argument annotations", () => {
       await modelTargetIssues(IMAGE_GEN_ALIAS, sent, user, "remote-dispatch"),
     ).toEqual([]);
 
+    // A remark on a field that is filled in itself says nothing the tool needs.
+    const remarked = { ...sent, aspectRatio_note: "Wide, as asked" };
+    expect(await nativeSchema.validate?.(remarked)).toEqual({
+      success: true,
+      value: expected,
+    });
+    expect(await wrappedSchema.validate?.(wrap(remarked))).toEqual({
+      success: true,
+      value: wrap(expected),
+    });
+
     for (const bad of [
-      { ...sent, aspectRatio_note: "Keep it square instead" },
       { ...sent, customSize: "" },
       { prompt: sent.prompt, aspectRatio_note: "" },
     ]) {

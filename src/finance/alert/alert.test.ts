@@ -384,11 +384,16 @@ describe("spending that our users paid for", () => {
       }),
     );
     AlertCasesRepository.deps = { mails: () => true, send };
+    // The check also sends what other tests left unsent in this database.
+    const mails = (): PlatformMailInput[] =>
+      send.mock.calls
+        .map(([mail]) => mail)
+        .filter(({ subject }) => subject.includes("Venice"));
     expect(await AlertCasesRepository.raise(covered.signal, logger)).toBe(
       "shown",
     );
     await AlertCasesRepository.check(logger, t);
-    expect(send).not.toHaveBeenCalled();
+    expect(mails()).toEqual([]);
     const list = await AlertCasesRepository.list(
       { kind: AlertKind.PROVIDER, limit: 50 },
       defaultLocale,
@@ -413,14 +418,14 @@ describe("spending that our users paid for", () => {
     expect(await AlertCasesRepository.raise(loss.signal, logger)).toBe(
       "mailed",
     );
-    expect(send.mock.calls[0]?.[0].subject).toContain("$11.40 lost");
-    expect(send.mock.calls[0]?.[0].text).toContain("ran on free credits");
+    expect(mails()[0]?.subject).toContain("$11.40 lost");
+    expect(mails()[0]?.text).toContain("ran on free credits");
     // Who got a mail about it also hears that it is over.
     await AlertCasesRepository.check(
       logger,
       t,
       new Date(Date.now() + 4 * 3_600_000),
     );
-    expect(send.mock.calls.length).toBe(2);
+    expect(mails()).toHaveLength(2);
   });
 });
