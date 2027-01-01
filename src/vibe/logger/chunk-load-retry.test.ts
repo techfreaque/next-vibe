@@ -4,6 +4,7 @@ import {
   describe,
   expect,
   it,
+  jest,
   mock,
   spyOn,
 } from "bun:test";
@@ -422,6 +423,7 @@ describe("chunk load retry", () => {
       webpackLastVisibilityChangeAtMs: null,
       webpackFirstLoadReadyAtFailure: false,
       webpackRetryStartedAtMs: expect.any(Number),
+      webpackSecondCopyStartedAtMs: null,
     });
     expect(chunkAttemptEvidence(second)?.webpackRetryStartedAtMs).toBe(
       receipt?.retryStartedAt,
@@ -676,6 +678,7 @@ describe("chunk load retry", () => {
       webpackLastVisibilityChangeAtMs: null,
       webpackFirstLoadReadyAtFailure: true,
       webpackRetryStartedAtMs: expect.any(Number),
+      webpackSecondCopyStartedAtMs: null,
     });
     expect(chunkAttemptEvidence(chunkError("timeout"))).toBeUndefined();
   });
@@ -791,5 +794,125 @@ describe("chunk load retry", () => {
     // Double wrapping would retry the retry (3 calls); one wrapper makes 2.
     await expect(runtime.e(111787)).rejects.toThrow("Loading chunk 111787");
     expect(flaky.calls()).toBe(2);
+  });
+
+  describe("a download that hangs (prod hkF-Yy2OrfEKYymq)", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    async function pass(ms: number): Promise<void> {
+      jest.advanceTimersByTime(ms);
+      for (let tick = 0; tick < 10; tick++) {
+        await Promise.resolve();
+      }
+    }
+
+    /** webpack's runtime with one chunk whose downloads the test ends. */
+    function hangingRuntime(): {
+      runtime: WebpackChunkRuntime;
+      copies: string[];
+      end: PromiseWithResolvers<void>[];
+    } {
+      const copies: string[] = [];
+      const end: PromiseWithResolvers<void>[] = [];
+      return {
+        copies,
+        end,
+        runtime: {
+          p: "/_next/",
+          u: () => "static/chunks/111787.29ce893a04249802.js",
+          e: () => {
+            const download = Promise.withResolvers<void>();
+            end.push(download);
+            return download.promise;
+          },
+          l: (url) => {
+            copies.push(url);
+          },
+        },
+      };
+    }
+
+    it("loads a second copy once our hub answers, and the importer gets the chunk", async () => {
+      const { runtime, copies, end } = hangingRuntime();
+      const answers = [false, true, true];
+      installChunkLoadRetry(runtime, {
+        ...readyEnvironment(),
+        isLineAnswering: async () => answers.shift() ?? true,
+      });
+      const loaded = runtime.e(111787);
+      await pass(4_900);
+      expect(answers).toHaveLength(3);
+      await pass(200);
+      // The line itself is silent: a second copy would hang as well.
+      expect(answers).toHaveLength(2);
+      expect(copies).toEqual([]);
+      await pass(3_000);
+      expect(copies).toEqual([
+        expect.stringMatching(
+          /^\/_next\/static\/chunks\/111787\.29ce893a04249802\.js\?vibe-retry=/,
+        ),
+      ]);
+      await pass(60_000);
+      expect(copies).toHaveLength(1);
+      // A lost script of either copy waits for what becomes of the chunk.
+      const record = chunkRetryFor(CHUNK_PATH);
+      expect(record?.retryStartedAt).toBeNull();
+      end[0]?.resolve();
+      await loaded;
+      expect(await record?.settlement).toBe(true);
+    });
+
+    it("leaves a download alone that arrives in time or waits in the background", async () => {
+      const { runtime, copies, end } = hangingRuntime();
+      const isLineAnswering = mock(async () => true);
+      let ready = true;
+      installChunkLoadRetry(runtime, {
+        ...readyEnvironment(),
+        isReady: () => ready,
+        isLineAnswering,
+      });
+      const loaded = runtime.e(111787);
+      end[0]?.resolve();
+      await loaded;
+      await pass(20_000);
+      ready = false;
+      void runtime.e(222);
+      await pass(20_000);
+      expect(isLineAnswering).not.toHaveBeenCalled();
+      expect(copies).toEqual([]);
+    });
+
+    it("still retries when the hanging download fails, and says that a copy ran", async () => {
+      const { runtime, copies, end } = hangingRuntime();
+      installChunkLoadRetry(runtime, {
+        ...readyEnvironment(),
+        isLineAnswering: async () => true,
+      });
+      const loaded = runtime.e(111787);
+      const outcome = loaded.then(
+        () => null,
+        (error: Error) => error,
+      );
+      await pass(5_000);
+      const whileHanging = chunkRetryFor(CHUNK_PATH);
+      end[0]?.reject(chunkError("error"));
+      await pass(0);
+      expect(end).toHaveLength(2);
+      await pass(5_000);
+      expect(copies).toHaveLength(2);
+      end[1]?.reject(chunkError("error"));
+      const error = await outcome;
+      expect(error?.name).toBe("ChunkLoadError");
+      expect(
+        error && chunkAttemptEvidence(error)?.webpackSecondCopyStartedAtMs,
+      ).toEqual(expect.any(Number));
+      expect(await whileHanging?.settlement).toBe(false);
+      expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(false);
+    });
   });
 });

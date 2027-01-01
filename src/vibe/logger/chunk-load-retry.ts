@@ -22,8 +22,16 @@
  * gateway cannot answer from a cached error. A script that loaded without
  * registering its chunk and a loader timeout get the same new URL.
  * If a browser suspends the retry, let it make one foreground attempt.
+ *
+ * A download can also hang on a connection that died unnoticed while the
+ * page's other requests already use a new one (prod hkF-Yy2OrfEKYymq 12-31: no
+ * byte for 13.5 s while 19 other files loaded; webpack waits 120 s). When our
+ * hub answers and the script is still missing, a second copy is loaded beside
+ * it. A script registers its chunk itself, so the first copy to arrive
+ * resolves webpack's own promise and a later one changes nothing.
  */
 
+import { askHubOnPageConnection } from "next-vibe/realtime/client/line-check";
 import {
   addDocumentListener,
   addWindowListener,
@@ -33,7 +41,7 @@ import { isOnline } from "next-vibe/ui/lib/media";
 import { onNextNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 
 import { nearbyBrowserTransportFailure } from "./browser-transport-evidence";
-import { chunkLoadDiagnostics } from "./resource-diagnostics";
+import { chunkLoadDiagnostics, describeUrl } from "./resource-diagnostics";
 
 type EnsureChunk = (chunkId: string | number) => Promise<void>;
 
@@ -42,6 +50,15 @@ export interface WebpackChunkRuntime {
   e: EnsureChunk;
   /** Script file name of a chunk (relative to the public path). */
   u?: (chunkId: string | number) => string;
+  /** Loads one script; `done` runs on load, error and timeout. */
+  l?: (
+    url: string,
+    done: () => void,
+    key: string | undefined,
+    chunkId: string | number,
+  ) => void;
+  /** Public path in front of the file name. */
+  p?: string;
 }
 
 /** Query parameter that only changes the URL a gateway sees; edges ignore it. */
@@ -114,6 +131,8 @@ export interface ChunkRetryEnvironment {
    * network is back for a retry that never left the browser either.
    */
   waitForReachable?: (lostAt: number) => Promise<void>;
+  /** Whether our hub answers a small question quickly right now. */
+  isLineAnswering?: () => Promise<boolean>;
   /** Calls `onChange` when visibility or connectivity changes; returns the unsubscribe. */
   watchReadiness: (onChange: () => void) => () => void;
 }
@@ -128,6 +147,12 @@ let trackingVisibility = false;
 
 // Give the connection the same initial retry backoff as interrupted API reads.
 const TRANSPORT_RETRY_BACKOFF_MS = 1_000;
+
+/** Same patience as a read that got no answer (unconfirmed-send.ts). */
+const HANGING_AFTER_MS = 5_000;
+const HANGING_ASK_AGAIN_MS = 3_000;
+/** A line busy with the script itself answers slower: then it is not hanging. */
+const QUICK_ANSWER_MS = 1_500;
 
 function waitForChunkTransport(
   failedAt: number,
@@ -172,6 +197,8 @@ const browserEnvironment: ChunkRetryEnvironment = {
     new Promise((resolve) => {
       onNextNetworkReachable(resolve, lostAt);
     }),
+  isLineAnswering: async () =>
+    (await askHubOnPageConnection(QUICK_ANSWER_MS)).answered,
   watchReadiness: (onChange) => {
     const stopVisibility = addDocumentListener("visibilitychange", onChange);
     const stopOnline = addWindowListener("online", onChange);
@@ -247,6 +274,8 @@ interface ChunkAttemptEvidence {
   webpackLastVisibilityChangeAtMs: number | null;
   webpackFirstLoadReadyAtFailure: boolean;
   webpackRetryStartedAtMs: number | null;
+  /** The copy loaded beside a hanging download; null: none was started. */
+  webpackSecondCopyStartedAtMs: number | null;
 }
 
 /** Chunk path (as the resource listener names it) -> its retry. */
@@ -369,12 +398,53 @@ function waitUntilReady(environment: ChunkRetryEnvironment): Promise<void> {
   });
 }
 
+/**
+ * Calls `onHanging` once if this download is still pending after a while
+ * although the page is in front and our hub answers.
+ */
+function watchHangingDownload(
+  download: Promise<void>,
+  environment: ChunkRetryEnvironment,
+  onHanging: () => void,
+): void {
+  const { isLineAnswering } = environment;
+  if (!isLineAnswering) {
+    return;
+  }
+  let settled = false;
+  let timer: ReturnType<typeof setTimeout>;
+  const askLater = (ms: number): void => {
+    timer = setTimeout(() => {
+      void (async (): Promise<void> => {
+        const isHanging = environment.isReady() && (await isLineAnswering());
+        if (settled) {
+          return;
+        }
+        if (isHanging) {
+          onHanging();
+        } else {
+          askLater(HANGING_ASK_AGAIN_MS);
+        }
+      })();
+    }, ms);
+  };
+  const end = (): void => {
+    settled = true;
+    clearTimeout(timer);
+  };
+  askLater(HANGING_AFTER_MS);
+  // The importer handles the failure; this only ends the watch.
+  void download.catch(() => undefined).finally(end);
+}
+
 /** Wrap `ensureChunk` so a no-response failure is downloaded once more. */
 export function withChunkLoadRetry(
   ensureChunk: EnsureChunk,
   environment: ChunkRetryEnvironment = browserEnvironment,
   /** Makes the next synchronous script URL for this chunk cache-busting. */
   bustNextLoad?: (chunkKey: string) => () => void,
+  /** Loads the chunk's script again beside a hanging one; returns its path. */
+  loadSecondCopy?: (chunkId: string | number) => string | null,
 ): EnsureChunk {
   const pending = new Map<string, Promise<void>>();
   // webpack's contract is a promise that rejects with the ChunkLoadError, so
@@ -391,7 +461,38 @@ export function withChunkLoadRetry(
     const visibilityAtStart = environment.getVisibility?.() ?? null;
     const visibilityChangeAtStart = environment.getLastVisibilityChangeAt?.();
     const connectivityAtStart = environment.getConnectivityEpoch?.();
-    const load = ensureChunk(chunkId)
+    let secondCopyStartedAt: number | null = null;
+    const settlers: ((recovered: boolean) => void)[] = [];
+    const settle = (recovered: boolean): void => {
+      for (const settler of settlers) {
+        settler(recovered);
+      }
+    };
+    /** The outcome of this chunk for the reports of its lost scripts. */
+    const newRecord = (): ChunkRetryRecord => ({
+      settlement: new Promise<boolean>((resolve) => {
+        settlers.push(resolve);
+      }),
+      retryStartedAt: null,
+      retryFailure: null,
+    });
+    let record: ChunkRetryRecord | null = null;
+    const download = (): Promise<void> => {
+      const running = ensureChunk(chunkId);
+      if (loadSecondCopy) {
+        watchHangingDownload(running, environment, () => {
+          const path = loadSecondCopy(chunkId);
+          secondCopyStartedAt = Date.now();
+          // Either script can still fail: its report waits for the chunk.
+          if (path !== null && record === null) {
+            record = newRecord();
+            rememberSettlement(path, record);
+          }
+        });
+      }
+      return running;
+    };
+    const load = download()
       .catch(async (error: Error) => {
         if (!(error instanceof Error) || error.name !== "ChunkLoadError") {
           return Promise.reject(error);
@@ -408,6 +509,7 @@ export function withChunkLoadRetry(
             environment.getLastVisibilityChangeAt?.() ?? null,
           webpackFirstLoadReadyAtFailure: readyAtFailure,
           webpackRetryStartedAtMs: null,
+          webpackSecondCopyStartedAtMs: secondCopyStartedAt,
         };
         failedAttempts.set(error, evidence);
         const diagnostics = chunkLoadDiagnostics(error.message);
@@ -423,20 +525,9 @@ export function withChunkLoadRetry(
         if (path === null) {
           return Promise.reject(error);
         }
-        const settlers: ((recovered: boolean) => void)[] = [];
-        const settle = (recovered: boolean): void => {
-          for (const settler of settlers) {
-            settler(recovered);
-          }
-        };
-        const record: ChunkRetryRecord = {
-          settlement: new Promise<boolean>((resolve) => {
-            settlers.push(resolve);
-          }),
-          retryStartedAt: null,
-          retryFailure: null,
-        };
-        rememberSettlement(path, record);
+        const retryRecord = newRecord();
+        record = retryRecord;
+        rememberSettlement(path, retryRecord);
         if (environment.waitForTransport) {
           await environment.waitForTransport(
             failedAt,
@@ -446,8 +537,8 @@ export function withChunkLoadRetry(
           );
         }
         await waitUntilReady(environment);
-        record.retryStartedAt = Date.now();
-        evidence.webpackRetryStartedAtMs = record.retryStartedAt;
+        retryRecord.retryStartedAt = Date.now();
+        evidence.webpackRetryStartedAtMs = retryRecord.retryStartedAt;
         const visibilityAtRetry = environment.getLastVisibilityChangeAt?.();
         const connectivityAtRetry = environment.getConnectivityEpoch?.();
         const bypassCache =
@@ -463,7 +554,7 @@ export function withChunkLoadRetry(
           const restoreUrl = freshUrl ? bustNextLoad?.(key) : undefined;
           try {
             lastRetryStartedAtMonotonic = performance.now();
-            return ensureChunk(chunkId);
+            return download();
           } finally {
             restoreUrl?.();
           }
@@ -506,25 +597,26 @@ export function withChunkLoadRetry(
           attempts = 2;
           return downloadAgain();
         });
-        return retry.then(
-          () => {
-            settle(true);
-            return undefined;
-          },
-          (retryError: Error) => {
-            if (retryError instanceof Error) {
-              failedAttempts.set(retryError, evidence);
-              record.retryFailure = describeRetryFailure(
-                retryError,
-                attempts,
-                lastRetryStartedAtMonotonic,
-              );
-            }
-            settle(false);
-            return Promise.reject(retryError);
-          },
-        );
+        return retry.catch((retryError: Error) => {
+          evidence.webpackSecondCopyStartedAtMs = secondCopyStartedAt;
+          if (retryError instanceof Error) {
+            failedAttempts.set(retryError, evidence);
+            retryRecord.retryFailure = describeRetryFailure(
+              retryError,
+              attempts,
+              lastRetryStartedAtMonotonic,
+            );
+          }
+          return Promise.reject(retryError);
+        });
       })
+      .then(
+        () => settle(true),
+        (error: Error) => {
+          settle(false);
+          return Promise.reject(error);
+        },
+      )
       .finally(() => {
         pending.delete(key);
       });
@@ -560,6 +652,7 @@ export function installChunkLoadRetry(
       return busting.has(String(chunkId)) ? bustChunkUrl(url, Date.now()) : url;
     };
   }
+  const loadScript = runtime.l;
   runtime.e = withChunkLoadRetry(
     runtime.e,
     environment,
@@ -569,6 +662,18 @@ export function installChunkLoadRetry(
           return (): void => {
             busting.delete(chunkKey);
           };
+        }
+      : undefined,
+    chunkFileName && loadScript
+      ? (chunkId): string | null => {
+          const url = `${runtime.p ?? ""}${chunkFileName(chunkId)}`;
+          loadScript(
+            bustChunkUrl(url, Date.now()),
+            () => undefined,
+            undefined,
+            chunkId,
+          );
+          return describeUrl(url);
         }
       : undefined,
   );

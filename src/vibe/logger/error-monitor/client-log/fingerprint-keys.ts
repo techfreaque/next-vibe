@@ -257,6 +257,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "webpackLastVisibilityChangeAtMs",
   "webpackFirstLoadReadyAtFailure",
   "webpackRetryStartedAtMs",
+  "webpackSecondCopyStartedAtMs",
   "reloadRequestedAt",
   "reloadTimerElapsedMs",
   "secondaryChunkFailures",
