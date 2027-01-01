@@ -253,6 +253,7 @@ interface ChunkAttemptEvidence {
 const settlements = new Map<string, ChunkRetryRecord>();
 const MAX_SETTLEMENTS = 50;
 const wrappedRuntimes = new WeakSet<WebpackChunkRuntime>();
+let installed = false;
 const failedAttempts = new WeakMap<Error, ChunkAttemptEvidence>();
 
 /** Use the rejected error itself to identify this transfer even without Resource Timing. */
@@ -267,6 +268,14 @@ export function chunkRetryFor(
   resource: string | null,
 ): ChunkRetryRecord | null {
   return resource === null ? null : (settlements.get(resource) ?? null);
+}
+
+/**
+ * Why no retry took over a lost chunk script: this page has none, or nothing
+ * asked webpack for the chunk through it (prod UKPfGQ4O2Dx4ztjM 12-29).
+ */
+export function missingChunkRetryReason(): "not-installed" | "not-asked" {
+  return installed ? "not-asked" : "not-installed";
 }
 
 export function resetChunkLoadRetryForTests(): void {
@@ -542,6 +551,7 @@ export function installChunkLoadRetry(
     trackingVisibility = true;
   }
   wrappedRuntimes.add(runtime);
+  installed = true;
   const chunkFileName = runtime.u;
   const busting = new Set<string>();
   if (chunkFileName) {

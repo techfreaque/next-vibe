@@ -118,6 +118,14 @@ async function rowsOfPage(
 it("reports a load the browser failed with its lifecycle reason, and script-made error events once as what they are", async () => {
   jest.useFakeTimers();
   const rows = await rowsOfPage(async (page) => {
+    // A lost webpack chunk on a page that stays, without a retry for it.
+    const unasked = page.window.document.createElement("script");
+    unasked.src = "/_next/static/chunks/440712.d87c24e718a114e5.js";
+    unasked.integrity = "";
+    unasked.dataset["webpack"] = "_N_E:chunk-440712";
+    page.window.document.head.append(unasked);
+    fireBrowserError(page, unasked);
+    jest.advanceTimersByTime(12_000);
     // Firefox refuses it when a navigation starts, 2.5 s before pagehide.
     const chunk = page.window.document.createElement("script");
     chunk.src = "/_next/static/chunks/145523-44189fcea43832ee.js";
@@ -171,6 +179,11 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
   });
   jest.useRealTimers();
   expect(rows).toEqual([
+    {
+      level: "warn",
+      message: "Resource failed to load: <script>",
+      context: expect.objectContaining({ chunkRetry: "not-installed" }),
+    },
     ...[
       { outcome: "load", level: "info" },
       { outcome: "error", level: "warn" },

@@ -15,7 +15,11 @@ import {
   nearbyBrowserTransportFailure,
   recordApplicationScriptFailure,
 } from "./browser-transport-evidence";
-import { chunkRetryFor, type ChunkRetryRecord } from "./chunk-load-retry";
+import {
+  chunkRetryFor,
+  type ChunkRetryRecord,
+  missingChunkRetryReason,
+} from "./chunk-load-retry";
 import {
   claimScriptFailureForPendingReload,
   currentBuildId,
@@ -1536,7 +1540,12 @@ export function handleResourceLoadError(
                   resourceFailedAt,
                 ),
               }
-            : {}),
+            : completed &&
+                applicationBundle &&
+                script?.hasAttribute("data-webpack") &&
+                chunkRetryFor(resource) === null
+              ? { chunkRetry: missingChunkRetryReason() }
+              : {}),
         },
       );
     };
