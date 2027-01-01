@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX } from "react";
 
@@ -256,6 +257,12 @@ export function AppSample({
           locale={locale}
         >
           <WidgetShell>
+            <WidgetHeader
+              size="page"
+              title={newsletterRecipients.GET.scopedTranslation
+                .scopedT(locale)
+                .t("title")}
+            />
             <NewsletterRecipientRows
               data={samples.newsletter}
               locale={locale}

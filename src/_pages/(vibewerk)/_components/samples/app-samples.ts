@@ -375,6 +375,7 @@ function projects(t: SamplesT): AppSamples["projects"] {
         assigneeName: PEOPLE[person][1],
         lastActivityAt: "2027-01-11T15:10:00.000Z",
         deadline: due,
+        dueDate: due,
         plannedHours: planned,
         loggedHours: logged,
       }),
@@ -401,8 +402,10 @@ function employees(t: SamplesT): AppSamples["employees"] {
       ([person, job, department, employmentType, startDate], index) => ({
         id: PEOPLE[person][0],
         name: PEOPLE[person][1],
-        managerId: null,
-        managerName: null,
+        managerId:
+          department === "site" && person !== "aydin" ? PEOPLE.aydin[0] : null,
+        managerName:
+          department === "site" && person !== "aydin" ? PEOPLE.aydin[1] : null,
         workPhone: null,
         isActive: true,
         employeeNumber: `M-${String(index + 1).padStart(3, "0")}`,
@@ -674,8 +677,8 @@ function tax(): AppSamples["tax"] {
     warnings: [],
     headline: { outputVat, inputVat, netDue },
     reconciliation: {
-      profileAvailable: false,
-      checked: 0,
+      profileAvailable: true,
+      checked: 11,
       affected: 0,
       findings: [],
       totals: [],

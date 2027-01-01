@@ -191,12 +191,11 @@ function Approval({
   // The card reads the name of the task from the task list. A visitor may not
   // ask the server for it, so the answer lies ready.
   useEffect(() => {
+    const request = taskList.GET.requestSchema.safeParse({
+      search: SAMPLE_TASK_ID,
+    });
     queryClient.setQueryData(
-      [
-        buildKey("query", TASK_LIST, undefined, logger, {
-          search: SAMPLE_TASK_ID,
-        }),
-      ],
+      [buildKey("query", TASK_LIST, undefined, logger, request.data)],
       success(openJobs(industriesT, field)),
     );
   }, [field, industriesT, logger]);

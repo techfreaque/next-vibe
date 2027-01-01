@@ -513,7 +513,53 @@ export const translations = {
       },
     },
   },
+  contacts: {
+    list: {
+      description:
+        "Alle Kunden und Lieferanten Ihres Unternehmens in einem Adressbuch. Die Suche findet Name, Nummer, E-Mail und EU-Umsatzsteuernummer.",
+    },
+  },
+  expenses: {
+    list: {
+      description:
+        "Belege einreichen, Auslagen freigeben und sehen, wem die Firma noch Geld schuldet.",
+    },
+  },
+  "finance/payroll-import": {
+    list: {
+      description:
+        "Hier übernehmen Sie die Datei Ihrer Steuerberatung, prüfen die Kosten pro Person und sehen die Beträge für Ihre Überweisungen.",
+    },
+  },
+  notifications: {
+    list: {
+      get: {
+        description:
+          "Hinweise zu Ihrer Arbeit und Ihrem Konto. Die neuesten ungelesenen stehen oben.",
+      },
+    },
+  },
+  "tax/vat-return": {
+    description:
+      "Hier sehen Sie, was Sie voraussichtlich zahlen, und stellen die Zahlen für Ihre Steuerberatung zusammen.",
+    workflow: { draft: "Entwurf · bitte vor der Zahlung prüfen" },
+    dueByFormat: {
+      GENERIC_VAT: "Die Abgabefrist nennt Ihnen Ihr Finanzamt.",
+    },
+    headline: {
+      outputVatHint:
+        "Steuer auf Ihren Rechnungen, dazu Steuer, die Sie bei manchen Einkäufen selbst schulden",
+      inputVatHint: "Was Sie von der geschuldeten Steuer abziehen dürfen",
+    },
+    disclaimer:
+      "Bitte prüfen Sie die Beträge. Reichen Sie die Meldung über Ihr Steuerportal ein oder geben Sie sie an Ihre Steuerberatung weiter.",
+  },
   "contact/tickets": {
+    list: {
+      description:
+        "Hier finden Sie Ihre Fragen, Meldungen und Wünsche, jeweils mit Stand und letzter Antwort.",
+    },
+    widget: { waitingForYou: "Wartet auf Ihre Antwort" },
     email: {
       reply: {
         title: "Antwort auf Ihre Anfrage ({{ticketRef}})",

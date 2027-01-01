@@ -9,6 +9,7 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { notFound } from "next-vibe/ui/lib/not-found";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { APP_FACTS } from "../../_components/app-facts";
@@ -80,6 +81,8 @@ export function TanstackPage({
   next,
 }: AppPageData): JSX.Element {
   const { t: appsT } = appsTranslation.scopedT(locale);
+  // One entry is the screen above.
+  const hasMore = app.menus.flatMap(({ entries }) => entries).length > 1;
   return (
     <SiteFrame locale={locale} contact>
       <EnquiryDraftProvider
@@ -111,8 +114,13 @@ export function TanstackPage({
         </Band>
 
         <Band ground="muted">
-          <Div className="grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            {app.menus.length > 0 && (
+          <Div
+            className={cn(
+              "grid gap-x-16 gap-y-14",
+              hasMore && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+            )}
+          >
+            {hasMore && (
               <Div>
                 <Headline size="small">{appsT("inside")}</Headline>
                 <Div className="mt-7 grid gap-x-10 gap-y-7 sm:grid-cols-2">
@@ -131,7 +139,12 @@ export function TanstackPage({
             )}
             <Div>
               <Headline size="small">{appsT("worksWith")}</Headline>
-              <Div className="mt-5 flex flex-col">
+              <Div
+                className={cn(
+                  "mt-5 grid gap-x-16",
+                  !hasMore && "lg:grid-cols-2",
+                )}
+              >
                 {related.map((partner) => (
                   <Link
                     key={partner.key}

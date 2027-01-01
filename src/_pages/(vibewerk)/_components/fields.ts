@@ -75,14 +75,7 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
   },
   security: {
     slug: "security",
-    apps: [
-      "projects",
-      "aiChat",
-      "documents",
-      "hr",
-      "contracts",
-      "messenger",
-    ],
+    apps: ["projects", "aiChat", "documents", "hr", "contracts", "messenger"],
     day: {
       first: "projects",
       second: "aiChat",
