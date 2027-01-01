@@ -110,11 +110,29 @@ export async function readOwnStorageFile(params: {
   };
 }
 
+/** The link of the attachment or generated file a read-only Cortex path shows. */
+async function storedFileBehind(
+  path: string,
+  userId: string,
+): Promise<string | null> {
+  if (path.startsWith("/uploads/")) {
+    const { resolveUploadAttachmentUrl } =
+      await import("../../cortex/mounts/uploads");
+    return resolveUploadAttachmentUrl(userId, path);
+  }
+  if (path.startsWith("/gens/")) {
+    const { resolveGenMedia } = await import("../../cortex/mounts/gens");
+    return (await resolveGenMedia(userId, path))?.mediaUrl ?? null;
+  }
+  return null;
+}
+
 /**
  * The caller's own Cortex file behind a download link of this instance, for
  * saving a copy: reading such a link works in-process, but saveTo refused it
- * as private (prod 2026-12-22 to 12-24 JpHT60y7, six calls). null = not a
- * Cortex link, a guest, or no such file: the usual refusal answers.
+ * as private (prod 2026-12-22 to 12-24 JpHT60y7, six calls). A path under
+ * /uploads or /gens stands for the stored file it describes. null = not a
+ * Cortex link, a guest, or no such file.
  */
 export async function readOwnCortexFileBytes(params: {
   path: string | null;
@@ -131,7 +149,11 @@ export async function readOwnCortexFileBytes(params: {
   const path = normalizeToCanonicalPath(normalizePath(params.path), locale);
   const node = await getNode(user.id, path);
   if (!node) {
-    return null;
+    const stored = await storedFileBehind(path, user.id);
+    const file = stored
+      ? await readOwnStorageFile({ url: stored, user, locale, logger })
+      : null;
+    return file === "unreadable" ? null : file;
   }
   const { loadWorkspaceFileBytes } =
     await import("../../cortex/_shared/workspace-files");

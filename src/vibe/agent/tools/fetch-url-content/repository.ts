@@ -98,11 +98,26 @@ export class FetchUrlContentRepository {
       );
       return saved;
     }
-    const refusal = await refusePrivateFileUrl(params.url, params.t, {
-      user: params.user,
-      toolExecutionContext: params.toolExecutionContext,
-      logger: params.logger,
-    });
+    // No such file: Cortex says so and names what is near, not "private".
+    const missing = await readOwnCortexFile(
+      params.url,
+      params.user,
+      params.locale,
+      params.logger,
+    );
+    if (missing && !missing.success) {
+      return missing;
+    }
+    const refusal = await refusePrivateFileUrl(
+      params.url,
+      params.t,
+      params.locale,
+      {
+        user: params.user,
+        toolExecutionContext: params.toolExecutionContext,
+        logger: params.logger,
+      },
+    );
     if (refusal) {
       return refusal;
     }
@@ -156,7 +171,7 @@ export class FetchUrlContentRepository {
       );
       return page;
     }
-    const refusal = await refusePrivateFileUrl(url, t, caller);
+    const refusal = await refusePrivateFileUrl(url, t, locale, caller);
     if (refusal) {
       return refusal;
     }

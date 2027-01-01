@@ -102,6 +102,7 @@ export function refuseOwnAppRoute(
 export async function refusePrivateFileUrl(
   url: string,
   t: FetchUrlContentT,
+  locale: CountryLanguage,
   caller?: FetchCaller,
 ): Promise<ErrorResponseType | null> {
   const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
@@ -123,23 +124,32 @@ export async function refusePrivateFileUrl(
       callerCanRun(CORTEX_READ_ALIAS, caller),
       callerCanRun(RUN_CODE_ALIAS, caller),
     ]);
+    const message =
+      canRead && canProcess
+        ? t("get.errors.privateStorageFile", {
+            reader: CORTEX_READ_ALIAS,
+            processor: RUN_CODE_ALIAS,
+          })
+        : canRead
+          ? t("get.errors.privateStorageFileNoProcessor", {
+              reader: CORTEX_READ_ALIAS,
+            })
+          : t("get.errors.privateStorageFileNoTools");
+    // Like the media tools: the chat's own files, to copy a real link from
+    // (prod 2026-12-31 5M-EMn5j, three wrong links in one chat).
+    const { ownFilePathsOfCurrentChat, withStoredFilesHint } =
+      await import("../../media/shared/media-generation");
+    const ownPaths = caller
+      ? await ownFilePathsOfCurrentChat(undefined, caller.user, caller.logger)
+      : undefined;
     return withRouteFailureSource(
       fail({
-        message:
-          canRead && canProcess
-            ? t("get.errors.privateStorageFile", {
-                reader: CORTEX_READ_ALIAS,
-                processor: RUN_CODE_ALIAS,
-              })
-            : canRead
-              ? t("get.errors.privateStorageFileNoProcessor", {
-                  reader: CORTEX_READ_ALIAS,
-                })
-              : t("get.errors.privateStorageFileNoTools"),
+        message: withStoredFilesHint(message, ownPaths, locale),
         errorType: ErrorResponseTypes.FORBIDDEN,
       }),
       "handler-result",
       "fetch-target-private-storage-file",
+      { storedFilesShown: ownPaths?.length ?? 0 },
     );
   }
   return null;

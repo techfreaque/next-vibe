@@ -91,11 +91,19 @@ it("directs Cortex and attachment links to account-scoped tools before fetching"
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const toolExecutionContext = rootlessToolExecutionContext();
-  const user = {
+  const account = {
     id: crypto.randomUUID(),
     leadId: crypto.randomUUID(),
     isPublic: false,
     roles: [UserPermissionRole.CUSTOMER],
+  } satisfies Parameters<
+    typeof FetchUrlContentRepository.saveToFile
+  >[0]["user"];
+  // An account is told whether its Cortex file exists.
+  const guest = {
+    leadId: crypto.randomUUID(),
+    isPublic: true,
+    roles: [UserPermissionRole.PUBLIC],
   } satisfies Parameters<
     typeof FetchUrlContentRepository.saveToFile
   >[0]["user"];
@@ -125,7 +133,8 @@ it("directs Cortex and attachment links to account-scoped tools before fetching"
           t,
           platform: Platform.CLI,
           toolExecutionContext,
-          user,
+          user:
+            denialCode === "fetch-target-private-cortex-file" ? guest : account,
           locale: defaultLocale,
         }),
       ]) {
