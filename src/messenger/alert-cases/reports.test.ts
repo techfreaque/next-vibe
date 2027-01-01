@@ -12,6 +12,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ModelAlertFacts } from "@/analytics/api-reliability/provider-cap-alert/facts";
+import type { LockedAccountFacts } from "@/api-keys/unlock/alert/facts";
 import type { SignupAlertFacts } from "@/credits/anti-farming/alert/facts";
 import * as waves from "@/credits/anti-farming/signup-waves/facts";
 
@@ -42,9 +43,32 @@ spyOn(waves, "signupWaveFacts").mockResolvedValue({
 });
 spyOn(errorState, "countOpenErrors").mockResolvedValue(12);
 
-type Facts = SystemAlertFacts | ModelAlertFacts | SignupAlertFacts;
+type Facts =
+  | SystemAlertFacts
+  | ModelAlertFacts
+  | SignupAlertFacts
+  | LockedAccountFacts;
+
+const LOCKED: LockedAccountFacts = {
+  userId: "11000000-0000-4000-8000-000000000001",
+  about: "allowance",
+  remaining: 0,
+  windowCredits: 300,
+  unlocksAt: at,
+  lockedSince: null,
+  rejected: false,
+};
 
 const CASES: Record<string, [typeof AlertKindValue, Facts]> = {
+  lockedCap: [AlertKind.API_ACCESS, LOCKED],
+  lockedShort: [
+    AlertKind.API_ACCESS,
+    { ...LOCKED, remaining: 5, unlocksAt: null, rejected: true },
+  ],
+  lockedRefund: [
+    AlertKind.API_ACCESS,
+    { ...LOCKED, about: "refund", unlocksAt: null, lockedSince: at },
+  ],
   errors: [
     AlertKind.SYSTEM,
     {

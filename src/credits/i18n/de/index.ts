@@ -2,8 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   grantMail: {
-    subject: "Gutschrift an {{target}} über {{surface}}: {{amount}}",
-    intro: "Ein Administrator hat Guthaben vergeben.",
+    subject: "{{amount}} an {{target}} vergeben, über {{surface}}",
+    intro: "{{actor}} hat {{amount}} an {{target}} vergeben. {{why}}",
     action:
       "Wenn niemand im Team diese Gutschrift veranlasst hat, mach sie rückgängig und behandle den Fall als Sicherheitsvorfall.",
     target: "Empfänger",
@@ -25,6 +25,11 @@ export const translations: typeof enTranslations = {
     unknown: "Unbekanntes Konto",
     lead: "Nicht angemeldeter Besucher ({{id}})",
     none: "Keine",
+    why: {
+      amount: "Damit hat diese Person in 24 Stunden {{total}} bekommen. Normal sind höchstens {{usual}}.",
+      outsider: "Dieses Konto gehört nicht zu unserem Team.",
+      newWay: "Auf diesem Weg hat dieses Konto noch nie Credits vergeben.",
+    },
   },
   category: "Guthaben",
   tags: {

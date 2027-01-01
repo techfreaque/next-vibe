@@ -37,10 +37,7 @@ export const translations: typeof enTranslations = {
     refundDetails:
       "Esamina il ricorso {{id}} nella sezione dei ricorsi sul rischio di pagamento. Il documento e il selfie sono disponibili fino alla decisione.",
   },
-  lockedOpsMail: {
-    action: "Cosa fare",
-    supportReview:
-      "Controlla il pagamento e la quota API se la persona contatta l’assistenza.",
+  lockedCase: {
     refundSubject: "API bloccata dopo un rimborso o una contestazione",
     capSubject: "Un conto bloccato ha raggiunto il limite API",
     insufficientSubject:
@@ -53,10 +50,7 @@ export const translations: typeof enTranslations = {
       "Questa richiesta /v1 richiedeva più crediti di quelli rimasti sul conto bloccato.",
     lockedSince: "Bloccato dal",
     user: "Utente",
-    unlockCondition:
-      "Un nuovo pagamento con carta avvia un nuovo periodo di attesa. Anche una verifica d’identità approvata sblocca l’API. L’avviso viene inviato una volta per blocco.",
-    review:
-      "Controlla i pagamenti e l’utilizzo del conto. Verifiche d’identità e ricorsi in attesa: {{command}}",
+    unlockCondition: "Un nuovo pagamento con carta avvia un nuovo periodo di attesa. Anche una verifica d’identità approvata sblocca l’API.",
     allowance: "Quota residua",
     window: "Quota nel periodo di attesa",
     unlockAt: "Sblocco automatico",
@@ -64,7 +58,12 @@ export const translations: typeof enTranslations = {
       "Dopo il rifiuto della verifica d’identità, solo un ricorso accolto sblocca l’API.",
     waiting:
       "Dopo un rimborso o una contestazione, il prossimo pagamento con carta avvia un nuovo periodo di attesa.",
-    unknown: "data sconosciuta",
+    cause: "I nuovi clienti con carta hanno {{window}} crediti per l’API fino alla fine dell’attesa. Il limite funziona come previsto.",
+    ifNothing: "Non si rompe nulla. L’API rifiuta questo account finché non si sblocca, e la chat continua a funzionare.",
+    step: "Guarda i pagamenti di questo account",
+    stepEffect: "Serve solo se la persona ci scrive. Non cambia nulla.",
+    stepLink: "Apri i pagamenti",
+    over: "Concluso: {{subject}}",
   },
   tag: "Accesso API",
   enums: {

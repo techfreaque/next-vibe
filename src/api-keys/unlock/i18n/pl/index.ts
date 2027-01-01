@@ -37,10 +37,7 @@ export const translations: typeof enTranslations = {
     refundDetails:
       "Sprawdź odwołanie {{id}} w sekcji odwołań dotyczących ryzyka płatności. Dokument i selfie są tam dostępne do chwili decyzji.",
   },
-  lockedOpsMail: {
-    action: "Co zrobić",
-    supportReview:
-      "Jeśli użytkownik skontaktuje się z pomocą, sprawdź płatność i limit API.",
+  lockedCase: {
     refundSubject: "Dostęp do API zablokowany po zwrocie lub sporze",
     capSubject: "Zablokowane konto osiągnęło limit API",
     insufficientSubject:
@@ -52,10 +49,7 @@ export const translations: typeof enTranslations = {
       "To żądanie /v1 wymagało więcej kredytów niż pozostało na zablokowanym koncie.",
     lockedSince: "Blokada od",
     user: "Użytkownik",
-    unlockCondition:
-      "Nowa płatność kartą rozpoczyna nowy okres oczekiwania. Pozytywna weryfikacja tożsamości również odblokowuje API. Alert jest wysyłany raz na blokadę.",
-    review:
-      "Sprawdź płatności i użycie konta. Oczekujące weryfikacje tożsamości i odwołania: {{command}}",
+    unlockCondition: "Nowa płatność kartą rozpoczyna nowy okres oczekiwania. Pozytywna weryfikacja tożsamości również odblokowuje API.",
     allowance: "Pozostały limit",
     window: "Limit na okres oczekiwania",
     unlockAt: "Automatyczne odblokowanie",
@@ -63,7 +57,12 @@ export const translations: typeof enTranslations = {
       "Po odrzuceniu weryfikacji tożsamości tylko uznane odwołanie odblokowuje API.",
     waiting:
       "Po zwrocie lub sporze następna płatność kartą rozpoczyna nowy okres oczekiwania.",
-    unknown: "nieznana data",
+    cause: "Nowi klienci płacący kartą mają {{window}} kredytów na API do końca okresu oczekiwania. Limit działa zgodnie z planem.",
+    ifNothing: "Nic się nie psuje. API odrzuca to konto do czasu odblokowania, a czat działa dalej.",
+    step: "Zobacz płatności tego konta",
+    stepEffect: "Potrzebne tylko, gdy ta osoba do nas napisze. Niczego nie zmienia.",
+    stepLink: "Otwórz płatności",
+    over: "Koniec: {{subject}}",
   },
   tag: "Dostęp do API",
   enums: {

@@ -36,10 +36,7 @@ export const translations: typeof enTranslations = {
     refundDetails:
       "Preskúmaj odvolanie {{id}} v sekcii rizikových platieb. Doklad aj selfie sú tam dostupné do rozhodnutia.",
   },
-  lockedOpsMail: {
-    action: "Čo urobiť",
-    supportReview:
-      "Ak sa používateľ obráti na podporu, skontrolujte platbu a limit API.",
+  lockedCase: {
     refundSubject: "API zablokované po vrátení platby alebo spore",
     capSubject: "Zablokovaný účet dosiahol limit API",
     insufficientSubject:
@@ -51,10 +48,7 @@ export const translations: typeof enTranslations = {
       "Táto požiadavka /v1 potrebovala viac kreditov, než zostalo na zablokovanom účte.",
     lockedSince: "Zablokované od",
     user: "Používateľ",
-    unlockCondition:
-      "Nová platba kartou spustí nové obdobie čakania. Schválené overenie totožnosti tiež odblokuje API. Upozornenie sa odošle raz na každé zablokovanie.",
-    review:
-      "Skontrolujte platby a používanie účtu. Čakajúce overenia totožnosti a odvolania: {{command}}",
+    unlockCondition: "Nová platba kartou spustí nové obdobie čakania. Schválené overenie totožnosti tiež odblokuje API.",
     allowance: "Zvyšný limit",
     window: "Limit počas čakania",
     unlockAt: "Automatické odblokovanie",
@@ -62,7 +56,12 @@ export const translations: typeof enTranslations = {
       "Po zamietnutí overenia totožnosti odblokuje API len schválené odvolanie.",
     waiting:
       "Po vrátení platby alebo spore začne ďalšou platbou kartou nové obdobie čakania.",
-    unknown: "neznámy dátum",
+    cause: "Noví zákazníci s kartou majú do konca čakania {{window}} kreditov na API. Limit funguje podľa plánu.",
+    ifNothing: "Nič sa nepokazí. API tento účet odmieta, kým sa neodblokuje, a chat funguje ďalej.",
+    step: "Pozrieť platby tohto účtu",
+    stepEffect: "Treba len vtedy, keď nám ten človek napíše. Nič nemení.",
+    stepLink: "Otvoriť platby",
+    over: "Skončené: {{subject}}",
   },
   tag: "Prístup k API",
   enums: {

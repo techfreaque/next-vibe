@@ -7,7 +7,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   grantMail: {
     subject: "{{surface}} से {{target}} को {{amount}} दिए गए",
-    intro: "एक व्यवस्थापक ने क्रेडिट दिए हैं।",
+    intro: "{{actor}} ने {{target}} को {{amount}} दिए। {{why}}",
     action:
       "अगर टीम में किसी ने ये क्रेडिट नहीं दिए हैं, तो उन्हें वापस लें और इसे सुरक्षा घटना मानें।",
     target: "प्राप्तकर्ता",
@@ -29,6 +29,11 @@ export const translations: typeof enTranslations = {
     unknown: "अज्ञात खाता",
     lead: "बिना लॉगिन वाला आगंतुक ({{id}})",
     none: "कोई नहीं",
+    why: {
+      amount: "इससे इस व्यक्ति को 24 घंटे में {{total}} मिले। सामान्य रूप से ज़्यादा से ज़्यादा {{usual}} होते हैं।",
+      outsider: "यह खाता हमारी टीम का नहीं है।",
+      newWay: "इस खाते ने इस तरीके से पहले कभी क्रेडिट नहीं दिए।",
+    },
   },
   category: "क्रेडिट",
   tags: {

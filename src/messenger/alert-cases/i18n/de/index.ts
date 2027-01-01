@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "App und Server",
       signups: "Anmeldungen und Missbrauch",
       model: "KI-Modelle",
+      apiAccess: "Gesperrte API-Konten",
     },
     state: {
       open: "Offen",

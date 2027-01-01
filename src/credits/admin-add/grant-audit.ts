@@ -4,9 +4,10 @@
  * Every admin grant (grant-credits from web, CLI, MCP or a remote instance)
  * carries a CreditGrantActor. CreditRepository.addUserCredits writes it to
  * credit_grant_audit inside the grant's own transaction and refuses a grant
- * without one. After the grant commits, an alert mail goes to the ops inboxes
- * through the platform SYSTEM mailer (hi@). A failed alert is logged as an
- * error and never undoes the grant.
+ * without one. After the grant commits, an unusual one is mailed to the ops
+ * inboxes through the platform SYSTEM mailer (hi@). The others stay in the audit
+ * and the account's history. A failed alert is logged as an error and never
+ * undoes the grant.
  *
  * Incident 2026-12-01: two grants (1 and 10,500 credits) reached a customer
  * account through a hole in the relay path, and nothing recorded or announced
@@ -15,7 +16,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -23,8 +24,9 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { scopedTranslation as rolesTranslation } from "next-vibe/identity/roles/i18n";
-import { users } from "next-vibe/identity/user/db";
+import { userRoles, users } from "next-vibe/identity/user/db";
 import { readProxyCallerAddress } from "next-vibe/logger/http-client-address";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -54,6 +56,10 @@ export const CREDIT_GRANT_ALERT_RECIPIENTS: readonly string[] = [
   "hi@unbottled.ai",
   "thea@unbottled.ai",
 ];
+
+/** The most one person normally gets: what testers and creators receive. */
+const USUAL_GRANT_CREDITS = 3000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Build the actor of a grant from the handler's own call context. */
 export async function buildCreditGrantActor(params: {
@@ -122,9 +128,79 @@ export interface CreditGrantAlertInput {
   grantedAt: Date;
 }
 
+/** Why a person should look at a grant. */
+export type UnusualGrant =
+  | { why: "amount"; total: number }
+  | { why: "outsider" }
+  | { why: "newWay" };
+
+/**
+ * Null for the daily work of the team. The roles come from the database, since
+ * those of the call are what an attacker would bring along. A known admin on an
+ * unknown way counts too: that is how the grants of 2026-12-01 came in.
+ */
+export async function unusualGrant(
+  input: CreditGrantAlertInput,
+): Promise<UnusualGrant | null> {
+  const { actor, grantedAt } = input;
+  if (actor.actorUserId === null) {
+    return { why: "outsider" };
+  }
+  const [admin] = await db
+    .select({ id: userRoles.id })
+    .from(userRoles)
+    .where(
+      and(
+        eq(userRoles.userId, actor.actorUserId),
+        eq(userRoles.role, UserPermissionRole.ADMIN),
+      ),
+    )
+    .limit(1);
+  if (!admin) {
+    return { why: "outsider" };
+  }
+  const [known] = await db
+    .select({ id: creditGrantAudit.id })
+    .from(creditGrantAudit)
+    .where(
+      and(
+        eq(creditGrantAudit.actorUserId, actor.actorUserId),
+        eq(creditGrantAudit.surface, actor.surface),
+        actor.remoteInstanceId === null
+          ? isNull(creditGrantAudit.remoteInstanceId)
+          : eq(creditGrantAudit.remoteInstanceId, actor.remoteInstanceId),
+        input.packId === null
+          ? undefined
+          : or(
+              isNull(creditGrantAudit.packId),
+              ne(creditGrantAudit.packId, input.packId),
+            ),
+      ),
+    )
+    .limit(1);
+  if (!known) {
+    return { why: "newWay" };
+  }
+  const [day] = await db
+    .select({
+      total: sql<number>`coalesce(sum(${creditGrantAudit.amount}), 0)::float8`,
+    })
+    .from(creditGrantAudit)
+    .where(
+      and(
+        eq(creditGrantAudit.targetUserId, input.targetUserId),
+        gt(creditGrantAudit.amount, 0),
+        gt(creditGrantAudit.createdAt, new Date(grantedAt.getTime() - DAY_MS)),
+      ),
+    );
+  const total = Math.max(input.amount, day?.total ?? 0);
+  return total > USUAL_GRANT_CREDITS ? { why: "amount", total } : null;
+}
+
 /** Render the audit with the grant facts first. Account IDs remain in the audit trail. */
 export async function buildCreditGrantAlert(
   input: CreditGrantAlertInput,
+  unusual: UnusualGrant,
   locale: CountryLanguage,
 ): Promise<{ subject: string } & ReturnType<typeof renderInternalMail>> {
   const { actor } = input;
@@ -161,16 +237,23 @@ export async function buildCreditGrantAlert(
           .limit(1);
   const intl = toIntlLocale(locale);
   const number = new Intl.NumberFormat(intl, { maximumFractionDigits: 6 });
-  const amount = t(
-    input.amount === 1 ? "get.balance.credit" : "get.balance.credits",
-    { count: number.format(input.amount) },
-  );
+  const credits = (count: number): string =>
+    t(count === 1 ? "get.balance.credit" : "get.balance.credits", {
+      count: number.format(count),
+    });
+  const amount = credits(input.amount);
   const target = `${maskGrantEmail(input.targetEmail)} (${input.targetUserId})`;
   const surface = t(actor.surface);
+  const actorName =
+    actor.actorUserId === null
+      ? t("grantMail.lead", { id: actor.actorLeadId ?? "-" })
+      : actorRow
+        ? maskGrantEmail(actorRow.email)
+        : t("grantMail.unknown");
   const actorLabel =
-    actor.actorUserId !== null
-      ? `${actorRow ? maskGrantEmail(actorRow.email) : t("grantMail.unknown")} (${actor.actorUserId})`
-      : t("grantMail.lead", { id: actor.actorLeadId ?? "-" });
+    actor.actorUserId === null
+      ? actorName
+      : `${actorName} (${actor.actorUserId})`;
   const lines: Array<[string, string | null]> = [
     [t("grantMail.target"), target],
     [t("grantMail.pack"), input.packId],
@@ -201,7 +284,15 @@ export async function buildCreditGrantAlert(
     subject: `[unbottled] ${t("grantMail.subject", { amount, target: maskGrantEmail(input.targetEmail), surface })}`,
     ...renderInternalMail({
       locale,
-      headline: t("grantMail.intro"),
+      headline: t("grantMail.intro", {
+        actor: actorName,
+        amount,
+        target: maskGrantEmail(input.targetEmail),
+        why: t(`grantMail.why.${unusual.why}`, {
+          total: unusual.why === "amount" ? credits(unusual.total) : "",
+          usual: credits(USUAL_GRANT_CREDITS),
+        }),
+      }),
       figures: [
         {
           label: t("grantMail.amount"),
@@ -252,7 +343,7 @@ export const defaultCreditGrantAlertDeps: CreditGrantAlertDeps = {
 };
 
 /**
- * Mail the ops inboxes about a committed grant. Never fails the caller: a
+ * Mail the ops inboxes about an unusual grant. Never fails the caller: a
  * send failure is logged at error level (it shows up in the error log).
  */
 export async function sendCreditGrantAlert(
@@ -262,7 +353,11 @@ export async function sendCreditGrantAlert(
 ): Promise<void> {
   try {
     const locale = getInternalMailLocale();
-    const mail = await buildCreditGrantAlert(input, locale);
+    const unusual = await unusualGrant(input);
+    if (!unusual) {
+      return;
+    }
+    const mail = await buildCreditGrantAlert(input, unusual, locale);
     if (!deps.enabled()) {
       logger.info("Credit grant alert (not mailed outside production)", {
         subject: mail.subject,

@@ -18,6 +18,8 @@ const COMPOSERS: Record<typeof AlertKindValue, () => Promise<AlertComposer>> = {
       .modelAlert,
   [AlertKind.SIGNUPS]: async () =>
     (await import("@/credits/anti-farming/alert/report")).signupAlert,
+  [AlertKind.API_ACCESS]: async () =>
+    (await import("@/api-keys/unlock/alert/report")).lockedAccountAlert,
   [AlertKind.SYSTEM]: async () => (await import("./system/report")).systemAlert,
 };
 

@@ -38,6 +38,9 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { useMemo } from "react";
 
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { OpenAlertCases } from "@/messenger/alert-cases/open-cases";
+
 import {
   ApiVerificationDecision,
   type ApiVerificationDecisionValue,
@@ -92,6 +95,7 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
   return (
     <WidgetShell className="gap-3">
       <WidgetHeader title={t("review.list.title")} />
+      <OpenAlertCases kinds={[AlertKind.API_ACCESS]} />
       {data.pending.length === 0 ? (
         <EmptyBlock icon={<Shield />} title={t("review.list.widget.empty")} />
       ) : (

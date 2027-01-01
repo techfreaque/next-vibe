@@ -6,8 +6,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   grantMail: {
-    subject: "Attribution de {{amount}} à {{target}} via {{surface}}",
-    intro: "Un administrateur a attribué des crédits.",
+    subject: "{{amount}} attribués à {{target}} via {{surface}}",
+    intro: "{{actor}} a attribué {{amount}} à {{target}}. {{why}}",
     action:
       "Si personne dans l’équipe n’a attribué ces crédits, annulez l’opération et traitez-la comme un incident de sécurité.",
     target: "Destinataire",
@@ -29,6 +29,11 @@ export const translations: typeof enTranslations = {
     unknown: "Compte inconnu",
     lead: "Visiteur non connecté ({{id}})",
     none: "Aucun",
+    why: {
+      amount: "Cette personne a donc reçu {{total}} en 24 heures. La normale va jusqu’à {{usual}}.",
+      outsider: "Ce compte ne fait pas partie de notre équipe.",
+      newWay: "Ce compte n’avait encore jamais attribué de crédits par ce moyen.",
+    },
   },
   category: "Crédits",
   tags: {

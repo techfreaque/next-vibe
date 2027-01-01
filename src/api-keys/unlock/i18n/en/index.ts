@@ -36,10 +36,7 @@ export const translations = {
     refundDetails:
       "Review appeal {{id}} in Payment Risk Appeals. The ID and selfie are available there and will be deleted after your decision.",
   },
-  lockedOpsMail: {
-    action: "What to do",
-    supportReview:
-      "Review the payment and API allowance if the account contacts support.",
+  lockedCase: {
     refundSubject: "API locked after a refund or dispute",
     capSubject: "API cap reached by a locked account",
     insufficientSubject:
@@ -51,10 +48,7 @@ export const translations = {
       "This /v1 request needed more credits than the locked account had left.",
     lockedSince: "Locked since",
     user: "User",
-    unlockCondition:
-      "A new card payment starts a new waiting period. An approved ID check also unlocks the API. This alert is sent once per lock.",
-    review:
-      "Review the account’s payments and usage. Pending identity checks and appeals: {{command}}",
+    unlockCondition: "A new card payment starts a new waiting period. An approved ID check also unlocks the API.",
     allowance: "Allowance remaining",
     window: "Waiting-period allowance",
     unlockAt: "Automatic unlock",
@@ -62,7 +56,12 @@ export const translations = {
       "Only an approved appeal unlocks the API after a rejected ID check.",
     waiting:
       "A new card payment starts a new waiting period after a refund or dispute.",
-    unknown: "unknown",
+    cause: "New card customers get {{window}} credits for the API until the waiting period is over. The limit works as planned.",
+    ifNothing: "Nothing breaks. The API refuses this account until it unlocks, and the chat keeps working.",
+    step: "Look at the payments of this account",
+    stepEffect: "Only needed if the person writes to us. Changes nothing.",
+    stepLink: "Open the payments",
+    over: "Over: {{subject}}",
   },
   tag: "API access",
   enums: {

@@ -18,6 +18,7 @@ export const translations = {
       system: "App and servers",
       signups: "Sign-ups and abuse",
       model: "AI models",
+      apiAccess: "Locked API accounts",
     },
     state: {
       open: "Open",

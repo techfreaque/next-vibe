@@ -38,10 +38,7 @@ export const translations: typeof enTranslations = {
     refundDetails:
       "Prüfe Einspruch {{id}} im Bereich Zahlungsrisiko. Ausweis und Selfie sind dort verfügbar und werden nach deiner Entscheidung gelöscht.",
   },
-  lockedOpsMail: {
-    action: "Was zu tun ist",
-    supportReview:
-      "Prüfe die Zahlung und das API-Guthaben, wenn sich die Person beim Support meldet.",
+  lockedCase: {
     refundSubject: "API nach Erstattung oder Zahlungsanfechtung gesperrt",
     capSubject: "Gesperrtes Konto hat das API-Limit erreicht",
     insufficientSubject:
@@ -54,10 +51,7 @@ export const translations: typeof enTranslations = {
       "Diese /v1-Anfrage benötigte mehr Credits als dem gesperrten Konto noch zur Verfügung standen.",
     lockedSince: "Gesperrt seit",
     user: "Nutzer",
-    unlockCondition:
-      "Eine neue Kartenzahlung startet eine neue Wartezeit. Eine bestätigte Identitätsprüfung entsperrt die API ebenfalls. Diese Meldung wird einmal pro Sperre gesendet.",
-    review:
-      "Zahlungen und Nutzung des Kontos prüfen. Offene Identitätsprüfungen und Einsprüche: {{command}}",
+    unlockCondition: "Eine neue Kartenzahlung startet eine neue Wartezeit. Eine bestätigte Identitätsprüfung entsperrt die API ebenfalls.",
     allowance: "Verbleibendes Kontingent",
     window: "Kontingent in der Wartezeit",
     unlockAt: "Automatische Entsperrung",
@@ -65,7 +59,12 @@ export const translations: typeof enTranslations = {
       "Nach einer abgelehnten Identitätsprüfung entsperrt nur ein bewilligter Einspruch die API.",
     waiting:
       "Nach einer Erstattung oder Zahlungsanfechtung startet die nächste Kartenzahlung eine neue Wartezeit.",
-    unknown: "unbekannt",
+    cause: "Neue Kartenkunden bekommen bis zum Ende der Wartezeit {{window}} Credits für die API. Das Limit arbeitet wie geplant.",
+    ifNothing: "Nichts fällt aus. Die API lehnt dieses Konto bis zur Entsperrung ab, der Chat läuft weiter.",
+    step: "Die Zahlungen dieses Kontos ansehen",
+    stepEffect: "Nur nötig, wenn sich die Person bei uns meldet. Ändert nichts.",
+    stepLink: "Zahlungen öffnen",
+    over: "Vorbei: {{subject}}",
   },
   tag: "API-Zugang",
   enums: {

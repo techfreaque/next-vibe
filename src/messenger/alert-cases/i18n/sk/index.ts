@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       system: "Aplikácia a servery",
       signups: "Registrácie a zneužitie",
       model: "Modely AI",
+      apiAccess: "Zablokované účty API",
     },
     state: {
       open: "Otvorený",

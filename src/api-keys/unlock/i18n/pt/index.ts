@@ -37,10 +37,7 @@ export const translations: typeof enTranslations = {
     refundDetails:
       "Analise o recurso {{id}} na área de recursos de risco de pagamento. O documento e a selfie ficam disponíveis até a decisão.",
   },
-  lockedOpsMail: {
-    action: "O que fazer",
-    supportReview:
-      "Se a pessoa contactar o suporte, verifique o pagamento e o limite da API.",
+  lockedCase: {
     refundSubject: "API bloqueada após reembolso ou contestação",
     capSubject: "Uma conta bloqueada atingiu o limite da API",
     insufficientSubject:
@@ -53,10 +50,7 @@ export const translations: typeof enTranslations = {
       "Este pedido /v1 exigia mais créditos do que restavam na conta bloqueada.",
     lockedSince: "Bloqueada desde",
     user: "Utilizador",
-    unlockCondition:
-      "Um novo pagamento por cartão inicia outro período de espera. A aprovação da verificação de identidade também desbloqueia a API. É enviado um aviso por bloqueio.",
-    review:
-      "Verifique os pagamentos e a utilização da conta. Verificações de identidade e recursos pendentes: {{command}}",
+    unlockCondition: "Um novo pagamento por cartão inicia outro período de espera. A aprovação da verificação de identidade também desbloqueia a API.",
     allowance: "Quota restante",
     window: "Quota durante o período de espera",
     unlockAt: "Desbloqueio automático",
@@ -64,7 +58,12 @@ export const translations: typeof enTranslations = {
       "Após a rejeição da verificação de identidade, só um recurso aceite desbloqueia a API.",
     waiting:
       "Após um reembolso ou contestação, o próximo pagamento por cartão inicia outro período de espera.",
-    unknown: "data desconhecida",
+    cause: "Clientes novos com cartão têm {{window}} créditos para a API até o fim da espera. O limite funciona como planejado.",
+    ifNothing: "Nada quebra. A API recusa esta conta até o desbloqueio, e o chat continua funcionando.",
+    step: "Veja os pagamentos desta conta",
+    stepEffect: "Só é preciso se a pessoa nos escrever. Não muda nada.",
+    stepLink: "Abrir os pagamentos",
+    over: "Encerrado: {{subject}}",
   },
   tag: "Acesso à API",
   enums: {

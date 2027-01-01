@@ -20,12 +20,8 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { coreClientEnv } from "next-vibe/core/env-client";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -36,8 +32,8 @@ import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { spendableCryptoCredits } from "@/credits/funding";
 import { CreditUsageChannel } from "@/credits/usage-channel";
-import { renderInternalMail } from "@/messenger/internal-mail";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 import {
   paymentDisputes,
   paymentRefunds,
@@ -52,12 +48,12 @@ import {
 import { userApiKeys } from "../db";
 import { apiKeysEnv } from "../env";
 import { spendDayOf } from "../spend";
+import type { LockedAccountFacts } from "./alert/facts";
 import {
   CARD_PROVIDERS,
   loadCardVerificationWindow,
 } from "./card-verification-evidence";
 import {
-  API_UNLOCK_ALERT_RECIPIENTS,
   API_UNLOCK_APPEAL_COOLDOWN_DAYS,
   API_UNLOCK_CODE_PREFIX,
   API_UNLOCK_CODE_TTL_HOURS,
@@ -671,12 +667,12 @@ export function apiUnlockForRequest(
 }
 
 /**
- * Once per account and UTC day: log and mail ops that a locked account used
- * up its /v1 allowance. A string of these right after a first card purchase
- * is the fraud pattern this lock exists for.
+ * Once per account and UTC day: log and show in the app that a locked account
+ * used up its /v1 allowance. A string of these right after a first card
+ * purchase is the fraud pattern this lock exists for.
  *
  * An account locked by a refund or dispute (AWAITING_CARD_PAYMENT) did not
- * use anything up: the refund locked it. Ops hear that once per lock, not per
+ * use anything up: the refund locked it. That counts once per lock, not per
  * refused attempt or day (prod 2026-12-18: a protectively refunded account
  * was reported as "used up its waiting-period allowance").
  */
@@ -706,84 +702,8 @@ export async function reportLockedCapReached(
     allowanceRemaining: decision.allowanceRemaining,
   };
   const allowanceExhausted = decision.allowanceRemaining <= 0;
-  const locale = getInternalMailLocale();
-  const { t } = scopedTranslation.scopedT(locale);
-  const intlLocale = stableIntlLocale(locale);
-  const number = new Intl.NumberFormat(intlLocale, {
-    maximumFractionDigits: 2,
-  });
-  const timeZone = getDefaultTimezone(locale);
-  const timestamp = new Intl.DateTimeFormat(intlLocale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone,
-  });
-  const date = (value: Date): string =>
-    `${timestamp.format(value)} (${timeZone})`;
-  const subject = t(
-    refundLock
-      ? "lockedOpsMail.refundSubject"
-      : allowanceExhausted
-        ? "lockedOpsMail.capSubject"
-        : "lockedOpsMail.insufficientSubject",
-  );
-  const mail = renderInternalMail({
-    locale,
-    headline: t(
-      refundLock
-        ? "lockedOpsMail.refundIntro"
-        : allowanceExhausted
-          ? "lockedOpsMail.capIntro"
-          : "lockedOpsMail.insufficientIntro",
-    ),
-    figures: refundLock
-      ? decision.holdSince
-        ? [
-            {
-              label: t("lockedOpsMail.lockedSince"),
-              value: date(decision.holdSince),
-            },
-          ]
-        : []
-      : [
-          {
-            label: t("lockedOpsMail.allowance"),
-            value: number.format(decision.allowanceRemaining),
-            comparison: `${t("lockedOpsMail.window")} ${number.format(config.windowCredits)}`,
-          },
-          {
-            label: t("lockedOpsMail.unlockAt"),
-            value: decision.unlocksAt
-              ? date(decision.unlocksAt)
-              : t(
-                  decision.hold === ApiUnlockHold.REJECTED_CHECK
-                    ? "lockedOpsMail.rejected"
-                    : "lockedOpsMail.waiting",
-                ),
-          },
-        ],
-    action: {
-      title: t("lockedOpsMail.action"),
-      text: refundLock
-        ? `${t("lockedOpsMail.unlockCondition")} ${t("lockedOpsMail.supportReview")}`
-        : t("lockedOpsMail.supportReview"),
-    },
-    buttons: [
-      {
-        label: t("reviewMail.open"),
-        href: adminToolUrl(
-          coreClientEnv.NEXT_PUBLIC_APP_URL,
-          locale,
-          "payment-attempt-dossier",
-          { userId: user.id },
-        ),
-      },
-    ],
-    details: [{ label: t("lockedOpsMail.user"), value: user.id.slice(0, 8) }],
-  });
   try {
-    // Commit the claim before SMTP: a second node or a restart must not
-    // repeat a delivery whose outcome may be ambiguous.
+    // A second node or a restart must not count the same lock again.
     const [claim] = await db
       .insert(apiUnlockAlertClaims)
       .values({ userId: user.id, marker })
@@ -793,53 +713,33 @@ export async function reportLockedCapReached(
       return;
     }
 
-    const { EmailSendingRepository } =
-      await import("@/messenger/providers/email/smtp-client/email-sending/repository");
-    const { CampaignType } = await import("@/messenger/accounts/enum");
-    let acceptedRecipients = 0;
-    for (const to of API_UNLOCK_ALERT_RECIPIENTS) {
-      const sent = await EmailSendingRepository.sendEmail(
-        {
-          ...mail,
-          subject: `${subject} (${user.id.slice(0, 8)})`,
-          toEmail: to,
-          toName: to,
-          locale,
-          campaignType: CampaignType.SYSTEM,
-        },
-        logger,
-        locale,
-      );
-      if (sent.success && sent.data.result.accepted.includes(to)) {
-        acceptedRecipients++;
-      } else {
-        logger.error("Locked API cap alert mail failed", {
-          ...details,
-          to,
-          error: sent.success
-            ? "SMTP did not accept the recipient"
-            : sent.message,
-        });
-      }
-    }
-    if (acceptedRecipients === API_UNLOCK_ALERT_RECIPIENTS.length) {
-      if (refundLock) {
-        logger.info(
-          "Locked API account refused after a refund or dispute",
-          details,
-        );
-      } else if (allowanceExhausted) {
-        logger.info(
-          "Locked API account reached its /v1 waiting-period allowance",
-          details,
-        );
-      } else {
-        logger.info(
-          OperationalOutcome.API_LOCKED_ALLOWANCE_INSUFFICIENT,
-          details,
-        );
-      }
-    }
+    await AlertCasesRepository.raise(
+      {
+        kind: AlertKind.API_ACCESS,
+        key: user.id,
+        severity: 1,
+        causes: [refundLock ? "refund" : "allowance"],
+        facts: {
+          userId: user.id,
+          about: refundLock ? "refund" : "allowance",
+          remaining: decision.allowanceRemaining,
+          windowCredits: config.windowCredits,
+          unlocksAt: details.unlocksAt,
+          lockedSince,
+          rejected: decision.hold === ApiUnlockHold.REJECTED_CHECK,
+        } satisfies LockedAccountFacts,
+      },
+      logger,
+      now,
+    );
+    logger.info(
+      refundLock
+        ? "Locked API account refused after a refund or dispute"
+        : allowanceExhausted
+          ? "Locked API account reached its /v1 waiting-period allowance"
+          : OperationalOutcome.API_LOCKED_ALLOWANCE_INSUFFICIENT,
+      details,
+    );
   } catch (error) {
     logger.error("Locked API cap alert failed", parseError(error), details);
   }

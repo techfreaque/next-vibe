@@ -4,8 +4,8 @@
 
 export const translations = {
   grantMail: {
-    subject: "Credit grant to {{target}} via {{surface}}: {{amount}}",
-    intro: "An administrator granted credits.",
+    subject: "{{amount}} granted to {{target}} via {{surface}}",
+    intro: "{{actor}} granted {{amount}} to {{target}}. {{why}}",
     action:
       "If nobody on the team issued this grant, revoke it and treat it as a security incident.",
     target: "Recipient",
@@ -27,6 +27,11 @@ export const translations = {
     unknown: "Unknown account",
     lead: "Signed-out visitor ({{id}})",
     none: "None",
+    why: {
+      amount: "That makes {{total}} for this person in 24 hours. Up to {{usual}} is normal.",
+      outsider: "This account is not on our team.",
+      newWay: "This account has never granted credits this way before.",
+    },
   },
   category: "Credits",
   tags: {

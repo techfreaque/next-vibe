@@ -14,6 +14,7 @@ export const {
   FINANCE: "enums.kind.finance",
   MODEL: "enums.kind.model",
   SIGNUPS: "enums.kind.signups",
+  API_ACCESS: "enums.kind.apiAccess",
   SYSTEM: "enums.kind.system",
 });
 
@@ -24,6 +25,7 @@ export const AlertKindDB = [
   AlertKind.FINANCE,
   AlertKind.MODEL,
   AlertKind.SIGNUPS,
+  AlertKind.API_ACCESS,
   AlertKind.SYSTEM,
 ] as const;
 

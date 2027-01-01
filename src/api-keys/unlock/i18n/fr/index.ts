@@ -39,10 +39,7 @@ export const translations: typeof enTranslations = {
     refundDetails:
       "Examinez le recours {{id}} dans les recours pour risque de paiement. La pièce d’identité et le selfie y sont disponibles jusqu’à la décision.",
   },
-  lockedOpsMail: {
-    action: "Que faire",
-    supportReview:
-      "Vérifiez le paiement et le quota de l’API si la personne contacte l’assistance.",
+  lockedCase: {
     refundSubject: "API bloquée après un remboursement ou une contestation",
     capSubject: "Un compte bloqué a atteint le plafond API",
     insufficientSubject:
@@ -55,10 +52,7 @@ export const translations: typeof enTranslations = {
       "Cette requête /v1 exigeait plus de crédits que le compte bloqué n’en avait encore.",
     lockedSince: "Bloqué depuis",
     user: "Compte",
-    unlockCondition:
-      "Un nouveau paiement par carte ouvre un nouveau délai d’attente. Une vérification d’identité approuvée débloque également l’API. Cette alerte est envoyée une fois par blocage.",
-    review:
-      "Consultez les paiements et l’utilisation du compte. Vérifications d’identité et recours en attente : {{command}}",
+    unlockCondition: "Un nouveau paiement par carte ouvre un nouveau délai d’attente. Une vérification d’identité approuvée débloque également l’API.",
     allowance: "Quota restant",
     window: "Quota pendant le délai d’attente",
     unlockAt: "Déblocage automatique",
@@ -66,7 +60,12 @@ export const translations: typeof enTranslations = {
       "Après un refus de vérification d’identité, seul un recours accepté débloque l’API.",
     waiting:
       "Après un remboursement ou une contestation, le prochain paiement par carte ouvre un nouveau délai d’attente.",
-    unknown: "inconnue",
+    cause: "Les nouveaux clients par carte ont {{window}} crédits pour l’API jusqu’à la fin du délai. La limite fonctionne comme prévu.",
+    ifNothing: "Rien ne casse. L’API refuse ce compte jusqu’au déblocage, et le chat continue de fonctionner.",
+    step: "Regarder les paiements de ce compte",
+    stepEffect: "Utile seulement si la personne nous écrit. Ne change rien.",
+    stepLink: "Ouvrir les paiements",
+    over: "Terminé : {{subject}}",
   },
   tag: "Accès API",
   enums: {

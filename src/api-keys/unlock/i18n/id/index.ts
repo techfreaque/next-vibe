@@ -37,10 +37,7 @@ export const translations: typeof enTranslations = {
     refundDetails:
       "Tinjau banding {{id}} di bagian banding risiko pembayaran. Dokumen dan swafoto tersedia di sana hingga keputusan dibuat.",
   },
-  lockedOpsMail: {
-    action: "Yang perlu dilakukan",
-    supportReview:
-      "Periksa pembayaran dan kuota API jika pengguna menghubungi tim dukungan.",
+  lockedCase: {
     refundSubject: "API dikunci setelah pengembalian dana atau sengketa",
     capSubject: "Akun yang dikunci mencapai batas API",
     insufficientSubject: "Permintaan API melebihi sisa kuota akun yang dikunci",
@@ -52,10 +49,7 @@ export const translations: typeof enTranslations = {
       "Permintaan /v1 ini membutuhkan lebih banyak kredit daripada sisa kredit akun yang dikunci.",
     lockedSince: "Dikunci sejak",
     user: "Pengguna",
-    unlockCondition:
-      "Pembayaran kartu baru memulai masa tunggu baru. Verifikasi identitas yang disetujui juga membuka akses API. Pemberitahuan dikirim sekali setiap akun dikunci.",
-    review:
-      "Periksa pembayaran dan penggunaan akun. Pemeriksaan identitas dan banding yang tertunda: {{command}}",
+    unlockCondition: "Pembayaran kartu baru memulai masa tunggu baru. Verifikasi identitas yang disetujui juga membuka akses API.",
     allowance: "Sisa kuota",
     window: "Kuota selama masa tunggu",
     unlockAt: "Pembukaan otomatis",
@@ -63,7 +57,12 @@ export const translations: typeof enTranslations = {
       "Setelah pemeriksaan identitas ditolak, akses API hanya bisa dibuka lewat banding yang disetujui.",
     waiting:
       "Setelah pengembalian dana atau sengketa, pembayaran kartu berikutnya memulai masa tunggu baru.",
-    unknown: "tanggal tidak diketahui",
+    cause: "Pelanggan kartu baru mendapat {{window}} kredit untuk API sampai masa tunggu selesai. Batasnya bekerja sesuai rencana.",
+    ifNothing: "Tidak ada yang rusak. API menolak akun ini sampai terbuka, dan chat tetap berjalan.",
+    step: "Lihat pembayaran akun ini",
+    stepEffect: "Hanya perlu jika orangnya menghubungi kita. Tidak mengubah apa pun.",
+    stepLink: "Buka pembayaran",
+    over: "Selesai: {{subject}}",
   },
   tag: "Akses API",
   enums: {

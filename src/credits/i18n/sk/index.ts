@@ -7,7 +7,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   grantMail: {
     subject: "Pridelených {{amount}} pre {{target}} cez {{surface}}",
-    intro: "Správca pridelil kredity.",
+    intro: "{{actor}} prideľuje {{amount}} pre {{target}}. {{why}}",
     action:
       "Ak kredity nepridelil nikto z tímu, odober ich a rieš to ako bezpečnostný incident.",
     target: "Príjemca",
@@ -29,6 +29,11 @@ export const translations: typeof enTranslations = {
     unknown: "Neznámy účet",
     lead: "Neprihlásený návštevník ({{id}})",
     none: "Žiadne",
+    why: {
+      amount: "Tento človek tak za 24 hodín dostal {{total}}. Bežne je to najviac {{usual}}.",
+      outsider: "Tento účet nepatrí nášmu tímu.",
+      newWay: "Tento účet touto cestou ešte nikdy neprideľoval kredity.",
+    },
   },
   category: "Kredity",
   tags: {

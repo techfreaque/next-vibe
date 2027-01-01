@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 /**
  * Admin credit grant audit against the migrated schema: a grant writes its credit_grant_audit row in the same
- * transaction, mails both ops inboxes after the commit, survives a failed
+ * transaction, mails both ops inboxes only when it is unusual, survives a failed
  * mail, and a grant without an actor writes nothing (incident 2026-12-01).
  */
 
@@ -58,6 +58,10 @@ beforeAll(async () => {
     );
   }
   await pg.query(
+    "INSERT INTO user_roles (user_id, role) VALUES ($1, $2)",
+    [ADMIN_ID, UserPermissionRole.ADMIN],
+  );
+  await pg.query(
     `INSERT INTO remote_connections
        (user_id, instance_id, remote_url, token, lead_id, remote_user_id, sync_scope)
      VALUES
@@ -91,7 +95,7 @@ function adminActor(): import("./grant-actor").CreditGrantActor {
   };
 }
 
-it("audits the grant in its transaction and alerts both inboxes", async () => {
+it("audits the grant and mails both inboxes about a new way to grant", async () => {
   const { AdminAddCreditsRepository } = await import("./repository");
   const { creditGrantAudit, creditTransactions } = await import("../db");
   const { CreditGrantReason } = await import("../enum");
@@ -150,6 +154,9 @@ it("audits the grant in its transaction and alerts both inboxes", async () => {
   expect(mail?.locale).toBe("en-GLOBAL");
   expect(mail?.subject).toContain("3,000 credits");
   expect(mail?.subject).toContain("via Remote instance");
+  expect(mail?.text).toStartWith(
+    "ad***@example.com granted 3,000 credits to ta***@example.com. This account has never granted credits this way before.",
+  );
   expect(mail?.text).toContain(`Recipient: ta***@example.com (${TARGET_ID})`);
   expect(mail?.text).toContain(`Granted by: ad***@example.com (${ADMIN_ID})`);
   expect(mail?.text).toContain("Remote instance: hermes");
@@ -164,6 +171,47 @@ it("audits the grant in its transaction and alerts both inboxes", async () => {
   expect(mail?.text).toContain("IP: 203.0.113.7");
   expect(mail?.text).not.toContain("enums.");
   expect(mail?.text).not.toContain("target.person@");
+});
+
+it("mails only when the amount or the person is unusual", async () => {
+  const { unusualGrant } = await import("./grant-audit");
+  const { CreditGrantReason } = await import("../enum");
+  const grant = {
+    targetUserId: REMOTE_USER_ID,
+    targetEmail: "hermes.person@example.com",
+    amount: 3000,
+    reason: CreditGrantReason.TESTER,
+    packId: null,
+    actor: adminActor(),
+    grantedAt: new Date(),
+  };
+  // The daily work of the team, on a way the first test has used.
+  expect(await unusualGrant(grant)).toBeNull();
+  expect(await unusualGrant({ ...grant, amount: 4905 })).toEqual({
+    why: "amount",
+    total: 4905,
+  });
+  // The target of the first test got 3,000 already.
+  const again = { ...grant, targetUserId: TARGET_ID, amount: 800 };
+  await pg.query(
+    `INSERT INTO credit_grant_audit
+       (target_user_id, amount, grant_reason, actor_user_id, surface, platform, remote_instance_id)
+     VALUES ($1, 800, $2, $3, $4, 'cli', 'hermes')`,
+    [TARGET_ID, CreditGrantReason.TESTER, ADMIN_ID, grant.actor.surface],
+  );
+  expect(await unusualGrant(again)).toEqual({ why: "amount", total: 3800 });
+  expect(
+    await unusualGrant({
+      ...grant,
+      actor: { ...grant.actor, actorUserId: REMOTE_USER_ID },
+    }),
+  ).toEqual({ why: "outsider" });
+  expect(
+    await unusualGrant({
+      ...grant,
+      actor: { ...grant.actor, remoteInstanceId: "unknown-instance" },
+    }),
+  ).toEqual({ why: "newWay" });
 });
 
 it("carries the inline remote CLI origin and connector into admin history", async () => {
@@ -299,7 +347,7 @@ it("keeps the grant when the alert mail fails", async () => {
   const { CreditGrantReason } = await import("../enum");
   const errors: string[] = [];
   const result = await AdminAddCreditsRepository.addCredits(
-    { targetUserId: TARGET_ID, amount: 5, reason: CreditGrantReason.FEEDBACK },
+    { targetUserId: TARGET_ID, amount: 5000, reason: CreditGrantReason.FEEDBACK },
     adminActor(),
     { ...logger, error: (message: string) => errors.push(message) },
     defaultLocale,
