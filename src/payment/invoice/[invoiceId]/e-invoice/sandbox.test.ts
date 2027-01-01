@@ -135,7 +135,7 @@ beforeAll(async () => {
     ${looseTable(paymentInvoices)}
     ${looseTable(messengerAccounts)}
     create table payment_invoice_lines(id uuid primary key default gen_random_uuid(), invoice_id uuid, description text, product_id uuid, revenue_account_id uuid, dimension_id uuid, quantity numeric, unit_price numeric, tax_rate numeric, tax_amount numeric, line_total numeric, sort_order integer default 0, created_at timestamp default now(), updated_at timestamp default now());
-    create table company_payment_settings(company_id uuid primary key, bank_account_holder text, bank_iban text, bank_bic text, stripe_enabled boolean default false, stripe_account_label text, stripe_clearing_account_id uuid, auto_book_stripe_payments boolean default true, recurring_invoices_enabled boolean default false, updated_by_user_id uuid, updated_at timestamp default now());
+    ${looseTable(companyPaymentSettings)}
   `);
   await pg.query(
     "insert into companies (id, name, is_active, country) values ($1, 'Rieka Studio', true, 'SK'), ($2, 'Other', true, 'SK'), ($3, 'Inactive', false, 'SK')",

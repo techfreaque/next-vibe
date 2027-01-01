@@ -23,7 +23,7 @@ import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-dd
 
 import { BillStatus, InvoiceStatus } from "../../../enum";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
-import { paymentInvoices } from "@/payment/db";
+import { companyPaymentSettings, paymentInvoices } from "@/payment/db";
 import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
 
 const pg = new PGlite();
@@ -61,13 +61,7 @@ beforeAll(async () => {
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
       created_at timestamp, updated_at timestamp
     );
-    CREATE TABLE company_payment_settings (
-      company_id uuid PRIMARY KEY, bank_account_holder text, bank_iban text, bank_bic text,
-      stripe_enabled boolean NOT NULL DEFAULT false, stripe_account_label text,
-      stripe_clearing_account_id uuid, auto_book_stripe_payments boolean NOT NULL DEFAULT true,
-      recurring_invoices_enabled boolean NOT NULL DEFAULT false, updated_by_user_id uuid,
-      updated_at timestamp NOT NULL DEFAULT now()
-    );
+    ${looseTable(companyPaymentSettings)}
     ${looseTable(paymentInvoices)}
     CREATE TABLE payment_invoice_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, description text,

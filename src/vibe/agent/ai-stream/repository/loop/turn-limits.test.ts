@@ -3752,6 +3752,8 @@ it("classifies a rejected nested wrapper by the repaired envelope", async () => 
   const badArgs = {
     input: {
       toolName: "rename-thread",
+      // Two different modes: nobody can tell which one is meant.
+      callbackMode: "wait",
       input: { title: "Weekend plans", callbackMode: "detach" },
     },
   };

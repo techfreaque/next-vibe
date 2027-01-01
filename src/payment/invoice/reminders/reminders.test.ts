@@ -42,7 +42,7 @@ const pg = new PGlite();
 import { scopedTranslation } from "./i18n";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
-import { paymentInvoices } from "@/payment/db";
+import { companyPaymentSettings, paymentInvoices } from "@/payment/db";
 
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
@@ -153,19 +153,7 @@ beforeAll(async () => {
       created_at timestamp NOT NULL DEFAULT now(),
       updated_at timestamp NOT NULL DEFAULT now()
     );
-    CREATE TABLE company_payment_settings (
-      company_id uuid PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
-      bank_account_holder text,
-      bank_iban text,
-      bank_bic text,
-      stripe_enabled boolean NOT NULL DEFAULT false,
-      stripe_account_label text,
-      stripe_clearing_account_id uuid,
-      auto_book_stripe_payments boolean NOT NULL DEFAULT true,
-      recurring_invoices_enabled boolean NOT NULL DEFAULT false,
-      updated_by_user_id uuid,
-      updated_at timestamp NOT NULL DEFAULT now()
-    );
+    ${looseTable(companyPaymentSettings)}
     ${looseTable(paymentInvoices)}
     ${looseTable(emails)}
     CREATE TABLE account_nodes (

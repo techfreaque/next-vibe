@@ -183,6 +183,8 @@ it("distinguishes a missing thread from a missing message during delete", async 
           threadDeletion: "deleted-on-this-instance",
           deletionAgeMs: expect.any(Number),
         },
+        // The only row of the request names its caller.
+        httpCaller: expect.objectContaining({ userAgentFamily: "none" }),
       },
     ],
     [

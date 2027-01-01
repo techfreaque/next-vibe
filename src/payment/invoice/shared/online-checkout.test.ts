@@ -117,14 +117,7 @@ beforeAll(async () => {
       currency text NOT NULL DEFAULT 'EUR', status text NOT NULL,
       journal_entry_id uuid, created_at timestamp DEFAULT now()
     );
-    CREATE TABLE company_payment_settings (
-      company_id uuid PRIMARY KEY, bank_account_holder text,
-      bank_iban text, bank_bic text, stripe_enabled boolean NOT NULL DEFAULT false,
-      stripe_account_label text, stripe_clearing_account_id uuid,
-      auto_book_stripe_payments boolean NOT NULL DEFAULT true,
-      recurring_invoices_enabled boolean NOT NULL DEFAULT false,
-      updated_by_user_id uuid, updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(companyPaymentSettings)}
     INSERT INTO users VALUES ('${userId}');
     INSERT INTO companies (id, name, currency, country) VALUES
       ('${companyId}', 'Stripe GmbH', 'EUR', 'DE'),

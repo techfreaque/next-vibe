@@ -9,12 +9,14 @@ import {
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import * as database from "next-vibe/database";
+import { leads } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import type { PendingSignup } from "./db";
@@ -66,12 +68,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
       email_verification_deferred_for text, marketing_consent bool,
       created_at timestamp DEFAULT now()
     );
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text, business_name text, country text,
-      language text, status text, source text, converted_user_id uuid REFERENCES users,
-      converted_at timestamp, signed_up_at timestamp, updated_at timestamp,
-      ip_address text, metadata jsonb
-    );
+    ${looseTable(leads)}
     CREATE TABLE user_roles (user_id uuid REFERENCES users, role text);
     CREATE TABLE user_lead_links (
       user_id uuid REFERENCES users, lead_id uuid REFERENCES leads, link_reason text,
