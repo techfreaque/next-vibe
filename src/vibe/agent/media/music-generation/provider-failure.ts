@@ -1,10 +1,11 @@
 import "server-only";
 
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
-  type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ApiProvider } from "../../models/models";
@@ -52,10 +53,16 @@ export function musicProviderFailure(
   },
   t: MusicGenerationT,
   logger: EndpointLogger,
-  evidence: { model: string; apiProvider: ApiProvider; providerModel: string },
+  evidence: {
+    model: string;
+    apiProvider: ApiProvider;
+    providerModel?: string;
+    /** The answer came after the call left its turn. */
+    afterHandOver?: true;
+  },
   /** lessFilteredModelNames: the models a content refusal offers. */
   lessFiltered: string,
-): ResponseType<never> {
+): ErrorResponseType {
   const kind = failure.kind ?? classifyMusicProviderFailure(failure.message);
   const reason = failure.message.replace(/[.\s]+$/u, "");
   const logEvidence = {
@@ -71,15 +78,20 @@ export function musicProviderFailure(
         logEvidence,
       );
     }
-    return fail({
-      message: lessFiltered
-        ? t("post.errors.contentRejected", {
-            error: reason,
-            models: lessFiltered,
-          })
-        : t("post.errors.contentRejectedNoAlternative", { error: reason }),
-      errorType: ErrorResponseTypes.BAD_REQUEST,
-    });
+    return withRouteFailureSource(
+      fail({
+        message: lessFiltered
+          ? t("post.errors.contentRejected", {
+              error: reason,
+              models: lessFiltered,
+            })
+          : t("post.errors.contentRejectedNoAlternative", { error: reason }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      }),
+      "handler-result",
+      "music-provider-content-rejected",
+      evidence,
+    );
   }
   if (!failure.providerLogged) {
     logger.error("[MusicGen] Provider failed - not billed", logEvidence);
@@ -87,16 +99,28 @@ export function musicProviderFailure(
   if (kind === "providerBalance") {
     // Our account with the vendor is out of funds: ours to fix, never the
     // user's wallet, so the vendor's "add more credits" is not shown.
-    return fail({
-      message: t("post.errors.providerAccountUnavailable"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return withRouteFailureSource(
+      fail({
+        message: t("post.errors.providerAccountUnavailable"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      "handler-result",
+      "music-provider-balance-unavailable",
+      evidence,
+    );
   }
-  return fail({
-    message:
-      kind === "outage"
-        ? t("post.errors.providerOutage", { error: reason })
-        : t("post.errors.providerError", { error: reason }),
-    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-  });
+  return withRouteFailureSource(
+    fail({
+      message:
+        kind === "outage"
+          ? t("post.errors.providerOutage", { error: reason })
+          : t("post.errors.providerError", { error: reason }),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+    "handler-result",
+    kind === "outage"
+      ? "music-provider-outage"
+      : "music-provider-generation-failed",
+    evidence,
+  );
 }

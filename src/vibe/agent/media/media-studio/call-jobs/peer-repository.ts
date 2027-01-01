@@ -330,9 +330,11 @@ export class PeerMediaJobsRepository {
               await recoveredJobFailure({
                 kind: job.kind,
                 modelId: job.receipt.model,
+                apiProvider: route.apiProvider,
                 answer: retrieved,
                 user: owner.user,
                 locale,
+                logger,
               }),
             ),
           };

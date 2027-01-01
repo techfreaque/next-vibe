@@ -154,6 +154,7 @@ import {
   isProviderModelUnderMaintenance,
   isRouteUnavailable,
 } from "./provider-error";
+import { imageProviderFailure } from "./provider-failure";
 import {
   AIMLAPI_IMAGE_ACCOUNT_POLICY,
   generateWithAimlapi,
@@ -331,82 +332,29 @@ function formatBlackEditMessage(
     : t("post.errors.blankImage");
 }
 
-/**
- * A provider failure the user can act on: a content-filter refusal reads
- * differently from an outage (both used to say "Image generation failed").
- */
-function providerFailure(
-  message: string,
-  t: ImageGenerationT,
-  logger: EndpointLogger,
-  attempt: {
-    model: string;
-    apiProvider: ApiProvider;
-    referenceCount: number;
-    startedAt: Date;
-    signal: AbortSignal;
-  },
-  /** lessFilteredModelNames: the models a content refusal offers. */
-  lessFiltered: string,
-): ResponseType<never> {
-  const { signal, startedAt, ...modelEvidence } = attempt;
+/** What a failed attempt says about itself beyond the provider's words. */
+function attemptEvidence({
+  signal,
+  startedAt,
+  ...model
+}: {
+  model: string;
+  apiProvider: ApiProvider;
+  referenceCount: number;
+  startedAt: Date;
+  signal: AbortSignal;
+}): Parameters<typeof imageProviderFailure>[3] {
   const streamAbort =
     signal.reason instanceof Error && isStreamAbort(signal.reason)
       ? signal.reason
       : null;
-  const evidence = {
-    ...modelEvidence,
+  return {
+    ...model,
     elapsedMs: Date.now() - startedAt.getTime(),
     callerSignalAborted: signal.aborted,
     abortReason: streamAbort?.reason ?? null,
     cancelSource: streamAbort?.cancelSource ?? null,
   };
-  const kind = classifyImageProviderError(message);
-  // The templates add their own sentence break after {{error}}; a provider
-  // reason ending in "." rendered as "moderation.. This is a refusal".
-  const reason = message.replace(/[.\s]+$/u, "");
-  if (kind === ImageProviderFailureKind.CONTENT_POLICY) {
-    return withRouteFailureSource(
-      fail({
-        message: lessFiltered
-          ? t("post.errors.contentRejected", {
-              error: reason,
-              models: lessFiltered,
-            })
-          : t("post.errors.contentRejectedNoAlternative", { error: reason }),
-        errorType: ErrorResponseTypes.BAD_REQUEST,
-      }),
-      "handler-result",
-      "image-provider-content-rejected",
-      evidence,
-    );
-  }
-  if (kind === ImageProviderFailureKind.PROVIDER_BALANCE) {
-    // Our account with the vendor is out of funds: ours to fix, never the
-    // user's wallet, so the vendor's "add more credits" is not shown.
-    logger.error("[ImageGen] Provider account out of funds - not billed", {
-      ...evidence,
-      reason,
-    });
-    return fail({
-      message: t("post.errors.providerAccountUnavailable"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
-  }
-  return withRouteFailureSource(
-    fail({
-      message: t(
-        kind === ImageProviderFailureKind.OUTAGE
-          ? "post.errors.providerOutage"
-          : "post.errors.generationFailedWithReason",
-        { error: reason },
-      ),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    }),
-    "handler-result",
-    undefined,
-    evidence,
-  );
 }
 
 /** One route's generation result (any provider adapter). */
@@ -1365,17 +1313,17 @@ export class ImageGenerationRepository {
             },
           );
         }
-        return providerFailure(
+        return imageProviderFailure(
           generationResult.message,
           t,
           logger,
-          {
+          attemptEvidence({
             model: imageRoute.id,
             apiProvider: imageRoute.apiProvider,
             referenceCount: inputMediaUrl ? 1 : 0,
             startedAt: dispatchedAt,
             signal: toolExecutionContext.abortSignal,
-          },
+          }),
           lessFilteredModelNames(
             filterImageGenModels(null, user, environment),
             modelConfig,
@@ -2118,17 +2066,17 @@ export class ImageGenerationRepository {
       // retry/fall back, rather than treat it as a permanent dead-end.
       const providerError = result.data.providerErrorText;
       if (providerError) {
-        return providerFailure(
+        return imageProviderFailure(
           providerError,
           t,
           logger,
-          {
+          attemptEvidence({
             model: modelConfig.id,
             apiProvider: modelConfig.apiProvider,
             referenceCount: referenceAttachments?.length ?? 0,
             startedAt: dispatchedAt,
             signal: toolExecutionContext.abortSignal,
-          },
+          }),
           lessFilteredModelNames(
             filterImageGenModels(null, user, await getEnvAvailability()),
             modelConfig,

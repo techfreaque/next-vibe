@@ -2,6 +2,8 @@ import { afterAll, expect, test } from "bun:test";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { envAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
@@ -45,6 +47,8 @@ async function failureOf(
   return await recoveredJobFailure({
     kind: "video",
     modelId,
+    apiProvider: ApiProvider.VENICE_AI,
+    logger: createEndpointLogger(false, "en-US"),
     answer,
     user: {
       isPublic: true,
@@ -84,11 +88,36 @@ test("the refusal of a mainstream model names less filtered ones", async () => {
   expect(failure.message).toMatch(/Models with looser content rules: \w/);
 });
 
-test("any other failure stays a provider failure", async () => {
+test("any other failure names the provider's reason and its code", async () => {
   const failure = await failureOf(
     VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
     await veniceAnswer({ error: "Render failed", credits_refunded: true }, 500),
   );
   expect(failure.errorType).toEqual(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR);
+  expect(failure.message).toContain("HTTP 500: Render failed");
+  expect(httpFailureSource(failure)?.denialCode).toBe("video-provider-outage");
+  // Prod uWxkE-o2FWJ8mdDU 2027-01-01: the caller read only "Generation failed".
+  const spoken = await failureOf(VideoGenModelId.HAILUO_2_3_FAST_I2V, {
+    state: "failed",
+    detail: "failed: Request failed, try new API call",
+  });
+  expect(spoken.message).toContain(
+    "right now: Request failed, try new API call",
+  );
+  expect(httpFailureSource(spoken)?.denialCode).toBe("video-provider-outage");
+  const unclear = await failureOf(VideoGenModelId.HAILUO_2_3_FAST_I2V, {
+    state: "failed",
+    detail: "completed without a retrievable video",
+  });
+  expect(unclear.message).toMatch(
+    /^Video generation failed: completed without a retrievable video$/,
+  );
+});
+
+test("a job without any answer keeps the short text and a code", async () => {
+  const failure = await failureOf(VideoGenModelId.HAILUO_2_3_FAST_I2V, null);
   expect(failure.message).toMatch(/^Generation failed$/);
+  expect(httpFailureSource(failure)?.denialCode).toBe(
+    "media-job-failed-after-hand-over",
+  );
 });

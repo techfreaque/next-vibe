@@ -181,7 +181,7 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "Filtr treści dostawcy obrazów odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Powodem może być też dołączony plik referencyjny, a wtedy sama zmiana promptu nie pomoże. Modele z luźniejszymi zasadami treści: {{models}}. Zaproponuj jeden z nich albo przeredaguj prompt. Nie pobrano kredytów.",
       contentRejectedNoAlternative:
-        "Filtr treści dostawcy obrazów odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Powodem może być też dołączony plik referencyjny, a wtedy sama zmiana promptu nie pomoże. Przeredaguj prompt. Nie pobrano kredytów.",
+        "Filtr treści dostawcy obrazów odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Powodem może być też dołączony plik referencyjny, a wtedy sama zmiana promptu nie pomoże. Przeredaguj prompt raz. Po drugiej odmowie zmień plik referencyjny albo model, zamiast próbować dalej. Nie pobrano kredytów.",
       providerPromptRejected:
         "Dostawca obrazów odrzucił ten opis. Zmień go lub wybierz inny model. Nie pobraliśmy kredytów.",
       modelRefusedWithAlternatives:

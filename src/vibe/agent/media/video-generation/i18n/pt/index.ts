@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. O motivo também pode ser um arquivo de referência enviado junto, e aí mudar só o prompt não resolve. Modelos com regras de conteúdo mais flexíveis: {{models}}. Ofereça um ao usuário ou reformule o prompt. Nenhum crédito foi cobrado.",
       contentRejectedNoAlternative:
-        "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. O motivo também pode ser um arquivo de referência enviado junto, e aí mudar só o prompt não resolve. Reformule o prompt. Nenhum crédito foi cobrado.",
+        "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. O motivo também pode ser um arquivo de referência enviado junto, e aí mudar só o prompt não resolve. Reformule o prompt uma vez. Se ele recusar de novo, troque o arquivo de referência ou o modelo em vez de insistir. Nenhum crédito foi cobrado.",
       providerAccountUnavailable:
         "Este modelo está indisponível no momento por um problema do nosso lado. Escolha outro modelo ou tente mais tarde. Nenhum crédito foi cobrado.",
       providerOutage:

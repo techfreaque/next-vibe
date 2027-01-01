@@ -183,7 +183,7 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "El filtro de contenido del proveedor de imágenes rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. El motivo también puede ser un archivo de referencia adjunto, y entonces no basta con cambiar el prompt. Modelos con normas de contenido más laxas: {{models}}. Ofrece uno al usuario o reformula el prompt. No se te cobró nada.",
       contentRejectedNoAlternative:
-        "El filtro de contenido del proveedor de imágenes rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. El motivo también puede ser un archivo de referencia adjunto, y entonces no basta con cambiar el prompt. Reformula el prompt. No se te cobró nada.",
+        "El filtro de contenido del proveedor de imágenes rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. El motivo también puede ser un archivo de referencia adjunto, y entonces no basta con cambiar el prompt. Reformula el prompt una vez. Si lo rechaza de nuevo, cambia el archivo de referencia o el modelo en lugar de seguir intentándolo. No se te cobró nada.",
       providerPromptRejected:
         "El proveedor de imágenes rechazó la descripción. Reformúlala o elige otro modelo. No se te han cobrado créditos.",
       modelRefusedWithAlternatives:

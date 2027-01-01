@@ -22,6 +22,7 @@ import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { TaskCompletion } from "next-vibe/execute-tool/repository/completion";
 import { LocalExecutionAsync } from "next-vibe/execute-tool/repository/local-async";
 import { PARKED_RESUME_TASK_PREFIX } from "next-vibe/execute-tool/repository/task-id";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isProcessLeaving } from "next-vibe/platforms/web/drain";
 import { cronTasks } from "next-vibe/tasks/cron/db";
@@ -478,18 +479,18 @@ export class MediaCallJobsRepository {
       ageMs,
       charged: false,
     });
-    return {
-      status: "failed",
-      output: TaskCompletion.failedOutput(
-        await recoveredJobFailure({
-          kind,
-          modelId: job.model,
-          answer,
-          user: owner.user,
-          locale: owner.locale,
-        }),
-      ),
-    };
+    const failure = await recoveredJobFailure({
+      kind,
+      modelId: job.model,
+      apiProvider: job.apiProvider,
+      answer,
+      user: owner.user,
+      locale: owner.locale,
+      logger,
+    });
+    // The row above holds the provider's answer: a refusal is counted once.
+    markHttpRefusalReported(failure);
+    return { status: "failed", output: TaskCompletion.failedOutput(failure) };
   }
 
   /** Store the file in the chat, with the output a live call returns. */

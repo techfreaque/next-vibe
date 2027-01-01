@@ -184,7 +184,7 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "Il filtro dei contenuti del fornitore di immagini ha rifiutato questo prompt: {{error}}. Questo modello rifiuterà di nuovo lo stesso prompt, quindi non inviarlo invariato. Il motivo può essere anche un file di riferimento allegato: in quel caso cambiare solo il prompt non basta. Modelli con regole sui contenuti più permissive: {{models}}. Proponine uno all'utente o riformula il prompt. Non ti è stato addebitato nulla.",
       contentRejectedNoAlternative:
-        "Il filtro dei contenuti del fornitore di immagini ha rifiutato questo prompt: {{error}}. Questo modello rifiuterà di nuovo lo stesso prompt, quindi non inviarlo invariato. Il motivo può essere anche un file di riferimento allegato: in quel caso cambiare solo il prompt non basta. Riformula il prompt. Non ti è stato addebitato nulla.",
+        "Il filtro dei contenuti del fornitore di immagini ha rifiutato questo prompt: {{error}}. Questo modello rifiuterà di nuovo lo stesso prompt, quindi non inviarlo invariato. Il motivo può essere anche un file di riferimento allegato: in quel caso cambiare solo il prompt non basta. Riformula il prompt una volta. Dopo un secondo rifiuto cambia il file di riferimento o il modello, invece di riprovare. Non ti è stato addebitato nulla.",
       providerPromptRejected:
         "Il fornitore di immagini ha rifiutato la richiesta. Riformulala oppure scegli un altro modello. Non ti è stato addebitato alcun credito.",
       modelRefusedWithAlternatives:

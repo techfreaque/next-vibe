@@ -174,7 +174,7 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "Filter obsahu poskytovateľa videa odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Dôvodom môže byť aj priložený referenčný súbor, vtedy samotná zmena promptu nepomôže. Modely s voľnejšími pravidlami obsahu: {{models}}. Ponúkni jeden z nich alebo prompt preformuluj. Kredity sa ti neodpočítali.",
       contentRejectedNoAlternative:
-        "Filter obsahu poskytovateľa videa odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Dôvodom môže byť aj priložený referenčný súbor, vtedy samotná zmena promptu nepomôže. Prompt preformuluj. Kredity sa ti neodpočítali.",
+        "Filter obsahu poskytovateľa videa odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Dôvodom môže byť aj priložený referenčný súbor, vtedy samotná zmena promptu nepomôže. Prompt raz preformuluj. Po druhom odmietnutí zmeň referenčný súbor alebo model, namiesto ďalších pokusov. Kredity sa ti neodpočítali.",
       providerAccountUnavailable:
         "Tento model je teraz nedostupný pre problém na našej strane. Vyber iný model alebo to skús neskôr. Nestrhli sme ti žiadne kredity.",
       providerOutage:

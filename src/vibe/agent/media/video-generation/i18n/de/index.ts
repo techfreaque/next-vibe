@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "Der Inhaltsfilter des Videoanbieters hat diesen Prompt abgelehnt: {{error}}. Dieses Modell lehnt denselben Prompt erneut ab, schick ihn also nicht unverändert noch einmal. Auch eine mitgeschickte Referenzdatei kann der Grund sein, dann hilft ein neuer Prompt allein nicht. Modelle mit lockereren Inhaltsregeln: {{models}}. Biete eines davon an oder formuliere den Prompt um. Es wurden keine Credits berechnet.",
       contentRejectedNoAlternative:
-        "Der Inhaltsfilter des Videoanbieters hat diesen Prompt abgelehnt: {{error}}. Dieses Modell lehnt denselben Prompt erneut ab, schick ihn also nicht unverändert noch einmal. Auch eine mitgeschickte Referenzdatei kann der Grund sein, dann hilft ein neuer Prompt allein nicht. Formuliere den Prompt um. Es wurden keine Credits berechnet.",
+        "Der Inhaltsfilter des Videoanbieters hat diesen Prompt abgelehnt: {{error}}. Dieses Modell lehnt denselben Prompt erneut ab, schick ihn also nicht unverändert noch einmal. Auch eine mitgeschickte Referenzdatei kann der Grund sein, dann hilft ein neuer Prompt allein nicht. Formuliere den Prompt einmal um. Lehnt das Modell wieder ab, nimm eine andere Referenzdatei oder ein anderes Modell, statt es weiter zu versuchen. Es wurden keine Credits berechnet.",
       providerAccountUnavailable:
         "Dieses Modell ist gerade nicht verfügbar, weil bei uns etwas hakt. Wähle ein anderes Modell oder versuch es später noch einmal. Es wurden keine Credits berechnet.",
       providerOutage:

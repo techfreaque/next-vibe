@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "Filtr treści dostawcy wideo odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Powodem może być też dołączony plik referencyjny, a wtedy sama zmiana promptu nie pomoże. Modele z luźniejszymi zasadami treści: {{models}}. Zaproponuj jeden z nich albo przeredaguj prompt. Nie pobrano kredytów.",
       contentRejectedNoAlternative:
-        "Filtr treści dostawcy wideo odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Powodem może być też dołączony plik referencyjny, a wtedy sama zmiana promptu nie pomoże. Przeredaguj prompt. Nie pobrano kredytów.",
+        "Filtr treści dostawcy wideo odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Powodem może być też dołączony plik referencyjny, a wtedy sama zmiana promptu nie pomoże. Przeredaguj prompt raz. Po drugiej odmowie zmień plik referencyjny albo model, zamiast próbować dalej. Nie pobrano kredytów.",
       providerAccountUnavailable:
         "Ten model jest teraz niedostępny z powodu problemu po naszej stronie. Wybierz inny model albo spróbuj później. Nie pobraliśmy żadnych kredytów.",
       providerOutage:

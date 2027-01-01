@@ -178,7 +178,7 @@ export const translations = {
       contentRejected:
         "The image provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. A reference file sent with it can also be the reason, and then a new prompt alone does not help. Models with looser content rules: {{models}}. Offer one to the user or rephrase the prompt. You were not charged.",
       contentRejectedNoAlternative:
-        "The image provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. A reference file sent with it can also be the reason, and then a new prompt alone does not help. Rephrase the prompt. You were not charged.",
+        "The image provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. A reference file sent with it can also be the reason, and then a new prompt alone does not help. Rephrase the prompt once. After a second refusal, change the reference file or the model instead of trying again. You were not charged.",
       providerPromptRejected:
         "The image provider rejected this prompt. Try a different prompt or model. No credits were charged.",
       modelRefusedWithAlternatives:

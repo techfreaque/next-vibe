@@ -130,6 +130,7 @@ const PROVIDER_KEYS: ReadonlySet<string> = new Set([
 ]);
 const PROVIDER_FAILURE_DENIALS: ReadonlySet<string> = new Set([
   "image-provider-content-rejected",
+  "music-provider-content-rejected",
   "sound-effect-provider-content-rejected",
   "video-provider-content-rejected",
   // The target returned an empty body after a valid download request.
@@ -315,6 +316,8 @@ export function logToolCallFailure(params: {
   // (hold-opening provider error or OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL).
   if (
     (source?.denialCode === "video-provider-content-rejected" ||
+      source?.denialCode === "image-provider-content-rejected" ||
+      source?.denialCode === "music-provider-content-rejected" ||
       source?.denialCode === "sound-effect-provider-content-rejected" ||
       source?.denialCode === "aimlapi-video-account-policy" ||
       source?.denialCode === "aimlapi-image-account-policy") &&
