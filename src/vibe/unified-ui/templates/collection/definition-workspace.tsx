@@ -630,12 +630,18 @@ export function DefinitionWorkspace({
   const presetsAsTabs = presets.length > 0 && !tabsFilter;
   const facets: SearchFacet[] = [
     ...customFacets,
-    ...(presetsAsTabs ? [] : activePresets).map((preset): SearchFacet => ({
-      id: `preset:${preset.id}`,
-      kind: "filter",
-      label: presetLabel(preset),
-      onRemove: () => apply(clearPreset(preset)),
-    })),
+    ...(presetsAsTabs ? [] : activePresets)
+      // A view that only picks the open tab repeats what the tab says.
+      .filter(
+        ({ request }) =>
+          !tabsFilter || Object.keys(request).some((key) => key !== tabsFilter),
+      )
+      .map((preset): SearchFacet => ({
+        id: `preset:${preset.id}`,
+        kind: "filter",
+        label: presetLabel(preset),
+        onRemove: () => apply(clearPreset(preset)),
+      })),
     ...[...filterKeys, ...linkedKeys].flatMap((key): SearchFacet[] => {
       const value = readResourceField(read.request, key);
       // A filter still at its schema default ("all roles", "active") is the
