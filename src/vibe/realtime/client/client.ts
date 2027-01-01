@@ -4656,9 +4656,11 @@ function refreshHandshakeDeadline(
         );
   const expireIfPending = (): void => {
     handshakeTimer = null;
+    // Not only a connecting socket: a suspended phone can close one without
+    // ever delivering the event, and nothing else would release this attempt.
     if (
       sharedWs === ws &&
-      ws.readyState === WS_CONNECTING &&
+      ws.readyState !== WS_OPEN &&
       (isTabVisible() || hiddenStreamDeadline !== null) &&
       isOnline()
     ) {
