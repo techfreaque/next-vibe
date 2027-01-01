@@ -1,23 +1,29 @@
-/** A turn that stopped without a word gets one more step, text only. */
+/**
+ * A turn that stopped without a word or a call goes on once more. It keeps its
+ * tools unless a limit leaves room for the answer only.
+ */
 
 import "server-only";
 
-import type { ModelMessage } from "ai";
+import type { ModelMessage, StepResult, ToolSet } from "ai";
 
 import { ApiProvider } from "../../../models/models";
+import { surfaceMissingToolCall } from "../../providers/wire/tool-call-delta-buffer";
 import type { ActiveLoopPhase } from "../run-state/active-loops";
 import {
   type chatSamplingParams,
   EMPTY_ANSWER_INSTRUCTIONS,
+  EMPTY_STEP_INSTRUCTIONS,
   endLoopNeedsAnswerStep,
   needsAnswerRetry,
 } from "./helpers";
-import type { ModelRun, ModelRuns } from "./model-run";
+import type { ModelRun, ModelRuns, ToolSteps } from "./model-run";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import type { SentPrompt } from "./state";
 import type { StepBudget } from "./step-budget";
 import type { StreamParts } from "./stream-parts";
 import type { TurnRoute } from "./turn-route";
+import type { TurnStop } from "./turn-stop";
 
 type PumpResult = Awaited<ReturnType<StreamParts["pump"]>>;
 
@@ -26,6 +32,7 @@ export async function retryEmptyAnswer({
   loop: { p },
   route,
   budget,
+  turnStop,
   modelRuns,
   parts,
   sent,
@@ -34,11 +41,13 @@ export async function retryEmptyAnswer({
   languageModel,
   mediaOptions,
   samplingParams,
+  toolSteps,
   setPhase,
 }: {
   loop: StreamLoopState;
   route: TurnRoute;
   budget: StepBudget;
+  turnStop: TurnStop;
   modelRuns: ModelRuns;
   parts: StreamParts;
   sent: SentPrompt;
@@ -47,6 +56,13 @@ export async function retryEmptyAnswer({
   languageModel: ReturnType<StreamLoopParams["provider"]["chat"]>;
   mediaOptions: ReturnType<ModelRuns["mediaOptions"]>;
   samplingParams: ReturnType<typeof chatSamplingParams>;
+  /** Null when the turn has no tools. */
+  toolSteps:
+    | ((
+        maxOutputTokens: number | undefined,
+        earlier: readonly StepResult<ToolSet>[],
+      ) => ToolSteps)
+    | null;
   setPhase: (phase: ActiveLoopPhase) => void;
 }): Promise<(PumpResult & { run: ModelRun }) | null> {
   const { ctx, logger, streamAbortController } = p;
@@ -90,10 +106,19 @@ export async function retryEmptyAnswer({
     return null;
   }
   const recoveryStepOffset = primaryRun.stepCount;
-  const recoveryMessages: ModelMessage[] = [
+  const earlierSteps = await primaryRun.result.steps;
+  const withNote = (content: string): ModelMessage[] => [
     ...sent.messages,
-    { role: "system", content: EMPTY_ANSWER_INSTRUCTIONS },
+    { role: "system", content },
   ];
+  // The loop's own text-only step stays one when it is asked again.
+  const mayCallTools =
+    toolSteps !== null &&
+    !ctx.forcedAnswerStepUsed &&
+    turnStop.allowsToolStep(earlierSteps);
+  let recoveryMessages = withNote(
+    mayCallTools ? EMPTY_STEP_INSTRUCTIONS : EMPTY_ANSWER_INSTRUCTIONS,
+  );
   const emptyRoute = p.modelConfig;
   const recoveryRoute = await route.recoveryRoute(recoveryMessages, {
     estimateInput: () => budget.estimateInput(recoveryMessages, sent.system),
@@ -101,12 +126,20 @@ export async function retryEmptyAnswer({
   });
   const recoveryBudget = await budget.prepareAnswerStep(
     recoveryMessages,
-    await primaryRun.result.steps,
+    earlierSteps,
     recoveryRoute,
     { messages: sent.messages, system: sent.system },
   );
   if (recoveryBudget === null) {
     return null;
+  }
+
+  const tools =
+    mayCallTools && !recoveryBudget.answerOnly
+      ? toolSteps(recoveryBudget.maxOutputTokens, earlierSteps)
+      : null;
+  if (mayCallTools && tools === null) {
+    recoveryMessages = withNote(EMPTY_ANSWER_INSTRUCTIONS);
   }
 
   // After the empty step is on its own route's record.
@@ -118,7 +151,7 @@ export async function retryEmptyAnswer({
     p.modelConfig,
     recoveryBudget.maxOutputTokens,
   );
-  ctx.forcedAnswerStepUsed = true;
+  ctx.forcedAnswerStepUsed ||= tools === null;
   ctx.emptyStepAfterTools = null;
   ctx.stepPricingStartedAt = Date.now();
   ctx.activeProviderRequestId = null;
@@ -126,28 +159,31 @@ export async function retryEmptyAnswer({
   ctx.creditBudgetOutputTokens = recoveryBudget.maxOutputTokens ?? null;
   sent.messages = recoveryMessages;
   ctx.estimatedInputTokens = recoveryBudget.inputTokens;
-  logger.info(
-    "[AI Stream] Retrying once with a text-only answer step after a stop without an answer",
-    {
-      model: p.model,
-      apiProvider: emptyRoute.apiProvider,
-      providerModel: emptyRoute.providerModel,
-      answerRoute: p.modelConfig.apiProvider,
-      threadId: p.threadId,
-      reasoningTokens: primaryLastStep.reasoningTokens,
-      steps: ctx.tokenStepCount,
-    },
-  );
+  logger.info("[AI Stream] Asking once more after a stop without an answer", {
+    model: p.model,
+    apiProvider: emptyRoute.apiProvider,
+    providerModel: emptyRoute.providerModel,
+    answerRoute: p.modelConfig.apiProvider,
+    threadId: p.threadId,
+    reasoningTokens: primaryLastStep.reasoningTokens,
+    steps: ctx.tokenStepCount,
+    keepsTools: tools !== null,
+  });
   const run = modelRuns.start({
-    model: recoveryModel,
+    model: tools ? surfaceMissingToolCall(recoveryModel) : recoveryModel,
     messages: recoveryMessages,
     system: sent.system,
     maxOutputTokens: recoveryBudget.maxOutputTokens,
     providerOptions: recoveryOptions,
     samplingParams,
     stepOffset: recoveryStepOffset,
+    ...tools,
   });
-  const recoveryPump = await parts.pump(run.result, setPhase);
+  const recoveryPump = await parts.pump(
+    run.result,
+    setPhase,
+    recoveryStepOffset,
+  );
   if (recoveryPump.terminated) {
     return { run, ...recoveryPump };
   }

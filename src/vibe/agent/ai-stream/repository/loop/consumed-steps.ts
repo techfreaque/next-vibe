@@ -23,9 +23,9 @@ export class ConsumedSteps {
     this.changed = Promise.withResolvers<void>();
   }
 
-  /** A new SDK stream counts its steps from zero. */
-  start(): void {
-    this.count = 0;
+  /** A new SDK stream begins after the steps the turn's earlier runs took. */
+  start(stepOffset: number): void {
+    this.count = stepOffset;
     this.stopped = false;
   }
 

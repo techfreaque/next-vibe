@@ -13,7 +13,7 @@
 
 import "server-only";
 
-import type { LanguageModel, ModelMessage } from "ai";
+import type { LanguageModel, ModelMessage, StepResult, ToolSet } from "ai";
 import { NoOutputGeneratedError } from "ai";
 import {
   type ErrorResponseType,
@@ -68,6 +68,7 @@ import {
   type FinishedModelCall,
   ModelRuns,
   type PreparedStep,
+  type ToolSteps,
 } from "./model-run";
 import { NextStep } from "./next-step";
 import { ReplacedAttempts } from "./replaced-attempts";
@@ -423,10 +424,10 @@ export class StreamLoop implements StreamLoopState {
     this.sent.messages = messages;
     this.sent.system = systemPrompt;
     // Granted at admission: the first step is the turn's answer.
-    let nextStep: PreparedStep | null = ctx.forceAnswerNextStep
+    const firstStep: PreparedStep | null = ctx.forceAnswerNextStep
       ? { toolChoice: "none" }
       : null;
-    if (nextStep) {
+    if (firstStep) {
       ctx.forceAnswerNextStep = false;
       ctx.forcedAnswerStepUsed = true;
     }
@@ -464,41 +465,11 @@ export class StreamLoop implements StreamLoopState {
       samplingParams: temperatureParam,
       stepOffset: 0,
       ...(tools
-        ? {
-            tools,
-            stopWhen: async ({ steps }): Promise<boolean> => {
-              if (await this.turnStop.afterStep(steps)) {
-                return true;
-              }
-              nextStep = await this.nextStep.prepare(steps);
-              if (nextStep === null || streamAbortController.signal.aborted) {
-                ctx.sdkStopReason = streamAbortController.signal.aborted
-                  ? "aborted"
-                  : ctx.reachedTurnCreditLimit !== null
-                    ? "turn-credit-limit"
-                    : "next-step-not-prepared";
-                return true;
-              }
-              return false;
-            },
-            prepareStep: (): PreparedStep => {
-              ctx.stepPricingStartedAt = Date.now();
-              ctx.activeProviderRequestId = null;
-              ctx.lastProviderErrorRecorded = false;
-              ctx.creditBudgetOutputTokens =
-                nextStep?.maxOutputTokens ?? initialMaxOutputTokens ?? null;
-              return nextStep?.messages
-                ? {
-                    ...nextStep,
-                    messages: withSdkImageFileParts(nextStep.messages),
-                  }
-                : (nextStep ?? {});
-            },
-          }
+        ? this.toolSteps(tools, firstStep, initialMaxOutputTokens, [])
         : {}),
     });
 
-    const primaryPump = await this.parts.pump(primaryRun.result, setPhase);
+    const primaryPump = await this.parts.pump(primaryRun.result, setPhase, 0);
     if (primaryPump.terminated) {
       return;
     }
@@ -507,6 +478,7 @@ export class StreamLoop implements StreamLoopState {
       loop: this,
       route: this.route,
       budget: this.budget,
+      turnStop: this.turnStop,
       modelRuns: this.modelRuns,
       parts: this.parts,
       sent: this.sent,
@@ -515,6 +487,10 @@ export class StreamLoop implements StreamLoopState {
       languageModel,
       mediaOptions,
       samplingParams: temperatureParam,
+      toolSteps: tools
+        ? (maxOutputTokens, earlier): ToolSteps =>
+            this.toolSteps(tools, null, maxOutputTokens, earlier)
+        : null,
       setPhase,
     });
     if (retry?.terminated) {
@@ -553,6 +529,52 @@ export class StreamLoop implements StreamLoopState {
       finalRun.result,
       finalSawFinish ? finalRun.completion : undefined,
     );
+  }
+
+  /**
+   * The tool loop of one model run. `earlier`: the steps the turn's runs
+   * before it took, so that every limit counts the whole turn.
+   */
+  private toolSteps(
+    tools: ToolSet,
+    firstStep: PreparedStep | null,
+    firstMaxOutputTokens: number | undefined,
+    earlier: readonly StepResult<ToolSet>[],
+  ): ToolSteps {
+    const { ctx, streamAbortController } = this.p;
+    let nextStep = firstStep;
+    return {
+      tools,
+      stopWhen: async ({ steps }): Promise<boolean> => {
+        const turnSteps = [...earlier, ...steps];
+        if (await this.turnStop.afterStep(turnSteps)) {
+          return true;
+        }
+        nextStep = await this.nextStep.prepare(turnSteps);
+        if (nextStep === null || streamAbortController.signal.aborted) {
+          ctx.sdkStopReason = streamAbortController.signal.aborted
+            ? "aborted"
+            : ctx.reachedTurnCreditLimit !== null
+              ? "turn-credit-limit"
+              : "next-step-not-prepared";
+          return true;
+        }
+        return false;
+      },
+      prepareStep: (): PreparedStep => {
+        ctx.stepPricingStartedAt = Date.now();
+        ctx.activeProviderRequestId = null;
+        ctx.lastProviderErrorRecorded = false;
+        ctx.creditBudgetOutputTokens =
+          nextStep?.maxOutputTokens ?? firstMaxOutputTokens ?? null;
+        return nextStep?.messages
+          ? {
+              ...nextStep,
+              messages: withSdkImageFileParts(nextStep.messages),
+            }
+          : (nextStep ?? {});
+      },
+    };
   }
 
   /** Whether to advance at all is the caller's rule (see the tool results). */

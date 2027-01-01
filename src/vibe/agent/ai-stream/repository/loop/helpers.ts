@@ -85,11 +85,19 @@ export const TURN_STILL_OPEN_INSTRUCTIONS =
   "failed, say so plainly. Do not mention renaming the thread.";
 
 /**
- * Injected on the single tool-free recovery step when a model finishes with
- * `finishReason: "stop"` but no visible reply (prod 2026-12-23
+ * Injected on the single recovery step when a model finishes with
+ * `finishReason: "stop"` but no visible reply and no call (prod 2026-12-23
  * H4g9I5BKynq7WET3: Obliteratus on Venice stopped after reasoning;
  * n2JStfd_lW6WxvB9: GLM 5.3 Flash on Venice stopped with nothing at all).
+ * Tools stay on: the lost output may have been the call (bench 2027-01-01:
+ * K3.2 Flash told people 11 times that its tools were switched off).
  */
+export const EMPTY_STEP_INSTRUCTIONS =
+  "Your previous response stopped without a visible reply or a tool call " +
+  "(thinking is not visible to the user). Continue now: call the tool you " +
+  "need, or write your reply to the user's last message.";
+
+/** The same when a limit leaves room for the answer only. */
 export const EMPTY_ANSWER_INSTRUCTIONS =
   "Your previous response stopped without any visible reply (thinking is " +
   "not visible to the user). Tools are " +
@@ -263,8 +271,8 @@ export function missingFinalAnswer(turn: {
 
 /**
  * True when a turn that owes an answer ended with `finishReason: "stop"` and
- * no visible reply (or no final reply after tool results), so one tool-free
- * answer recovery step should run. Whether the empty step carried reasoning
+ * no visible reply (or no final reply after tool results), so one
+ * recovery step should run. Whether the empty step carried reasoning
  * does not matter: GLM 5.3 Flash on Venice stopped with neither text nor
  * reasoning (prod n2JStfd_lW6WxvB9, C3HdvJ8jnPbQXxP8), and the person got an
  * error where a reasoning-only stop was asked again. A text-only step the loop

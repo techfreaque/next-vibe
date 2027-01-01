@@ -50,7 +50,7 @@ import type { TurnRoute } from "./turn-route";
 
 type ProviderOptions = Record<string, Record<string, JSONValue>>;
 
-/** What differs between the tool loop and the text-only answer step. */
+/** What differs between the tool loop and the step after an empty answer. */
 export interface ModelRunInput {
   model: Exclude<LanguageModel, string>;
   messages: ModelMessage[];
@@ -64,6 +64,11 @@ export interface ModelRunInput {
   stopWhen?: StopCondition<ToolSet>;
   prepareStep?: () => PreparedStep;
 }
+
+/** What lets a run call tools and go on after them. */
+export type ToolSteps = Required<
+  Pick<ModelRunInput, "tools" | "stopWhen" | "prepareStep">
+>;
 
 export interface ModelRun {
   result: ReturnType<typeof aiStreamText>;
@@ -229,7 +234,7 @@ export class ModelRuns {
 
   /**
    * The one way this harness starts a model run: the tool loop and the
-   * text-only answer step differ in their input only. Timing, receipts and
+   * step after an empty answer differ in their input only. Timing, receipts and
    * step accounting hang on it here, with or without tools.
    */
   start(input: ModelRunInput): ModelRun {
@@ -358,7 +363,7 @@ export class ModelRuns {
         // it asked endLoop (rule in end-loop.ts).
         const rejected = validationRejectedToolCalls(stepResult);
         const failed = failedToolCalls(stepResult);
-        if (stepNumber > 0) {
+        if (input.stepOffset + stepNumber > 0) {
           ctx.sdkEndLoop.finishStep();
         }
         let onlyRenameCalls = stepResult.toolCalls.length > 0;

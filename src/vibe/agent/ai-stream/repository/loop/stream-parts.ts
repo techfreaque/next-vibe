@@ -79,6 +79,7 @@ export class StreamParts {
   async pump(
     streamResult: ModelRun["result"],
     setPhase: (phase: ActiveLoopPhase) => void,
+    stepOffset: number,
   ): Promise<{ sawFinish: boolean; terminated: boolean }> {
     const { ctx, logger, streamAbortController, ttsHandler } = this.p;
     const reader = openCancellableStreamReader(
@@ -92,7 +93,7 @@ export class StreamParts {
       },
     );
     let sawFinish = false;
-    this.consumedSteps.start();
+    this.consumedSteps.start(stepOffset);
     try {
       for (
         let next = await reader.read();

@@ -142,6 +142,15 @@ export class TurnStop {
     return false;
   }
 
+  /** Whether the step after these may call tools, or has to be the answer. */
+  allowsToolStep(steps: readonly StepResult<ToolSet>[]): boolean {
+    const { ctx, maxToolCalls, turnStepLimit } = this.p;
+    return maxToolCalls === undefined
+      ? steps.length - ctx.turnStepOffset + 1 <
+          (turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT)
+      : steps.length + 1 < maxToolCalls;
+  }
+
   /**
    * Count the newest finished steps' searches and fetches (search-progress.ts).
    * Queues a cost note for the next step after many of them.

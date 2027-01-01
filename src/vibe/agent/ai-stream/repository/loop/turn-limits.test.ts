@@ -5979,16 +5979,16 @@ it.each([
       ),
     ).toEqual([]);
     expect(replay).toHaveBeenCalledTimes(2);
-    expect(loop.p.ctx.forcedAnswerStepUsed).toBe(true);
+    expect(loop.p.ctx.forcedAnswerStepUsed).toBe(false);
     expect(loop.p.ctx.turnHasAnswerText).toBe(true);
     expect(loop.p.ctx.emptyModelSteps).toBe(1);
     expect(requestBodies[1]).toContain(
-      "Your previous response stopped without any visible reply",
+      "Your previous response stopped without a visible reply or a tool call",
     );
     const recoveryBody = z
       .object({ tools: z.array(z.json()).optional() })
       .parse(JSON.parse(requestBodies[1] ?? "{}"));
-    expect(recoveryBody.tools).toBeUndefined();
+    expect(recoveryBody.tools).toHaveLength(1);
     expect(
       warnings.mock.calls.some(
         ([message]) => message === "[AI Stream] Turn ended without answer text",
@@ -5996,6 +5996,73 @@ it.each([
     ).toBe(false);
   },
 );
+
+it("lets the turn use its tools after a stop that brought only reasoning", async () => {
+  // Bench 2027-01-01: K3.2 Flash on Venice planned a call and stopped. Asked
+  // again without tools, it told the person they were switched off, 11 of 11.
+  const search = { toolName: "web-search", input: { query: "trip plans" } };
+  const { loop, replay, dispatch, requestBodies, warnings } = makeRenameReplay([
+    {
+      finalAnswer: [],
+      reasoning: "I should search for it.",
+      reasoningTokens: 359,
+      args: {},
+    },
+    { args: search },
+    { finalAnswer: ["Here is what I found."], args: {} },
+  ]);
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(3);
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([
+    { ...search, callbackMode: "wait" },
+  ]);
+  for (const body of requestBodies) {
+    expect(body).toContain('"tools":');
+    expect(body).not.toContain('"tool_choice":"none"');
+  }
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+  expect(
+    warnings.mock.calls.some(
+      ([message]) => message === "[AI Stream] Turn ended without answer text",
+    ),
+  ).toBe(false);
+});
+
+it.each([
+  ["the run's last step", { maxToolCalls: 2 }],
+  ["the person's last step", { turnStepLimit: 2 }],
+])("asks for the answer only when the retry is %s", async (...[, limits]) => {
+  const { loop, replay, requestBodies } = makeRenameReplay([
+    {
+      finalAnswer: [],
+      reasoning: "I should search for it.",
+      reasoningTokens: 359,
+      args: {},
+    },
+    { finalAnswer: ["Here is the visible answer."], args: {} },
+  ]);
+  Object.assign(loop.p, limits);
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(requestBodies[1]).not.toContain('"tools":');
+  expect(requestBodies[1]).toContain(
+    "Your previous response stopped without any visible reply",
+  );
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+});
+
+it("counts the steps before the retry towards the step limit", async () => {
+  const search = { toolName: "web-search", input: { query: "trip plans" } };
+  const { loop, replay, requestBodies } = makeRenameReplay([
+    { finalAnswer: [], reasoning: "First.", reasoningTokens: 9, args: {} },
+    { args: search },
+    { finalAnswer: ["Here is what I found."], args: {} },
+  ]);
+  loop.p.turnStepLimit = 3;
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(3);
+  expect(requestBodies[2]).toContain('"tool_choice":"none"');
+});
 
 it("stops after one reasoning-only recovery attempt and does not retry length stops", async () => {
   const veniceObliteratus = chatModelOptionsPool.find(
@@ -6029,7 +6096,7 @@ it("stops after one reasoning-only recovery attempt and does not retry length st
   // No other route: the same one is asked once more, and the turn's own row reports it.
   expect(repeated.loop.p.modelConfig.apiProvider).toBe(ApiProvider.VENICE_AI);
   expect(repeated.replay).toHaveBeenCalledTimes(2);
-  expect(repeated.loop.p.ctx.forcedAnswerStepUsed).toBe(true);
+  expect(repeated.loop.p.ctx.forcedAnswerStepUsed).toBe(false);
   expect(
     repeated.warnings.mock.calls.some(
       ([message]) => message === "[AI Stream] Turn ended without answer text",

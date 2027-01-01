@@ -42,6 +42,7 @@ import { StreamAbortError, StreamErrorType } from "../run-state/constants";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import {
   ANSWER_ADVANCE_CREDITS,
+  beforeNextStep,
   expectedStepOutputTokens,
   expectedToolStepOutputTokens,
   type NextStepBudgetFacts,
@@ -604,6 +605,8 @@ export class StepBudget {
   ): Promise<{
     maxOutputTokens: number | undefined;
     inputTokens: number;
+    /** A tool step would leave no room for the answer after it. */
+    answerOnly: boolean;
   } | null> {
     if (!(await this.mayDispatch(false))) {
       return null;
@@ -654,6 +657,15 @@ export class StepBudget {
     return {
       maxOutputTokens: this.outputLimit(inputTokens, route),
       inputTokens,
+      answerOnly:
+        beforeNextStep(
+          this.nextStepFacts(
+            steps,
+            inputTokens,
+            Math.max(priorPromptEstimate, this.p.ctx.lastStepInputTokens),
+            budgetModel,
+          ),
+        ) !== null,
     };
   }
 }
