@@ -38,6 +38,7 @@ import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context
 import {
   type JSX,
   memo,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -262,11 +263,14 @@ function MediaActions({
   type,
   locale,
   model,
+  children,
 }: {
   url: string;
   type: "image" | "audio" | "video";
   locale: CountryLanguage;
   model?: string | null;
+  /** Further buttons of the same row. */
+  children?: ReactNode;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
@@ -347,8 +351,11 @@ function MediaActions({
         {t("widget.common.generatedMediaActions.download")}
       </Button>
       {modelName && (
-        <Span className="text-xs text-muted-foreground">{modelName}</Span>
+        <Span className="py-0.5 text-xs text-muted-foreground">
+          {modelName}
+        </Span>
       )}
+      {children}
     </Div>
   );
 }
@@ -398,20 +405,21 @@ function GeneratedImageWithPrompt({
           className="rounded-lg w-full h-auto"
         />
       )}
-      <Div className="flex items-center gap-1 mt-1.5">
-        <MediaActions url={url} type="image" locale={locale} model={model} />
-        {prompt ? (
-          <Button
-            variant="ghost"
-            size="unset"
-            onClick={() => setShowPrompt((v) => !v)}
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground"
-          >
-            {showPrompt
-              ? t("widget.common.generatedMediaActions.hidePrompt")
-              : t("widget.common.generatedMediaActions.showPrompt")}
-          </Button>
-        ) : null}
+      <Div className="mt-1.5">
+        <MediaActions url={url} type="image" locale={locale} model={model}>
+          {prompt ? (
+            <Button
+              variant="ghost"
+              size="unset"
+              onClick={() => setShowPrompt((v) => !v)}
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground"
+            >
+              {showPrompt
+                ? t("widget.common.generatedMediaActions.hidePrompt")
+                : t("widget.common.generatedMediaActions.showPrompt")}
+            </Button>
+          ) : null}
+        </MediaActions>
       </Div>
     </Div>
   );
