@@ -82,7 +82,7 @@ export function RecordTable({
       <Div
         className={cn(
           "min-w-0",
-          plain ? "border-b" : "overflow-hidden rounded-lg border bg-card",
+          plain ? "border-b" : "rounded-lg border bg-card",
           hasCompact && (wide ? "hidden @2xl:block" : "hidden @lg:block"),
         )}
       >
@@ -127,7 +127,8 @@ export function RecordTable({
                   className={cn(
                     "h-10",
                     row.marked && "bg-warning/10",
-                    row.saved && "bg-primary/10",
+                    row.saved &&
+                      "[&>td]:bg-primary/10 last:[&>td:first-child]:rounded-bl-lg last:[&>td:last-child]:rounded-br-lg",
                   )}
                 >
                   {columns.map(({ id, numeric }) => (
