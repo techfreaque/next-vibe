@@ -213,6 +213,7 @@ describe("restrictIncognitoHistoryStorage", () => {
         (threadId, patches) => {
           synced.push({ threadId, patches });
         },
+        async () => "deleted",
       );
       expect(filtered?.metadata?.toolCall?.result).toEqual({
         status: "completed",
@@ -242,6 +243,7 @@ describe("restrictIncognitoHistoryStorage", () => {
             missingSetTag: expect.stringMatching(/^[a-zA-Z0-9_-]{16}$/u),
             preservedToolResults: 1,
             syncedClientToolResults: 1,
+            missingAttachments: [expect.objectContaining({ state: "deleted" })],
             toolNames: ["generate_image"],
             oldestMissingMessageAgeHours: 3,
           }),

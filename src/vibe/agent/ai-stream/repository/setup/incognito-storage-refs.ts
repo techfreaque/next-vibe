@@ -251,11 +251,14 @@ function isReadOnlySchemaDiscoveryResult(
 }
 
 /** Every storage reference among the string leaves of a tool result. */
-function collectStorageRefs(value: WidgetData, out: StorageRef[]): void {
+function collectStorageRefs(
+  value: WidgetData,
+  out: { ref: StorageRef; url: string }[],
+): void {
   if (typeof value === "string") {
     const ref = parseStorageUrl(value);
     if (ref) {
-      out.push(ref);
+      out.push({ ref, url: value });
     }
   } else if (Array.isArray(value)) {
     for (const item of value) {
@@ -452,11 +455,12 @@ export async function restrictIncognitoHistoryStorage(
       toolCall?.result !== undefined &&
       !isReadOnlySchemaDiscoveryResult(toolCall, toolCall.result)
     ) {
-      const refs: StorageRef[] = [];
+      const refs: { ref: StorageRef; url: string }[] = [];
       collectStorageRefs(toolCall.result, refs);
       const access = await Promise.all(
-        refs.map(async (ref) => ({
+        refs.map(async ({ ref, url }) => ({
           ref,
+          url,
           verdict: await recordAccess(ref, "toolResult"),
         })),
       );
@@ -469,10 +473,11 @@ export async function restrictIncognitoHistoryStorage(
         const allMissing = refused.every(
           ({ verdict }) => verdict === "storage-metadata-missing",
         );
-        if (
-          refused.some(({ verdict }) => verdict === "storage-metadata-missing")
-        ) {
-          messageHasMissingRef = true;
+        for (const { verdict, url } of refused) {
+          if (verdict === "storage-metadata-missing") {
+            messageHasMissingRef = true;
+            noteMissingFile(url, message);
+          }
         }
         const missing = new Set(
           refused.map(({ ref }) => `${ref.threadId}/${ref.fileId}`),
