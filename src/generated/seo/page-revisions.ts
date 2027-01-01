@@ -10,7 +10,7 @@
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
 export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/checkout/[checkoutId]": "2c4f8f90",
-  "/creator/[userId]": "02005ea0",
+  "/creator/[userId]": "c5485377",
   "/docs/api": "e9d5fd3e",
   "/documents/attachment/[attachmentId]": "8217e2fb",
   "/help": "5338616f",
@@ -29,7 +29,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/skills": "adc0ded9",
   "/status": "187ac0af",
   "/status/[ai]": "8773735c",
-  "/story": "bafbc84c",
+  "/story": "39ba744b",
   "/story/abliterated-ai-chat": "205475f9",
   "/story/about-us": "b3fce3df",
   "/story/blog": "3afa9520",

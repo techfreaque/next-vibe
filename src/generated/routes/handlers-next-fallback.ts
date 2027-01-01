@@ -57,6 +57,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/vibe/agent/tools/browser/take-screenshot/route")).tools.POST as GenericHandlerBase,
   "browser-select-page": async () =>
     (await import("@/vibe/agent/tools/browser/select-page/route")).tools.POST as GenericHandlerBase,
+  "browser-sign-in": async () =>
+    (await import("@/vibe/agent/tools/browser/sign-in/route")).tools.POST as GenericHandlerBase,
   "browser-take-snapshot": async () =>
     (await import("@/vibe/agent/tools/browser/take-snapshot/route")).tools.POST as GenericHandlerBase,
   "browser-upload-file": async () =>
@@ -107,6 +109,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/vibe/agent/tools/browser/resize-page/route")).tools.POST as GenericHandlerBase,
   "browser_select-page_POST": async () =>
     (await import("@/vibe/agent/tools/browser/select-page/route")).tools.POST as GenericHandlerBase,
+  "browser_sign-in_POST": async () =>
+    (await import("@/vibe/agent/tools/browser/sign-in/route")).tools.POST as GenericHandlerBase,
   "browser_take-screenshot_POST": async () =>
     (await import("@/vibe/agent/tools/browser/take-screenshot/route")).tools.POST as GenericHandlerBase,
   "browser_take-snapshot_POST": async () =>

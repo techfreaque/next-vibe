@@ -185,6 +185,7 @@ export type SubCategoryKey =
   | "Inventory: Warehouses"
   | "appMenuExpenseReports"
   | "appMenuTravel"
+  | "appMenuLogbook"
   | "Expenses: Travel"
   | "Expenses: Reports"
   | "appMenuProjects"
@@ -8256,7 +8257,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Pengeluaran dan perjalanan",
     },
     group: "business",
-    icon: "banknote",
+    icon: "plane",
     order: 9,
     defaultEntryAlias: "expense-reports",
     landing: {
@@ -8368,7 +8369,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Viagens a trabalho",
           "id-ID": "Perjalanan dinas",
         },
-        items: ["travel-orders", "vehicle-logbook"],
+        items: ["travel-orders"],
       },
       "Expenses: Travel": {
         icon: "map",
@@ -8387,6 +8388,25 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Viagens a trabalho e carros da empresa",
           "id-ID": "Perjalanan dinas dan mobil perusahaan",
         },
+      },
+      appMenuLogbook: {
+        icon: "navigation",
+        order: 2,
+        label: "Vehicle logbook",
+        labels: {
+          "en-US": "Vehicle logbook",
+          "en-GLOBAL": "Vehicle logbook",
+          "de-DE": "Fahrtenbuch",
+          "pl-PL": "Ewidencja przebiegu",
+          "fr-FR": "Carnet de bord",
+          "it-IT": "Libro di bordo",
+          "es-ES": "Libro de ruta",
+          "sk-SK": "Kniha jázd",
+          "hi-IN": "गाड़ी की लॉगबुक",
+          "pt-BR": "Diário de bordo",
+          "id-ID": "Buku catatan kendaraan",
+        },
+        items: ["vehicle-logbook"],
       },
     },
   },
@@ -10314,7 +10334,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Pesan",
     },
     group: "comms",
-    icon: "message-square",
+    icon: "mail",
     order: 10,
     defaultEntryAlias: "messenger-accounts",
     landing: {
