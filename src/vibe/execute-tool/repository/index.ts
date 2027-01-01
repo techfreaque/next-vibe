@@ -18,6 +18,10 @@
 
 import "server-only";
 
+import {
+  isEmptyObjectSchema,
+  isEmptySchema,
+} from "next-vibe/core/core-utils/validation";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
@@ -56,6 +60,17 @@ import { logToolLine } from "./log-line";
 // and drops orchestration.ts + remote.ts + completion.ts + local-async.ts.
 import { orchestrateNonLocal, resolveModelIdIfNeeded } from "./orchestration";
 import type { RouteExecuteDispatchContext } from "./types-dispatch";
+
+/** A tool without request fields is not missing its input. */
+export async function takesArguments(toolName: string): Promise<boolean> {
+  const target = await getEndpoint(toolName);
+  return (
+    !target ||
+    [target.requestSchema, target.requestUrlPathParamsSchema].some(
+      (schema) => !isEmptySchema(schema) && !isEmptyObjectSchema(schema),
+    )
+  );
+}
 
 export class RouteExecuteRepository {
   static async execute(
@@ -272,7 +287,8 @@ export class RouteExecuteRepository {
           !isCliPlatform(platform) &&
           waitResult.errorType.errorKey ===
             ErrorResponseTypes.VALIDATION_ERROR.errorKey &&
-          Object.keys(input ?? {}).length === 0
+          Object.keys(input ?? {}).length === 0 &&
+          (await takesArguments(toolName))
         ) {
           const refusal = fail({
             message: t("executeTool.post.errors.emptyInput.title", {

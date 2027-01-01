@@ -38,6 +38,7 @@ import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { scopedTranslation as aiTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
+import { takesArguments } from ".";
 import { RouteExecutionExecutor } from "./core";
 import {
   auditInputKeys,
@@ -571,5 +572,12 @@ describe("executeGenericHandler unknown keys", () => {
         denialCode: "fixture-invalid-input",
       });
     }
+  });
+});
+
+describe("empty input hint", () => {
+  it("IK-7: is said only for a tool that has arguments", async () => {
+    expect(await takesArguments("x-post")).toBe(true);
+    expect(await takesArguments("x-connect")).toBe(false);
   });
 });
