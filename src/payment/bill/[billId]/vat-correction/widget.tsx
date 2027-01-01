@@ -29,7 +29,7 @@ import { type JSX, useState } from "react";
 import { z } from "zod";
 
 import billDefinition, { type BillGetResponseOutput } from "../get/definition";
-import definition from "./definition";
+import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
 export function BillVatCorrectionWidget({
@@ -141,14 +141,9 @@ export function BillVatCorrectionWidget({
 export function BillVatCorrectionNote({
   bill,
 }: {
-  bill: Pick<
-    BillGetResponseOutput,
-    "id" | "currency" | "canManage" | "vatCorrection"
-  >;
+  bill: Pick<BillGetResponseOutput, "currency" | "vatCorrection">;
 }): JSX.Element | null {
   const locale = useWidgetLocale();
-  const navigation = useWidgetNavigation();
-  const interactive = useWidgetIsInteractive();
   const { t } = scopedTranslation.scopedT(locale);
   const correction = bill.vatCorrection;
   if (!correction) {
@@ -156,41 +151,17 @@ export function BillVatCorrectionNote({
   }
   const amount = formatMoney(correction.amount, bill.currency, locale);
   const date = formatDocDate(correction.day, locale);
-  if (correction.state === "booked") {
-    return (
-      <P className="text-sm text-muted-foreground">
-        {correction.documentNumber
+  return (
+    <P className="text-sm text-muted-foreground">
+      {correction.state === "waiting"
+        ? t("waiting.text", { amount, date })
+        : correction.documentNumber
           ? t("booked.withDocument", {
               amount,
               date,
               number: correction.documentNumber,
             })
           : t("booked.withoutDocument", { amount, date })}
-      </P>
-    );
-  }
-  return (
-    <Div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-      <Div className="min-w-0 flex-1 basis-64">
-        <P className="font-medium">{t("waiting.title")}</P>
-        <P className="text-muted-foreground">
-          {t("waiting.text", { amount, date })}
-        </P>
-      </Div>
-      {interactive && bill.canManage && (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() =>
-            navigation.push(definition.POST, {
-              urlPathParams: { billId: bill.id },
-            })
-          }
-        >
-          {t("title")}
-        </Button>
-      )}
-    </Div>
+    </P>
   );
 }

@@ -57,6 +57,8 @@ import { scopedTranslation as runTranslation } from "../../payment-batch/i18n";
 import { BillDuplicateEvidence } from "../../shared/duplicate-evidence";
 import { scopedTranslation as billApprovalCopy } from "../approve/i18n";
 import { scopedTranslation as payTranslation } from "../pay/i18n";
+import vatCorrectionDefinition from "../vat-correction/definition";
+import { scopedTranslation as vatCorrectionTranslation } from "../vat-correction/i18n";
 import { BillVatCorrectionNote } from "../vat-correction/widget";
 import type definition from "./definition";
 import { ExistingBookingState } from "./enum";
@@ -296,6 +298,7 @@ export function BillGetWidget({
   };
 
   const creditT = vendorCreditCopy.scopedT(locale).t;
+  const vatCorrectionT = vatCorrectionTranslation.scopedT(locale).t;
   const creditStatusLabel = (status: string): string => {
     const known = VendorCreditStatusDB.find((value) => value === status);
     return known ? creditT(known) : status;
@@ -456,6 +459,11 @@ export function BillGetWidget({
       note.originalBillId === data.id &&
       note.status === VendorCreditStatus.DRAFT,
   );
+  const correctionWaiting = data.vatCorrection?.state === "waiting";
+  const openVatCorrection = (): void =>
+    navigate(vatCorrectionDefinition.POST, {
+      urlPathParams: { billId: data.id },
+    });
   const openRefund = (creditNoteId: string): void => {
     void import("@/payment/vendor-credit/[creditNoteId]/refund/definition").then(
       ({ default: refund }) =>
@@ -466,12 +474,22 @@ export function BillGetWidget({
     ...(canManage ? archiveActions : []),
     ...(canManage &&
     (data.status === BillStatus.APPROVED ||
-      (data.status === BillStatus.PAID && (creditToRefund || creditDraft)))
+      (data.status === BillStatus.PAID &&
+        (creditToRefund || creditDraft || correctionWaiting)))
       ? [
           {
             key: "credit",
             label: creditT("bill.createCreditNote"),
             onClick: handleCreateCreditNote,
+          },
+        ]
+      : []),
+    ...(canManage && correctionWaiting && (creditToRefund || creditDraft)
+      ? [
+          {
+            key: "vat-correction",
+            label: vatCorrectionT("title"),
+            onClick: openVatCorrection,
           },
         ]
       : []),
@@ -603,12 +621,19 @@ export function BillGetWidget({
                         detail: creditDraft.creditNoteNumber,
                         onClick: () => handleOpenCreditNote(creditDraft.id),
                       }
-                    : {
-                        key: "credit",
-                        label: creditT("bill.createCreditNote"),
-                        detail: t("widget.creditNext"),
-                        onClick: handleCreateCreditNote,
-                      }
+                    : correctionWaiting
+                      ? {
+                          key: "vat-correction",
+                          label: vatCorrectionT("title"),
+                          detail: vatCorrectionT("waiting.title"),
+                          onClick: openVatCorrection,
+                        }
+                      : {
+                          key: "credit",
+                          label: creditT("bill.createCreditNote"),
+                          detail: t("widget.creditNext"),
+                          onClick: handleCreateCreditNote,
+                        }
                 : undefined
         }
         inlineAction={
