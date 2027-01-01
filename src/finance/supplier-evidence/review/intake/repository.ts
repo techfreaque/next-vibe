@@ -13,6 +13,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -27,6 +29,8 @@ import {
   parseInboundEInvoiceXml,
 } from "@/finance/e-invoice/inbound-ubl";
 import { readPdfText } from "@/messenger/system-mailbox/bills/attachments";
+import { scopedTranslation as mailTranslation } from "@/messenger/system-mailbox/i18n";
+import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 
 import { supplierDocumentReviewItems } from "../db";
 import {
@@ -104,12 +108,13 @@ function parseHintsInput(
 
 export class SupplierDocumentReviewIntakeRepository {
   static async intake(
-    userId: string,
+    user: JwtPrivatePayloadType,
     data: ReviewIntakeRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<ReviewIntakeResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
+    const userId = user.id;
     try {
       const auth = await CompanyAuthRepository.requireMember(
         userId,
@@ -122,11 +127,44 @@ export class SupplierDocumentReviewIntakeRepository {
         return auth;
       }
 
+      let file = data.file;
+      let fileName = data.sourceFilename?.trim() ?? "";
+      if (data.mailPartId && data.mailUid && data.mailUidValidity) {
+        // The platform mailbox is the operator's: only admins read from it.
+        if (!user.roles.includes(UserPermissionRole.ADMIN)) {
+          return fail({
+            message: t("errors.forbidden.description"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        const mail = await SystemMailboxRepository.readMessageAttachments(
+          { messageUid: data.mailUid, uidValidity: data.mailUidValidity },
+          logger,
+          mailTranslation.scopedT(locale).t,
+        );
+        if (!mail.success) {
+          return mail;
+        }
+        const attachment = mail.data.attachments.find(
+          (entry) => entry.partId === data.mailPartId,
+        );
+        if (!attachment) {
+          return fail({
+            message: t("errors.unreadableFile"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        file = attachment.content.toString("base64");
+        // A sender's file name may hold what an archived name may not.
+        const name = attachment.filename.replaceAll(/[/\\\p{C}]/gu, " ");
+        fileName = `${name.slice(0, -4).slice(0, 140)}${name.slice(-4)}`;
+      }
+
       // A received file is read here: the XML itself, or the one in a PDF.
       let original: ReturnType<typeof readOriginal> = null;
       let rawXml = data.ublXml ?? "";
-      if (data.file) {
-        original = readOriginal(data.file, data.sourceFilename ?? "");
+      if (file) {
+        original = readOriginal(file, fileName);
         if (!original) {
           return fail({
             message: t("errors.unreadableFile"),
@@ -146,7 +184,7 @@ export class SupplierDocumentReviewIntakeRepository {
       }
       let sourceChannel: typeof ReviewSourceChannelValue;
       let documentType: typeof ReviewDocumentTypeValue;
-      let sourceFilename: string | null = data.sourceFilename?.trim() || null;
+      let sourceFilename: string | null = fileName || null;
       let sourceMimeType: string | null = data.sourceMimeType?.trim() || null;
       let sourceSha256: string;
       let rawPayloadText: string | null;
@@ -383,7 +421,7 @@ export class SupplierDocumentReviewIntakeRepository {
             sourceMimeType,
             sourceSha256,
             rawPayloadText,
-            originalFile: data.file,
+            originalFile: file,
             supplierName,
             supplierVatNumber,
             supplierRegistrationNumber,

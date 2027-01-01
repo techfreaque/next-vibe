@@ -108,6 +108,27 @@ const { POST } = createEndpoint({
         hidden: true,
         schema: z.string().max(MAX_ORIGINAL_BASE64_LENGTH).optional(),
       }),
+      mailUid: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "intake.fromMail",
+        hidden: true,
+        schema: z.coerce.number().int().positive().optional(),
+      }),
+      mailUidValidity: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "intake.fromMail",
+        hidden: true,
+        schema: z.coerce.number().int().positive().optional(),
+      }),
+      mailPartId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "intake.fromMail",
+        hidden: true,
+        schema: z.string().min(1).max(64).optional(),
+      }),
       ublXml: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,

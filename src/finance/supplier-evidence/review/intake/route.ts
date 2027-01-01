@@ -10,11 +10,6 @@ export const { POST, tools } = endpointsHandler({
   endpoint,
   [Methods.POST]: {
     handler: ({ data, user, locale, logger }) =>
-      SupplierDocumentReviewIntakeRepository.intake(
-        user.id,
-        data,
-        logger,
-        locale,
-      ),
+      SupplierDocumentReviewIntakeRepository.intake(user, data, logger, locale),
   },
 });

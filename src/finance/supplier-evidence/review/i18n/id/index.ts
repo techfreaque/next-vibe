@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
+    fromMail: "Dari lampiran email",
     title: "Tambah faktur elektronik",
     titleShort: "Tambah e-faktur",
     description:

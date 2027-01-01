@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
+    fromMail: "Aus dem Mail-Anhang",
     title: "E-Rechnung hinzufügen",
     titleShort: "E-Rechnung hinzufügen",
     description:

@@ -291,6 +291,7 @@ export const translations: typeof enTranslations = {
       "Insira os IDs das mensagens separados por espaços, começando pelo mais antigo. Se In-Reply-To estiver vazio, o último ID indica a mensagem à qual está a responder.",
   },
   ops: {
+    readEInvoice: "Ler como fatura eletrónica",
     replyDraft: {
       title: "Salvar rascunho de resposta",
       description:

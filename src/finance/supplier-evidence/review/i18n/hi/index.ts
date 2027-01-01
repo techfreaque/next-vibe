@@ -110,6 +110,7 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
+    fromMail: "ईमेल के अटैचमेंट से",
     title: "ई-इनवॉइस जोड़ें",
     titleShort: "ई-इनवॉइस जोड़ें",
     description: "अपने सप्लायर की भेजी ई-इनवॉइस चुनें। बिल बनने से पहले आप उसे जाँचते हैं।",

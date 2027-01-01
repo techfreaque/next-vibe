@@ -3,6 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { P } from "next-vibe/ui/components/typography";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -61,6 +62,7 @@ export function ReviewIntakeWidget({
     });
   };
 
+  const fromMail = Boolean(form.watch("mailPartId"));
   const item = data?.item;
   const checkNow = (): void => {
     if (item) {
@@ -115,7 +117,11 @@ export function ReviewIntakeWidget({
       {!toolCompanyId ? (
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
       ) : null}
-      {interactive ? (
+      {fromMail ? (
+        <P className="text-sm @lg:col-span-2">
+          {t("intake.fromMail")}: {form.watch("sourceFilename")}
+        </P>
+      ) : interactive ? (
         <FileDropArea
           accept=".xml,.pdf,application/xml,text/xml,application/pdf"
           chooseLabel={t("intake.chooseFile")}

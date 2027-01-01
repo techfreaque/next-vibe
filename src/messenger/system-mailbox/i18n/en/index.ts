@@ -283,6 +283,7 @@ export const translations = {
       "Enter space-separated Message-IDs, oldest first. If In-Reply-To is empty, the last ID is the direct parent.",
   },
   ops: {
+    readEInvoice: "Read as e-invoice",
     replyDraft: {
       title: "Save reply draft",
       description: "Save a reply in the mailbox Drafts folder for review.",

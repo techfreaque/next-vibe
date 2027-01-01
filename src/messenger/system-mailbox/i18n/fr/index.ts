@@ -293,6 +293,7 @@ export const translations: typeof enTranslations = {
       "Saisissez les identifiants des messages séparés par des espaces, du plus ancien au plus récent. Si In-Reply-To est vide, le dernier identifiant indique le message auquel vous répondez.",
   },
   ops: {
+    readEInvoice: "Lire comme facture électronique",
     replyDraft: {
       title: "Enregistrer un brouillon de réponse",
       description:

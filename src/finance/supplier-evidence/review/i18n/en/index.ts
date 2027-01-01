@@ -111,6 +111,7 @@ export const translations = {
   },
 
   intake: {
+    fromMail: "From the mail attachment",
     title: "Add an e-invoice",
     titleShort: "Add e-invoice",
     description:

@@ -290,6 +290,7 @@ export const translations: typeof enTranslations = {
       "Message-IDs mit Leerzeichen trennen, älteste zuerst. Ohne In-Reply-To gilt die letzte ID als direkte Vorgängernachricht.",
   },
   ops: {
+    readEInvoice: "Als E-Rechnung einlesen",
     replyDraft: {
       title: "Antwortentwurf speichern",
       description:

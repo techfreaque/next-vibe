@@ -289,6 +289,7 @@ export const translations: typeof enTranslations = {
       "Wpisz identyfikatory wiadomości oddzielone spacjami, od najstarszego. Jeśli In-Reply-To jest puste, ostatni identyfikator wskazuje wiadomość, na którą odpowiadasz.",
   },
   ops: {
+    readEInvoice: "Wczytaj jako e-fakturę",
     replyDraft: {
       title: "Zapisz szkic odpowiedzi",
       description:

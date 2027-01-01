@@ -263,6 +263,28 @@ export function SystemMailMessageContainer({
                           {t("ops.fileInvoice.widget.actionButton")}
                         </Button>
                       )}
+                    {editable && /\.(xml|pdf)$/iu.test(attachment.filename) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={(): void => {
+                          void import("@/finance/supplier-evidence/review/intake/definition").then(
+                            ({ default: intake }) =>
+                              navigation.push(intake.POST, {
+                                data: {
+                                  mailUid: data.uid,
+                                  mailUidValidity: data.inboxUidValidity,
+                                  mailPartId: attachment.partId,
+                                  sourceFilename: attachment.filename,
+                                },
+                              }),
+                          );
+                        }}
+                      >
+                        {t("ops.readEInvoice")}
+                      </Button>
+                    )}
                   </Div>
                 ))}
               </Div>

@@ -292,6 +292,7 @@ export const translations: typeof enTranslations = {
       "Masukkan ID pesan yang dipisahkan spasi, mulai dari yang terlama. Jika In-Reply-To kosong, ID terakhir menunjukkan pesan yang dibalas.",
   },
   ops: {
+    readEInvoice: "Baca sebagai faktur elektronik",
     replyDraft: {
       title: "Simpan draf balasan",
       description: "Menyimpan balasan di folder Draf email untuk ditinjau.",

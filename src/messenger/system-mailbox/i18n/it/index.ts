@@ -292,6 +292,7 @@ export const translations: typeof enTranslations = {
       "Inserisci gli ID dei messaggi separati da spazi, dal più vecchio al più recente. Se In-Reply-To è vuoto, l’ultimo ID indica il messaggio a cui rispondi.",
   },
   ops: {
+    readEInvoice: "Leggi come fattura elettronica",
     replyDraft: {
       title: "Salva bozza di risposta",
       description:

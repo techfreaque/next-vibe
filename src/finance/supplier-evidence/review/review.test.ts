@@ -1,3 +1,4 @@
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createHash } from "node:crypto";
 
 import { PGlite } from "@electric-sql/pglite";
@@ -33,6 +34,10 @@ const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
 let ListRepo: typeof import("./list/repository").SupplierDocumentReviewListRepository;
+/** The intake reads only who is asking and with which roles. */
+function signedIn(id: string): JwtPrivatePayloadType {
+  return { id, leadId: id, roles: [], isPublic: false };
+}
 let IntakeRepo: typeof import("./intake/repository").SupplierDocumentReviewIntakeRepository;
 let ResolveRepo: typeof import("./[reviewId]/resolve/repository").SupplierDocumentReviewResolveRepository;
 
@@ -355,7 +360,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
       .digest("hex");
 
     const first = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         ublXml: xml,
@@ -395,7 +400,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
 
     // Re-submitting identical XML is idempotent by (companyId, sourceSha256)
     const second = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         ublXml: xml,
@@ -414,7 +419,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
 
   it("scores uncertain email/manual intake with missing fields, low confidence, and unresolved supplier", async () => {
     const res = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         sourceChannel: ReviewSourceChannel.EMAIL_ATTACHMENT,
@@ -469,7 +474,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
     );
 
     const res = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         ublXml: mismatchedBuyerXml,
@@ -503,7 +508,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
     ).length;
 
     const xxe = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         ublXml:
@@ -545,7 +550,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
 
     const dupXml = sampleUblXml({ number: "INV-2026-DUP-77" });
     const res = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         ublXml: dupXml,
@@ -565,7 +570,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
 
   it("records field correction audit trail and enforces optimistic revision concurrency", async () => {
     const intakeRes = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         sourceChannel: ReviewSourceChannel.PDF_UPLOAD,
@@ -654,7 +659,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
   it("handles concurrent approve_to_draft calls idempotently: AT MOST ONE DRAFT bill + lines + archived XML + ZERO GL entries", async () => {
     const xml = sampleUblXml({ number: "INV-2026-CONCURRENT-1" });
     const intakeRes = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         ublXml: xml,
@@ -761,7 +766,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
 
   it("never turns a supplier's credit note into a bill to pay", async () => {
     const intake = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         sourceChannel: ReviewSourceChannel.MANUAL_INTAKE,
@@ -795,7 +800,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
 
   it("rejects documents with a mandatory note and creates 0 bills and 0 GL entries", async () => {
     const intakeRes = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         sourceChannel: ReviewSourceChannel.PHOTO_UPLOAD,
@@ -863,7 +868,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
 
   it("searches supplier documents by localized amount before paging", async () => {
     const intake = await IntakeRepo.intake(
-      accountantId,
+      signedIn(accountantId),
       {
         companyId,
         sourceChannel: ReviewSourceChannel.MANUAL_INTAKE,
@@ -920,7 +925,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
 
     // VIEWER cannot intake or resolve
     const viewerIntake = await IntakeRepo.intake(
-      viewerId,
+      signedIn(viewerId),
       {
         companyId,
         sourceChannel: ReviewSourceChannel.MANUAL_INTAKE,
@@ -964,7 +969,7 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
     }
 
     const foreignIntake = await IntakeRepo.intake(
-      foreignUserId,
+      signedIn(foreignUserId),
       {
         companyId,
         sourceChannel: ReviewSourceChannel.MANUAL_INTAKE,

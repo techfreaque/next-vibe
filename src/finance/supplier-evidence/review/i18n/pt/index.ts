@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
+    fromMail: "Do anexo do e-mail",
     title: "Adicionar uma fatura eletrônica",
     titleShort: "Adicionar fatura eletrônica",
     description:

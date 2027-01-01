@@ -294,6 +294,7 @@ export const translations: typeof enTranslations = {
       "Zadajte ID správ oddelené medzerami od najstaršieho. Ak je In-Reply-To prázdne, posledné ID označuje správu, na ktorú odpovedáte.",
   },
   ops: {
+    readEInvoice: "Načítať ako e-faktúru",
     replyDraft: {
       title: "Uložiť koncept odpovede",
       description: "Uloží odpoveď do priečinka s konceptmi na kontrolu.",
