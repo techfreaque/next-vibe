@@ -1367,14 +1367,21 @@ const GOOGLE_TRANSLATE_SCRIPT_ORIGINS: ReadonlySet<string> = new Set([
   "https://translate.googleapis.com",
 ]);
 
-function areAllGoogleTranslateOrigins(origins: string): boolean {
+/** True when the comma-separated list is not empty and each origin passes. */
+function areAllOrigins(
+  origins: string,
+  isExpected: (origin: string) => boolean,
+): boolean {
   const parts = origins
     .split(",")
     .map((entry) => entry.trim().replace(/\/+$/, ""))
     .filter((entry) => entry.length > 0);
-  return (
-    parts.length > 0 &&
-    parts.every((entry) => GOOGLE_TRANSLATE_SCRIPT_ORIGINS.has(entry))
+  return parts.length > 0 && parts.every(isExpected);
+}
+
+function areAllGoogleTranslateOrigins(origins: string): boolean {
+  return areAllOrigins(origins, (origin) =>
+    GOOGLE_TRANSLATE_SCRIPT_ORIGINS.has(origin),
   );
 }
 
@@ -1432,13 +1439,18 @@ const MQQ_INJECTED_ORIGIN = /^https:\/\/[a-z0-9.-]+\.qq\.com$/i;
 const ANDROID_WEBVIEW_ASSET_LOADER_ORIGIN =
   "https://appassets.androidplatform.net";
 
+function isQqOrigin(origin: string): boolean {
+  return MQQ_INJECTED_ORIGIN.test(origin);
+}
+
 /**
  * QQ Mobile Browser (`MQQBrowser/...`) injects classic cross-origin helper
  * scripts from `*.qq.com` (e.g. `https://bak.res.qq.com/`, prod
- * `dakEG_-nzvpXye-m` at `02:57:49 UTC`) without `crossorigin`. When
- * `document.currentScript` directly identifies that `*.qq.com` script as the
- * executing source of a muted `"Script error."` on MQQBrowser, count it as a
- * browser-injected exception while keeping every other origin at error level.
+ * `dakEG_-nzvpXye-m`) without `crossorigin`. Count a muted `"Script error."`
+ * on MQQBrowser as browser-injected when `document.currentScript` names such a
+ * script, or, in a callback that has no current script (2027-01-01, a click),
+ * when every cross-origin script of a page without frames is one: our own
+ * scripts are same-origin and never muted.
  */
 export function isMqqBrowserInjectedOpaqueScriptError(
   params: Omit<
@@ -1455,7 +1467,16 @@ export function isMqqBrowserInjectedOpaqueScriptError(
     userAgent: string;
   },
 ): boolean {
-  const origin = params.executingScript?.origin?.replace(/\/+$/, "") ?? "";
+  const { executingScript, opaqueDiag } = params;
+  const throwingScriptIsQq = executingScript
+    ? executingScript.kind === "cross-origin" &&
+      executingScript.cors === "unset" &&
+      isQqOrigin(executingScript.origin?.replace(/\/+$/, "") ?? "")
+    : opaqueDiag !== null &&
+      opaqueDiag.crossOriginIframes === "" &&
+      !opaqueDiag.isEmbeddedDocument &&
+      areAllOrigins(opaqueDiag.crossOriginScripts, isQqOrigin) &&
+      areAllOrigins(opaqueDiag.crossOriginScriptsWithoutCors, isQqOrigin);
   return (
     params.isTrusted &&
     !params.hasErrorObject &&
@@ -1465,11 +1486,9 @@ export function isMqqBrowserInjectedOpaqueScriptError(
     params.colno === 0 &&
     params.errorSource === "opaque-cross-origin" &&
     /\bMQQBrowser\//i.test(params.userAgent) &&
-    params.opaqueDiag !== null &&
-    params.opaqueDiag.sameOriginScriptsWithoutCors === 0 &&
-    params.executingScript?.kind === "cross-origin" &&
-    params.executingScript.cors === "unset" &&
-    MQQ_INJECTED_ORIGIN.test(origin)
+    opaqueDiag !== null &&
+    opaqueDiag.sameOriginScriptsWithoutCors === 0 &&
+    throwingScriptIsQq
   );
 }
 

@@ -435,10 +435,26 @@ describe("isIosBraveOpaqueScriptError", () => {
         },
       }),
     ).toBe(false);
+    // A click handler has no current script (2027-01-01).
+    const inCallback = { ...mqqBase, executingScript: null };
+    expect(isMqqBrowserInjectedOpaqueScriptError(inCallback)).toBe(true);
     expect(
       isMqqBrowserInjectedOpaqueScriptError({
-        ...mqqBase,
-        executingScript: null,
+        ...inCallback,
+        opaqueDiag: {
+          ...mqqBase.opaqueDiag,
+          crossOriginScripts:
+            "https://bak.res.qq.com/, https://cdn.example.com",
+        },
+      }),
+    ).toBe(false);
+    expect(
+      isMqqBrowserInjectedOpaqueScriptError({
+        ...inCallback,
+        opaqueDiag: {
+          ...mqqBase.opaqueDiag,
+          crossOriginIframes: "https://frame.example.com",
+        },
       }),
     ).toBe(false);
   });
