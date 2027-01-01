@@ -48,6 +48,8 @@ import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 import { chatThreads } from "../chat/db";
 import { cortexNodeRevisions, cortexNodes } from "./db";
 import deleteEndpoint from "./delete/definition";
+import dreamEndpoint from "./dream/definition";
+import dreamLineEndpoint from "./dream/line/definition";
 import editEndpoint from "./edit/definition";
 import { CortexProtectionMode } from "./enum";
 import moveEndpoint from "./move/definition";
@@ -55,6 +57,7 @@ import previewEndpoint, {
   type CortexPreviewRequestOutput,
   type CortexPreviewResponseOutput,
 } from "./preview/definition";
+import trashEndpoint from "./revisions/trash/definition";
 import writeEndpoint, {
   type CortexWriteResponseOutput,
 } from "./write/definition";
@@ -313,16 +316,23 @@ describe("every change to a file that asks first gets the card", () => {
     "cortex-propose",
     "cortex-protect",
     "cortex-search-clean-up",
-    // These decisions are only available to the user in person.
-    "cortex-dream-line",
-    "cortex-trash-delete",
     "cortex-embed-backfill",
+    // Marks old chat messages, for an admin. It asks by its role, not by a file.
+    "cortex-run-order-marks",
   ];
+  /** They change files, but no model can call them: a person or a task does. */
+  const CLOSED_TO_AI = {
+    "cortex-dream-line": dreamLineEndpoint.POST,
+    "cortex-dream-run": dreamEndpoint.POST,
+    "cortex-trash-delete": trashEndpoint.DELETE,
+    vibe_agent_cortex_write_upload_POST: uploadEndpoint.POST,
+  };
   /** Everything outside src/vibe/agent/cortex that changes files. */
   const OTHER_WRITERS = [
     // A step of a longer run: it reports the file it could not save.
     "src/vibe/agent/tools/run-code/cortex-mount.ts",
     "src/vibe/agent/tools/fetch-url-content/save-file.ts",
+    "src/social/x/repository.ts",
     // The run itself, never a tool call.
     "src/vibe/agent/ai-stream/repository/compacting/notice.ts",
     "src/vibe/agent/chat/folders/subfolders/[subFolderId]/project/import/repository.ts",
@@ -412,15 +422,13 @@ describe("every change to a file that asks first gets the card", () => {
   });
 
   it("knows every tool and every writer", async () => {
-    // Device uploads are made by the user in person, outside chat approval.
-    const upload = "vibe_agent_cortex_write_upload_POST";
-    expect(
-      permissionsRegistry.validateEndpointAccess(
-        uploadEndpoint.POST,
-        owner,
-        Platform.AI,
-      ).allowed,
-    ).toBe(false);
+    for (const [tool, endpoint] of Object.entries(CLOSED_TO_AI)) {
+      expect(
+        permissionsRegistry.validateEndpointAccess(endpoint, owner, Platform.AI)
+          .allowed,
+        tool,
+      ).toBe(false);
+    }
 
     const tools = Object.entries(pathToAliasMap)
       .filter(([path]) => path.startsWith("vibe_agent_cortex_"))
@@ -430,7 +438,7 @@ describe("every change to a file that asks first gets the card", () => {
       [
         ...Object.keys(CHANGING).filter((tool) => tool.startsWith("cortex-")),
         ...NEVER_ASKS,
-        upload,
+        ...Object.keys(CLOSED_TO_AI),
       ].toSorted(),
     );
 
