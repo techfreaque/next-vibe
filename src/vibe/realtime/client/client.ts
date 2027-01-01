@@ -3088,13 +3088,21 @@ function clearEarlyQuestionTimer(): void {
 }
 
 /**
+ * The hub's last sign of life on this connection. It greets every connection,
+ * so one that stays mute is silent since it opened. 0: not open.
+ */
+function lastHeardAt(): number {
+  return Math.max(lastHeartbeatAt ?? 0, lastFrameAt ?? 0, openedAt ?? 0);
+}
+
+/**
  * Silence while an answer runs is reason to ask, not to give up: a live socket
  * answers with what was missed. Asked once early, where only the hub's word
  * replaces the connection, and again when the hub's own write is overdue.
  * A page without a running answer asks nothing.
  */
 function askWhenHeartbeatOverdue(now: number): void {
-  const lastInboundAt = Math.max(lastHeartbeatAt ?? 0, lastFrameAt ?? 0);
+  const lastInboundAt = lastHeardAt();
   if (
     awaitedChannels.size === 0 ||
     resumeProbe !== null ||
@@ -3119,7 +3127,9 @@ function askWhenHeartbeatOverdue(now: number): void {
   }
   for (const channel of awaitedChannels.keys()) {
     const state = channels.get(channel);
-    if (state?.acked) {
+    // An unconfirmed channel asks early only: its first answer can be large,
+    // and the later question would cut a slow line that still carries it.
+    if (state && (early || state.acked)) {
       // One answer proves the socket for every channel on it.
       if (early) {
         earlyQuestionAfter = lastInboundAt;
@@ -4465,14 +4475,12 @@ function openSocket(
     if (sharedWs !== ws || ws.readyState !== WS_OPEN || channels.size === 0) {
       return;
     }
-    const lastInboundAt = Math.max(
-      lastBrowserHeartbeatAt ?? 0,
-      lastFrameAt ?? 0,
-    );
+    // A hub that talks without heartbeats never promised any.
+    const sendsNoHeartbeat =
+      lastBrowserHeartbeatAt === null && lastFrameAt !== null;
     if (
       !resumeProbeExpired &&
-      (lastBrowserHeartbeatAt === null ||
-        now - lastInboundAt < BROWSER_HEARTBEAT_DEADLINE_MS)
+      (sendsNoHeartbeat || now - lastHeardAt() < BROWSER_HEARTBEAT_DEADLINE_MS)
     ) {
       return;
     }
@@ -4818,14 +4826,19 @@ function probeSocket(
   const pendingChannels = new Set(resumeProbe?.pendingChannels);
   clearResumeProbe();
   for (const [channel, state] of targets) {
-    if (state.acked && !state.identityStale) {
+    if ((early || state.acked) && !state.identityStale) {
       pendingChannels.add(channel);
       sendSubscribe(channel, state, "resume-probe");
     }
   }
   const timer = setTimeout(
     () => void replaceSilentSocket(ws, askedAt),
-    resumeProbeDeadlineMs(slowestSubscribeAckMs, browserHeartbeatGapMs),
+    // Early, only the hub's word replaces the socket: ask it in time even
+    // when no answer on this connection was ever measured.
+    resumeProbeDeadlineMs(
+      slowestSubscribeAckMs ?? (early ? 0 : null),
+      browserHeartbeatGapMs,
+    ),
   );
   resumeProbe = { timer, pendingChannels, observedInbound: false, early };
 }

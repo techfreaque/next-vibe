@@ -482,11 +482,11 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         },
       },
     });
-    // Older servers ignore the heartbeat flag and keep ordinary behavior.
     expect(new URL(foregroundRetry?.url ?? "").searchParams.get("hb")).toBe(
       "1",
     );
-    jest.advanceTimersByTime(75_000);
+    // Mute since it opened: reported first, replaced only at the deadline.
+    jest.advanceTimersByTime(60_000);
     expect(foregroundRetry?.closeRequest).toBeNull();
     expect(errors).toContainEqual(
       expect.objectContaining({
