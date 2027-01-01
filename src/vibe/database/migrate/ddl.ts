@@ -78,12 +78,19 @@ export function pgliteIndexDdl(statement: string): string {
   );
 }
 
-function alterActions(sql: string): string[] {
-  const masked = sql
-    .replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/gu, "_")
-    .replace(/--[^\r\n]*|\/\*[\s\S]*?\*\//gu, " ")
+/** The comma-separated actions of an ALTER TABLE, as they are written. */
+function splitActions(sql: string): string[] {
+  const text = sql
+    .replace(
+      /'(?:[^']|'')*'|"(?:[^"]|"")*"|--[^\r\n]*|\/\*[\s\S]*?\*\//gu,
+      (token) => (/^['"]/u.test(token) ? token : " "),
+    )
     .trimEnd()
     .replace(/;$/u, "");
+  // Same length as the text, so that the positions fit both.
+  const masked = text.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/gu, (quoted) =>
+    "_".repeat(quoted.length),
+  );
   const actions: string[] = [];
   let start = 0;
   let depth = 0;
@@ -93,12 +100,19 @@ function alterActions(sql: string): string[] {
     } else if (token[0] === ")") {
       depth--;
     } else if (depth === 0) {
-      actions.push(masked.slice(start, token.index).trim());
+      actions.push(text.slice(start, token.index).trim());
       start = token.index + 1;
     }
   }
-  actions.push(masked.slice(start).trim());
+  actions.push(text.slice(start).trim());
   return actions;
+}
+
+/** The actions with every quoted name and value masked. */
+function alterActions(sql: string): string[] {
+  return splitActions(sql).map((action) =>
+    action.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/gu, "_"),
+  );
 }
 
 export function blockingDdl(statement: string): {
@@ -167,4 +181,90 @@ export function blockingDdl(statement: string): {
     };
   }
   return null;
+}
+
+/** Says that no running or kept version uses what the file takes away, and why. */
+const CONTRACT = /^\s*--\s*contract:\s*\S/imu;
+const COLUMN = `(${NAME})`;
+const ADD_COLUMN = new RegExp(
+  `^ADD\\s+(?:COLUMN\\s+)?(?:IF\\s+NOT\\s+EXISTS\\s+)?(?!CONSTRAINT\\b|PRIMARY\\b|FOREIGN\\b|UNIQUE\\b|CHECK\\b|EXCLUDE\\b)${COLUMN}\\s`,
+  "iu",
+);
+const SET_NOT_NULL = new RegExp(
+  `^ALTER\\s+(?:COLUMN\\s+)?${COLUMN}\\s+SET\\s+NOT\\s+NULL\\b`,
+  "iu",
+);
+const CREATE_TABLE = new RegExp(
+  `^CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?(${RELATION})`,
+  "iu",
+);
+const DROP_TABLE = new RegExp(
+  `^DROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(${RELATION})`,
+  "iu",
+);
+/** Groups by the key and ON CONFLICT need it, so a swapped key breaks queries. */
+const DROP_KEY =
+  /^DROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?"?\w+_(?:pkey|pk|unique)\b/iu;
+
+const bareName = (name: string): string =>
+  name.replace(/^(?:"public"|public)\s*\.\s*/iu, "").replaceAll('"', "");
+
+/**
+ * Statements that break the version before, which runs on the same database
+ * during a rollout and after a way back. Each answer names the table and what
+ * the statement does to it.
+ */
+export function breaksVersionBefore(sql: string): string[] {
+  if (CONTRACT.test(sql)) {
+    return [];
+  }
+  const created = new Set<string>();
+  const problems: string[] = [];
+  for (const statement of migrationStatements(
+    sql.replaceAll("--> statement-breakpoint", ""),
+  )) {
+    const header = ddlStart(statement);
+    const table = CREATE_TABLE.exec(header)?.[1];
+    if (table) {
+      created.add(bareName(table));
+      continue;
+    }
+    const dropped = DROP_TABLE.exec(header)?.[1];
+    if (dropped && !created.has(bareName(dropped))) {
+      problems.push(`${bareName(dropped)}: drops the table`);
+    }
+    const alter = ALTER_TABLE.exec(header);
+    if (!alter || created.has(bareName(alter[1]))) {
+      continue;
+    }
+    for (const action of splitActions(alter[2])) {
+      const problem = breakingAction(action);
+      if (problem) {
+        problems.push(`${bareName(alter[1])}: ${problem}`);
+      }
+    }
+  }
+  return problems;
+}
+
+function breakingAction(action: string): string | null {
+  if (/^RENAME\s+(?!CONSTRAINT\b)/iu.test(action)) {
+    return `renames (${action})`;
+  }
+  if (/^DROP\s+(?!CONSTRAINT\b)/iu.test(action)) {
+    return `drops a column (${action})`;
+  }
+  if (DROP_KEY.test(action)) {
+    return `drops a key (${action})`;
+  }
+  const added = ADD_COLUMN.exec(action)?.[1];
+  if (
+    added &&
+    /\bNOT\s+NULL\b/iu.test(action) &&
+    !/\bDEFAULT\b|\bGENERATED\b|\s(?:small|big)?serial\b/iu.test(action)
+  ) {
+    return `adds ${added} as NOT NULL without a default`;
+  }
+  const required = SET_NOT_NULL.exec(action)?.[1];
+  return required ? `makes ${required} required` : null;
 }

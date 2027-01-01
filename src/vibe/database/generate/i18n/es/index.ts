@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
         description: "drizzle-kit generar fallido",
         detail: "drizzle-kit generar fallido: {{error}}",
         exitCode: "drizzle-kit generan salida con código {{code}}",
+        unanswered:
+          'drizzle-kit se detuvo en una pregunta (¿columna nueva o renombrada?) y no escribió nada. Ejecuta vibe dgen en una terminal y respóndela. Una columna renombrada conserva su nombre en la base de datos: text("old_name").',
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -43,7 +45,12 @@ export const translations: typeof enTranslations = {
         title: "Error desconocido",
         description: "Ocurrió un error desconocido",
       },
-      conflict: { title: "Conflicto", description: "Conflicto detectado" },
+      conflict: {
+        title: "Conflicto",
+        description: "Conflicto detectado",
+        versionBefore:
+          "La migración está escrita, pero la versión anterior no funciona con ella:\n{{problems}}\nDurante un despliegue y tras una vuelta atrás, las dos versiones comparten la base de datos. Conserva las columnas y claves antiguas y da un valor por defecto a las nuevas columnas obligatorias. Elimina algo solo cuando ningún servidor ni imagen guardada lo use, y dilo en el archivo: -- contract: <motivo>",
+      },
     },
     success: {
       title: "Generación exitosa",

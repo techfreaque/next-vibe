@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
         description: "drizzle-kit generate फ़ेल हुआ",
         detail: "drizzle-kit generate फ़ेल हुआ: {{error}}",
         exitCode: "drizzle-kit generate कोड {{code}} के साथ बाहर निकला",
+        unanswered:
+          'drizzle-kit एक सवाल पर रुक गया (कॉलम नया है या नाम बदला है?) और कुछ नहीं लिखा। टर्मिनल में vibe dgen चलाकर जवाब दें। नाम बदले कॉलम का डेटाबेस में पुराना नाम ही रखें: text("old_name")।',
       },
       unauthorized: {
         title: "अनधिकृत",
@@ -36,7 +38,12 @@ export const translations: typeof enTranslations = {
         title: "अज्ञात एरर",
         description: "कोई अज्ञात एरर आया",
       },
-      conflict: { title: "टकराव", description: "टकराव मिला" },
+      conflict: {
+        title: "टकराव",
+        description: "टकराव मिला",
+        versionBefore:
+          "माइग्रेशन लिख दिया गया है, लेकिन पिछला वर्शन इस पर नहीं चलेगा:\n{{problems}}\nरोलआउट के दौरान और वापस लौटने के बाद दोनों वर्शन एक ही डेटाबेस इस्तेमाल करते हैं। पुराने कॉलम और की रहने दें और नए ज़रूरी कॉलम को डिफ़ॉल्ट मान दें। कुछ भी तभी हटाएँ जब कोई सर्वर या रखी हुई इमेज उसे इस्तेमाल न करे, और यह फ़ाइल में लिखें: -- contract: <कारण>",
+      },
     },
     success: {
       title: "जनरेशन सफल",

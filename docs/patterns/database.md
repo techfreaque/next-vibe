@@ -552,6 +552,18 @@ CREATE TABLE IF NOT EXISTS "leads" (
 );
 ```
 
+### The version before must keep running
+
+During a rollout two versions run on one database, and after a way back the old one runs on the new database for days. A migration therefore only adds:
+
+- A renamed field keeps its column: `vehicleId: uuid("vehicle_asset_id")`.
+- A new column is nullable or has a default. If the old version's rows need more than a default, a `BEFORE INSERT` trigger fills them (`drizzle/20270101100359_fleet_vehicle_of_its_own.sql`).
+- A primary key or unique constraint stays: old queries name it in `ON CONFLICT` and group by it.
+- A new foreign key must accept every row the old version still writes.
+- Columns, tables and keys go in a later release, when no server and no image kept for rollback uses them. That file says so: `-- contract: <reason>`.
+
+`vibe dgen` and `src/vibe/database/migrate/journal.test.ts` report renames, drops, dropped keys and required columns without a default. They cannot see the foreign key: run the old version's own functions on the migrated database when a constraint changes.
+
 ### Indexes and constraints on populated tables
 
 Use one `CREATE INDEX CONCURRENTLY` as the last statement of a journaled

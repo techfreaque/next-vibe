@@ -23,7 +23,11 @@ import {
 } from "../../logger/formatters";
 import type { EndpointLogger } from "../../logger/types";
 import { databaseEnv } from "../env";
-import { dateNewEntriesLast, parseMigrationJournal } from "../migrate/journal";
+import {
+  dateNewEntriesLast,
+  newMigrationProblems,
+  parseMigrationJournal,
+} from "../migrate/journal";
 import type { GenerateResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -49,12 +53,8 @@ export class DatabaseGenerateRepository {
     const invocation = `${runner.command} ${runner.args.join(" ")}`;
 
     try {
-      const journalPath = join(
-        process.cwd(),
-        "drizzle",
-        "meta",
-        "_journal.json",
-      );
+      const migrationsFolder = join(process.cwd(), "drizzle");
+      const journalPath = join(migrationsFolder, "meta", "_journal.json");
       const journalBefore = existsSync(journalPath)
         ? parseMigrationJournal(readFileSync(journalPath, "utf8"))
         : null;
@@ -69,6 +69,29 @@ export class DatabaseGenerateRepository {
         if (ordered) {
           writeFileSync(journalPath, JSON.stringify(ordered, null, 2));
         }
+      };
+      /** Why the run is no success although drizzle-kit ended without an error. */
+      const review = (output: string): ReturnType<typeof t> | null => {
+        const known = new Set(journalBefore?.entries.map(({ tag }) => tag));
+        const written =
+          existsSync(journalPath) &&
+          parseMigrationJournal(readFileSync(journalPath, "utf8")).entries.some(
+            ({ tag }) => !known.has(tag),
+          );
+        if (!written) {
+          // Without a terminal it stops at "created or renamed?" and exits 0.
+          return output.includes(NO_CHANGES)
+            ? null
+            : t("post.errors.network.unanswered");
+        }
+        const problems = journalBefore
+          ? newMigrationProblems(migrationsFolder, known)
+          : [];
+        return problems.length > 0
+          ? t("post.errors.conflict.versionBefore", {
+              problems: problems.join("\n"),
+            })
+          : null;
       };
 
       logger.debug(
@@ -113,6 +136,11 @@ export class DatabaseGenerateRepository {
         }
 
         keepNewEntriesLast();
+        // Starting the dev server goes on: the release tests stop the file.
+        const problem = review(result.stdout);
+        if (problem) {
+          logger.warn(problem);
+        }
         logger.info(
           formatDatabase(
             `${formatActionCommand("Generated migrations using:", invocation)} in ${formatDuration(duration)}`,
@@ -129,6 +157,7 @@ export class DatabaseGenerateRepository {
       // - Wait up to 6s for "No schema changes" → suppress entirely
       // - After 6s without it → flush buffer to stdout and pipe live from then on
       // - FORCE_TTY=1 tells drizzle-kit's TTY check to treat stdin as a TTY
+      const chunks: Buffer[] = [];
       const exitCode = await new Promise<number>((resolve, reject) => {
         const child = spawn(runner.command, runner.args, {
           stdio: ["inherit", "pipe", "pipe"],
@@ -137,7 +166,6 @@ export class DatabaseGenerateRepository {
           shell: runner.shell,
         });
 
-        const chunks: Buffer[] = [];
         let flushed = false;
 
         const flush = (): void => {
@@ -154,11 +182,10 @@ export class DatabaseGenerateRepository {
         const timer = setTimeout(flush, 6000);
 
         const onData = (chunk: Buffer): void => {
+          chunks.push(chunk);
           if (flushed) {
             // After initial flush, forward redraws live so input is reflected
             process.stdout.write(chunk);
-          } else {
-            chunks.push(chunk);
           }
         };
 
@@ -188,6 +215,13 @@ export class DatabaseGenerateRepository {
       }
 
       keepNewEntriesLast();
+      const problem = review(Buffer.concat(chunks).toString());
+      if (problem) {
+        return fail({
+          message: problem,
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
       logger.info(
         formatDatabase(
           `${formatActionCommand("Generated migrations using:", invocation)} in ${formatDuration(duration)}`,

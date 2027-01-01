@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
         description: "drizzle-kit genera guasto",
         detail: "drizzle-kit genera guasto: {{error}}",
         exitCode: "drizzle-kit generare espulso con il codice {{code}}",
+        unanswered:
+          'drizzle-kit si è fermato a una domanda (colonna nuova o rinominata?) e non ha scritto nulla. Avvia vibe dgen in un terminale e rispondi. Una colonna rinominata mantiene il suo nome nel database: text("old_name").',
       },
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -40,7 +42,12 @@ export const translations: typeof enTranslations = {
         title: "Errore sconosciuto",
         description: "Si è verificato un errore sconosciuto",
       },
-      conflict: { title: "Conflitto", description: "Rilevato conflitto" },
+      conflict: {
+        title: "Conflitto",
+        description: "Rilevato conflitto",
+        versionBefore:
+          "La migrazione è scritta, ma la versione precedente non ci gira:\n{{problems}}\nDurante un rilascio e dopo un ritorno indietro le due versioni usano lo stesso database. Mantieni le vecchie colonne e chiavi e dai un valore predefinito alle nuove colonne obbligatorie. Elimina qualcosa solo quando nessun server e nessuna immagine conservata la usa più, e scrivilo nel file: -- contract: <motivo>",
+      },
     },
     success: {
       title: "Generazione Successo",

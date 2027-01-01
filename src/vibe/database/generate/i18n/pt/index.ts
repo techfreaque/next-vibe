@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
         detail: "O comando drizzle-kit generate falhou: {{error}}",
         exitCode:
           "O comando drizzle-kit generate terminou com o código {{code}}",
+        unanswered:
+          'O drizzle-kit parou numa pergunta (coluna nova ou renomeada?) e não escreveu nada. Execute vibe dgen num terminal e responda. Uma coluna renomeada mantém o nome na base de dados: text("old_name").',
       },
       unauthorized: {
         title: "Acesso não autorizado",
@@ -44,7 +46,12 @@ export const translations: typeof enTranslations = {
         title: "Erro desconhecido",
         description: "Ocorreu um erro desconhecido",
       },
-      conflict: { title: "Conflito", description: "Conflito detectado" },
+      conflict: {
+        title: "Conflito",
+        description: "Conflito detectado",
+        versionBefore:
+          "A migração está escrita, mas a versão anterior não funciona com ela:\n{{problems}}\nDurante uma implantação e depois de um retorno, as duas versões usam a mesma base de dados. Mantenha as colunas e chaves antigas e dê um valor padrão às novas colunas obrigatórias. Só remova algo quando nenhum servidor nem imagem guardada o usar, e diga isso no ficheiro: -- contract: <motivo>",
+      },
     },
     success: {
       title: "Geração concluída",

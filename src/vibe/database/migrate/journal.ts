@@ -16,7 +16,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { z } from "zod";
 
 import { parseError } from "../../core/utils/parse-error";
-import { blockingDdl, migrationStatements } from "./ddl";
+import { blockingDdl, breaksVersionBefore, migrationStatements } from "./ddl";
 import {
   type AppliedMigrationRow,
   type JournaledMigration,
@@ -268,6 +268,26 @@ export async function applyMissingMigrations(
       applied: missing.map((migration) => migration.tag),
     };
   });
+}
+
+/**
+ * What the entries that `known` lacks do to the version before, one line per
+ * statement. `vibe dgen` asks it about what it just wrote, and the release
+ * tests about every migration, so that one written by hand is seen too.
+ */
+export function newMigrationProblems(
+  migrationsFolder: string,
+  known: ReadonlySet<string>,
+): string[] {
+  return parseMigrationJournal(
+    readFileSync(join(migrationsFolder, "meta", "_journal.json"), "utf8"),
+  )
+    .entries.filter(({ tag }) => !known.has(tag))
+    .flatMap(({ tag }) =>
+      breaksVersionBefore(
+        readFileSync(join(migrationsFolder, `${tag}.sql`), "utf8"),
+      ).map((problem) => `drizzle/${tag}.sql: ${problem}`),
+    );
 }
 
 /**

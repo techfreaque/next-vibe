@@ -7,12 +7,13 @@ import { Pool } from "pg";
 import { createLogger } from "../../logger/create-logger";
 import type { LoggerMetadata } from "../../logger/types";
 import { databaseEnv } from "../env";
-import { blockingDdl, pgliteIndexDdl } from "./ddl";
+import { blockingDdl, breaksVersionBefore, pgliteIndexDdl } from "./ddl";
 import {
   applyMissingMigrations,
   BlockedMigrationsError,
   dateNewEntriesLast,
   type MigrationJournal,
+  newMigrationProblems,
   readJournaledMigrations,
 } from "./journal";
 import {
@@ -133,6 +134,56 @@ describe("dateNewEntriesLast", () => {
     expect(
       dateNewEntriesLast(before, journal(["a", 100], ["b", 200])),
     ).toBeNull();
+  });
+});
+
+describe("the version before keeps running", () => {
+  it("names renames, drops, swapped keys and required columns without a default", () => {
+    expect(
+      breaksVersionBefore(
+        [
+          'ALTER TABLE "trips" RENAME COLUMN "car_id" TO "vehicle_id";',
+          'ALTER TABLE "trips" RENAME TO "drives";',
+          'ALTER TABLE "trips" DROP COLUMN "km", ADD COLUMN "way" text NOT NULL;',
+          'ALTER TABLE "cars" DROP CONSTRAINT "cars_pkey";',
+          'ALTER TABLE "public"."cars" ALTER COLUMN "name" SET NOT NULL;',
+          'DROP TABLE "old_cars";',
+        ].join("--> statement-breakpoint\n"),
+      ),
+    ).toEqual([
+      'trips: renames (RENAME COLUMN "car_id" TO "vehicle_id")',
+      'trips: renames (RENAME TO "drives")',
+      'trips: drops a column (DROP COLUMN "km")',
+      'trips: adds "way" as NOT NULL without a default',
+      'cars: drops a key (DROP CONSTRAINT "cars_pkey")',
+      'cars: makes "name" required',
+      "old_cars: drops the table",
+    ]);
+  });
+
+  it("lets additions, wider columns, new tables and a reasoned contract step pass", () => {
+    for (const sql of [
+      "ALTER TABLE \"cars\" ADD COLUMN \"name\" text DEFAULT 'a, DROP COLUMN b -- c' NOT NULL;",
+      'ALTER TABLE "cars" ADD COLUMN "note" text;',
+      'ALTER TABLE "cars" ALTER COLUMN "fuel" DROP NOT NULL;',
+      'ALTER TABLE "cars" DROP CONSTRAINT "cars_asset_id_assets_id_fk";',
+      'ALTER TABLE "cars" RENAME CONSTRAINT "a_fk" TO "b_fk";',
+      '-- ALTER TABLE "cars" DROP COLUMN "x";\nSELECT 1;',
+      'CREATE TABLE "new" ("id" uuid);--> statement-breakpoint\nALTER TABLE "new" ADD COLUMN "a" text NOT NULL;',
+      '-- contract: nothing reads it since r0101c\nALTER TABLE "cars" DROP COLUMN "x";',
+    ]) {
+      expect(breaksVersionBefore(sql)).toEqual([]);
+    }
+  });
+
+  // A hit means: docs/patterns/database.md, "The version before must keep running".
+  it("holds for every migration since the check exists", () => {
+    const tags = readJournaledMigrations("./drizzle").map(({ tag }) => tag);
+    const last = tags.indexOf("20270101082920_leave_carried_over");
+    expect(last).toBeGreaterThan(0);
+    expect(
+      newMigrationProblems("./drizzle", new Set(tags.slice(0, last + 1))),
+    ).toEqual([]);
   });
 });
 

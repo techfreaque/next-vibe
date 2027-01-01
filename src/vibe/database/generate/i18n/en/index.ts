@@ -19,6 +19,8 @@ export const translations = {
         description: "drizzle-kit generate failed",
         detail: "drizzle-kit generate failed: {{error}}",
         exitCode: "drizzle-kit generate exited with code {{code}}",
+        unanswered:
+          'drizzle-kit stopped at a question (is a column new or renamed?) and wrote nothing. Run vibe dgen in a terminal and answer it. For a renamed column, keep its name in the database: text("old_name").',
       },
       unauthorized: {
         title: "Unauthorized",
@@ -34,7 +36,12 @@ export const translations = {
         title: "Unknown Error",
         description: "An unknown error occurred",
       },
-      conflict: { title: "Conflict", description: "Conflict detected" },
+      conflict: {
+        title: "Conflict",
+        description: "Conflict detected",
+        versionBefore:
+          "The migration is written, but the version before cannot run on it:\n{{problems}}\nBoth versions share the database during a rollout and after a way back. Keep the old columns and keys, and give new required columns a default. Remove something only after no server and no kept image uses it, and say so in the file: -- contract: <reason>",
+      },
     },
     success: {
       title: "Generation Successful",
