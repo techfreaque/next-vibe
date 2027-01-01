@@ -11,11 +11,8 @@ export const translations: typeof enTranslations = {
     openShare: "Máš nový bezplatný podiel",
   },
   reason: {
-    now: "Zadarmo nás teraz používa viac ľudí, než stíhame obslúžiť.",
+    now: "Zadarmo nás používa viac ľudí, než stíhame obslúžiť.",
     day: "Dnes prišlo viac ľudí, než stíhame obslúžiť zadarmo.",
-    sameForAll: "Platí to pre všetkých.",
-    sameForReturning: "Platí to pre všetkých.",
-    sameForOthers: "Platí to pre všetkých.",
     modelsChat: "Bezplatný čet s väčšími modelmi je pozastavený pre všetkých.",
     modelsAny:
       "Bezplatné používanie väčších modelov je pozastavené pre všetkých.",
@@ -34,6 +31,7 @@ export const translations: typeof enTranslations = {
   },
   when: {
     again: "Znova sa otvorí {{when}}.",
+    chatAgain: "Bezplatný čet sa znova otvorí {{when}}.",
     latest: "Pokračovať môžeš najneskôr {{when}}.",
     soon: "o menej ako minútu",
     todayAt: "dnes o {{time}}",

@@ -31,7 +31,7 @@ describe("free use notice", () => {
     expect(at("2026-12-30T16:30:00.000Z", "pl-PL")).toBe("za 4 minuty");
   });
 
-  it("says that it is busy and who else waits, never a word on the own credits", () => {
+  it("says that it is busy, when it goes on and that the credits stay", () => {
     const notice = (allowance: AllowanceRefusal): string =>
       Object.values(
         describeFreeUse({
@@ -46,19 +46,24 @@ describe("free use notice", () => {
         .join(" ");
     const midnight = "2026-12-31T00:00:00.000Z";
     const waiting = notice(refusal(midnight));
-    expect(waiting).toContain("The same goes for everyone.");
     expect(waiting).toContain("Back tomorrow at 01:00 at the latest.");
-    expect(waiting).not.toMatch(/credit/i);
-    // A paced pause stops new people too: they never chatted here before.
-    expect(notice(refusal(midnight, { paced: true }))).toContain(
-      "The same goes for everyone.",
-    );
+    expect(waiting).toContain("You keep your 12 free credits.");
+    expect(waiting).not.toContain("goes for everyone");
     expect(notice(refusal(midnight, { paced: true }))).toContain(
       "It opens again tomorrow at 01:00.",
     );
     expect(notice(refusal(midnight, { scope: "pool" }))).toContain(
-      "More people came today than we can serve for free. The same goes for everyone.",
+      "More people came today than we can serve for free.",
     );
+    expect(
+      describeFreeUse({
+        allowance: refusal(midnight, { paced: true }),
+        locale: defaultLocale,
+        timeZone: zone,
+        now,
+        inChat: true,
+      }).when,
+    ).toBe("Free chat opens again tomorrow at 01:00.");
   });
 
   it("lets a person ask again when the named time is only the latest one", () => {
@@ -103,7 +108,7 @@ describe("free use notice", () => {
     expect(
       freeUseMessage(refusal("2026-12-31T00:00:00.000Z"), defaultLocale, now),
     ).toContain(
-      "Too much traffic right now. More people are here for free right now than we can serve. The same goes for everyone. Back tomorrow at 00:00 UTC at the latest.",
+      "Too much traffic right now. More people are here for free than we can serve. Back tomorrow at 00:00 UTC at the latest. You keep the rest of your free credits.",
     );
     // The zone follows the whole time: "00:00 Uhr UTC", never "00:00 UTC Uhr".
     expect(

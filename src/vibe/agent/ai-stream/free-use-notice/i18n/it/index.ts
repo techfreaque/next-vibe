@@ -11,11 +11,8 @@ export const translations: typeof enTranslations = {
     openShare: "Hai una nuova quota gratuita",
   },
   reason: {
-    now: "In questo momento gli utenti gratuiti sono più di quanti possiamo servirne.",
+    now: "Gli utenti gratuiti sono più di quanti possiamo servirne.",
     day: "Oggi sono arrivate più persone di quante possiamo servirne gratis.",
-    sameForAll: "Vale per tutti.",
-    sameForReturning: "Vale per tutti.",
-    sameForOthers: "Vale per tutti.",
     modelsChat:
       "La chat gratuita con i modelli più grandi è in pausa per tutti.",
     modelsAny: "L'uso gratuito dei modelli più grandi è in pausa per tutti.",
@@ -36,6 +33,7 @@ export const translations: typeof enTranslations = {
   },
   when: {
     again: "Riapre {{when}}.",
+    chatAgain: "La chat gratuita riapre {{when}}.",
     latest: "Puoi continuare al più tardi {{when}}.",
     soon: "tra meno di un minuto",
     todayAt: "oggi alle {{time}}",

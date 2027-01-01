@@ -444,7 +444,9 @@ describe("PublicCapRepository", () => {
     );
     assert(!res.success);
     expect(res.message).toContain("Too much traffic today");
-    expect(res.message).toContain("The same goes for everyone");
+    expect(res.message).toContain(
+      "More people came today than we can serve for free.",
+    );
     expect(res.allowance).toMatchObject({
       scope: "pool",
       remaining: 0,

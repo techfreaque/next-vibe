@@ -11,11 +11,8 @@ export const translations: typeof enTranslations = {
     openShare: "Masz nowy darmowy przydział",
   },
   reason: {
-    now: "Więcej osób korzysta teraz za darmo, niż możemy obsłużyć.",
+    now: "Więcej osób korzysta za darmo, niż możemy obsłużyć.",
     day: "Dziś jest więcej osób, niż możemy obsłużyć za darmo.",
-    sameForAll: "Dotyczy to wszystkich.",
-    sameForReturning: "Dotyczy to wszystkich.",
-    sameForOthers: "Dotyczy to wszystkich.",
     modelsChat:
       "Darmowy czat z większymi modelami jest wstrzymany dla wszystkich.",
     modelsAny:
@@ -35,6 +32,7 @@ export const translations: typeof enTranslations = {
   },
   when: {
     again: "Ruszamy znowu {{when}}.",
+    chatAgain: "Darmowy czat rusza znowu {{when}}.",
     latest: "Możesz pisać dalej najpóźniej {{when}}.",
     soon: "za niecałą minutę",
     todayAt: "dziś o {{time}}",

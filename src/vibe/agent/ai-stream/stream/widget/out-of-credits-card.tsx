@@ -360,6 +360,11 @@ function FreeUsePauseCard({
             {notice.when}
           </P>
         )}
+        {notice.closing && !sends && (
+          <P className={cn("m-0 mt-1 break-words text-sm leading-snug", spare)}>
+            {notice.closing}
+          </P>
+        )}
         {(notice.open || notice.kind === "running") && onRetry && !sends && (
           <Button
             type="button"

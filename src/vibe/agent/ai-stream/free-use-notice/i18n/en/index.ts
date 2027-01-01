@@ -9,11 +9,8 @@ export const translations = {
     openShare: "You have a new free share",
   },
   reason: {
-    now: "More people are here for free right now than we can serve.",
+    now: "More people are here for free than we can serve.",
     day: "More people came today than we can serve for free.",
-    sameForAll: "The same goes for everyone.",
-    sameForReturning: "The same goes for everyone.",
-    sameForOthers: "The same goes for everyone.",
     modelsChat: "Free chat with bigger models is paused for everyone.",
     modelsAny: "Free use of bigger models is paused for everyone.",
     shareWhy:
@@ -31,6 +28,7 @@ export const translations = {
   },
   when: {
     again: "It opens again {{when}}.",
+    chatAgain: "Free chat opens again {{when}}.",
     latest: "Back {{when}} at the latest.",
     soon: "in less than a minute",
     todayAt: "today at {{time}}",

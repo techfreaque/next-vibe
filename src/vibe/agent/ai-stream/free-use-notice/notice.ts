@@ -40,6 +40,8 @@ export interface FreeUseNotice {
   lines: TranslatedKeyType[];
   /** When it goes on; null when that depends on the running answer. */
   when: TranslatedKeyType | null;
+  /** Said after the time: the own credits of a person the rush stopped. */
+  closing: TranslatedKeyType | null;
   /** The wait is over. */
   open: boolean;
   /** Free use can return any moment: only the server knows, so sending stays on. */
@@ -55,19 +57,6 @@ const KIND_OF_SCOPE = {
   caller: "device",
   inFlight: "running",
 } as const;
-
-/**
- * New people get their first answer before those who come back. An empty day
- * stops everybody, a paced pause new people as well (gate/plan-rule.ts).
- */
-function whoElseWaits(
-  allowance: AllowanceRefusal,
-): "reason.sameForAll" | "reason.sameForOthers" | "reason.sameForReturning" {
-  if (allowance.scope === "pool") {
-    return "reason.sameForAll";
-  }
-  return allowance.paced ? "reason.sameForOthers" : "reason.sameForReturning";
-}
 
 function freeUseNoticeKind(allowance: AllowanceRefusal): FreeUseNoticeKind {
   if (allowance.scope === "pool") {
@@ -129,7 +118,7 @@ export function formatWait(
   return `${when}${zoneLabel}`;
 }
 
-/** What a used daily share means for the person's own credits. */
+/** What the pause means for the person's own credits. */
 function ownCredits(
   balance: number | undefined,
   opensAt: Date,
@@ -185,6 +174,7 @@ export function describeFreeUse({
       title: t("title.running"),
       lines: [t("reason.runningWhy")],
       when: null,
+      closing: null,
       open: false,
       mayAskAgain: true,
       shortWait: false,
@@ -197,6 +187,7 @@ export function describeFreeUse({
       title: t(aboutPerson ? "title.openShare" : "title.open"),
       lines: aboutPerson ? [] : [t("reason.wasPaused")],
       when: null,
+      closing: null,
       open: true,
       mayAskAgain: true,
       shortWait: false,
@@ -206,10 +197,7 @@ export function describeFreeUse({
     kind === "device" || allowance.scope === "pool" || allowance.paced === true;
   const lines: TranslatedKeyType[] = [];
   if (kind === "everyone") {
-    lines.push(
-      t(allowance.scope === "pool" ? "reason.day" : "reason.now"),
-      t(whoElseWaits(allowance)),
-    );
+    lines.push(t(allowance.scope === "pool" ? "reason.day" : "reason.now"));
   } else if (kind === "bigModels") {
     lines.push(t(inChat ? "reason.modelsChat" : "reason.modelsAny"));
   } else {
@@ -226,9 +214,16 @@ export function describeFreeUse({
     lines,
     // Free use returns as soon as the rush allows. Only a paced pause and an
     // empty day know their time; for the others it is the latest one.
-    when: t(knowsTime ? "when.again" : "when.latest", {
-      when: formatWait(opensAt, now, locale, timeZone, zoneLabel),
-    }),
+    when: t(
+      !knowsTime
+        ? "when.latest"
+        : kind === "everyone" && inChat
+          ? "when.chatAgain"
+          : "when.again",
+      { when: formatWait(opensAt, now, locale, timeZone, zoneLabel) },
+    ),
+    closing:
+      kind === "everyone" ? ownCredits(balance, opensAt, now, locale) : null,
     open: false,
     mayAskAgain: !knowsTime,
     shortWait: wait < HOUR_MS,
@@ -242,7 +237,7 @@ export function freeUseMessage(
   now: Date = new Date(),
 ): TranslatedKeyType {
   const { t } = scopedTranslation.scopedT(locale);
-  const { title, lines, when } = describeFreeUse({
+  const { title, lines, when, closing } = describeFreeUse({
     allowance,
     locale,
     now,
@@ -251,6 +246,6 @@ export function freeUseMessage(
   });
   return t("message", {
     title,
-    text: [...lines, when].filter((line) => line !== null).join(" "),
+    text: [...lines, when, closing].filter((line) => line !== null).join(" "),
   });
 }

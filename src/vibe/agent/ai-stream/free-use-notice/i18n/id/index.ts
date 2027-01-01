@@ -11,11 +11,8 @@ export const translations: typeof enTranslations = {
     openShare: "Anda mendapat jatah gratis baru",
   },
   reason: {
-    now: "Pengguna gratis saat ini lebih banyak daripada yang bisa kami layani.",
+    now: "Pengguna gratis lebih banyak daripada yang bisa kami layani.",
     day: "Hari ini pengunjung lebih banyak daripada yang bisa kami layani gratis.",
-    sameForAll: "Ini berlaku untuk semua orang.",
-    sameForReturning: "Ini berlaku untuk semua orang.",
-    sameForOthers: "Ini berlaku untuk semua orang.",
     modelsChat: "Obrolan gratis dengan model besar dijeda untuk semua orang.",
     modelsAny: "Pemakaian gratis model besar dijeda untuk semua orang.",
     shareWhy:
@@ -35,6 +32,7 @@ export const translations: typeof enTranslations = {
   },
   when: {
     again: "Dibuka lagi {{when}}.",
+    chatAgain: "Chat gratis dibuka lagi {{when}}.",
     latest: "Anda bisa lanjut paling lambat {{when}}.",
     soon: "kurang dari semenit lagi",
     todayAt: "hari ini pukul {{time}}",
