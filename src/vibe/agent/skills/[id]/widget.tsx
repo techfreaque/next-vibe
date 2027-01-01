@@ -755,21 +755,17 @@ export function SkillViewContainer({
     if (!prompt) {
       return;
     }
-    void copyToClipboard(prompt, logger).then((copiedOk) => {
-      if (!copiedOk) {
-        logger.warn("Clipboard write failed", {
-          component: "SkillDetailWidget",
-          operation: "copySystemPrompt",
-          skillId,
-          textLength: prompt.length,
-          isSecureContext: globalThis.isSecureContext,
-        });
+    void copyToClipboard(prompt, logger, {
+      component: "SkillDetailWidget",
+      operation: "copySystemPrompt",
+    }).then((copiedOk) => {
+      if (copiedOk) {
+        setPromptCopied(true);
+        setTimeout(() => setPromptCopied(false), 2000);
       }
-      setPromptCopied(true);
-      setTimeout(() => setPromptCopied(false), 2000);
       return undefined;
     });
-  }, [skillData?.systemPrompt, skillId, logger]);
+  }, [skillData?.systemPrompt, logger]);
 
   // System prompt collapsible section (shared across modes)
   const SystemPromptSection = (

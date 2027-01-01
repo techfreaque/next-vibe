@@ -81,17 +81,9 @@ export function CortexReadWidget({
 
   const handleCopy = (): void => {
     if (value?.content) {
-      const textLength = value.content.length;
-      void copyToClipboard(value.content, logger).then((copiedOk) => {
-        if (!copiedOk) {
-          logger.warn("Clipboard write failed", {
-            component: "CortexReadWidget",
-            operation: "copyContent",
-            textLength,
-            isSecureContext: globalThis.isSecureContext,
-          });
-        }
-        return undefined;
+      void copyToClipboard(value.content, logger, {
+        component: "CortexReadWidget",
+        operation: "copyContent",
       });
     }
   };

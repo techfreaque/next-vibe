@@ -204,17 +204,14 @@ function SharePanel({
     if (!shareUrl) {
       return;
     }
-    const copiedOk = await copyToClipboard(shareUrl, logger);
-    if (!copiedOk) {
-      logger.warn("Clipboard write failed", {
-        component: "ShareSkill",
-        operation: "copyShareUrl",
-        skillId,
-        isSecureContext: globalThis.isSecureContext,
-      });
+    const copiedOk = await copyToClipboard(shareUrl, logger, {
+      component: "ShareSkill",
+      operation: "copyShareUrl",
+    });
+    if (copiedOk) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
 
   if (user.isPublic) {

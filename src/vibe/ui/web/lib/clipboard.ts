@@ -101,6 +101,41 @@ function clipboardWriteAllowedByPolicy(): boolean | null {
 }
 
 /**
+ * How long a pending write may use up the click's permission. Browsers keep it
+ * for about 5 s, and the synchronous copy needs what is left of it.
+ */
+const PENDING_WRITE_GRACE_MS = 1000;
+
+/**
+ * Write with the async API, or copy synchronously when that write hangs: once
+ * the click's permission has run out, neither way works any more (prod
+ * QvH8DDD6GsZmItmk, Vivo browser with the clipboard permission granted).
+ */
+async function writeTextBeforeClickExpires(
+  clipboard: Clipboard,
+  text: string,
+): Promise<void> {
+  const write = clipboard.writeText(text);
+  let grace: ReturnType<typeof setTimeout> | undefined;
+  const pending = await Promise.race([
+    write.then(() => false),
+    new Promise<boolean>((resolve) => {
+      grace = setTimeout(() => resolve(true), PENDING_WRITE_GRACE_MS);
+    }),
+  ]).finally(() => clearTimeout(grace));
+  if (
+    pending &&
+    globalThis.navigator.userActivation?.isActive &&
+    fallbackExecCommandCopy(text)
+  ) {
+    // The text is copied; what becomes of the hanging write changes nothing.
+    void write.catch(() => undefined);
+    return;
+  }
+  await write;
+}
+
+/**
  * Copy text to the clipboard. Resolves false when the browser denies access
  * (insecure context, permission denied, document not focused). Pass a logger
  * so the denial reaches the error log instead of vanishing.
@@ -139,7 +174,7 @@ export async function copyToClipboard(
     if (typeof clipboard?.writeText === "function") {
       clipboardWriteTextAvailable = true;
       try {
-        await clipboard.writeText(text);
+        await writeTextBeforeClickExpires(clipboard, text);
         return true;
       } catch (error) {
         // "Document is not focused": focus sat in browser UI (a save-password

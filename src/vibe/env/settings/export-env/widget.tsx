@@ -35,9 +35,11 @@ export function ExportEnvWidget(): JSX.Element {
   }
 
   const handleCopy = (): void => {
-    void copyToClipboard(value.content, logger).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+    void copyToClipboard(value.content, logger).then((copiedOk) => {
+      if (copiedOk) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
       return undefined;
     });
   };

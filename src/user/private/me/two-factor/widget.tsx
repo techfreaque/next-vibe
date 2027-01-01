@@ -166,8 +166,8 @@ export function TwoFactorWidget({ field }: TwoFactorWidgetProps): JSX.Element {
             type="button"
             variant="outline"
             onClick={(): void => {
-              void copyToClipboard(codes.join("\n"), logger).then(() =>
-                setCopied(true),
+              void copyToClipboard(codes.join("\n"), logger).then((copiedOk) =>
+                setCopied(copiedOk),
               );
             }}
             className="h-11 gap-1.5 sm:h-10"

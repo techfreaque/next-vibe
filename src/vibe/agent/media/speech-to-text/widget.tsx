@@ -141,17 +141,14 @@ export function SpeechToTextContainer(): JSX.Element {
     if (!text) {
       return;
     }
-    void copyToClipboard(text, logger).then((copiedOk) => {
-      if (!copiedOk) {
-        logger.warn("Clipboard write failed", {
-          component: "SpeechToTextWidget",
-          operation: "copyTranscript",
-          textLength: text.length,
-          isSecureContext: globalThis.isSecureContext,
-        });
+    void copyToClipboard(text, logger, {
+      component: "SpeechToTextWidget",
+      operation: "copyTranscript",
+    }).then((copiedOk) => {
+      if (copiedOk) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
       }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
       return undefined;
     });
   }, [result?.response?.text, logger]);

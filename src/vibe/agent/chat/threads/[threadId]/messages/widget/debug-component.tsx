@@ -6,7 +6,6 @@ import {
   chatTransitions,
 } from "next-vibe/agent/chat/design-tokens";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Code } from "next-vibe/ui/components/icons/Code";
@@ -55,23 +54,13 @@ export function DebugSystemPrompt({ locale, parts }: DebugProps): JSX.Element {
   ].join("\n\n---\n\n");
 
   const handleCopy = useCallback(async () => {
-    try {
-      const copiedOk = await copyToClipboard(fullText, logger);
-      if (!copiedOk) {
-        logger.warn("Clipboard write failed", {
-          component: "DebugSystemPrompt",
-          operation: "copySystemPrompt",
-          textLength: fullText.length,
-          isSecureContext: globalThis.isSecureContext,
-        });
-      }
+    const copiedOk = await copyToClipboard(fullText, logger, {
+      component: "DebugSystemPrompt",
+      operation: "copySystemPrompt",
+    });
+    if (copiedOk) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      logger.warn("Clipboard write failed", parseError(error), {
-        component: "DebugSystemPrompt",
-        operation: "copySystemPrompt",
-      });
     }
   }, [fullText, logger]);
 

@@ -66,16 +66,13 @@ export function SkillExportContainer(): JSX.Element {
     if (!card) {
       return;
     }
-    void copyToClipboard(card, logger).then((copiedOk) => {
-      if (!copiedOk) {
-        logger.warn("Clipboard write failed", {
-          component: "SkillExportContainer",
-          textLength: card.length,
-        });
-        return undefined;
+    void copyToClipboard(card, logger, {
+      component: "SkillExportContainer",
+    }).then((copiedOk) => {
+      if (copiedOk) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
       }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
       return undefined;
     });
   }, [card, logger]);

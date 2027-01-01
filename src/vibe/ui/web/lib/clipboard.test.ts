@@ -424,3 +424,27 @@ it("keeps a failed image fetch handled when the clipboard rejects before reading
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
   expect(warn).toHaveBeenCalledTimes(1);
 });
+
+it("copies synchronously while the click still counts when the write hangs (prod QvH8DDD6GsZmItmk)", async () => {
+  const { execCommand } = mockLegacyClipboard();
+  const attempt = Promise.withResolvers<void>();
+  writeText.mockReturnValueOnce(attempt.promise);
+
+  expect(await copyToClipboard("fixture", logger)).toBe(true);
+  expect(execCommand).toHaveBeenCalledTimes(1);
+
+  attempt.reject(new DOMException("denied", "NotAllowedError"));
+  await Promise.resolve();
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it("waits for a hanging write when the click no longer counts", async () => {
+  const { execCommand } = mockLegacyClipboard();
+  activation.isActive = false;
+  const attempt = Promise.withResolvers<void>();
+  writeText.mockReturnValueOnce(attempt.promise);
+  setTimeout(() => attempt.resolve(), 1100);
+
+  expect(await copyToClipboard("fixture", logger)).toBe(true);
+  expect(execCommand).not.toHaveBeenCalled();
+});
