@@ -16,10 +16,13 @@ const NEW_PEOPLE_HOUR_SHARE = 0.1;
 const EVENING_SHARE = 0.15;
 const EVENING_LENGTH = 0.25;
 /**
- * On plan, people who come back may use half their daily limit: all of it this
- * far ahead of the day, nothing this far behind.
+ * How fast the daily limit of people who come back shrinks when the day is
+ * behind its plan: 5 % behind leaves 70 %, 20 % behind leaves 21 %. It never
+ * ends while there is money, so a small answer fits on a busy day as well.
  */
-const ROOM_MARGIN = 0.05;
+const ROOM_STEEPNESS = 7;
+/** Below this share of a daily limit not even a small answer fits. */
+export const MIN_ROOM = 0.01;
 /** Midnight never divides by zero. */
 const MIN_TIME_LEFT = 0.01;
 
@@ -47,7 +50,7 @@ export function dayPlan(capAmount: number, spent: number, now: Date): DayPlan {
   return {
     left,
     open: Math.max(0, left - held),
-    room: Math.min(1, Math.max(0, 0.5 + (plan - 1) / (2 * ROOM_MARGIN))),
+    room: Math.min(1, plan ** ROOM_STEEPNESS),
     newPeopleHour: cap * NEW_PEOPLE_HOUR_SHARE,
   };
 }

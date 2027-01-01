@@ -39,7 +39,7 @@ const DAY_MS = 24 * HOUR_MS;
 /**
  * May a new answer start? Buyers always pass. Everybody else has a daily limit.
  * Whoever is new, or signed up after a pause, gets an answer while the day has money; whoever
- * comes back may use the part of the daily limit the day has room for.
+ * comes back gets what fits the part of the daily limit the day has room for.
  */
 export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
   const { tx, now, row, expectedCost, actor } = s;
@@ -96,7 +96,9 @@ export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
     const refused = await newPeopleRefusal(s, plan, event, affordable);
     return refused ? { refused } : { guaranteed: "new-person" };
   }
-  if (used < limit * plan.room) {
+  const share = limit * plan.room;
+  const shareLeft = Math.max(0, Math.min(share - used, plan.open));
+  if (expectedCost <= shareLeft) {
     return {};
   }
   if (
@@ -109,12 +111,12 @@ export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
     refused: {
       // Nobody can know when the day has room again: 00:00 UTC at the latest.
       scope: "slot",
-      left: 0,
+      left: Math.min(shareLeft, affordable),
       event: {
         ...event,
         kind: "plan-room",
         subCapSpend: used,
-        subCap: roundCredits(limit * plan.room),
+        subCap: roundCredits(share),
       },
     },
   };

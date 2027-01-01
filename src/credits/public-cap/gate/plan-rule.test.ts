@@ -56,7 +56,7 @@ function person(): string {
 const day = (daysAgo = 0): string =>
   new Date(noon.getTime() - daysAgo * DAY_MS).toISOString().slice(0, 10);
 
-/** At noon: 5,000 spent = half the daily limit, 4,750 = all of it, 5,250 = none. */
+/** At noon: 5,000 spent = the whole daily limit, 5,500 = 48 %, 7,000 = 3 %. */
 async function setDay(spendToday: number, rule?: "hours"): Promise<void> {
   await db
     .update(publicFreeTierDailyCap)
@@ -191,7 +191,7 @@ afterAll(async () => {
 
 describe("the plan rule", () => {
   it("answers a new person on a busy day, and lets whoever comes back wait", async () => {
-    await setDay(6000);
+    await setDay(7000);
     const fresh = person();
     expect(await ask(fresh)).toBe("served");
     expect(await kindsOf(fresh)).toEqual(["new-person"]);
@@ -212,8 +212,8 @@ describe("the plan rule", () => {
   });
 
   it("gives light use more room than heavy use, up to the daily limit", async () => {
-    await setDay(5000); // Half the limit of a guest: 5 credits.
-    expect(await ask(await spent(person(), 4))).toBe("served");
+    await setDay(5500); // 4.8 of a guest's 10 credits.
+    expect(await ask(await spent(person(), 3))).toBe("served");
     expect(await ask(await spent(person(), 6))).toBe("slot");
     await setDay(4000);
     expect(await ask(await spent(person(), 6))).toBe("served");
@@ -223,7 +223,7 @@ describe("the plan rule", () => {
   });
 
   it("counts the IP and linked devices as the same person", async () => {
-    await setDay(6000);
+    await setDay(7000);
     const ipAddress = "203.0.113.77";
     const ipHash = PublicCapRepository.hashIp(ipAddress);
     await db
@@ -290,7 +290,7 @@ describe("the plan rule", () => {
   });
 
   it("gives whoever signs up after a pause one answer, once per person", async () => {
-    await setDay(6000);
+    await setDay(7000);
     const id = await spent(person(), 2);
     const ipAddress = "203.0.113.78";
     expect(await ask(id, { ipAddress })).toBe("slot");
@@ -442,7 +442,7 @@ describe("the plan rule", () => {
   });
 
   it("lets a running reply finish on an empty day and past the daily limit, up to the person's own credits", async () => {
-    await setDay(6000);
+    await setDay(7000);
     const id = person();
     await runWithChatCreditUsage(
       DefaultFolderId.PRIVATE,
@@ -474,13 +474,30 @@ describe("the plan rule", () => {
       .set({ lastResetAt: midnight })
       .where(eq(publicFreeTierDailyCap.id, saved.id));
     expect(await ask(await spent(person(), 3, 1))).toBe("served");
-    expect(await ask(await spent(person(), 4))).toBe("served");
-    expect(await ask(await spent(person(), 6))).toBe("slot");
+    expect(await ask(await spent(person(), 6))).toBe("served");
+  });
+
+  it("names what still fits whoever comes back on a busy day", async () => {
+    await setDay(6000); // 2.1 of a guest's 10 credits.
+    const leadId = await spent(person(), 1);
+    const gate = (
+      expectedCost: number,
+    ): ReturnType<typeof PublicCapRepository.gate> =>
+      PublicCapRepository.gate(
+        { leadId, ipAddress: undefined, expectedCost, model: "fixture" },
+        logger,
+        defaultLocale,
+      );
+    const dear = await gate(3.57);
+    assert(!dear.success);
+    expect(dear.allowance?.scope).toBe("slot");
+    expect(dear.allowance?.remaining).toBeCloseTo(1.097, 3);
+    expect((await gate(0.38)).success).toBe(true);
   });
 
   it("switches both ways by one stored value", async () => {
     const id = await spent(person(), 1);
-    await setDay(5300);
+    await setDay(7000);
     expect(await ask(id)).toBe("slot");
     expect(
       (
@@ -495,7 +512,7 @@ describe("the plan rule", () => {
     expect(await ask(id)).toBe("served");
     await PublicCapRepository.updateCap(undefined, logger, t, { rule: "plan" });
     expect(await PublicCapRepository.readPool()).toMatchObject({
-      stage: "slotFull",
+      stage: "limited",
       openedAt: new Date(`${day()}T00:00:00.000Z`),
       opensAt: new Date(`${day(-1)}T00:00:00.000Z`),
     });

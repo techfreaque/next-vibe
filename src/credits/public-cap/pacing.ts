@@ -3,7 +3,7 @@ import {
   SLOT_RELEASE_STEPS,
   type TIER_DAILY_LIMIT,
 } from "./constants";
-import type { DayPlan } from "./plan";
+import { type DayPlan, MIN_ROOM } from "./plan";
 
 export const FREE_TIER_STAGES = [
   "normal",
@@ -83,7 +83,7 @@ export function planStage(plan: DayPlan): FreeTierStage {
   if (plan.left <= 0) {
     return "exhausted";
   }
-  return plan.room > 0 ? "limited" : "slotFull";
+  return plan.open > 0 && plan.room >= MIN_ROOM ? "limited" : "slotFull";
 }
 
 export function tierDailyLimits(

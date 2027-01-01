@@ -1,25 +1,39 @@
 import { describe, expect, it } from "bun:test";
 
+import { planStage } from "./pacing";
 import { dayPlan, eveningOpensAt, runsOutAt } from "./plan";
 
 const at = (hour: number, minute = 0): Date =>
   new Date(Date.UTC(2027, 0, 8, hour, minute));
 
 describe("the plan of the day", () => {
-  it("opens the daily limit as far as the day is ahead of its spending", () => {
+  it("shrinks the daily limit smoothly when the day is behind, and ends it with the money", () => {
     const room = (spent: number): number => dayPlan(1000, spent, at(12)).room;
-    expect(room(500)).toBeCloseTo(0.5, 6);
-    expect(room(525)).toBeCloseTo(0, 6);
-    expect(room(700)).toBe(0);
-    expect(room(487.5)).toBeCloseTo(0.75, 6);
-    expect(room(475)).toBeCloseTo(1, 6);
     expect(room(0)).toBe(1);
+    expect(room(500)).toBe(1);
+    expect(room(525)).toBeCloseTo(0.698, 3);
+    expect(room(600)).toBeCloseTo(0.21, 3);
+    expect(room(700)).toBeCloseTo(0.028, 3);
+    expect(room(1000)).toBe(0);
   });
 
   it("starts the day like any other moment that is on plan", () => {
-    expect(dayPlan(1000, 0, at(0)).room).toBeCloseTo(0.5, 6);
-    expect(dayPlan(1000, 250, at(6)).room).toBeCloseTo(0.5, 6);
-    expect(dayPlan(1000, 0, at(1, 12)).room).toBe(1);
+    expect(dayPlan(1000, 0, at(0)).room).toBe(1);
+    expect(dayPlan(1000, 250, at(6)).room).toBe(1);
+  });
+
+  it("keeps most of the limit after the recorded rush of Jan 1", () => {
+    // Production, 02:14 UTC: 86 % of the money left, 90.7 % of the day.
+    const plan = dayPlan(15_000, 2072, at(2, 14));
+    expect(plan.room).toBeCloseTo(0.7, 2);
+    expect(planStage(plan)).toBe("limited");
+  });
+
+  it("calls free use paused only when not even a small answer fits", () => {
+    expect(planStage(dayPlan(1000, 700, at(12)))).toBe("limited");
+    expect(planStage(dayPlan(1000, 760, at(12)))).toBe("slotFull");
+    expect(planStage(dayPlan(1000, 870, at(12)))).toBe("slotFull");
+    expect(planStage(dayPlan(1000, 1000, at(12)))).toBe("exhausted");
     expect(dayPlan(0, 0, at(12))).toMatchObject({ left: 0, open: 0, room: 0 });
   });
 
@@ -32,10 +46,10 @@ describe("the plan of the day", () => {
       spent += credits;
       return room;
     });
-    expect(rooms[0]).toBeCloseTo(0.5, 6);
+    expect(rooms[0]).toBe(1);
     // More was spent than the day has: the room closes before the money ends.
     expect(spent).toBeGreaterThan(15_000);
-    expect(rooms.at(-1)).toBe(0);
+    expect(rooms.at(-1)).toBeLessThan(0.01);
   });
 
   it("keeps 15 % for the evening and gives it out from 18:00 UTC", () => {
