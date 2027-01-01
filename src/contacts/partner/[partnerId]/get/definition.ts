@@ -178,6 +178,11 @@ const { GET } = createEndpoint({
         label: "fields.registrationNumber.label" as const,
         schema: z.string().nullable(),
       }),
+      eInvoiceReference: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.eInvoiceReference.label" as const,
+        schema: z.string().nullable(),
+      }),
       addressLine1: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.addressLine1.label" as const,
@@ -526,6 +531,7 @@ const { GET } = createEndpoint({
         vatNumber: "DE123456789",
         taxId: null,
         registrationNumber: "HRB 12345",
+        eInvoiceReference: null,
         addressLine1: "Hauptstraße 12",
         addressLine2: null,
         city: "Berlin",

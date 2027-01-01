@@ -148,6 +148,12 @@ export const translations: typeof enTranslations = {
       description: "Numero di iscrizione al registro delle imprese.",
       placeholder: "MI-1234567",
     },
+    eInvoiceReference: {
+      label: "Riferimento sulle fatture elettroniche",
+      description:
+        "Ciò che questo cliente vuole vedere sulle fatture elettroniche. Gli enti pubblici tedeschi forniscono un Leitweg-ID, le aziende spesso un numero d'ordine.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Indirizzo",
       description: "Via e numero civico.",
@@ -361,6 +367,8 @@ export const translations: typeof enTranslations = {
     },
     invalidVat:
       "La partita IVA {{value}} non ha il formato previsto per il suo Paese.",
+    invalidLeitweg:
+      "Il Leitweg-ID {{value}} contiene un errore di battitura: le cifre di controllo non tornano. Ricopialo dall'ordine del cliente.",
     invalidIban:
       "L'IBAN {{value}} non è valido. Controlla di averlo scritto bene.",
     invalidEmail: "{{value}} non è un indirizzo e-mail valido.",

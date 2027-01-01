@@ -146,6 +146,12 @@ export const translations: typeof enTranslations = {
       description: "Nomor Induk Berusaha (NIB) atau nomor daftar perusahaan.",
       placeholder: "9120001234567",
     },
+    eInvoiceReference: {
+      label: "Referensi pada faktur elektronik",
+      description:
+        "Yang ingin dilihat pelanggan ini pada faktur elektronik. Instansi publik Jerman memberi Leitweg-ID, perusahaan sering memberi nomor pesanan.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Jalan",
       description: "Nama jalan dan nomor.",
@@ -356,6 +362,8 @@ export const translations: typeof enTranslations = {
       description: "Kode ini sudah dipakai kontak lain di perusahaan ini.",
     },
     invalidVat: "Format VAT ID {{value}} tidak sesuai dengan negaranya.",
+    invalidLeitweg:
+      "Leitweg-ID {{value}} salah ketik: angka pemeriksanya tidak cocok. Salin lagi dari pesanan pelanggan.",
     invalidIban:
       "IBAN {{value}} tidak lolos pemeriksaan checksum. Periksa salah ketik.",
     invalidEmail: "{{value}} bukan alamat email yang valid.",

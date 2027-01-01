@@ -144,6 +144,12 @@ export const translations = {
       description: "Commercial register or company number.",
       placeholder: "HRB 12345",
     },
+    eInvoiceReference: {
+      label: "Reference on e-invoices",
+      description:
+        "What this customer wants to see on e-invoices. Public bodies give you a Leitweg-ID, companies often an order number.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Street",
       description: "Street and house number.",
@@ -350,6 +356,8 @@ export const translations = {
       description: "Another contact in this company has this reference.",
     },
     invalidVat: "The VAT ID {{value}} has the wrong format for its country.",
+    invalidLeitweg:
+      "The Leitweg-ID {{value}} has a typo: its check digits do not match. Copy it again from the customer's order.",
     invalidIban: "The IBAN {{value}} fails the checksum. Check for typos.",
     invalidEmail: "{{value}} is not a valid email address.",
     invalidParent:

@@ -148,6 +148,12 @@ export const translations: typeof enTranslations = {
       description: "Nummer im Handels- oder Unternehmensregister.",
       placeholder: "HRB 12345",
     },
+    eInvoiceReference: {
+      label: "Referenz auf E-Rechnungen",
+      description:
+        "Was dieser Kunde auf E-Rechnungen sehen will. Behörden nennen Ihnen eine Leitweg-ID, Unternehmen oft eine Bestellnummer.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Straße",
       description: "Straße und Hausnummer.",
@@ -365,6 +371,8 @@ export const translations: typeof enTranslations = {
     },
     invalidVat:
       "Die EU-Umsatzsteuernummer {{value}} passt nicht zum Format des Landes.",
+    invalidLeitweg:
+      "Die Leitweg-ID {{value}} enthält einen Tippfehler: Die Prüfziffern passen nicht. Übernehmen Sie sie noch einmal aus dem Auftrag des Kunden.",
     invalidIban:
       "Die Prüfziffer der IBAN {{value}} stimmt nicht. Bitte auf Tippfehler prüfen.",
     invalidEmail: "{{value}} ist keine gültige E-Mail-Adresse.",

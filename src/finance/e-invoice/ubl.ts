@@ -69,6 +69,8 @@ export interface UblInvoiceInput {
   bic?: string | null;
   paymentUrl?: string | null;
   smallBusinessExemption?: boolean;
+  /** Already paid when the file is made, in the document currency. */
+  paidAmount?: number;
   seller: UblParty;
   buyer: UblParty | null;
   /** Amounts as stored (credit notes carry negative amounts). */
@@ -178,12 +180,12 @@ const VATEX: Readonly<Record<UblTaxCategory, string | null>> = {
   O: "VATEX-EU-O",
 };
 
-function clean(value: string | null | undefined): string | null {
+export function clean(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
 }
 
-function compact(value: string | null | undefined): string | null {
+export function compact(value: string | null | undefined): string | null {
   const trimmed = value?.replace(/[\s.\-/]/g, "").toUpperCase();
   return trimmed ? trimmed : null;
 }
@@ -201,7 +203,7 @@ function cents(value: number): number {
   return Math.round(value * 100);
 }
 
-function money(centsValue: number): string {
+export function money(centsValue: number): string {
   const sign = centsValue < 0 ? "-" : "";
   const abs = Math.abs(centsValue);
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
@@ -212,7 +214,7 @@ function decimal(value: number, maxDecimals: number): string {
   return `${whole}.${fraction.replace(/0+$/, "").padEnd(2, "0")}`;
 }
 
-function percent(rate: number): string {
+export function percent(rate: number): string {
   return String(Math.round(rate * 10_000) / 100);
 }
 
@@ -338,6 +340,7 @@ export interface UblTotals {
   lineExtensionCents: number;
   taxCents: number;
   taxInclusiveCents: number;
+  prepaidCents: number;
   payableCents: number;
 }
 
@@ -346,11 +349,17 @@ export function ublTotals(input: UblInvoiceInput): UblTotals {
   const lineExtensionCents = lines.reduce((sum, l) => sum + l.netCents, 0);
   const taxCents = subtotals(lines).reduce((sum, s) => sum + s.taxCents, 0);
   const taxInclusiveCents = lineExtensionCents + taxCents;
+  // A credit note is paid out, not paid towards: nothing is deducted there.
+  const prepaidCents =
+    input.documentType === "INVOICE"
+      ? Math.min(Math.max(cents(input.paidAmount ?? 0), 0), taxInclusiveCents)
+      : 0;
   return {
     lineExtensionCents,
     taxCents,
     taxInclusiveCents,
-    payableCents: taxInclusiveCents,
+    prepaidCents,
+    payableCents: taxInclusiveCents - prepaidCents,
   };
 }
 
@@ -471,6 +480,7 @@ function partyNode(
   profile: UblProfile,
   includeVat: boolean,
   seller = false,
+  identifier: string | null = null,
 ): Node {
   const endpoint = documentEndpoint(value, profile);
   const vat = compact(value?.vatNumber);
@@ -479,6 +489,7 @@ function partyNode(
     endpoint
       ? `<cbc:EndpointID schemeID="${endpoint.scheme}">${escapeXml(endpoint.id)}</cbc:EndpointID>`
       : null,
+    wrap("cac:PartyIdentification", [el("cbc:ID", identifier)]),
     wrap("cac:PartyName", [el("cbc:Name", name)]),
     wrap("cac:PostalAddress", [
       el("cbc:StreetName", value?.addressLine1),
@@ -532,12 +543,77 @@ function taxCategory(
       tag === "cac:TaxCategory"
         ? el("cbc:TaxExemptionReasonCode", VATEX[category])
         : null,
-      tag === "cac:TaxCategory" && category !== "S"
-        ? el("cbc:TaxExemptionReason", reason ?? DEFAULT_REASON[category])
-        : null,
+      tag === "cac:TaxCategory" ? el("cbc:TaxExemptionReason", reason) : null,
       "<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>",
     ]) ?? ""
   );
+}
+
+export interface EInvoiceModel {
+  currency: string;
+  typeCode: "380" | "381";
+  lines: PreparedLine[];
+  totals: UblTotals;
+  includeVat: boolean;
+  iban: string | null;
+  paymentMeansCode: "1" | "30" | "48" | "58" | null;
+  sellerIdentifier: string | null;
+  shipTo: UblParty | null;
+  groups: Array<
+    Subtotal & { reasonCode: string | null; reason: string | null }
+  >;
+}
+
+/**
+ * What both XML syntaxes write: categories, amounts and the fields whose value
+ * follows a rule, so UBL and CII cannot disagree.
+ */
+export function prepareEInvoice(input: UblInvoiceInput): EInvoiceModel {
+  const isCredit = input.documentType === "CREDIT_NOTE";
+  const currency = clean(input.currency)?.toUpperCase() ?? "EUR";
+  const lines = prepareLines(input);
+  const categories = new Set(lines.map((line) => line.category));
+  const includeVat = !categories.has("O");
+  const iban = compact(input.iban);
+  const domesticDe =
+    input.seller.country === "DE" && input.buyer?.country === "DE";
+  return {
+    currency,
+    typeCode: isCredit ? "381" : "380",
+    lines,
+    totals: ublTotals(input),
+    includeVat,
+    iban,
+    paymentMeansCode: iban
+      ? currency === "EUR"
+        ? "58"
+        : "30"
+      : input.paymentUrl
+        ? "48"
+        : !isCredit && domesticDe
+          ? "1"
+          : null,
+    /** BR-CO-26: a seller without a VAT id is named by a number of its own. */
+    sellerIdentifier:
+      includeVat && compact(input.seller.vatNumber)
+        ? null
+        : (clean(input.seller.registrationNumber) ?? clean(input.seller.taxId)),
+    /** BR-IC-12: goods leaving for another EU state say where they go. */
+    shipTo: categories.has("K") ? input.buyer : null,
+    groups: subtotals(lines).map((group) => ({
+      ...group,
+      reasonCode: VATEX[group.category],
+      reason:
+        group.category === "S"
+          ? null
+          : ((!input.vatPayer && group.category === "AE"
+              ? getCountryProfile(input.seller.country).invoice.notes[
+                  input.treatment
+                ]
+              : clean(input.exemptionReason)) ??
+            DEFAULT_REASON[group.category]),
+    })),
+  };
 }
 
 /** Builds the Peppol BIS 3.0 Invoice or CreditNote XML. */
@@ -547,18 +623,13 @@ export function buildUblInvoice(
 ): string {
   const isCredit = input.documentType === "CREDIT_NOTE";
   const root = isCredit ? "CreditNote" : "Invoice";
-  const currency = clean(input.currency)?.toUpperCase() ?? "EUR";
-  const lines = prepareLines(input);
-  const groups = subtotals(lines);
-  const totals = ublTotals(input);
-  const categories = new Set(lines.map((line) => line.category));
-  const includeVat = !categories.has("O");
+  const doc = prepareEInvoice(input);
+  const { currency, lines, groups, totals, includeVat, iban } = doc;
   const note = input.notes
     .map((n) => n.trim())
     .filter(Boolean)
     .join("\n");
   const supplyDate = clean(input.supplyDate);
-  const iban = compact(input.iban);
   const ns = isCredit
     ? "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"
     : "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
@@ -578,13 +649,13 @@ export function buildUblInvoice(
   if (isCredit) {
     header.push(
       el("cbc:TaxPointDate", supplyDate),
-      el("cbc:CreditNoteTypeCode", "381"),
+      el("cbc:CreditNoteTypeCode", doc.typeCode),
       el("cbc:Note", note),
     );
   } else {
     header.push(
       el("cbc:DueDate", input.dueDate),
-      el("cbc:InvoiceTypeCode", "380"),
+      el("cbc:InvoiceTypeCode", doc.typeCode),
       el("cbc:Note", note),
       el("cbc:TaxPointDate", supplyDate),
     );
@@ -604,21 +675,24 @@ export function buildUblInvoice(
         ])
       : null,
     wrap("cac:AccountingSupplierParty", [
-      partyNode(input.seller, profile, includeVat, true),
+      partyNode(input.seller, profile, includeVat, true, doc.sellerIdentifier),
     ]),
     wrap("cac:AccountingCustomerParty", [
       partyNode(input.buyer, profile, includeVat),
     ]),
-    supplyDate
+    supplyDate || doc.shipTo
       ? wrap("cac:Delivery", [
           el("cbc:ActualDeliveryDate", supplyDate),
-          categories.has("K")
+          doc.shipTo
             ? wrap("cac:DeliveryLocation", [
                 wrap("cac:Address", [
+                  el("cbc:StreetName", doc.shipTo.addressLine1),
+                  el("cbc:CityName", doc.shipTo.city),
+                  el("cbc:PostalZone", doc.shipTo.postalCode),
                   wrap("cac:Country", [
                     el(
                       "cbc:IdentificationCode",
-                      input.buyer?.country?.trim().toUpperCase(),
+                      doc.shipTo.country?.trim().toUpperCase(),
                     ),
                   ]),
                 ]),
@@ -626,22 +700,9 @@ export function buildUblInvoice(
             : null,
         ])
       : null,
-    iban ||
-      input.paymentUrl ||
-      (!isCredit &&
-        (profile === "xrechnung" ||
-          (input.seller.country === "DE" && input.buyer?.country === "DE")))
+    doc.paymentMeansCode || (!isCredit && profile === "xrechnung")
       ? wrap("cac:PaymentMeans", [
-          el(
-            "cbc:PaymentMeansCode",
-            iban
-              ? currency === "EUR"
-                ? "58"
-                : "30"
-              : input.paymentUrl
-                ? "48"
-                : "1",
-          ),
+          el("cbc:PaymentMeansCode", doc.paymentMeansCode ?? "1"),
           el("cbc:PaymentID", input.number),
           iban
             ? wrap("cac:PayeeFinancialAccount", [
@@ -664,16 +725,7 @@ export function buildUblInvoice(
         wrap("cac:TaxSubtotal", [
           amount("cbc:TaxableAmount", sub.taxableCents, currency),
           amount("cbc:TaxAmount", sub.taxCents, currency),
-          taxCategory(
-            "cac:TaxCategory",
-            sub.category,
-            sub.rate,
-            !input.vatPayer && sub.category === "AE"
-              ? (getCountryProfile(input.seller.country).invoice.notes[
-                  input.treatment
-                ] ?? null)
-              : clean(input.exemptionReason),
-          ),
+          taxCategory("cac:TaxCategory", sub.category, sub.rate, sub.reason),
         ]),
       ),
     ]),
@@ -681,6 +733,9 @@ export function buildUblInvoice(
       amount("cbc:LineExtensionAmount", totals.lineExtensionCents, currency),
       amount("cbc:TaxExclusiveAmount", totals.lineExtensionCents, currency),
       amount("cbc:TaxInclusiveAmount", totals.taxInclusiveCents, currency),
+      totals.prepaidCents
+        ? amount("cbc:PrepaidAmount", totals.prepaidCents, currency)
+        : null,
       amount("cbc:PayableAmount", totals.payableCents, currency),
     ]),
   );

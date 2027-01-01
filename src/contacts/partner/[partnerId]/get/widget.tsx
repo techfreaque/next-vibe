@@ -569,6 +569,11 @@ export function PartnerGetWidget({
           value: result.registrationNumber ?? undefined,
         },
         {
+          key: "eInvoiceReference",
+          label: t("fields.eInvoiceReference.label"),
+          value: result.eInvoiceReference ?? undefined,
+        },
+        {
           key: "customerTerms",
           label: t("fields.customerPaymentTermsDays.label"),
           value: terms(result.customerPaymentTermsDays),

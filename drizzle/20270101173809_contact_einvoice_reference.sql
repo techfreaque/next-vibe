@@ -1,0 +1,1 @@
+ALTER TABLE "contact_partners" ADD COLUMN "e_invoice_reference" text;

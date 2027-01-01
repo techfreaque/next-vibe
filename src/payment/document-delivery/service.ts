@@ -36,6 +36,11 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { buildCiiInvoice } from "@/finance/e-invoice/cii";
+import {
+  readEInvoice,
+  suggestDelivery,
+} from "@/finance/e-invoice/from-invoice";
 import {
   generateDocumentPdf,
   type PdfDocumentKind,
@@ -45,7 +50,6 @@ import {
   buildInvoicePaymentQr,
   type PaymentQrKind,
 } from "@/finance/pdf/payment-qr";
-import { buildCiiInvoice } from "@/finance/pdf/zugferd-cii";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { mailGreeting } from "@/messenger/greeting/greeting";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -62,7 +66,6 @@ import {
 import { InvoiceStatus } from "@/payment/enum";
 import { buildInvoiceViewUrl } from "@/payment/invoice/shared/view-token";
 import { invoiceTermsText } from "@/payment/payment-terms/shared";
-import { VatTreatment } from "@/tax/compliance/enum";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
 
 import { scopedTranslation } from "./i18n";
@@ -433,56 +436,21 @@ export class DocumentDeliveryService {
       const isIssued =
         invoice.status === InvoiceStatus.OPEN ||
         invoice.status === InvoiceStatus.PAID;
-      const zugferdXml =
-        isIssued && lines.length > 0
-          ? buildCiiInvoice({
-              number: docNumber,
-              issueDate: issueDateStr,
-              supplyDate: supplyDateStr,
-              dueDate: dueDateStr,
-              currency: invoice.currency,
-              isCreditNote,
-              treatment: legal?.treatment ?? VatTreatment.DOMESTIC,
-              buyerReference: meta?.buyerReference ?? null,
-              paymentIban: bankIban,
-              paymentBic: bankBic,
-              paymentUrl,
-              notes,
-              seller: {
-                name: seller.name,
-                addressLine1: seller.addressLine1 ?? null,
-                addressLine2: seller.addressLine2 ?? null,
-                city: seller.city ?? null,
-                postalCode: seller.postalCode ?? null,
-                country: seller.country ?? null,
-                registrationNumber: seller.registrationNumber ?? null,
-                taxId: seller.taxId ?? null,
-                vatNumber: seller.vatNumber ?? null,
-                email: seller.email ?? null,
-                phone: seller.phone ?? null,
-              },
-              buyer: {
-                name: buyer.name,
-                addressLine1: buyer.addressLine1 ?? null,
-                addressLine2: buyer.addressLine2 ?? null,
-                city: buyer.city ?? null,
-                postalCode: buyer.postalCode ?? null,
-                country: buyer.country ?? null,
-                registrationNumber: buyer.registrationNumber ?? null,
-                taxId: buyer.taxId ?? null,
-                vatNumber: buyer.vatNumber ?? null,
-                email: buyer.email ?? null,
-              },
-              lines: lines.map((l) => ({
-                description: l.description,
-                quantity: l.quantity,
-                unitPrice: l.unitPrice,
-                netAmount: Math.round((l.lineTotal - l.taxAmount) * 100) / 100,
-                taxRate: l.taxRate,
-                taxAmount: l.taxAmount,
-              })),
-            })
-          : null;
+      // A public customer gets the XRechnung profile inside the PDF too.
+      const eInvoice =
+        isIssued && lines.length > 0 ? await readEInvoice(invoice) : null;
+      const zugferdXml = eInvoice
+        ? buildCiiInvoice(
+            { ...eInvoice.input, number: docNumber, paymentUrl },
+            suggestDelivery(
+              eInvoice.input.seller.country,
+              eInvoice.input.buyer?.country ?? null,
+              eInvoice.input.buyerReference,
+            ) === "xrechnung"
+              ? "xrechnung"
+              : "en16931",
+          )
+        : null;
 
       const pdfBytes = generateDocumentPdf({
         kind,
@@ -494,7 +462,8 @@ export class DocumentDeliveryService {
         dueDate: dueDateStr,
         originalInvoiceNumber:
           meta?.originalInvoiceNumber ?? source?.invoiceNumber ?? null,
-        buyerReference: meta?.buyerReference ?? null,
+        buyerReference:
+          eInvoice?.input.buyerReference ?? meta?.buyerReference ?? null,
         currency: invoice.currency,
         seller,
         logo: await readCompanyLogo(company?.logoUrl),

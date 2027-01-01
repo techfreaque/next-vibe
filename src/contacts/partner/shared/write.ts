@@ -30,6 +30,7 @@ export interface PartnerInput {
   vatNumber?: string;
   taxId?: string;
   registrationNumber?: string;
+  eInvoiceReference?: string;
   addressLine1?: string;
   addressLine2?: string;
   city?: string;
@@ -109,6 +110,7 @@ export function partnerPatch(
     website: input.website,
     taxId: input.taxId,
     registrationNumber: input.registrationNumber,
+    eInvoiceReference: input.eInvoiceReference,
     addressLine1: input.addressLine1,
     addressLine2: input.addressLine2,
     city: input.city,

@@ -20,6 +20,7 @@ import { z } from "zod";
 
 import type { CompanyMember } from "@/companies/db";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { isLeitwegId, looksLikeLeitwegId } from "@/finance/e-invoice/leitweg";
 import {
   isValidIban,
   normalizeIban,
@@ -76,6 +77,7 @@ export function validatePartnerIdentifiers(
     vatNumber?: string | null;
     iban?: string | null;
     email?: string | null;
+    eInvoiceReference?: string | null;
   },
   locale: CountryLanguage,
 ): ResponseType<true> {
@@ -97,6 +99,14 @@ export function validatePartnerIdentifiers(
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+  }
+  // Order numbers pass as typed; only a mistyped Leitweg-ID is refused.
+  const reference = clean(input.eInvoiceReference);
+  if (reference && looksLikeLeitwegId(reference) && !isLeitwegId(reference)) {
+    return fail({
+      message: t("errors.invalidLeitweg", { value: reference }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
   }
   const iban = clean(input.iban);
   if (iban && !isValidIban(iban)) {

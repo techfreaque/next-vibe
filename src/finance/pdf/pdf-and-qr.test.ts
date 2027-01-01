@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { buildCiiInvoice } from "./zugferd-cii";
+import { buildCiiInvoice } from "../e-invoice/cii";
 import { VatTreatment } from "@/tax/compliance/enum";
 
 import { generateDocumentPdf } from "./document-pdf";
@@ -80,11 +80,14 @@ describe("ZUGFeRD / Factur-X EN 16931 CII XML and PDF/A-3B", () => {
       supplyDate: "2026-11-26",
       dueDate: "2026-12-10",
       currency: "EUR",
-      isCreditNote: false,
+      documentType: "INVOICE",
+      vatPayer: true,
+      exemptionReason: null,
+      originalInvoice: null,
       treatment: VatTreatment.DOMESTIC,
       buyerReference: "PO-9001",
-      paymentIban: "DE89370400440532013000",
-      paymentBic: "COBADEFFXXX",
+      iban: "DE89370400440532013000",
+      bic: "COBADEFFXXX",
       paymentUrl: "https://example.com/en-US/invoice/123?token=abc",
       notes: ["Thank you for your business."],
       seller: {
@@ -117,7 +120,7 @@ describe("ZUGFeRD / Factur-X EN 16931 CII XML and PDF/A-3B", () => {
           description: "ERP implementation consulting",
           quantity: 10,
           unitPrice: 100,
-          netAmount: 1000,
+          lineTotal: 1190,
           taxRate: 0.19,
           taxAmount: 190,
         },

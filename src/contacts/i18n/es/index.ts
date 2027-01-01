@@ -149,6 +149,12 @@ export const translations: typeof enTranslations = {
       description: "Datos registrales o número de registro mercantil.",
       placeholder: "Hoja M-123456",
     },
+    eInvoiceReference: {
+      label: "Referencia en facturas electrónicas",
+      description:
+        "Lo que este cliente quiere ver en sus facturas electrónicas. La administración alemana da un Leitweg-ID, las empresas suelen dar un número de pedido.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Dirección",
       description: "Calle y número.",
@@ -360,6 +366,8 @@ export const translations: typeof enTranslations = {
     },
     invalidVat:
       "El NIF-IVA {{value}} no tiene el formato correcto para su país.",
+    invalidLeitweg:
+      "El Leitweg-ID {{value}} tiene una errata: los dígitos de control no cuadran. Cópialo otra vez del pedido del cliente.",
     invalidIban:
       "El IBAN {{value}} no es válido. Comprueba que lo has escrito bien.",
     invalidEmail: "{{value}} no es una dirección de correo válida.",

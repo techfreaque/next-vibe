@@ -63,6 +63,7 @@ const MORE_FIELDS = [
   "language",
   "taxId",
   "registrationNumber",
+  "eInvoiceReference",
   "tags",
   "notes",
 ] as const;
@@ -412,6 +413,10 @@ export function PartnerFormFields({
             <TextFieldWidget
               fieldName="registrationNumber"
               field={withValue(fields.registrationNumber, undefined, null)}
+            />
+            <TextFieldWidget
+              fieldName="eInvoiceReference"
+              field={withValue(fields.eInvoiceReference, undefined, null)}
             />
           </>
         )}

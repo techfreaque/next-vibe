@@ -147,6 +147,12 @@ export const translations: typeof enTranslations = {
       description: "Numer w KRS lub innym rejestrze przedsiębiorców.",
       placeholder: "0000123456",
     },
+    eInvoiceReference: {
+      label: "Numer na e-fakturach",
+      description:
+        "To, co ten klient chce widzieć na e-fakturach. Urzędy w Niemczech podają Leitweg-ID, firmy często numer zamówienia.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Ulica",
       description: "Ulica i numer budynku.",
@@ -355,6 +361,8 @@ export const translations: typeof enTranslations = {
       description: "Inny kontrahent w tej firmie ma już ten symbol.",
     },
     invalidVat: "NIP UE {{value}} ma zły format dla swojego kraju.",
+    invalidLeitweg:
+      "W Leitweg-ID {{value}} jest literówka: cyfry kontrolne się nie zgadzają. Przepisz go jeszcze raz z zamówienia klienta.",
     invalidIban:
       "Suma kontrolna IBAN {{value}} się nie zgadza. Sprawdź, czy nie ma literówki.",
     invalidEmail: "{{value}} to nieprawidłowy adres e-mail.",

@@ -22,6 +22,7 @@ export const CONTACT_PARTNERS_TEST_DDL = `
     vat_number text,
     tax_id text,
     registration_number text,
+    e_invoice_reference text,
     address_line1 text,
     address_line2 text,
     city text,

@@ -3313,6 +3313,13 @@
       "when": 1798822500000,
       "tag": "20270101165500_public_name_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 474,
+      "version": "7",
+      "when": 1798825089446,
+      "tag": "20270101173809_contact_einvoice_reference",
+      "breakpoints": true
     }
   ]
 }

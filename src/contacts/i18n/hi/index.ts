@@ -143,6 +143,12 @@ export const translations: typeof enTranslations = {
       description: "कंपनी रजिस्टर नंबर, जैसे CIN।",
       placeholder: "U74999MH2020PTC123456",
     },
+    eInvoiceReference: {
+      label: "ई-इनवॉइस पर संदर्भ",
+      description:
+        "यह ग्राहक ई-इनवॉइस पर जो देखना चाहता है। जर्मन सरकारी संस्थाएँ Leitweg-ID देती हैं, कंपनियाँ अक्सर ऑर्डर नंबर।",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "पता",
       description: "मकान/दुकान नंबर और सड़क।",
@@ -350,6 +356,8 @@ export const translations: typeof enTranslations = {
       description: "इस कंपनी के किसी दूसरे संपर्क का यही रेफ़रेंस है।",
     },
     invalidVat: "VAT ID {{value}} का फ़ॉर्मेट उसके देश के हिसाब से गलत है।",
+    invalidLeitweg:
+      "Leitweg-ID {{value}} में टाइपिंग की गलती है: जाँच अंक मेल नहीं खाते। इसे ग्राहक के ऑर्डर से दोबारा कॉपी करें।",
     invalidIban: "IBAN {{value}} चेकसम में फ़ेल हुआ। टाइपिंग की गलती जाँचें।",
     invalidEmail: "{{value}} सही ईमेल पता नहीं है।",
     invalidParent: "उसी कंपनी का ऐसा संपर्क चुनें जो खुद किसी दूसरे संपर्क के तहत न हो।",

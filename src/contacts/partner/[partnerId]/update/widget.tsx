@@ -78,6 +78,11 @@ export function PartnerUpdateWidget({
       saved.registrationNumber ?? undefined,
       opts,
     );
+    form.setValue(
+      "eInvoiceReference",
+      saved.eInvoiceReference ?? undefined,
+      opts,
+    );
     form.setValue("addressLine1", saved.addressLine1 ?? undefined, opts);
     form.setValue("addressLine2", saved.addressLine2 ?? undefined, opts);
     form.setValue("postalCode", saved.postalCode ?? undefined, opts);
@@ -240,6 +245,7 @@ export function PartnerUpdateWidget({
               saved.language ||
               saved.taxId ||
               saved.registrationNumber ||
+              saved.eInvoiceReference ||
               saved.notes ||
               saved.tags.length > 0,
             ),

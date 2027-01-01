@@ -63,6 +63,8 @@ export const contactPartners = pgTable(
     vatNumber: text("vat_number"),
     taxId: text("tax_id"),
     registrationNumber: text("registration_number"),
+    /** Reference the customer wants on e-invoices, e.g. a Leitweg-ID (BT-10). */
+    eInvoiceReference: text("e_invoice_reference"),
     addressLine1: text("address_line1"),
     addressLine2: text("address_line2"),
     city: text("city"),

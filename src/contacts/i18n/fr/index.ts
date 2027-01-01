@@ -148,6 +148,12 @@ export const translations: typeof enTranslations = {
       description: "Numéro d'immatriculation au registre du commerce.",
       placeholder: "RCS Paris 123 456 789",
     },
+    eInvoiceReference: {
+      label: "Référence sur les factures électroniques",
+      description:
+        "Ce que ce client veut voir sur ses factures électroniques. Les administrations allemandes donnent un Leitweg-ID, les entreprises souvent un numéro de commande.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Adresse",
       description: "Numéro et nom de la voie.",
@@ -362,6 +368,8 @@ export const translations: typeof enTranslations = {
     },
     invalidVat:
       "Le numéro de TVA {{value}} ne respecte pas le format de son pays.",
+    invalidLeitweg:
+      "Le Leitweg-ID {{value}} contient une faute de frappe : les chiffres de contrôle ne correspondent pas. Recopiez-le depuis la commande du client.",
     invalidIban:
       "L'IBAN {{value}} est invalide (clé de contrôle erronée). Vérifiez la saisie.",
     invalidEmail: "{{value}} n'est pas une adresse e-mail valide.",

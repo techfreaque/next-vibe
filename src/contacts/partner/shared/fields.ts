@@ -163,6 +163,15 @@ export const partnerEditableFields = {
     columns: 6,
     schema: z.string().trim().max(50).optional(),
   }),
+  eInvoiceReference: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.eInvoiceReference.label" as const,
+    description: "fields.eInvoiceReference.description" as const,
+    placeholder: "fields.eInvoiceReference.placeholder" as const,
+    columns: 6,
+    schema: z.string().trim().max(100).optional(),
+  }),
   addressLine1: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.TEXT,

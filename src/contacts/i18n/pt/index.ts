@@ -149,6 +149,12 @@ export const translations: typeof enTranslations = {
         "Número de registro na Junta Comercial (NIRE) ou equivalente.",
       placeholder: "35212345678",
     },
+    eInvoiceReference: {
+      label: "Referência nas faturas eletrónicas",
+      description:
+        "O que este cliente quer ver nas faturas eletrónicas. Os organismos públicos alemães indicam um Leitweg-ID, as empresas muitas vezes um número de encomenda.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Logradouro",
       description: "Rua e número.",
@@ -360,6 +366,8 @@ export const translations: typeof enTranslations = {
       description: "Outro contato desta empresa já tem este código.",
     },
     invalidVat: "O número de IVA {{value}} não segue o formato do país dele.",
+    invalidLeitweg:
+      "O Leitweg-ID {{value}} tem uma gralha: os dígitos de controlo não batem certo. Copie-o novamente da encomenda do cliente.",
     invalidIban:
       "O IBAN {{value}} não passou na verificação. Confira se há erro de digitação.",
     invalidEmail: "{{value}} não é um e-mail válido.",

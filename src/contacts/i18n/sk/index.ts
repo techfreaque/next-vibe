@@ -147,6 +147,12 @@ export const translations: typeof enTranslations = {
       description: "IČO alebo číslo zápisu v obchodnom registri.",
       placeholder: "12345678",
     },
+    eInvoiceReference: {
+      label: "Referencia na e-faktúrach",
+      description:
+        "To, čo chce tento zákazník vidieť na e-faktúrach. Nemecké úrady vám dajú Leitweg-ID, firmy často číslo objednávky.",
+      placeholder: "04011000-12345-03",
+    },
     addressLine1: {
       label: "Ulica",
       description: "Ulica a číslo domu.",
@@ -355,6 +361,8 @@ export const translations: typeof enTranslations = {
       description: "Iný kontakt v tejto firme už má toto číslo.",
     },
     invalidVat: "IČ DPH {{value}} nemá správny formát pre svoju krajinu.",
+    invalidLeitweg:
+      "V Leitweg-ID {{value}} je preklep: kontrolné číslice nesedia. Odpíšte ho znova z objednávky zákazníka.",
     invalidIban:
       "IBAN {{value}} nesedí v kontrolnom súčte. Skontrolujte preklepy.",
     invalidEmail: "{{value}} nie je platná e-mailová adresa.",
