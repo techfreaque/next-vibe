@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   company: "Spoločnosť",
   desk: "Názov pokladnice",
   deskHelp: "Napríklad OBCHOD. Názov je na každom pokladničnom doklade.",
+  deskFormat:
+    "Len písmená bez diakritiky, číslice a spojovníky, najviac 24 znakov, bez medzier.",
   desks: "Pokladnice",
   currency: "Mena pokladnice",
   account: "Číslo účtu",

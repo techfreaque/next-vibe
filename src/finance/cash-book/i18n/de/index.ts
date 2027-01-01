@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   company: "Unternehmen",
   desk: "Name der Kasse",
   deskHelp: "Zum Beispiel LADEN. Der Name steht auf jedem Kassenbeleg.",
+  deskFormat:
+    "Nur Buchstaben ohne Umlaute, Ziffern und Bindestriche, höchstens 24 Zeichen, keine Leerzeichen.",
   desks: "Kassen",
   currency: "Kassenwährung",
   account: "Sachkontonummer",

@@ -191,6 +191,7 @@ export const translations: typeof enTranslations = {
     email: "Masukkan alamat email yang valid",
     url: "Masukkan tautan lengkap, seperti https://example.com",
     choose: "Silakan pilih",
+    confirm: "Centang kotak ini untuk melanjutkan",
   },
   localstorage: {
     noCallback: "Operasi localStorage tidak menerima callback",

@@ -191,6 +191,7 @@ export const translations: typeof enTranslations = {
     email: "Zadaj platnú e-mailovú adresu",
     url: "Zadaj celý odkaz, napríklad https://example.com",
     choose: "Vyberte zo zoznamu",
+    confirm: "Zaškrtni toto políčko a pokračuj",
   },
   localstorage: {
     noCallback: "Operácii localStorage chýba spätné volanie",

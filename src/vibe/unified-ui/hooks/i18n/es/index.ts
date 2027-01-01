@@ -191,6 +191,7 @@ export const translations: typeof enTranslations = {
     email: "Introduce un correo electrónico válido",
     url: "Introduce un enlace completo, por ejemplo https://example.com",
     choose: "Elige una opción",
+    confirm: "Marca esta casilla para continuar",
   },
   localstorage: {
     noCallback:

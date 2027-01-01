@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   company: "Perusahaan",
   desk: "Nama kas",
   deskHelp: "Misalnya TOKO. Nama ini tercetak di setiap bukti kas.",
+  deskFormat:
+    "Hanya huruf, angka, dan tanda hubung, maksimal 24 karakter, tanpa spasi.",
   desks: "Daftar kas",
   currency: "Mata uang kas",
   account: "Kode akun buku besar",

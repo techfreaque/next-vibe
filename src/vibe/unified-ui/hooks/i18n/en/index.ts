@@ -188,6 +188,7 @@ export const translations = {
     email: "Enter a valid email address",
     url: "Enter a full link, like https://example.com",
     choose: "Please choose",
+    confirm: "Tick this box to go on",
   },
   localstorage: {
     noCallback: "No callback provided for localStorage operation",

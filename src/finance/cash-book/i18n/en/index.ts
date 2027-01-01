@@ -4,7 +4,8 @@ export const translations = {
   company: "Company",
   desk: "Name of the till",
   deskHelp: "For example SHOP. The name is on every cash receipt.",
-  desks: "Cash desks",
+  deskFormat: "Use letters, digits and hyphens only, up to 24. No spaces.",
+  desks: "Tills",
   currency: "Cash currency",
   account: "Ledger account code",
   cashAccount: "Cash account",
@@ -33,7 +34,7 @@ export const translations = {
   acceptanceTitle: "Somebody else checked the count",
   relationship: "Contract or order",
   relationshipHelp:
-    "Use the same reference for every cash installment under the same contract or obligation, across all desks and currencies.",
+    "Use the same reference for every cash installment under the same contract or obligation, across all tills and currencies.",
   relationshipTotal: "Whole amount agreed (EUR)",
   relationshipTotalHelp:
     "Enter the full amount owed under the agreement, including installments and amounts handled outside this cash book.",
@@ -56,15 +57,15 @@ export const translations = {
   confirm: "I counted the cash myself and it matches.",
   confirmVoucher: "I have the receipt, and the amount is right.",
   saved: "Cash record saved",
-  opened: "Cash desk {{desk}} is open",
+  opened: "The till {{desk}} is open",
   replayed: "Already recorded",
-  emptyDesks: "No cash desk yet",
-  emptyVouchers: "No vouchers on this desk",
+  emptyDesks: "No till yet",
+  emptyVouchers: "No receipts for this till yet",
   chooseAccount: "Choose an account",
   review: "Review voucher",
   submit: "Confirm and record",
   actions: {
-    open: "Open cash desk",
+    open: "Open a till",
     in: "Cash in",
     out: "Cash out",
   },
@@ -78,10 +79,10 @@ export const translations = {
     conflict: "The cash record conflicts with an existing entry.",
     network:
       "The cash book could not connect. Retry with the same evidence reference.",
-    notFound: "Cash desk not found for this company and currency.",
+    notFound: "Till not found for this company and currency.",
     unsaved: "This cash record has unsaved changes.",
     duplicate:
-      "This reference or desk was already used with different details.",
+      "This reference or till was already used with different details.",
     chronology:
       "Use a date on or after the latest voucher or the opening date.",
     period: "Open the accounting period for this date before recording cash.",
@@ -89,7 +90,7 @@ export const translations = {
     account:
       "Choose an active posting account of the required type for this company.",
     accountInUse:
-      "This account already belongs to a cash desk. Choose a dedicated account.",
+      "This account already belongs to a till. Choose a dedicated account.",
     carry:
       "Your books say {{books}} in cash up to this day, you counted {{counted}}. Count again, or first record the payments that are missing.",
     carryLater:
@@ -109,15 +110,15 @@ export const translations = {
       "Enter the whole amount of the deal. The cash limit counts it.",
   },
   emptyDesksHint:
-    "Count your cash and open a cash desk with that amount. Then record every payment here.",
+    "Count your cash and open a till with that amount. Then record every payment here.",
   actionQuestion: "What do you want to enter?",
   noCashAccount:
     "Every till needs its own cash account in your books, and the ones you have are taken.",
   addCashAccount: "Add a cash account",
-  whichDesk: "Cash desk",
-  chooseDesk: "Choose a cash desk",
+  whichDesk: "Till",
+  chooseDesk: "Choose a till",
   payment: "Payment",
-  openingSection: "Cash desk",
+  openingSection: "Till",
   wholeAmount: "This is the whole amount of the deal, no instalments",
   wholeHint:
     "At most {{amount}} in cash is allowed per deal. Parts paid another way count too.",

@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   company: "कंपनी",
   desk: "गल्ले का नाम",
   deskHelp: "जैसे DUKAN। यह नाम हर नकद रसीद पर आता है।",
+  deskFormat:
+    "सिर्फ़ अंग्रेज़ी अक्षर, अंक और हाइफ़न लिखें, ज़्यादा से ज़्यादा 24, बिना खाली जगह के।",
   desks: "नकद काउंटर",
   currency: "काउंटर की मुद्रा",
   account: "बही खाता कोड",

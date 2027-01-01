@@ -5,7 +5,7 @@ import { createFormErrorMap } from "./form-error-map";
 
 function firstMessage(
   schema: z.ZodType,
-  value: string | number | undefined,
+  value: string | number | boolean | undefined,
 ): string | undefined {
   const result = schema.safeParse(value, {
     error: createFormErrorMap("en-US"),
@@ -26,6 +26,21 @@ describe("createFormErrorMap", () => {
     );
     expect(firstMessage(z.email(), "nope")).toBe("Enter a valid email address");
     expect(firstMessage(z.number().max(100), 120)).toBe("Enter 100 or less");
+  });
+
+  it("calls an empty box empty and never answers in zod's own English", () => {
+    const code = z.string().regex(/^[A-Z]+$/u);
+    expect(firstMessage(code, "")).toBe("Enter a value");
+    expect(firstMessage(code, "a b")).toBe("This value is not valid");
+    expect(firstMessage(z.boolean().refine(Boolean), false)).toBe(
+      "Tick this box to go on",
+    );
+    expect(firstMessage(z.union([z.literal(1), z.literal(2)]), 3)).toBe(
+      "This value is not valid",
+    );
+    expect(firstMessage(z.number().multipleOf(5), 3)).toBe(
+      "This value is not valid",
+    );
   });
 
   it("keeps messages declared on the schema", () => {

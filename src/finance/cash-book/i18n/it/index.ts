@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   company: "Azienda",
   desk: "Nome della cassa",
   deskHelp: "Per esempio NEGOZIO. Il nome compare su ogni ricevuta di cassa.",
+  deskFormat:
+    "Solo lettere senza accenti, cifre e trattini, al massimo 24 caratteri e senza spazi.",
   desks: "Casse",
   currency: "Valuta della cassa",
   account: "Codice del conto contabile",

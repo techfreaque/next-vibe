@@ -4,7 +4,9 @@ export const deskCodeSchema = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^[A-Z0-9][A-Z0-9-]{0,23}$/u);
+  .regex(/^[A-Z0-9][A-Z0-9-]{0,23}$/u, {
+    error: ({ input }) => (input === "" ? undefined : "deskFormat"),
+  });
 export const currencySchema = z
   .string()
   .trim()

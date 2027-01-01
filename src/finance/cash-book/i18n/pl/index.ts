@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   company: "Firma",
   desk: "Nazwa kasy",
   deskHelp: "Na przykład SKLEP. Nazwa jest na każdym dowodzie kasowym.",
+  deskFormat:
+    "Tylko litery bez polskich znaków, cyfry i łączniki, najwyżej 24 znaki, bez spacji.",
   desks: "Kasy",
   currency: "Waluta kasy",
   account: "Numer konta księgowego",

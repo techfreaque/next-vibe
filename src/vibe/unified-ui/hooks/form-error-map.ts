@@ -20,15 +20,19 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
     useGrouping: "min2",
   });
   return (issue) => {
+    const empty =
+      issue.input === undefined ||
+      issue.input === null ||
+      issue.input === "" ||
+      // What a schema that turns text into numbers makes of an empty box.
+      Number.isNaN(issue.input);
+    const general = (): string =>
+      t(empty ? "formErrors.required" : "formErrors.invalid");
     switch (issue.code) {
       case "invalid_type":
-        return issue.input === undefined ||
-          issue.input === null ||
-          issue.input === "" ||
-          // What a schema that turns text into numbers makes of an empty box.
-          Number.isNaN(issue.input)
-          ? t("formErrors.required")
-          : t("formErrors.invalid");
+        return empty && issue.expected === "boolean"
+          ? t("formErrors.confirm")
+          : general();
       case "too_small":
         if (issue.origin === "string") {
           return Number(issue.minimum) <= 1 || issue.input === ""
@@ -43,7 +47,7 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
         if (issue.origin === "array" || issue.origin === "set") {
           return t("formErrors.minItems", { min: String(issue.minimum) });
         }
-        return undefined;
+        return general();
       case "too_big":
         if (issue.origin === "string") {
           return t("formErrors.maxLength", { max: String(issue.maximum) });
@@ -53,7 +57,7 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
             max: limit.format(issue.maximum),
           });
         }
-        return undefined;
+        return general();
       case "invalid_format":
         if (issue.format === "email") {
           return t("formErrors.email");
@@ -64,11 +68,15 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
         if (issue.format === "uuid" || issue.format === "guid") {
           return t("formErrors.choose");
         }
-        return t("formErrors.invalid");
+        return general();
       case "invalid_value":
         return t("formErrors.choose");
+      case "custom":
+        // A box somebody has to tick, such as "I counted the cash".
+        return issue.input === false ? t("formErrors.confirm") : general();
+      // Without an answer zod writes its own, in English for every language.
       default:
-        return undefined;
+        return general();
     }
   };
 }

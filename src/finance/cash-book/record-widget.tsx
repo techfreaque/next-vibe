@@ -3,6 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
+import { FormField } from "next-vibe/ui/components/form/form";
 import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
@@ -13,6 +14,7 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -31,6 +33,10 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { getTheme } from "next-vibe/unified-ui/widgets/form-fields/_shared/constants";
+import { FieldFrame } from "next-vibe/unified-ui/widgets/form-fields/_shared/field-frame";
+import { getFieldStyleClassName } from "next-vibe/unified-ui/widgets/form-fields/_shared/styling";
+import { getFieldValidationState } from "next-vibe/unified-ui/widgets/form-fields/_shared/validation";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -56,6 +62,70 @@ import { Opening, Voucher } from "./widget";
 
 function deskKey(item: { code: string; currency: string }): string {
   return `${item.code}:${item.currency}`;
+}
+
+/** A choice out of the cash book that says under the box when it is missing. */
+function CashChoice({
+  name,
+  label,
+  value,
+  placeholder,
+  choices,
+  onChoose,
+}: {
+  name: "code" | "accountCode";
+  label: string;
+  value: string;
+  placeholder: string;
+  choices: readonly { value: string; label: string }[];
+  onChoose: (value: string) => void;
+}): JSX.Element | null {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const theme = getTheme(undefined);
+  if (!form) {
+    return null;
+  }
+  return (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ fieldState }) => {
+        const styles = getFieldStyleClassName(
+          getFieldValidationState(value, fieldState.error, true),
+          theme,
+        );
+        return (
+          <FieldFrame
+            label={label}
+            required
+            theme={theme}
+            styles={styles}
+            validationMessage={fieldState.error ? placeholder : undefined}
+            t={t}
+          >
+            {(accessibility) => (
+              <Select value={value} onValueChange={onChoose}>
+                <SelectTrigger
+                  {...accessibility}
+                  className={cn(styles.inputClassName, "h-10")}
+                >
+                  <SelectValue placeholder={placeholder} />
+                </SelectTrigger>
+                <SelectContent>
+                  {choices.map((choice) => (
+                    <SelectItem key={choice.value} value={choice.value}>
+                      {choice.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FieldFrame>
+        );
+      }}
+    />
+  );
 }
 
 /** Open a cash desk, or write down one payment in or out. */
@@ -93,6 +163,16 @@ export function CashBookRecordWidget({
       : undefined;
   const priorScope = useRef(companyId);
   const priorAction = useRef(action);
+  // A value the form finds itself also takes back "missing" below the box.
+  const fill = (
+    name: "accountCode" | "code" | "currency",
+    value: string,
+  ): void => {
+    form?.setValue(name, value, {
+      shouldDirty: true,
+      shouldValidate: form.formState.isSubmitted,
+    });
+  };
   const query = useApiQuery({
     endpoint: definition.GET,
     requestData: { companyId: companyId ?? "" },
@@ -209,26 +289,32 @@ export function CashBookRecordWidget({
   }, [amount, evidence, form, interactive, limit, paysWhole, receipt]);
 
   const onlyDesk = desks.length === 1 ? desks[0] : undefined;
-  useEffect(() => {
-    if (form && interactive && action && !opening && onlyDesk && !code) {
-      form.setValue("code", onlyDesk.code);
-      form.setValue("currency", onlyDesk.currency);
+  const fillOnlyDesk = useEffectEvent(() => {
+    if (interactive && action && !opening && onlyDesk && !code) {
+      fill("code", onlyDesk.code);
+      fill("currency", onlyDesk.currency);
     }
-  }, [action, code, form, interactive, onlyDesk, opening]);
+  });
+  useEffect(() => {
+    fillOnlyDesk();
+  }, [action, code, interactive, onlyDesk, opening]);
 
   const onlyAccount = accounts?.length === 1 ? accounts[0]?.code : undefined;
   const companyCurrency = book?.currency;
-  useEffect(() => {
+  const fillOpening = useEffectEvent(() => {
     if (!form || !interactive || !opening || receipt) {
       return;
     }
     if (onlyAccount && !form.getValues("accountCode")) {
-      form.setValue("accountCode", onlyAccount);
+      fill("accountCode", onlyAccount);
     }
     if (companyCurrency && !form.getValues("currency")) {
-      form.setValue("currency", companyCurrency);
+      fill("currency", companyCurrency);
     }
-  }, [companyCurrency, form, interactive, onlyAccount, opening, receipt]);
+  });
+  useEffect(() => {
+    fillOpening();
+  }, [companyCurrency, interactive, onlyAccount, opening, receipt]);
 
   // The count is its own receipt: nobody has to make up a number for it.
   const countDay = day ? new Date(day).toISOString().slice(0, 10) : undefined;
@@ -341,41 +427,25 @@ export function CashBookRecordWidget({
               </>
             )}
             {action && !opening && (
-              <Div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor="cash-desk"
-                  className="flex min-h-6 items-center"
-                >
-                  {t("whichDesk")}
-                </Label>
-                <Select
-                  value={chosenDesk ? deskKey(chosenDesk) : ""}
-                  onValueChange={(value) => {
-                    const desk = desks.find((item) => deskKey(item) === value);
-                    if (desk) {
-                      form?.setValue("code", desk.code, { shouldDirty: true });
-                      form?.setValue("currency", desk.currency, {
-                        shouldDirty: true,
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger id="cash-desk" className="h-10">
-                    <SelectValue
-                      placeholder={
-                        desks.length > 0 ? t("chooseDesk") : t("emptyDesks")
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {desks.map((desk) => (
-                      <SelectItem key={desk.id} value={deskKey(desk)}>
-                        {`${desk.code} (${desk.currency})`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Div>
+              <CashChoice
+                name="code"
+                label={t("whichDesk")}
+                value={chosenDesk ? deskKey(chosenDesk) : ""}
+                placeholder={
+                  desks.length > 0 ? t("chooseDesk") : t("emptyDesks")
+                }
+                choices={desks.map((desk) => ({
+                  value: deskKey(desk),
+                  label: `${desk.code} (${desk.currency})`,
+                }))}
+                onChoose={(value) => {
+                  const desk = desks.find((item) => deskKey(item) === value);
+                  if (desk) {
+                    fill("code", desk.code);
+                    fill("currency", desk.currency);
+                  }
+                }}
+              />
             )}
             {action === CashAction.OUT && (
               <EntityPickerFieldWidget
@@ -428,34 +498,17 @@ export function CashBookRecordWidget({
                     />
                   </>
                 )}
-                <Div className="flex flex-col gap-1.5">
-                  <Label
-                    htmlFor="cash-account"
-                    className="flex min-h-6 items-center"
-                  >
-                    {opening ? t("cashAccount") : t("counterAccount")}
-                  </Label>
-                  <Select
-                    value={accountCode ?? ""}
-                    onValueChange={(value) =>
-                      form?.setValue("accountCode", value, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  >
-                    <SelectTrigger id="cash-account" className="h-10">
-                      <SelectValue placeholder={t("chooseAccount")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(accounts ?? []).map((account) => (
-                        <SelectItem key={account.id} value={account.code}>
-                          {`${account.code} ${account.name}`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Div>
+                <CashChoice
+                  name="accountCode"
+                  label={opening ? t("cashAccount") : t("counterAccount")}
+                  value={accountCode ?? ""}
+                  placeholder={t("chooseAccount")}
+                  choices={(accounts ?? []).map((account) => ({
+                    value: account.code,
+                    label: `${account.code} ${account.name}`,
+                  }))}
+                  onChoose={(value) => fill("accountCode", value)}
+                />
                 {!opening && (
                   <TextFieldWidget
                     fieldName="evidence"
