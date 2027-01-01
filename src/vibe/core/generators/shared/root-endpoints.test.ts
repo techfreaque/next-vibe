@@ -36,8 +36,10 @@ test("updates root, API and page routes while Vite owns the route tree", async (
     mkdirSync(configs, { recursive: true });
     writeFileSync(
       join(configs, "unbottled.ts"),
-      'export const site = { name: "", domain: "", mail: "hi@one.dev", pages: ["(unbottled)"], api: ["ai", "website"] };\n',
+      'export const site = { name: "", domain: "", mail: "hi@one.dev", color: "#123456", images: { share: "/mark.svg" }, pages: ["(unbottled)"], api: ["ai", "website"] };\n',
     );
+    mkdirSync(join(project, "public"));
+    writeFileSync(join(project, "public", "mark.svg"), "<svg/>");
     writeFileSync(
       join(site, "page.tsx"),
       "export default function Page() { return null; }\n",
@@ -200,7 +202,6 @@ test("updates root, API and page routes while Vite owns the route tree", async (
     expect(existsSync(pageShell)).toBe(false);
     expect(existsSync(layoutShell)).toBe(false);
 
-    mkdirSync(join(project, "public"));
     writeFileSync(join(project, "public/llms.txt"), "static");
     expect(collectRootEndpoints(ctx.computed.definitionModules).errors).toEqual(
       [expect.stringContaining("conflicts with public/llms.txt")],
