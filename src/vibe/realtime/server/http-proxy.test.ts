@@ -1393,7 +1393,7 @@ it("lets an open page response continue streaming past the header deadline", asy
         new ReadableStream({
           async start(controller): Promise<void> {
             controller.enqueue(encoder.encode("first "));
-            await Bun.sleep(225);
+            await Bun.sleep(1_700);
             controller.enqueue(encoder.encode("last"));
             controller.close();
           },
@@ -1406,7 +1406,7 @@ it("lets an open page response continue streaming past the header deadline", asy
       new Request("http://localhost/en-US/story?probe=fixture-private"),
       {
         nextPort: streaming.port ?? 0,
-        pageRenderTimeoutMs: 100,
+        pageRenderTimeoutMs: 1_500,
         logger,
         isShuttingDown: () => false,
       },
