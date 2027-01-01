@@ -52,7 +52,7 @@ const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
   path: ["leads", "batch"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   icon: "users",
 
   title: "patch.title",
@@ -315,7 +315,7 @@ const { DELETE } = createEndpoint({
   scopedTranslation,
   method: Methods.DELETE,
   path: ["leads", "batch"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   title: "delete.title",
   titleShort: "delete.titleShort",

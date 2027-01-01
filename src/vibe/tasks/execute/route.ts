@@ -11,7 +11,15 @@ import { TaskExecuteRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: taskExecuteEndpoints,
   [Methods.POST]: {
-    handler: ({ data, user, locale, logger, t, toolExecutionContext }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      platform,
+      toolExecutionContext,
+    }) =>
       TaskExecuteRepository.executeTask(
         data,
         user,
@@ -19,6 +27,7 @@ export const { POST, tools } = endpointsHandler({
         logger,
         t,
         toolExecutionContext.abortSignal,
+        platform,
       ),
   },
 });

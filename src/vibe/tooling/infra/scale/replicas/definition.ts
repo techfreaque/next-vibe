@@ -30,7 +30,7 @@ export const { POST } = createEndpoint({
   icon: "layers",
   category: "devTools",
   subCategory: "Generators",
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   aliases: ["scale", "scale-replicas", "infra-scale"],
   tags: ["category" as const],
 

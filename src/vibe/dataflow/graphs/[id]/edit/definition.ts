@@ -41,7 +41,7 @@ const { PUT } = createEndpoint({
   category: "analytics",
   subCategory: "Vibe Sense",
   tags: ["tags.vibeSense" as const],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: customWidgetObject({
     render: EditGraphWidget,

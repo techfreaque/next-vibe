@@ -25,6 +25,7 @@ import type { DbTransaction } from "../../database/utils/repository-helpers";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
+import type { Platform } from "../../platforms/platforms";
 import { calculateNextExecutionTime } from "../cron-formatter";
 import { CronTaskStatus, TaskCategory, TaskCategoryDB } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -33,6 +34,7 @@ import type {
   CronTaskGetResponseOutput,
   CronTaskPutResponseOutput,
 } from "./[id]/definition";
+import { refuseStoredTaskForAi } from "./ai-target";
 import { createCronExecution } from "./create-execution";
 import type { CronTaskRow } from "./db";
 import { cronTaskExecutions, cronTasks, dbUserIdToOwner } from "./db";
@@ -394,7 +396,12 @@ export class CronTasksRepository {
     user: JwtPayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    platform: Platform,
   ): Promise<ResponseType<CronTaskDeleteResponseOutput>> {
+    const refused = await refuseStoredTaskForAi(platform, id, locale);
+    if (refused) {
+      return refused;
+    }
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const isAdmin =
@@ -650,16 +657,26 @@ export class CronTasksRepository {
   /**
    * Patch task - filters undefined fields from data and calls updateTask.
    */
-  static patchTask(
+  static async patchTask(
     id: string,
     data: Partial<CronTaskRow>,
     user: JwtPayloadType | null,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    platform: Platform,
   ): Promise<ResponseType<CronTaskPutResponseOutput>> {
     const confined = refuseInFolderRun(locale);
     if (confined) {
-      return Promise.resolve(confined);
+      return confined;
+    }
+    const refused = await refuseStoredTaskForAi(
+      platform,
+      id,
+      locale,
+      data.taskInput,
+    );
+    if (refused) {
+      return refused;
     }
     const updates: Partial<CronTaskRow> = {};
     for (const [key, value] of Object.entries(data)) {

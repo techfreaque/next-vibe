@@ -72,7 +72,11 @@ const { POST } = createEndpoint({
   subCategory: "Ledger",
   icon: "plus" as const,
   tags: ["tags.ledger" as const, "tags.fx" as const, "tags.rates" as const],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.PARTNER_ADMIN,
+    UserRole.AI_TOOL_OFF,
+  ] as const,
   options: {
     mutationOptions: {
       onSuccess: async (ctx) => {

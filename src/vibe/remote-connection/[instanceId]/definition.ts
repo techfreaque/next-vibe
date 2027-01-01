@@ -234,7 +234,7 @@ const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
   path: ["vibe", "remote-connection", "[instanceId]"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   title: "patch.title" as const,
   titleShort: "patch.titleShort" as const,

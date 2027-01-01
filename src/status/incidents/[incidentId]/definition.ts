@@ -22,7 +22,7 @@ import {
   EXAMPLE_INCIDENT_ID,
   incidentSchema,
   STATUS_INCIDENT_UPDATE_ALIAS,
-  statusAdminRoles,
+  statusAdminChangeRoles,
   statusErrorTypes,
 } from "../../definition-shared";
 import {
@@ -45,7 +45,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["status", "incidents", "[incidentId]"],
   aliases: [STATUS_INCIDENT_UPDATE_ALIAS],
-  allowedRoles: statusAdminRoles,
+  allowedRoles: statusAdminChangeRoles,
   title: "incidentUpdate.title" as const,
   titleShort: "incidentUpdate.titleShort" as const,
   description: "incidentUpdate.description" as const,

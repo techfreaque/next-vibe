@@ -198,6 +198,7 @@ const { GET } = createEndpoint({
 
 const { POST } = createEndpoint({
   ...common,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   method: Methods.POST,
   aliases: ["supplier-evidence-record"],
   title: "suppliers.record",

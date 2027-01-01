@@ -40,7 +40,7 @@ const { POST } = createEndpoint({
   category: "finance",
   subCategory: "Monitoring",
   tags: ["tags.finance"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   options: {
     mutationOptions: {

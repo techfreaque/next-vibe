@@ -35,7 +35,7 @@ const { POST } = createEndpoint({
   subCategory: "emailCampaignsProcessing",
   icon: "shield-off",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: customWidgetObject({
     render: HaltAllWidget,

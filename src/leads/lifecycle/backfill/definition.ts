@@ -42,7 +42,7 @@ const { POST } = createEndpoint({
   subCategory: "emailCampaignsJourneys",
   icon: "users",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,

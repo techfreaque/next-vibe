@@ -18,7 +18,7 @@ import {
 import { z } from "zod";
 
 import { SUPPORT_TICKETS_AUTO_RESOLVE_ALIAS } from "../constants";
-import { ticketAdminRoles, ticketErrorTypes } from "../fields";
+import { ticketAdminChangeRoles, ticketErrorTypes } from "../fields";
 import { scopedTranslation } from "../i18n";
 
 const { POST } = createEndpoint({
@@ -33,7 +33,7 @@ const { POST } = createEndpoint({
   subCategory: "tasksCron",
   icon: "check-circle",
   tags: ["tags.supportQueue"],
-  allowedRoles: ticketAdminRoles,
+  allowedRoles: ticketAdminChangeRoles,
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,
     title: "autoResolve.title",

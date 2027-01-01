@@ -199,6 +199,12 @@ export const ticketOwnerRoles = [
 
 export const ticketAdminRoles = [UserRole.ADMIN] as const;
 
+/** A model reads text from outsiders: only a person answers customers and sets rewards. */
+export const ticketAdminChangeRoles = [
+  ...ticketAdminRoles,
+  UserRole.AI_TOOL_OFF,
+] as const;
+
 /** Example ids shared by the endpoint examples. */
 export const EXAMPLE_TICKET_ID = "7d1f3c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b";
 export const EXAMPLE_MESSAGE_ID = "8e2a4d3b-6c7f-4a91-8b2c-3d4e5f6a7b8c";

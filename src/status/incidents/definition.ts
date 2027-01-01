@@ -22,7 +22,7 @@ import { z } from "zod";
 import {
   EXAMPLE_INCIDENT_ID,
   STATUS_INCIDENT_CREATE_ALIAS,
-  statusAdminRoles,
+  statusAdminChangeRoles,
   statusErrorTypes,
 } from "../definition-shared";
 import {
@@ -47,7 +47,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["status", "incidents"],
   aliases: [STATUS_INCIDENT_CREATE_ALIAS],
-  allowedRoles: statusAdminRoles,
+  allowedRoles: statusAdminChangeRoles,
   title: "incidentCreate.title" as const,
   titleShort: "incidentCreate.titleShort" as const,
   description: "incidentCreate.description" as const,

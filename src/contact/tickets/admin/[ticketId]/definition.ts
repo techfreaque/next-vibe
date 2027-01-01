@@ -50,6 +50,7 @@ import {
   EXAMPLE_REPLY_ID,
   EXAMPLE_TICKET_ID,
   exampleTicketFeedback,
+  ticketAdminChangeRoles,
   ticketAdminRoles,
   ticketErrorTypes,
   ticketFeedbackFields,
@@ -377,7 +378,7 @@ const { PATCH } = createEndpoint({
   subCategory: "appMenuTickets",
   icon: "pencil",
   tags: ["tags.supportTickets", "tags.supportQueue"],
-  allowedRoles: ticketAdminRoles,
+  allowedRoles: ticketAdminChangeRoles,
 
   fields: customWidgetObject({
     render: SupportTicketAdminUpdateWidget,

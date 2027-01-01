@@ -203,6 +203,7 @@ const mutationOptions = {
 
 const { POST } = createEndpoint({
   ...common,
+  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.AI_TOOL_OFF],
   method: Methods.POST,
   aliases: ["public-ban"],
   title: "ban",
@@ -264,6 +265,7 @@ const { POST } = createEndpoint({
 
 const { PATCH } = createEndpoint({
   ...common,
+  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.AI_TOOL_OFF],
   method: Methods.PATCH,
   aliases: ["public-ban-lift"],
   title: "lift",

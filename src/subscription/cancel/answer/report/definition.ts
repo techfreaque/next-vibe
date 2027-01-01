@@ -24,7 +24,7 @@ const { POST } = createEndpoint({
   category: "payments",
   subCategory: "Management",
   tags: ["tool.tag"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   ui: { kind: "action", scope: "platform" },
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,

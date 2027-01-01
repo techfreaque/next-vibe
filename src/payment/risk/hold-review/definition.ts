@@ -50,7 +50,7 @@ const { POST } = createEndpoint({
   subCategory: "Providers",
   icon: "shield",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE],
+  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.AI_TOOL_OFF],
   ui: { kind: "action", job: "get-paid", scope: "platform" },
   options: { formOptions: { persistForm: false } },
   fields: customWidgetObject({

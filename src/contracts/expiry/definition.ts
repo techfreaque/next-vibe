@@ -39,7 +39,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["contracts", "expiry"],
   aliases: ["contracts-expiry-run"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
   title: "expiry.title" as const,
   titleShort: "expiry.titleShort" as const,
   description: "expiry.description" as const,

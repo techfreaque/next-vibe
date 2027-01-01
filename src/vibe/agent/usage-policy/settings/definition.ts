@@ -15,6 +15,7 @@ import { z } from "zod";
 import {
   policySourceOptions,
   sourcePolicyEntrySchema,
+  usagePolicyChangeRoles,
   usagePolicyErrorTypes,
   usagePolicyRoles,
   userSourceGrantSchema,
@@ -149,7 +150,7 @@ const { PUT } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.policy"],
   icon: "sliders",
-  allowedRoles: usagePolicyRoles,
+  allowedRoles: usagePolicyChangeRoles,
   cli: { firstCliArgKey: "source" },
   fields: customWidgetObject({
     render: UsagePolicyUpdateWidget,

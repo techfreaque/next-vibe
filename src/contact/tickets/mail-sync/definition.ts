@@ -19,7 +19,7 @@ import {
   TICKET_MAIL_SYNC_DEFAULT_DAYS,
   TICKET_MAIL_SYNC_MAX_DAYS,
 } from "../constants";
-import { ticketAdminRoles, ticketErrorTypes } from "../fields";
+import { ticketAdminChangeRoles, ticketErrorTypes } from "../fields";
 import { scopedTranslation } from "../i18n";
 
 const { POST } = createEndpoint({
@@ -34,7 +34,7 @@ const { POST } = createEndpoint({
   subCategory: "tasksCron",
   icon: "mail",
   tags: ["tags.supportQueue"],
-  allowedRoles: ticketAdminRoles,
+  allowedRoles: ticketAdminChangeRoles,
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,
     title: "mailSync.title",

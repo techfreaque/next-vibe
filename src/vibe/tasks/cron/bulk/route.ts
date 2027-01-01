@@ -10,7 +10,15 @@ import { CronBulkRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.POST]: {
-    handler: async ({ data, user, locale, logger, t, toolExecutionContext }) =>
+    handler: async ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      platform,
+      toolExecutionContext,
+    }) =>
       await CronBulkRepository.executeBulkAction(
         data,
         user,
@@ -18,6 +26,7 @@ export const { POST, tools } = endpointsHandler({
         t,
         logger,
         toolExecutionContext.abortSignal,
+        platform,
       ),
   },
 });

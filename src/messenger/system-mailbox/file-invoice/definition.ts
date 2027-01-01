@@ -60,7 +60,7 @@ const { POST } = createEndpoint({
   subCategory: "Finance: Suppliers",
   icon: "file-text",
   tags: ["tag" as const],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   options: { formOptions: { persistForm: false } },
 
   fields: customWidgetObject({

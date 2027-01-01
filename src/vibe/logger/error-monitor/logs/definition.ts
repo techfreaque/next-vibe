@@ -488,7 +488,7 @@ export const { PATCH } = createEndpoint({
   subCategory: "tasksMonitoring",
   icon: "alert-triangle",
   tags: ["patch.tags.monitoring" as const],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: customWidgetObject({
     render: UpdateErrorLogContainer,

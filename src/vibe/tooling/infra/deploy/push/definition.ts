@@ -25,7 +25,7 @@ export const { POST } = createEndpoint({
   icon: "upload",
   category: "devTools",
   subCategory: "Generators",
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   aliases: ["deploy", "infra-deploy", "push"],
   tags: ["category" as const],
 

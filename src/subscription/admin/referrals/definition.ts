@@ -518,7 +518,7 @@ export const { POST } = createEndpoint({
   subCategory: "subscriptionAnalytics",
   icon: "wallet",
   tags: ["post.title" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   fields: customWidgetObject({
     render: ReferralPayoutAction,

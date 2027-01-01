@@ -123,6 +123,7 @@ const { GET } = createEndpoint({
 
 const { PATCH } = createEndpoint({
   ...base,
+  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE, UserRole.AI_TOOL_OFF],
   method: Methods.PATCH,
   aliases: [APPROVAL_RULES_SAVE_ALIAS],
   title: "save.title",

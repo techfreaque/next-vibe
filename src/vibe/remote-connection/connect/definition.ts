@@ -38,7 +38,7 @@ const { POST } = createEndpoint({
   allowedRoles:
     envClient.NEXT_PUBLIC_VIBE_MODE === VibeMode.CLOUD
       ? ([] as const) // Cloud instances don't initiate connections; local side does
-      : ([UserRole.ADMIN] as const),
+      : ([UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const),
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
   description: "post.description" as const,

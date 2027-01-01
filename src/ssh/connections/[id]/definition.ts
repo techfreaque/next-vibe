@@ -190,7 +190,7 @@ export const { PATCH } = createEndpoint({
   icon: "server",
   category: "ssh",
   subCategory: "Connections",
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   tags: ["category" as const],
 
   fields: customWidgetObject({
@@ -357,7 +357,7 @@ export const { DELETE } = createEndpoint({
   icon: "server",
   category: "ssh",
   subCategory: "Connections",
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   tags: ["category" as const],
 
   fields: customWidgetObject({

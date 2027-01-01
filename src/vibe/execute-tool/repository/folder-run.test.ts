@@ -61,6 +61,7 @@ const call = (
   sandbox: NativeSandboxMode = "workspace-write",
   instanceId?: string,
   user: JwtPrivatePayloadType = admin,
+  platform: Platform = Platform.AI,
 ): Promise<ResponseType<WidgetData>> =>
   runEndpointByName({
     toolName,
@@ -69,7 +70,7 @@ const call = (
     user,
     locale: defaultLocale,
     logger,
-    platform: Platform.AI,
+    platform,
     toolExecutionContext: context(sandbox),
   });
 
@@ -225,7 +226,14 @@ describe("a run in a project folder", () => {
       const enable = { ids: [id], action: "enable" };
       const bulk = "vibe_tasks_cron_bulk_POST";
       expect(
-        await call(bulk, enable, "workspace-write", undefined, user),
+        await call(
+          bulk,
+          enable,
+          "workspace-write",
+          undefined,
+          user,
+          Platform.MCP,
+        ),
       ).toMatchObject(refused);
       expect(await tasks()).toEqual([{ enabled: false }]);
 

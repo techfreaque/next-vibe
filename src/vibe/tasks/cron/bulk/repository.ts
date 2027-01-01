@@ -20,6 +20,7 @@ import { db } from "../../../database";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
+import type { Platform } from "../../../platforms/platforms";
 import { scopedTranslation as executeTranslation } from "../../execute/i18n";
 import { TaskExecuteRepository } from "../../execute/repository";
 import type { TaskOwner } from "../db";
@@ -40,6 +41,7 @@ export class CronBulkRepository {
     t: CronBulkT,
     logger: EndpointLogger,
     abortSignal: AbortSignal,
+    platform: Platform,
   ): Promise<ResponseType<CronBulkResponseOutput>> {
     const confined = refuseInFolderRun(locale);
     if (confined) {
@@ -240,6 +242,7 @@ export class CronBulkRepository {
             logger,
             executeT,
             abortSignal,
+            platform,
           );
           if (result.success) {
             succeeded++;

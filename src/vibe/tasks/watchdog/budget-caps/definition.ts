@@ -148,7 +148,7 @@ const { POST } = createEndpoint({
   category: "devTools",
   subCategory: "tasksCron",
   tags: ["tags.taskWatchdog", "tags.budget"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   options: {
     mutationOptions: {

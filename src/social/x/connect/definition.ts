@@ -11,7 +11,7 @@ import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { X_CONNECT_ALIAS } from "../constants";
-import { xErrorTypes, xRoles } from "../fields";
+import { xChangeRoles, xErrorTypes } from "../fields";
 import { scopedTranslation } from "../i18n";
 
 const XConnectWidgetLazy = lazyWidget(() =>
@@ -30,7 +30,7 @@ const { POST } = createEndpoint({
   category: "publishing",
   subCategory: "xAccount",
   tags: ["tags.x" as const],
-  allowedRoles: xRoles,
+  allowedRoles: xChangeRoles,
   ui: { kind: "action", scope: "platform" },
   fields: customWidgetObject({
     render: XConnectWidgetLazy,

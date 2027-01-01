@@ -25,7 +25,7 @@ export const { POST } = createEndpoint({
   icon: "eye",
   category: "devTools",
   subCategory: "Generators",
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   defaultWebPinned: [UserRole.ADMIN],
   aliases: ["deploy-preview", "infra-preview"],
   tags: ["category" as const],

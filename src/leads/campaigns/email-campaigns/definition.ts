@@ -43,7 +43,7 @@ const { POST } = createEndpoint({
   subCategory: "emailCampaignsProcessing",
   icon: "mail",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   defaultWebPinned: [UserRole.ADMIN],
 
   fields: customWidgetObject({

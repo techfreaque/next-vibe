@@ -72,7 +72,7 @@ const { POST } = createEndpoint({
   subCategory: "Accounts",
   icon: "message-circle",
   tags: ["tags.messaging"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: customWidgetObject({
     render: MessengerAccountCreateContainer,

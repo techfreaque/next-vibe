@@ -35,7 +35,7 @@ export const { DELETE } = createEndpoint({
   icon: "user",
   category: "ssh",
   subCategory: "Linux",
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   tags: ["category" as const],
 
   fields: customWidgetObject({

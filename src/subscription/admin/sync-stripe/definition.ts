@@ -41,7 +41,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["subscription", "admin", "sync-stripe"],
   aliases: [SUBSCRIPTION_SYNC_STRIPE_ALIAS],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,

@@ -42,7 +42,7 @@ const { POST } = createEndpoint({
   category: "leads",
   subCategory: "Import",
   tags: ["tags.leads", "tags.management"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   icon: "rotate-ccw",
 
   fields: customWidgetObject({

@@ -41,7 +41,7 @@ import {
 import { TicketReplyKind, TicketReplyKindOptions } from "../../../enum";
 import {
   EXAMPLE_REPLY_ID,
-  ticketAdminRoles,
+  ticketAdminChangeRoles,
   ticketErrorTypes,
 } from "../../../fields";
 import { scopedTranslation } from "../../../i18n";
@@ -64,7 +64,7 @@ const { POST } = createEndpoint({
   subCategory: "appMenuTickets",
   icon: "send",
   tags: ["tags.supportTickets", "tags.supportQueue"],
-  allowedRoles: ticketAdminRoles,
+  allowedRoles: ticketAdminChangeRoles,
   requiresConfirmation: true,
 
   fields: customWidgetObject({

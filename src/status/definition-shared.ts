@@ -30,6 +30,12 @@ export const statusReadRoles = [
 /** Only platform admins post incidents and run the probe by hand. */
 export const statusAdminRoles = [UserRole.ADMIN] as const;
 
+/** A model reads text from outsiders: only a person announces an incident. */
+export const statusAdminChangeRoles = [
+  ...statusAdminRoles,
+  UserRole.AI_TOOL_OFF,
+] as const;
+
 export const statusErrorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {
     title: "errors.validation.title" as const,

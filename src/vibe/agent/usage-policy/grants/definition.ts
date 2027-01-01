@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import {
   policySourceOptions,
+  usagePolicyChangeRoles,
   usagePolicyErrorTypes,
   usagePolicyRoles,
   userSourceGrantSchema,
@@ -111,7 +112,7 @@ const { PUT } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.policy"],
   icon: "user-check",
-  allowedRoles: usagePolicyRoles,
+  allowedRoles: usagePolicyChangeRoles,
   fields: customWidgetObject({
     render: UsagePolicyGrantSetWidget,
     usage: { request: "data", response: true },
@@ -192,7 +193,7 @@ const { DELETE } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.policy"],
   icon: "trash",
-  allowedRoles: usagePolicyRoles,
+  allowedRoles: usagePolicyChangeRoles,
   fields: customWidgetObject({
     render: UsagePolicyGrantDeleteWidget,
     usage: { request: "data", response: true },

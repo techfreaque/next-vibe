@@ -39,7 +39,7 @@ const { POST } = createEndpoint({
   subCategory: "Messages",
   icon: "file-text",
   tags: ["tag" as const],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: customWidgetObject({
     render: SystemMailReportContainer,

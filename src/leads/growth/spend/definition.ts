@@ -158,7 +158,7 @@ const { POST } = createEndpoint({
   subCategory: "growth",
   tags: ["tags.growth", "tags.spend"],
   aliases: [GROWTH_CHANNEL_SPEND_LOG_ALIAS],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   options: {
     mutationOptions: {

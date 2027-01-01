@@ -25,7 +25,7 @@ import {
   SUPPORT_TICKETS_MAIL_INTAKE_ALIAS,
   TICKET_MAIL_INTAKE_MAX_LIMIT,
 } from "../constants";
-import { ticketAdminRoles, ticketErrorTypes } from "../fields";
+import { ticketAdminChangeRoles, ticketErrorTypes } from "../fields";
 import { scopedTranslation } from "../i18n";
 
 const { POST } = createEndpoint({
@@ -40,7 +40,7 @@ const { POST } = createEndpoint({
   subCategory: "tasksCron",
   icon: "inbox",
   tags: ["tags.supportQueue"],
-  allowedRoles: ticketAdminRoles,
+  allowedRoles: ticketAdminChangeRoles,
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,
     title: "mailIntake.title",

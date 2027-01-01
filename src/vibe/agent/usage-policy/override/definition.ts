@@ -16,8 +16,8 @@ import {
   overrideActionOptions,
   overrideActionSchema,
   policySourceOptions,
+  usagePolicyChangeRoles,
   usagePolicyErrorTypes,
-  usagePolicyRoles,
 } from "../fields";
 import { scopedTranslation } from "../i18n";
 import { pacingOverrideSchema, policySourceSchema } from "../pacing";
@@ -40,7 +40,7 @@ const { POST } = createEndpoint({
   subCategory: "Tools",
   tags: ["tags.policy"],
   icon: "sliders",
-  allowedRoles: usagePolicyRoles,
+  allowedRoles: usagePolicyChangeRoles,
   cli: { firstCliArgKey: "source" },
   fields: customWidgetObject({
     render: UsagePolicyOverrideWidget,

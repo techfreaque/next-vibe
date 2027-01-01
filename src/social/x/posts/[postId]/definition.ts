@@ -17,7 +17,7 @@ import {
 import { z } from "zod";
 
 import { X_DELETE_ALIAS } from "../../constants";
-import { EXAMPLE_POST_ID, xErrorTypes, xRoles } from "../../fields";
+import { EXAMPLE_POST_ID, xChangeRoles, xErrorTypes } from "../../fields";
 import { scopedTranslation } from "../../i18n";
 
 const XDeleteWidgetLazy = lazyWidget(() =>
@@ -36,7 +36,7 @@ const { DELETE } = createEndpoint({
   category: "publishing",
   subCategory: "xAccount",
   tags: ["tags.x" as const],
-  allowedRoles: xRoles,
+  allowedRoles: xChangeRoles,
   requiresConfirmation: true,
   ui: { kind: "action", scope: "platform" },
   options: {

@@ -35,7 +35,7 @@ export const { POST } = createEndpoint({
   category: "analytics",
   subCategory: "Vibe Sense",
   tags: ["tags.vibeSense" as const],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,

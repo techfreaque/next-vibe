@@ -11,6 +11,12 @@ import {
 
 export const usagePolicyRoles = [UserRole.ADMIN, UserRole.MCP_VISIBLE] as const;
 
+/** A model reads text from outsiders: only a person changes who may spend which quota. */
+export const usagePolicyChangeRoles = [
+  ...usagePolicyRoles,
+  UserRole.AI_TOOL_OFF,
+] as const;
+
 export const policySourceOptions = [
   {
     value: "claude-code",

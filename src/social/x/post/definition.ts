@@ -22,9 +22,9 @@ import {
   EXAMPLE_LINK,
   EXAMPLE_POST,
   EXAMPLE_TEXT,
+  xChangeRoles,
   xErrorTypes,
   xPostSchema,
-  xRoles,
 } from "../fields";
 import { scopedTranslation } from "../i18n";
 import { X_IMAGE_DATA_LENGTH } from "../text";
@@ -45,7 +45,7 @@ const { POST } = createEndpoint({
   category: "publishing",
   subCategory: "xAccount",
   tags: ["tags.x" as const],
-  allowedRoles: xRoles,
+  allowedRoles: xChangeRoles,
   requiresConfirmation: true,
   ui: { kind: "action", scope: "platform" },
   options: {

@@ -38,7 +38,7 @@ const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
   path: ["vibe", "agent", "refusal-index", "questions", "[id]"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   title: "questions.patch.title" as const,
   titleShort: "questions.patch.titleShort" as const,
@@ -193,7 +193,7 @@ const { DELETE } = createEndpoint({
   scopedTranslation,
   method: Methods.DELETE,
   path: ["vibe", "agent", "refusal-index", "questions", "[id]"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   title: "questions.delete.title" as const,
   titleShort: "questions.delete.titleShort" as const,

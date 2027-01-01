@@ -35,7 +35,7 @@ export const { POST } = createEndpoint({
   icon: "plus",
   category: "ssh",
   subCategory: "Connections",
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   tags: ["category" as const],
 
   fields: customWidgetObject({

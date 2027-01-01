@@ -42,7 +42,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["vibe", "agent", "chat", "public-feed", "post"],
   aliases: [FORUM_POST_ALIAS] as const,
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,

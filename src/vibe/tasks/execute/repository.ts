@@ -35,6 +35,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import { markHttpRefusalReported } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
+import { refuseStoredTaskForAi } from "../cron/ai-target";
 import { splitTaskArgs } from "../cron/arg-splitter";
 import { shouldRecordSuccessfulExecution } from "../cron/create-execution";
 import { cronTasks, dbUserIdToOwner } from "../cron/db";
@@ -66,10 +67,13 @@ export class TaskExecuteRepository {
     logger: EndpointLogger,
     t: TaskExecuteT,
     abortSignal: AbortSignal,
+    platform: Platform,
   ): Promise<ResponseType<TaskExecuteResponseOutput>> {
-    const confined = refuseInFolderRun(locale);
-    if (confined) {
-      return confined;
+    const refused =
+      refuseInFolderRun(locale) ??
+      (await refuseStoredTaskForAi(platform, data.taskId, locale));
+    if (refused) {
+      return refused;
     }
     const isAdmin =
       !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);

@@ -11,6 +11,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "../../platforms/platforms";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import {
   CronTaskPriority,
@@ -56,6 +57,7 @@ test("a 4xx from the task's route is passed through at once, not retried into a 
     createEndpointLogger(false, defaultLocale),
     t,
     new AbortController().signal,
+    Platform.CLI,
   );
   expect(Date.now() - startedAt).toBeLessThan(30_000);
   expect(result.success).toBe(false);
