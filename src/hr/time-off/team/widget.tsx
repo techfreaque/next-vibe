@@ -339,8 +339,9 @@ export function TimeOffTeamWidget({
                     label: weekdayFormat(locale).format(new Date(date)),
                   })),
                 ]}
-                rows={[...away, ...asked, ...there, ...off].map(
-                  ({ person, day }) => ({
+                rows={groups
+                  .flatMap(({ entries }) => entries)
+                  .map(({ person, day }) => ({
                     id: person.employeeId,
                     onOpen: () => openEmployee(person.employeeId),
                     cells: {
@@ -353,8 +354,7 @@ export function TimeOffTeamWidget({
                         ]),
                       ),
                     },
-                  }),
-                )}
+                  }))}
                 compact={
                   <Div className="flex flex-col gap-4">
                     {groups.map((group) => (
