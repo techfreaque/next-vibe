@@ -56,7 +56,11 @@ const SAFE_REF = new RegExp(
 );
 
 const INVENTORY_RELEASE = "VIBE_RELEASE";
-const DANGLING_IMAGE_FILTER = "--filter dangling=true";
+/** Lists release images that lost every tag, as a second build of a commit leaves behind. */
+export const DANGLING_RELEASE_FILTERS = [
+  "dangling=true",
+  `label=org.opencontainers.image.source=${RELEASE_SOURCE_URL}`,
+] as const;
 export const RELEASE_INSPECT_FORMAT = `${INVENTORY_RELEASE}|{{.Id}}|{{index .Config.Labels "org.opencontainers.image.source"}}|{{index .Config.Labels "org.opencontainers.image.revision"}}|{{index .Config.Labels "${RELEASE_REFS_LABEL}"}}|{{index .Config.Labels "${RELEASE_SCOPE_LABEL}"}}`;
 
 /** Image-push records the refs it owns. Earlier builds only prove their SHA tag. */
@@ -352,7 +356,7 @@ export function remoteInventoryScript(repository: string): string {
     DOCKER_ROOT_SCRIPT,
     `echo "${INVENTORY_FREE} $(${DOCKER_FREE_KIB_SCRIPT})"`,
     `images=$(docker images --no-trunc --format '${INVENTORY_IMAGE}|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}' ${repository}) || exit 3`,
-    `dangling=$(docker images --no-trunc ${DANGLING_IMAGE_FILTER} --filter 'label=org.opencontainers.image.source=${RELEASE_SOURCE_URL}' --format '${INVENTORY_IMAGE}|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}') || exit 3`,
+    `dangling=$(docker images --no-trunc ${DANGLING_RELEASE_FILTERS.map((filter) => `--filter '${filter}'`).join(" ")} --format '${INVENTORY_IMAGE}|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}') || exit 3`,
     `printf '%s\\n' "$images" "$dangling"`,
     `image_ids=$(printf '%s\\n' "$images" "$dangling" | cut -d '|' -f 4 | sort -u)`,
     `if [ -n "$image_ids" ]; then docker image inspect -f '${RELEASE_INSPECT_FORMAT}' $image_ids || exit 3; fi`,
@@ -416,8 +420,8 @@ export function parseRemoteInventory(
 }
 
 /** A release with an operational alias is handled by tag retention. */
-export function selectRemoteDanglingReleaseIds(
-  inventory: RemoteInventory,
+export function selectDanglingReleaseIds(
+  inventory: Pick<RemoteInventory, "entries" | "containerImageIds">,
 ): string[] {
   const protectedIds = new Set(inventory.containerImageIds);
   for (const entry of inventory.entries) {
@@ -511,7 +515,7 @@ export function selectRemoteDeployedImageRefsToRemove(params: {
         !inventory.containerImageIds.includes(id),
     )
     .map(({ repository, tag }) => `${repository}:${tag}`);
-  return [...staleTags, ...selectRemoteDanglingReleaseIds(inventory)];
+  return [...staleTags, ...selectDanglingReleaseIds(inventory)];
 }
 
 /** Result line prefixes of remoteRetentionScript. */

@@ -23,14 +23,24 @@ case $cgroup_version in
 esac
 expected="$limit_bytes 0"
 
+# BuildKit's default GC keeps 97 GB free / 10 GB reserved, which evicts the
+# ~4.8 GB `bun install` layer on every build whenever the root disk has <97 GB
+# free and invalidates layer reuse for >60% of the image. Reserve 20 GB, keep
+# 15 GB free, cap at 30 GB (matching ImagePushCleanup).
+gc=--oci-worker-gc-keepstorage=20000,15000,30000
+image=moby/buildkit:v0.34.2
+# Both only apply when a builder is created. Recreate one that differs, keep
+# its cache, and never touch one that is building.
+if config=$(docker buildx inspect --bootstrap "$builder" 2>/dev/null) &&
+  [[ $config != *"$gc"* || $config != *"image=\"$image\""* ]]; then
+  docker exec "$container" flock -n /tmp/vibe-image-build.lock true ||
+    { echo 'Image build lock unavailable. Another image build may be running.' >&2; exit 1; }
+  docker buildx rm --keep-state "$builder" >/dev/null
+fi
 if ! docker buildx inspect "$builder" >/dev/null 2>&1; then
-  # BuildKit's default GC keeps 97 GB free / 10 GB reserved, which evicts the
-  # ~4.8 GB `bun install` layer on every build whenever the root disk has <97 GB
-  # free and invalidates layer reuse for >60% of the image. Reserve 20 GB (cap
-  # 30 GB, matching ImagePushCleanup) while keeping network.host entitlement.
   docker buildx create --name "$builder" --driver docker-container \
-    --driver-opt "memory=$limit_bytes,memory-swap=$swap_bytes,network=host" \
-    --buildkitd-flags "--allow-insecure-entitlement=network.host --oci-worker-gc-keepstorage=20000,15000,30000" >/dev/null ||
+    --driver-opt "image=$image,memory=$limit_bytes,memory-swap=$swap_bytes,network=host" \
+    --buildkitd-flags "--allow-insecure-entitlement=network.host $gc" >/dev/null ||
     docker buildx inspect "$builder" >/dev/null
 fi
 docker buildx inspect --bootstrap "$builder" >/dev/null

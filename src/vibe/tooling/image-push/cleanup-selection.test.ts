@@ -440,7 +440,7 @@ describe("parseRemoteInventory", () => {
       "docker container inspect -f 'VIBE_CTR|{{.Image}}|{{.Config.Image}}|{{.State.Status}}'",
     );
     expect(remoteInventoryScript(REPO)).toContain(
-      `--filter dangling=true --filter 'label=org.opencontainers.image.source=${RELEASE_SOURCE_URL}'`,
+      `--filter 'dangling=true' --filter 'label=org.opencontainers.image.source=${RELEASE_SOURCE_URL}'`,
     );
     expect(remoteInventoryScript("ghcr.io/x/y; rm -rf /")).toBe("exit 2");
   });

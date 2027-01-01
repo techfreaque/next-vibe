@@ -24,8 +24,8 @@ import {
   RETENTION_DISK,
   RETENTION_FAIL,
   RETENTION_OK,
+  selectDanglingReleaseIds,
   selectImageRefsToRemove,
-  selectRemoteDanglingReleaseIds,
   selectRemoteDeployedImageRefsToRemove,
 } from "./cleanup-selection";
 import type { ImagePushT } from "./i18n";
@@ -101,7 +101,7 @@ export class ImagePushRemoteRetention {
         keepTags: remotePinnedTags(box.node, params.secondaryTag),
         containerImageIds: inventory.containerImageIds,
       }),
-      ...selectRemoteDanglingReleaseIds(inventory),
+      ...selectDanglingReleaseIds(inventory),
     ];
     await ImagePushRemoteRetention.retain(box, inventory, refs, logger, t);
     const after = await ImagePushRemoteRetention.inventory(

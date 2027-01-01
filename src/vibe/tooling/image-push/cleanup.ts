@@ -23,6 +23,7 @@ import {
   BUILD_CACHE_KEEP_GB,
   BUILD_CACHE_KEEP_HOURS,
   CLEANUP_IMAGE_REPO,
+  DANGLING_RELEASE_FILTERS,
   KEEP_BUILDS,
   KEEP_EXPORTS,
   type LocalImageEntry,
@@ -30,6 +31,7 @@ import {
   MIN_FREE_GB,
   PINNED_TAGS,
   RELEASE_INSPECT_FORMAT,
+  selectDanglingReleaseIds,
   selectExportEntriesToRemove,
   selectImageRefsToRemove,
   selectLocalImageRefsToRemove,
@@ -162,8 +164,9 @@ export class ImagePushCleanup {
 
   /**
    * Uses the existing low-disk retention before a build and the stricter
-   * local policy after a push. Uses plain docker rmi and requires both the
-   * image and container inventories before selecting refs.
+   * local policy after a push. Both also remove untagged releases no container
+   * uses. Uses plain docker rmi and requires both the image and container
+   * inventories before selecting refs.
    */
   private static removeOldImageTags(
     image: string,
@@ -183,25 +186,29 @@ export class ImagePushCleanup {
       return;
     }
 
-    const listed = ImagePushCleanup.docker([
+    const listArgs = [
       "images",
       "--no-trunc",
       "--format",
       "{{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.CreatedAt}}",
-      image,
+    ];
+    const listed = ImagePushCleanup.docker([...listArgs, image]);
+    const dangling = ImagePushCleanup.docker([
+      ...listArgs,
+      ...DANGLING_RELEASE_FILTERS.flatMap((filter) => ["--filter", filter]),
     ]);
     const containers = ImagePushCleanup.containerImageIds();
-    if (!listed.ok || containers === undefined) {
+    if (!listed.ok || !dangling.ok || containers === undefined) {
       logger.warn(
         t("post.repository.messages.cleanupListFailed", {
           image,
-          error: listed.ok ? "docker ps" : listed.stderr,
+          error: listed.stderr || dangling.stderr || "docker ps",
         }),
       );
       return;
     }
 
-    const entries: LocalImageEntry[] = listed.stdout
+    const entries: LocalImageEntry[] = `${listed.stdout}\n${dangling.stdout}`
       .split("\n")
       .filter(Boolean)
       .map((line) => {
@@ -228,7 +235,7 @@ export class ImagePushCleanup {
       return;
     }
     markManagedImageTags(entries, metadata.stdout);
-    const refs =
+    const taggedRefs =
       policy.phase === "beforeBuild"
         ? selectImageRefsToRemove({
             repository: CLEANUP_IMAGE_REPO,
@@ -242,13 +249,17 @@ export class ImagePushCleanup {
             currentTag: policy.currentTag,
             containerImageIds: containers,
           });
-    if (refs === undefined) {
+    if (taggedRefs === undefined) {
       logger.warn(
         t("post.repository.messages.cleanupCurrentMissing", { image }),
       );
       return;
     }
 
+    const refs = [
+      ...taggedRefs,
+      ...selectDanglingReleaseIds({ entries, containerImageIds: containers }),
+    ];
     const removed: string[] = [];
     for (const ref of refs) {
       const result = ImagePushCleanup.docker([

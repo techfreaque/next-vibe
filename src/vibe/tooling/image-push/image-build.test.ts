@@ -44,6 +44,8 @@ interface MockBuildEnv {
   hostConfigMemory: string;
   hostConfigSwap: string;
   builderMissing?: boolean;
+  /** The builder exists with BuildKit's default cache limits and no pinned image. */
+  builderOutdated?: boolean;
   inspectFails?: boolean;
   cgroupMemory?: string;
   cgroupSwapOrMemsw?: string;
@@ -59,6 +61,7 @@ interface MockRunResult {
   stdout: string;
   stderr: string;
   creates: string[];
+  removes: string[];
   updates: string[];
   buildRan: boolean;
   finalHostConfig: string;
@@ -123,6 +126,7 @@ CGROUP=${JSON.stringify(cgroupDir)}
 PROC=${JSON.stringify(procDir)}
 MODE=${JSON.stringify(cfg.cgroupMode)}
 BUILDER_MISSING=${cfg.builderMissing ? "1" : "0"}
+BUILDER_OUTDATED=${cfg.builderOutdated ? "1" : "0"}
 INSPECT_FAILS=${cfg.inspectFails ? "1" : "0"}
 UPDATE_IGNORES_KERNEL=${cfg.updateIgnoresKernel ? "1" : "0"}
 LOCK_BUSY=${cfg.lockBusy ? "1" : "0"}
@@ -139,6 +143,17 @@ case "$1" in
         if [[ "$BUILDER_MISSING" == "1" && ! -f "$STATE/created" ]]; then
           exit 1
         fi
+        if [[ "$BUILDER_OUTDATED" == "1" && ! -f "$STATE/created" ]]; then
+          if [[ -f "$STATE/removes" ]]; then exit 1; fi
+          echo 'BuildKit daemon flags: --allow-insecure-entitlement=network.host'
+          exit 0
+        fi
+        echo 'Driver Options: network="host" image="moby/buildkit:v0.34.2"'
+        echo 'BuildKit daemon flags: --allow-insecure-entitlement=network.host --oci-worker-gc-keepstorage=20000,15000,30000'
+        exit 0
+        ;;
+      rm)
+        echo "$*" >> "$STATE/removes"
         exit 0
         ;;
       create)
@@ -279,6 +294,7 @@ esac
   });
 
   const createsPath = join(stateDir, "creates");
+  const removesPath = join(stateDir, "removes");
   const updatesPath = join(stateDir, "updates");
   const buildsPath = join(stateDir, "builds");
   return {
@@ -287,6 +303,9 @@ esac
     stderr: proc.stderr ?? "",
     creates: existsSync(createsPath)
       ? readFileSync(createsPath, "utf-8").trim().split("\n").filter(Boolean)
+      : [],
+    removes: existsSync(removesPath)
+      ? readFileSync(removesPath, "utf-8").trim().split("\n").filter(Boolean)
       : [],
     updates: existsSync(updatesPath)
       ? readFileSync(updatesPath, "utf-8").trim().split("\n").filter(Boolean)
@@ -517,6 +536,52 @@ describe("scripts/image-build.sh cgroup limit enforcement", () => {
     expect(res.creates[0]).toContain(
       "--oci-worker-gc-keepstorage=20000,15000,30000",
     );
+  });
+
+  it("recreates a builder with outdated limits and keeps its cache", () => {
+    const res = runMockedImageBuild({
+      cgroupMode: "v2",
+      hostConfigMemory: String(LIMIT_BYTES),
+      hostConfigSwap: String(SWAP_V2),
+      builderOutdated: true,
+    });
+
+    expect(res.status).toBe(0);
+    expect(res.removes).toEqual(["buildx rm --keep-state test-builder"]);
+    expect(res.creates).toHaveLength(1);
+    expect(res.creates[0]).toContain("image=moby/buildkit:v");
+    expect(res.creates[0]).toContain(
+      "--oci-worker-gc-keepstorage=20000,15000,30000",
+    );
+    expect(res.buildRan).toBe(true);
+  });
+
+  it("leaves a builder with outdated limits alone while it is building", () => {
+    const res = runMockedImageBuild({
+      cgroupMode: "v2",
+      hostConfigMemory: String(LIMIT_BYTES),
+      hostConfigSwap: String(SWAP_V2),
+      builderOutdated: true,
+      lockBusy: true,
+    });
+
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("Image build lock unavailable");
+    expect(res.removes).toEqual([]);
+    expect(res.creates).toEqual([]);
+    expect(res.buildRan).toBe(false);
+  });
+
+  it("keeps a builder that already has the right limits", () => {
+    const res = runMockedImageBuild({
+      cgroupMode: "v2",
+      hostConfigMemory: String(LIMIT_BYTES),
+      hostConfigSwap: String(SWAP_V2),
+    });
+
+    expect(res.status).toBe(0);
+    expect(res.removes).toEqual([]);
+    expect(res.creates).toEqual([]);
   });
 
   it("completes cleanly via buildSnapshotBashArgs even when the script file on disk is rewritten mid-build", () => {
