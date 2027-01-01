@@ -699,6 +699,7 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       billNumber: "INV-2026-101",
       status: BillStatus.APPROVED,
       total: 150.25,
+      metadata: { creditorIban: CREDITOR_IBAN_SK },
     });
     const bill2 = await insertBill({
       supplierName: "Alpine Tools GmbH",
@@ -1162,6 +1163,7 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       billNumber: "INV-SOLE-001",
       status: BillStatus.APPROVED,
       total: 40,
+      metadata: { creditorIban: CREDITOR_IBAN_NL },
     });
     const created = await PaymentBatchCreateRepository.createBatch(
       checkerAdminId,
@@ -1736,5 +1738,187 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     if (!exportCancelled.success) {
       expect(exportCancelled.errorType).toBe(ErrorResponseTypes.CONFLICT);
     }
+  });
+
+  it("changes, sends, updates and pays a draft, and never lets money go to the wrong account", async () => {
+    const { PaymentBatchCreateRepository } =
+      await import("./create/repository");
+    const { PaymentBatchGetRepository } =
+      await import("./[batchId]/get/repository");
+    const { PaymentBatchListRepository } = await import("./list/repository");
+    const { PaymentBatchApproveRepository } =
+      await import("./[batchId]/approve/repository");
+    const { PaymentBatchExportRepository } =
+      await import("./[batchId]/export/repository");
+    const { SupplierAccountRepository } =
+      await import("../payment-plan/supplier-account/repository");
+    const account = "AT483200000012345864";
+    const bill = (billNumber: string, supplierName: string): Promise<string> =>
+      insertBill({
+        supplierName,
+        billNumber,
+        status: BillStatus.APPROVED,
+        total: 40,
+        metadata: { creditorIban: account },
+      });
+    const first = await bill("FLOW-1", "Flow Paper");
+    const second = await bill("FLOW-2", "Flow Paper");
+    const save = (
+      billIds: string[],
+      change: { batchId?: string; expectedRevision?: number; dryRun?: boolean },
+      creditorIban?: string,
+    ): ReturnType<typeof PaymentBatchCreateRepository.createBatch> =>
+      PaymentBatchCreateRepository.createBatch(
+        makerAccountantId,
+        {
+          companyId,
+          requestedExecutionDate: "2099-12-12",
+          saveAsDraft: true,
+          items: billIds.map((billId) => ({ billId, creditorIban })),
+          ...change,
+        },
+        logger,
+        defaultLocale,
+      );
+
+    // The company's own account is no supplier's account, also not in a draft.
+    expect(await save([first], {}, DEBTOR_IBAN_DE)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+      message: expect.stringContaining("FLOW-1"),
+    });
+    const draft = await save([first], {});
+    const batchId = draft.success ? draft.data.id : null;
+    if (!batchId) {
+      expect.unreachable("Expected a draft");
+      return;
+    }
+    const read = (): ReturnType<typeof PaymentBatchGetRepository.getBatch> =>
+      PaymentBatchGetRepository.getBatch(
+        makerAccountantId,
+        { batchId },
+        logger,
+        defaultLocale,
+      );
+    const step = (
+      userId: string,
+      action: "approve" | "submit" | "update",
+      expectedRevision: number,
+    ): ReturnType<typeof PaymentBatchApproveRepository.reviewBatch> =>
+      PaymentBatchApproveRepository.reviewBatch(
+        userId,
+        { batchId },
+        { action, expectedRevision },
+        logger,
+        defaultLocale,
+      );
+
+    // Checking a change saves nothing, saving keeps the same run.
+    const change = { batchId, expectedRevision: 1 };
+    expect(
+      await save([first, second], { ...change, dryRun: true }),
+    ).toMatchObject({ data: { id: null, itemCount: 2 } });
+    expect(await read()).toMatchObject({ data: { itemCount: 1, revision: 1 } });
+    expect(await save([first, second], change)).toMatchObject({
+      data: { id: batchId, controlSum: "80.00", revision: 2 },
+    });
+    expect(await save([first], change)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+
+    // Another supplier with the same account holds the run back.
+    const stranger = await bill("FLOW-3", "Flow Paint");
+    await pg.query(
+      "INSERT INTO contact_partners (id, company_id, name, is_vendor, iban) VALUES ($1, $2, 'Flow Paint', true, $3)",
+      [crypto.randomUUID(), companyId, account],
+    );
+    expect(await step(makerAccountantId, "submit", 2)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+      message: expect.stringContaining("Flow Paint"),
+    });
+    const confirm = (
+      confirmShared: boolean,
+    ): ReturnType<typeof SupplierAccountRepository.save> =>
+      SupplierAccountRepository.save(
+        { billId: stranger, iban: account, confirmShared },
+        makerAccountantId,
+        logger,
+        defaultLocale,
+      );
+    expect((await confirm(false)).success).toBe(false);
+    expect(await confirm(true)).toMatchObject({
+      data: { savedIban: account },
+    });
+    expect(await step(makerAccountantId, "submit", 2)).toMatchObject({
+      data: { status: "PENDING_APPROVAL", revision: 3 },
+    });
+
+    // The supplier's account is deleted: the money waits until one is saved.
+    const keepAccount = (creditorIban?: string): Promise<object> =>
+      pg.query("UPDATE payment_bills SET metadata = $2::jsonb WHERE id = $1", [
+        first,
+        JSON.stringify({ creditorIban }),
+      ]);
+    await keepAccount();
+    expect(await read()).toMatchObject({
+      data: {
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            billId: first,
+            problems: [{ kind: "unsavedAccount" }],
+          }),
+        ]),
+      },
+    });
+    expect((await step(checkerAdminId, "approve", 3)).success).toBe(false);
+    await keepAccount(account);
+
+    // A part payment in between: the run pays too much until it is updated.
+    await postPartialApPayment(second, 15);
+    expect(await read()).toMatchObject({
+      data: {
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            billId: second,
+            problems: [expect.objectContaining({ kind: "tooMuch" })],
+          }),
+        ]),
+      },
+    });
+    expect((await step(checkerAdminId, "approve", 3)).success).toBe(false);
+    expect(await step(makerAccountantId, "update", 3)).toMatchObject({
+      data: { status: "PENDING_APPROVAL", revision: 4 },
+    });
+    expect(await read()).toMatchObject({ data: { controlSum: "65.00" } });
+    expect(await step(checkerAdminId, "approve", 4)).toMatchObject({
+      data: { status: "APPROVED" },
+    });
+    expect(
+      await PaymentBatchExportRepository.exportBatch(
+        makerAccountantId,
+        { batchId },
+        {},
+        logger,
+        defaultLocale,
+      ),
+    ).toMatchObject({ data: { status: "EXPORTED", controlSum: "65.00" } });
+
+    // Paid is what the books say, not what somebody clicked.
+    const listed = async (): Promise<string[]> => {
+      const list = await PaymentBatchListRepository.listBatches(
+        makerAccountantId,
+        { companyId, status: "PAID", page: 1, pageSize: 20 },
+        logger,
+        defaultLocale,
+      );
+      return list.success ? list.data.batches.map(({ id }) => id) : [];
+    };
+    expect(await listed()).not.toContain(batchId);
+    await postPartialApPayment(first, 40);
+    await postPartialApPayment(second, 25);
+    expect(await listed()).toContain(batchId);
+    expect(await read()).toMatchObject({ data: { status: "PAID" } });
   });
 });

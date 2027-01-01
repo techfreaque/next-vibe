@@ -511,6 +511,7 @@ export const translations: typeof enTranslations = {
     ownAccount: "Toto je váš vlastný účet.",
     sharedAccount: "Rovnaký účet ako {{names}}.",
     newAccount: "Dodávateľ má teraz iný účet.",
+    unsavedAccount: "Tento účet nie je uložený pri dodávateľovi.",
     unreviewedAccount: "Účet sa zmenil a nikto to neskontroloval.",
     tooMuch: "Platí o {{tooMuch}} viac. Ešte otvorené: {{open}}.",
     solve: {

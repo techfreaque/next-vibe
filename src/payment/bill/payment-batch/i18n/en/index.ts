@@ -509,6 +509,7 @@ export const translations = {
     ownAccount: "This is your own bank account.",
     sharedAccount: "Same bank account as {{names}}.",
     newAccount: "The supplier has a different bank account now.",
+    unsavedAccount: "This bank account is not saved with the supplier.",
     unreviewedAccount: "The bank account changed and nobody has checked it.",
     tooMuch: "Pays {{tooMuch}} too much. Still open: {{open}}.",
     solve: {

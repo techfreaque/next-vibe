@@ -23,6 +23,7 @@ export const PAYMENT_PROBLEMS = [
   "ownAccount",
   "sharedAccount",
   "newAccount",
+  "unsavedAccount",
   "unreviewedAccount",
   "tooMuch",
 ] as const;
@@ -52,6 +53,7 @@ export const PAYMENT_PROBLEM_KEYS = {
   ownAccount: "problems.ownAccount",
   sharedAccount: "problems.sharedAccount",
   newAccount: "problems.newAccount",
+  unsavedAccount: "problems.unsavedAccount",
   unreviewedAccount: "problems.unreviewedAccount",
   tooMuch: "problems.tooMuch",
 } as const satisfies Record<PaymentProblemKind, string>;
@@ -77,6 +79,7 @@ export const PAYMENT_SOLUTIONS = {
   ownAccount: "account",
   sharedAccount: "account",
   newAccount: "update",
+  unsavedAccount: "addAccount",
   unreviewedAccount: "audit",
   tooMuch: "update",
 } as const satisfies Record<PaymentProblemKind, PaymentSolution>;
@@ -92,13 +95,16 @@ export const PAYMENT_SOLUTION_KEYS = {
 } as const satisfies Record<PaymentSolution, string>;
 
 /**
- * What keeps a run from being saved. A changed account may still be reviewed
- * while the run waits; approval and bank file refuse it until then.
+ * What keeps a run from being saved. An account may still be reviewed or saved
+ * with the supplier while the run waits; approval and bank file refuse it
+ * until then.
  */
 export function savingProblems(
   problems: readonly PaymentProblem[],
 ): PaymentProblem[] {
-  return problems.filter(({ kind }) => kind !== "unreviewedAccount");
+  return problems.filter(
+    ({ kind }) => kind !== "unreviewedAccount" && kind !== "unsavedAccount",
+  );
 }
 
 /** The sentence every screen and every refusal uses for a problem. */
@@ -155,6 +161,8 @@ export function paymentProblems(facts: PaymentFacts): PaymentProblem[] {
       hasAccount &&
       facts.supplierIban !== null &&
       facts.supplierIban !== facts.iban,
+    unsavedAccount:
+      facts.isValidIban && !facts.isOwnAccount && facts.supplierIban === null,
     unreviewedAccount: facts.isUnreviewed,
     tooMuch: !isPaid && facts.amountCents > facts.openCents,
   };

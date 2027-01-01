@@ -521,6 +521,7 @@ export const translations: typeof enTranslations = {
     ownAccount: "Esta es tu propia cuenta.",
     sharedAccount: "Misma cuenta que {{names}}.",
     newAccount: "El proveedor tiene ahora otra cuenta.",
+    unsavedAccount: "Esta cuenta no está guardada en el proveedor.",
     unreviewedAccount: "La cuenta ha cambiado y nadie la ha revisado.",
     tooMuch: "Paga {{tooMuch}} de más. Pendiente: {{open}}.",
     solve: {

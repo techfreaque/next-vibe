@@ -495,6 +495,7 @@ export const translations: typeof enTranslations = {
     ownAccount: "यह आपका अपना बैंक खाता है।",
     sharedAccount: "{{names}} का भी यही बैंक खाता है।",
     newAccount: "सप्लायर का बैंक खाता अब अलग है।",
+    unsavedAccount: "यह बैंक खाता आपूर्तिकर्ता के साथ सेव नहीं है।",
     unreviewedAccount: "बैंक खाता बदला है और किसी ने जांचा नहीं है।",
     tooMuch: "{{tooMuch}} ज़्यादा भुगतान। बाकी: {{open}}.",
     solve: {

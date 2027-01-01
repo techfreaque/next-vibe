@@ -528,6 +528,7 @@ export const translations: typeof enTranslations = {
     ownAccount: "Hier steht dein eigenes Bankkonto.",
     sharedAccount: "Gleiches Bankkonto wie {{names}}.",
     newAccount: "Der Lieferant hat jetzt ein anderes Bankkonto.",
+    unsavedAccount: "Dieses Bankkonto ist beim Lieferanten nicht gespeichert.",
     unreviewedAccount:
       "Das Bankkonto hat sich geändert. Das hat noch niemand geprüft.",
     tooMuch: "Zahlt {{tooMuch}} zu viel. Noch offen: {{open}}.",

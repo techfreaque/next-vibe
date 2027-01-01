@@ -516,6 +516,7 @@ export const translations: typeof enTranslations = {
     ownAccount: "Ini rekening Anda sendiri.",
     sharedAccount: "Rekening sama dengan {{names}}.",
     newAccount: "Rekening pemasok sudah berubah.",
+    unsavedAccount: "Rekening ini belum disimpan pada pemasok.",
     unreviewedAccount: "Rekening berubah dan belum ada yang memeriksanya.",
     tooMuch: "Kelebihan bayar {{tooMuch}}. Sisa: {{open}}.",
     solve: {
