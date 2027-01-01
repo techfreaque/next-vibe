@@ -9825,10 +9825,10 @@ const chunk0: EndpointMeta[] = [
           reference: "parentName",
           priority: [
             "role",
-            "phone",
-            "email",
             "openBalance",
             "payable",
+            "phone",
+            "email",
             "toBill",
             "city",
             "kind",
