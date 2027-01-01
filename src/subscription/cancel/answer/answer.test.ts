@@ -54,13 +54,13 @@ import { CancellationAnswerRepository } from "./repository";
 const logger = createEndpointLogger(false, "en-US");
 const LOCALE = "en-US";
 
-// Without a key of a provider there is no cheaper model to name.
-const { openRouter } = envAvailability;
+// The host of the models below. Without its key there is no cheaper one to name.
+const { nanoGPT } = envAvailability;
 beforeAll(() => {
-  envAvailability.openRouter = true;
+  envAvailability.nanoGPT = true;
 });
 afterAll(() => {
-  envAvailability.openRouter = openRouter;
+  envAvailability.nanoGPT = nanoGPT;
 });
 
 const guest: JwtPayloadType = {
@@ -324,14 +324,14 @@ describe("the answer to a cancellation", () => {
           ...(requestType && { requestType }),
         },
       });
-      const kimi = ChatModelId.KIMI_K3_1_PRO_UNCENSORED;
+      const dear = ChatModelId.ARLEN_1;
       await db.insert(creditTransactions).values([
         charge(ChatModelId.GLM_5_3_UNCENSORED, 2, "a"),
         // Two wallets shared one answer, and compacting is no answer.
-        charge(kimi, 10, "b"),
-        charge(kimi, 20, "b"),
-        charge(kimi, 8, "c"),
-        charge(kimi, 4, "d", "compacting"),
+        charge(dear, 10, "b"),
+        charge(dear, 20, "b"),
+        charge(dear, 8, "c"),
+        charge(dear, 4, "d", "compacting"),
         charge(ImageGenModelId.CHROMA, 2, "e"),
       ]);
       const read = await CancellationAnswerRepository.read(
@@ -344,7 +344,7 @@ describe("the answer to a cancellation", () => {
       expect(
         spent?.models.map((model) => [model.id, model.creditsPerAnswer]),
       ).toEqual([
-        [kimi, 21],
+        [dear, 21],
         [ChatModelId.GLM_5_3_UNCENSORED, 2],
       ]);
       expect([spent?.pictures, spent?.videos]).toEqual([true, false]);
@@ -356,14 +356,14 @@ describe("the answer to a cancellation", () => {
       await CancellationAnswerRepository.save(
         {
           reasons: [CancellationReason.TOO_EXPENSIVE],
-          followUpChoices: [kimi, "plan"],
+          followUpChoices: [dear, "plan"],
         },
         customer(userId),
         logger,
         LOCALE,
       );
       expect((await rowOf(id)).followUpChoices).toEqual([
-        { value: kimi, credits: 21 },
+        { value: dear, credits: 21 },
         { value: "plan" },
       ]);
       mail.mockClear();
