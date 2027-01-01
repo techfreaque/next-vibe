@@ -147,6 +147,7 @@ const { POST } = createEndpoint({
       }),
       fiscalYear: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
+        presentation: "year",
         fieldType: FieldDataType.NUMBER,
         label: "fields.fiscalYear" as const,
         schema: z.coerce.number().int().min(2000).max(2100).optional(),
@@ -329,6 +330,7 @@ const fields = customWidgetObject({
     }),
     fiscalYear: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
+      presentation: "year",
       fieldType: FieldDataType.NUMBER,
       includeInCacheKey: true,
       label: "fields.fiscalYear" as const,
@@ -353,6 +355,7 @@ const fields = customWidgetObject({
 
     planYear: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
+      presentation: "year",
       fieldType: FieldDataType.NUMBER,
       includeInCacheKey: true,
       label: "fields.planYear" as const,
