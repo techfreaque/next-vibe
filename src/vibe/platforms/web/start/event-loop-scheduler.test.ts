@@ -319,6 +319,14 @@ describe("describeSchedulerEvidence", () => {
         56,
       ),
     ).toBe("outside-cpu-and-runnable-wait");
+    // Prod 2kUJ_y6gGsGEaGsz: the main thread ran between the collector's stops.
+    expect(
+      describeSchedulerEvidence(
+        { stallThreadCpuMs: 73, stallRunQueueMs: 39, stallGcThreadCpuMs: 112 },
+        108,
+        56,
+      ),
+    ).toBe("garbage-collection");
   });
 
   it("bounds runnable wait without assigning the whole sampled interval to the stall", () => {

@@ -34,6 +34,7 @@ import {
   threadSchedulerDelta,
   vcpuStealMs,
 } from "./start/event-loop-scheduler";
+import { readProcFile } from "./start/proc-file";
 import { rendererRequestsDuring } from "./start/renderer-requests";
 
 export { allowProcessExit };
@@ -342,25 +343,19 @@ function observeGc(events: GcEvent[]): (() => void) | undefined {
   }
 }
 
-async function readRendererThread(): Promise<
+function readRendererThread():
   | (NonNullable<ReturnType<typeof parseThreadSchedstat>> & { vcpu?: number })
-  | undefined
-> {
-  if (process.platform !== "linux") {
-    return undefined;
-  }
-  try {
-    const task = `/proc/self/task/${process.pid}`;
-    const [schedstat, stat] = await Promise.all([
-      readFile(`${task}/schedstat`, "utf8"),
-      readFile(`${task}/stat`, "utf8"),
-    ]);
-    const sample = parseThreadSchedstat(schedstat);
-    return sample && { ...sample, vcpu: parseThreadVcpu(stat) };
-  } catch {
-    // Per-thread scheduler counters are optional in restricted containers.
-  }
-  return undefined;
+  | undefined {
+  const task = `/proc/self/task/${process.pid}`;
+  const schedstat = readProcFile(`${task}/schedstat`);
+  const sample =
+    schedstat === undefined ? undefined : parseThreadSchedstat(schedstat);
+  return (
+    sample && {
+      ...sample,
+      vcpu: parseThreadVcpu(readProcFile(`${task}/stat`) ?? ""),
+    }
+  );
 }
 
 interface HostReclaimCounters {
@@ -433,7 +428,9 @@ interface TickSample<T> {
 // Keep at most one read outstanding per procfs file. Only a completed
 // sample from the previous tick can bracket a stall with the recovery read.
 // Exposed for tests.
-export function sampleAtTick<T>(read: () => Promise<T | undefined>): {
+export function sampleAtTick<T>(
+  read: () => Promise<T | undefined> | T | undefined,
+): {
   read: (tick: number) => Promise<TickSample<T> | undefined> | undefined;
   /** A reading taken now, also when an older one is still on its way. */
   readAfterPending: (
@@ -448,7 +445,7 @@ export function sampleAtTick<T>(read: () => Promise<T | undefined>): {
   let inTime: TickSample<T> | undefined;
   const start = (tick: number): Promise<TickSample<T> | undefined> => {
     const readStartedAt = performance.now();
-    pending = read().then((value) => {
+    pending = Promise.resolve(read()).then((value) => {
       const readCompletedAt = performance.now();
       last =
         value === undefined

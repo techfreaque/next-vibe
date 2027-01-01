@@ -2,6 +2,8 @@ import { readdir, readFile } from "node:fs/promises";
 
 import { z } from "zod";
 
+import { readProcFile, releaseProcFile } from "./proc-file";
+
 interface HostCpuTicks {
   totalTicks: number;
   stealTicks: number;
@@ -54,21 +56,13 @@ export function parseHostCpuSample(
   return { ...aggregate, vcpus };
 }
 
-export async function readHostCpuSample(
+export function readHostCpuSample(
   includeVcpus = false,
-): Promise<HostCpuSample | undefined> {
-  if (process.platform !== "linux") {
-    return undefined;
-  }
-  try {
-    return parseHostCpuSample(
-      await readFile("/proc/stat", "utf8"),
-      includeVcpus,
-    );
-  } catch {
-    // Some containers do not expose the host counters.
-    return undefined;
-  }
+): HostCpuSample | undefined {
+  const stat = readProcFile("/proc/stat");
+  return stat === undefined
+    ? undefined
+    : parseHostCpuSample(stat, includeVcpus);
 }
 
 export function hostCpuStealPercent(
@@ -352,40 +346,55 @@ const GC_THREAD_NAMES = new Set(["HeapHelper", "ollector Thread"]);
 
 /** Thread id to "is a garbage collector thread". Ids live as long as the thread. */
 const gcThreadById = new Map<string, boolean>();
+/** The collector keeps its threads, so a new one may be found this much later. */
+const THREAD_LIST_MS = 1_000;
+let threadsListedAt = -Infinity;
+
+function gcThreadStat(id: string): string {
+  return `/proc/self/task/${id}/schedstat`;
+}
+
+async function listGcThreads(): Promise<void> {
+  const live = new Set(await readdir("/proc/self/task"));
+  for (const id of gcThreadById.keys()) {
+    if (!live.has(id)) {
+      gcThreadById.delete(id);
+      releaseProcFile(gcThreadStat(id));
+    }
+  }
+  await Promise.all(
+    [...live].map(async (id) => {
+      if (gcThreadById.has(id)) {
+        return;
+      }
+      try {
+        const name = await readFile(`/proc/self/task/${id}/comm`, "utf8");
+        gcThreadById.set(id, GC_THREAD_NAMES.has(name.trim()));
+      } catch {
+        // The thread ended between the listing and the read.
+      }
+    }),
+  );
+}
 
 async function readGcThreadCpu(): Promise<
   ReadonlyMap<string, number> | undefined
 > {
   try {
-    const ids = await readdir("/proc/self/task");
-    const live = new Set(ids);
-    for (const id of gcThreadById.keys()) {
-      if (!live.has(id)) {
-        gcThreadById.delete(id);
-      }
+    const now = performance.now();
+    if (now - threadsListedAt >= THREAD_LIST_MS) {
+      threadsListedAt = now;
+      await listGcThreads();
     }
     const cpu = new Map<string, number>();
-    await Promise.all(
-      ids.map(async (id) => {
-        const task = `/proc/self/task/${id}`;
-        try {
-          let isGc = gcThreadById.get(id);
-          if (isGc === undefined) {
-            const name = await readFile(`${task}/comm`, "utf8");
-            isGc = GC_THREAD_NAMES.has(name.trim());
-            gcThreadById.set(id, isGc);
-          }
-          const sample = isGc
-            ? parseThreadSchedstat(await readFile(`${task}/schedstat`, "utf8"))
-            : undefined;
-          if (sample) {
-            cpu.set(id, sample.cpuNs);
-          }
-        } catch {
-          // The thread ended between the listing and the read.
-        }
-      }),
-    );
+    for (const [id, isGc] of gcThreadById) {
+      const stat = isGc ? readProcFile(gcThreadStat(id)) : undefined;
+      const sample =
+        stat === undefined ? undefined : parseThreadSchedstat(stat);
+      if (sample) {
+        cpu.set(id, sample.cpuNs);
+      }
+    }
     return cpu;
   } catch {
     // Some hosts hide procfs.
@@ -438,31 +447,22 @@ export function parseThreadSchedstat(
 export async function readThreadSchedulerSample(): Promise<
   ThreadSchedulerSample | undefined
 > {
-  if (process.platform !== "linux") {
-    return undefined;
-  }
-  try {
-    // Pin the read to the main thread regardless of which thread does the I/O.
-    // Prod lag rows with the thread neither on CPU nor runnable for most of
-    // the stall (Vf_xfDoo, lCRQ0fCh: 65-136 ms) could not tell a blocking
-    // wait from anything else; the voluntary switch count can.
-    const [stat, status, gcCpuNs] = await Promise.all([
-      readFile(`/proc/self/task/${process.pid}/schedstat`, "utf8"),
-      readFile(`/proc/self/task/${process.pid}/status`, "utf8").catch(() => ""),
-      readGcThreadCpu(),
-    ]);
-    const sample = parseThreadSchedstat(stat);
-    return (
-      sample && {
-        ...sample,
-        voluntarySwitches: parseVoluntarySwitches(status),
-        gcCpuNs,
-      }
-    );
-  } catch {
-    // Some hosts hide procfs. The regular lag diagnostics still apply.
-  }
-  return undefined;
+  // Pin the read to the main thread regardless of which thread does the I/O.
+  // Prod lag rows with the thread neither on CPU nor runnable for most of
+  // the stall (Vf_xfDoo, lCRQ0fCh: 65-136 ms) could not tell a blocking
+  // wait from anything else; the voluntary switch count can.
+  const task = `/proc/self/task/${process.pid}`;
+  const stat = readProcFile(`${task}/schedstat`);
+  const sample = stat === undefined ? undefined : parseThreadSchedstat(stat);
+  return (
+    sample && {
+      ...sample,
+      voluntarySwitches: parseVoluntarySwitches(
+        readProcFile(`${task}/status`) ?? "",
+      ),
+      gcCpuNs: await readGcThreadCpu(),
+    }
+  );
 }
 
 export function threadSchedulerDelta(
@@ -628,15 +628,19 @@ export function describeSchedulerEvidence(
   if (waitMs - 0.5 - outsideStallMs >= stallMs / 2 && waitMs > cpuMs) {
     return "main-thread-runnable-wait";
   }
+  // The collector works on several cores, so its CPU time reaches the length
+  // of a stall it caused. Time around the stall is taken off first. The main
+  // thread helps it or runs between its stops, so it can be on CPU meanwhile
+  // (prod 2kUJ_y6gGsGEaGsz: 73 of 108 ms, read as the JSON it was parsing).
+  const collectorHeldIt =
+    (scheduler.stallGcThreadCpuMs ?? 0) - outsideStallMs >= stallMs / 2;
   // Even if the entire scheduled interval was idle, at least this much
   // of the delay elapsed off CPU and outside the measured runnable wait.
   if (
     scheduler.stallRunQueueMs !== undefined &&
     stallMs - cpuMs - waitMs - 1 > stallMs / 2
   ) {
-    // The collector works on several cores, so its CPU time reaches the length
-    // of a stall it caused. Time around the stall is taken off first.
-    return (scheduler.stallGcThreadCpuMs ?? 0) - outsideStallMs >= stallMs / 2
+    return collectorHeldIt
       ? "garbage-collection"
       : "outside-cpu-and-runnable-wait";
   }
@@ -648,37 +652,29 @@ export function describeSchedulerEvidence(
   ) {
     return "mostly-off-cpu-with-runnable-wait";
   }
-  return "no-dominant-scheduler-counter";
+  return collectorHeldIt
+    ? "garbage-collection"
+    : "no-dominant-scheduler-counter";
 }
 
-async function readPressureTotal(path: string): Promise<number | undefined> {
-  try {
-    const total = /^some [^\n]*\btotal=(\d+)/m.exec(
-      await readFile(path, "utf8"),
-    )?.[1];
-    if (total !== undefined && Number.isSafeInteger(Number(total))) {
-      return Number(total);
-    }
-  } catch {
-    // PSI is optional on older kernels and isolated hosts.
-  }
-  return undefined;
+/** PSI is optional on older kernels and isolated hosts. */
+function readPressureTotal(path: string): number | undefined {
+  const total = /^some [^\n]*\btotal=(\d+)/m.exec(
+    readProcFile(path) ?? "",
+  )?.[1];
+  return total !== undefined && Number.isSafeInteger(Number(total))
+    ? Number(total)
+    : undefined;
 }
 
-export async function readPressureSample(resource: "cpu" | "io"): Promise<
+export function readPressureSample(resource: "cpu" | "io"):
   | {
       host?: number;
       cgroup?: number;
     }
-  | undefined
-> {
-  if (process.platform !== "linux") {
-    return undefined;
-  }
-  const [host, cgroup] = await Promise.all([
-    readPressureTotal(`/proc/pressure/${resource}`),
-    readPressureTotal(`/sys/fs/cgroup/${resource}.pressure`),
-  ]);
+  | undefined {
+  const host = readPressureTotal(`/proc/pressure/${resource}`);
+  const cgroup = readPressureTotal(`/sys/fs/cgroup/${resource}.pressure`);
   return host === undefined && cgroup === undefined
     ? undefined
     : { host, cgroup };
@@ -692,8 +688,8 @@ function counterDeltaMs(before?: number, after?: number): number | undefined {
 
 /** Time in the lag window with at least one task waiting on the resource. */
 export function pressureWindow(
-  before: Awaited<ReturnType<typeof readPressureSample>>,
-  after: Awaited<ReturnType<typeof readPressureSample>>,
+  before: ReturnType<typeof readPressureSample>,
+  after: ReturnType<typeof readPressureSample>,
 ): { hostSomeMs?: number; cgroupSomeMs?: number } | undefined {
   const hostSomeMs = counterDeltaMs(before?.host, after?.host);
   const cgroupSomeMs = counterDeltaMs(before?.cgroup, after?.cgroup);
@@ -735,20 +731,9 @@ export function parseCgroupCpuStat(stat: string): CgroupCpuSample | undefined {
 }
 
 /** Read cgroup v2 CPU usage and quota counters when Docker exposes them. */
-export async function readCgroupCpuSample(): Promise<
-  CgroupCpuSample | undefined
-> {
-  if (process.platform !== "linux") {
-    return undefined;
-  }
-  try {
-    return parseCgroupCpuStat(
-      await readFile("/sys/fs/cgroup/cpu.stat", "utf8"),
-    );
-  } catch {
-    // Optional on platforms without a unified cgroup.
-    return undefined;
-  }
+export function readCgroupCpuSample(): CgroupCpuSample | undefined {
+  const stat = readProcFile("/sys/fs/cgroup/cpu.stat");
+  return stat === undefined ? undefined : parseCgroupCpuStat(stat);
 }
 
 /** CPU time of all container processes over the lag window, summed across cores. */

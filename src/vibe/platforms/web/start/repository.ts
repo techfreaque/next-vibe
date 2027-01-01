@@ -834,9 +834,9 @@ export class ServerStartRepository {
       interface SchedulerSample {
         counters: Awaited<ReturnType<typeof readThreadSchedulerSample>>;
         /** Host /proc/stat totals used to measure steal between scheduler reads. */
-        host: Awaited<ReturnType<typeof readHostCpuSample>>;
-        cgroup: Awaited<ReturnType<typeof readCgroupCpuSample>>;
-        ioPressure: Awaited<ReturnType<typeof readPressureSample>>;
+        host: ReturnType<typeof readHostCpuSample>;
+        cgroup: ReturnType<typeof readCgroupCpuSample>;
+        ioPressure: ReturnType<typeof readPressureSample>;
         readStartedAt: number;
         readElapsedMs: number;
       }
@@ -849,13 +849,11 @@ export class ServerStartRepository {
           return schedulerRead;
         }
         const readStartedAt = performance.now();
-        schedulerRead = Promise.all([
-          readThreadSchedulerSample(),
-          // Per vCPU: a steal burst on one vCPU is diluted VM-wide.
-          readHostCpuSample(true),
-          readCgroupCpuSample(),
-          readPressureSample("io"),
-        ]).then(([counters, host, cgroup, ioPressure]) => {
+        // Per vCPU: a steal burst on one vCPU is diluted VM-wide.
+        const host = readHostCpuSample(true);
+        const cgroup = readCgroupCpuSample();
+        const ioPressure = readPressureSample("io");
+        schedulerRead = readThreadSchedulerSample().then((counters) => {
           const readElapsedMs = performance.now() - readStartedAt;
           precedingSchedulerSample = lastSchedulerSample;
           lastSchedulerSample = {
@@ -1100,50 +1098,29 @@ export class ServerStartRepository {
           maxTickerDelayMs = 0;
           maxSchedulerSampleMs = 0;
           const wsActivity = takeWsActivitySummary();
-          const [
-            cpuPressure,
-            previousCpuPressure,
-            ioPressure,
-            previousIoPressure,
-            cgroupCpu,
-            previousCgroupCpu,
-            hostCpu,
-            previousHostCpu,
-          ] = await Promise.all([
-            readPressureSample("cpu"),
-            lastCpuPressure,
-            readPressureSample("io"),
-            lastIoPressure,
-            readCgroupCpuSample(),
-            lastCgroupCpu,
-            readHostCpuSample(true),
-            lastHostCpu,
-          ]);
+          const cpuPressure = readPressureSample("cpu");
+          const ioPressure = readPressureSample("io");
+          const cgroupCpu = readCgroupCpuSample();
+          const hostCpu = readHostCpuSample(true);
           const windowCpuPressure = pressureWindow(
-            previousCpuPressure,
+            lastCpuPressure,
             cpuPressure,
           );
-          lastCpuPressure = Promise.resolve(cpuPressure);
-          const windowIoPressure = pressureWindow(
-            previousIoPressure,
-            ioPressure,
-          );
-          lastIoPressure = Promise.resolve(ioPressure);
+          lastCpuPressure = cpuPressure;
+          const windowIoPressure = pressureWindow(lastIoPressure, ioPressure);
+          lastIoPressure = ioPressure;
           const windowCpuThrottle = cpuThrottleWindow(
-            previousCgroupCpu?.quota,
+            lastCgroupCpu?.quota,
             cgroupCpu?.quota,
           );
-          const windowCgroupCpuMs = cgroupCpuUsageMs(
-            previousCgroupCpu,
-            cgroupCpu,
-          );
-          lastCgroupCpu = Promise.resolve(cgroupCpu);
+          const windowCgroupCpuMs = cgroupCpuUsageMs(lastCgroupCpu, cgroupCpu);
+          lastCgroupCpu = cgroupCpu;
           const windowHostCpuStealPct = hostCpuStealPercent(
-            previousHostCpu,
+            lastHostCpu,
             hostCpu,
           );
-          const windowHostCpu = hostCpuWindow(previousHostCpu, hostCpu);
-          lastHostCpu = Promise.resolve(hostCpu);
+          const windowHostCpu = hostCpuWindow(lastHostCpu, hostCpu);
+          lastHostCpu = hostCpu;
 
           const uptime2 = Math.floor(process.uptime());
           const mem = process.memoryUsage();

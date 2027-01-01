@@ -28,7 +28,7 @@ export async function moveHasToWait(
   if (isDrainRequested()) {
     return "release";
   }
-  const steal = hostCpuStealPercent(since, await readHostCpuSample());
+  const steal = hostCpuStealPercent(since, readHostCpuSample());
   if (steal !== undefined && steal >= STEAL_PERCENT) {
     return "cpuSteal";
   }

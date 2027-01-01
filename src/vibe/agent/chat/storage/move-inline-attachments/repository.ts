@@ -339,7 +339,7 @@ async function moveBatch(
   signal: AbortSignal | undefined,
 ): Promise<void> {
   const startedAt = performance.now();
-  let cpu = await readHostCpuSample();
+  let cpu = readHostCpuSample();
   // Limit the indexed scan before looking at JSONB. Page discovery sends only
   // row IDs and byte counts back from PostgreSQL.
   const page = await db.execute<{ id: string; bytes: string | null }>(sql`
@@ -377,7 +377,7 @@ async function moveBatch(
       if (result.stopped) {
         break;
       }
-      cpu = await readHostCpuSample();
+      cpu = readHostCpuSample();
       result.matched += 1;
       result.encodedBytes += Number(row.bytes);
       try {
