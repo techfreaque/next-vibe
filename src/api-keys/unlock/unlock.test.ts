@@ -737,6 +737,10 @@ describe("unlock chain on the real DB", () => {
       if (!cardGrant.success || !cryptoGrant.success || !cardGrant.data.packId) {
         return;
       }
+      // A crypto plan period counts while the card wait runs, not only packs.
+      expect((await getApiUnlockStatus(buyer.user)).trustedCreditsLeft).toBe(
+        120,
+      );
       await db.insert(paymentRiskAssessments).values({
         paymentTransactionId: cardId,
         level: PaymentRiskLevel.HIGH_UNCLEAR,

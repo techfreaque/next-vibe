@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
       cardVerificationWhy:
         "La tua banca non ha potuto confermare l’indirizzo di fatturazione dei tuoi primi due pagamenti con carta. Il limite di crediti API resta valido fino alla data indicata. Può essere rimosso prima se la banca conferma un pagamento tramite 3D Secure o se la verifica della tua identità viene approvata.",
       paymentRiskWhy:
-        "In attesa della verifica dell’identità, l’API può usare solo i crediti pagati in criptovaluta. Gli altri crediti restano disponibili nella chat.",
+        "Serve a proteggerci dalle frodi con carte rubate. In attesa della verifica dell’identità, l’API può usare solo i crediti pagati in criptovaluta. Gli altri crediti restano disponibili nella chat.",
       paymentRiskError:
         "I crediti pagati in criptovaluta non bastano per questa richiesta API. Paga in criptovaluta o verifica la tua identità su {{url}} per usare i crediti pagati con carta.",
       cryptoCredits:
@@ -183,7 +183,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Avvia la verifica dell’identità",
       paymentRiskSupport: "Contatta l’assistenza per la verifica",
       lockedTitle: "Per ora il tuo uso dell’API è limitato",
-      why: "Un pagamento con carta può arrivare da una carta rubata, e la frode spesso emerge solo dopo qualche giorno. Per questo l’API si sblocca del tutto {{days}} giorni dopo il primo pagamento con carta, da sola. Se hai fretta: paga in crypto oppure usa la verifica dell’identità facoltativa.",
+      why: "Un pagamento con carta può arrivare da una carta rubata, e la frode spesso emerge solo dopo qualche giorno. Per questo l’API si sblocca del tutto {{days}} giorni dopo il primo pagamento con carta, da sola. I crediti pagati in crypto funzionano subito con l’API. La verifica dell’identità facoltativa apre prima l’accesso completo.",
       meanwhile:
         "Durante l’attesa, l’API e le istanze collegate condividono un limite di {{cap}} crediti. Qui puoi continuare a usare i tuoi crediti in chat.",
       usedInWindow:
@@ -238,7 +238,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Il fornitore collegato limita l’uso dei crediti per evitare acquisti con carte rubate e i {{remaining}} crediti che ti restano non bastano per questa richiesta ({{url}}).",
       remoteWaitingError:
-        "Il fornitore collegato limita l’uso dei crediti per {{days}} giorni dopo un pagamento con carta, perché le frodi con carte rubate spesso emergono solo dopo qualche giorno. I {{remaining}} crediti che ti restano non bastano per questa richiesta. L’accesso completo si apre da solo il {{date}} UTC. Più veloce: paga in crypto o usa la verifica dell’identità facoltativa: {{url}}",
+        "Il fornitore collegato limita l’uso dei crediti per {{days}} giorni dopo un pagamento con carta, perché le frodi con carte rubate spesso emergono solo dopo qualche giorno. I {{remaining}} crediti che ti restano non bastano per questa richiesta. L’accesso completo si apre da solo il {{date}} UTC. I crediti pagati in crypto funzionano subito, e la verifica dell’identità facoltativa apre prima l’accesso completo: {{url}}",
       remoteVerify: "Apri la verifica d’identità",
       remoteReviewPrivacy:
         "L’assistente IA Thea verifica il documento e il selfie usando il pagamento con carta e il codice monouso, e la decisione avvia la cancellazione delle foto dalla casella di verifica.",
@@ -613,7 +613,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Verifica non superata. La tua chat continua a funzionare.",
       body: "Non siamo riusciti a confermare che la carta sia tua, quindi l’API resta bloccata per ora. Chat e crediti non cambiano: continui a chattare senza censura.",
-      next: "Hai due strade: presenta ricorso se la carta era tua, oppure paga in cripto e l’API si apre subito.",
+      next: "Hai due strade: presenta ricorso se la carta era tua, oppure usa subito l’API con crediti pagati in cripto.",
     },
     appealApproved: {
       subject: "Il tuo accesso API è sbloccato",
@@ -622,7 +622,7 @@ export const translations: typeof enTranslations = {
     appealRejected: {
       subject: "La tua richiesta di revisione non è andata a buon fine",
       body: "Abbiamo esaminato il tuo ricorso e non abbiamo potuto sbloccare il tuo accesso all’API.",
-      next: "Dal {{date}} puoi inviare una nuova richiesta dalla pagina delle chiavi API. Oppure paga in cripto e l’API si apre subito. Chat e crediti continuano a funzionare.",
+      next: "Dal {{date}} puoi inviare una nuova richiesta dalla pagina delle chiavi API. I crediti pagati in cripto funzionano subito con l’API. Chat e crediti continuano a funzionare.",
     },
     deleted:
       "Dopo la decisione abbiamo cancellato la foto del documento e il selfie dalla nostra casella di verifica.",

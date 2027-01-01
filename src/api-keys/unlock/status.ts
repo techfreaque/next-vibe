@@ -30,7 +30,7 @@ import { remoteConnections } from "next-vibe/remote-connection/db";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
-import { spendableCryptoCredits } from "@/credits/funding";
+import { cryptoFundedGrant, spendableCryptoCredits } from "@/credits/funding";
 import { CreditUsageChannel } from "@/credits/usage-channel";
 import { AlertKind } from "@/messenger/alert-cases/enum";
 import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
@@ -39,7 +39,7 @@ import {
   paymentRefunds,
   paymentTransactions,
 } from "@/payment/db";
-import { PaymentProvider, PaymentStatus, RefundStatus } from "@/payment/enum";
+import { PaymentStatus, RefundStatus } from "@/payment/enum";
 import {
   loadPaymentRiskRequirement,
   type PaymentRiskRequirement,
@@ -281,18 +281,6 @@ async function loadApiUnlockFacts(
     return facts;
   }
 
-  const cryptoSessions = reader
-    .select({
-      ref: sql<string>`unnest(array[${paymentTransactions.providerSessionId}, ${paymentTransactions.providerPaymentIntentId}, ${paymentTransactions.id}::text])`,
-    })
-    .from(paymentTransactions)
-    .where(
-      and(
-        eq(paymentTransactions.userId, userId),
-        eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
-        eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
-      ),
-    );
   const [trusted] = await reader
     .select({
       credits: sql<string | null>`sum(${creditTransactions.amount})`,
@@ -306,7 +294,14 @@ async function loadApiUnlockFacts(
           CreditTransactionType.PURCHASE,
           CreditTransactionType.SUBSCRIPTION,
         ]),
-        sql`(${creditTransactions.metadata} ? 'grantedBy' OR ${creditTransactions.metadata}->>'sessionId' IN (${cryptoSessions}))`,
+        or(
+          sql`${creditTransactions.metadata} ? 'grantedBy'`,
+          cryptoFundedGrant(
+            reader,
+            userId,
+            sql`${creditTransactions.metadata}->>'sessionId'`,
+          ),
+        ),
       ),
     );
   return {

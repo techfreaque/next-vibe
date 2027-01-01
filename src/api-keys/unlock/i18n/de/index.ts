@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       cardVerificationWhy:
         "Deine Bank konnte die Rechnungsadresse bei deinen ersten beiden Kartenzahlungen nicht bestätigen. Dein API-Guthabenlimit gilt bis zum angezeigten Datum. Es kann früher entfallen, wenn deine Bank eine Kartenzahlung mit 3D Secure bestätigt oder deine Identitätsprüfung erfolgreich ist.",
       paymentRiskWhy:
-        "Bis zur Bestätigung deiner Identität kann die API nur mit Krypto bezahlte Credits verwenden. Deine übrigen Credits kannst du im Chat nutzen.",
+        "Das schützt vor Betrug mit gestohlenen Karten. Bis zur Bestätigung deiner Identität kann die API nur mit Krypto bezahlte Credits verwenden. Deine übrigen Credits kannst du im Chat nutzen.",
       paymentRiskError:
         "Deine verfügbaren Krypto-Credits reichen für diese API-Anfrage nicht aus. Zahle mit Krypto oder bestätige deine Identität unter {{url}}, um mit Karte bezahlte Credits zu nutzen.",
       cryptoCredits:
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Identitätsprüfung starten",
       paymentRiskSupport: "Hilfe bei der Identitätsprüfung anfragen",
       lockedTitle: "Deine API-Nutzung ist vorerst begrenzt",
-      why: "Kartenzahlungen können mit gestohlenen Karten erfolgen, und solcher Betrug fällt oft erst Tage später auf. Deshalb ist die API erst {{days}} Tage nach deiner ersten Kartenzahlung voll nutzbar, ganz automatisch. Schneller geht es mit einer Krypto-Zahlung oder der freiwilligen Ausweisprüfung.",
+      why: "Kartenzahlungen können mit gestohlenen Karten erfolgen, und solcher Betrug fällt oft erst Tage später auf. Deshalb ist die API erst {{days}} Tage nach deiner ersten Kartenzahlung voll nutzbar, ganz automatisch. Mit Krypto bezahlte Credits funktionieren sofort in der API. Den vollen Zugang gibt es früher mit der freiwilligen Ausweisprüfung.",
       meanwhile:
         "Während der Wartezeit teilen sich die API und verbundene Instanzen ein Limit von {{cap}} Credits. Hier im Chat kannst du deine Credits weiter nutzen.",
       usedInWindow:
@@ -244,7 +244,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Der verbundene Anbieter begrenzt den Verbrauch, um Käufe mit gestohlenen Karten zu verhindern, und die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus ({{url}}).",
       remoteWaitingError:
-        "Der verbundene Anbieter begrenzt den Credit-Verbrauch in den ersten {{days}} Tagen nach einer Kartenzahlung, weil Betrug mit gestohlenen Karten oft erst Tage später auffällt. Die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus. Der volle Zugang kommt automatisch am {{date}} UTC. Schneller geht es mit einer Krypto-Zahlung oder der freiwilligen Ausweisprüfung: {{url}}",
+        "Der verbundene Anbieter begrenzt den Credit-Verbrauch in den ersten {{days}} Tagen nach einer Kartenzahlung, weil Betrug mit gestohlenen Karten oft erst Tage später auffällt. Die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus. Der volle Zugang kommt automatisch am {{date}} UTC. Mit Krypto bezahlte Credits funktionieren sofort, und die freiwillige Ausweisprüfung schaltet den vollen Zugang früher frei: {{url}}",
       remoteVerify: "Zur Ausweisprüfung",
       remoteReviewPrivacy:
         "Die KI-Assistentin Thea prüft deinen Ausweis und dein Selfie anhand deiner Kartenzahlung und deines Einmalcodes, und mit der Entscheidung startet die Löschung der Fotos aus dem Prüfpostfach.",
@@ -619,7 +619,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Ausweisprüfung nicht bestanden. Dein Chat läuft weiter.",
       body: "Wir konnten nicht bestätigen, dass die Karte dir gehört. Deshalb bleibt die API vorerst gesperrt. Chat und Credits sind davon nicht betroffen: Du chattest unzensiert wie bisher.",
-      next: "Du hast zwei Wege: Leg Einspruch ein, wenn die Karte deine war. Oder bezahl mit Krypto, dann ist die API sofort offen.",
+      next: "Du hast zwei Wege: Leg Einspruch ein, wenn die Karte deine war. Mit Krypto bezahlte Credits funktionieren sofort in der API.",
     },
     appealApproved: {
       subject: "Dein API-Zugang ist freigeschaltet",
@@ -628,7 +628,7 @@ export const translations: typeof enTranslations = {
     appealRejected: {
       subject: "Dein Überprüfungsantrag wurde abgelehnt",
       body: "Wir haben deinen Einspruch geprüft und konnten deinen API-Zugang nicht freigeben.",
-      next: "Ab dem {{date}} kannst du auf deiner Seite mit den API-Schlüsseln einen neuen Antrag senden. Oder du bezahlst mit Krypto, dann ist die API sofort offen. Chat und Credits laufen weiter.",
+      next: "Ab dem {{date}} kannst du auf deiner Seite mit den API-Schlüsseln einen neuen Antrag senden. Mit Krypto bezahlte Credits funktionieren sofort in der API. Chat und Credits laufen weiter.",
     },
     deleted:
       "Nach der Entscheidung haben wir dein Ausweisfoto und dein Selfie aus unserem Prüfpostfach gelöscht.",

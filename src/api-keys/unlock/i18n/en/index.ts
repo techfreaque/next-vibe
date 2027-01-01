@@ -170,14 +170,14 @@ export const translations = {
       cardVerificationWhy:
         "Your bank could not confirm the billing address on your first two card payments. Your API credit limit stays in place until the date shown. It can end sooner after a card payment verified by your bank through 3D Secure or an approved ID check.",
       paymentRiskWhy:
-        "While your ID check is outstanding, the API can spend only credits paid for with crypto. You can still use your other credits in chat.",
+        "This protects against stolen-card fraud. While your ID check is outstanding, the API can spend only credits paid for with crypto. You can still use your other credits in chat.",
       paymentRiskError:
         "Your available crypto-paid credits won’t cover this API request. Pay with crypto for more API credits or verify your identity at {{url}} to use card-paid credits.",
       cryptoCredits: "{{credits}} crypto-paid credits available for API use.",
       paymentRiskVerify: "Start an ID check",
       paymentRiskSupport: "Contact support about verification",
       lockedTitle: "Your API use is limited for now",
-      why: "Card payments can come from stolen cards, and that fraud often shows up only days later. So full API access opens {{days}} days after your first card payment, on its own. Faster: pay with crypto, or use the optional ID check.",
+      why: "Card payments can come from stolen cards, and that fraud often shows up only days later. So full API access opens {{days}} days after your first card payment, on its own. Credits you pay for with crypto work on the API right away. The optional ID check opens full access sooner.",
       meanwhile:
         "While you wait, the API and connected instances share one allowance of {{cap}} credits. You can still use your credits in chat here.",
       usedInWindow:
@@ -230,7 +230,7 @@ export const translations = {
       remoteAllowanceError:
         "The connected provider limits credit use to prevent purchases with stolen cards, and the {{remaining}} credits left won’t cover this request ({{url}}).",
       remoteWaitingError:
-        "The connected provider caps credit use for {{days}} days after a card payment, because fraud with stolen cards often shows up only days later. The {{remaining}} credits left won’t cover this request. Full access opens on its own on {{date}} UTC. Crypto payments and the optional ID check are faster: {{url}}",
+        "The connected provider caps credit use for {{days}} days after a card payment, because fraud with stolen cards often shows up only days later. The {{remaining}} credits left won’t cover this request. Full access opens on its own on {{date}} UTC. Credits you pay for with crypto work right away, and the optional ID check opens full access sooner: {{url}}",
       remoteVerify: "Open ID check",
       remoteReviewPrivacy:
         "Thea, the AI assistant, checks your ID and selfie against your card payment and one-time code, and the decision starts removal of your photos from the review mailbox.",
@@ -599,7 +599,7 @@ export const translations = {
     rejected: {
       subject: "ID check not passed. Your chat keeps running.",
       body: "We couldn’t confirm that the card is yours, so the API stays locked for now. Chat and credits are not affected: you keep chatting uncensored as before.",
-      next: "Two ways forward: appeal the decision if the card was yours, or pay with crypto and the API opens right away.",
+      next: "Two ways forward: appeal the decision if the card was yours, or use the API right away with credits you pay for with crypto.",
     },
     appealApproved: {
       subject: "Your API access is unlocked",
@@ -608,7 +608,7 @@ export const translations = {
     appealRejected: {
       subject: "Your review request did not go through",
       body: "We reviewed your appeal and couldn’t unlock your API access.",
-      next: "You can send another request from {{date}} on your API keys page. Or pay with crypto and the API opens right away. Chat and credits keep working.",
+      next: "You can send another request from {{date}} on your API keys page. Credits you pay for with crypto work on the API right away. Chat and credits keep working.",
     },
     deleted:
       "We deleted your ID photo and selfie from our review mailbox after the decision.",

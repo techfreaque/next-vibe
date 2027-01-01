@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
       cardVerificationWhy:
         "Bank Anda tidak dapat mengonfirmasi alamat penagihan pada dua pembayaran kartu pertama. Batas kredit API tetap berlaku hingga tanggal yang ditampilkan. Batas ini dapat dicabut lebih awal jika bank memverifikasi pembayaran kartu melalui 3D Secure atau jika pemeriksaan identitas Anda disetujui.",
       paymentRiskWhy:
-        "Selama verifikasi identitas belum selesai, API hanya dapat memakai kredit yang dibayar dengan kripto. Kredit lainnya tetap bisa Anda gunakan di chat.",
+        "Ini untuk mencegah penipuan dengan kartu curian. Selama verifikasi identitas belum selesai, API hanya dapat memakai kredit yang dibayar dengan kripto. Kredit lainnya tetap bisa Anda gunakan di chat.",
       paymentRiskError:
         "Kredit yang dibayar dengan kripto tidak cukup untuk permintaan API ini. Bayar dengan kripto atau verifikasi identitas Anda di {{url}} untuk menggunakan kredit yang dibayar dengan kartu.",
       cryptoCredits:
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Mulai verifikasi identitas",
       paymentRiskSupport: "Hubungi tim dukungan soal verifikasi",
       lockedTitle: "Pemakaian API Anda dibatasi untuk sementara",
-      why: "Pembayaran kartu bisa saja berasal dari kartu curian, dan penipuan seperti itu sering baru ketahuan beberapa hari kemudian. Karena itu akses penuh ke API terbuka otomatis {{days}} hari setelah pembayaran kartu pertama. Ingin lebih cepat? Bayar dengan kripto atau gunakan verifikasi identitas opsional.",
+      why: "Pembayaran kartu bisa saja berasal dari kartu curian, dan penipuan seperti itu sering baru ketahuan beberapa hari kemudian. Karena itu akses penuh ke API terbuka otomatis {{days}} hari setelah pembayaran kartu pertama. Kredit yang dibayar dengan kripto langsung bisa dipakai di API. Verifikasi identitas opsional membuka akses penuh lebih cepat.",
       meanwhile:
         "Selama masa tunggu, API dan instans terhubung berbagi satu kuota sebesar {{cap}} kredit. Anda tetap bisa menggunakan kredit untuk chat di sini.",
       usedInWindow:
@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Penyedia terhubung membatasi pemakaian kredit untuk mencegah pembelian dengan kartu curian, dan sisa {{remaining}} kredit dalam batas tersebut belum cukup untuk permintaan ini ({{url}}).",
       remoteWaitingError:
-        "Penyedia terhubung membatasi pemakaian kredit selama {{days}} hari setelah pembayaran kartu, karena penipuan dengan kartu curian sering baru ketahuan beberapa hari kemudian. Sisa {{remaining}} kredit belum cukup untuk permintaan ini. Akses penuh terbuka otomatis pada {{date}} UTC. Lebih cepat dengan pembayaran kripto atau verifikasi identitas opsional: {{url}}",
+        "Penyedia terhubung membatasi pemakaian kredit selama {{days}} hari setelah pembayaran kartu, karena penipuan dengan kartu curian sering baru ketahuan beberapa hari kemudian. Sisa {{remaining}} kredit belum cukup untuk permintaan ini. Akses penuh terbuka otomatis pada {{date}} UTC. Kredit yang dibayar dengan kripto langsung bisa dipakai, dan verifikasi identitas opsional membuka akses penuh lebih cepat: {{url}}",
       remoteVerify: "Buka verifikasi identitas",
       remoteReviewPrivacy:
         "Asisten AI Thea memeriksa identitas dan swafoto Anda dengan data pembayaran kartu dan kode sekali pakai, lalu keputusan itu memicu penghapusan foto dari kotak masuk verifikasi.",
@@ -606,7 +606,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Verifikasi identitas tidak lolos. Chat Anda tetap jalan.",
       body: "Kami tidak bisa memastikan bahwa kartu itu milik Anda, jadi API tetap terkunci untuk sementara. Chat dan kredit tidak terpengaruh: Anda tetap chat tanpa sensor seperti biasa.",
-      next: "Ada dua jalan: ajukan banding jika kartu itu milik Anda, atau bayar dengan kripto dan API langsung terbuka.",
+      next: "Ada dua jalan: ajukan banding jika kartu itu milik Anda, atau langsung pakai API dengan kredit yang dibayar dengan kripto.",
     },
     appealApproved: {
       subject: "Akses API-mu sudah terbuka",
@@ -615,7 +615,7 @@ export const translations: typeof enTranslations = {
     appealRejected: {
       subject: "Permintaan peninjauanmu tidak disetujui",
       body: "Kami sudah meninjau banding Anda dan belum bisa membuka akses API.",
-      next: "Mulai {{date}} Anda bisa mengirim permintaan baru di halaman kunci API. Atau bayar dengan kripto dan API langsung terbuka. Chat dan kredit tetap berjalan.",
+      next: "Mulai {{date}} Anda bisa mengirim permintaan baru di halaman kunci API. Kredit yang dibayar dengan kripto langsung bisa dipakai di API. Chat dan kredit tetap berjalan.",
     },
     deleted:
       "Setelah keputusan diambil, kami menghapus foto dokumen dan swafoto Anda dari kotak masuk verifikasi.",

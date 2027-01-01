@@ -83,27 +83,23 @@ export function spendablePacks(now: Date | SQL): SQL {
 }
 
 /**
- * A grant's pack ID and invoice receipt identify its funding provider.
- * Funding types alone group all subscription purchases together.
+ * True for a grant a NOWPayments payment of the account paid for: a pack, a
+ * plan period (renewal or yearly month) or a matched partial payment.
+ * Correlates with the outer `credit_transactions` row; `session` is where that
+ * grant's session id is stored.
  */
-export function cryptoFundedPack(
+export function cryptoFundedGrant(
   reader: Pick<typeof db, "select">,
   userId: string,
+  session: SQL,
 ): SQL {
   const invoice = paymentTransactions.providerSessionId;
-  const session = sql`${creditPacks.metadata}->>'sessionId'`;
-  const grant = reader
-    .select({ id: creditTransactions.id })
-    .from(creditTransactions)
-    .innerJoin(paymentTransactions, eq(paymentTransactions.userId, userId))
+  const payment = reader
+    .select({ id: paymentTransactions.id })
+    .from(paymentTransactions)
     .where(
       and(
-        eq(creditTransactions.packId, creditPacks.id),
-        gt(creditTransactions.amount, 0),
-        inArray(creditTransactions.type, [
-          CreditTransactionType.PURCHASE,
-          CreditTransactionType.SUBSCRIPTION,
-        ]),
+        eq(paymentTransactions.userId, userId),
         eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
         or(
           and(
@@ -119,6 +115,35 @@ export function cryptoFundedPack(
             where receipt.value->>'mail' = 'manual'
               and receipt.value->>'grantTransactionId' = ${creditTransactions.id}::text
           )`,
+        ),
+      ),
+    );
+  return exists(payment);
+}
+
+/**
+ * A grant's pack ID and invoice receipt identify its funding provider.
+ * Funding types alone group all subscription purchases together.
+ */
+export function cryptoFundedPack(
+  reader: Pick<typeof db, "select">,
+  userId: string,
+): SQL {
+  const grant = reader
+    .select({ id: creditTransactions.id })
+    .from(creditTransactions)
+    .where(
+      and(
+        eq(creditTransactions.packId, creditPacks.id),
+        gt(creditTransactions.amount, 0),
+        inArray(creditTransactions.type, [
+          CreditTransactionType.PURCHASE,
+          CreditTransactionType.SUBSCRIPTION,
+        ]),
+        cryptoFundedGrant(
+          reader,
+          userId,
+          sql`${creditPacks.metadata}->>'sessionId'`,
         ),
       ),
     );

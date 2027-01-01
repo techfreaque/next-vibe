@@ -391,7 +391,7 @@ export function CheckoutRetry({
                 ? t("retry.nothingCharged")
                 : `${t("retry.nothingCharged")} ${t("retry.pendingBody")}`}
           </Span>
-          {failed && riskRefused && (
+          {failed && riskRefused && !cardPaymentsBlocked && (
             <Link
               href={buildCardPaymentAppealPath(locale)}
               className="w-fit text-sm font-medium text-primary underline underline-offset-4 hover:text-primary/80"
@@ -415,7 +415,7 @@ export function CheckoutRetry({
         )}
       </Div>
 
-      {cardPaymentsBlocked && !riskRefused && !cardNoticeShown && (
+      {cardPaymentsBlocked && !cardNoticeShown && (
         <CardPaymentsBlockedNotice
           locale={locale}
           cryptoAvailable={visibility.showCryptoOption}
@@ -424,100 +424,96 @@ export function CheckoutRetry({
 
       {submitError && <PageError message={submitError} />}
 
-      {riskRefused && !compact ? null : canResubmit &&
-        compact &&
-        !riskRefused ? (
-        cardProvider !== null ? (
-          <Div
-            className={cn(
-              "flex flex-wrap items-start gap-2",
-              // Alone, the link lines up with the text above it.
-              pickedBelow && "-ml-2",
-            )}
-          >
-            {!pickedBelow && (
-              <Button
-                type="button"
-                // What was started comes first. Beside the plans a refused
-                // payment leaves the main button to them.
-                variant={
-                  emailFirst || (failed && !only) ? "outline" : "default"
-                }
-                data-testid="checkout-retry-card"
-                className="h-auto min-h-11 whitespace-normal px-5 text-base"
-                disabled={submitting}
-                onClick={() => startCheckout(cardProvider, true)}
-              >
-                {submitting ? (
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                ) : (
-                  <CreditCard className="h-4 w-4 shrink-0" />
-                )}
-                {submitting
-                  ? t("retry.opening")
-                  : t(resumesWhop ? "retry.resumeCheckout" : "retry.retryCard")}
-              </Button>
-            )}
-            {(upiOption || visibility.showCryptoOption) && (
-              <PlansDisclosure inline label={pageT("plansPage.other")}>
-                <Div className="grid gap-2">
-                  {upiOption}
-                  {visibility.showCryptoOption && cryptoOption}
-                  {methodsKey && (
-                    <Span className="max-w-prose text-[15px] text-muted-foreground">
-                      {t(methodsKey)}
-                    </Span>
-                  )}
-                </Div>
-              </PlansDisclosure>
-            )}
-          </Div>
-        ) : visibility.showCryptoOption ? (
-          <Div className="overflow-hidden rounded-lg border">
+      {canResubmit && cardProvider === null && !upiOption ? (
+        // Crypto alone is the one way to pay, so it looks like a button.
+        // Without cards the picked plan below may already have it.
+        visibility.showCryptoOption && !(pickedBelow && cardPaymentsBlocked) ? (
+          <Div className="overflow-hidden rounded-lg border bg-card">
             {cryptoOption}
           </Div>
         ) : null
-      ) : canResubmit && !riskRefused ? (
-        (cardProvider !== null || visibility.showCryptoOption) && (
-          <Div className="grid gap-3 sm:grid-cols-2">
-            {upiOption}
-            {cardProvider !== null && (
-              <Button
-                type="button"
-                variant="outline"
-                data-testid="checkout-retry-card"
-                className="h-auto justify-start whitespace-normal p-4"
-                disabled={submitting}
-                onClick={() => startCheckout(cardProvider, true)}
-              >
-                {submitting ? (
-                  <Loader2 className="mr-3 h-6 w-6 shrink-0 animate-spin" />
-                ) : (
-                  <CreditCard className="mr-3 h-6 w-6 shrink-0 text-primary" />
+      ) : canResubmit && compact && cardProvider !== null ? (
+        <Div
+          className={cn(
+            "flex flex-wrap items-start gap-2",
+            // Alone, the link lines up with the text above it.
+            pickedBelow && "-ml-2",
+          )}
+        >
+          {!pickedBelow && (
+            <Button
+              type="button"
+              // What was started comes first. Beside the plans a refused
+              // payment leaves the main button to them.
+              variant={emailFirst || (failed && !only) ? "outline" : "default"}
+              data-testid="checkout-retry-card"
+              className="h-auto min-h-11 whitespace-normal px-5 text-base"
+              disabled={submitting}
+              onClick={() => startCheckout(cardProvider, true)}
+            >
+              {submitting ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+              ) : (
+                <CreditCard className="h-4 w-4 shrink-0" />
+              )}
+              {submitting
+                ? t("retry.opening")
+                : t(resumesWhop ? "retry.resumeCheckout" : "retry.retryCard")}
+            </Button>
+          )}
+          {(upiOption || visibility.showCryptoOption) && (
+            <PlansDisclosure inline label={pageT("plansPage.other")}>
+              <Div className="grid gap-2">
+                {upiOption}
+                {visibility.showCryptoOption && cryptoOption}
+                {methodsKey && (
+                  <Span className="max-w-prose text-[15px] text-muted-foreground">
+                    {t(methodsKey)}
+                  </Span>
                 )}
-                <Div className="min-w-0 text-left">
-                  <Div className="font-semibold">
-                    {submitting
-                      ? t("retry.opening")
-                      : t(
-                          resumesWhop
-                            ? "retry.resumeCheckout"
-                            : "retry.retryCard",
-                        )}
-                  </Div>
-                  <Div className="text-sm text-muted-foreground">
-                    {t(
-                      resumesWhop
-                        ? "retry.resumeCheckoutHint"
-                        : "retry.retryCardHint",
-                    )}
-                  </Div>
+              </Div>
+            </PlansDisclosure>
+          )}
+        </Div>
+      ) : canResubmit ? (
+        <Div className="grid gap-3 sm:grid-cols-2">
+          {upiOption}
+          {cardProvider !== null && (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="checkout-retry-card"
+              className="h-auto justify-start whitespace-normal p-4"
+              disabled={submitting}
+              onClick={() => startCheckout(cardProvider, true)}
+            >
+              {submitting ? (
+                <Loader2 className="mr-3 h-6 w-6 shrink-0 animate-spin" />
+              ) : (
+                <CreditCard className="mr-3 h-6 w-6 shrink-0 text-primary" />
+              )}
+              <Div className="min-w-0 text-left">
+                <Div className="font-semibold">
+                  {submitting
+                    ? t("retry.opening")
+                    : t(
+                        resumesWhop
+                          ? "retry.resumeCheckout"
+                          : "retry.retryCard",
+                      )}
                 </Div>
-              </Button>
-            )}
-            {visibility.showCryptoOption && cryptoOption}
-          </Div>
-        )
+                <Div className="text-sm text-muted-foreground">
+                  {t(
+                    resumesWhop
+                      ? "retry.resumeCheckoutHint"
+                      : "retry.retryCardHint",
+                  )}
+                </Div>
+              </Div>
+            </Button>
+          )}
+          {visibility.showCryptoOption && cryptoOption}
+        </Div>
       ) : !cardPaymentsBlocked || visibility.showCryptoOption ? (
         <Button
           asChild

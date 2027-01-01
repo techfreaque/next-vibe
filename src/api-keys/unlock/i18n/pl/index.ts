@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
       cardVerificationWhy:
         "Bank nie mógł potwierdzić adresu rozliczeniowego przy dwóch pierwszych płatnościach kartą. Limit środków na API obowiązuje do podanej daty. Może zniknąć wcześniej po płatności potwierdzonej przez bank za pomocą 3D Secure lub po pozytywnej weryfikacji tożsamości.",
       paymentRiskWhy:
-        "Do czasu zatwierdzenia tożsamości API może korzystać wyłącznie z kredytów opłaconych kryptowalutą. Pozostałe kredyty możesz nadal wykorzystać na czacie.",
+        "To ochrona przed oszustwami z użyciem kradzionych kart. Do czasu zatwierdzenia tożsamości API może korzystać wyłącznie z kredytów opłaconych kryptowalutą. Pozostałe kredyty możesz nadal wykorzystać na czacie.",
       paymentRiskError:
         "Dostępne kredyty opłacone kryptowalutą nie wystarczą na to żądanie API. Zapłać kryptowalutą lub potwierdź tożsamość na {{url}}, aby korzystać z kredytów opłaconych kartą.",
       cryptoCredits:
@@ -183,7 +183,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Rozpocznij weryfikację tożsamości",
       paymentRiskSupport: "Skontaktuj się z nami w sprawie weryfikacji",
       lockedTitle: "Na razie z API korzystasz w ograniczonym zakresie",
-      why: "Płatność kartą może pochodzić z kradzionej karty, a takie oszustwo wychodzi na jaw często dopiero po kilku dniach. Dlatego pełny dostęp do API otrzymasz po {{days}} dniach od pierwszej płatności kartą, bez żadnych kroków z Twojej strony. Szybciej: zapłać kryptowalutą albo skorzystaj z dobrowolnej weryfikacji tożsamości.",
+      why: "Płatność kartą może pochodzić z kradzionej karty, a takie oszustwo wychodzi na jaw często dopiero po kilku dniach. Dlatego pełny dostęp do API otrzymasz po {{days}} dniach od pierwszej płatności kartą, bez żadnych kroków z Twojej strony. Kredyty opłacone kryptowalutą działają w API od razu. Dobrowolna weryfikacja tożsamości otwiera pełny dostęp wcześniej.",
       meanwhile:
         "W czasie oczekiwania API i połączone instancje korzystają ze wspólnej puli kredytów ({{cap}}). Tutaj na czacie nadal możesz korzystać ze swoich kredytów.",
       usedInWindow:
@@ -236,7 +236,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Połączony dostawca ogranicza zużycie kredytów, żeby zapobiegać zakupom kradzionymi kartami, a pozostała pula ({{remaining}}) nie wystarczy na to żądanie ({{url}}).",
       remoteWaitingError:
-        "Połączony dostawca ogranicza zużycie kredytów przez {{days}} dni od płatności kartą, bo oszustwa kradzionymi kartami wychodzą na jaw często dopiero po kilku dniach. Pozostała pula ({{remaining}}) nie wystarczy na to żądanie. Pełny dostęp odblokuje się sam {{date}} UTC. Szybciej pójdzie z płatnością kryptowalutą albo dobrowolną weryfikacją tożsamości: {{url}}",
+        "Połączony dostawca ogranicza zużycie kredytów przez {{days}} dni od płatności kartą, bo oszustwa kradzionymi kartami wychodzą na jaw często dopiero po kilku dniach. Pozostała pula ({{remaining}}) nie wystarczy na to żądanie. Pełny dostęp odblokuje się sam {{date}} UTC. Kredyty opłacone kryptowalutą działają od razu, a dobrowolna weryfikacja tożsamości otwiera pełny dostęp wcześniej: {{url}}",
       remoteVerify: "Przejdź do weryfikacji",
       remoteReviewPrivacy:
         "Asystentka AI Thea sprawdza dokument i selfie na podstawie płatności kartą i kodu jednorazowego, a decyzja rozpoczyna usuwanie zdjęć ze skrzynki do weryfikacji.",
@@ -610,7 +610,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Weryfikacja dowodu nie przeszła. Czat działa dalej.",
       body: "Nie mogliśmy potwierdzić, że karta należy do Ciebie, więc API zostaje na razie zablokowane. Czat i kredyty bez zmian: nadal rozmawiasz bez cenzury.",
-      next: "Masz dwie drogi: złóż odwołanie, jeśli karta była Twoja, albo zapłać kryptowalutą, a API otworzy się od razu.",
+      next: "Masz dwie drogi: złóż odwołanie, jeśli karta była Twoja, albo od razu korzystaj z API za kredyty opłacone kryptowalutą.",
     },
     appealApproved: {
       subject: "Twój dostęp do API jest odblokowany",
@@ -619,7 +619,7 @@ export const translations: typeof enTranslations = {
     appealRejected: {
       subject: "Twoja prośba o ponowne sprawdzenie nie przeszła",
       body: "Rozpatrzyliśmy Twoje odwołanie, ale nie mogliśmy odblokować dostępu do API.",
-      next: "Od {{date}} możesz wysłać nowy wniosek na stronie kluczy API. Albo zapłać kryptowalutą, a API otworzy się od razu. Czat i kredyty działają dalej.",
+      next: "Od {{date}} możesz wysłać nowy wniosek na stronie kluczy API. Kredyty opłacone kryptowalutą działają w API od razu. Czat i kredyty działają dalej.",
     },
     deleted:
       "Po decyzji usunęliśmy zdjęcie dokumentu i selfie z naszej skrzynki do weryfikacji.",

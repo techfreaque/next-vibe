@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
       cardVerificationWhy:
         "Pri prvých dvoch platbách kartou banka nedokázala potvrdiť vašu fakturačnú adresu. Limit kreditov pre API platí do uvedeného dátumu. Môže sa zrušiť skôr, ak banka potvrdí platbu cez 3D Secure alebo ak úspešne overíme vašu totožnosť.",
       paymentRiskWhy:
-        "Kým sa neoverí tvoja totožnosť, API môže čerpať iba kredity zaplatené kryptomenou. Ostatné kredity môžeš ďalej používať v čete.",
+        "Chráni to pred podvodmi s ukradnutými kartami. Kým sa neoverí tvoja totožnosť, API môže čerpať iba kredity zaplatené kryptomenou. Ostatné kredity môžeš ďalej používať v čete.",
       paymentRiskError:
         "Kredity zaplatené kryptomenou na túto požiadavku API nestačia. Zaplať kryptomenou alebo si over totožnosť na {{url}}, aby si mohol používať kredity zaplatené kartou.",
       cryptoCredits:
@@ -178,7 +178,7 @@ export const translations: typeof enTranslations = {
       paymentRiskVerify: "Spustiť overenie totožnosti",
       paymentRiskSupport: "Požiadať podporu o pomoc s overením",
       lockedTitle: "Používanie API máš zatiaľ obmedzené",
-      why: "Platba kartou môže prísť z ukradnutej karty a taký podvod sa často ukáže až o niekoľko dní. Preto sa API naplno sprístupní po {{days}} dňoch od prvej platby kartou, samo. Rýchlejšie to ide s platbou kryptomenou alebo s dobrovoľným overením totožnosti.",
+      why: "Platba kartou môže prísť z ukradnutej karty a taký podvod sa často ukáže až o niekoľko dní. Preto sa API naplno sprístupní po {{days}} dňoch od prvej platby kartou, samo. Kredity zaplatené kryptomenou fungujú v API hneď. Dobrovoľné overenie totožnosti otvorí plný prístup skôr.",
       meanwhile:
         "Počas čakania sa API a pripojené inštancie delia o limit {{cap}} kreditov. V tomto chate môžeš kredity používať ďalej.",
       usedInWindow:
@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
       remoteAllowanceError:
         "Pripojený poskytovateľ obmedzuje čerpanie kreditov, aby zabránil nákupom ukradnutými kartami, a zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí ({{url}}).",
       remoteWaitingError:
-        "Pripojený poskytovateľ obmedzuje čerpanie kreditov {{days}} dní po platbe kartou, pretože podvod s ukradnutými kartami sa často ukáže až o niekoľko dní. Zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí. Plný prístup sa odomkne sám {{date}} UTC. Rýchlejšie to ide s platbou kryptomenou alebo s dobrovoľným overením totožnosti: {{url}}",
+        "Pripojený poskytovateľ obmedzuje čerpanie kreditov {{days}} dní po platbe kartou, pretože podvod s ukradnutými kartami sa často ukáže až o niekoľko dní. Zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí. Plný prístup sa odomkne sám {{date}} UTC. Kredity zaplatené kryptomenou fungujú hneď a dobrovoľné overenie totožnosti otvorí plný prístup skôr: {{url}}",
       remoteVerify: "Prejsť na overenie totožnosti",
       remoteReviewPrivacy:
         "Asistentka AI Thea overí doklad a selfie podľa platby kartou a jednorazového kódu a rozhodnutím sa spúšťa mazanie fotiek z poštovej schránky na overovanie.",
@@ -601,7 +601,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Overenie totožnosti neprešlo. Váš chat funguje ďalej.",
       body: "Nepodarilo sa nám potvrdiť, že karta je vaša, preto zostáva API zatiaľ zablokované. Chat a kredity sa nemenia: chatujete bez cenzúry ako doteraz.",
-      next: "Máte dve cesty: podajte odvolanie, ak bola karta vaša, alebo zaplaťte kryptomenou a API sa otvorí hneď.",
+      next: "Máte dve cesty: podajte odvolanie, ak bola karta vaša, alebo používajte API hneď s kreditmi zaplatenými kryptomenou.",
     },
     appealApproved: {
       subject: "Tvoj prístup k API je odomknutý",
@@ -610,7 +610,7 @@ export const translations: typeof enTranslations = {
     appealRejected: {
       subject: "Tvoja žiadosť o preskúmanie neprešla",
       body: "Tvoje odvolanie sme preskúmali, ale prístup k API sme nemohli odomknúť.",
-      next: "Od {{date}} môžete poslať novú žiadosť na stránke API kľúčov. Alebo zaplaťte kryptomenou a API sa otvorí hneď. Chat a kredity fungujú ďalej.",
+      next: "Od {{date}} môžete poslať novú žiadosť na stránke API kľúčov. Kredity zaplatené kryptomenou fungujú v API hneď. Chat a kredity fungujú ďalej.",
     },
     deleted:
       "Po rozhodnutí sme fotku dokladu aj selfie vymazali z našej schránky na overovanie.",
