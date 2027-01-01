@@ -11,7 +11,9 @@
  * finishes some requests of a page that is gone, so the page goes on asking
  * and opens the chat when the message did arrive.
  *
- * Incognito chats store their messages in the browser before the request.
+ * An incognito chat is stored in the browser before the request, text and files
+ * with it. Here only its ids wait: the page's address still says "new" during
+ * the first send, so the next page opens the chat the person had started.
  */
 
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -24,6 +26,7 @@ import { z } from "zod";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { useChatNavigationStoreApi } from "../../../chat/hooks/use-chat-navigation-store";
 import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
+import { usesLargeUpload } from "../../../chat/uploads/constants";
 import { getCommittedThreadUrl } from "../widget/send-navigation";
 import {
   type Caller,
@@ -102,14 +105,12 @@ function changeList(
 }
 
 /** The browser frees the lock when this page is gone, however it ends. */
-function holdWhileSending(messageId: string, files: readonly File[]): void {
+function holdWhileSending(messageId: string, whole: boolean): void {
   // Not Promise.withResolvers: Safari before 17.4 has none.
   const sending = new Promise<void>((resolve) => {
     noteKeptMessage(messageId, {
       keptAt: Date.now(),
-      whole:
-        files.reduce((sum, { size }) => sum + size, 0) <=
-        DRAFT_ATTACHMENTS_MAX_BYTES,
+      whole,
       release: resolve,
     });
   });
@@ -141,15 +142,20 @@ export function keepUnsentMessage(
   files: File[],
   logger: EndpointLogger,
 ): void {
-  if (message.rootFolderId === DefaultFolderId.INCOGNITO) {
-    return;
-  }
-  holdWhileSending(message.messageId, files);
+  const isIncognito = message.rootFolderId === DefaultFolderId.INCOGNITO;
+  holdWhileSending(
+    message.messageId,
+    isIncognito
+      ? // Such a file is uploaded before the chat is stored with its link.
+        !files.some(usesLargeUpload)
+      : files.reduce((sum, { size }) => sum + size, 0) <=
+          DRAFT_ATTACHMENTS_MAX_BYTES,
+  );
   void changeList(draftKey, logger, (list) => [
     ...list.filter(({ messageId }) => messageId !== message.messageId),
-    message,
+    isIncognito ? { ...message, input: "" } : message,
   ]);
-  if (files.length > 0) {
+  if (files.length > 0 && !isIncognito) {
     void saveDraftAttachments(filesKey(message.messageId), files, logger);
   }
 }
@@ -205,6 +211,25 @@ async function watchForArrival(
   }
 }
 
+/** The chat an earlier page was closed on during its first message. */
+async function reopenIncognitoChat(
+  draftKey: string,
+  message: UnsentMessage,
+  isStored: (message: UnsentMessage) => Promise<boolean>,
+  openThread: (message: UnsentMessage) => void,
+  logger: EndpointLogger,
+): Promise<void> {
+  const stored = message.isNewThread && (await isStored(message));
+  // The user went on to another chat: the next visit finds it again.
+  if (useChatInputStore.getState().draftKey !== draftKey) {
+    return;
+  }
+  await forgetUnsentMessage(draftKey, message.messageId, logger);
+  if (stored) {
+    openThread(message);
+  }
+}
+
 /** Puts back what an earlier page could not deliver. */
 export async function restoreUnsentMessages(
   draftKey: string,
@@ -218,6 +243,16 @@ export async function restoreUnsentMessages(
   const files: File[] = [];
   for (const message of await readList(draftKey, logger)) {
     if (await isStillBeingSent(message.messageId)) {
+      continue;
+    }
+    if (message.rootFolderId === DefaultFolderId.INCOGNITO) {
+      await reopenIncognitoChat(
+        draftKey,
+        message,
+        wasDelivered,
+        openThread,
+        logger,
+      );
       continue;
     }
     if (!(await wasDelivered(message))) {
@@ -294,6 +329,13 @@ export function useRestoreUnsentMessages({
       draftKey,
       { user, locale, logger },
       async ({ messageId, threadId, rootFolderId }) => {
+        if (rootFolderId === DefaultFolderId.INCOGNITO) {
+          const { getMessagesForThread } =
+            await import("../../../chat/incognito/storage");
+          return (await getMessagesForThread(threadId, logger)).some(
+            ({ id }) => id === messageId,
+          );
+        }
         const stored = await apiClient.fetch(
           messageDefinition.GET,
           logger,

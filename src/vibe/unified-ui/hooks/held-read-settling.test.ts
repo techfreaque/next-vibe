@@ -7,6 +7,8 @@ import logoutDefinition from "@/user/private/logout/definition";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import {
   recordBrowserEdgeResponse,
+  recordBrowserSocketRead,
+  recordBrowserTransportFailure,
   resetBrowserTransportEvidenceForTests,
 } from "../../logger/browser-transport-evidence";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
@@ -341,6 +343,53 @@ describe("a lost read that was held", () => {
       }
       expect(await pending).toBe(false);
       expect(calls).toBe(3);
+      leavePage(afterMs);
+      expect(rows).toEqual([row]);
+    },
+  );
+
+  // Prod 42EF_zBN5UD9H2LQ 2027-01-01: reload during a send. The read after the
+  // cut send was refused twice without leaving the browser. Without a sign of
+  // life just before, with attempts that took time or with a page that stayed
+  // after the second refusal, the line is the failure.
+  it.each([
+    [825, 2, 204, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [null, 2, 204, failed],
+    [1_500, 2, 204, failed],
+    [825, 300, 204, failed],
+    [825, 2, 1_500, failed],
+  ])(
+    "refused, socket heard %p ms before, each attempt lost after %i ms, page left %i ms later",
+    async (heardBefore, attemptMs, afterMs, row) => {
+      let calls = 0;
+      Object.defineProperty(globalThis, "fetch", {
+        configurable: true,
+        writable: true,
+        value: (): Promise<Response> => {
+          calls += 1;
+          jest.setSystemTime(Date.now() + attemptMs);
+          return Promise.reject(new TypeError("Load failed"));
+        },
+      });
+      if (heardBefore !== null) {
+        recordBrowserSocketRead(Date.now() - heardBefore, Date.now() - 64_000);
+      }
+      recordBrowserTransportFailure("http", "cut-send", Date.now() - 9);
+      page.dispatchEvent(new Event("online"));
+      let settled = false;
+      const pending = read().finally(() => {
+        settled = true;
+      });
+      for (let step = 0; step < 400 && !settled; step++) {
+        for (let turn = 0; turn < 50; turn++) {
+          await Promise.resolve();
+        }
+        if (!settled) {
+          jest.advanceTimersByTime(50);
+        }
+      }
+      expect(await pending).toBe(false);
+      expect(calls).toBeGreaterThan(1);
       leavePage(afterMs);
       expect(rows).toEqual([row]);
     },

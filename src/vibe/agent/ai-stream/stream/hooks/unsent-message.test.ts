@@ -324,20 +324,44 @@ describe("a message the page was closed on", () => {
     expect(saved.size).toBe(0);
   });
 
-  it("never writes an incognito message to the browser's storage", async () => {
-    keepUnsentMessage(
-      draftKey,
-      {
-        messageId: "m",
-        threadId: "t",
-        isNewThread: true,
-        rootFolderId: DefaultFolderId.INCOGNITO,
-        input: "private",
-      },
-      [],
-      logger,
-    );
+  // Prod a_YdKZQAtIFQSIjI: reloaded during the first send, the next page was
+  // an empty new chat and the one just started was out of sight.
+  it.each([
+    ["opens the incognito chat it started", true, true, ["t"]],
+    ["opens no incognito chat that is gone", true, false, []],
+    ["stays in the incognito chat it was written in", false, true, []],
+  ])("%s", async (_name, isNewThread, isStored, expected) => {
+    const keep = (): void =>
+      keepUnsentMessage(
+        draftKey,
+        {
+          messageId: "m",
+          threadId: "t",
+          isNewThread,
+          rootFolderId: DefaultFolderId.INCOGNITO,
+          input: "private",
+        },
+        [new File(["secret"], "a.txt", { type: "text/plain" })],
+        logger,
+      );
+    keep();
     await settle();
+    expect([...saved.values()].join()).not.toContain("private");
+    expect(saved.size).toBe(1);
+    const kept = new Map(saved);
+    await forgetUnsentMessage(draftKey, "m", logger);
+    for (const [key, value] of kept) {
+      saved.set(key, value);
+    }
+    const opened: string[] = [];
+    await restoreUnsentMessages(
+      draftKey,
+      caller,
+      async () => isStored,
+      ({ threadId }) => opened.push(threadId),
+    );
+    expect(opened).toEqual(expected);
+    expect(useChatInputStore.getState().input).toBe("");
     expect(saved.size).toBe(0);
   });
 });

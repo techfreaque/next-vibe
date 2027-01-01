@@ -104,6 +104,7 @@ import {
   type LifecycleCause,
   pageLifecycle,
   REFUSED_IN_BROWSER_MS,
+  TEARDOWN_LEAD_MS,
 } from "../../logger/page-lifecycle";
 import {
   documentLeadTimingEvidence,
@@ -778,6 +779,25 @@ function navigationCutRead(diag: CallDiagnostics): boolean {
 }
 
 /**
+ * The browser refused the read at once although our realtime socket or our edge
+ * had answered within the last second: the line was there, a navigation was not
+ * yet visible to the page. What that navigation cut before, like a message on
+ * its way, is no lost line either (prod 42EF_zBN5UD9H2LQ 2027-01-01: reload
+ * during a send, the read 9 ms later refused in 2 ms, page gone 1.2 s later).
+ */
+function isRefusedOnWorkingLine(read: CallDiagnostics): boolean {
+  if (
+    read.phase !== "fetch" ||
+    read.failedAt === undefined ||
+    read.failedAt - read.startedAt >= REFUSED_IN_BROWSER_MS
+  ) {
+    return false;
+  }
+  const line = otherConnectionSince(read.failedAt - TEARDOWN_LEAD_MS);
+  return line.socketHeardAfterMs !== null || line.edgeAnsweredAfterMs !== null;
+}
+
+/**
  * Neither attempt left the browser, which refused the retry at once, and the
  * page unloaded: the navigation had already started (prod GE0uyTcfWZPsgp-Z,
  * nR1PgFvSiUGqA7LB: a read and a tracking event refused in 3 and 5 ms while
@@ -805,7 +825,7 @@ function isRefusedByNavigation(
     edgeAnsweredAfterMs <= first.failedAt - first.startedAt;
   return (
     first.phase === "fetch" &&
-    (neverSent || cutOnWorkingLine) &&
+    (neverSent || cutOnWorkingLine || isRefusedOnWorkingLine(first)) &&
     retry.failedAt - retry.startedAt < REFUSED_IN_BROWSER_MS &&
     browserOnline() &&
     pageLifecycle().lifecycleCause(retry)?.reason === "teardown"
@@ -2005,8 +2025,12 @@ function reportApiFailure(
       // The browser cuts reads up to a second before pagehide, so the loss
       // could not be told from a dead line until the page really left (prod
       // uaFJD3Dx_KpOGALA 12-28 12:20: lost together with the next view's data).
-      const navigationCut = navigationCutRead(diag);
       const lostRetry = diag.retryOutcome?.lost;
+      const refusedByNavigation =
+        lostRetry !== undefined && isRefusedByNavigation(diag, lostRetry);
+      const navigationCut =
+        navigationCutRead(diag) ||
+        (refusedByNavigation && isRefusedOnWorkingLine(diag));
       if (
         settlement.reason === "page-left" &&
         (retryCutByUnload(diag) ||
@@ -2015,8 +2039,7 @@ function reportApiFailure(
             diag.startedAt,
             navigationCut,
           ) &&
-            ((lostRetry !== undefined &&
-              isRefusedByNavigation(diag, lostRetry)) ||
+            (refusedByNavigation ||
               isReadTornDownByPageUnload({
                 isIdempotentRead: true,
                 isBrowserNetworkLoss: true,
