@@ -14,6 +14,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -154,7 +155,7 @@ export async function generateWithReplicate(params: {
   });
 
   try {
-    const response = await fetchImpl(
+    const response = await sendMediaOrder(fetchImpl)(
       `https://api.replicate.com/v1/models/${providerModel}/predictions`,
       {
         method: "POST",

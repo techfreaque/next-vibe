@@ -19,6 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import { recordMediaProviderAnswer } from "../../shared/media-request-trace";
 import type { SoundEffectsT } from "../i18n";
@@ -97,7 +98,7 @@ export async function generateSoundWithVenice(params: {
     "Content-Type": "application/json",
   };
   try {
-    const queued = await fetchImpl(VENICE_AUDIO_QUEUE_URL, {
+    const queued = await sendMediaOrder(fetchImpl)(VENICE_AUDIO_QUEUE_URL, {
       method: "POST",
       headers,
       body: JSON.stringify({

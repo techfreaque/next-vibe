@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
@@ -92,7 +93,7 @@ export async function generateWithOpenAI(params: {
   });
 
   try {
-    const response = await fetchImpl(
+    const response = await sendMediaOrder(fetchImpl)(
       "https://api.openai.com/v1/images/generations",
       {
         method: "POST",

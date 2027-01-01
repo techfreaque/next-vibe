@@ -557,7 +557,7 @@ export async function checkMediaBalance(
   const apiProvider = route?.apiProvider;
   const call = currentMediaCall();
   if (model) {
-    call?.quoted({ credits: creditCost, modelId: model });
+    call?.quoted({ credits: creditCost, modelId: model, apiProvider });
   }
   const aboveAccepted = refuseAboveCallBudget(creditCost, locale);
   if (aboveAccepted) {

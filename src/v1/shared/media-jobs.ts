@@ -98,6 +98,8 @@ export function startMediaJob(
     }
   };
   const scope: MediaCallScope = {
+    // An API job has no Stop: what was submitted is finished and billed.
+    order: () => true,
     quoted: (value) => {
       quote = value;
     },

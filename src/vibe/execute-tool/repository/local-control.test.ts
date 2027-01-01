@@ -11,6 +11,8 @@ import { scopedTranslation as aiTranslation } from "next-vibe/platforms/ai/i18n"
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation as aiStreamTranslation } from "../../agent/ai-stream/stream/i18n";
+import { openMediaCalls } from "../../agent/media/shared/media-call-scope";
+import { STILL_BEING_MADE } from "../tool-cancel";
 import { LocalControl } from "./local-control";
 
 describe("LocalControl.deriveAbortSignal", () => {
@@ -86,5 +88,38 @@ describe("LocalControl.settle cancel", () => {
       );
       expect(result.message).not.toBe("Forbidden");
     }
+  });
+});
+
+describe("LocalControl.settle on a media call", () => {
+  it("does not call it cancelled once its provider has the request", async () => {
+    const toolMessageId = crypto.randomUUID();
+    openMediaCalls().set(toolMessageId, {
+      ordered: true,
+      callOff: () => undefined,
+    });
+    const result = await LocalControl.settle({
+      control: { signal: Promise.resolve("cancel"), cancel: () => undefined },
+      execPromise: Promise.withResolvers<ResponseType<WidgetData>>().promise,
+      perCallAbort: new AbortController(),
+      releaseFromStream: () => undefined,
+      enclosingCall: { toolMessageId },
+      ctx: {
+        toolName: "generate_image",
+        user: { id: "u", leadId: "u", isPublic: false, roles: [] },
+        locale: defaultLocale,
+        logger: createEndpointLogger(false, defaultLocale),
+        t: aiTranslation.scopedT(defaultLocale).t,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        platform: Platform.AI,
+      },
+      input: {},
+      controlCallId: "call-2",
+    });
+    openMediaCalls().delete(toolMessageId);
+    expect(result).toMatchObject({
+      success: false,
+      message: STILL_BEING_MADE,
+    });
   });
 });

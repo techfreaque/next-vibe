@@ -6,6 +6,10 @@
  * here: this process ends the parked task itself and returns the result as
  * always. Process leaving (deploy drain, restart): it lets go of the job, the
  * turn parks and stops holding the drain. Process gone: the heartbeat stops.
+ *
+ * Stopped by the person: before the paid request it is never sent. After it
+ * the provider cannot take it back, so the work goes on without the turn and
+ * the finished file lands on the call's tool message (./cut-off-call).
  */
 
 import "server-only";
@@ -26,12 +30,20 @@ import { persistRunHeartbeat } from "next-vibe/core/run-liveness";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { CallbackMode } from "next-vibe/execute-tool/constants";
+import {
+  CallbackMode,
+  EXECUTE_TOOL_ALIAS,
+} from "next-vibe/execute-tool/constants";
 import { watchRemoteWakeUp } from "next-vibe/execute-tool/repository/remote-wake-ups";
-import { toolCancelledResult } from "next-vibe/execute-tool/tool-cancel";
+import {
+  isToolCancellation,
+  toolCancelledError,
+  toolCancelledResult,
+} from "next-vibe/execute-tool/tool-cancel";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isProcessLeaving } from "next-vibe/platforms/web/drain";
+import { holdInFlightRequest } from "next-vibe/platforms/web/in-flight-requests";
 
 import {
   AbortReason,
@@ -40,15 +52,26 @@ import {
 import { toolCallTarget } from "../../../ai-stream/repository/tools/tool-failure-log";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
-import type { ApiProvider } from "../../../models/models";
-import type { MediaCallScope } from "../../shared/media-call-scope";
+import { inheritChatMediaNames } from "../../../chat/storage/chat-media-names";
+import { ApiProvider } from "../../../models/models";
+import { inheritCallMessages } from "../../../tools/fetch-url-content/address-origin";
+import {
+  type MediaCallScope,
+  openMediaCalls,
+} from "../../shared/media-call-scope";
 import type { CreateKind } from "../create-kinds";
 import { scopedTranslation } from "../i18n";
 import { mediaJobKind, mediaJobRoutes } from "../recover-job/repository";
 import { canRetrieveMediaJob } from "../recover-job/retrieve";
 import { hasStoredToolMessage, showCutOffResult } from "./cut-off-call";
 import { mediaCallJobs, type MediaCallReservation } from "./db";
-import { closeMediaCall, MEDIA_KIND_ALIAS, mediaCallTaskId } from "./park";
+import {
+  closeMediaCall,
+  keepMediaCallAfterStop,
+  MEDIA_KIND_ALIAS,
+  MEDIA_TOOL_NAMES,
+  mediaCallTaskId,
+} from "./park";
 
 interface LiveMediaCallParams {
   kind: CreateKind;
@@ -58,7 +81,27 @@ interface LiveMediaCallParams {
   toolExecutionContext: ToolExecutionContext;
 }
 
+/** A deploy or restart took the process away: nobody asked for an end. */
+function isShutdown(signal: AbortSignal): boolean {
+  return (
+    signal.reason instanceof Error &&
+    isStreamAbort(signal.reason) &&
+    signal.reason.reason === AbortReason.SERVER_SHUTDOWN
+  );
+}
+
 export class LiveMediaCall implements MediaCallScope {
+  /** What the generation runs under: a Stop ends it only while it can. */
+  readonly toolExecutionContext: ToolExecutionContext;
+  private readonly work = new AbortController();
+  /** The paid request is out: the provider finishes and bills it. */
+  private ordered = false;
+  /** Stopped after that: the file is delivered without the turn. */
+  private goesOn = false;
+  /** A deploy waits for the work of a stopped call as for any request. */
+  private endHold: (() => void) | undefined;
+  private calledOff = false;
+  private readonly stopped = Promise.withResolvers<null>();
   private readonly id = crypto.randomUUID();
   private readonly enclosingCall: EnclosingCall | undefined;
   private quote: Parameters<MediaCallScope["quoted"]>[0] | undefined;
@@ -76,7 +119,118 @@ export class LiveMediaCall implements MediaCallScope {
   private readonly released = Promise.withResolvers<null>();
 
   constructor(private readonly p: LiveMediaCallParams) {
-    this.enclosingCall = p.toolExecutionContext.enclosingCall;
+    const parent = p.toolExecutionContext;
+    this.enclosingCall = parent.enclosingCall;
+    this.toolExecutionContext = { ...parent, abortSignal: this.work.signal };
+    inheritChatMediaNames(parent, this.toolExecutionContext);
+    inheritCallMessages(parent, this.toolExecutionContext);
+    if (parent.abortSignal.aborted) {
+      this.onAbort();
+    } else {
+      parent.abortSignal.addEventListener("abort", this.onAbort, {
+        once: true,
+      });
+    }
+    const messageId = this.enclosingCall?.toolMessageId;
+    if (messageId && this.hasOwnMessage()) {
+      openMediaCalls().set(messageId, {
+        ordered: false,
+        callOff: () => {
+          this.calledOff = true;
+          this.work.abort(toolCancelledError());
+        },
+      });
+    }
+  }
+
+  private readonly onAbort = (): void => {
+    const { abortSignal } = this.p.toolExecutionContext;
+    if (this.ordered && this.canGoOn() && !isShutdown(abortSignal)) {
+      this.goesOn = true;
+      this.endHold = holdInFlightRequest();
+      this.keepForOthers();
+      return;
+    }
+    this.work.abort(abortSignal.reason);
+  };
+
+  /**
+   * Whether a stopped call has a place for its file: the stored tool message
+   * it was made for. An incognito chat has none, a guest's nobody can finish
+   * after a restart, and a tool that makes media on its way to another result
+   * shows that result.
+   */
+  private hasOwnMessage(): boolean {
+    const call = this.enclosingCall;
+    return (
+      call?.toolMessageId !== undefined &&
+      call.toolName !== undefined &&
+      MEDIA_TOOL_NAMES.has(call.toolName) &&
+      (call.outer?.toolName ?? EXECUTE_TOOL_ALIAS) === EXECUTE_TOOL_ALIAS &&
+      !this.p.user.isPublic &&
+      this.p.toolExecutionContext.rootFolderId !== DefaultFolderId.INCOGNITO
+    );
+  }
+
+  /** A background call is not under the turn: it delivers through its task. */
+  private canGoOn(): boolean {
+    return this.hasOwnMessage() && this.enclosingCall?.taskId === undefined;
+  }
+
+  order(): boolean {
+    if (this.calledOff || this.p.toolExecutionContext.abortSignal.aborted) {
+      // A retry or another route after the Stop is a new request.
+      this.stopped.resolve(null);
+      return false;
+    }
+    this.ordered = true;
+    const open = openMediaCalls().get(this.enclosingCall?.toolMessageId ?? "");
+    if (open) {
+      open.ordered = true;
+    }
+    return true;
+  }
+
+  /**
+   * From here on any server can end the call: with the file if the provider
+   * can be asked for it again, otherwise as failed and not charged.
+   */
+  private keepForOthers(): void {
+    this.write = this.write
+      .then(async () => {
+        if (!this.stored) {
+          await this.store("", undefined, true);
+          return undefined;
+        }
+        const { threadId } = this.p.toolExecutionContext;
+        const toolMessageId = this.enclosingCall?.toolMessageId;
+        if (
+          (await keepMediaCallAfterStop(mediaCallTaskId(this.id))) &&
+          this.enclosingCall?.handedOver &&
+          threadId &&
+          toolMessageId
+        ) {
+          // The turn parked the call, so its end leaves the message alone.
+          const { TaskCompletion } =
+            await import("next-vibe/execute-tool/repository/completion");
+          await TaskCompletion.showStoppedCall(
+            { toolMessageId, threadId, goesOn: true },
+            this.p.user,
+            this.p.logger,
+          );
+        }
+        return undefined;
+      })
+      .catch((error: Error) => {
+        this.p.logger.error(
+          "[MediaStudio] Could not keep a stopped chat media call",
+          {
+            kind: this.p.kind,
+            toolMessageId: this.enclosingCall?.toolMessageId,
+            error: parseError(error).message,
+          },
+        );
+      });
   }
 
   quoted(quote: Parameters<MediaCallScope["quoted"]>[0]): void {
@@ -151,10 +305,26 @@ export class LiveMediaCall implements MediaCallScope {
     result: ResponseType<T>,
   ): Promise<void> {
     const toolMessageId = this.cutOffMessageId();
-    if (!toolMessageId || !(await this.delivery)) {
+    // A stopped call that goes on also says how it failed: it still shows
+    // that the file is being made.
+    if (
+      !toolMessageId ||
+      !(this.delivery ? await this.delivery : this.goesOn)
+    ) {
       return;
     }
     const { user, logger } = this.p;
+    if (!result.success && !isToolCancellation(result)) {
+      // The turn is over, so its result layer never sees this failure.
+      const { TaskCompletion } =
+        await import("next-vibe/execute-tool/repository/completion");
+      await TaskCompletion.logFailedOutcome({
+        toolMessageId,
+        output: TaskCompletion.failedOutput(result),
+        taskId: mediaCallTaskId(this.id),
+        logger,
+      });
+    }
     await showCutOffResult({ toolMessageId, result, user, logger }).catch(
       (error: Error) => {
         logger.error(
@@ -189,7 +359,20 @@ export class LiveMediaCall implements MediaCallScope {
     let completed = false;
     this.running = true;
     try {
-      const result = await Promise.race([generate(), this.released.promise]);
+      const result = await Promise.race([
+        generate(),
+        this.released.promise,
+        this.stopped.promise.then(() => toolCancelledResult(locale)),
+      ]).catch(async (error: Error) => {
+        const { t } = scopedTranslation.scopedT(locale);
+        await this.showIfCutOff(
+          fail({
+            message: t("failed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+        );
+        return await Promise.reject(error);
+      });
       if (!result) {
         await this.releaseHold?.(true);
         const { t } = scopedTranslation.scopedT(locale);
@@ -203,20 +386,26 @@ export class LiveMediaCall implements MediaCallScope {
         return toolCancelledResult(locale);
       }
       completed = result.success;
+      if (!completed) {
+        // The generation's own release does not run when it never got to send.
+        await this.releaseHold?.();
+      }
       await this.showIfCutOff(result);
       return result;
     } finally {
       this.running = false;
-      const shutdownReason = (): boolean => {
-        const signal = toolExecutionContext.abortSignal;
-        return (
-          signal.reason instanceof Error &&
-          isStreamAbort(signal.reason) &&
-          signal.reason.reason === AbortReason.SERVER_SHUTDOWN
-        );
-      };
-      const cutOffByShutdown = !completed && shutdownReason();
-      await this.end(completed, cutOffByShutdown);
+      toolExecutionContext.abortSignal.removeEventListener(
+        "abort",
+        this.onAbort,
+      );
+      if (this.enclosingCall?.toolMessageId) {
+        openMediaCalls().delete(this.enclosingCall.toolMessageId);
+      }
+      const cutOffByShutdown =
+        !completed && isShutdown(toolExecutionContext.abortSignal);
+      await this.end(completed, cutOffByShutdown).finally(() => {
+        this.endHold?.();
+      });
     }
   }
 
@@ -299,7 +488,9 @@ export class LiveMediaCall implements MediaCallScope {
 
   private async store(
     providerJobId: string,
-    apiProvider?: ApiProvider,
+    acceptedBy?: ApiProvider,
+    /** The turn is over: the file is delivered without it. */
+    afterStop = false,
   ): Promise<void> {
     const { user, locale, logger, toolExecutionContext } = this.p;
     const kind = mediaJobKind(this.p.kind);
@@ -307,12 +498,17 @@ export class LiveMediaCall implements MediaCallScope {
     const toolMessageId = this.enclosingCall?.toolMessageId;
     const quote = this.quote;
     const modelId = quote?.modelId;
+    const apiProvider =
+      acceptedBy ??
+      Object.values(ApiProvider).find(
+        (provider) => provider === quote?.apiProvider,
+      );
     if (
       !kind ||
       !modelId ||
       !quote ||
       !apiProvider ||
-      !providerJobId ||
+      (!providerJobId && !afterStop) ||
       !threadId ||
       !toolMessageId ||
       user.isPublic ||
@@ -321,11 +517,13 @@ export class LiveMediaCall implements MediaCallScope {
     ) {
       return;
     }
-    const route = mediaJobRoutes(kind, modelId).find(
-      (candidate) =>
-        candidate.apiProvider === apiProvider &&
-        canRetrieveMediaJob(kind, candidate),
-    );
+    const route = providerJobId
+      ? mediaJobRoutes(kind, modelId).find(
+          (candidate) =>
+            candidate.apiProvider === apiProvider &&
+            canRetrieveMediaJob(kind, candidate),
+        )
+      : undefined;
     this.canBeAskedAgain = route !== undefined;
     const job = {
       apiProvider,
@@ -340,7 +538,7 @@ export class LiveMediaCall implements MediaCallScope {
         .where(eq(mediaCallJobs.id, this.id));
       return;
     }
-    if (!this.canBeAskedAgain) {
+    if (!this.canBeAskedAgain && !afterStop) {
       return;
     }
     const backgroundTaskId = this.enclosingCall?.taskId;
@@ -378,11 +576,12 @@ export class LiveMediaCall implements MediaCallScope {
       // A tool that makes media on its way to another result is not this call.
       if (
         !message ||
-        toolName !== MEDIA_KIND_ALIAS[kind] ||
-        toolExecutionContext.abortSignal.aborted ||
-        (!this.enclosingCall?.taskId &&
-          (message.streamingState !== ThreadStreamingState.STREAMING ||
-            message.runId !== toolExecutionContext.streamRunId))
+        (!afterStop &&
+          (toolName !== MEDIA_KIND_ALIAS[kind] ||
+            toolExecutionContext.abortSignal.aborted ||
+            (!this.enclosingCall?.taskId &&
+              (message.streamingState !== ThreadStreamingState.STREAMING ||
+                message.runId !== toolExecutionContext.streamRunId))))
       ) {
         return false;
       }
@@ -403,6 +602,9 @@ export class LiveMediaCall implements MediaCallScope {
         logger,
         transaction: tx,
       });
+      if (afterStop) {
+        await keepMediaCallAfterStop(taskId, tx);
+      }
       await tx.insert(mediaCallJobs).values({
         ...job,
         id: this.id,

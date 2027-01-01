@@ -19,6 +19,7 @@ import { resolveWalletProviderApiKey } from "../../../env";
 import { compactImageForVision } from "../../shared/compact-vision-image";
 import { readBoundedBody } from "../../shared/fixture-download";
 import { IMAGE_TOOL_MAX_INPUT_BYTES } from "../../shared/image-format";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import {
   parseBase64DataUri,
   rejectMissingRemoteImage,
@@ -347,7 +348,7 @@ export async function generateWithVenice(params: {
 
   try {
     const send = (): Promise<Response> =>
-      fetchImpl(VENICE_IMAGES_URL, {
+      sendMediaOrder(fetchImpl)(VENICE_IMAGES_URL, {
         method: "POST",
         headers: {
           // eslint-disable-next-line i18next/no-literal-string
@@ -827,7 +828,7 @@ async function editWithVenice(params: {
     phase = "edit-headers";
     let editRequestStartedAt = performance.now();
     const sendEdit = (image: string): Promise<Response> =>
-      fetchImpl(VENICE_IMAGE_EDIT_URL, {
+      sendMediaOrder(fetchImpl)(VENICE_IMAGE_EDIT_URL, {
         method: "POST",
         headers: {
           // eslint-disable-next-line i18next/no-literal-string

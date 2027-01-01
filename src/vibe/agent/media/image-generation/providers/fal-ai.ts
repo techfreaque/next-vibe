@@ -14,6 +14,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -107,7 +108,7 @@ export async function generateWithFalAi(params: {
   });
 
   try {
-    const submitResponse = await fetchImpl(
+    const submitResponse = await sendMediaOrder(fetchImpl)(
       `https://queue.fal.run/${providerModel}`,
       {
         method: "POST",

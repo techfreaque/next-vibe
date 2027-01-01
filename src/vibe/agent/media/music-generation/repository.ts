@@ -110,14 +110,18 @@ export class MusicGenerationRepository {
       locale,
       logger,
       toolExecutionContext,
-      generate: ({ progress: onProgress, recordProviderJobId }) =>
+      generate: ({
+        progress: onProgress,
+        recordProviderJobId,
+        toolExecutionContext: callContext = toolExecutionContext,
+      }) =>
         MusicGenerationRepository.generateMusic(
           data,
           user,
           locale,
           logger,
           t,
-          toolExecutionContext,
+          callContext,
           platform,
           onProgress,
           recordProviderJobId,

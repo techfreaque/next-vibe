@@ -681,6 +681,7 @@ export function isToolRunning(toolCall: ToolCall): boolean {
     toolCall.result === undefined &&
     !toolCall.error &&
     !toolCall.waitingForConfirmation &&
+    !isToolStopped(toolCall) &&
     toolCall.status !== "completed" &&
     toolCall.status !== "failed"
   );

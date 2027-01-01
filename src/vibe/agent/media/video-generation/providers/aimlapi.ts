@@ -25,6 +25,7 @@ import {
   aimlapiGuard,
   parseAimlapiEndUserBlockUntil,
 } from "../../shared/aimlapi-guard";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import {
   MediaRequestTrace,
@@ -579,7 +580,7 @@ export async function generateVideoWithAimlapi(params: {
 
   try {
     const submitStartedAt = performance.now();
-    const submitRes = await fetchImpl(AIMLAPI_VIDEO_URL, {
+    const submitRes = await sendMediaOrder(fetchImpl)(AIMLAPI_VIDEO_URL, {
       method: "POST",
       headers,
       body: JSON.stringify(body),

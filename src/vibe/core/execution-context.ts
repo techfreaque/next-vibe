@@ -148,6 +148,8 @@ export interface EnclosingCall {
   changeScope?: CortexChangeScope;
   /** The tool message that shows this call. */
   toolMessageId?: string;
+  /** The tool this call runs, by its preferred name. */
+  toolName?: string;
   /**
    * The tool returned without a result because another process goes on with its
    * work and delivers it through the call's parked resume task.

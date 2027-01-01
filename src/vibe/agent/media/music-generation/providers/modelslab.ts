@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import {
   MediaRequestTrace,
   recordMediaProviderAnswer,
@@ -174,7 +175,7 @@ export async function generateMusicWithModelsLab(params: {
       if (signal?.aborted) {
         break;
       }
-      let response = await fetchImpl(submitUrl, {
+      let response = await sendMediaOrder(fetchImpl)(submitUrl, {
         ...request,
         body: submitBody,
       });

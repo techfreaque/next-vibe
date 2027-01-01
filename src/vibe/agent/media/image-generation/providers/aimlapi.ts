@@ -30,6 +30,7 @@ import {
   parseAimlapiEndUserBlockUntil,
 } from "../../shared/aimlapi-guard";
 import { readBoundedBody } from "../../shared/fixture-download";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
@@ -833,7 +834,7 @@ export async function generateWithAimlapi(params: {
 
       const requestStartedAt = performance.now();
       const requestStartedAtIso = new Date().toISOString();
-      const response = await fetchImpl(request.url, {
+      const response = await sendMediaOrder(fetchImpl)(request.url, {
         method: "POST",
         headers,
         body: request.body,

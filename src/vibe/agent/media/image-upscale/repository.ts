@@ -95,14 +95,16 @@ export class ImageUpscaleRepository {
       locale,
       logger,
       toolExecutionContext,
-      generate: () =>
+      generate: ({
+        toolExecutionContext: callContext = toolExecutionContext,
+      }) =>
         ImageUpscaleRepository.upscale(
           data,
           user,
           locale,
           logger,
           t,
-          toolExecutionContext,
+          callContext,
         ),
     });
   }

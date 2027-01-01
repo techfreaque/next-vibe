@@ -32,6 +32,11 @@ const calls = ["finished", "finished-here", "open-a", "open-b"].map((name) => ({
   toolMessageId: crypto.randomUUID(),
 }));
 const [finished, finishedHere, openA, openB] = calls;
+/** A video its provider already makes, as a background call. */
+const clip = {
+  callId: `stop-clip-${threadId}`,
+  toolMessageId: crypto.randomUUID(),
+};
 let admin: JwtPrivatePayloadType;
 
 function arrive(callId: string): Promise<boolean> {
@@ -99,7 +104,7 @@ beforeAll(async () => {
     rootFolderId: DefaultFolderId.PRIVATE,
     streamingState: ThreadStreamingState.WAITING,
   });
-  for (const { callId, toolMessageId } of calls) {
+  for (const { callId, toolMessageId } of [...calls, clip]) {
     await db.insert(chatMessages).values({
       id: toolMessageId,
       threadId,
@@ -109,8 +114,8 @@ beforeAll(async () => {
         toolCall: {
           toolCallId: callId,
           toolName: "execute-tool",
-          args: {},
-          status: "completed",
+          args: callId === clip.callId ? { toolName: "generate_video" } : {},
+          status: callId === clip.callId ? "pending" : "completed",
           result: { answer: "stored" },
           creditsUsed: 0,
           requiresConfirmation: false,
@@ -169,6 +174,31 @@ it("keeps the thread quiet when results arrive after a Stop", async () => {
   }
   await finishHere(openA);
   expect(revive).toHaveBeenCalledTimes(2);
+
+  // The video is neither cancelled nor failed, and its file wakes nobody.
+  expect(await toolCallOf(clip.toolMessageId)).toEqual({
+    status: "pending",
+    isStopped: true,
+    answer: undefined,
+  });
+  await finishHere(clip);
+  expect(revive).toHaveBeenCalledTimes(3);
+  expect(revive.mock.calls[2]?.[0]).toMatchObject({
+    turnStopped: true,
+    wakeUpStatus: "completed",
+    wakeUpResult: { answer: clip.callId },
+  });
+  const [input, ...rest] = revive.mock.calls[2] ?? [];
+  revive.mockRestore();
+  if (input) {
+    const shown = await RevivalRepository.resume(input, ...rest);
+    expect(shown.success && shown.data.resumed).toBe(false);
+  }
+  expect(await toolCallOf(clip.toolMessageId)).toEqual({
+    status: "completed",
+    isStopped: false,
+    answer: JSON.stringify({ result: { answer: clip.callId } }),
+  });
 
   // The calls that were over before the Stop are left as they were.
   for (const { toolMessageId } of [finished, finishedHere]) {

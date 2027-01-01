@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 for (const stopped of [false, true]) {
-  it(`acknowledges the requester's ${stopped ? "Stop" : "result"} once before the delivering instance settles`, async () => {
+  it(`acknowledges the requester's result once before the delivering instance settles${stopped ? ", also after a Stop" : ""}`, async () => {
     const threadId = crypto.randomUUID();
     const toolMessageId = crypto.randomUUID();
     const callId = `remote-ws-${crypto.randomUUID()}`;
@@ -162,9 +162,9 @@ for (const stopped of [false, true]) {
         },
       });
       await offer("other-peer");
-      expect(decisions).toEqual(stopped ? [false] : []);
+      expect(decisions).toEqual([]);
       await Promise.all([offer("provider"), offer("provider")]);
-      expect(decisions).toEqual(stopped ? [false, false, false] : [true, true]);
+      expect(decisions).toEqual([true, true]);
       const charges = () => db.select().from(creditTransactions)
         .where(eq(creditTransactions.messageId, receiptId));
       expect(await charges()).toHaveLength(0);
@@ -172,8 +172,10 @@ for (const stopped of [false, true]) {
         id: receiptId, callId, userId: provider.id, requester: "requester", accepted, logger,
       })));
       expect(await drainBackgroundWork(5_000)).toBe(true);
-      expect(revive).toHaveBeenCalledTimes(stopped ? 0 : 1);
-      expect(await charges()).toHaveLength(stopped ? 0 : 1);
+      expect(revive).toHaveBeenCalledTimes(1);
+      // After a Stop the file is only shown, no model answers it.
+      expect(revive.mock.calls[0]?.[0].turnStopped).toBe(stopped ? true : undefined);
+      expect(await charges()).toHaveLength(1);
     } finally {
       revive.mockRestore();
       ack.mockRestore();

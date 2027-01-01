@@ -3,6 +3,7 @@ import "server-only";
 import type {
   EnclosingCall,
   PeerMediaDispatch,
+  ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -14,6 +15,7 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { AcceptSignals } from "next-vibe/execute-tool/repository/accept-signals";
+import { toolCancelledResult } from "next-vibe/execute-tool/tool-cancel";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -36,6 +38,7 @@ export class PeerMediaCall implements MediaCallScope {
   private releaseHold?: Parameters<MediaCallScope["reserved"]>[1];
   private write = Promise.resolve();
   private stored = false;
+  private readonly stopped = Promise.withResolvers<null>();
   private readonly released = Promise.withResolvers<null>();
 
   constructor(
@@ -46,9 +49,22 @@ export class PeerMediaCall implements MediaCallScope {
       logger: EndpointLogger;
       enclosingCall: EnclosingCall;
       dispatch: PeerMediaDispatch;
+      toolExecutionContext: ToolExecutionContext;
       connectionId: string;
     },
   ) {}
+
+  get toolExecutionContext(): ToolExecutionContext {
+    return this.params.toolExecutionContext;
+  }
+
+  order(): boolean {
+    if (this.toolExecutionContext.abortSignal.aborted) {
+      this.stopped.resolve(null);
+      return false;
+    }
+    return true;
+  }
 
   quoted(quote: Parameters<MediaCallScope["quoted"]>[0]): void {
     this.quote = quote;
@@ -142,13 +158,22 @@ export class PeerMediaCall implements MediaCallScope {
 
   async claimDelivery(): Promise<boolean> {
     await this.betweenPolls();
-    return true;
+    // The caller's chat stopped and has no receipt: it shows a cancelled call
+    // and takes no result, so nothing may be charged for one.
+    return !this.toolExecutionContext.abortSignal.aborted;
   }
 
   async run<T extends WidgetData>(
     generate: () => Promise<ResponseType<T>>,
   ): Promise<ResponseType<T>> {
-    const result = await Promise.race([generate(), this.released.promise]);
+    const result = await Promise.race([
+      generate(),
+      this.released.promise,
+      this.stopped.promise.then(async () => {
+        await this.releaseHold?.();
+        return toolCancelledResult(this.params.locale);
+      }),
+    ]);
     await this.write;
     if (result && !this.stored) {
       return result;

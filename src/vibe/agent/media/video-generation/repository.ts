@@ -386,14 +386,18 @@ export class VideoGenerationRepository {
       locale,
       logger,
       toolExecutionContext,
-      generate: ({ progress: onProgress, recordProviderJobId }) =>
+      generate: ({
+        progress: onProgress,
+        recordProviderJobId,
+        toolExecutionContext: callContext = toolExecutionContext,
+      }) =>
         VideoGenerationRepository.generateVideo(
           data,
           user,
           locale,
           logger,
           t,
-          toolExecutionContext,
+          callContext,
           platform,
           onProgress,
           recordProviderJobId,

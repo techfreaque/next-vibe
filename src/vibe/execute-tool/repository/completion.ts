@@ -35,6 +35,10 @@ import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { createMessagesEmitter } from "../../agent/chat/threads/[threadId]/messages/emitter";
 import { isCompletedMediaToolResult } from "../../agent/chat/threads/media/items";
 import { publishMediaChangeByThread } from "../../agent/chat/threads/media/list-invalidation";
+import {
+  openMediaCalls,
+  stillBeingMade,
+} from "../../agent/media/shared/media-call-scope";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ErrorResponseType } from "../../core/route/response.schema";
 import {
@@ -208,7 +212,7 @@ export class TaskCompletion {
   }
 
   /** The failure inside a stored or relayed output, whatever wrote it. */
-  private static failedOutputError(
+  static failedOutputError(
     output: WidgetData | null | undefined,
     toolName: string | undefined,
   ): ErrorResponseType {
@@ -368,6 +372,8 @@ export class TaskCompletion {
                   ...toolCall,
                   status: toolStatus,
                   result: stableResult,
+                  // A stopped call that went on has its result now.
+                  ...(toolCall.status === "pending" && { isStopped: false }),
                   isPartial: false,
                   // Keep the task discoverable after replacing its placeholder.
                   remoteTaskId: taskId,
@@ -592,12 +598,13 @@ export class TaskCompletion {
     //    resume-stream checks isStreaming:
     //      isStreaming=true  → emit TOOL_RESULT WS, live loop picks up result naturally
     //      isStreaming=false → insert deferred msg pair + fire headless revival stream
-    if (
+    const end =
       (callbackMode === CallbackMode.WAKE_UP ||
         callbackMode === CallbackMode.WAIT) &&
-      threadId &&
-      !(await TaskCompletion.wasStopped(taskId, toolStatus))
-    ) {
+      threadId
+        ? await TaskCompletion.closePark(taskId, toolStatus)
+        : undefined;
+    if (threadId && end && !end.stopped) {
       try {
         const resumeTaskId = `resume-stream-${taskId}-${Date.now()}`;
         const nonNullThreadId = threadId;
@@ -611,7 +618,7 @@ export class TaskCompletion {
         });
 
         const wakeUpResult: Record<string, WidgetData> | undefined =
-          callbackMode === CallbackMode.WAKE_UP
+          callbackMode === CallbackMode.WAKE_UP || end.turnStopped
             ? output !== undefined &&
               output !== null &&
               typeof output === "object" &&
@@ -644,9 +651,10 @@ export class TaskCompletion {
               ...(toolMessageId ? { wakeUpToolMessageId: toolMessageId } : {}),
               ...(leafMessageId ? { leafMessageId } : {}),
               subAgentDepth,
-              ...(callbackMode === CallbackMode.WAKE_UP
+              ...(callbackMode === CallbackMode.WAKE_UP || end.turnStopped
                 ? { wakeUpStatus: toolStatus, wakeUpResult }
                 : {}),
+              ...(end.turnStopped && { turnStopped: true }),
               wakeUpTaskId: taskId,
               resumeTaskId,
             },
@@ -1269,8 +1277,10 @@ export class TaskCompletion {
         .from(chatMessages)
         .where(eq(chatMessages.id, leaf));
       const answered =
-        answer?.role === ChatMessageRole.ASSISTANT &&
-        answer.createdAt >= new Date(at);
+        row.input["turnStopped"] === true
+          ? !(await TaskCompletion.storedToolCall(anchor))?.isStopped
+          : answer?.role === ChatMessageRole.ASSISTANT &&
+            answer.createdAt >= new Date(at);
       await db
         .update(cronTasks)
         .set(
@@ -1300,9 +1310,48 @@ export class TaskCompletion {
     }
   }
 
+  private static async storedToolCall(
+    messageId: string,
+  ): Promise<ToolCall | undefined> {
+    const [message] = await db
+      .select({ metadata: chatMessages.metadata })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, messageId))
+      .limit(1);
+    return message?.metadata?.toolCall;
+  }
+
+  /**
+   * Whether the provider of a parked call already works for money and cannot
+   * be stopped any more: then the call goes on and ends on its message.
+   */
+  private static async goesOnAfterStop(
+    toolMessageId: string,
+    withoutReceipt: boolean,
+  ): Promise<boolean> {
+    const call = await TaskCompletion.storedToolCall(toolMessageId);
+    const { MEDIA_TOOL_NAMES } =
+      await import("../../agent/media/media-studio/call-jobs/park");
+    const target = call && toolCallTarget(call.toolName, call.args);
+    if (
+      !call ||
+      withoutReceipt ||
+      !MEDIA_TOOL_NAMES.has(target ?? call.toolName)
+    ) {
+      return false;
+    }
+    const open = openMediaCalls().get(toolMessageId);
+    if (open && !open.ordered) {
+      open.callOff();
+      return false;
+    }
+    return true;
+  }
+
   /**
    * Ends every call a stopped thread still waits for. Settled, not only marked:
    * a result that arrives later, in whichever process, finds the call over.
+   * A picture or video its provider already makes only leaves the turn.
    */
   static async stopParkedCalls(
     threadId: string,
@@ -1335,6 +1384,26 @@ export class TaskCompletion {
       );
     for (const call of parked) {
       try {
+        if (
+          call.toolMessageId &&
+          call.callId &&
+          (await TaskCompletion.goesOnAfterStop(
+            call.toolMessageId,
+            call.mediaPeer !== null && call.mediaReceipt === null,
+          ))
+        ) {
+          const { keepMediaCallAfterStop } =
+            await import("../../agent/media/media-studio/call-jobs/park");
+          if (await keepMediaCallAfterStop(call.callId)) {
+            await TaskCompletion.showStoppedCall(
+              { toolMessageId: call.toolMessageId, threadId, goesOn: true },
+              user,
+              logger,
+            );
+            announceAnswered(call.callId, [], user, logger);
+          }
+          continue;
+        }
         const stopped = await CronTasksRepository.settleParkedWithoutFiring(
           call.id,
           { wakeUpStatus: "failed" },
@@ -1346,8 +1415,7 @@ export class TaskCompletion {
         }
         if (call.toolMessageId) {
           await TaskCompletion.showStoppedCall(
-            call.toolMessageId,
-            threadId,
+            { toolMessageId: call.toolMessageId, threadId, goesOn: false },
             user,
             logger,
           );
@@ -1380,10 +1448,14 @@ export class TaskCompletion {
    * Whether a Stop ended the parked call before this result came. Closes its
    * park otherwise, so that a later Stop cannot take the result away.
    */
-  private static async wasStopped(
+  private static async closePark(
     taskId: string,
     wakeUpStatus: "completed" | "failed",
-  ): Promise<boolean> {
+  ): Promise<{
+    stopped: boolean;
+    /** The turn was stopped, the call was not: show it, answer nothing. */
+    turnStopped: boolean;
+  }> {
     const parkedId = `${PARKED_RESUME_TASK_PREFIX}${taskId}`;
     const closed = await CronTasksRepository.settleParkedWithoutFiring(
       parkedId,
@@ -1393,20 +1465,26 @@ export class TaskCompletion {
         ? CronTaskStatus.COMPLETED
         : CronTaskStatus.FAILED,
     );
-    if (closed) {
-      return false;
-    }
     const [parked] = await db
-      .select({ status: cronTasks.lastExecutionStatus })
+      .select({
+        status: cronTasks.lastExecutionStatus,
+        turnStopped: sql<string | null>`${cronTasks.taskInput}->>'turnStopped'`,
+      })
       .from(cronTasks)
       .where(eq(cronTasks.id, parkedId))
       .limit(1);
-    return parked?.status === CronTaskStatus.CANCELLED;
+    return {
+      stopped: !closed && parked?.status === CronTaskStatus.CANCELLED,
+      turnStopped: parked?.turnStopped === "true",
+    };
   }
 
-  private static async showStoppedCall(
-    toolMessageId: string,
-    threadId: string,
+  static async showStoppedCall(
+    {
+      toolMessageId,
+      threadId,
+      goesOn,
+    }: { toolMessageId: string; threadId: string; goesOn: boolean },
     user: JwtPayloadType,
     logger: EndpointLogger,
   ): Promise<void> {
@@ -1421,19 +1499,33 @@ export class TaskCompletion {
     if (!existing?.metadata?.toolCall) {
       return;
     }
-    const toolCall: ToolCall = {
-      ...existing.metadata.toolCall,
-      status: "failed",
-      isStopped: true,
-      result: undefined,
-    };
-    await db
+    const toolCall: ToolCall = goesOn
+      ? stillBeingMade(existing.metadata.toolCall)
+      : {
+          ...existing.metadata.toolCall,
+          status: "failed",
+          isStopped: true,
+          result: undefined,
+        };
+    const shown = await db
       .update(chatMessages)
       .set({
         metadata: { ...existing.metadata, toolCall },
         updatedAt: new Date(),
       })
-      .where(eq(chatMessages.id, toolMessageId));
+      .where(
+        and(
+          eq(chatMessages.id, toolMessageId),
+          // The file can arrive in the same moment.
+          goesOn
+            ? sql`coalesce(${chatMessages.metadata}#>>'{toolCall,status}', 'pending') = 'pending'`
+            : undefined,
+        ),
+      )
+      .returning({ id: chatMessages.id });
+    if (shown.length === 0) {
+      return;
+    }
     createMessagesEmitter(logger, user, {
       threadId,
       rootFolderId: existing.rootFolderId,

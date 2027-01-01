@@ -30,6 +30,10 @@ import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages
 import { sanitizeToolCallForJsonb } from "../../../../chat/threads/[threadId]/messages/repository/tool-call-jsonb";
 import { isCompletedMediaToolResult } from "../../../../chat/threads/media/items";
 import { publishMediaChangeByThread } from "../../../../chat/threads/media/list-invalidation";
+import {
+  openMediaCalls,
+  stillBeingMade,
+} from "../../../../media/shared/media-call-scope";
 import { countScriptException } from "../../../../tools/run-code/script-outcome";
 import type { ChatModelId } from "../../../models";
 import type { ToolExecutionContextImpl } from "../../run-state/stream";
@@ -78,15 +82,17 @@ export async function restorePendingToolMessage(params: {
     !toolCall.error &&
     !hasTaskId &&
     (toolCall.result === undefined || toolCall.isPartial)
-      ? {
-          ...toolCall,
-          status: "failed",
-          result: undefined,
-          error: params.interruptionError,
-          ...(params.stopped && { isStopped: true }),
-          isPartial: false,
-          isInputStreaming: false,
-        }
+      ? params.stopped && openMediaCalls().get(messageId)?.ordered
+        ? stillBeingMade(toolCall)
+        : {
+            ...toolCall,
+            status: "failed",
+            result: undefined,
+            error: params.interruptionError,
+            ...(params.stopped && { isStopped: true }),
+            isPartial: false,
+            isInputStreaming: false,
+          }
       : undefined;
   if (params.isIncognito) {
     return interruptedCall;
@@ -194,6 +200,8 @@ export async function restorePendingToolMessage(params: {
                 sql`${storedCall}->>'pendingCallId' IS NULL`,
                 sql`${storedCall}->>'waitingForConfirmation' IS DISTINCT FROM 'true'`,
                 sql`${storedCall}->>'isConfirmed' IS DISTINCT FROM 'true'`,
+                // Stopped and still being made: its provider's job ends it.
+                sql`${storedCall}->>'isStopped' IS DISTINCT FROM 'true'`,
               ),
             })
             .returning({ id: chatMessages.id });
@@ -381,11 +389,14 @@ export async function emitToolCall(
   }
 }
 
-/** Store a finished tool call. Does nothing when its thread was deleted. */
+/**
+ * Store a finished tool call. Does nothing when its thread was deleted. False
+ * when the call was stopped but its file had already arrived: that one stays.
+ */
 async function saveToolResult(
   w: DbWriterState,
   params: Parameters<typeof emitToolResult>[1],
-): Promise<void> {
+): Promise<boolean> {
   const {
     toolMessageId,
     threadId,
@@ -418,7 +429,7 @@ async function saveToolResult(
     dispatchedTaskId === undefined &&
     toolCall.status !== "failed";
   if (skipWakeUpClobber) {
-    return;
+    return true;
   }
   const safeToolCall = sanitizeToolCallForJsonb(toolCall);
   // Dispatch writes its revival anchor before this acknowledgement. Keep
@@ -446,11 +457,29 @@ async function saveToolResult(
       db
         .update(chatMessages)
         .set({ metadata, updatedAt: new Date() })
-        .where(eq(chatMessages.id, toolMessageId))
+        .where(
+          and(
+            eq(chatMessages.id, toolMessageId),
+            toolCall.isStopped
+              ? sql`${storedCall}->>'status' IS DISTINCT FROM 'completed'`
+              : undefined,
+          ),
+        )
         .returning({ id: chatMessages.id }),
     w.deps.logger,
     { messageId: toolMessageId },
   );
+  if (updateResult.length === 0 && toolCall.isStopped) {
+    const [arrived] = await db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, toolMessageId))
+      .limit(1);
+    if (arrived) {
+      w.engine.noteSaved(toolMessageId);
+      return false;
+    }
+  }
 
   if (updateResult.length > 0 && isCompletedMediaToolResult(safeToolCall)) {
     await publishMediaChangeByThread(threadId, w.deps.logger);
@@ -476,7 +505,7 @@ async function saveToolResult(
         userId: params.userId,
         toolName,
       });
-      return;
+      return true;
     }
     w.deps.logger.error(
       "[MessageDbWriter] CRITICAL: Tool message update failed - message not found in DB",
@@ -527,6 +556,7 @@ async function saveToolResult(
   } else {
     w.engine.noteSaved(toolMessageId);
   }
+  return true;
 }
 
 /**
@@ -551,7 +581,11 @@ export async function emitToolResult(
   },
 ): Promise<void> {
   const { toolMessageId, threadId, model, toolName, skipSseEmit } = params;
-  const toolCall = withStoppedMark(params.toolCall);
+  const marked = withStoppedMark(params.toolCall);
+  const toolCall =
+    marked.isStopped && openMediaCalls().get(toolMessageId)?.ordered
+      ? stillBeingMade(marked)
+      : marked;
 
   // Every failed call is one error row, grouped per tool + error class.
   const failure = params.error ?? toolCall.error;
@@ -584,18 +618,26 @@ export async function emitToolResult(
 
   // Sent once: emitToolCall already created the row, and a result can be
   // several MB that every subscriber and the relay would get again.
-  if (!skipSseEmit) {
-    w.deps.wsEmit("tool-result", {
-      urlPathParams: { threadId },
-      responseData: {
-        messages: [{ id: toolMessageId, metadata: { toolCall } }],
-      },
-    });
+  const show = (): void => {
+    if (!skipSseEmit) {
+      w.deps.wsEmit("tool-result", {
+        urlPathParams: { threadId },
+        responseData: {
+          messages: [{ id: toolMessageId, metadata: { toolCall } }],
+        },
+      });
+    }
+  };
+  // A stop is shown once it is stored: the file may have come first.
+  const showLast = toolCall.isStopped === true && !w.deps.isIncognito;
+  let isCurrent = true;
+  if (!showLast) {
+    show();
   }
 
   if (!w.deps.isIncognito) {
     try {
-      await saveToolResult(w, params);
+      isCurrent = await saveToolResult(w, { ...params, toolCall });
     } catch (err) {
       // The run goes on and the page still gets the result. The person learns
       // at the end that the stored chat lacks it (reportUnsavedAnswer).
@@ -608,6 +650,10 @@ export async function emitToolResult(
         ...databaseFailureDiagnostics(error),
       });
     }
+  }
+
+  if (showLast && isCurrent) {
+    show();
   }
 
   // No billing here: the tool's own handler already charged it (static

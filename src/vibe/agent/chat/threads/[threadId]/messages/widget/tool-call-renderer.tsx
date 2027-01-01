@@ -612,26 +612,30 @@ export function ToolCallRenderer({
   // detach: fire-and-forget, result in task history only
   const isSentToBackground =
     toolCall.callbackMode === "detach" && !toolCall.isDeferred;
+  const wasStopped = isToolStopped(toolCall);
   // wakeUp: result will be injected back into thread when ready (only while still pending)
   const isWakeUpBackground =
     toolCall.callbackMode === "wakeUp" &&
     !toolCall.isDeferred &&
+    !wasStopped &&
     !isTerminalStatus;
   // wait: stream paused while remote executes
   const isWaitingForRemote =
-    toolCall.callbackMode === "wait" && toolCall.status === "pending";
+    toolCall.callbackMode === "wait" &&
+    toolCall.status === "pending" &&
+    !wasStopped;
   // deferred: result arrived async after original stream ended
   const isDeferred = Boolean(toolCall.isDeferred) && !toolCall.isConfirmed;
   // confirmed by user (approve mode): tool was manually approved and executed
   const isConfirmedByUser = Boolean(toolCall.isConfirmed);
   const isDeniedByUser = isToolDeclined(toolCall);
-  const wasStopped = isToolStopped(toolCall);
   const isLoading =
     isPartial ||
     (!hasResult &&
       !hasError &&
       !isWaitingForConfirmation &&
       !isTerminalStatus &&
+      !wasStopped &&
       !isSentToBackground &&
       !isWakeUpBackground &&
       !isWaitingForRemote &&

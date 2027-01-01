@@ -77,16 +77,17 @@ export function submitVideoUpscale(
   t: VideoUpscaleT,
   toolExecutionContext: ToolExecutionContext,
 ): Promise<ResponseType<VideoUpscaleOutput>> {
-  const generate = ({ recordProviderJobId }: StudioRunCallbacks = {}): Promise<
-    ResponseType<VideoUpscaleOutput>
-  > =>
+  const generate = ({
+    recordProviderJobId,
+    toolExecutionContext: callContext = toolExecutionContext,
+  }: StudioRunCallbacks = {}): Promise<ResponseType<VideoUpscaleOutput>> =>
     upscaleVideo(
       data,
       user,
       locale,
       logger,
       t,
-      toolExecutionContext,
+      callContext,
       recordProviderJobId,
     );
   return data.maxCredits === undefined

@@ -21,6 +21,7 @@ import {
   ImageProviderFailureKind,
 } from "../../image-generation/provider-error";
 import { readDeliveredMedia } from "../../shared/delivered-media";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import {
   isRetryablePollStatus,
   MediaJobPoll,
@@ -590,7 +591,7 @@ export async function generateVideoWithModelsLab(params: {
       providerGenerationTime: null,
     };
     const submitStartedAt = performance.now();
-    const submitResponse = await fetchImpl(request.endpoint, {
+    const submitResponse = await sendMediaOrder(fetchImpl)(request.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

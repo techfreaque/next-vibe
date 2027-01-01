@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import {
@@ -99,7 +100,7 @@ export async function generateMusicWithOpenRouter(params: {
   });
 
   try {
-    const response = await fetchImpl(
+    const response = await sendMediaOrder(fetchImpl)(
       "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",

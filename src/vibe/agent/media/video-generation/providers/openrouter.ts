@@ -24,6 +24,7 @@ import {
   classifyImageProviderError,
   ImageProviderFailureKind,
 } from "../../image-generation/provider-error";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import {
   isRetryablePollStatus,
   MediaJobPoll,
@@ -523,11 +524,14 @@ export async function generateVideoWithOpenRouter(params: {
   });
 
   try {
-    const submitRes = await fetchImpl("https://openrouter.ai/api/v1/videos", {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
+    const submitRes = await sendMediaOrder(fetchImpl)(
+      "https://openrouter.ai/api/v1/videos",
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      },
+    );
 
     const submitText = await submitRes.text();
     const submitEvidence = {

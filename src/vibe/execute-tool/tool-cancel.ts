@@ -14,6 +14,7 @@ import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
+  failInline,
 } from "../core/route/response.schema";
 
 export const TOOL_CANCELLED_REASON = "tool_cancelled";
@@ -31,6 +32,18 @@ export function toolCancelledResult(
   const { t } = aiStreamTranslation.scopedT(locale);
   return fail({
     message: t("errors.userDeclinedTool"),
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+}
+
+/** What a model reads about a stopped call whose file is still on its way. */
+export const STILL_BEING_MADE =
+  "The user pressed Stop, but the provider already had this request and cannot stop it. The file is still being made, costs its normal price and will appear in the chat on this call by itself. Do not order it again and do not say that it was cancelled.";
+
+/** The tool result of such a call, for a turn that goes on without it. */
+export function toolStillBeingMadeResult(): ErrorResponseType {
+  return failInline({
+    message: STILL_BEING_MADE,
     errorType: ErrorResponseTypes.VALIDATION_ERROR,
   });
 }
@@ -75,6 +88,7 @@ let stopSentences: ReadonlySet<string> | undefined;
 const STREAM_STOP_MESSAGES: ReadonlySet<string> = new Set([
   "Stream cancelled",
   "User cancelled stream",
+  STILL_BEING_MADE,
 ]);
 
 /**

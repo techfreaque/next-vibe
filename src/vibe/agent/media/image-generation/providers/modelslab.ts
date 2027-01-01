@@ -16,6 +16,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import {
   markRetryableElsewhere,
@@ -457,7 +458,7 @@ export async function generateImageWithModelsLab(params: {
     activePollAttempt = null;
     lastHttpStatus = null;
     const submitStartedAt = performance.now();
-    const submitResponse = await fetchImpl(endpoint, {
+    const submitResponse = await sendMediaOrder(fetchImpl)(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

@@ -732,7 +732,7 @@ it.each([
           refusal: {
             kind: "contentPolicy",
             message: expect.stringContaining(
-              edit ? `${formatCreditPrice(editPrice, locale)} Credits abgebucht` : "keine Credits abgebucht",
+              edit ? `${formatCreditPrice(editPrice, locale)} Credits wurden abgebucht` : "keine Credits abgebucht",
             ),
           },
         },
@@ -829,7 +829,7 @@ it.each(["stop", "replacement", "watchdog"])(
         expect(new URL(String(input)).pathname).toBe(
           "/api/v1/images/generations",
         );
-        expect(init?.signal).toBe(controller.signal);
+        expect(init?.signal?.aborted).toBe(false);
         if (source === "stop") {
           expect(
             deliverStreamCancel(threadId, user, logger, {
@@ -855,6 +855,8 @@ it.each(["stop", "replacement", "watchdog"])(
             ),
           );
         }
+        // Incognito: the Stop reaches the open request.
+        expect(init?.signal?.reason).toBe(controller.signal.reason);
         return Promise.reject(controller.signal.reason);
       },
     );

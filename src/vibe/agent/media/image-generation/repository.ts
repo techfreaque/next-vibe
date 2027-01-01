@@ -92,6 +92,7 @@ import {
 } from "../shared/delivered-media";
 import { IMAGE_TOOL_MAX_PIXELS } from "../shared/image-format";
 import { canDecodeImage } from "../shared/image-ops";
+import { currentMediaCall, sendMediaOrder } from "../shared/media-call-scope";
 import {
   chargeMediaGeneration,
   checkMediaBalance,
@@ -434,14 +435,18 @@ export class ImageGenerationRepository {
       locale,
       logger,
       toolExecutionContext,
-      generate: ({ progress, recordProviderJobId }) =>
+      generate: ({
+        progress,
+        recordProviderJobId,
+        toolExecutionContext: callContext = toolExecutionContext,
+      }) =>
         ImageGenerationRepository.generateImage(
           { ...data, saveToStudio: undefined },
           user,
           locale,
           logger,
           t,
-          toolExecutionContext,
+          callContext,
           platform,
           recordProviderJobId,
           progress,
@@ -2000,8 +2005,14 @@ export class ImageGenerationRepository {
         fixtureScopeId: toolExecutionContext.fixtureScopeId,
       });
 
+    // Billed by the sub-stream: the price is known once it is done.
+    currentMediaCall()?.quoted({
+      credits: 0,
+      modelId: modelConfig.id,
+      apiProvider: modelConfig.apiProvider,
+    });
     const dispatchedAt = new Date();
-    let result = await runHeadless(syntheticData.threadId);
+    let result = await sendMediaOrder(runHeadless)(syntheticData.threadId);
     let attempts = 1;
     // Thinking image models (gemini-3-pro-image-preview, prod 2026-11-18)
     // sometimes end a turn with only their reasoning text and no image. One
@@ -2021,7 +2032,7 @@ export class ImageGenerationRepository {
           replyTextLength: result.data.lastAiMessageContent?.length ?? 0,
         },
       );
-      result = await runHeadless(crypto.randomUUID());
+      result = await sendMediaOrder(runHeadless)(crypto.randomUUID());
       attempts = 2;
     }
 

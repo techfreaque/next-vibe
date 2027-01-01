@@ -45,6 +45,11 @@ export type ProviderJobIdRecorder = (
 ) => void | Promise<void>;
 
 export interface StudioRunCallbacks {
+  /**
+   * The context to generate under. Its abort signal ends the work only while
+   * it can still be called off (call-jobs/live-call).
+   */
+  toolExecutionContext?: ToolExecutionContext;
   progress?: StudioProgress;
   recordProviderJobId?: ProviderJobIdRecorder;
   /** The charge of a result that is delivered before its price is known (null = not billed). */
@@ -125,7 +130,8 @@ export class MediaStudioRepository {
       }
       if (params.save) {
         released.resolve(null);
-      } else {
+      } else if (!toolExecutionContext.abortSignal.aborted) {
+        // A stopped turn must not be woken by it (call-jobs/live-call).
         moveSlowCallToBackground({ toolExecutionContext, user, logger });
       }
     });
@@ -146,6 +152,7 @@ export class MediaStudioRepository {
               logger,
               enclosingCall,
               dispatch: peerMediaDispatch,
+              toolExecutionContext,
               connectionId: remoteConnectionId,
             })
           : new LiveMediaCall(params);
@@ -153,6 +160,7 @@ export class MediaStudioRepository {
         return await withMediaCall(call, () =>
           call.run(() =>
             generate({
+              toolExecutionContext: call.toolExecutionContext,
               recordProviderJobId: (jobId, provider) =>
                 call.accepted(jobId, provider),
             }),

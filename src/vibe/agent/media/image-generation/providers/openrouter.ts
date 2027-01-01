@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { parseBase64DataUri } from "../../shared/media-generation";
 import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { mediaResponseReceipt } from "../../shared/media-tool-timing";
@@ -242,7 +243,7 @@ export async function generateWithOpenRouter(params: {
 
   let referenceUrl = inputMediaUrl;
   const request = (withAspectRatio: boolean): Promise<Response> =>
-    fetchImpl(OPENROUTER_IMAGES_URL, {
+    sendMediaOrder(fetchImpl)(OPENROUTER_IMAGES_URL, {
       method: "POST",
       signal,
       headers: {

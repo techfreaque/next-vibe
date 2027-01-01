@@ -26,6 +26,7 @@ import {
   type MediaDownload,
   readDeliveredMedia,
 } from "../../shared/delivered-media";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import {
   MediaRequestTrace,
@@ -422,11 +423,14 @@ export async function generateVideoWithVenice(params: {
 
   try {
     const submitStartedAt = performance.now();
-    const queueRes = await fetchImpl(`${VENICE_VIDEO_BASE_URL}/queue`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
+    const queueRes = await sendMediaOrder(fetchImpl)(
+      `${VENICE_VIDEO_BASE_URL}/queue`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      },
+    );
     const queueText = await queueRes.text();
     const jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]> = {
       submitMs: Math.round(performance.now() - submitStartedAt),

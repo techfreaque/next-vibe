@@ -5,6 +5,7 @@ import {
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
+import { STILL_BEING_MADE } from "next-vibe/execute-tool/tool-cancel";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -177,6 +178,29 @@ describe("toAiSdkMessages tool-call id uniqueness", () => {
       "execute-tool_2",
       "execute-tool_2_dup2",
     ]);
+  });
+});
+
+describe("toAiSdkMessages stopped media call", () => {
+  it("tells the next turn that the file is still being made", async () => {
+    const messages = await toAiSdkMessages(
+      [
+        toolMessage({
+          ...call("picture-1", { prompt: "a red boat" }),
+          toolName: "generate_image",
+          result: undefined,
+          status: "pending",
+          isStopped: true,
+        }),
+      ],
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      undefined,
+      false,
+      rootlessToolExecutionContext(),
+    );
+    expect(JSON.stringify(messages)).toContain(STILL_BEING_MADE);
   });
 });
 

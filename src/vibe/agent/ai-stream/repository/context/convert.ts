@@ -16,6 +16,7 @@ import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
+import { STILL_BEING_MADE } from "next-vibe/execute-tool/tool-cancel";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -363,24 +364,29 @@ async function buildOutputForToolCall(
                 toolName: toolCall.toolName,
               },
             }
-          : toolCall.callbackMode === "wakeUp"
+          : toolCall.status === "pending" && toolCall.isStopped
             ? {
                 type: "json" as const,
-                value: {
-                  status: "pending",
-                  hint: "Result will be injected into this thread when ready. Do NOT call this tool again.",
-                },
+                value: { status: "still_being_made", hint: STILL_BEING_MADE },
               }
-            : {
-                // Fallback: tool call has no result yet (e.g. detach goroutine hasn't
-                // completed when a parallel wakeUp revival fires). Always emit a placeholder
-                // so the AI SDK never sees a tool-call without a matching tool-result.
-                type: "json" as const,
-                value: {
-                  status: "pending",
-                  hint: "Result not yet available.",
-                },
-              };
+            : toolCall.callbackMode === "wakeUp"
+              ? {
+                  type: "json" as const,
+                  value: {
+                    status: "pending",
+                    hint: "Result will be injected into this thread when ready. Do NOT call this tool again.",
+                  },
+                }
+              : {
+                  // Fallback: tool call has no result yet (e.g. detach goroutine hasn't
+                  // completed when a parallel wakeUp revival fires). Always emit a placeholder
+                  // so the AI SDK never sees a tool-call without a matching tool-result.
+                  type: "json" as const,
+                  value: {
+                    status: "pending",
+                    hint: "Result not yet available.",
+                  },
+                };
 }
 
 /** A stored Gemini thought signature, replayed only to Gemini routes. */

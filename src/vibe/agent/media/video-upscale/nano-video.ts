@@ -8,6 +8,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import type { ProviderJobIdRecorder } from "../media-studio/repository";
+import { sendMediaOrder } from "../shared/media-call-scope";
 import { isRetryablePollStatus, MediaJobPoll } from "../shared/media-job-poll";
 import { nanoGptEndUserHeader } from "../shared/nano-gpt-end-user";
 import { normalizeProviderJobId } from "../shared/provider-job-id";
@@ -65,17 +66,20 @@ export async function upscaleWithNano({
   };
   let jobId: string | undefined;
   try {
-    let response = await fetchImpl(`${NANO_API}/generate-video`, {
-      method: "POST",
-      redirect: "error",
-      headers,
-      signal,
-      body: JSON.stringify({
-        model: VIDEO_UPSCALE_ROUTE.providerModel,
-        resolution,
-        videoDataUrl: source,
-      }),
-    });
+    let response = await sendMediaOrder(fetchImpl)(
+      `${NANO_API}/generate-video`,
+      {
+        method: "POST",
+        redirect: "error",
+        headers,
+        signal,
+        body: JSON.stringify({
+          model: VIDEO_UPSCALE_ROUTE.providerModel,
+          resolution,
+          videoDataUrl: source,
+        }),
+      },
+    );
     let job = response.ok ? readJob(await response.text()) : undefined;
     jobId = normalizeProviderJobId(job?.runId ?? job?.id)?.match(
       /^[a-z0-9_-]{1,120}$/i,

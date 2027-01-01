@@ -203,6 +203,8 @@ export class PeerMediaDelivery {
         mode !== CallbackMode.END_LOOP;
       if (
         accepted &&
+        // A stopped turn does not wait for it, whatever the thread does now.
+        parked.input["turnStopped"] !== true &&
         (mode === CallbackMode.WAIT || mode === CallbackMode.END_LOOP) &&
         typeof threadId === "string"
       ) {

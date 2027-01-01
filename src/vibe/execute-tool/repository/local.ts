@@ -83,6 +83,7 @@ export class LocalExecution {
       outer: toolExecutionContext.enclosingCall,
       changeScope: cortexChangeScope(toolExecutionContext) ?? undefined,
       toolMessageId: toolExecutionContext.currentToolMessageId,
+      toolName: getPreferredName(toolName),
     };
     const exectoolExecutionContext: ToolExecutionContext = {
       ...toolExecutionContext,

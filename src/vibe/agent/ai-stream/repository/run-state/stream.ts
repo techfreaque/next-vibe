@@ -828,6 +828,8 @@ async function settleStreamingState(
         like(cronTasks.routeId, "resume-stream%"),
         sql`${cronTasks.taskInput}->>'threadId' = ${threadId}`,
         sql`${cronTasks.taskInput}->>'drainHandoff' IS NULL`,
+        // Only shows a file, no answer follows.
+        sql`${cronTasks.taskInput}->>'turnStopped' IS NULL`,
       ),
     )
     .limit(1);

@@ -250,25 +250,26 @@ for (const state of ["success", "failed", "stopped"] as const) {
             logger,
           );
           expect(stop.success).toBe(true);
+          // The provider has the job: still being made, and the call is not.
+          const [shown] = await db.select({ metadata: chatMessages.metadata })
+            .from(chatMessages)
+            .where(eq(chatMessages.id, job.messageId));
+          expect(shown.metadata?.toolCall).toMatchObject({ status: "pending", isStopped: true });
+          expect(shown.metadata?.toolCall?.error).toBeUndefined();
         }
       } finally {
         continuePoll.resolve();
       }
-      expect(await recovered).toBe(
-        state === "stopped" ? "stopped" : "delivered",
-      );
+      expect(await recovered).toBe("delivered");
       expect(await MediaCallJobsRepository.finish(job.id, options)).toBe("not-ours");
       const [row] = await db.select().from(mediaCallJobs).where(eq(mediaCallJobs.id, job.id));
       expect(row.settledAt).not.toBeNull();
       const [message] = await db.select().from(chatMessages).where(eq(chatMessages.id, job.messageId));
-      expect(message.metadata?.toolCall?.status).toBe(state === "success" ? "completed" : "failed");
+      expect(message.metadata?.toolCall?.status).toBe(state === "failed" ? "failed" : "completed");
       if (state === "stopped") {
-        expect(message.metadata?.toolCall?.isStopped).toBe(true);
-        expect(row.outcome?.file).toBeDefined();
-        if (row.outcome?.file) {
-          expect(await getStorageAdapter().getFileMetadata(row.outcome.file.fileId, job.threadId))
-            .toBeNull();
-        }
+        expect(message.metadata?.toolCall?.isStopped).toBe(false);
+        expect(message.metadata?.toolCall?.result).toMatchObject({ videoUrl: expect.any(String) });
+        // The file shows, and nothing makes the model answer it.
         expect(stream).not.toHaveBeenCalled();
       } else {
         expect(stream).toHaveBeenCalledTimes(1);
@@ -289,8 +290,8 @@ for (const state of ["success", "failed", "stopped"] as const) {
       }
       const debits = await db.select({ amount: creditTransactions.amount })
         .from(creditTransactions).where(eq(creditTransactions.messageId, job.id));
-      expect(debits).toHaveLength(state === "success" ? 1 : 0);
-      if (state === "success") {
+      expect(debits).toHaveLength(state === "failed" ? 0 : 1);
+      if (state !== "failed") {
         expect(debits[0].amount).toBeLessThan(0);
       }
     } finally {

@@ -88,6 +88,8 @@ interface WorkOptions {
 
 type ParkState =
   | "open"
+  /** Its turn was stopped: the file goes onto the message, nobody answers. */
+  | "turn-stopped"
   | "stopped"
   /** Ended by this table's outcome: what follows it may be missing. */
   | "won-here"
@@ -365,12 +367,21 @@ export class MediaCallJobsRepository {
       }
       if (
         job.backgroundTaskId === null &&
+        park !== "turn-stopped" &&
         !(await MediaCallJobsRepository.isTurnOver(job, owner, logger))
       ) {
         await sleep(Math.min(pollMs, THREAD_POLL_MS));
         continue;
       }
-      if (await MediaCallJobsRepository.deliver(job, outcome, owner, options)) {
+      if (
+        await MediaCallJobsRepository.deliver(
+          job,
+          outcome,
+          owner,
+          park === "turn-stopped",
+          options,
+        )
+      ) {
         return "delivered";
       }
       await sleep(Math.min(pollMs, THREAD_POLL_MS));
@@ -391,6 +402,7 @@ export class MediaCallJobsRepository {
   ): Promise<ParkState> {
     const [park] = await db
       .select({
+        turnStopped: sql<string | null>`${cronTasks.taskInput}->>'turnStopped'`,
         wakeUpStatus: sql<
           string | null
         >`${cronTasks.taskInput}->>'wakeUpStatus'`,
@@ -405,7 +417,7 @@ export class MediaCallJobsRepository {
       return outcome?.deliveredAt ? "won-here" : "ended-elsewhere";
     }
     if (park.wakeUpStatus === null) {
-      return "open";
+      return park.turnStopped ? "turn-stopped" : "open";
     }
     if (park.hasResult) {
       return "won-here";
@@ -625,6 +637,7 @@ export class MediaCallJobsRepository {
     job: ClaimedMediaJob,
     outcome: MediaCallOutcome,
     owner: TaskUserContext,
+    turnStopped: boolean,
     { logger }: WorkOptions,
   ): Promise<boolean> {
     const winAndWrite = async (resume = false): Promise<boolean> => {
@@ -634,6 +647,9 @@ export class MediaCallJobsRepository {
       }
       return committed !== null;
     };
+    if (turnStopped) {
+      return await winAndWrite(true);
+    }
     if (job.backgroundTaskId !== null) {
       const detached = MediaCallJobsRepository.isDetached(job);
       const [park] = await db

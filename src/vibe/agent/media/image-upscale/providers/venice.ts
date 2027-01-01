@@ -17,6 +17,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../shared/retry-after";
@@ -116,7 +117,7 @@ export async function upscaleWithVenice(params: {
       scale: factor,
     });
     const send = (): Promise<Response> =>
-      fetchImpl(VENICE_UPSCALE_URL, {
+      sendMediaOrder(fetchImpl)(VENICE_UPSCALE_URL, {
         method: "POST",
         headers: {
           // eslint-disable-next-line i18next/no-literal-string

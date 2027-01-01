@@ -11,10 +11,11 @@ import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import { withStoppedMark } from "next-vibe/execute-tool/tool-cancel";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
+import { chatMessages, chatThreads } from "../../../chat/db";
 import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { publishMediaChangeByThread } from "../../../chat/threads/media/list-invalidation";
@@ -59,7 +60,7 @@ export async function showCutOffResult<T extends WidgetData>(params: {
       call.toolName === EXECUTE_TOOL_ALIAS
         ? { result: withMediaMarkdownLink(data) }
         : withMediaMarkdownLink(data);
-    const toolCall: ToolCall = {
+    const toolCall = withStoppedMark({
       ...call,
       ...(result.success
         ? {
@@ -71,7 +72,7 @@ export async function showCutOffResult<T extends WidgetData>(params: {
       isStopped: false,
       isPartial: false,
       isInputStreaming: false,
-    };
+    });
     await tx
       .update(chatMessages)
       .set({

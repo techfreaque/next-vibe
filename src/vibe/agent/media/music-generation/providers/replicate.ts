@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import {
   MediaRequestTrace,
@@ -160,7 +161,7 @@ export async function generateMusicWithReplicate(params: {
   });
 
   try {
-    const response = await fetchImpl(
+    const response = await sendMediaOrder(fetchImpl)(
       `https://api.replicate.com/v1/models/${providerModel}/predictions`,
       {
         method: "POST",

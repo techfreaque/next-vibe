@@ -88,14 +88,18 @@ export class SoundEffectRepository {
       locale,
       logger,
       toolExecutionContext,
-      generate: ({ progress, recordProviderJobId }) =>
+      generate: ({
+        progress,
+        recordProviderJobId,
+        toolExecutionContext: callContext = toolExecutionContext,
+      }) =>
         SoundEffectRepository.generate(
           data,
           user,
           locale,
           logger,
           t,
-          toolExecutionContext,
+          callContext,
           progress,
           recordProviderJobId,
         ),

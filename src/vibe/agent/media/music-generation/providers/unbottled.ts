@@ -11,6 +11,7 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
 
 import { roundMediaCost } from "../../../models/models";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import definitions, {
   type MusicGenerationPostRequestOutput,
 } from "../definition";
@@ -37,7 +38,7 @@ export async function generateMusicWithUnbottled(params: {
   const { input, user, logger, locale, toolExecutionContext, platform } =
     params;
 
-  const remoteResult = await runEndpointAsSystemProvider({
+  const remoteResult = await sendMediaOrder(runEndpointAsSystemProvider)({
     definition: definitions.POST,
     input,
     user,

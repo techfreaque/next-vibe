@@ -22,6 +22,7 @@ import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../../env";
 import { parseMp3 } from "../../audio-concat/mp3";
+import { sendMediaOrder } from "../../shared/media-call-scope";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import {
   MediaRequestTrace,
@@ -135,7 +136,7 @@ export async function generateMusicWithVenice(params: {
   });
 
   try {
-    const queued = await fetchImpl(VENICE_AUDIO_QUEUE_URL, {
+    const queued = await sendMediaOrder(fetchImpl)(VENICE_AUDIO_QUEUE_URL, {
       method: "POST",
       headers,
       body: JSON.stringify({

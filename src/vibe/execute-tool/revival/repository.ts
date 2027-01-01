@@ -66,6 +66,7 @@ import { dbUserIdToOwner } from "../../tasks/cron/db";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { WakeUpWatch } from "../repository/background-calls";
+import { TaskCompletion } from "../repository/completion";
 import { announceAnswered } from "../repository/remote-wake-ups";
 import { PARKED_RESUME_TASK_PREFIX } from "../repository/task-id";
 import {
@@ -753,6 +754,34 @@ export class RevivalRepository {
     }
   }
 
+  /** The person stopped the turn of this call: its result wakes nobody. */
+  private static async showAfterStop(
+    { wakeUpResult, wakeUpStatus, resumeTaskId }: RevivalRequestOutput,
+    toolMessageId: string,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<RevivalResponseOutput>> {
+    const { showCutOffResult } =
+      await import("../../agent/media/media-studio/call-jobs/cut-off-call");
+    const output = wakeUpResult ?? {};
+    // A result for the turn sits in the wrapper of execute-tool.
+    const bare =
+      Object.keys(output).length === 1 && output.result !== undefined
+        ? output.result
+        : output;
+    await showCutOffResult({
+      toolMessageId,
+      result:
+        wakeUpStatus === "completed"
+          ? success(bare)
+          : TaskCompletion.failedOutputError(output, undefined),
+      user,
+      logger,
+    });
+    await RevivalRepository.cleanupCronTasks([resumeTaskId], logger);
+    return success({ resumed: false, lastAiMessageId: null });
+  }
+
   private static async resumeThread(
     data: RevivalRequestOutput,
     user: JwtPayloadType,
@@ -768,6 +797,14 @@ export class RevivalRepository {
         locale,
         logger,
         t,
+      );
+    }
+    if (data.turnStopped && data.wakeUpToolMessageId) {
+      return await RevivalRepository.showAfterStop(
+        data,
+        data.wakeUpToolMessageId,
+        user,
+        logger,
       );
     }
     const {

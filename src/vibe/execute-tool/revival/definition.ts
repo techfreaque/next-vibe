@@ -143,6 +143,14 @@ const { POST } = createEndpoint({
         schema: z.iso.datetime().optional(),
       }),
 
+      /** Its turn was stopped: show the result, start no answer. */
+      turnStopped: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+
       drainHandoff: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
