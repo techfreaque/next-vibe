@@ -238,7 +238,7 @@ export const translations: typeof enTranslations = {
         usual:
           "Noc ťa zvyčajne stojí {{credits}} kreditov (počet posledných nocí: {{nights}}).",
         none: "Cena závisí od toho, koľko toho v ten deň napíšeš. Po prvej noci tu uvidíš, koľko ťa stála.",
-        free: "Keď nie je nič nové, neplatíš nič.",
+        onlyNew: "Spustí sa len vtedy, keď je niečo nové.",
       },
       sessionCost:
         "Limit relácie je {{steps}} krokov. Relácia sa zastaví po prekročení limitu {{cap}} kreditov.",

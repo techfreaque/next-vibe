@@ -236,7 +236,7 @@ export const translations: typeof enTranslations = {
         usual:
           "Una noche te suele costar {{credits}} créditos, según tus últimas {{nights}}.",
         none: "El precio depende de cuánto hayas escrito ese día. Tras la primera noche verás aquí lo que te costó.",
-        free: "Si no hay nada nuevo, no pagas nada.",
+        onlyNew: "Solo se pone en marcha cuando hay algo nuevo.",
       },
       sessionCost:
         "Por sesión: máximo {{steps}} pasos. Se detiene al superar {{cap}} créditos.",

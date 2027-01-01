@@ -841,7 +841,7 @@ function PulseSectionDreaming({
           : t("post.dreaming.nightCost.none")}
         {/* With instructions of their own it always runs. */}
         {prompt === null || prompt === t("post.dreaming.prompt.defaultPrompt")
-          ? ` ${t("post.dreaming.nightCost.free")}`
+          ? ` ${t("post.dreaming.nightCost.onlyNew")}`
           : ""}
       </P>
       {(folderUrl ?? threadCount > 0) && (

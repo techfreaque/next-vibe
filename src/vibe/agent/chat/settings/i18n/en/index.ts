@@ -235,7 +235,7 @@ export const translations = {
         usual:
           "A night usually costs you {{credits}} credits, going by your last {{nights}}.",
         none: "The price depends on how much you wrote that day. After your first night you see here what it cost you.",
-        free: "A night with nothing new is free.",
+        onlyNew: "It only runs when there's something new.",
       },
       sessionCost:
         "Per session: max {{steps}} steps. Stops once it passes {{cap}} credits.",

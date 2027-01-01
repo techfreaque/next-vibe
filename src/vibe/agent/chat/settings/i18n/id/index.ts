@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
         usual:
           "Satu malam biasanya memakai {{credits}} kredit, dilihat dari {{nights}} malam terakhirmu.",
         none: "Biayanya tergantung seberapa banyak yang kamu tulis hari itu. Setelah malam pertama, biayanya muncul di sini.",
-        free: "Kalau tidak ada yang baru, gratis.",
+        onlyNew: "Hanya berjalan kalau ada yang baru.",
       },
       sessionCost:
         "Maksimal {{steps}} langkah per sesi. Sesi berhenti setelah melewati {{cap}} kredit.",
