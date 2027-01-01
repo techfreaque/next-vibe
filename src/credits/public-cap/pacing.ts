@@ -83,7 +83,7 @@ export function planStage(plan: DayPlan): FreeTierStage {
   if (plan.left <= 0) {
     return "exhausted";
   }
-  return plan.open > 0 && plan.room >= MIN_ROOM ? "limited" : "slotFull";
+  return plan.room >= MIN_ROOM ? "limited" : "slotFull";
 }
 
 export function tierDailyLimits(

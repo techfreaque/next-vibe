@@ -1,7 +1,9 @@
 /**
- * The plan rule of the shared free pool: how much of the day's money is left
- * against how much of the day is left. Whoever is new gets an answer while
- * there is money; whoever comes back gets what new people leave over.
+ * The plan rule of the shared free pool: the share of the day's money that is
+ * left against the share of the day that is left. What is left is spread anew
+ * over the rest of the day at every question, so each hour keeps its part.
+ * The clock is the plan: free visitors come evenly round it, and no forecast
+ * from past weeks came closer (Nov 27 to Jan 1).
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -15,17 +17,18 @@ const MIN_PEOPLE_SHARE = 0.5;
 export const NEW_PERSON_DAYS = 7;
 /** Small calls before an answer (an embedding) cost less and use up nothing. */
 export const ANSWER_MIN_CREDITS = 0.1;
-/** New people together get at most this share of the day in any 60 minutes. */
+/** New people get normal answers for at most this share of the day in any 60 minutes. */
 const NEW_PEOPLE_HOUR_SHARE = 0.1;
-/** Held back for the evening, and given out evenly over the day's last quarter. */
-const EVENING_SHARE = 0.15;
-const EVENING_LENGTH = 0.25;
+/** A first answer that always fits: every content level has models below it. */
+export const LIGHT_ANSWER_CREDITS = 0.5;
 /**
- * How fast the daily limit of people who come back shrinks when the day is
- * behind its plan: 5 % behind leaves 70 %, 20 % behind leaves 21 %. It never
- * ends while there is money, so a small answer fits on a busy day as well.
+ * On a day behind its plan everybody gets less instead of some nothing. People
+ * who come back give way first, down to here. What is below belongs to new people.
  */
-const ROOM_STEEPNESS = 7;
+const RETURNING_UNTIL_PACE = 0.85;
+/** First answers keep their full size down to the first pace and are light from the second. */
+const FULL_FIRST_ANSWER_PACE = 0.9;
+const LIGHT_FIRST_ANSWER_PACE = 0.7;
 /** Below this share of a daily limit not even a small answer fits. */
 export const MIN_ROOM = 0.01;
 /** Midnight never divides by zero. */
@@ -34,11 +37,11 @@ const MIN_TIME_LEFT = 0.01;
 export interface DayPlan {
   /** Credits nobody has spent or reserved. */
   left: number;
-  /** What may be given out now: `left` without the part held for the evening. */
-  open: number;
+  /** Money left against time left: 1 = on plan, below = behind. */
+  pace: number;
   /** Share of everybody's daily limit that people who come back may use, 0 to 1. */
   room: number;
-  /** Credits new people may get in any 60 minutes. */
+  /** Credits new people may get in any 60 minutes before first answers are light. */
   newPeopleHour: number;
 }
 
@@ -62,35 +65,46 @@ function timeLeft(now: Date): number {
   return 1 - (now.getTime() % DAY_MS) / DAY_MS;
 }
 
+/** Where `value` lies between two paces, 0 to 1. */
+function between(value: number, none: number, all: number): number {
+  return Math.min(1, Math.max(0, (value - none) / (all - none)));
+}
+
 export function dayPlan(capAmount: number, spent: number, now: Date): DayPlan {
   const cap = Math.max(0, capAmount);
   const left = Math.max(0, cap - spent);
-  const time = timeLeft(now);
-  const held = cap * EVENING_SHARE * Math.min(1, time / EVENING_LENGTH);
-  const plan = cap > 0 ? left / cap / Math.max(time, MIN_TIME_LEFT) : 0;
+  const pace =
+    cap > 0 ? left / cap / Math.max(timeLeft(now), MIN_TIME_LEFT) : 0;
   return {
     left,
-    open: Math.max(0, left - held),
-    room: Math.min(1, plan ** ROOM_STEEPNESS),
+    pace,
+    room: between(pace, RETURNING_UNTIL_PACE, 1),
     newPeopleHour: cap * NEW_PEOPLE_HOUR_SHARE,
   };
 }
 
-/** When the evening share has released `cost`, if nobody else spends until then. */
-export function eveningOpensAt(
-  capAmount: number,
-  left: number,
-  cost: number,
-  now: Date,
-): Date {
-  const time = ((left - cost) / (capAmount * EVENING_SHARE)) * EVENING_LENGTH;
-  const midnight = now.getTime() + timeLeft(now) * DAY_MS;
-  return new Date(Math.max(now.getTime(), midnight - time * DAY_MS));
+/**
+ * What a first answer may cost now: up to the daily limit on plan, a light
+ * answer on a day far behind or while a wave has used this hour's share.
+ */
+export function firstAnswerCredits(
+  plan: DayPlan,
+  dailyLimit: number,
+  newPeopleHourSpend: number,
+): number {
+  const light = Math.min(LIGHT_ANSWER_CREDITS, dailyLimit);
+  const byPace =
+    light +
+    (dailyLimit - light) *
+      between(plan.pace, LIGHT_FIRST_ANSWER_PACE, FULL_FIRST_ANSWER_PACE);
+  const hourLeft = plan.newPeopleHour - newPeopleHourSpend;
+  return Math.min(plan.left, byPace, Math.max(light, hourLeft));
 }
 
 /**
  * When the day's money ends if the last hours go on like this, or null when it
- * lasts. The margins keep a day that is close to its plan from raising an alarm.
+ * lasts. The rule slows use down by itself, so only a day on which even light
+ * first answers are too many can end early.
  */
 export function runsOutAt({
   capAmount,
@@ -109,7 +123,7 @@ export function runsOutAt({
     1 - time < 3 / 24 ||
     time < 0.02 ||
     recentPerHour <= 0 ||
-    left / capAmount / time >= 0.93 ||
+    left / capAmount / time >= LIGHT_FIRST_ANSWER_PACE ||
     left >= recentPerHour * time * 24 * 0.95
   ) {
     return null;

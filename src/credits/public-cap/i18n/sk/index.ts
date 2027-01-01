@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
     slotReopenWait: "Čaká na svoju minútu otvorenia",
     newcomersFirst: "Čaká za nováčikmi",
     planRoom: "Deň zaostáva za plánom: vracajúci sa čaká",
-    planNewHour: "Nováčikovia: desatina na túto hodinu minutá",
-    planEvening: "Odložené na večer",
-    newPeopleHour: "Nováčikovia, posledných 60 minút: najviac desatina dňa",
+    planLight: "Nováčik: ponúknutý ľahší model",
+    newPeopleHour:
+      "Nováčikovia, posledných 60 minút: po desatine dňa už len ľahké odpovede",
     planHint: "Kto sa vracia, môže teraz využiť {{percent}} % denného limitu",
     newcomerOnly: "Vyhradené pre nováčikov",
     failClosed: "Zablokované, kontrola limitu zlyhala",

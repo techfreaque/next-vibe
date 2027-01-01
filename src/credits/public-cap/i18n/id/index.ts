@@ -24,10 +24,9 @@ export const translations: typeof enTranslations = {
     slotReopenWait: "Menunggu menit pembukaannya",
     newcomersFirst: "Menunggu di belakang pengguna baru",
     planRoom: "Hari di bawah rencana: pengunjung lama menunggu",
-    planNewHour: "Pengguna baru: sepersepuluh jam ini habis",
-    planEvening: "Disimpan untuk malam",
+    planLight: "Pengguna baru: ditawari model lebih ringan",
     newPeopleHour:
-      "Pengguna baru, 60 menit terakhir: paling banyak sepersepuluh jatah hari",
+      "Pengguna baru, 60 menit terakhir: setelah sepersepuluh jatah hari, hanya jawaban ringan",
     planHint: "Pengunjung lama kini boleh memakai {{percent}}% batas hariannya",
     newcomerOnly: "Khusus pengguna baru",
     failClosed: "Diblokir, pemeriksaan batas gagal",

@@ -22,9 +22,9 @@ export const translations = {
     slotReopenWait: "Waiting for its reopen minute",
     newcomersFirst: "Waiting behind newcomers",
     planRoom: "Day behind plan: returning visitor waits",
-    planNewHour: "New visitors: this hour's tenth used up",
-    planEvening: "Held for the evening",
-    newPeopleHour: "New visitors, last 60 minutes: at most a tenth of the day",
+    planLight: "New visitor: lighter model offered",
+    newPeopleHour:
+      "New visitors, last 60 minutes: after a tenth of the day, light answers only",
     planHint:
       "Visitors who come back may use {{percent}}% of their daily limit right now",
     newcomerOnly: "Reserved for newcomers",

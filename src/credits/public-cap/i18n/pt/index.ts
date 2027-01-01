@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
     slotReopenWait: "Aguarda seu minuto de reabertura",
     newcomersFirst: "Espera atrás dos novatos",
     planRoom: "Dia abaixo do plano: quem volta espera",
-    planNewHour: "Novatos: décimo desta hora esgotado",
-    planEvening: "Guardado para a noite",
-    newPeopleHour: "Novatos, últimos 60 minutos: no máximo um décimo do dia",
+    planLight: "Novato: modelo mais leve oferecido",
+    newPeopleHour:
+      "Novatos, últimos 60 minutos: após um décimo do dia, só respostas leves",
     planHint: "Quem volta pode usar agora {{percent}}% do limite diário",
     newcomerOnly: "Reservado para novatos",
     failClosed: "Bloqueado, falha na checagem do limite",

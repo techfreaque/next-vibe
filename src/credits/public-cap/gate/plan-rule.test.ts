@@ -59,7 +59,11 @@ function person(): string {
 const day = (daysAgo = 0): string =>
   new Date(noon.getTime() - daysAgo * DAY_MS).toISOString().slice(0, 10);
 
-/** At noon: 5,000 spent = the whole daily limit, 5,500 = 48 %, 7,000 = 3 %. */
+/**
+ * At noon: 5,000 spent = on plan, 5,300 = 60 % of the daily limit for whoever
+ * comes back, 6,000 = nothing for them and 5.25 credits for a first answer,
+ * 7,000 = light first answers.
+ */
 async function setDay(spendToday: number, rule?: "hours"): Promise<void> {
   await db
     .update(publicFreeTierDailyCap)
@@ -197,7 +201,7 @@ afterAll(async () => {
 
 describe("the plan rule", () => {
   it("answers a new person on a busy day, and lets whoever comes back wait", async () => {
-    await setDay(7000);
+    await setDay(6000);
     const fresh = person();
     expect(await ask(fresh)).toBe("served");
     expect(await kindsOf(fresh)).toEqual(["new-person"]);
@@ -218,7 +222,7 @@ describe("the plan rule", () => {
   });
 
   it("gives light use more room than heavy use, up to the daily limit", async () => {
-    await setDay(5500); // 4.8 of a guest's 10 credits.
+    await setDay(5300); // 6 of a guest's 10 credits.
     expect(await ask(await spent(person(), 3))).toBe("served");
     expect(await ask(await spent(person(), 6))).toBe("slot");
     await setDay(4000);
@@ -367,7 +371,7 @@ describe("the plan rule", () => {
   });
 
   it("gives whoever signs up after a pause one answer, once per person", async () => {
-    await setDay(7000);
+    await setDay(6000);
     const id = await spent(person(), 2);
     const ipAddress = "203.0.113.78";
     expect(await ask(id, { ipAddress })).toBe("slot");
@@ -403,7 +407,7 @@ describe("the plan rule", () => {
     ).toBe("slot");
   });
 
-  it("holds a wave to a tenth of the day an hour", async () => {
+  it("gives a wave light answers once it used a tenth of the day in an hour", async () => {
     await setDay(1000);
     const cost = 9;
     const asked = await Promise.all(
@@ -411,22 +415,9 @@ describe("the plan rule", () => {
     );
     // 111 x 9 = 999 of 1,000 credits.
     expect(asked.filter((result) => result === "served")).toHaveLength(111);
-    expect(asked.filter((result) => result === "slot")).toHaveLength(49);
-    const late = await PublicCapRepository.gate(
-      {
-        leadId: person(),
-        ipAddress: undefined,
-        expectedCost: cost,
-        model: "fixture",
-      },
-      logger,
-      defaultLocale,
-    );
-    assert(!late.success);
-    expect(late.allowance).toMatchObject({
-      paced: true,
-      resetsAt: new Date(noon.getTime() + 3_600_000).toISOString(),
-    });
+    expect(asked.filter((result) => result === "pool")).toHaveLength(49);
+    // The rest of the wave gets light answers, and so does everybody else new.
+    expect(await ask(person(), { cost: 0.4 })).toBe("served");
     setSystemTime(new Date(noon.getTime() + 3_600_001));
     expect(await ask(person(), { cost })).toBe("served");
   }, 60_000);
@@ -496,13 +487,28 @@ describe("the plan rule", () => {
     }
   }, 120_000);
 
-  it("keeps the evening share for the evening and stops when the day is empty", async () => {
+  it("makes first answers smaller on a busy day, at every hour, and ends them only with the money", async () => {
+    const offer = async (
+      leadId: string,
+      expectedCost: number,
+    ): Promise<number | undefined> => {
+      const result = await PublicCapRepository.gate(
+        { leadId, ipAddress: undefined, expectedCost, model: "fixture" },
+        logger,
+        defaultLocale,
+      );
+      return result.success ? undefined : result.allowance?.remaining;
+    };
+    await setDay(6000);
+    const dear = person();
+    expect(await offer(dear, 8.2)).toBeCloseTo(5.25, 6);
+    expect(await kindsOf(dear)).toEqual(["plan-light"]);
     await setDay(CAP * 0.86);
-    const early = person();
-    expect(await ask(early)).toBe("slot");
-    expect(await kindsOf(early)).toEqual(["plan-evening"]);
-    setSystemTime(new Date(new Date(noon).setUTCHours(21)));
-    expect(await ask(person())).toBe("served");
+    expect(await offer(person(), 1)).toBe(0.5);
+    expect(await ask(dear, { cost: 0.4 })).toBe("served");
+    setSystemTime(new Date(new Date(noon).setUTCHours(23)));
+    await setDay(CAP * 0.98);
+    expect(await ask(person(), { cost: 0.4 })).toBe("served");
     await setDay(CAP);
     const none = person();
     expect(await ask(none)).toBe("pool");
@@ -511,7 +517,7 @@ describe("the plan rule", () => {
     expect(
       await readPlanPeople(noon, new Date(noon.getTime() + DAY_MS)),
     ).toEqual({
-      newAnswered: 1,
+      newAnswered: 2,
       newWithoutAnswer: 2,
       returningWaited: 1,
       signupAnswered: 0,
@@ -519,7 +525,7 @@ describe("the plan rule", () => {
   });
 
   it("lets a running reply finish on an empty day and past the daily limit, up to the person's own credits", async () => {
-    await setDay(7000);
+    await setDay(6000);
     const id = person();
     await runWithChatCreditUsage(
       DefaultFolderId.PRIVATE,
@@ -555,7 +561,7 @@ describe("the plan rule", () => {
   });
 
   it("names what still fits whoever comes back on a busy day", async () => {
-    await setDay(6000); // 2.1 of a guest's 10 credits.
+    await setDay(5300); // 6 of a guest's 10 credits.
     const leadId = await spent(person(), 1);
     const gate = (
       expectedCost: number,
@@ -565,10 +571,10 @@ describe("the plan rule", () => {
         logger,
         defaultLocale,
       );
-    const dear = await gate(3.57);
+    const dear = await gate(5.5);
     assert(!dear.success);
     expect(dear.allowance?.scope).toBe("slot");
-    expect(dear.allowance?.remaining).toBeCloseTo(1.097, 3);
+    expect(dear.allowance?.remaining).toBeCloseTo(5, 6);
     expect((await gate(0.38)).success).toBe(true);
   });
 
@@ -589,7 +595,7 @@ describe("the plan rule", () => {
     expect(await ask(id)).toBe("served");
     await PublicCapRepository.updateCap(undefined, logger, t, { rule: "plan" });
     expect(await PublicCapRepository.readPool()).toMatchObject({
-      stage: "limited",
+      stage: "slotFull",
       openedAt: new Date(`${day()}T00:00:00.000Z`),
       opensAt: new Date(`${day(-1)}T00:00:00.000Z`),
     });

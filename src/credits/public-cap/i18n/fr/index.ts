@@ -24,10 +24,9 @@ export const translations: typeof enTranslations = {
     slotReopenWait: "Attend sa minute de réouverture",
     newcomersFirst: "Attend derrière les nouveaux",
     planRoom: "Jour en retard sur le plan : l'habitué attend",
-    planNewHour: "Nouveaux : dixième de cette heure épuisé",
-    planEvening: "Gardé pour le soir",
+    planLight: "Nouveau : modèle plus léger proposé",
     newPeopleHour:
-      "Nouveaux, 60 dernières minutes : un dixième du jour au plus",
+      "Nouveaux, 60 dernières minutes : après un dixième du jour, réponses légères seulement",
     planHint:
       "Ceux qui reviennent peuvent utiliser {{percent}} % de leur limite du jour",
     newcomerOnly: "Réservé aux nouveaux",

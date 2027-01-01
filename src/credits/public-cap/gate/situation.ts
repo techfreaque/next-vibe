@@ -86,6 +86,8 @@ interface PublicCapRefusalEvidence {
   /** The previous slot was full and this one opens for the caller later
    * (pacing.ts SLOT_REOPEN_SPREAD_MS): the slot itself is not full. */
   slotOpensForCallerAt?: string;
+  /** Plan rule: money left against time left. */
+  pace?: number;
   /** Plan rule: share of the daily limit open to people who come back. */
   planRoom?: number;
   /** Plan rule: credits new people got in the last 60 minutes. */

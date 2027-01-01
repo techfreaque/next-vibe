@@ -18,7 +18,7 @@ import {
   ANSWER_MIN_CREDITS,
   type DayPlan,
   dayPlan,
-  eveningOpensAt,
+  firstAnswerCredits,
   NEW_PERSON_DAYS,
 } from "../plan";
 import {
@@ -37,8 +37,9 @@ const DAY_MS = 24 * HOUR_MS;
 
 /**
  * May a new answer start? Buyers always pass. Everybody else has a daily limit.
- * Whoever is new, or signed up after a pause, gets an answer while the day has money; whoever
- * comes back gets what fits the part of the daily limit the day has room for.
+ * Whoever is new, or signed up after a pause, gets an answer while the day has
+ * money, a smaller one on a busy day. Whoever comes back gets what fits the
+ * part of the daily limit the day has room for.
  */
 export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
   const { now, budget, row, expectedCost } = s;
@@ -51,8 +52,9 @@ export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
     evidence: {
       ...s.event.evidence,
       tier,
+      pace: roundCredits(plan.pace),
       planRoom: roundCredits(plan.room),
-      effectiveDailyRemaining: roundCredits(plan.open),
+      effectiveDailyRemaining: roundCredits(plan.left),
     },
   };
   if (s.buyer) {
@@ -64,7 +66,7 @@ export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
   const ownLeft = Math.max(0, limit - used);
   const affordable = Math.max(
     0,
-    Math.min(ownLeft, plan.open, s.walletLeft ?? Infinity),
+    Math.min(ownLeft, plan.left, s.walletLeft ?? Infinity),
   );
   const tierLimit = {
     limit,
@@ -92,25 +94,36 @@ export async function decideByPlan(s: GateSituation): Promise<GateDecision> {
   }
 
   if (await isNewPerson(s, used)) {
-    const refused = await newPeopleRefusal(s, plan, event, affordable);
-    return refused ? { refused } : { guaranteed: "new-person" };
+    const first = await firstAnswer(s, plan, limit);
+    return expectedCost <= first.size
+      ? { guaranteed: "new-person" }
+      : {
+          refused: firstAnswerRefusal(
+            s,
+            plan,
+            event,
+            first,
+            Math.min(affordable, first.size),
+          ),
+        };
   }
   const share = limit * plan.room;
-  const shareLeft = Math.max(0, Math.min(share - used, plan.open));
-  if (expectedCost <= shareLeft) {
+  let left = Math.max(0, Math.min(share - used, affordable));
+  if (expectedCost <= left) {
     return {};
   }
-  if (
-    (await hasSignupAnswer(s)) &&
-    !(await newPeopleRefusal(s, plan, event, affordable))
-  ) {
-    return { guaranteed: "signup-answer" };
+  if (await hasSignupAnswer(s)) {
+    const { size } = await firstAnswer(s, plan, limit);
+    if (expectedCost <= size) {
+      return { guaranteed: "signup-answer" };
+    }
+    left = Math.max(left, Math.min(affordable, size));
   }
   return {
     refused: {
       // Nobody can know when the day has room again: 00:00 UTC at the latest.
       scope: "slot",
-      left: Math.min(shareLeft, affordable),
+      left,
       event: {
         ...event,
         kind: "plan-room",
@@ -135,63 +148,46 @@ async function isNewPerson(
   );
 }
 
-/** Two limits hold for new people as well: the day's money and the hourly brake. */
-async function newPeopleRefusal(
-  s: GateSituation,
+interface FirstAnswer {
+  /** What it may cost. */
+  size: number;
+  newPeopleHourSpend: number;
+}
+
+async function firstAnswer(
+  { tx, now }: GateSituation,
+  plan: DayPlan,
+  dailyLimit: number,
+): Promise<FirstAnswer> {
+  const recent = await newPeopleAnswers(tx, now);
+  const newPeopleHourSpend = recent.reduce((sum, { cost }) => sum + cost, 0);
+  return {
+    size: firstAnswerCredits(plan, dailyLimit, newPeopleHourSpend),
+    newPeopleHourSpend,
+  };
+}
+
+/** The model is too dear for a first answer now; the pause card offers one that fits `left`. */
+function firstAnswerRefusal(
+  { expectedCost }: GateSituation,
   plan: DayPlan,
   event: GateSituation["event"],
+  { size, newPeopleHourSpend }: FirstAnswer,
   left: number,
-): Promise<GateRefusal | null> {
-  const { tx, now, budget, expectedCost } = s;
-  if (expectedCost > plan.left) {
-    return {
-      scope: "pool",
-      left,
-      event: {
-        ...event,
-        kind: left > 0 ? "single-request" : "global-cap",
-      },
-    };
-  }
-  if (expectedCost > plan.open) {
-    const resetsAt = eveningOpensAt(budget, plan.left, expectedCost, now);
-    return {
-      scope: "slot",
-      left,
-      resetsAt,
-      paced: true,
-      event: { ...event, kind: "plan-evening", resetsAt },
-    };
-  }
-  const recent = await newPeopleAnswers(tx, now);
-  const spent = recent.reduce((sum, answer) => sum + answer.cost, 0);
-  let over = spent + expectedCost - plan.newPeopleHour;
-  if (over <= 0) {
-    return null;
-  }
-  let resetsAt = now;
-  for (const answer of recent) {
-    if (over <= 0) {
-      break;
-    }
-    over -= answer.cost;
-    resetsAt = new Date(answer.at.getTime() + HOUR_MS);
-  }
+): GateRefusal {
+  const dayEmpty = expectedCost > plan.left;
   return {
-    scope: "slot",
-    left: 0,
-    resetsAt,
-    paced: true,
+    scope: "pool",
+    left,
     event: {
       ...event,
       evidence: {
         ...event.evidence,
-        newPeopleHourSpend: roundCredits(spent),
+        newPeopleHourSpend: roundCredits(newPeopleHourSpend),
       },
-      kind: "plan-new-hour",
-      subCapSpend: spent,
-      subCap: plan.newPeopleHour,
-      resetsAt,
+      ...(dayEmpty
+        ? { kind: left > 0 ? "single-request" : "global-cap" }
+        : { kind: "plan-light", subCapSpend: 0, subCap: roundCredits(size) }),
     },
   };
 }

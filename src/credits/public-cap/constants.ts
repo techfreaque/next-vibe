@@ -11,8 +11,7 @@ export const PUBLIC_CAP_WAIT_KINDS = [
   "slot-reopen-wait",
   "newcomers-first",
   "plan-room",
-  "plan-new-hour",
-  "plan-evening",
+  "plan-light",
 ] as const;
 /** Free credits used today from which a visitor is no newcomer any more. */
 export const NEWCOMER_CREDITS = 10;
@@ -26,6 +25,8 @@ export const PUBLIC_CAP_OTHER_REFUSAL_KINDS = [
   "fail-closed",
   "pool-reserved",
   // Historical refusals can still be in the churn lookback.
+  "plan-new-hour",
+  "plan-evening",
   "high-demand-cap",
   "newcomer-only",
 ] as const;

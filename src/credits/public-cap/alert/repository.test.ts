@@ -344,12 +344,15 @@ const facts = (): Promise<{ rows: { state: string; events: string[] }[] }> =>
 
 it("says when the credits end, for how many people, and with which command they last", async () => {
   await busyDay();
-  // 400 an hour with 3,000 left lasts until midnight, with 1,050 left it ends at 21:07.
-  await spend(2000);
-  await PublicCapAlertRepository.check(logger, t, at);
+  // 400 an hour with 3,000 left lasts until midnight. With 1,050 left the rule
+  // slows use down in time, with 790 left it cannot: the end is at 20:28.
+  for (const spent of [2000, 3950]) {
+    await spend(spent);
+    await PublicCapAlertRepository.check(logger, t, at);
+  }
   expect(send).toHaveBeenCalledTimes(0);
 
-  await spend(3950);
+  await spend(4210);
   await Promise.all([
     PublicCapAlertRepository.check(logger, t, at),
     PublicCapAlertRepository.check(logger, t, at),
@@ -361,9 +364,9 @@ it("says when the credits end, for how many people, and with which command they 
     to: "hi@unbottled.ai",
     ccEmail: "thea@unbottled.ai",
     subject:
-      "[unbottled] Free credits run out about 9:07 PM UTC, about 29 new people would get no answer",
+      "[unbottled] Free credits run out about 8:28 PM UTC, about 35 new people would get no answer",
   });
-  // 3,950 used and 5.5 hours at 400 make 6,150.
+  // 4,210 used and 5.5 hours at 400 make 6,410.
   expect(mail?.text).toContain("credits_public-cap_POST --capAmount=6500");
   expect(mail?.text).toContain("credits_public-cap_POST --capAmount=5000");
   expect(mail?.text).toContain("Each person uses more than yesterday");
@@ -401,7 +404,7 @@ it("writes again only when it gets worse, when a raised amount runs out as well,
   await busyDay();
   const later = (minutes: number): Date =>
     new Date(at.getTime() + minutes * 60_000);
-  await spend(3950);
+  await spend(4210);
   await PublicCapAlertRepository.check(logger, t, at);
   await PublicCapAlertRepository.check(logger, t, later(5));
   expect(send).toHaveBeenCalledTimes(1);
@@ -447,7 +450,7 @@ it("closes the case of the day before when the credits start again", async () =>
 
 it("never sends a mail twice that may have gone out", async () => {
   await busyDay();
-  await spend(3950);
+  await spend(4210);
   const log = spyOn(logger, "error").mockImplementation(() => undefined);
   try {
     send.mockResolvedValueOnce({ ok: false, detail: "connection lost" });
@@ -464,10 +467,10 @@ it("writes in the locale of the operator", async () => {
   cliEnv.VIBE_CLI_LOCALE = "de-DE";
   try {
     await busyDay();
-    await spend(3950);
+    await spend(4210);
     await PublicCapAlertRepository.check(logger, t, at);
     expect(send.mock.calls[0]?.[0].subject).toContain(
-      "Gratis-Credits reichen bis etwa 22:07",
+      "Gratis-Credits reichen bis etwa 21:28",
     );
   } finally {
     cliEnv.VIBE_CLI_LOCALE = priorLocale;

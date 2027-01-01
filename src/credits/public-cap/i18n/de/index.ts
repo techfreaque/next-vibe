@@ -24,10 +24,9 @@ export const translations: typeof enTranslations = {
     slotReopenWait: "Wartet auf eigene Startminute",
     newcomersFirst: "Wartet hinter Erstnutzern",
     planRoom: "Tag hinter Plan: Wiederkehrer wartet",
-    planNewHour: "Erstnutzer: Zehntel dieser Stunde aufgebraucht",
-    planEvening: "Für den Abend zurückgehalten",
+    planLight: "Erstnutzer: leichteres Modell angeboten",
     newPeopleHour:
-      "Erstnutzer, letzte 60 Minuten: höchstens ein Zehntel des Tages",
+      "Erstnutzer, letzte 60 Minuten: nach einem Zehntel des Tages nur leichte Antworten",
     planHint:
       "Wer wiederkommt, darf gerade {{percent}} % seines Tageslimits nutzen",
     newcomerOnly: "Reserve für Erstnutzer",

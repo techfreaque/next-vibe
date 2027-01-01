@@ -9,7 +9,7 @@ import { publicCapEvents } from "./db";
 export interface PlanPeople {
   /** Started a guaranteed first answer. */
   newAnswered: number;
-  /** New, stopped by the hourly brake, the evening share or an empty day, and never answered. */
+  /** New, offered a lighter model or met an empty day, and never answered. */
   newWithoutAnswer: number;
   /** Came back and waited for the day to have room again. */
   returningWaited: number;
@@ -28,7 +28,7 @@ export async function readPlanPeople(
           "answered",
         ),
       stopped:
-        sql<boolean>`bool_or(${inArray(publicCapEvents.kind, ["plan-new-hour", "plan-evening", "global-cap", "single-request"])})`.as(
+        sql<boolean>`bool_or(${inArray(publicCapEvents.kind, ["plan-light", "global-cap", "single-request"])})`.as(
           "stopped",
         ),
       waited: sql<boolean>`bool_or(${publicCapEvents.kind} = 'plan-room')`.as(
@@ -45,8 +45,7 @@ export async function readPlanPeople(
         inArray(publicCapEvents.kind, [
           "new-person",
           "signup-answer",
-          "plan-new-hour",
-          "plan-evening",
+          "plan-light",
           "plan-room",
           "global-cap",
           "single-request",
