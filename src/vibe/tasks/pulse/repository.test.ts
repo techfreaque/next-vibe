@@ -438,9 +438,12 @@ test("pulse updates one frequent receipt and keeps distinct daily slots despite 
 
     // A daily scan can finish slightly earlier today than yesterday.
     // It still needs its success receipt inside the old 24-hour interval.
+    // Half an hour off the clock: at the same minute the two slots are one.
+    const halfHourAgo = new Date(Date.now() - 30 * 60_000);
+    const dailySchedule = `${halfHourAgo.getUTCMinutes()} ${halfHourAgo.getUTCHours()} * * *`;
     await db
       .update(cronTasks)
-      .set({ schedule: "42 6 * * *", historyInterval: 24 * 60 * 60_000, lastExecutedAt: new Date(Date.now() - 48 * 60 * 60_000) })
+      .set({ schedule: dailySchedule, historyInterval: 24 * 60 * 60_000, lastExecutedAt: new Date(Date.now() - 48 * 60 * 60_000) })
       .where(taskFilter);
     const daily = await pulse();
     expect(daily.success && daily.data.summary.tasksSucceeded).toEqual([taskId]);
