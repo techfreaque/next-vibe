@@ -1,6 +1,6 @@
 /// <reference path="../../../unified-ui/hooks/jsdom.d.ts" />
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -219,7 +219,9 @@ describe("Markdown media", () => {
     const { createRoot } = await import("react-dom/client");
     const {
       describeMarkdownImageFallback,
+      hasVisibleExternalImageFallback,
       hasVisibleMarkdownImageFallback,
+      isUnavailableMediaFallback,
     } = await import(
       "../../../logger/client-context"
     );
@@ -235,6 +237,7 @@ describe("Markdown media", () => {
       HTMLSpanElement: dom.window.HTMLSpanElement,
       Node: dom.window.Node,
       Event: dom.window.Event,
+      PerformanceResourceTiming: globalThis.PerformanceResourceTiming,
       getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
       IS_REACT_ACT_ENVIRONMENT: true,
     };
@@ -308,6 +311,46 @@ describe("Markdown media", () => {
       expect(describeMarkdownImageFallback(localErr)).toBe("handler-unobserved");
       await act(async () => {
         localRoot.unmount();
+      });
+
+      // Our route answered 404 and reported why: the card answers the picture
+      // (prod oal6Kub_D8BflfOX).
+      const requestedAt = performance.now();
+      class MissingFileTiming {
+        entryType = "resource";
+        initiatorType = "img";
+        name = `https://example.org${filePath}`;
+        startTime = requestedAt;
+        responseStart = this.startTime;
+        responseEnd = this.startTime;
+        duration = 0;
+        responseStatus = 404;
+      }
+      Object.assign(globalThis, {
+        PerformanceResourceTiming: MissingFileTiming,
+      });
+      const entries = spyOn(performance, "getEntriesByName").mockImplementation(
+        () => [
+          Object.assign(new MissingFileTiming(), {
+            toJSON: (): Record<string, number> => ({}),
+          }),
+        ],
+      );
+      const missingRoot = createRoot(localContainer);
+      await act(async () => {
+        missingRoot.render(<Markdown content={`![Own](${filePath})`} />);
+      });
+      const missing = new dom.window.Event("error");
+      await act(async () => {
+        localContainer.querySelector("img")?.dispatchEvent(missing);
+      });
+      entries.mockRestore();
+      expect(localContainer.textContent).toContain("unavailable");
+      expect(isUnavailableMediaFallback(missing)).toBe(true);
+      expect(hasVisibleExternalImageFallback(missing)).toBe(true);
+      expect(isUnavailableMediaFallback(localErr)).toBe(false);
+      await act(async () => {
+        missingRoot.unmount();
       });
     } finally {
       dom.window.HTMLElement.prototype.getClientRects = protoRect;

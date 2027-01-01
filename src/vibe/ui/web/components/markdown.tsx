@@ -15,7 +15,10 @@ import { displayReasoningText } from "next-vibe/agent/chat/threads/[threadId]/me
 import { useImageLoadRetry } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/use-image-load-retry";
 import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media/media-studio/history/i18n";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
-import { recordMarkdownImageFallback } from "next-vibe/logger/client-context";
+import {
+  recordMarkdownImageFallback,
+  recordUnavailableMediaFallback,
+} from "next-vibe/logger/client-context";
 import { LoggerContext } from "next-vibe/logger/context";
 import { resourceTiming } from "next-vibe/logger/resource-diagnostics";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
@@ -1486,9 +1489,18 @@ const MarkdownImage = memo(function MarkdownImage({
     trimmedSrc,
   ]);
 
+  const showFallbackFor = (failure: Event): void => {
+    if (pendingFallback.current?.src !== trimmedSrc) {
+      pendingFallback.current = { src: trimmedSrc, failures: [] };
+    }
+    pendingFallback.current.failures.push(failure);
+    setFailedSrc(trimmedSrc);
+  };
+
   const handleStorageMediaError = (
     element: HTMLImageElement | HTMLVideoElement,
     initiator: "img" | "video",
+    failure: Event,
   ): void => {
     const timing = resourceTiming(
       element.currentSrc || element.src,
@@ -1505,7 +1517,7 @@ const MarkdownImage = memo(function MarkdownImage({
       timing.workerStartObserved !== true &&
       (timing.responseStatus === 404 || timing.responseStatus === 410)
     ) {
-      setFailedSrc(trimmedSrc);
+      showFallbackFor(failure);
     } else {
       storageRetry.onError();
     }
@@ -1529,7 +1541,13 @@ const MarkdownImage = memo(function MarkdownImage({
         return;
       }
       for (const failure of pendingFallback.current.failures) {
-        recordMarkdownImageFallback(failure, placeholder);
+        if (isLocalStorageUrl) {
+          // Our file route reported why the file is missing (prod
+          // oal6Kub_D8BflfOX: one 404, a server row and a broken-image row).
+          recordUnavailableMediaFallback(failure, placeholder);
+        } else {
+          recordMarkdownImageFallback(failure, placeholder);
+        }
       }
       pendingFallback.current = null;
     };
@@ -1572,7 +1590,11 @@ const MarkdownImage = memo(function MarkdownImage({
                 }
                 onError={(event) => {
                   if (isLocalStorageUrl) {
-                    handleStorageMediaError(event.currentTarget, "video");
+                    handleStorageMediaError(
+                      event.currentTarget,
+                      "video",
+                      event.nativeEvent,
+                    );
                   } else {
                     setFailedSrc(trimmedSrc);
                   }
@@ -1603,16 +1625,12 @@ const MarkdownImage = memo(function MarkdownImage({
     // mimic our storage path (e.g. a model writing https://example.com/api/.../files/...,
     // prod L2oIwuaIcj__qxJj) are external failures handled by the fallback placeholder.
     if (isLocalStorageUrl) {
-      handleStorageMediaError(event.currentTarget, "img");
+      handleStorageMediaError(event.currentTarget, "img", event.nativeEvent);
       setIsOpen(false);
       return;
     }
     recordMarkdownImageFallback(event.nativeEvent, null);
-    if (pendingFallback.current?.src !== trimmedSrc) {
-      pendingFallback.current = { src: trimmedSrc, failures: [] };
-    }
-    pendingFallback.current.failures.push(event.nativeEvent);
-    setFailedSrc(trimmedSrc);
+    showFallbackFor(event.nativeEvent);
     setIsOpen(false);
   };
 
