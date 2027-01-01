@@ -677,6 +677,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} aus {{year}}",
     search: "Such nach einem Namen",
     grants: "Anspruch ansehen",
     title: "Resturlaub",

@@ -679,6 +679,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} de {{year}}",
     search: "Rechercher par nom",
     grants: "Voir les droits",
     title: "Congés restants",

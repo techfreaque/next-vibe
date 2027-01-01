@@ -662,6 +662,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} z {{year}}",
     search: "Wyszukaj pracownika po nazwisku",
     grants: "Zobacz wymiar",
     title: "Pozostały urlop",

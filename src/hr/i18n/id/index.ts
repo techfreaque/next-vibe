@@ -669,6 +669,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} dari {{year}}",
     search: "Cari nama karyawan",
     grants: "Lihat jatah",
     title: "Sisa cuti",

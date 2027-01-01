@@ -682,6 +682,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} del {{year}}",
     search: "Cerca per nome",
     grants: "Vedi i giorni spettanti",
     title: "Ferie residue",

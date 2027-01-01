@@ -681,6 +681,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} de {{year}}",
     search: "Busca a una persona por su nombre",
     grants: "Ver días asignados",
     title: "Días que quedan",

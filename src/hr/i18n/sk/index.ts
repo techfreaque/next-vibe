@@ -663,6 +663,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} z roku {{year}}",
     search: "Vyhľadaj podľa mena",
     grants: "Zobraziť nárok",
     title: "Zostatok dovolenky",

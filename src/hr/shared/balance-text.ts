@@ -17,15 +17,25 @@ import type { TimeOffBalance } from "./time-off";
  */
 function describeLeft(
   balance: TimeOffBalance,
+  year: number,
   locale: CountryLanguage,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
   if (balance.remaining === null) {
     return t("widget.unlimited");
   }
-  return balance.allowanceEntered || balance.remaining !== 0
-    ? formatAmount(balance.remaining, balance.unit, locale)
-    : t("balance.notEntered");
+  if (!balance.allowanceEntered && balance.remaining === 0) {
+    return t("balance.notEntered");
+  }
+  const left = formatAmount(balance.remaining, balance.unit, locale);
+  // Days still waiting in last year are part of the answer, not a footnote.
+  return balance.lastYearLeft > 0
+    ? t("balance.plusLastYear", {
+        left,
+        amount: formatAmount(balance.lastYearLeft, balance.unit, locale),
+        year: String(year - 1),
+      })
+    : left;
 }
 
 /** The row every surface shows for one person, one kind of leave and one year. */
@@ -53,7 +63,7 @@ export function balanceRow(
     pending: balance.pending,
     remaining: balance.remaining,
     lastYearLeft: balance.lastYearLeft,
-    left: describeLeft(balance, locale),
+    left: describeLeft(balance, year, locale),
     why: explainBalance(balance, year, locale),
   };
 }

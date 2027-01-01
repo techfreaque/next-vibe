@@ -670,6 +670,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} de {{year}}",
     search: "Procure pelo nome",
     grants: "Ver direito",
     title: "Saldo de ausências",

@@ -652,6 +652,7 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{year}} की {{amount}}",
     search: "कर्मचारी का नाम खोजें",
     grants: "कोटा देखें",
     title: "बची छुट्टी",

@@ -192,12 +192,13 @@ export function EmployeeGetWidget(): JSX.Element {
     .map((balance) => ({
       key: `remaining-${balance.typeId}`,
       label: `${balance.typeName} ${data.year}`,
-      value: balance.allowanceEntered
-        ? t("widget.remainingOf", {
-            remaining: balance.left,
-            allocated: String(balance.allocated),
-          })
-        : balance.left,
+      value:
+        balance.allowanceEntered && balance.lastYearLeft === 0
+          ? t("widget.remainingOf", {
+              remaining: balance.left,
+              allocated: String(balance.allocated),
+            })
+          : balance.left,
     }));
 
   return (

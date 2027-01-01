@@ -659,6 +659,7 @@ export const translations = {
     },
   },
   balance: {
+    plusLastYear: "{{left}} + {{amount}} from {{year}}",
     search: "Find an employee by name",
     grants: "Show allowance",
     title: "Leave left",
