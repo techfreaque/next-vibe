@@ -60,12 +60,12 @@ function FieldFrameContent(props: FieldFrameProps): JSX.Element {
   const {
     label,
     description,
-    required,
     theme,
     styles,
     persistentHelp,
     validationMessage,
   } = props;
+  const required = props.required || Boolean(theme.required);
   const { formItemId, formDescriptionId, formMessageId, invalid } =
     useFormField();
   const locale = useWidgetLocale();

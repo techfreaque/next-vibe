@@ -287,6 +287,8 @@ export type DescriptionStyle =
 // Form styling theme for required fields
 export interface RequiredFieldTheme {
   style: RequiredFieldStyle;
+  /** The form needs it although the schema lets it out, e.g. only for some answers. */
+  required?: boolean;
   showAllRequired: boolean; // If true, show required styling even when all fields are required
   optionalColor: "none" | "transparent" | "amber" | "red" | "blue" | "green";
   requiredColor: "amber" | "red" | "blue" | "green"; // Color theme for required field highlighting

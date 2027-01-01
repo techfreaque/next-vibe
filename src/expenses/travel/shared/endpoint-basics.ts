@@ -13,7 +13,7 @@ export const travelAllowedRoles = [
 ] as const;
 
 /** Fields nobody can leave empty carry a mark. */
-export const REQUIRED_MARK = { style: "asterisk" } as const;
+export const REQUIRED_MARK = { style: "asterisk", required: true } as const;
 
 export const travelErrorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {
