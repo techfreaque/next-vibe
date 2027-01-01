@@ -76,7 +76,7 @@ import type { FieldUsage } from "./enums";
 import type { EndpointHttpOptions } from "./http-address";
 import type { RecordStatusConfig } from "./record-status";
 import type { LocalResourceView, ResourceViewConfig } from "./resource-view";
-import type { ResultSummary } from "./result-summary";
+import type { ResultFile, ResultSummary } from "./result-summary";
 import type { EndpointUiMeta } from "./ui-metadata";
 
 /**
@@ -329,6 +329,15 @@ export interface ApiEndpoint<
     request?: Partial<InferRequestInput<TFields>>;
     response: Partial<InferResponseInput<TFields>>;
   }) => ResultSummary | undefined;
+
+  /**
+   * The files one successful call left behind, each with the link the tool made
+   * for it. Who reports on a run takes its files from here and never from the
+   * text of the model. Treat every field as optional, as in `resultSummary`.
+   */
+  readonly resultFiles?: (data: {
+    response: Partial<InferResponseInput<TFields>>;
+  }) => readonly (ResultFile | undefined)[];
 
   /**
    * Optional status badge config for AI tool call display.
@@ -923,6 +932,7 @@ export function buildEndpoint<
     description: config.description,
     dynamicTitle: config.dynamicTitle,
     resultSummary: config.resultSummary,
+    resultFiles: config.resultFiles,
     category: config.category,
     subCategory: config.subCategory,
     tags: config.tags,

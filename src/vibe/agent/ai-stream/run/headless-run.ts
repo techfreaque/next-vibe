@@ -53,6 +53,7 @@ import type { NativeRunOptions } from "../providers/native-agent/options/schema"
 import { AiStreamRepository } from "../repository";
 import { resolveModelSkill } from "../repository/model-choice/modality-resolver";
 import { isGuestDirectBackgroundRun } from "../repository/request-access";
+import { newestMessage, writtenFilesOf } from "../repository/run-files";
 import { shapeRunResult, withFollowUpTurns } from "../repository/run-result";
 import { AbortReason, isStreamAbort } from "../repository/run-state/constants";
 import type { HeadlessPreCall } from "../repository/setup/headless-intake-phase";
@@ -634,6 +635,10 @@ export class HeadlessRun {
 
       // The caller reads one result, so it is the answer after the calls this
       // run left open with wakeUp, not the turn that only started them.
+      const before =
+        headlessThreadMode === "append"
+          ? await newestMessage(syntheticData.threadId)
+          : null;
       const wakeUps = new WakeUpWatch(syntheticData.threadId);
       let headlessResult: HeadlessAiStreamResult;
       try {
@@ -706,6 +711,14 @@ export class HeadlessRun {
         isIncognito,
         headlessThreadMode,
         preCallResults,
+        writtenFiles: isIncognito
+          ? undefined
+          : await writtenFilesOf({
+              threadId: syntheticData.threadId,
+              after: before,
+              user,
+              locale,
+            }),
         logger,
       });
     } catch (error) {

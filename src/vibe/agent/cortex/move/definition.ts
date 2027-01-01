@@ -67,6 +67,9 @@ const { POST } = createEndpoint({
     },
   },
   resultSummary: ({ response }) => ({ moved: response.nodesAffected ?? 0 }),
+  resultFiles: ({ response: { responseTo: path } }) => [
+    path ? { path } : undefined,
+  ],
   category: "cortex",
   tags: ["post.tags.cortex" as const],
   defaultExpanded: false,

@@ -60,6 +60,9 @@ const { POST } = createEndpoint({
     },
   },
   icon: "save",
+  resultFiles: ({ response: { responsePath: path } }) => [
+    path ? { path } : undefined,
+  ],
   category: "cortex",
   tags: ["post.tags.cortex" as const],
   defaultExpanded: false,

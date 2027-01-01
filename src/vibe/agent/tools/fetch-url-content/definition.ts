@@ -39,6 +39,9 @@ const { GET } = createEndpoint({
   // and still be reading a bounded body when the generic handler would expire.
   timeoutMs: 0,
   resultSummary: ({ response }) => ({ pagesRead: [response.fetchedUrl] }),
+  resultFiles: ({ response: { savedPath: path, downloadUrl } }) => [
+    path ? { path, downloadUrl } : undefined,
+  ],
   category: "ai",
   subCategory: "Tools",
   tags: [

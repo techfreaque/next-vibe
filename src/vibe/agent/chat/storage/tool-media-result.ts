@@ -80,7 +80,7 @@ export function unwrapExecutedToolCall(call: ToolCall): ToolCall {
   };
 }
 
-/** Unwraps execute-tool calls and gives every video result a `videoUrl`. */
+/** The tool a stored call ran, with its own output; videos get a `videoUrl`. */
 export function normalizeStoredMediaCall(call: ToolCall): ToolCall {
   let unwrapped = unwrapExecutedToolCall(call);
   let name = getPreferredName(unwrapped.toolName.trim());
@@ -94,6 +94,12 @@ export function normalizeStoredMediaCall(call: ToolCall): ToolCall {
         result: awaiting.result,
       };
     }
+  }
+  // A tool called directly can be stored in the same { result } envelope.
+  const outer = record(unwrapped.result);
+  const own = record(outer?.result);
+  if (outer && own && Object.keys(outer).length === 1) {
+    unwrapped = { ...unwrapped, result: own };
   }
   if (!VIDEO_TOOL_RESULT_NAMES.includes(name)) {
     return { ...unwrapped, toolName: name };

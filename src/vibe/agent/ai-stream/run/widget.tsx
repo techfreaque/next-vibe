@@ -1037,6 +1037,10 @@ function AiRunCliView(): JSX.Element {
   const isMcp = widgetPlatform === Platform.MCP;
   const { t } = runScopedTranslation.scopedT(locale);
 
+  const files = responseData?.writtenFiles?.map(
+    ({ path, downloadUrl }) => downloadUrl ?? path,
+  );
+
   if (!responseData?.text) {
     return (
       <Div>
@@ -1052,6 +1056,9 @@ function AiRunCliView(): JSX.Element {
     const lines: string[] = [responseData.text];
     if (responseData.endedEarly) {
       lines.push(responseData.endedEarly);
+    }
+    if (files) {
+      lines.push(`files written: ${files.join(", ") || "none"}`);
     }
     if (
       responseData.promptTokens !== null ||
@@ -1095,6 +1102,9 @@ function AiRunCliView(): JSX.Element {
     <Div className="flex flex-col gap-1">
       <P>{responseData.text}</P>
       {responseData.endedEarly && <P>{responseData.endedEarly}</P>}
+      {files?.map((file) => (
+        <P key={file}>{file}</P>
+      ))}
       {meta.length > 0 && (
         <Span className="opacity-50">{meta.join("  ·  ")}</Span>
       )}

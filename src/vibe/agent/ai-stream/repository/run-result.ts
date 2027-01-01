@@ -196,6 +196,8 @@ export async function shapeRunResult(params: {
     success: boolean;
     error?: string;
   }>;
+  /** Undefined when the chat is not stored. */
+  writtenFiles: AiStreamRunPostResponseOutput["writtenFiles"];
   logger: EndpointLogger;
   t: AiStreamT;
 }): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
@@ -204,6 +206,7 @@ export async function shapeRunResult(params: {
     isIncognito,
     headlessThreadMode,
     preCallResults,
+    writtenFiles,
     logger,
     t,
   } = params;
@@ -304,6 +307,7 @@ export async function shapeRunResult(params: {
   return success({
     text,
     ...(headlessResult.errorText && { endedEarly: headlessResult.errorText }),
+    writtenFiles,
     threadId: resultThreadId,
     lastAiMessageId: headlessThreadMode !== "none" ? lastAiMessageId : null,
     threadTitle,

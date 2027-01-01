@@ -62,6 +62,9 @@ const { POST } = createEndpoint({
   },
   icon: "rotate-ccw",
   dynamicIcon: ({ response }) => resolveCortexIcon(response?.responsePath),
+  resultFiles: ({ response: { responsePath: path } }) => [
+    path ? { path } : undefined,
+  ],
   category: "cortex",
   tags: ["post.tags.cortex" as const],
   defaultExpanded: false,

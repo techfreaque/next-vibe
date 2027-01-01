@@ -115,6 +115,8 @@ const { POST: runPost } = createEndpoint({
   outlivesClient: true,
 
   icon: "sparkles",
+  // An agent this run started counts as its own work.
+  resultFiles: ({ response }) => response.writtenFiles ?? [],
   category: "ai",
   subCategory: "Inference",
   cli: {
@@ -525,6 +527,20 @@ const { POST: runPost } = createEndpoint({
         label: "run.post.response.endedEarly",
         columns: 12,
         schema: z.string().optional(),
+      }),
+
+      /**
+       * The files the run's own tool calls left behind, whatever `text` says.
+       * Empty: it wrote none. Missing: not known, the chat was not stored.
+       */
+      writtenFiles: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z
+          .array(
+            z.object({ path: z.string(), downloadUrl: z.string().optional() }),
+          )
+          .optional(),
       }),
 
       promptTokens: responseField(scopedTranslation, {

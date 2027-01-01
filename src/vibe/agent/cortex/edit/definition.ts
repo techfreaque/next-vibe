@@ -65,6 +65,9 @@ const { PATCH } = createEndpoint({
   icon: "pencil",
   dynamicIcon: ({ request }) => resolveCortexIcon(request?.path),
   resultSummary: ({ response }) => ({ filesChanged: [response.responsePath] }),
+  resultFiles: ({ response: { responsePath: path } }) => [
+    path ? { path } : undefined,
+  ],
   category: "cortex",
   tags: ["patch.tags.cortex" as const],
   defaultExpanded: false,

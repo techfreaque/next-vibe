@@ -69,6 +69,7 @@ export const { POST } = createEndpoint({
   icon: "code",
   resultSummary: ({ response }) =>
     response.ok === undefined ? undefined : { codeRuns: 1 },
+  resultFiles: ({ response }) => response.outputFiles ?? [],
   category: "ai",
   subCategory: "Tools",
   tags: ["post.tags.code" as const, "post.tags.files" as const],

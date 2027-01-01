@@ -32,6 +32,13 @@ export type ResultSummary = Partial<
   Record<ResultSummaryKind, number | readonly (string | undefined)[]>
 >;
 
+/** A file a tool call left behind. */
+export interface ResultFile {
+  path: string;
+  /** Hands over the file itself. */
+  downloadUrl?: string;
+}
+
 /** One count per kind over all calls. Kinds that come to nothing are left out. */
 export function mergeResultSummaries(
   summaries: readonly (ResultSummary | undefined)[],
