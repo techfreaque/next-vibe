@@ -335,8 +335,6 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 d'export",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} utilisent le même compte bancaire. Confirmé avant que l'application n'enregistre le nom et le jour.",
       giveAccess: "Donner accès",
       soleApproverBody:
         "L'entreprise n'a pas d'autre propriétaire ou administrateur. Si une deuxième personne doit vérifier les paiements, donnez accès à un collègue.",
@@ -403,8 +401,6 @@ export const translations: typeof enTranslations = {
       paidOn: "Payé le",
       paidTitleOn:
         "Depuis le {{date}}, toutes les factures de ce lot sont payées",
-      sharedConfirmedBy:
-        "{{names}} utilisent le même compte bancaire. {{name}} l'a confirmé le {{date}}.",
       draftSoleBody:
         "Vous êtes seul à pouvoir valider ici. Vous faites donc les deux étapes : demander la validation, puis vérifier et valider.",
       cancelledSettled:
@@ -540,8 +536,6 @@ export const translations: typeof enTranslations = {
     moved:
       "Le {{day}} est passé, la date est donc maintenant celle d'aujourd'hui.",
     short: "Jour passé",
-    otherwiseFine: "Les factures sont en ordre. Rien n'est encore enregistré.",
-    change: "Changer le jour",
   },
   fileAgain: {
     title: "Ce fichier a déjà été créé",
@@ -579,7 +573,35 @@ export const translations: typeof enTranslations = {
     discountOver:
       "L'escompte de {{discount}} a pris fin le {{until}}. Mettez le lot à jour pour payer le montant total.",
     tooMuch: "Paie {{tooMuch}} de trop. Reste dû : {{open}}.",
+    bankClosed:
+      "Les banques ne travaillent pas le {{day}}. L'argent part le {{payBy}}.",
+    late: "Échéance le {{due}}, mais le lot ne paie que le {{day}}.",
+    overdue:
+      "L'échéance était le {{due}}. L'argent part au plus tôt le {{day}}.",
+    discountMissed:
+      "L'escompte de {{discount}} vaut jusqu'au {{until}}. Ce jour de paiement est trop tardif.",
+    discountLost:
+      "L'escompte de {{discount}} valait jusqu'au {{until}}. La facture coûte maintenant le montant total.",
+    discountUnused:
+      "Paie le montant total alors que vous avez droit à {{discount}} d'escompte jusqu'au {{until}}.",
+    partOnly: "Paie {{amount}} sur {{open}}. Le reste est encore dû.",
+    duplicate:
+      "Ressemble à la facture {{otherBill}}. Comparez-les pour ne pas payer deux fois.",
+    sharedConfirmed:
+      "Même compte que {{names}}. {{confirmedBy}} l'a confirmé le {{confirmedOn}}.",
+    sharedConfirmedUnknown:
+      "Même compte que {{names}}. C'est confirmé, mais on ne sait pas par qui.",
+    warnings: "À regarder",
+    lookAt: "À regarder : {{count}}",
+    lookAtNote:
+      "Vous pouvez quand même enregistrer le lot. Rien n'est encore enregistré.",
+    leftOut:
+      "Factures échues hors de ce lot : {{count}}. Ce qui leur manque est indiqué plus bas.",
     solve: {
+      day: "Changer le jour",
+      payOn: "Payer le {{day}}",
+      edit: "Modifier le paiement",
+      otherBill: "Ouvrir l'autre facture",
       addAccount: "Ajouter le compte",
       account: "Vérifier le compte",
       audit: "Vérifier le changement",

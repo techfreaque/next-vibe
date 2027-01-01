@@ -379,7 +379,7 @@ it("posts only one of two concurrent bills sharing an archived original and keep
   );
   const { pairs } = await readBillDuplicates(dbForMatcher, {
     companyId,
-    billId: first,
+    billIds: [first],
     limit: 5,
   });
   expect(pairs).toContainEqual(
@@ -421,7 +421,7 @@ it("warns for close references but books both and excludes identical foreign and
   );
   const { pairs } = await readBillDuplicates(dbForMatcher, {
     companyId,
-    billId: first,
+    billIds: [first],
     limit: 25,
   });
   expect(

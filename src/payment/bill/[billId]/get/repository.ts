@@ -504,7 +504,7 @@ export class BillGetRepository {
       const duplicates = canManage
         ? await readBillDuplicates(db, {
             companyId: bill.companyId,
-            billId: bill.id,
+            billIds: [bill.id],
             limit: 5,
           })
         : undefined;

@@ -155,12 +155,19 @@ function nearbyReference(): SQL {
   )`;
 }
 
-function originalPairs(companyId: string, billId?: string): SQL {
+function isOneOf(id: SQL, billIds: readonly string[]): SQL {
+  return sql`${id} in (${sql.join(
+    billIds.map((billId) => sql`${billId}`),
+    sql`, `,
+  )})`;
+}
+
+function originalPairs(companyId: string, billIds?: readonly string[]): SQL {
   return sql`
     select distinct a.bill_id as first_id, b.bill_id as second_id
     from ${accountingOriginals} a
     join ${accountingOriginals} b on b.company_id = a.company_id and b.sha256 = a.sha256
-      and ${billId ? sql`a.bill_id = ${billId} and b.bill_id <> a.bill_id` : sql`a.bill_id < b.bill_id`}
+      and ${billIds ? sql`${isOneOf(sql`a.bill_id`, billIds)} and b.bill_id <> a.bill_id` : sql`a.bill_id < b.bill_id`}
     where a.company_id = ${companyId}
   `;
 }
@@ -171,7 +178,7 @@ export async function hasPostedBillDuplicate(
   billId: string,
 ): Promise<boolean> {
   const matches = await reader.execute<{ id: string }>(sql`
-    with originals as (${originalPairs(companyId, billId)}), bills as (
+    with originals as (${originalPairs(companyId, [billId])}), bills as (
       select ${storedIdentity()}
       from ${paymentBills}
       where ${paymentBills.companyId} = ${companyId}
@@ -201,11 +208,17 @@ function record(alias: "a" | "b"): SQL {
 
 export async function readBillDuplicates(
   reader: BillDuplicateRead,
-  scope: { companyId: string; billId?: string; limit: number; offset?: number },
+  scope: {
+    companyId: string;
+    /** Only pairs of these bills, each as the first of its pair. */
+    billIds?: readonly string[];
+    limit: number;
+    offset?: number;
+  },
 ): Promise<{ pairs: BillDuplicatePair[]; hasMore: boolean }> {
-  const { companyId, billId, limit, offset = 0 } = scope;
+  const { companyId, billIds, limit, offset = 0 } = scope;
   const { rows } = await reader.execute<BillDuplicatePair>(sql`
-    with originals as (${originalPairs(companyId, billId)}), bills as (
+    with originals as (${originalPairs(companyId, billIds)}), bills as (
       select ${storedIdentity()}, ${paymentBills.billNumber} as reference,
         ${paymentBills.supplierName} as supplier, ${paymentBills.taxAmount} as tax,
         ${paymentBills.status} as status,
@@ -237,12 +250,12 @@ export async function readBillDuplicates(
     ), candidates as (
       select a.id as first_id, b.id as second_id from supplier_keys a join supplier_keys b
         on a.kind = b.kind and a.value = b.value and a.reference_compact = b.reference_compact
-        and ${billId ? sql`a.id = ${billId} and a.id <> b.id` : sql`a.id < b.id`}
+        and ${billIds ? sql`${isOneOf(sql`a.id`, billIds)} and a.id <> b.id` : sql`a.id < b.id`}
       union
       select a.id as first_id, b.id as second_id from supplier_keys a join supplier_keys b
         on a.kind = b.kind and a.value = b.value and a.currency = b.currency and a.total = b.total
         and b.bill_day between a.bill_day - 7 and a.bill_day + 7
-        and ${billId ? sql`a.id = ${billId} and a.id <> b.id` : sql`a.id < b.id`}
+        and ${billIds ? sql`${isOneOf(sql`a.id`, billIds)} and a.id <> b.id` : sql`a.id < b.id`}
       where a.total > 0
       union
       select first_id, second_id from originals

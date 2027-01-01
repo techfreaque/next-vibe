@@ -336,8 +336,6 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 esportazione",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} usano lo stesso conto bancario. Confermato prima che l'app registrasse nome e giorno.",
       giveAccess: "Dai accesso",
       soleApproverBody:
         "In azienda non ci sono altri titolari o amministratori. Se i pagamenti deve controllarli una seconda persona, dai accesso a un collega.",
@@ -403,8 +401,6 @@ export const translations: typeof enTranslations = {
       returnedBy: "Rimandato da",
       paidOn: "Pagato il",
       paidTitleOn: "Dal {{date}} tutte le fatture di questo lotto sono pagate",
-      sharedConfirmedBy:
-        "{{names}} usano lo stesso conto bancario. {{name}} lo ha confermato il {{date}}.",
       draftSoleBody:
         "Qui puoi approvare solo tu, quindi fai entrambi i passi: chiedi l'approvazione, poi controlli e approvi.",
       cancelledSettled:
@@ -538,8 +534,6 @@ export const translations: typeof enTranslations = {
     over: "Il {{day}} è passato. La banca paga oggi al più presto.",
     moved: "Il {{day}} è passato, quindi ora qui c'è la data di oggi.",
     short: "Giorno passato",
-    otherwiseFine: "Le fatture sono a posto. Non è ancora stato salvato nulla.",
-    change: "Cambia giorno",
   },
   fileAgain: {
     title: "Questo file è già stato creato",
@@ -577,7 +571,33 @@ export const translations: typeof enTranslations = {
     discountOver:
       "Lo sconto di {{discount}} è scaduto il {{until}}. Aggiorna la distinta per pagare l'importo intero.",
     tooMuch: "Paga {{tooMuch}} di troppo. Ancora aperto: {{open}}.",
+    bankClosed:
+      "Il {{day}} le banche non lavorano. I soldi partono il {{payBy}}.",
+    late: "Scade il {{due}}, ma il lotto paga solo il {{day}}.",
+    overdue: "È scaduta il {{due}}. I soldi partono al più presto il {{day}}.",
+    discountMissed:
+      "Lo sconto di {{discount}} vale fino al {{until}}. Con questo giorno di pagamento lo perdi.",
+    discountLost:
+      "Lo sconto di {{discount}} valeva fino al {{until}}. Ora si paga l'importo intero.",
+    discountUnused:
+      "Paga l'importo intero, anche se fino al {{until}} hai ancora {{discount}} di sconto.",
+    partOnly: "Paga {{amount}} su {{open}}. Il resto rimane aperto.",
+    duplicate:
+      "Somiglia alla fattura {{otherBill}}. Confrontale per non pagare due volte.",
+    sharedConfirmed:
+      "Stesso conto di {{names}}. {{confirmedBy}} lo ha confermato il {{confirmedOn}}.",
+    sharedConfirmedUnknown:
+      "Stesso conto di {{names}}. È confermato, ma non risulta da chi.",
+    warnings: "Da guardare",
+    lookAt: "Da guardare: {{count}}",
+    lookAtNote: "Puoi comunque salvare il lotto. Non è ancora salvato nulla.",
+    leftOut:
+      "Fatture scadute fuori da questo lotto: {{count}}. Qui sotto trovi cosa manca.",
     solve: {
+      day: "Cambia giorno",
+      payOn: "Paga il {{day}}",
+      edit: "Modifica pagamento",
+      otherBill: "Apri l'altra fattura",
       addAccount: "Aggiungi conto",
       account: "Controlla il conto",
       audit: "Controlla la modifica",

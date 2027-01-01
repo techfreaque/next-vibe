@@ -27,7 +27,7 @@ import { z } from "zod";
 
 import { PaymentBatchStatusDB } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { paymentProblemSchema } from "../problems";
+import { billProblemSchema, paymentProblemSchema } from "../problems";
 
 const PaymentBatchCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentBatchCreateWidget })),
@@ -40,13 +40,6 @@ const paymentBatchItemInputSchema = z.object({
   creditorBic: z.string().trim().max(11).optional(),
   remittanceInfo: z.string().trim().max(140).optional(),
   endToEndId: z.string().trim().max(35).optional(),
-});
-
-const skippedBillSchema = z.object({
-  billId: z.uuid(),
-  billNumber: z.string().nullable(),
-  supplierName: z.string(),
-  problem: paymentProblemSchema,
 });
 
 const { POST } = createEndpoint({
@@ -280,7 +273,17 @@ const { POST } = createEndpoint({
       skipped: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "create.response.skipped" as const,
-        schema: z.array(skippedBillSchema),
+        schema: z.array(billProblemSchema),
+      }),
+      dayWarnings: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.array(paymentProblemSchema),
+      }),
+      warnings: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "problems.warnings" as const,
+        schema: z.array(billProblemSchema),
       }),
       preparedItems: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
@@ -423,6 +426,8 @@ const { POST } = createEndpoint({
         dryRunResult: false,
         idempotentReplay: false,
         skipped: [],
+        dayWarnings: [],
+        warnings: [],
         preparedItems: [
           {
             billId: "456e7890-e89b-12d3-a456-426614174000",

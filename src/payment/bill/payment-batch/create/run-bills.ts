@@ -1,5 +1,6 @@
 /** Which bills a new payment run offers, which are ticked, and why others stay out. */
 
+import { nextBankingDay } from "../../../payment-terms/banking-day";
 import { isDiscountOver } from "../../../payment-terms/early-discount";
 import { PlanStatus } from "../../payment-plan/enum";
 import type { PlanRowOut } from "../../payment-plan/shared/endpoint-basics";
@@ -42,7 +43,8 @@ export function runCurrencies(
 
 /**
  * The day a new run starts with: today if something is due, else the next day
- * the plan pays a bill. Preselected bills count alone, so none goes out early.
+ * the plan pays a bill, and always one on which banks work. Preselected bills
+ * count alone, so none goes out early.
  */
 export function firstPayDay(
   { rows, today }: RunPlan,
@@ -58,7 +60,7 @@ export function firstPayDay(
     )
     .map((bill) => bill.plannedDate)
     .toSorted();
-  return first && first > today ? first : today;
+  return nextBankingDay(first && first > today ? first : today, currency);
 }
 
 /** After the last day of the discount the bill costs its full amount. */

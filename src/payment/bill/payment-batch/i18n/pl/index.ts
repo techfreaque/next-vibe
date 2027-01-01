@@ -327,8 +327,6 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 eksportu",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} mają to samo konto bankowe. Potwierdzono to, zanim aplikacja zapisywała osobę i dzień.",
       giveAccess: "Daj dostęp",
       soleApproverBody:
         "Poza Tobą firma nie ma innego właściciela ani administratora. Jeśli płatności ma sprawdzać druga osoba, daj dostęp komuś z zespołu.",
@@ -393,8 +391,6 @@ export const translations: typeof enTranslations = {
       returnedBy: "Odesłane przez",
       paidOn: "Zapłacono",
       paidTitleOn: "Od {{date}} wszystkie faktury z tej paczki są zapłacone",
-      sharedConfirmedBy:
-        "{{names}} mają to samo konto bankowe. {{date}} potwierdził to użytkownik {{name}}.",
       draftSoleBody:
         "Tylko ty możesz tu zatwierdzać, więc oba kroki robisz samodzielnie: przekazujesz do zatwierdzenia, potem sprawdzasz i zatwierdzasz.",
       cancelledSettled:
@@ -527,8 +523,6 @@ export const translations: typeof enTranslations = {
     over: "{{day}} już minął. Bank zapłaci najwcześniej dzisiaj.",
     moved: "{{day}} już minął, dlatego wpisaliśmy dzisiejszą datę.",
     short: "Dzień minął",
-    otherwiseFine: "Faktury są w porządku. Nic nie zostało jeszcze zapisane.",
-    change: "Zmień dzień",
   },
   fileAgain: {
     title: "Ten plik był już utworzony",
@@ -566,7 +560,32 @@ export const translations: typeof enTranslations = {
     discountOver:
       "Skonto {{discount}} skończyło się {{until}}. Zaktualizuj paczkę, żeby zapłacić pełną kwotę.",
     tooMuch: "O {{tooMuch}} za dużo. Do zapłaty zostało: {{open}}.",
+    bankClosed: "{{day}} banki nie pracują. Pieniądze wyjdą dopiero {{payBy}}.",
+    late: "Termin to {{due}}, a paczka płaci dopiero {{day}}.",
+    overdue: "Termin minął {{due}}. Pieniądze wyjdą najwcześniej {{day}}.",
+    discountMissed:
+      "Skonto {{discount}} obowiązuje do {{until}}. Ten dzień płatności jest za późny.",
+    discountLost:
+      "Skonto {{discount}} obowiązywało do {{until}}. Teraz płacisz pełną kwotę.",
+    discountUnused:
+      "Płaci pełną kwotę, chociaż do {{until}} przysługuje Ci jeszcze {{discount}} skonta.",
+    partOnly: "Płaci {{amount}} z {{open}}. Reszta zostaje do zapłaty.",
+    duplicate:
+      "Wygląda jak faktura {{otherBill}}. Porównaj obie, żeby nie zapłacić dwa razy.",
+    sharedConfirmed:
+      "To samo konto co {{names}}. Potwierdzenie: {{confirmedBy}}, {{confirmedOn}}.",
+    sharedConfirmedUnknown:
+      "To samo konto co {{names}}. Potwierdzono to, ale nie zapisano, kto.",
+    warnings: "Warto sprawdzić",
+    lookAt: "Warto sprawdzić: {{count}}",
+    lookAtNote: "Paczkę i tak możesz zapisać. Na razie nic nie zapisano.",
+    leftOut:
+      "Faktury z minionym terminem poza paczką: {{count}}. Czego im brakuje, widać niżej.",
     solve: {
+      day: "Zmień dzień",
+      payOn: "Zapłać {{day}}",
+      edit: "Zmień płatność",
+      otherBill: "Otwórz drugą fakturę",
       addAccount: "Dodaj konto",
       account: "Sprawdź konto",
       audit: "Sprawdź zmianę",

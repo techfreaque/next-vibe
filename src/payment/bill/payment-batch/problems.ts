@@ -1,6 +1,7 @@
 /**
- * What can be wrong with paying one supplier bill. The one list of rules for
- * the payment plan, the run form, the run and the server that refuses it.
+ * Everything a careful bookkeeper would say about paying supplier bills. The
+ * one list of reasons for the payment plan, the run form, the run and the
+ * server that refuses it. A check says "all fine" only when it finds none.
  * Client-safe; `check-payments.ts` collects the facts.
  */
 
@@ -12,6 +13,11 @@ import {
 } from "next-vibe/unified-ui/_shared/format-money";
 import { z } from "zod";
 
+import {
+  isBankingDay,
+  nextBankingDay,
+  previousBankingDay,
+} from "../../payment-terms/banking-day";
 import type { EarlyDiscount } from "../../payment-terms/early-discount";
 import {
   isOpenPaymentRun,
@@ -37,10 +43,28 @@ export const PAYMENT_PROBLEMS = [
   "tooMuch",
   "discountOver",
 ] as const;
-export type PaymentProblemKind = (typeof PAYMENT_PROBLEMS)[number];
+
+/** What somebody should know before the money goes. None of them stops it. */
+export const PAYMENT_WARNINGS = [
+  "dayOver",
+  "bankClosed",
+  "late",
+  "overdue",
+  "discountMissed",
+  "discountLost",
+  "discountUnused",
+  "partOnly",
+  "duplicate",
+  "sharedConfirmed",
+] as const;
+type PaymentWarningKind = (typeof PAYMENT_WARNINGS)[number];
+
+export type PaymentProblemKind =
+  | (typeof PAYMENT_PROBLEMS)[number]
+  | PaymentWarningKind;
 
 export const paymentProblemSchema = z.object({
-  kind: z.enum(PAYMENT_PROBLEMS),
+  kind: z.enum([...PAYMENT_PROBLEMS, ...PAYMENT_WARNINGS]),
   /** The suppliers with the same account. */
   names: z.array(z.string()).optional(),
   /** The run the bill is already in. */
@@ -49,11 +73,32 @@ export const paymentProblemSchema = z.object({
   /** What the run pays beyond the open amount, and what is open. */
   tooMuch: z.string().optional(),
   open: z.string().optional(),
-  /** The discount the run keeps back although its last day is over. */
+  /** What the run pays when that is less than the open amount. */
+  amount: z.string().optional(),
+  /** The early-payment discount it is about, and its last day. */
   discount: z.string().optional(),
   until: z.iso.date().optional(),
+  due: z.iso.date().optional(),
+  /** The day the money leaves. */
+  day: z.iso.date().optional(),
+  /** The pay day that solves it. */
+  payBy: z.iso.date().optional(),
+  /** Who confirmed that two suppliers share an account; older ones are unknown. */
+  confirmedBy: z.string().optional(),
+  confirmedOn: z.string().optional(),
+  /** The bill this one may repeat. */
+  otherBillId: z.uuid().optional(),
+  otherBill: z.string().optional(),
 });
 export type PaymentProblem = z.infer<typeof paymentProblemSchema>;
+
+/** A reason with the bill it is about. */
+export const billProblemSchema = z.object({
+  billId: z.uuid(),
+  billNumber: z.string().nullable(),
+  supplierName: z.string(),
+  problem: paymentProblemSchema,
+});
 
 export const PAYMENT_PROBLEM_KEYS = {
   otherRun: "problems.otherRun",
@@ -70,6 +115,16 @@ export const PAYMENT_PROBLEM_KEYS = {
   unreviewedAccount: "problems.unreviewedAccount",
   tooMuch: "problems.tooMuch",
   discountOver: "problems.discountOver",
+  dayOver: "payDay.over",
+  bankClosed: "problems.bankClosed",
+  late: "problems.late",
+  overdue: "problems.overdue",
+  discountMissed: "problems.discountMissed",
+  discountLost: "problems.discountLost",
+  discountUnused: "problems.discountUnused",
+  partOnly: "problems.partOnly",
+  duplicate: "problems.duplicate",
+  sharedConfirmed: "problems.sharedConfirmed",
 } as const satisfies Record<PaymentProblemKind, string>;
 
 /** What removes a problem; each one is one button, the same everywhere. */
@@ -78,6 +133,9 @@ export type PaymentSolution =
   | "addAccount"
   | "audit"
   | "bill"
+  | "day"
+  | "edit"
+  | "otherBill"
   | "run"
   | "schedule"
   | "update";
@@ -97,6 +155,16 @@ export const PAYMENT_SOLUTIONS = {
   unreviewedAccount: "audit",
   tooMuch: "update",
   discountOver: "update",
+  dayOver: "day",
+  bankClosed: "day",
+  late: "day",
+  overdue: "bill",
+  discountMissed: "day",
+  discountLost: "bill",
+  discountUnused: "edit",
+  partOnly: "bill",
+  duplicate: "otherBill",
+  sharedConfirmed: "account",
 } as const satisfies Record<PaymentProblemKind, PaymentSolution>;
 
 export const PAYMENT_SOLUTION_KEYS = {
@@ -104,6 +172,9 @@ export const PAYMENT_SOLUTION_KEYS = {
   addAccount: "problems.solve.addAccount",
   audit: "problems.solve.audit",
   bill: "problems.solve.bill",
+  day: "problems.solve.day",
+  edit: "problems.solve.edit",
+  otherBill: "problems.solve.otherBill",
   run: "problems.solve.run",
   schedule: "problems.solve.schedule",
   update: "problems.solve.update",
@@ -131,13 +202,26 @@ export function paymentProblemText(
   const { t } = scopedTranslation.scopedT(locale);
   const money = (amount: string | undefined): string =>
     formatMoney(amount ?? "0", currency, locale);
-  return t(PAYMENT_PROBLEM_KEYS[problem.kind], {
+  const date = (day: string | undefined): string =>
+    day ? formatDocDate(day, locale) : "";
+  const key =
+    problem.kind === "sharedConfirmed" && !problem.confirmedBy
+      ? "problems.sharedConfirmedUnknown"
+      : PAYMENT_PROBLEM_KEYS[problem.kind];
+  return t(key, {
     names: problem.names?.join(", ") ?? "",
     batchNumber: problem.batchNumber ?? "",
     tooMuch: money(problem.tooMuch),
     open: money(problem.open),
     discount: money(problem.discount),
-    until: problem.until ? formatDocDate(problem.until, locale) : "",
+    until: date(problem.until),
+    amount: money(problem.amount),
+    due: date(problem.due),
+    day: date(problem.day),
+    payBy: date(problem.payBy),
+    confirmedBy: problem.confirmedBy ?? "",
+    confirmedOn: date(problem.confirmedOn),
+    otherBill: problem.otherBill ?? "",
   });
 }
 
@@ -187,7 +271,7 @@ const decimal = (cents: number): string => (cents / 100).toFixed(2);
 export function paymentProblems(facts: PaymentFacts): PaymentProblem[] {
   const isPaid = facts.openCents <= 0;
   const hasAccount = facts.iban !== null;
-  const found: Record<PaymentProblemKind, boolean> = {
+  const found: Record<(typeof PAYMENT_PROBLEMS)[number], boolean> = {
     otherRun: facts.otherRun !== null,
     paid: isPaid,
     alreadyPaid: !isPaid && facts.hasReceipt,
@@ -238,4 +322,104 @@ export function paymentProblems(facts: PaymentFacts): PaymentProblem[] {
         }
       : {}),
   }));
+}
+
+export interface PaymentDay {
+  payDay: string;
+  today: string;
+  currency: string;
+}
+
+/** What is odd about the day a run pays, whatever it pays. */
+export function payDayWarnings({
+  payDay,
+  today,
+  currency,
+}: PaymentDay): PaymentProblem[] {
+  const payBy = nextBankingDay(bankPayDay(payDay, today), currency);
+  if (payDay < today) {
+    return [{ kind: "dayOver", day: payDay, payBy }];
+  }
+  return isBankingDay(payDay, currency)
+    ? []
+    : [{ kind: "bankClosed", day: payDay, payBy }];
+}
+
+export interface PaymentWarningFacts {
+  amountCents: number;
+  openCents: number;
+  dueDate: string | null;
+  /** What the terms give on the open amount. */
+  discount: EarlyDiscount | null;
+  /** The payment already keeps the discount back. */
+  keepsDiscount: boolean;
+  /** Suppliers with the same account, once somebody confirmed that. */
+  confirmedShared: {
+    names: string[];
+    confirmedBy?: string;
+    confirmedOn?: string;
+  } | null;
+  duplicate: { otherBillId: string; otherBill: string } | null;
+}
+
+/** What somebody should know about one payment that nothing keeps back. */
+export function paymentWarnings(
+  facts: PaymentWarningFacts,
+  { payDay, today, currency }: PaymentDay,
+): PaymentProblem[] {
+  const day = nextBankingDay(bankPayDay(payDay, today), currency);
+  const earliest = nextBankingDay(today, currency);
+  /** A deadline this pay day misses, and the day that would keep it. */
+  const missed = (deadline: string): { payBy: string | undefined } | null => {
+    const last = nextBankingDay(deadline, currency);
+    if (day <= last) {
+      return null;
+    }
+    const inTime = previousBankingDay(deadline, currency);
+    const payBy = inTime > earliest ? inTime : earliest;
+    return { payBy: payBy < day ? payBy : undefined };
+  };
+  const found: PaymentProblem[] = [];
+  const { dueDate, discount, duplicate } = facts;
+  const late = dueDate ? missed(dueDate) : null;
+  if (dueDate && late) {
+    found.push({
+      kind: late.payBy ? "late" : "overdue",
+      due: dueDate,
+      day,
+      ...late,
+    });
+  }
+  if (discount && !facts.keepsDiscount) {
+    const lost = missed(discount.until);
+    const named = { discount: decimal(discount.cents), until: discount.until };
+    if (!lost) {
+      if (facts.amountCents > facts.openCents - discount.cents) {
+        found.push({ kind: "discountUnused", ...named });
+      }
+    } else if (
+      lost.payBy &&
+      lost.payBy <= nextBankingDay(discount.until, currency)
+    ) {
+      found.push({ kind: "discountMissed", ...named, ...lost });
+    } else if (!late) {
+      found.push({ kind: "discountLost", ...named });
+    }
+  }
+  const settled =
+    facts.amountCents + (facts.keepsDiscount ? (discount?.cents ?? 0) : 0);
+  if (settled < facts.openCents) {
+    found.push({
+      kind: "partOnly",
+      amount: decimal(facts.amountCents),
+      open: decimal(facts.openCents),
+    });
+  }
+  if (duplicate) {
+    found.push({ kind: "duplicate", ...duplicate });
+  }
+  if (facts.confirmedShared) {
+    found.push({ kind: "sharedConfirmed", ...facts.confirmedShared });
+  }
+  return found;
 }

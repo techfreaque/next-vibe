@@ -41,7 +41,11 @@ import {
   settlePaymentRunNotices,
 } from "../[batchId]/shared/approvers";
 import { refusePayment } from "../[batchId]/shared/check-run";
-import { checkPayments, type PaymentToCheck } from "../check-payments";
+import {
+  checkPayments,
+  findPaymentWarnings,
+  type PaymentToCheck,
+} from "../check-payments";
 import { paymentBatches, paymentBatchItems } from "../db";
 import { isOpenPaymentRun, paymentBatchStatusLabelKey } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -51,7 +55,7 @@ import {
   nextPaymentBatchNumber,
   resolveCompanyDebtorBank,
 } from "../model";
-import { bankPayDay, savingProblems } from "../problems";
+import { bankPayDay, payDayWarnings, savingProblems } from "../problems";
 import {
   amountToCents,
   formatCentsDecimal,
@@ -91,41 +95,41 @@ interface ValidatedBatchItem {
 
 type SkippedBill = PaymentBatchCreateResponseOutput["skipped"][number];
 
-/** The bills the payment plan pays by the execution date, and what stays out. */
+/**
+ * The bills the payment plan pays by the execution date, and the ones that
+ * stay out because something has to be solved first.
+ */
 function plannedItems(
   plan: readonly PlanRow[],
   data: PaymentBatchCreateRequestOutput,
   currency: string,
 ): { items: NormalizedRequestItem[]; skipped: SkippedBill[] } {
   const chosen = data.selectedBillIds ? new Set(data.selectedBillIds) : null;
-  const items: NormalizedRequestItem[] = [];
-  const skipped: SkippedBill[] = [];
-  for (const row of plan) {
-    if (
-      row.currency !== currency ||
-      row.status === PlanStatus.IN_BATCH ||
+  const due = plan.filter(
+    (row) =>
+      row.currency === currency &&
+      row.status !== PlanStatus.IN_BATCH &&
       (chosen
-        ? !chosen.has(row.billId)
-        : row.plannedDate > data.requestedExecutionDate)
-    ) {
-      continue;
-    }
-    const [problem] = row.problems;
-    if (problem) {
-      skipped.push({
-        billId: row.billId,
-        billNumber: row.billNumber,
-        supplierName: row.supplierName,
-        problem,
-      });
-    } else {
-      items.push({
-        billId: row.billId,
-        amount: row.manualAmount ? row.plannedCents / 100 : undefined,
-      });
-    }
-  }
-  return { items, skipped };
+        ? chosen.has(row.billId)
+        : row.plannedDate <= data.requestedExecutionDate),
+  );
+  return {
+    items: due.flatMap((row) =>
+      row.problems.length > 0
+        ? []
+        : [
+            {
+              billId: row.billId,
+              amount: row.manualAmount ? row.plannedCents / 100 : undefined,
+            },
+          ],
+    ),
+    skipped: due.flatMap(({ billId, billNumber, supplierName, problems }) =>
+      problems
+        .slice(0, 1)
+        .map((problem) => ({ billId, billNumber, supplierName, problem })),
+    ),
+  };
 }
 
 function normalizeRequestedItems(
@@ -297,6 +301,8 @@ export class PaymentBatchCreateRepository {
               dryRunResult: false,
               idempotentReplay: true,
               skipped: [],
+              dayWarnings: [],
+              warnings: [],
               preparedItems: existingItems.map((item) => ({
                 billId: item.billId,
                 supplierName: item.supplierName,
@@ -496,6 +502,15 @@ export class PaymentBatchCreateRepository {
         }
 
         const currency = batchCurrency ?? "EUR";
+        if (!fromPlan) {
+          // A due bill left out because of a problem is named, a bill paid by
+          // receipt is not: it only waits for the bank statement.
+          const sent = new Set(billIds);
+          skipped = plannedItems(plan, data, currency).skipped.filter(
+            ({ billId, problem }) =>
+              !sent.has(billId) && problem.kind !== "alreadyPaid",
+          );
+        }
         const problems = await checkPayments(
           tx,
           data.companyId,
@@ -509,6 +524,34 @@ export class PaymentBatchCreateRepository {
         if (wrong.length > 0) {
           return refusePayment(wrong, currency, locale);
         }
+
+        const day = { payDay: data.requestedExecutionDate, today, currency };
+        const dayWarnings = payDayWarnings(day);
+        const found = await findPaymentWarnings(
+          tx,
+          data.companyId,
+          payments.map((payment) => {
+            const row = planned.get(payment.billId);
+            return {
+              ...payment,
+              dueDate: row?.dueDate ?? null,
+              discount: row?.discount ?? null,
+              keepsDiscount: validatedItems.some(
+                ({ billId, discount }) =>
+                  billId === payment.billId && discount !== null,
+              ),
+            };
+          }),
+          day,
+        );
+        const warnings = payments.flatMap((payment) =>
+          (found.get(payment.billId) ?? []).map((problem) => ({
+            billId: payment.billId,
+            billNumber: payment.billNumber,
+            supplierName: payment.supplierName,
+            problem,
+          })),
+        );
 
         const controlSumCents = validatedItems.reduce(
           (sum, item) => sum + item.amountCents,
@@ -537,6 +580,8 @@ export class PaymentBatchCreateRepository {
             dryRunResult: true,
             idempotentReplay: false,
             skipped,
+            dayWarnings,
+            warnings,
             preparedItems: validatedItems.map((item, idx) => ({
               billId: item.billId,
               supplierName: item.supplierName,
@@ -655,6 +700,8 @@ export class PaymentBatchCreateRepository {
           dryRunResult: false,
           idempotentReplay: false,
           skipped,
+          dayWarnings,
+          warnings,
           preparedItems: itemValues.map((item) => ({
             billId: item.billId,
             supplierName: item.supplierName,

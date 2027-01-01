@@ -324,8 +324,6 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 exportu",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} používajú ten istý bankový účet. Potvrdené skôr, než aplikácia ukladala meno a deň.",
       giveAccess: "Dať prístup",
       soleApproverBody:
         "Okrem vás firma nemá iného vlastníka ani správcu. Ak má platby kontrolovať druhá osoba, dajte prístup kolegovi.",
@@ -390,8 +388,6 @@ export const translations: typeof enTranslations = {
       returnedBy: "Vrátil(a)",
       paidOn: "Zaplatené",
       paidTitleOn: "Od {{date}} sú všetky faktúry v tejto dávke zaplatené",
-      sharedConfirmedBy:
-        "{{names}} používajú ten istý bankový účet. {{date}} to potvrdil používateľ {{name}}.",
       draftSoleBody:
         "Schvaľovať tu môžete iba vy, preto urobíte oba kroky: odovzdáte na schválenie, potom skontrolujete a schválite.",
       cancelledSettled:
@@ -524,8 +520,6 @@ export const translations: typeof enTranslations = {
     over: "{{day}} už uplynul. Banka zaplatí najskôr dnes.",
     moved: "{{day}} už uplynul, preto je tu teraz dnešný dátum.",
     short: "Deň uplynul",
-    otherwiseFine: "Faktúry sú v poriadku. Zatiaľ nie je nič uložené.",
-    change: "Zmeniť deň",
   },
   fileAgain: {
     title: "Tento súbor už bol vytvorený",
@@ -563,7 +557,32 @@ export const translations: typeof enTranslations = {
     discountOver:
       "Skonto {{discount}} platilo len do {{until}}. Aktualizujte dávku, aby zaplatila celú sumu.",
     tooMuch: "Platí o {{tooMuch}} viac. Ešte otvorené: {{open}}.",
+    bankClosed: "{{day}} banky nepracujú. Peniaze odídu až {{payBy}}.",
+    late: "Splatná {{due}}, dávka však platí až {{day}}.",
+    overdue: "Bola splatná {{due}}. Peniaze odídu najskôr {{day}}.",
+    discountMissed:
+      "Skonto {{discount}} platí do {{until}}. Tento deň platby je naň neskoro.",
+    discountLost:
+      "Skonto {{discount}} platilo do {{until}}. Teraz stojí faktúra plnú sumu.",
+    discountUnused:
+      "Platí plnú sumu, hoci do {{until}} máte ešte nárok na skonto {{discount}}.",
+    partOnly: "Platí {{amount}} z {{open}}. Zvyšok zostáva otvorený.",
+    duplicate:
+      "Podobá sa na faktúru {{otherBill}}. Porovnajte ich, aby ste nezaplatili dvakrát.",
+    sharedConfirmed:
+      "Rovnaký účet ako {{names}}. Potvrdenie: {{confirmedBy}}, {{confirmedOn}}.",
+    sharedConfirmedUnknown:
+      "Rovnaký účet ako {{names}}. Je to potvrdené, ale nezapísalo sa kým.",
+    warnings: "Pozrite si",
+    lookAt: "Pozrite si: {{count}}",
+    lookAtNote: "Dávku môžete aj tak uložiť. Zatiaľ nie je nič uložené.",
+    leftOut:
+      "Splatné faktúry mimo tejto dávky: {{count}}. Čo im chýba, je nižšie.",
     solve: {
+      day: "Zmeniť deň",
+      payOn: "Zaplatiť {{day}}",
+      edit: "Zmeniť platbu",
+      otherBill: "Otvoriť druhú faktúru",
       addAccount: "Doplniť účet",
       account: "Skontrolovať účet",
       audit: "Skontrolovať zmenu",

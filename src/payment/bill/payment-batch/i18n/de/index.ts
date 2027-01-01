@@ -338,8 +338,6 @@ export const translations: typeof enTranslations = {
       exportSha256: "Export-SHA-256",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} nutzen dasselbe Bankkonto. Das wurde bestätigt, bevor die App Name und Tag festhielt.",
       giveAccess: "Zugang geben",
       soleApproverBody:
         "Außer dir gibt es im Unternehmen keinen Inhaber oder Admin. Soll eine zweite Person Zahlungen prüfen, gib jemandem aus dem Team Zugang.",
@@ -406,8 +404,6 @@ export const translations: typeof enTranslations = {
       returnedBy: "Zurückgegeben von",
       paidOn: "Bezahlt am",
       paidTitleOn: "Seit {{date}} sind alle Rechnungen in diesem Lauf bezahlt",
-      sharedConfirmedBy:
-        "{{names}} nutzen dasselbe Bankkonto. {{name}} hat das am {{date}} bestätigt.",
       draftSoleBody:
         "Nur du kannst hier freigeben. Deshalb machst du beide Schritte selbst: zur Freigabe geben, dann prüfen und freigeben.",
       cancelledSettled:
@@ -543,9 +539,6 @@ export const translations: typeof enTranslations = {
     over: "Der {{day}} ist vorbei. Die Bank zahlt frühestens heute.",
     moved: "Der {{day}} ist vorbei, deshalb steht hier jetzt heute.",
     short: "Tag ist vorbei",
-    otherwiseFine:
-      "Die Rechnungen sind in Ordnung. Noch ist nichts gespeichert.",
-    change: "Tag ändern",
   },
   fileAgain: {
     title: "Diese Datei gab es schon einmal",
@@ -584,7 +577,34 @@ export const translations: typeof enTranslations = {
     discountOver:
       "Das Skonto von {{discount}} galt nur bis {{until}}. Aktualisiere den Lauf, dann zahlt er den vollen Betrag.",
     tooMuch: "Zahlt {{tooMuch}} zu viel. Noch offen: {{open}}.",
+    bankClosed:
+      "Am {{day}} arbeiten die Banken nicht. Das Geld geht erst am {{payBy}} raus.",
+    late: "Fällig am {{due}}, der Lauf zahlt aber erst am {{day}}.",
+    overdue: "War am {{due}} fällig. Das Geld geht frühestens am {{day}} raus.",
+    discountMissed:
+      "Das Skonto von {{discount}} gilt bis {{until}}. Dieser Zahltag ist dafür zu spät.",
+    discountLost:
+      "Das Skonto von {{discount}} galt bis {{until}}. Jetzt kostet die Rechnung den vollen Betrag.",
+    discountUnused:
+      "Zahlt den vollen Betrag, obwohl dir bis {{until}} noch {{discount}} Skonto zustehen.",
+    partOnly: "Zahlt {{amount}} von {{open}}. Der Rest bleibt offen.",
+    duplicate:
+      "Sieht aus wie Rechnung {{otherBill}}. Vergleiche beide, damit du nicht doppelt zahlst.",
+    sharedConfirmed:
+      "Gleiches Bankkonto wie {{names}}. {{confirmedBy}} hat das am {{confirmedOn}} bestätigt.",
+    sharedConfirmedUnknown:
+      "Gleiches Bankkonto wie {{names}}. Das wurde bestätigt, aber nicht notiert, von wem.",
+    warnings: "Bitte ansehen",
+    lookAt: "Bitte ansehen: {{count}}",
+    lookAtNote:
+      "Speichern kannst du den Lauf trotzdem. Noch ist nichts gespeichert.",
+    leftOut:
+      "Fällige Rechnungen, die nicht im Lauf sind: {{count}}. Was ihnen fehlt, steht unten.",
     solve: {
+      day: "Tag ändern",
+      payOn: "Am {{day}} zahlen",
+      edit: "Zahlung ändern",
+      otherBill: "Andere Rechnung öffnen",
       addAccount: "Bankkonto eintragen",
       account: "Bankkonto prüfen",
       audit: "Änderung prüfen",

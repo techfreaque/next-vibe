@@ -22,16 +22,13 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { todayIso } from "../../../payment-plan/shared/load-plan";
-import { findConfirmedShared } from "../../check-payments";
 import { paymentBatches } from "../../db";
 import { isOpenPaymentRun } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type { BillOpenSnapshot } from "../../model";
-import { isPayDayOver } from "../../problems";
 import { amountToCents, formatCentsDecimal } from "../../sepa-pain001";
 import { loadPaymentRunApprovers } from "../shared/approvers";
-import { checkRun } from "../shared/check-run";
+import { checkRun, findRunWarnings } from "../shared/check-run";
 import type {
   PaymentBatchGetResponseOutput,
   PaymentBatchGetUrlPathParams,
@@ -85,23 +82,19 @@ export class PaymentBatchGetRepository {
         .where(eq(companies.id, batch.companyId))
         .limit(1);
 
-      const { items, bills, problems, stage, sharedAccounts } =
-        await db.transaction(async (tx) => {
+      const { items, bills, problems, stage, warnings } = await db.transaction(
+        async (tx) => {
           const checked = await checkRun(tx, batch);
           return {
             ...checked,
-            sharedAccounts: await findConfirmedShared(
-              tx,
-              batch.companyId,
-              checked.items,
-            ),
+            warnings: await findRunWarnings(tx, batch, checked),
           };
-        });
+        },
+      );
       const userIds = [
         batch.preparedByUserId,
         ...(batch.approvedByUserId ? [batch.approvedByUserId] : []),
         ...(batch.exportedByUserId ? [batch.exportedByUserId] : []),
-        ...sharedAccounts.flatMap((shared) => shared.userId ?? []),
       ];
       const userRows =
         userIds.length > 0
@@ -158,12 +151,7 @@ export class PaymentBatchGetRepository {
         debtorIban: batch.debtorIban,
         debtorBic: batch.debtorBic,
         requestedExecutionDate: batch.requestedExecutionDate,
-        isPayDayOver: isPayDayOver({ ...batch, status: stage }, todayIso()),
-        sharedAccounts: sharedAccounts.map((shared) => ({
-          suppliers: shared.suppliers,
-          confirmedByEmail: emailsById.get(shared.userId ?? "") ?? null,
-          confirmedAt: shared.confirmedAt,
-        })),
+        dayWarnings: warnings.day,
         paidAt: stage === "PAID" ? lastPaidAt(bills.values()) : null,
         itemCount: batch.itemCount,
         controlSum: formatCentsDecimal(amountToCents(batch.controlSum)),
@@ -209,6 +197,7 @@ export class PaymentBatchGetRepository {
           ),
           vendorId: bills.get(item.billId)?.vendorId ?? null,
           problems: problems.get(item.billId) ?? [],
+          warnings: warnings.bills.get(item.billId) ?? [],
           billOpenAmountAtPrep: formatCentsDecimal(
             amountToCents(item.billOpenAmountAtPrep),
           ),

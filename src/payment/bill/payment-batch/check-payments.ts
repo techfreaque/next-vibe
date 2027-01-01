@@ -8,13 +8,16 @@ import {
   fail,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { contactPartners } from "@/contacts/db";
 import { findUnreviewedPaymentIbans } from "@/finance/audit-controls/payment-iban";
 import { companyPaymentSettings } from "@/payment/db";
+import { BillStatus } from "@/payment/enum";
 
 import type { EarlyDiscount } from "../../payment-terms/early-discount";
+import { readBillDuplicates } from "../shared/duplicates";
 import {
   paymentBatches,
   paymentBatchItems,
@@ -24,9 +27,12 @@ import { isOpenPaymentRun, payingRunTextKey } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { loadBillOpenSnapshots, unpaidRunCents } from "./model";
 import {
+  type PaymentDay,
   type PaymentFacts,
   type PaymentProblem,
   paymentProblems,
+  type PaymentWarningFacts,
+  paymentWarnings,
 } from "./problems";
 import { amountToCents, isValidIban, normalizeIban } from "./sepa-pain001";
 
@@ -193,34 +199,170 @@ export async function refuseBillInRun(
 const sameName = (left: string, right: string): boolean =>
   left.trim().toLowerCase() === right.trim().toLowerCase();
 
-/** Suppliers of these payments that somebody confirmed to share an account. */
-export async function findConfirmedShared(
+type AccountPayment = Pick<
+  PaymentToCheck,
+  "iban" | "supplierName" | "vendorId"
+>;
+
+interface SharedAccount {
+  /** Other suppliers with the same account, the paid ones first. */
+  names: string[];
+  /** Set once somebody confirmed that all of them share it. */
+  confirmed: { userId: string | null; on: string | null } | null;
+}
+
+/** Who else uses the accounts of these payments. */
+async function loadSharedAccounts(
   tx: LedgerTransaction,
   companyId: string,
-  payments: readonly { supplierName: string; creditorIban: string }[],
-): Promise<
-  { suppliers: string[]; userId: string | null; confirmedAt: string | null }[]
-> {
+  payments: readonly AccountPayment[],
+): Promise<(payment: AccountPayment) => SharedAccount | null> {
+  const ibans = [...new Set(payments.flatMap(({ iban }) => iban ?? []))];
+  if (ibans.length === 0) {
+    return () => null;
+  }
   const [settings] = await tx
     .select({ shared: companyPaymentSettings.sharedSupplierAccounts })
     .from(companyPaymentSettings)
     .where(eq(companyPaymentSettings.companyId, companyId))
     .limit(1);
-  return (settings?.shared ?? []).flatMap(
-    ({ iban, suppliers, confirmedByUserId, confirmedAt }) =>
-      payments.some(
-        (payment) =>
-          payment.creditorIban === iban &&
-          suppliers.some((name) => sameName(name, payment.supplierName)),
+  const contactIban = sql<string>`upper(regexp_replace(${contactPartners.iban}, '\\s', '', 'g'))`;
+  const contacts = await tx
+    .select({
+      vendorId: contactPartners.id,
+      supplierName: contactPartners.name,
+      iban: contactIban,
+    })
+    .from(contactPartners)
+    .where(
+      and(
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isActive, true),
+        inArray(contactIban, ibans),
+      ),
+    );
+  const othersOf = (
+    owners: readonly AccountPayment[],
+    payment: AccountPayment,
+  ): string[] => [
+    ...new Set(
+      owners
+        .filter(
+          (owner) =>
+            payment.iban !== null &&
+            owner.iban === payment.iban &&
+            (owner.vendorId === null || owner.vendorId !== payment.vendorId) &&
+            !sameName(owner.supplierName, payment.supplierName),
+        )
+        .map(({ supplierName }) => supplierName.trim()),
+    ),
+  ];
+  return (payment) => {
+    const names = othersOf([...contacts, ...payments], payment).toSorted();
+    if (names.length === 0) {
+      return null;
+    }
+    const entry = settings?.shared?.find(({ iban }) => iban === payment.iban);
+    const isConfirmed = [payment.supplierName, ...names].every((name) =>
+      entry?.suppliers.some((supplier) => sameName(supplier, name)),
+    );
+    const paidToo = othersOf(payments, payment).toSorted();
+    return {
+      names: isConfirmed && paidToo.length > 0 ? paidToo : names,
+      confirmed:
+        entry && isConfirmed
+          ? {
+              userId: entry.confirmedByUserId ?? null,
+              on: entry.confirmedAt ?? null,
+            }
+          : null,
+    };
+  };
+}
+
+export interface PaymentToWarn
+  extends
+    AccountPayment,
+    Omit<PaymentWarningFacts, "confirmedShared" | "duplicate"> {
+  billId: string;
+}
+
+/**
+ * What somebody should know about these payments before the money goes, by
+ * bill. Nothing here keeps a payment back; that is `checkPayments`.
+ */
+export async function findPaymentWarnings(
+  tx: LedgerTransaction,
+  companyId: string,
+  payments: readonly PaymentToWarn[],
+  day: PaymentDay,
+): Promise<Map<string, PaymentProblem[]>> {
+  if (payments.length === 0) {
+    return new Map();
+  }
+  const sharedAccount = await loadSharedAccounts(tx, companyId, payments);
+  const shared = new Map(
+    payments.flatMap((payment) => {
+      const found = sharedAccount(payment);
+      return found?.confirmed
+        ? [[payment.billId, { ...found, confirmed: found.confirmed }] as const]
+        : [];
+    }),
+  );
+  const userIds = [...shared.values()].flatMap(
+    ({ confirmed }) => confirmed.userId ?? [],
+  );
+  const people = new Map(
+    userIds.length > 0
+      ? (
+          await tx
+            .select({
+              id: users.id,
+              name: users.publicName,
+              email: users.email,
+            })
+            .from(users)
+            .where(inArray(users.id, userIds))
+        ).map(({ id, name, email }) => [id, name.trim() || email] as const)
+      : [],
+  );
+  const { pairs } = await readBillDuplicates(tx, {
+    companyId,
+    billIds: payments.map(({ billId }) => billId),
+    limit: payments.length * 5,
+  });
+  const repeats = new Map(
+    pairs
+      .filter(
+        ({ second }) => !second.reversed && second.status !== BillStatus.VOIDED,
       )
-        ? [
-            {
-              suppliers,
-              userId: confirmedByUserId ?? null,
-              confirmedAt: confirmedAt ?? null,
-            },
-          ]
-        : [],
+      .map(({ first, second }) => [first.id, second] as const),
+  );
+  return new Map(
+    payments.flatMap((payment) => {
+      const account = shared.get(payment.billId);
+      const other = repeats.get(payment.billId);
+      const found = paymentWarnings(
+        {
+          ...payment,
+          confirmedShared: account
+            ? {
+                names: account.names,
+                confirmedBy: people.get(account.confirmed.userId ?? ""),
+                confirmedOn: account.confirmed.on ?? undefined,
+              }
+            : null,
+          duplicate: other
+            ? {
+                otherBillId: other.id,
+                otherBill: other.reference ?? other.date,
+              }
+            : null,
+        },
+        day,
+      );
+      return found.length > 0 ? [[payment.billId, found] as const] : [];
+    }),
   );
 }
 
@@ -232,60 +374,15 @@ export async function checkPayments(
   /** The account the run pays from, if it is not the company's usual one. */
   debtorIban?: string,
 ): Promise<Map<string, PaymentProblem[]>> {
-  const ibans = [...new Set(payments.flatMap(({ iban }) => iban ?? []))];
   const [settings] = await tx
-    .select({
-      ownIban: companyPaymentSettings.bankIban,
-      shared: companyPaymentSettings.sharedSupplierAccounts,
-    })
+    .select({ ownIban: companyPaymentSettings.bankIban })
     .from(companyPaymentSettings)
     .where(eq(companyPaymentSettings.companyId, companyId))
     .limit(1);
   const ownIbans = [settings?.ownIban, debtorIban].flatMap((iban) =>
     iban ? normalizeIban(iban) : [],
   );
-  const confirmed = new Map(
-    (settings?.shared ?? []).map(({ iban, suppliers }) => [iban, suppliers]),
-  );
-
-  const contactIban = sql<string>`upper(regexp_replace(${contactPartners.iban}, '\\s', '', 'g'))`;
-  const contacts =
-    ibans.length > 0
-      ? await tx
-          .select({
-            vendorId: contactPartners.id,
-            supplierName: contactPartners.name,
-            iban: contactIban,
-          })
-          .from(contactPartners)
-          .where(
-            and(
-              eq(contactPartners.companyId, companyId),
-              eq(contactPartners.isActive, true),
-              inArray(contactIban, ibans),
-            ),
-          )
-      : [];
-  const owners = [...contacts, ...payments];
-  const sharedWith = (payment: PaymentToCheck): string[] => {
-    const names = new Set(
-      owners
-        .filter(
-          (owner) =>
-            payment.iban !== null &&
-            owner.iban === payment.iban &&
-            (owner.vendorId === null || owner.vendorId !== payment.vendorId) &&
-            !sameName(owner.supplierName, payment.supplierName),
-        )
-        .map(({ supplierName }) => supplierName.trim()),
-    );
-    const known = confirmed.get(payment.iban ?? "") ?? [];
-    const isConfirmed = [payment.supplierName, ...names].every((name) =>
-      known.some((supplier) => sameName(supplier, name)),
-    );
-    return isConfirmed ? [] : [...names].toSorted();
-  };
-
+  const sharedAccount = await loadSharedAccounts(tx, companyId, payments);
   const unreviewed = await findUnreviewedPaymentIbans(
     tx,
     companyId,
@@ -296,12 +393,13 @@ export async function checkPayments(
 
   const result = new Map<string, PaymentProblem[]>();
   for (const payment of payments) {
+    const shared = sharedAccount(payment);
     const problems = paymentProblems({
       ...payment,
       lostDiscount: payment.lostDiscount ?? null,
       isValidIban: payment.iban !== null && isValidIban(payment.iban),
       isOwnAccount: payment.iban !== null && ownIbans.includes(payment.iban),
-      sharedWith: sharedWith(payment),
+      sharedWith: shared && !shared.confirmed ? shared.names : [],
       isUnreviewed: unreviewed.has(payment.billId),
     });
     if (problems.length > 0) {

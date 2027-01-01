@@ -47,7 +47,7 @@ import {
   type PaymentRunStage,
 } from "../../enum";
 import { groupedIban } from "../../grouped-iban";
-import { PaymentProblems } from "../../problem-list";
+import { PaymentProblems, PaymentWarnings } from "../../problem-list";
 import { PAYMENT_SOLUTIONS } from "../../problems";
 import remindDefinition from "../remind/definition";
 import { PaymentBatchReminded } from "../remind/widget";
@@ -122,10 +122,14 @@ export function PaymentBatchGetWidget({
       }),
     );
   };
-  const edit = (): void => {
+  const edit = (payDay?: string): void => {
     void import("../../create/definition").then((def) =>
       push(def.default.POST, {
-        data: { companyId: data.companyId, batchId: data.id },
+        data: {
+          companyId: data.companyId,
+          batchId: data.id,
+          requestedExecutionDate: payDay,
+        },
       }),
     );
   };
@@ -202,7 +206,12 @@ export function PaymentBatchGetWidget({
     interactive && (data.canEdit || data.canCancel) ? (
       <>
         {data.canEdit ? (
-          <Button type="button" size="sm" variant="outline" onClick={edit}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => edit()}
+          >
             {t("get.widget.edit")}
           </Button>
         ) : null}
@@ -483,17 +492,20 @@ export function PaymentBatchGetWidget({
         }
       />
       <FormAlertWidget field={{}} />
-      {data.isPayDayOver ? (
-        <Div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <P className="text-sm text-warning">
-            {t("payDay.over", {
-              day: formatDocDate(data.requestedExecutionDate, locale),
-            })}
-          </P>
-          {data.canEdit ? action(t("payDay.change"), edit, "outline") : null}
-        </Div>
-      ) : null}
       {nextStep()}
+      <PaymentWarnings
+        day={data.dayWarnings}
+        bills={data.items.map((item) => ({
+          ...item,
+          iban: item.creditorIban,
+          bic: item.creditorBic,
+          batchId: data.id,
+          problems: item.warnings,
+        }))}
+        companyId={data.companyId}
+        currency={data.currency}
+        onPayOn={data.canEdit ? edit : undefined}
+      />
       {step.refusal ? (
         <ResultBanner variant="danger" title={step.refusal} />
       ) : null}
@@ -566,20 +578,6 @@ export function PaymentBatchGetWidget({
             amount: formatMoney(data.controlSum, data.currency, locale),
           }}
         />
-        {data.sharedAccounts.map((shared) => {
-          const names = shared.suppliers.join(", ");
-          return (
-            <P key={names} className="text-sm text-muted-foreground">
-              {shared.confirmedAt
-                ? t("get.widget.sharedConfirmedBy", {
-                    names,
-                    name: shared.confirmedByEmail ?? "",
-                    date: formatDocDate(shared.confirmedAt, locale),
-                  })
-                : t("get.widget.sharedConfirmed", { names })}
-            </P>
-          );
-        })}
         {data.status === "APPROVED" || hasFile ? (
           <P className="text-sm text-muted-foreground">
             {t("get.widget.exportFormatHint", {

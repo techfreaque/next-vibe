@@ -30,7 +30,7 @@ import { type JSX, useEffect, useMemo } from "react";
 
 import { paymentBatchStatusLabelKey } from "../../enum";
 import { groupedIban } from "../../grouped-iban";
-import { PaymentProblems } from "../../problem-list";
+import { PaymentProblems, PaymentWarnings } from "../../problem-list";
 import batchGetDefinition from "../get/definition";
 import { useCreateRunAgain } from "../shared/use-create-again";
 import type definition from "./definition";
@@ -269,6 +269,20 @@ export function PaymentBatchApproveWidget({
         />
       )}
 
+      {batch && deciding ? (
+        <PaymentWarnings
+          day={batch.dayWarnings}
+          bills={batch.items.map((item) => ({
+            ...item,
+            iban: item.creditorIban,
+            bic: item.creditorBic,
+            batchId: batch.id,
+            problems: item.warnings,
+          }))}
+          companyId={batch.companyId}
+          currency={batch.currency}
+        />
+      ) : null}
       {batch ? (
         <Div className="flex flex-col gap-1">
           {cancelling ? (

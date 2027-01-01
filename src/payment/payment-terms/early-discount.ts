@@ -4,6 +4,7 @@
  * payment run, a payment by hand and a bank line. Pure: no database, no locale.
  */
 
+import { nextBankingDay } from "./banking-day";
 import { computeSchedule, type PaymentTermLineInput } from "./schedule";
 
 export interface EarlyDiscount {
@@ -27,15 +28,11 @@ function isoDay(date: Date): string {
 
 /**
  * The last day a payment still counts as in time. Banks move no money on a
- * weekend, and a deadline that ends there runs to Monday (DE § 193 BGB,
- * AT § 903 ABGB, SK § 122 (3) OZ).
+ * weekend or a holiday, and a deadline that ends there runs to the next
+ * working day (DE § 193 BGB, AT § 903 ABGB, SK § 122 (3) OZ).
  */
 export function lastDiscountDay(until: string): string {
-  const day = new Date(`${until}T00:00:00Z`);
-  const weekday = day.getUTCDay();
-  const shift = weekday === 6 ? 2 : weekday === 0 ? 1 : 0;
-  day.setUTCDate(day.getUTCDate() + shift);
-  return isoDay(day);
+  return nextBankingDay(until);
 }
 
 /** A payment on this day is too late for the discount. */

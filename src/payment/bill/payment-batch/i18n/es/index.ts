@@ -333,8 +333,6 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 de exportación",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} usan la misma cuenta bancaria. Se confirmó antes de que la app guardara nombre y día.",
       giveAccess: "Dar acceso",
       soleApproverBody:
         "Nadie más en la empresa es propietario o administrador. Si quieres que otra persona revise los pagos, da acceso a alguien de tu equipo.",
@@ -401,8 +399,6 @@ export const translations: typeof enTranslations = {
       paidOn: "Pagado el",
       paidTitleOn:
         "Desde el {{date}} están pagadas todas las facturas de esta remesa",
-      sharedConfirmedBy:
-        "{{names}} usan la misma cuenta bancaria. {{name}} lo confirmó el {{date}}.",
       draftSoleBody:
         "Solo tú puedes aprobar aquí, así que das los dos pasos: pedir la aprobación y después revisar y aprobar.",
       cancelledSettled:
@@ -536,8 +532,6 @@ export const translations: typeof enTranslations = {
     over: "El {{day}} ya ha pasado. El banco paga hoy como muy pronto.",
     moved: "El {{day}} ya ha pasado, por eso ahora pone hoy.",
     short: "El día ya pasó",
-    otherwiseFine: "Las facturas están bien. Todavía no se ha guardado nada.",
-    change: "Cambiar el día",
   },
   fileAgain: {
     title: "Este archivo ya se creó antes",
@@ -575,7 +569,34 @@ export const translations: typeof enTranslations = {
     discountOver:
       "El descuento de {{discount}} terminó el {{until}}. Actualiza la remesa para pagar el importe completo.",
     tooMuch: "Paga {{tooMuch}} de más. Pendiente: {{open}}.",
+    bankClosed:
+      "El {{day}} los bancos no trabajan. El dinero sale el {{payBy}}.",
+    late: "Vence el {{due}}, pero la remesa paga el {{day}}.",
+    overdue: "Venció el {{due}}. El dinero sale como muy pronto el {{day}}.",
+    discountMissed:
+      "El descuento de {{discount}} vale hasta el {{until}}. Con este día de pago lo pierdes.",
+    discountLost:
+      "El descuento de {{discount}} valía hasta el {{until}}. Ahora toca pagar el importe completo.",
+    discountUnused:
+      "Paga el importe completo, aunque hasta el {{until}} aún tienes {{discount}} de descuento.",
+    partOnly: "Paga {{amount}} de {{open}}. El resto queda pendiente.",
+    duplicate:
+      "Se parece a la factura {{otherBill}}. Compáralas para no pagar dos veces.",
+    sharedConfirmed:
+      "Misma cuenta que {{names}}. {{confirmedBy}} lo confirmó el {{confirmedOn}}.",
+    sharedConfirmedUnknown:
+      "Misma cuenta que {{names}}. Está confirmado, pero no consta por quién.",
+    warnings: "Échale un vistazo",
+    lookAt: "Échale un vistazo: {{count}}",
+    lookAtNote:
+      "Puedes guardar la remesa igualmente. Aún no se ha guardado nada.",
+    leftOut:
+      "Facturas vencidas fuera de esta remesa: {{count}}. Abajo pone qué les falta.",
     solve: {
+      day: "Cambiar el día",
+      payOn: "Pagar el {{day}}",
+      edit: "Cambiar el pago",
+      otherBill: "Abrir la otra factura",
       addAccount: "Añadir cuenta",
       account: "Revisar cuenta",
       audit: "Revisar el cambio",

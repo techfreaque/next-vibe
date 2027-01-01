@@ -8,6 +8,10 @@ import {
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingImportApplications } from "@/finance/accounting-import/db";
+import { accountingOriginals } from "@/finance/document-archive/db";
+import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
@@ -252,6 +256,15 @@ beforeAll(async () => {
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await pg.exec(
     "CREATE TABLE IF NOT EXISTS supplier_evidence_records (id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_id uuid, kind text NOT NULL)",
+  );
+  // What the search for bills that exist twice reads.
+  await pg.exec(
+    [accountingOriginals, billMailboxReview, accountingImportApplications]
+      .map(looseTable)
+      .join("\n"),
+  );
+  await pg.exec(
+    "ALTER TABLE payment_bills ADD COLUMN IF NOT EXISTS supplier_vat_number text, ADD COLUMN IF NOT EXISTS tax_amount numeric(12,4)",
   );
   await pg.exec(
     "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid, ADD COLUMN IF NOT EXISTS iban text, ADD COLUMN IF NOT EXISTS bic text, ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true",

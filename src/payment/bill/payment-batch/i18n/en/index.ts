@@ -322,8 +322,6 @@ export const translations = {
       exportSha256: "Export SHA-256",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} use the same bank account. This was confirmed before the app kept the name and the day.",
       giveAccess: "Give a colleague access",
       soleApproverBody:
         "Nobody else in the company is an owner or admin. If a second person should check payments, give a colleague access.",
@@ -388,8 +386,6 @@ export const translations = {
       returnedBy: "Sent back by",
       paidOn: "Paid on",
       paidTitleOn: "All bills in this run were paid by {{date}}",
-      sharedConfirmedBy:
-        "{{names}} use the same bank account. {{name}} confirmed on {{date}} that this is right.",
       draftSoleBody:
         "You are the only one who can approve here, so you do both steps yourself: ask for approval, then check and approve.",
       cancelledSettled:
@@ -523,8 +519,6 @@ export const translations = {
     over: "{{day}} has passed. The bank pays today at the earliest.",
     moved: "{{day}} has passed, so this now says today.",
     short: "Day has passed",
-    otherwiseFine: "The bills are fine. Nothing is saved yet.",
-    change: "Change the day",
   },
   fileAgain: {
     title: "This file was made before",
@@ -562,7 +556,32 @@ export const translations = {
     discountOver:
       "The discount of {{discount}} ended on {{until}}. Update the run to pay the full amount.",
     tooMuch: "Pays {{tooMuch}} too much. Still open: {{open}}.",
+    bankClosed: "Banks do not work on {{day}}. The money leaves on {{payBy}}.",
+    late: "Due on {{due}}, but the run pays on {{day}}.",
+    overdue: "Was due on {{due}}. The money leaves on {{day}} at the earliest.",
+    discountMissed:
+      "The discount of {{discount}} ends on {{until}}. This pay day misses it.",
+    discountLost:
+      "The discount of {{discount}} ended on {{until}}. The bill now costs the full amount.",
+    discountUnused:
+      "Pays the full amount although {{discount}} discount is still yours until {{until}}.",
+    partOnly: "Pays {{amount}} of {{open}}. The rest stays open.",
+    duplicate:
+      "Looks like bill {{otherBill}}. Compare them so that you do not pay twice.",
+    sharedConfirmed:
+      "Same bank account as {{names}}. {{confirmedBy}} confirmed this on {{confirmedOn}}.",
+    sharedConfirmedUnknown:
+      "Same bank account as {{names}}. This was confirmed, but not by whom.",
+    warnings: "Worth a look",
+    lookAt: "Worth a look: {{count}}",
+    lookAtNote: "You can still save the run. Nothing is saved yet.",
+    leftOut:
+      "Due bills that are not in this run: {{count}}. What is missing stands below.",
     solve: {
+      day: "Change the day",
+      payOn: "Pay on {{day}}",
+      edit: "Change the payment",
+      otherBill: "Open the other bill",
       addAccount: "Add bank account",
       account: "Check bank account",
       audit: "Check the change",

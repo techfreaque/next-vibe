@@ -311,8 +311,6 @@ export const translations: typeof enTranslations = {
       exportSha256: "निर्यात SHA-256",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} का बैंक खाता एक ही है। इसकी पुष्टि तब हुई थी जब ऐप नाम और तारीख नहीं रखता था।",
       giveAccess: "एक्सेस दें",
       soleApproverBody:
         "कंपनी में आपके अलावा कोई मालिक या एडमिन नहीं है। अगर भुगतान कोई दूसरा भी जाँचे, तो किसी सहकर्मी को एक्सेस दें।",
@@ -375,8 +373,6 @@ export const translations: typeof enTranslations = {
       returnedBy: "वापस भेजा",
       paidOn: "भुगतान की तारीख",
       paidTitleOn: "{{date}} तक इस रन के सभी बिल चुका दिए गए",
-      sharedConfirmedBy:
-        "{{names}} का बैंक खाता एक ही है। {{name}} ने {{date}} को इसकी पुष्टि की।",
       draftSoleBody:
         "यहाँ सिर्फ़ आप मंज़ूरी दे सकते हैं, इसलिए दोनों कदम आप ही उठाते हैं: मंज़ूरी के लिए भेजें, फिर जाँचकर मंज़ूर करें।",
       cancelledSettled:
@@ -508,8 +504,6 @@ export const translations: typeof enTranslations = {
     over: "{{day}} बीत चुका है। बैंक सबसे पहले आज भुगतान करेगा।",
     moved: "{{day}} बीत चुका है, इसलिए यहाँ अब आज की तारीख है।",
     short: "दिन बीत चुका है",
-    otherwiseFine: "बिल ठीक हैं। अभी कुछ सहेजा नहीं गया है।",
-    change: "दिन बदलें",
   },
   fileAgain: {
     title: "यह फ़ाइल पहले बन चुकी है",
@@ -546,7 +540,30 @@ export const translations: typeof enTranslations = {
     discountOver:
       "{{discount}} की छूट {{until}} को खत्म हो गई। पूरी रकम चुकाने के लिए बैच को अपडेट करें।",
     tooMuch: "{{tooMuch}} ज़्यादा भुगतान। बाकी: {{open}}.",
+    bankClosed: "{{day}} को बैंक बंद रहते हैं। पैसा {{payBy}} को जाएगा।",
+    late: "आखिरी तारीख {{due}} है, पर यह रन {{day}} को भुगतान करेगा।",
+    overdue: "आखिरी तारीख {{due}} थी। पैसा सबसे पहले {{day}} को जाएगा।",
+    discountMissed:
+      "{{discount}} की छूट {{until}} तक है। इस दिन भुगतान करने पर वह नहीं मिलेगी।",
+    discountLost: "{{discount}} की छूट {{until}} तक थी। अब पूरी रकम देनी होगी।",
+    discountUnused:
+      "पूरी रकम जा रही है, जबकि {{until}} तक {{discount}} की छूट मिल सकती है।",
+    partOnly: "{{open}} में से {{amount}} का भुगतान। बाकी रकम बकाया रहेगी।",
+    duplicate:
+      "बिल {{otherBill}} जैसा लगता है। दोनों मिलाकर देखें, ताकि दो बार भुगतान न हो।",
+    sharedConfirmed:
+      "{{names}} का भी यही बैंक खाता है। {{confirmedBy}} ने {{confirmedOn}} को इसकी पुष्टि की।",
+    sharedConfirmedUnknown:
+      "{{names}} का भी यही बैंक खाता है। पुष्टि हुई थी, पर किसने की यह दर्ज नहीं है।",
+    warnings: "ध्यान दें",
+    lookAt: "ध्यान दें: {{count}}",
+    lookAtNote: "आप रन को फिर भी सहेज सकते हैं। अभी कुछ सहेजा नहीं गया है।",
+    leftOut: "देय बिल जो इस रन में नहीं हैं: {{count}}। क्या कमी है, नीचे देखें।",
     solve: {
+      day: "दिन बदलें",
+      payOn: "{{day}} को भुगतान करें",
+      edit: "भुगतान बदलें",
+      otherBill: "दूसरा बिल खोलें",
       addAccount: "बैंक खाता जोड़ें",
       account: "बैंक खाता जांचें",
       audit: "बदलाव जांचें",

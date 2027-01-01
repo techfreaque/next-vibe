@@ -204,7 +204,7 @@ const PROFILES: Readonly<Record<string, HolidayProfile>> = {
 const DAY_MS = 86_400_000;
 
 /** Easter Sunday of the Gregorian calendar (anonymous algorithm), as UTC time. */
-function easterSunday(year: number): number {
+export function easterSunday(year: number): number {
   const a = year % 19;
   const b = Math.floor(year / 100);
   const c = year % 100;

@@ -36,17 +36,42 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { type JSX, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { nextBankingDay } from "../../../payment-terms/banking-day";
 import { scopedTranslation as planTranslation } from "../../payment-plan/i18n";
 import type { PlanRowOut } from "../../payment-plan/shared/endpoint-basics";
 import { useOpenBills } from "../../payment-plan/shared/use-open-bills";
 import runDefinition from "../[batchId]/get/definition";
 import { BillRunLink } from "../bill-runs";
 import { groupedIban } from "../grouped-iban";
-import { PaymentProblems } from "../problem-list";
-import { bankPayDay, paymentProblemText } from "../problems";
+import { PaymentProblems, PaymentWarnings } from "../problem-list";
+import { bankPayDay, payDayWarnings, paymentProblemText } from "../problems";
 import { RunBillRow } from "./bill-row";
 import type definition from "./definition";
 import { firstPayDay, runBills, runCurrencies, runItems } from "./run-bills";
+
+type Warnings = NonNullable<
+  ReturnType<typeof useWidgetValue<typeof definition.POST>>
+>["warnings"];
+
+/** One entry per bill with everything there is to say about it. */
+function byBill(
+  warnings: Warnings,
+  currency: string,
+): Parameters<typeof PaymentWarnings>[0]["bills"] {
+  return [...Map.groupBy(warnings, ({ billId }) => billId)].flatMap(
+    ([billId, found]) =>
+      found.slice(0, 1).map(({ supplierName, billNumber }) => ({
+        billId,
+        supplierName,
+        billNumber,
+        currency,
+        iban: null,
+        bic: null,
+        batchId: null,
+        problems: found.map(({ problem }) => problem),
+      })),
+  );
+}
 
 /** Puts supplier bills into one payment run: what is due comes ticked. */
 export function PaymentBatchCreateWidget({
@@ -91,7 +116,9 @@ export function PaymentBatchCreateWidget({
     form.setValue("expectedRevision", run.revision);
     form.setValue(
       "requestedExecutionDate",
-      bankPayDay(run.requestedExecutionDate, plan.today),
+      // The run's page may have sent along the day that solves a warning.
+      form.getValues("requestedExecutionDate") ||
+        bankPayDay(run.requestedExecutionDate, plan.today),
     );
     form.setValue("paymentCurrency", run.currency);
     form.setValue("debtorName", run.debtorName);
@@ -200,10 +227,10 @@ export function PaymentBatchCreateWidget({
   ) : undefined;
 
   const today = plan?.today ?? data?.requestedExecutionDateResponse;
-  const payDayOver =
-    today && payDate && bankPayDay(payDate, today) !== payDate
-      ? t("payDay.over", { day: formatDocDate(payDate, locale) })
-      : undefined;
+  const [oddDay] =
+    today && payDate
+      ? payDayWarnings({ payDay: payDate, today, currency })
+      : [];
   const movedFrom =
     run &&
     plan &&
@@ -213,6 +240,13 @@ export function PaymentBatchCreateWidget({
           day: formatDocDate(run.requestedExecutionDate, locale),
         })
       : undefined;
+
+  const payOn = (day: string | undefined): void => {
+    if (day) {
+      form.setValue("requestedExecutionDate", day);
+    }
+  };
+  const leftOut = data?.skipped.length ?? 0;
 
   if (data && (!data.dryRunResult || !interactive)) {
     return (
@@ -259,9 +293,12 @@ export function PaymentBatchCreateWidget({
             ) : null}
           </Div>
         </ResultBanner>
-        {payDayOver ? (
-          <ResultBanner variant="warning" title={payDayOver} />
-        ) : null}
+        <PaymentWarnings
+          day={data.dayWarnings}
+          bills={byBill(data.warnings, data.currency)}
+          companyId={companyId}
+          currency={data.currency}
+        />
         {data.skipped.length > 0 ? (
           <ResultBanner
             variant="warning"
@@ -351,11 +388,29 @@ export function PaymentBatchCreateWidget({
       }
       status={
         data?.dryRunResult && checked === request ? (
-          <ResultBanner
-            variant={payDayOver ? "warning" : "success"}
-            title={payDayOver ?? t("create.widget.dryRunTitle")}
-            message={payDayOver ? t("payDay.otherwiseFine") : undefined}
-          />
+          data.dayWarnings.length + data.warnings.length + leftOut > 0 ? (
+            <>
+              <PaymentWarnings
+                day={data.dayWarnings}
+                bills={byBill(data.warnings, data.currency)}
+                companyId={companyId}
+                currency={data.currency}
+                note={t("problems.lookAtNote")}
+                onPayOn={payOn}
+              />
+              {leftOut > 0 ? (
+                <ResultBanner
+                  variant="warning"
+                  title={t("problems.leftOut", { count: leftOut })}
+                />
+              ) : null}
+            </>
+          ) : (
+            <ResultBanner
+              variant="success"
+              title={t("create.widget.dryRunTitle")}
+            />
+          )
         ) : null
       }
       stickyPrimaryAction
@@ -444,7 +499,7 @@ export function PaymentBatchCreateWidget({
       !batchId &&
       !preselected &&
       firstDay === payDate &&
-      payDate > plan.today ? (
+      payDate > nextBankingDay(plan.today, currency) ? (
         <P className="text-sm">
           {t("create.widget.nextPayable", {
             date: formatDocDate(payDate, locale),
@@ -452,8 +507,21 @@ export function PaymentBatchCreateWidget({
         </P>
       ) : null}
 
-      {payDayOver || movedFrom ? (
-        <P className="text-sm text-warning">{payDayOver ?? movedFrom}</P>
+      {oddDay ? (
+        <PaymentProblems
+          bill={{
+            billId: "",
+            currency,
+            iban: null,
+            bic: null,
+            batchId: null,
+            problems: [oddDay],
+          }}
+          companyId={companyId}
+          onPayOn={payOn}
+        />
+      ) : movedFrom ? (
+        <P className="text-sm text-warning">{movedFrom}</P>
       ) : null}
 
       {tickedInRun.length > 0 ? (

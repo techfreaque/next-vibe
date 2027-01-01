@@ -15,8 +15,15 @@ import {
   type EarlyDiscount,
   isDiscountOver,
 } from "../../../../payment-terms/early-discount";
-import { todayIso } from "../../../payment-plan/shared/load-plan";
-import { checkPayments, findPayingRuns } from "../../check-payments";
+import {
+  loadPaymentPlan,
+  todayIso,
+} from "../../../payment-plan/shared/load-plan";
+import {
+  checkPayments,
+  findPayingRuns,
+  findPaymentWarnings,
+} from "../../check-payments";
 import {
   type PaymentBatch,
   type PaymentBatchItem,
@@ -31,6 +38,7 @@ import {
 } from "../../model";
 import {
   bankPayDay,
+  payDayWarnings,
   type PaymentProblem,
   paymentProblemText,
 } from "../../problems";
@@ -148,6 +156,64 @@ export async function checkRun(
         }),
       );
   return { items, bills, problems, stage };
+}
+
+export interface RunWarnings {
+  /** About the pay day, whatever the run pays. */
+  day: PaymentProblem[];
+  /** By bill. */
+  bills: Map<string, PaymentProblem[]>;
+}
+
+/** What somebody should know before this run pays, or still can look up after. */
+export async function findRunWarnings(
+  tx: LedgerTransaction,
+  run: PaymentBatch,
+  { items, bills, stage }: CheckedRun,
+): Promise<RunWarnings> {
+  const today = todayIso();
+  const isOpen = isOpenPaymentRun(stage);
+  const plan = new Map(
+    isOpen
+      ? (await loadPaymentPlan(tx, run.companyId, today, run.id)).map(
+          (row) => [row.billId, row] as const,
+        )
+      : [],
+  );
+  const day = {
+    payDay: run.requestedExecutionDate,
+    today,
+    currency: run.currency,
+  };
+  const found = await findPaymentWarnings(
+    tx,
+    run.companyId,
+    items.map((item) => ({
+      billId: item.billId,
+      supplierName: item.supplierName,
+      vendorId: bills.get(item.billId)?.vendorId ?? null,
+      iban: item.creditorIban,
+      amountCents: amountToCents(item.amount),
+      openCents: bills.get(item.billId)?.openCents ?? 0,
+      dueDate: plan.get(item.billId)?.dueDate ?? null,
+      discount: plan.get(item.billId)?.discount ?? null,
+      keepsDiscount: itemDiscount(item) !== null,
+    })),
+    day,
+  );
+  if (isOpen) {
+    return { day: payDayWarnings(day), bills: found };
+  }
+  // Once the money is on its way, only who confirmed the account still counts.
+  return {
+    day: [],
+    bills: new Map(
+      [...found].flatMap(([billId, list]) => {
+        const kept = list.filter(({ kind }) => kind === "sharedConfirmed");
+        return kept.length > 0 ? [[billId, kept] as const] : [];
+      }),
+    ),
+  };
 }
 
 /** The refusal that names every bill and what is wrong with it. */

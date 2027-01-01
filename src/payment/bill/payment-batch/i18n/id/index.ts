@@ -329,8 +329,6 @@ export const translations: typeof enTranslations = {
       exportSha256: "SHA-256 ekspor",
     },
     widget: {
-      sharedConfirmed:
-        "{{names}} memakai rekening bank yang sama. Dikonfirmasi sebelum aplikasi mencatat nama dan tanggal.",
       giveAccess: "Beri akses",
       soleApproverBody:
         "Tidak ada pemilik atau admin lain di perusahaan. Kalau pembayaran perlu diperiksa orang kedua, beri akses kepada rekan Anda.",
@@ -395,8 +393,6 @@ export const translations: typeof enTranslations = {
       returnedBy: "Dikembalikan oleh",
       paidOn: "Dibayar pada",
       paidTitleOn: "Semua tagihan di batch ini lunas sejak {{date}}",
-      sharedConfirmedBy:
-        "{{names}} memakai rekening bank yang sama. {{name}} mengonfirmasinya pada {{date}}.",
       draftSoleBody:
         "Hanya kamu yang bisa menyetujui di sini, jadi kamu menjalankan kedua langkah: minta persetujuan, lalu periksa dan setujui.",
       cancelledSettled:
@@ -530,8 +526,6 @@ export const translations: typeof enTranslations = {
     over: "{{day}} sudah lewat. Bank membayar paling cepat hari ini.",
     moved: "{{day}} sudah lewat, jadi tanggal di sini sekarang hari ini.",
     short: "Hari sudah lewat",
-    otherwiseFine: "Tagihannya sudah benar. Belum ada yang disimpan.",
-    change: "Ubah tanggal",
   },
   fileAgain: {
     title: "File ini sudah pernah dibuat",
@@ -569,7 +563,33 @@ export const translations: typeof enTranslations = {
     discountOver:
       "Diskon {{discount}} berakhir pada {{until}}. Perbarui batch agar membayar penuh.",
     tooMuch: "Kelebihan bayar {{tooMuch}}. Sisa: {{open}}.",
+    bankClosed: "Bank tutup pada {{day}}. Uang baru keluar pada {{payBy}}.",
+    late: "Jatuh tempo {{due}}, tetapi batch ini baru membayar pada {{day}}.",
+    overdue:
+      "Sudah jatuh tempo pada {{due}}. Uang keluar paling cepat {{day}}.",
+    discountMissed:
+      "Diskon {{discount}} berlaku sampai {{until}}. Tanggal bayar ini terlambat.",
+    discountLost:
+      "Diskon {{discount}} berlaku sampai {{until}}. Sekarang tagihan harus dibayar penuh.",
+    discountUnused:
+      "Membayar penuh, padahal diskon {{discount}} masih berlaku sampai {{until}}.",
+    partOnly: "Membayar {{amount}} dari {{open}}. Sisanya belum lunas.",
+    duplicate:
+      "Mirip dengan tagihan {{otherBill}}. Bandingkan keduanya agar tidak membayar dua kali.",
+    sharedConfirmed:
+      "Rekening sama dengan {{names}}. {{confirmedBy}} mengonfirmasinya pada {{confirmedOn}}.",
+    sharedConfirmedUnknown:
+      "Rekening sama dengan {{names}}. Sudah dikonfirmasi, tetapi tidak tercatat oleh siapa.",
+    warnings: "Perlu dilihat",
+    lookAt: "Perlu dilihat: {{count}}",
+    lookAtNote: "Batch tetap bisa disimpan. Belum ada yang disimpan.",
+    leftOut:
+      "Tagihan jatuh tempo di luar batch ini: {{count}}. Kekurangannya ada di bawah.",
     solve: {
+      day: "Ubah tanggal",
+      payOn: "Bayar pada {{day}}",
+      edit: "Ubah pembayaran",
+      otherBill: "Buka tagihan lainnya",
       addAccount: "Tambah rekening",
       account: "Periksa rekening",
       audit: "Periksa perubahan",

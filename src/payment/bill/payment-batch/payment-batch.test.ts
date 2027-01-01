@@ -17,6 +17,10 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingImportApplications } from "@/finance/accounting-import/db";
+import { accountingOriginals } from "@/finance/document-archive/db";
+import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
 import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus } from "@/payment/enum";
@@ -298,6 +302,15 @@ beforeAll(async () => {
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await pg.exec(
     "CREATE TABLE IF NOT EXISTS supplier_evidence_records (id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_id uuid, kind text NOT NULL)",
+  );
+  // What the search for bills that exist twice reads.
+  await pg.exec(
+    [accountingOriginals, billMailboxReview, accountingImportApplications]
+      .map(looseTable)
+      .join("\n"),
+  );
+  await pg.exec(
+    "ALTER TABLE payment_bills ADD COLUMN IF NOT EXISTS supplier_vat_number text, ADD COLUMN IF NOT EXISTS tax_amount numeric(12,4)",
   );
   await pg.exec(
     "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid, ADD COLUMN IF NOT EXISTS iban text, ADD COLUMN IF NOT EXISTS bic text, ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true",
@@ -1932,14 +1945,18 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     });
     expect(await read()).toMatchObject({
       data: {
-        sharedAccounts: [
-          {
-            suppliers: expect.arrayContaining(["Flow Paint", "Flow Paper"]),
-            confirmedByEmail: expect.stringContaining("@"),
-            confirmedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
-          },
-        ],
-        isPayDayOver: false,
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            warnings: expect.arrayContaining([
+              expect.objectContaining({
+                kind: "sharedConfirmed",
+                names: ["Flow Paint"],
+                confirmedBy: expect.stringMatching(/./),
+                confirmedOn: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+              }),
+            ]),
+          }),
+        ]),
       },
     });
     // A day that passes while the run waits is named, not paid into the past.
@@ -1947,7 +1964,9 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       "UPDATE payment_batches SET requested_execution_date = '2026-01-02' WHERE id = $1",
       [batchId],
     );
-    expect(await read()).toMatchObject({ data: { isPayDayOver: true } });
+    expect(await read()).toMatchObject({
+      data: { dayWarnings: [{ kind: "dayOver", day: "2026-01-02" }] },
+    });
 
     // The supplier's account is deleted: the money waits until one is saved.
     const keepAccount = (creditorIban?: string): Promise<object> =>

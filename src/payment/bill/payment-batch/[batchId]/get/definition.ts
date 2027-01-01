@@ -136,22 +136,11 @@ const { GET } = createEndpoint({
         label: "get.response.requestedExecutionDate" as const,
         schema: z.string(),
       }),
-      isPayDayOver: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "payDay.short" as const,
-        schema: z.boolean(),
-      }),
-      /** Suppliers somebody confirmed to share one bank account. */
-      sharedAccounts: responseField(scopedTranslation, {
+      /** What is odd about the pay day. */
+      dayWarnings: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
-        schema: z.array(
-          z.object({
-            suppliers: z.array(z.string()),
-            confirmedByEmail: z.string().nullable(),
-            confirmedAt: z.string().nullable(),
-          }),
-        ),
+        schema: z.array(paymentProblemSchema),
       }),
       itemCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -351,6 +340,12 @@ const { GET } = createEndpoint({
               hidden: true,
               schema: z.array(paymentProblemSchema),
             }),
+            /** What somebody should know; none of it stops the run. */
+            warnings: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.array(paymentProblemSchema),
+            }),
             billOpenAmountAtPrep: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.widget.openAtPrep" as const,
@@ -457,8 +452,7 @@ const { GET } = createEndpoint({
         canSubmit: false,
         canMarkPaid: false,
         canCreateAgain: false,
-        isPayDayOver: false,
-        sharedAccounts: [],
+        dayWarnings: [],
         items: [
           {
             id: "33333333-3333-4333-8333-333333333333",
@@ -474,6 +468,7 @@ const { GET } = createEndpoint({
             currentOpenAmount: "123.45",
             vendorId: null,
             problems: [],
+            warnings: [],
             billOpenAmountAtPrep: "123.45",
             discountAmount: null,
             discountUntil: null,
