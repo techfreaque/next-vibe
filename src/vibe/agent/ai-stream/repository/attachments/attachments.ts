@@ -7,6 +7,7 @@
 import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
+import { unzipSync } from "fflate";
 import {
   ErrorResponseTypes,
   fail,
@@ -276,7 +277,16 @@ export class FileUploadEventHandler {
  */
 export type DocumentText =
   | { text: string }
-  | { text: null; reason: "empty" | "unreadable"; cause?: UnreadableCause };
+  | { text: null; reason: "unreadable"; cause?: UnreadableCause }
+  | { text: null; reason: "empty"; cause: "no-text"; holds?: DocxParts };
+
+/** What a Word file without text holds instead. */
+type DocxParts = {
+  pictures: number;
+  /** Whole documents (HTML, RTF) that Word shows as part of the page. */
+  embeddedDocuments: number;
+  hasComments: boolean;
+};
 
 /**
  * Why a file cannot be read, when it is the file and not us. The model tells
@@ -285,9 +295,14 @@ export type DocumentText =
 export type UnreadableCause =
   | "password-protected"
   | "legacy-format"
-  | "damaged";
+  | "damaged"
+  | "no-text";
 
-const EMPTY_DOCUMENT: DocumentText = { text: null, reason: "empty" };
+const EMPTY_DOCUMENT: DocumentText = {
+  text: null,
+  reason: "empty",
+  cause: "no-text",
+};
 const UNREADABLE_DOCUMENT: DocumentText = { text: null, reason: "unreadable" };
 
 function unreadableBecause(cause: UnreadableCause): DocumentText {
@@ -307,7 +322,9 @@ export function unreadableDocumentNote(
         ? "The file is an old Office format (for example .doc) with a new file extension. Tell the user, in their language and naming the file, to open it in Word or LibreOffice, save it as .docx (or .xlsx) and upload it again."
         : cause === "damaged"
           ? "The file is damaged or was cut off during upload. Tell the user, in their language and naming the file, to check that it opens on their device and upload it again."
-          : "Tell the user, in their language and naming the file, that it could not be read.";
+          : cause === "no-text"
+            ? "The file opens but holds no text, its pages are probably pictures. Tell the user, in their language and naming the file, to upload those pages as pictures (PNG or JPEG) or to send a version with text."
+            : "Tell the user, in their language and naming the file, that it could not be read.";
   return `\n\n[File: ${filename} — attached, but its text could not be extracted (${mimeType}). ${advice} Do not guess its content.]`;
 }
 
@@ -393,6 +410,26 @@ function officeFileCause(buffer: Buffer): UnreadableCause {
   return "damaged";
 }
 
+/** Reads only the names in the archive, no content. */
+function docxParts(buffer: Buffer): DocxParts {
+  const parts: DocxParts = {
+    pictures: 0,
+    embeddedDocuments: 0,
+    hasComments: false,
+  };
+  unzipSync(buffer, {
+    filter: ({ name }) => {
+      parts.pictures += Number(/^word\/media\/./.test(name));
+      parts.embeddedDocuments += Number(
+        /^word\/.*\.(?:x?html?|mht|rtf|docx)$/i.test(name),
+      );
+      parts.hasComments ||= name === "word/comments.xml";
+      return false;
+    },
+  });
+  return parts;
+}
+
 /**
  * Extract text from a DOCX buffer.
  */
@@ -403,7 +440,10 @@ async function extractDocxText(
   try {
     // Mammoth's synchronous XML traversal can hold the renderer's event loop
     // even though extractRawText returns a promise.
-    return documentText(await extractDocxTextInWorker(buffer));
+    const read = documentText(await extractDocxTextInWorker(buffer));
+    return read.text === null && read.reason === "empty"
+      ? { ...read, holds: docxParts(buffer) }
+      : read;
   } catch (error) {
     const evidence = {
       error: error instanceof Error ? error.message : String(error),

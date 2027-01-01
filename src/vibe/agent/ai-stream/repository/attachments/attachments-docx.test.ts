@@ -259,6 +259,33 @@ describe("chat attachment DOCX extraction", () => {
 });
 
 describe("unreadable Office uploads", () => {
+  it("says what a Word file without text holds", async () => {
+    const { logger, error } = recordingLogger();
+    const result = await extractDocumentText(
+      makeStoredZip([
+        {
+          name: "word/document.xml",
+          data: '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p/></w:body></w:document>',
+        },
+        { name: "word/media/image1.png", data: "x" },
+        { name: "word/media/image2.png", data: "x" },
+      ]),
+      DOCX_MIME,
+      logger,
+    );
+    expect(result).toEqual({
+      text: null,
+      reason: "empty",
+      cause: "no-text",
+      holds: { pictures: 2, embeddedDocuments: 0, hasComments: false },
+    });
+    expect(error).not.toHaveBeenCalled();
+    expect(unreadableDocumentNote("a.docx", DOCX_MIME, "no-text")).toContain(
+      "as pictures",
+    );
+    await closeOfficeTextWorker();
+  });
+
   const OLE = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
 
   it("names why the file cannot be read and what the person should do", async () => {

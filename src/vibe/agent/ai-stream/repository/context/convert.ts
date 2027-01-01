@@ -1048,8 +1048,9 @@ export async function toAiSdkMessage(
                       "[MessageConverter] No text extracted from document",
                       {
                         attachmentId: attachment.id,
-                        filename: attachment.filename,
                         mimeType: attachment.mimeType,
+                        sizeBytes: docBuffer.byteLength,
+                        holds: extracted.holds ?? null,
                       },
                     );
                   }
@@ -1061,9 +1062,7 @@ export async function toAiSdkMessage(
                     text: unreadableDocumentNote(
                       attachment.filename,
                       attachment.mimeType,
-                      extracted.reason === "unreadable"
-                        ? extracted.cause
-                        : undefined,
+                      extracted.cause,
                     ),
                   });
                 }
