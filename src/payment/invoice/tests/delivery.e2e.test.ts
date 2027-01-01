@@ -12,6 +12,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as recordTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -102,6 +103,9 @@ describe("Issued invoice delivery", () => {
       );
       const { t } = delivery.GET.scopedTranslation.scopedT(E2E_LOCALE);
       const { t: invoiceT } = invoice.GET.scopedTranslation.scopedT(E2E_LOCALE);
+      const moreActions = recordTranslation
+        .scopedT(E2E_LOCALE)
+        .t("widgets.recordState.moreActions");
       const logger = createEndpointLogger(false, E2E_LOCALE);
       const send = (
         id: string,
@@ -252,18 +256,21 @@ describe("Issued invoice delivery", () => {
         query: { invoiceId: ids.browser },
         ready: () =>
           page
-            .getByRole("button", { name: t("delivery.share"), exact: true })
+            .getByRole("button", { name: moreActions, exact: true })
             .last()
             .waitFor(),
       });
+      await page
+        .getByRole("button", { name: moreActions, exact: true })
+        .last()
+        .click();
       const shown = page.waitForResponse(
         (response) =>
           new URL(response.url()).pathname === browserPath &&
           endpointMethod(response.request()) === "GET",
       );
       await page
-        .getByRole("button", { name: t("delivery.share"), exact: true })
-        .last()
+        .getByRole("menuitem", { name: t("delivery.share"), exact: true })
         .click();
       expect((await shown).ok()).toBe(true);
       const link = page.getByText(share.viewUrl, { exact: true }).last();
