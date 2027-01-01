@@ -287,6 +287,108 @@ describe("E2E: account round trip", () => {
   );
 
   e2e.it(
+    "a second tap while the login page still loads sends no second logout",
+    async ({ open, page, gotoReady, uniqueEmail, cleanup }) => {
+      const email = uniqueEmail("logouttwice");
+      cleanup(() => deleteUserByEmail(email));
+
+      const signup = await open(signupEndpoints.POST, { path: SIGNUP_PAGE });
+      await signup.fill({
+        privateName: "E2E Logout Twice",
+        publicName: "E2ELogoutTwice",
+        email,
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+        subscribeToNewsletter: false,
+        acceptTerms: true,
+      });
+      await submitAndConfirmSignup(page, signup.submitButton);
+
+      const accountMenu = page
+        .locator('button[aria-haspopup="menu"]')
+        .filter({ has: page.locator("span.bg-primary") });
+      await gotoReady(NAV_PAGE, () => accountMenu.first().waitFor());
+
+      let logouts = 0;
+      page.on("request", (request) => {
+        if (
+          request.method() === "POST" &&
+          request.url().endsWith("/user/private/logout")
+        ) {
+          logouts += 1;
+        }
+      });
+      // The login page is asked for, but does not answer yet.
+      let openLoginPage = (): void => undefined;
+      const mayOpen = new Promise<void>((resolve) => {
+        openLoginPage = resolve;
+      });
+      const leaving = page.waitForRequest(
+        (request) =>
+          request.isNavigationRequest() &&
+          new URL(request.url()).pathname.endsWith(LOGIN_PAGE),
+      );
+      await page.route(`**${LOGIN_PAGE}`, async (route) => {
+        await mayOpen;
+        await route.continue();
+      });
+
+      const logoutItem = page.getByRole("menuitem", { name: tNav("nav.logout") });
+      for (let attempt = 0; ; attempt++) {
+        await accountMenu.first().click();
+        const opened = await logoutItem
+          .waitFor({ state: "visible", timeout: 5_000 })
+          .then(() => true)
+          .catch(() => false);
+        if (opened) {
+          break;
+        }
+        expect(attempt, "[e2e] account menu never opened").toBeLessThan(5);
+      }
+      // Playwright waits for a pending navigation before it clicks, a person
+      // does not: the page taps again by itself once it is leaving.
+      const secondTap = page.waitForEvent("console", {
+        predicate: (message) => message.text() === "e2e: tapped twice",
+        timeout: 20_000,
+      });
+      await page.evaluate((label) => {
+        window.navigation.addEventListener("navigate", () => {
+          const tapItem = (): void => {
+            const item = [
+              ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+            ].find((element) => element.textContent?.trim() === label);
+            if (!item) {
+              setTimeout(tapItem, 50);
+              return;
+            }
+            item.click();
+            // Long enough for a request of this tap to start.
+            // oxlint-disable-next-line no-console -- read by the test above
+            setTimeout(() => console.log("e2e: tapped twice"), 500);
+          };
+          setTimeout(() => {
+            document
+              .querySelector('button[aria-haspopup="menu"]:has(span.bg-primary)')
+              ?.dispatchEvent(
+                new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
+              );
+            tapItem();
+          }, 300);
+        });
+      }, tNav("nav.logout"));
+      await logoutItem.click();
+      await leaving;
+      await secondTap;
+      expect(logouts).toBe(1);
+
+      openLoginPage();
+      await page.waitForURL((url) => url.pathname.endsWith(LOGIN_PAGE), {
+        waitUntil: "commit",
+      });
+    },
+  );
+
+  e2e.it(
     "a wrong password on a fresh account says exactly why and signs nobody in",
     async ({ open, page, context, uniqueEmail, cleanup }) => {
       const email = uniqueEmail("wrongpass");
