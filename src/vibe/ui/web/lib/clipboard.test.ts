@@ -404,6 +404,124 @@ it("names the picture's own failure behind Safari's refusal, and who asked for t
   );
 });
 
+/** Safari: the next write cancels the pending one, and text needs the click itself. */
+function mockSafariClipboard(): {
+  pictures: Map<string, PromiseWithResolvers<Response>>;
+  written: Blob[];
+  click: <T>(run: () => T) => T;
+} {
+  const pictures = new Map<string, PromiseWithResolvers<Response>>();
+  const written: Blob[] = [];
+  let inClick = false;
+  let cancelPending: (() => void) | undefined;
+  const refusal = (): DOMException =>
+    new DOMException("Clipboard denied", "NotAllowedError");
+  Object.defineProperties(globalThis, {
+    fetch: {
+      configurable: true,
+      value: (url: string) => {
+        const picture = Promise.withResolvers<Response>();
+        pictures.set(url, picture);
+        return picture.promise;
+      },
+    },
+    ClipboardItem: {
+      configurable: true,
+      value: class {
+        constructor(readonly items: Record<string, Promise<Blob>>) {}
+      },
+    },
+  });
+  writeText.mockImplementation(() =>
+    inClick ? Promise.resolve() : Promise.reject(refusal()),
+  );
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText,
+      write: (items: { items: Record<string, Promise<Blob>> }[]) => {
+        if (!inClick) {
+          return Promise.reject(refusal());
+        }
+        cancelPending?.();
+        const write = Promise.withResolvers<void>();
+        cancelPending = (): void => write.reject(refusal());
+        void items[0]?.items["image/png"]?.then((png) => {
+          written.push(png);
+          write.resolve();
+          return undefined;
+        });
+        return write.promise;
+      },
+    },
+  });
+  return {
+    pictures,
+    written,
+    click: (run) => {
+      inClick = true;
+      try {
+        return run();
+      } finally {
+        inClick = false;
+      }
+    },
+  };
+}
+
+function pngAnswer(): Response {
+  return new Response(new Blob(["png"], { type: "image/png" }));
+}
+
+it("joins the running copy when a slow picture is clicked twice (prod YlidOKDde4gziZtz)", async () => {
+  const { pictures, written, click } = mockSafariClipboard();
+  const url = "https://example.com/slow.png";
+
+  const first = click(() => copyImageToClipboard(url, logger));
+  const second = click(() => copyImageToClipboard(url, logger));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  pictures.get(url)?.resolve(pngAnswer());
+
+  expect(await Promise.all([first, second])).toEqual([true, true]);
+  expect(written).toHaveLength(1);
+  expect(warn).not.toHaveBeenCalled();
+
+  // A later click copies again.
+  const third = click(() => copyImageToClipboard(url, logger));
+  pictures.get(url)?.resolve(pngAnswer());
+  expect(await third).toBe(true);
+  expect(written).toHaveLength(2);
+});
+
+it("leaves the clipboard to the picture that was copied last", async () => {
+  const { pictures, written, click } = mockSafariClipboard();
+  const older = click(() =>
+    copyImageToClipboard("https://example.com/older.png", logger),
+  );
+  const newer = click(() =>
+    copyImageToClipboard("https://example.com/newer.png", logger),
+  );
+
+  expect(await older).toBe(false);
+  expect(writeText).not.toHaveBeenCalled();
+  pictures.get("https://example.com/newer.png")?.resolve(pngAnswer());
+  expect(await newer).toBe(true);
+  expect(written).toHaveLength(1);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it("copies the address in a browser that takes no pictures", async () => {
+  Object.defineProperty(globalThis, "fetch", {
+    configurable: true,
+    value: () => Promise.resolve(pngAnswer()),
+  });
+  Reflect.deleteProperty(globalThis, "ClipboardItem");
+  const url = "https://example.com/image.png";
+
+  expect(await copyImageToClipboard(url, logger)).toBe(true);
+  expect(writeText).toHaveBeenCalledWith(url);
+});
+
 it("keeps a failed image fetch handled when the clipboard rejects before reading it", async () => {
   const image = Promise.withResolvers<Response>();
   const write = mock(() =>

@@ -274,10 +274,42 @@ async function toPngBlob(blob: Blob): Promise<Blob> {
   }
 }
 
-export async function copyImageToClipboard(
+/** The picture on its way to the clipboard. */
+let runningImageCopy: { url: string; result: Promise<boolean> } | null = null;
+let imageCopies = 0;
+
+/**
+ * Copy a picture, or its address where the browser refuses pictures.
+ *
+ * A second click while the picture still loads joins the running copy: Safari
+ * cancels a pending write when the next one starts, and refuses the address
+ * afterwards too (prod YlidOKDde4gziZtz and vRyQvHD5Vmd2BNms).
+ */
+export function copyImageToClipboard(
   url: string,
   logger: EndpointLogger,
   source?: ClipboardCopyContext,
+): Promise<boolean> {
+  if (runningImageCopy?.url === url) {
+    return runningImageCopy.result;
+  }
+  const copyNumber = ++imageCopies;
+  const isReplaced = (): boolean => imageCopies !== copyNumber;
+  // Started inside the click: the browser checks for it at once.
+  const result = writeImage(url, logger, source, isReplaced).finally(() => {
+    if (!isReplaced()) {
+      runningImageCopy = null;
+    }
+  });
+  runningImageCopy = { url, result };
+  return result;
+}
+
+async function writeImage(
+  url: string,
+  logger: EndpointLogger,
+  source: ClipboardCopyContext | undefined,
+  isReplaced: () => boolean,
 ): Promise<boolean> {
   let sourceType: string | null = null;
   let imageStatus: number | null = null;
@@ -305,6 +337,10 @@ export async function copyImageToClipboard(
     await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
     return true;
   } catch (error) {
+    if (isReplaced()) {
+      // The person copied another picture: this address must not replace it.
+      return false;
+    }
     // Recovered: falls back to copying the URL as text
     logger.warn("Clipboard image write failed, falling back to URL text", {
       ...source,
