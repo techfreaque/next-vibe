@@ -33,12 +33,14 @@ import { CronTaskStatus } from "next-vibe/tasks/enum";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { CreditRepository } from "@/credits/repository";
 
+import { settleRefusedJobSoon } from "../../../ai-stream/provider-costs/recorder";
 import { announceDrainHandoff } from "../../../ai-stream/repository/revival/drain-handoff-signal";
 import { emitStreamingState } from "../../../ai-stream/repository/run-state/streaming-state";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { getStorageAdapter } from "../../../chat/storage";
 import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
+import { ApiProvider } from "../../../models/models";
 import { classifyImageProviderError } from "../../image-generation/provider-error";
 import { resolveMediaUpstreamCost } from "../../shared/media-generation";
 import { recoveredJobFailure } from "../recover-job/failure";
@@ -492,6 +494,10 @@ export class MediaCallJobsRepository {
         ageMs,
       },
     });
+    if (job.apiProvider === ApiProvider.OPENROUTER && providerJobId) {
+      // OpenRouter can bill a refused clip: book it now, not hours later.
+      await settleRefusedJobSoon(providerJobId, logger);
+    }
     const failure = await recoveredJobFailure({
       kind,
       modelId: job.model,

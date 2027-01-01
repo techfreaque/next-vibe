@@ -47,13 +47,13 @@ afterEach(() => {
   agentEnv.SCRAPINGBEE_API_KEY = originalSecondary;
 });
 
-it("keeps private chat links off the scraper and points to the authenticated reader", async () => {
+it.each(["private", "shared", "public"])("keeps %s chat links off the scraper and points to the authenticated reader", async (root) => {
   const service = spyOn(
     FetchUrlContentRepository.getFetchUrlService(),
     "fetchUrl",
   );
   const target = new URL(
-    `/en-GLOBAL/threads/private/${crypto.randomUUID()}`,
+    `/en-GLOBAL/threads/${root}/${crypto.randomUUID()}`,
     coreEnv.NEXT_PUBLIC_APP_URL,
   );
   const logger = createEndpointLogger(false, defaultLocale);

@@ -10,8 +10,7 @@ import "server-only";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   MUSIC_DURATION_SECONDS,
-  MusicDuration,
-  type MusicDurationValue,
+  musicDurationFor,
 } from "next-vibe/agent/media/music-generation/enum";
 import { scopedTranslation as musicScopedTranslation } from "next-vibe/agent/media/music-generation/i18n";
 import { filterMusicGenModels } from "next-vibe/agent/media/music-generation/models";
@@ -56,27 +55,6 @@ import { resolveV1MusicModel } from "../shared/media-models";
 import { missingModelMessage } from "../shared/model-missing";
 import { openAiErrorResponse, openAiJson } from "../shared/openai";
 import type { V1MusicPostRequestOutput } from "./definition";
-
-/** Requested seconds as the music tool's length bucket (nearest). */
-export function musicDurationFor(
-  seconds: number | undefined,
-): typeof MusicDurationValue {
-  if (seconds === undefined) {
-    return MusicDuration.MEDIUM;
-  }
-  let best: typeof MusicDurationValue = MusicDuration.MEDIUM;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (const duration of Object.values(MusicDuration)) {
-    const distance = Math.abs(
-      (MUSIC_DURATION_SECONDS[duration] ?? 0) - seconds,
-    );
-    if (distance < bestDistance) {
-      best = duration;
-      bestDistance = distance;
-    }
-  }
-  return best;
-}
 
 export class V1MusicRepository {
   static async create(params: {

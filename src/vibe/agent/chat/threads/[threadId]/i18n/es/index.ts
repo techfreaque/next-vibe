@@ -125,6 +125,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Acceso denegado",
         description: "No tienes permiso para ver este hilo.",
+        accessRecovery:
+          "Tu cuenta no tiene acceso a este chat, así que ninguna herramienta puede abrirlo. Cambia a una cuenta con acceso o pide el texto a su dueño.",
       },
       notFound: {
         title: "Hilo no encontrado",

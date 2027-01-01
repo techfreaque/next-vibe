@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Prístup zamietnutý",
         description: "Nemáš oprávnenie zobraziť túto konverzáciu",
+        accessRecovery:
+          "Tvoj účet nemá prístup k tomuto chatu, preto ho neotvorí žiadny nástroj. Prejdi na účet s prístupom alebo požiadaj vlastníka o text.",
       },
       notFound: {
         title: "Konverzácia sa nenašla",

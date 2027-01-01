@@ -30,6 +30,7 @@ import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { ApiProvider, getFreeTierCreditRatio, resolveMediaCharge } from "next-vibe/agent/models/models";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
+import { musicDurationFor } from "next-vibe/agent/media/music-generation/enum";
 import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
 import { STT_AUTO_LANGUAGE } from "next-vibe/agent/media/shared/speech-language";
 import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
@@ -97,7 +98,7 @@ import {
 } from "./images/repository";
 import { V1MediaFileRepository } from "./media/[threadId]/[filename]/repository";
 import { V1ModelsRepository } from "./models/repository";
-import { musicDurationFor, V1MusicRepository } from "./music/repository";
+import { V1MusicRepository } from "./music/repository";
 import {
   fileToDataUri,
   signedMediaUrl,

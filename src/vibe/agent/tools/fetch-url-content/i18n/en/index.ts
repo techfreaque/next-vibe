@@ -116,7 +116,7 @@ export const translations = {
       ownStorageFileUnreadable:
         "The file is stored but could not be read right now. Try again in a moment.",
       privateThread:
-        "This link opens a private chat. Use {{tool}} with its thread ID to read the messages your account can access.",
+        "This link opens a chat. Use {{tool}} with its thread ID to read the messages your account can access.",
       validation: {
         title: "Validation Error",
         description: "The URL is invalid or missing",

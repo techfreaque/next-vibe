@@ -24,6 +24,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import type { ChatThread } from "../../../db";
 import { ChatMessageRole, ThreadModerationStatus } from "../../../enum";
 import { PublicBanRepository } from "../../../moderation/public-ban/repository";
+import { scopedTranslation as threadTranslation } from "../i18n";
 import { scopedTranslation } from "./i18n";
 
 // The creating browser's lead: none on the shared fixture row.
@@ -79,7 +80,7 @@ it("records the same owner-only gate for the HTTP and WS reads and keeps it serv
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
-      message: scopedTranslation
+      message: threadTranslation
         .scopedT(defaultLocale)
         .t("get.errors.forbidden.accessRecovery"),
     });

@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       ownStorageFileUnreadable:
         "Súbor je uložený, ale teraz sa ho nepodarilo načítať. Skús to o chvíľu znova.",
       privateThread:
-        "Tento odkaz otvára súkromný chat. Použi {{tool}} s ID chatu a prečítaj si správy, ku ktorým má tvoj účet prístup.",
+        "Tento odkaz otvára chat. Použi {{tool}} s ID chatu a prečítaj si správy, ku ktorým má tvoj účet prístup.",
       validation: {
         title: "Chyba overenia",
         description: "Adresa URL chýba alebo je neplatná",

@@ -55,9 +55,10 @@ export function refuseOwnAppRoute(
   if (!isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
     return null;
   }
+  // A chat of any folder: the chat tool knows who may read it.
   if (
     target &&
-    /^\/(?:[a-z-]+\/)?threads\/private(?:\/|$)/i.test(target.pathname)
+    /^\/(?:[a-z-]+\/)?threads\/[a-z]+(?:\/|$)/i.test(target.pathname)
   ) {
     return withRouteFailureSource(
       fail({

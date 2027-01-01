@@ -1,6 +1,6 @@
 /** Models put whole calls into a name: repeat and compare only its start. */
 export const UNKNOWN_NAME_LIMIT = 80;
-const CLOSEST_NAMES_LIMIT = 5;
+export const CLOSEST_NAMES_LIMIT = 5;
 
 const nameParts = (name: string): string[] =>
   name
@@ -10,7 +10,7 @@ const nameParts = (name: string): string[] =>
     .filter(Boolean);
 
 /** The parts that say something about the name. */
-const nameWords = (name: string): string[] =>
+export const nameWords = (name: string): string[] =>
   nameParts(name).filter((word) => word.length > 2 && word !== "tool");
 
 /** "code" finds "coder"; short words must be equal. */

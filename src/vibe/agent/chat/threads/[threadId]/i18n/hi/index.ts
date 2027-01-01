@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "एक्सेस नहीं है",
         description: "आपको यह थ्रेड देखने की अनुमति नहीं है",
+        accessRecovery:
+          "आपके खाते को इस चैट का ऐक्सेस नहीं है, इसलिए कोई भी टूल इसे नहीं खोल सकता। ऐक्सेस वाले खाते पर स्विच करें या चैट के मालिक से टेक्स्ट माँगें।",
       },
       notFound: {
         title: "थ्रेड नहीं मिला",

@@ -18,6 +18,7 @@ import {
   getPreferredName,
   getPreferredToolName,
 } from "../../core/core-utils/path";
+import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import { Methods } from "../../core/definition/enums";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { TranslatedKeyType } from "../../core/i18n/core/scoped-translation";
@@ -54,7 +55,12 @@ import type {
 } from "../definition";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
 import { asksForApproval, needsApproval } from "../needs-approval";
-import { closestNames, UNKNOWN_NAME_LIMIT } from "./closest-names";
+import {
+  CLOSEST_NAMES_LIMIT,
+  closestNames,
+  nameWords,
+  UNKNOWN_NAME_LIMIT,
+} from "./closest-names";
 import { pickedMediaModelRefusal } from "./picked-media-model";
 import type { RouteExecuteContext } from "./types";
 
@@ -341,7 +347,11 @@ export class ExecuteToolGuards {
     user: JwtPayloadType;
     locale: CountryLanguage;
     platform?: Platform;
-  }): Promise<string[]> {
+  }): Promise<{
+    names: string[];
+    /** The ones among them that fit the request, best first. */
+    closest: string[];
+  }> {
     const { permissions, user } = params;
     const platform = params.platform ?? Platform.AI;
     const [
@@ -349,11 +359,13 @@ export class ExecuteToolGuards {
       { permissionsRegistry },
       { getDefaultToolIdsForFolder },
       { readInstallationModulePolicy },
+      { searchCatalog },
     ] = await Promise.all([
       import("@/generated/endpoints/endpoint"),
       import("../../core/permissions/registry"),
       import("../../agent/chat/constants"),
       import("../../core/installation-modules/store.server"),
+      import("../../help-tool/repository/meta-filter"),
     ]);
     const { disabled } = await readInstallationModulePolicy();
     const defaults =
@@ -365,11 +377,28 @@ export class ExecuteToolGuards {
     const listed = permissions.availableTools?.map(({ toolId }) =>
       getPreferredName(toolId),
     );
+    const catalog = await ExecuteToolGuards.catalogTools(
+      user,
+      platform,
+      disabled,
+    );
     const known =
-      listed ??
-      (await ExecuteToolGuards.catalogToolNames(params, platform, disabled));
-    const ordered = new Set([
+      listed ?? catalog.map(({ toolName }) => getPreferredName(toolName));
+    // What a tool does finds it under another name: no name says "list" and
+    // "files" together, the texts of two tools do (prod 2027-01-01 VCl3oMio).
+    const fitting = new Set([
+      ...searchCatalog(
+        catalog,
+        nameWords(params.requested).join(" ") || params.requested,
+        ({ toolName }) => toolName,
+      )
+        .map(({ toolName }) => getPreferredName(toolName))
+        .filter((name) => !listed || listed.includes(name))
+        .slice(0, CLOSEST_NAMES_LIMIT),
       ...closestNames(params.requested, known),
+    ]);
+    const ordered = new Set([
+      ...fitting,
       ...(listed ? defaults.filter((name) => listed.includes(name)) : defaults),
       ...(listed ?? []),
     ]);
@@ -386,47 +415,45 @@ export class ExecuteToolGuards {
         continue;
       }
       if (names.length === REFUSAL_NAMED_TOOLS_LIMIT) {
-        return [...names, "…"];
+        names.push("…");
+        break;
       }
       names.push(name);
     }
-    return names;
+    return { names, closest: names.filter((name) => fitting.has(name)) };
   }
 
-  /** Enumerate eligible catalog names without loading the tools. */
-  private static async catalogToolNames(
-    params: { user: JwtPayloadType; locale: CountryLanguage },
+  /**
+   * Enumerate eligible catalog entries without loading the tools. In English:
+   * tool names are English, and so are the names models invent.
+   */
+  private static async catalogTools(
+    user: JwtPayloadType,
     platform: Platform,
     disabled: ReadonlySet<InstallationModuleId>,
-  ): Promise<string[]> {
+  ): Promise<EndpointMeta[]> {
     const [
       { loadEndpointsMeta },
       { filterMetaForUser },
-      { getLanguageFromLocale },
       { permissionsRegistry },
     ] = await Promise.all([
       import("../../help-tool/repository/meta-loader"),
       import("../../help-tool/repository/meta-filter"),
-      import("../../core/i18n/core/language-utils"),
       import("../../core/permissions/registry"),
     ]);
-    const { endpointsMeta } = await loadEndpointsMeta(
-      getLanguageFromLocale(params.locale),
-    );
+    const { endpointsMeta } = await loadEndpointsMeta("en");
     const accessible = filterMetaForUser(
       permissionsRegistry.filterByInstallationModules(endpointsMeta, disabled),
       platform,
-      params.user,
+      user,
     );
     // When names are equally close, show read operations before mutations.
-    const ordered =
-      platform === Platform.AI
-        ? accessible
-        : accessible.toSorted(
-            (left, right) =>
-              Number(right.method === "GET") - Number(left.method === "GET"),
-          );
-    return ordered.map(({ toolName }) => getPreferredName(toolName));
+    return platform === Platform.AI
+      ? accessible
+      : accessible.toSorted(
+          (left, right) =>
+            Number(right.method === "GET") - Number(left.method === "GET"),
+        );
   }
 
   /**
@@ -443,17 +470,17 @@ export class ExecuteToolGuards {
     platform?: Platform;
   }): Promise<{
     message: TranslatedKeyType;
-    /** Callable tools whose names share a word with the guess, for the log. */
+    /** Callable tools that fit the guess, for the log. */
     closestTools: string[];
   }> {
-    const tools = await ExecuteToolGuards.callableToolNames({
+    const { names, closest } = await ExecuteToolGuards.callableToolNames({
       ...params,
       requested: params.toolName,
     });
     const { t } = executeToolScopedTranslation.scopedT(params.locale);
     const toolName = params.toolName.trim().slice(0, UNKNOWN_NAME_LIMIT);
-    const others = tools.filter((name) => name !== EXECUTE_TOOL_ALIAS);
-    const closestTools = closestNames(params.toolName, others);
+    const others = names.filter((name) => name !== EXECUTE_TOOL_ALIAS);
+    const closestTools = closest.filter((name) => name !== EXECUTE_TOOL_ALIAS);
     const canDiscover =
       ExecuteToolGuards.checkToolPermission(
         TOOL_HELP_ALIAS,
@@ -980,7 +1007,7 @@ export class ExecuteToolGuards {
                 user,
                 locale: ctx.locale,
               })
-            ).join(", ")
+            ).names.join(", ")
           : "";
       const unknown = unknownTool
         ? await ExecuteToolGuards.unknownToolMessage({

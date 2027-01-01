@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       ownStorageFileUnreadable:
         "Berkas tersimpan, tetapi saat ini tidak bisa dibaca. Coba lagi sebentar lagi.",
       privateThread:
-        "Tautan ini membuka chat pribadi. Gunakan {{tool}} dengan ID chat untuk membaca pesan yang bisa diakses akunmu.",
+        "Tautan ini membuka chat. Gunakan {{tool}} dengan ID chat untuk membaca pesan yang bisa diakses akunmu.",
       validation: {
         title: "Kesalahan validasi",
         description: "URL tidak valid atau belum diisi",

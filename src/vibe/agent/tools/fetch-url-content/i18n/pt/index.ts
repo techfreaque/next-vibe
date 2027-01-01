@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
       ownStorageFileUnreadable:
         "O arquivo está salvo, mas não foi possível lê-lo agora. Tente de novo em instantes.",
       privateThread:
-        "Este link abre um chat privado. Use {{tool}} com o ID da conversa para ler as mensagens que sua conta pode acessar.",
+        "Este link abre um chat. Use {{tool}} com o ID da conversa para ler as mensagens que sua conta pode acessar.",
       validation: {
         title: "Erro de validação",
         description: "Informe uma URL válida",

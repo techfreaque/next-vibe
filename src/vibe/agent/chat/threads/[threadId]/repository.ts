@@ -200,7 +200,7 @@ export class ThreadByIdRepository {
       if (!(await canViewThread(user, thread, folder, logger, locale))) {
         const failure = withRouteFailureSource(
           fail({
-            message: t("get.errors.forbidden.title"),
+            message: t("get.errors.forbidden.accessRecovery"),
             errorType: ErrorResponseTypes.FORBIDDEN,
           }),
           "handler-result",

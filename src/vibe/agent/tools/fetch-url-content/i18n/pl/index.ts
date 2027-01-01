@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       ownStorageFileUnreadable:
         "Plik jest w Twoim magazynie, ale teraz nie dało się go odczytać. Spróbuj ponownie za chwilę.",
       privateThread:
-        "Ten link otwiera prywatny czat. Podaj identyfikator czatu w {{tool}}, aby przeczytać wiadomości, do których ma dostęp Twoje konto.",
+        "Ten link otwiera czat. Podaj identyfikator czatu w {{tool}}, aby przeczytać wiadomości, do których ma dostęp Twoje konto.",
       validation: {
         title: "Błąd Walidacji",
         description: "Adres URL jest nieprawidłowy lub brakujący",

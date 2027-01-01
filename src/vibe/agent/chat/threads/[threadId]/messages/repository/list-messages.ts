@@ -52,6 +52,7 @@ import {
   isOtherAccountsPrivateThread,
 } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
+import { scopedTranslation as threadTranslation } from "../../i18n";
 import { canReadThread } from "../../read-access";
 import { withAttachmentRemovalText } from "../attachment-moderation";
 import type { MessageListResponseOutput } from "../definition";
@@ -262,7 +263,9 @@ export async function listMessages(
     if (!(await canReadThread(thread, user, logger, locale, "list-messages"))) {
       const failure = withRouteFailureSource(
         fail({
-          message: t("get.errors.forbidden.accessRecovery"),
+          message: threadTranslation
+            .scopedT(locale)
+            .t("get.errors.forbidden.accessRecovery"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         }),
         "handler-result",

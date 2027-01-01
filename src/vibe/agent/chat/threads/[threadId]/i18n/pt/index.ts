@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Acesso negado",
         description: "Você não tem permissão para ver esta conversa",
+        accessRecovery:
+          "Sua conta não tem acesso a esta conversa, então nenhuma ferramenta consegue abri-la. Troque para uma conta com acesso ou peça o texto ao dono dela.",
       },
       notFound: {
         title: "Conversa não encontrada",

@@ -24,3 +24,24 @@ export const MUSIC_DURATION_SECONDS: Record<string, number> = {
   [MusicDuration.MEDIUM]: 20,
   [MusicDuration.LONG]: 30,
 };
+
+/** Requested seconds as the music tool's length bucket (nearest). */
+export function musicDurationFor(
+  seconds: number | undefined,
+): typeof MusicDurationValue {
+  if (seconds === undefined) {
+    return MusicDuration.MEDIUM;
+  }
+  let best: typeof MusicDurationValue = MusicDuration.MEDIUM;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const duration of Object.values(MusicDuration)) {
+    const distance = Math.abs(
+      (MUSIC_DURATION_SECONDS[duration] ?? 0) - seconds,
+    );
+    if (distance < bestDistance) {
+      best = duration;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}

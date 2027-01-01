@@ -422,7 +422,7 @@ function measuredOccurrenceEvidence(
       ([key, value]) =>
         typeof value === "number" ||
         typeof value === "boolean" ||
-        (key === "reason" &&
+        ((key === "reason" || key === "pathCategory") &&
           typeof value === "string" &&
           /^[a-z0-9-]{1,60}$/.test(value)),
     ),

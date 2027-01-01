@@ -556,7 +556,7 @@ it("lists what the skill can use when a model repeats a tool of the chat's forme
 
 it("does not list a tool the user's role may not call", async () => {
   expect(
-    await ExecuteToolGuards.callableToolNames({
+    (await ExecuteToolGuards.callableToolNames({
       requested: "bash",
       permissions: {
         availableTools: [
@@ -569,12 +569,12 @@ it("does not list a tool the user's role may not call", async () => {
       rootFolderId: DefaultFolderId.PRIVATE,
       user,
       locale: defaultLocale,
-    }),
+    })).names,
   ).toEqual(["web-search"]);
 });
 
 it("names the closest tools first and stops at a readable number", async () => {
-  const names = await ExecuteToolGuards.callableToolNames({
+  const { names } = await ExecuteToolGuards.callableToolNames({
     requested: "generate_picture",
     permissions: { availableTools: null, deniedToolIds: new Set() },
     rootFolderId: DefaultFolderId.PRIVATE,
@@ -587,6 +587,18 @@ it("names the closest tools first and stops at a readable number", async () => {
   expect(closestNames("fetch_page", ["web-search", "fetch-url"])).toEqual([
     "fetch-url",
   ]);
+});
+
+it("finds tools by what they do when no name says it", async () => {
+  const { closest } = await ExecuteToolGuards.callableToolNames({
+    requested: "list-files",
+    permissions: { availableTools: null, deniedToolIds: new Set() },
+    rootFolderId: DefaultFolderId.PRIVATE,
+    user,
+    locale: defaultLocale,
+  });
+  expect(closest.slice(0, 5)).toContain("cortex-list");
+  expect(closest.slice(0, 5)).toContain("thread-media-list");
 });
 
 it("lets the subject of a guessed name decide, not its common words", () => {

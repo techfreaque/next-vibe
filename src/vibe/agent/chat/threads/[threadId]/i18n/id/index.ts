@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Akses ditolak",
         description: "Anda tidak memiliki izin untuk melihat utas ini",
+        accessRecovery:
+          "Akun Anda tidak punya akses ke chat ini, jadi tidak ada alat yang bisa membukanya. Beralihlah ke akun yang punya akses atau minta teksnya kepada pemiliknya.",
       },
       notFound: {
         title: "Utas tidak ditemukan",

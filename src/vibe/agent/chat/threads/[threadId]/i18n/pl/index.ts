@@ -125,6 +125,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Zabronione",
         description: "Nie masz uprawnień do wyświetlenia tego wątku",
+        accessRecovery:
+          "Twoje konto nie ma dostępu do tego czatu, więc nie otworzy go żadne narzędzie. Przełącz się na konto z dostępem albo poproś właściciela o treść.",
       },
       notFound: {
         title: "Wątek nie znaleziony",

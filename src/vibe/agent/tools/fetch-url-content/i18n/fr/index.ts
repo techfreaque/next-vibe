@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
       ownStorageFileUnreadable:
         "Le fichier est bien enregistré, mais sa lecture a échoué pour l'instant. Réessaie dans un instant.",
       privateThread:
-        "Ce lien ouvre une conversation privée. Utilise {{tool}} avec son identifiant pour lire les messages auxquels ton compte a accès.",
+        "Ce lien ouvre une conversation. Utilise {{tool}} avec son identifiant pour lire les messages auxquels ton compte a accès.",
       validation: {
         title: "Erreur de validation",
         description: "L'URL est invalide ou manquante",

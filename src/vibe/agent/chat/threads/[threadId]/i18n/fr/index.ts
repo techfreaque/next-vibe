@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Accès refusé",
         description: "Vous n'avez pas l'autorisation de voir ce fil",
+        accessRecovery:
+          "Votre compte n'a pas accès à ce chat : aucun outil ne peut donc l'ouvrir. Passez à un compte qui y a accès ou demandez le texte à son propriétaire.",
       },
       notFound: {
         title: "Fil introuvable",

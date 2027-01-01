@@ -2445,6 +2445,21 @@ describe("renameToolFieldAliases", () => {
     );
   });
 
+  it("reads seconds as the nearest music length", () => {
+    // prod 2027-01-01 yTC83Lgl: generate_music { prompt, duration: 5 }.
+    const fields = ["prompt", "model", "duration", "inputMediaUrl"];
+    expect(
+      renameToolFieldAliases("generate_music", fields, {
+        prompt: "ambient synth",
+        duration: 5,
+      }),
+    ).toEqual({ prompt: "ambient synth", duration: "post.duration.short" });
+    const named = { prompt: "ambient synth", duration: "post.duration.long" };
+    expect(renameToolFieldAliases("generate_music", fields, named)).toBe(named);
+    const video = { prompt: "waves", duration: 5 };
+    expect(renameToolFieldAliases("generate_video", fields, video)).toBe(video);
+  });
+
   it("drops explicit null inputMediaUrl for image and music generation tools", () => {
     // prod T3WgBpmNrUKzS7oA: uncensored-lm-v1.2 passed inputMediaUrl: null.
     const mediaFields = ["prompt", "model", "aspectRatio", "inputMediaUrl"];

@@ -122,6 +122,8 @@ export const translations = {
       forbidden: {
         title: "Forbidden",
         description: "You don't have permission to view this thread",
+        accessRecovery:
+          "Your account has no access to this chat, so no tool can open it. Switch to an account with access, or ask its owner for the text.",
       },
       notFound: {
         title: "Thread Not Found",

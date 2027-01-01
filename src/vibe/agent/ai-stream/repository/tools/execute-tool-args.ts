@@ -70,6 +70,7 @@ import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constant
 import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/media/image-upscale/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constants";
+import { musicDurationFor } from "next-vibe/agent/media/music-generation/enum";
 import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
 import { IMAGE_BACKGROUND_PATTERN } from "next-vibe/agent/media/shared/image-format";
 import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/media/text-to-speech/constants";
@@ -2231,6 +2232,17 @@ export function renameToolFieldAliases(
     // ai-run and coding-agent name their run with it. It is a label only and
     // says nothing about the picture, clip or song (prod efLshwn8).
     result = without(result, "taskTitle");
+  }
+  const musicSeconds = result["duration"];
+  if (
+    (toolName === MUSIC_GEN_ALIAS ||
+      toolName.endsWith(`__${MUSIC_GEN_ALIAS}`)) &&
+    typeof musicSeconds === "number" &&
+    musicSeconds > 0
+  ) {
+    // Video and sound effects take seconds, music one of three lengths. A
+    // model that sent seconds here means the nearest one (prod yTC83Lgl).
+    result = { ...result, duration: musicDurationFor(musicSeconds) };
   }
   const repeatedRename = result["input"];
   if (
