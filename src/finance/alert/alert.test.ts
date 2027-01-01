@@ -350,10 +350,12 @@ describe("a wallet that is low", () => {
     }));
     const report = await compose(AlertKind.PROVIDER, {
       provider: FinanceSource.GAB,
-      item: finding(FinanceAlertType.LOW_BALANCE, FinanceSource.GAB, {
-        balanceCredits: 40,
-        thresholdCredits: 72,
-      }),
+      item: {
+        ...finding(FinanceAlertType.LOW_BALANCE, FinanceSource.GAB, {
+          balanceCredits: 40,
+          thresholdCredits: 72,
+        }),
+      },
     });
     expect(report.summary).toContain("40 credits left");
     expect(report.summary).toContain("lasts 40 hours");

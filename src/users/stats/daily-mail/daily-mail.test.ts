@@ -82,7 +82,7 @@ it("sends one mail for the day that is over, compared with the days before", asy
     }),
   );
   const run = (
-    data: { day?: string; send: boolean },
+    data: { day?: Date; send: boolean },
     mails = true,
   ): ReturnType<typeof SignupDailyMailRepository.run> =>
     SignupDailyMailRepository.run(
