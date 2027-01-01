@@ -37,6 +37,8 @@ const metadata = {
       },
     },
   },
+  answerRun: { runId: "run-1", apiProvider: "openrouter" },
+  usageMeter: { run: { evidence: { providerModel: "anthropic/claude" } } },
   turnTiming: {
     steps: [
       {

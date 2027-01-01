@@ -47,6 +47,7 @@ import {
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 
 import type { NativeRunOptions } from "../ai-stream/providers/native-agent/options/schema";
+import type { AnswerRun } from "../ai-stream/repository/run-state/turn-record";
 import type {
   ProviderFailureDetail,
   TurnTimingMetadata,
@@ -268,6 +269,8 @@ export type MessageMetadata = {
   /** The originating turn opted out of memory while this message was written. */
   memoryDisabled?: boolean;
   usageMeter?: UsageMeterMetadata;
+  /** The run that writes this row and its route (run-state/turn-record.ts). */
+  answerRun?: AnswerRun;
   /** Cost estimate for an individual model step during streaming. */
   stepCreditCost?: number;
   finishReason?: string;

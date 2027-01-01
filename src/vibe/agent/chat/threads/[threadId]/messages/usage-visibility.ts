@@ -151,7 +151,10 @@ function redactProviderNames(
   if (
     !metadata ||
     isAdminViewer(user) ||
-    (!metadata.streamError?.refusal && !metadata.turnTiming)
+    (!metadata.streamError?.refusal &&
+      !metadata.turnTiming &&
+      !metadata.answerRun &&
+      !metadata.usageMeter)
   ) {
     return message;
   }
@@ -160,6 +163,9 @@ function redactProviderNames(
     ...message,
     metadata: {
       ...metadata,
+      // Billing bookkeeping of the server; both carry the route.
+      answerRun: undefined,
+      usageMeter: undefined,
       streamError: streamError?.refusal
         ? {
             ...streamError,
@@ -303,6 +309,8 @@ function withoutWireProviderNames(entry: WidgetData): WidgetData {
     return entry;
   }
   const metadata = { ...entry.metadata };
+  delete metadata.answerRun;
+  delete metadata.usageMeter;
   const { streamError, turnTiming } = metadata;
   if (isWidgetRecord(streamError) && streamError.refusal !== undefined) {
     metadata.streamError = {
