@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     notPosted: "Solo se pueden anular lotes de nómina contabilizados.",
     unbalancedBatch:
       "Los importes no cuadran: el neto es el bruto menos impuesto, seguros y otras deducciones.",
-    periodClosed: "El mes de esta fecha está cerrado en los libros.",
+    periodClosed: "Ningún periodo contable abierto cubre esta fecha.",
     exchangeRateMissing:
       "No hay tipo de cambio de {{from}} a {{to}} para la fecha de pago.",
     postingFailed:

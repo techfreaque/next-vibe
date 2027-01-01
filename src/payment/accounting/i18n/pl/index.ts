@@ -67,6 +67,8 @@ export const translations: typeof enTranslations = {
   unverifiedTax:
     "Uzyskaj zweryfikowane rozbicie podatku lub jawnie ustaw dopuszczalną stawkę zero.",
   invalidAccounts: "Sprawdź aktywne konta firmy i ich przeznaczenie.",
+  periodMissing:
+    "Żaden okres księgowy nie obejmuje tej daty. Najpierw otwórz okres.",
   periodClosed: "Otwórz okres lub uzgodnij datę dowodu.",
   unverifiedRefundAllocation:
     "Uzyskaj zweryfikowany podział zwrotu lub uzgodnij go z pierwotną sprzedażą.",

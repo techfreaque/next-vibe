@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
     "Dapatkan rincian pajak yang terverifikasi atau tetapkan tarif 0% pada penawaran yang memenuhi syarat.",
   invalidAccounts:
     "Pastikan akun perusahaan aktif dan sesuai dengan fungsinya.",
+  periodMissing:
+    "Tidak ada periode akuntansi untuk tanggal ini. Buka periodenya dulu.",
   periodClosed:
     "Buka periode akuntansi atau rekonsiliasi tanggal pada sumber transaksi.",
   unverifiedRefundAllocation:

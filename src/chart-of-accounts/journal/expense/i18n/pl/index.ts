@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     account: "Wybierz rodzaj kosztu.",
     paidFrom: "Wybierz kasę lub bank.",
     period:
-      "Księgi za ten dzień są zamknięte. Wybierz dzień w otwartym miesiącu.",
+      "Tego dnia nie obejmuje żaden otwarty okres księgowy. Wybierz dzień z otwartego miesiąca.",
     cashBook: "Kasa {{desk}} ma własną książkę kasową. Zapisz płatność tam.",
     noTaxAccount:
       "W księgach brakuje konta dla podatku do odzyskania. Ustaw stawkę na 0 % albo dodaj konto.",

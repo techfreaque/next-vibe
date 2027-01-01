@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     notPosted: "Só lotes da folha lançados podem ser estornados.",
     unbalancedBatch:
       "Os valores não batem: o líquido é o bruto menos imposto, contribuições e outros descontos.",
-    periodClosed: "O mês desta data está fechado nos livros.",
+    periodClosed: "Nenhum período contabilístico aberto abrange esta data.",
     exchangeRateMissing:
       "Não há taxa de câmbio de {{from}} para {{to}} na data de pagamento.",
     postingFailed:

@@ -67,6 +67,8 @@ export const translations: typeof enTranslations = {
   unverifiedTax:
     "Obtén el desglose fiscal verificado o configura de forma explícita el tipo cero permitido.",
   invalidAccounts: "Comprueba las cuentas activas y su función.",
+  periodMissing:
+    "Ningún periodo contable cubre esta fecha. Abre primero el periodo.",
   periodClosed: "Abre el periodo o concilia la fecha del justificante.",
   unverifiedRefundAllocation:
     "Obtén el reparto verificado del reembolso o concílialo con la venta original.",

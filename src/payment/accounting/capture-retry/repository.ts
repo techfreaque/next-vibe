@@ -110,9 +110,29 @@ export class PaymentAccountingCaptureRepository {
           );
         }
       }
-      return isSettledPostStatus(status)
-        ? { kind: "posted", evidenceId, status }
-        : { kind: "postPending", evidenceId, status };
+      if (isSettledPostStatus(status)) {
+        return { kind: "posted", evidenceId, status };
+      }
+      // Logged here because the webhook and the retry task both pass through.
+      // Only a person can open a period, so waiting for one is a failure now,
+      // not after the last retry.
+      if (status === "periodMissing" || status === "periodClosed") {
+        logger.error(
+          status === "periodMissing"
+            ? "Payment cannot be booked: no accounting period covers its date"
+            : "Payment cannot be booked: the accounting period of its date is closed",
+          { evidenceId, status },
+        );
+      } else {
+        logger.warn(
+          "Verified accounting evidence is waiting for reconciliation",
+          {
+            evidenceId,
+            status,
+          },
+        );
+      }
+      return { kind: "postPending", evidenceId, status };
     } catch (error) {
       logger.error("Verified accounting evidence could not be posted", {
         evidenceId,
@@ -162,14 +182,6 @@ export class PaymentAccountingCaptureRepository {
         eventType: event.type,
         eventId: event.id,
       });
-    } else if (result.kind === "postPending") {
-      logger.warn(
-        "Verified accounting evidence is waiting for reconciliation",
-        {
-          evidenceId: result.evidenceId,
-          status: result.status,
-        },
-      );
     }
     return result;
   }

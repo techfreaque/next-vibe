@@ -72,7 +72,8 @@ export const translations = {
     purpose: "Say in a word or two what it was for.",
     account: "Choose what kind of cost this is.",
     paidFrom: "Choose cash or bank.",
-    period: "The books are closed for this day. Choose a day in an open month.",
+    period:
+      "No open accounting period covers this day. Choose a day in an open month.",
     cashBook:
       "The till {{desk}} has its own cash book. Record the payment there.",
     noTaxAccount:

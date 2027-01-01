@@ -66,6 +66,8 @@ export const translations = {
     "Obtain a verified tax breakdown or explicitly configure an eligible zero-rated offer.",
   invalidAccounts:
     "Check that the company's accounts are active and match their roles.",
+  periodMissing:
+    "No accounting period covers this date. Open the period first.",
   periodClosed: "Open the accounting period or reconcile the source date.",
   unverifiedRefundAllocation:
     "Obtain a verified refund allocation or reconcile this refund against the original sale.",

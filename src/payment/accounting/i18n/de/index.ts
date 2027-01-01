@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
   unverifiedTax:
     "Ermittle die geprüfte Steueraufteilung oder hinterlege ausdrücklich einen zulässigen Steuersatz von null.",
   invalidAccounts: "Prüfe die aktiven Unternehmenskonten und ihre Zuordnung.",
+  periodMissing:
+    "Für dieses Datum gibt es keine Buchungsperiode. Lege zuerst die Periode an.",
   periodClosed: "Öffne die Buchungsperiode oder gleiche das Belegdatum ab.",
   unverifiedRefundAllocation:
     "Ermittle die geprüfte Aufteilung der Erstattung oder gleiche sie mit dem ursprünglichen Verkauf ab.",

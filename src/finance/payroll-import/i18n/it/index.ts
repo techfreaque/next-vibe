@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     notPosted: "Si possono stornare solo lotti paghe registrati.",
     unbalancedBatch:
       "Gli importi non tornano: il netto è il lordo meno imposta, contributi e altre trattenute.",
-    periodClosed: "Il mese di questa data è chiuso nei conti.",
+    periodClosed: "Nessun periodo contabile aperto copre questa data.",
     exchangeRateMissing:
       "Nessun tasso di cambio da {{from}} a {{to}} disponibile per la data di pagamento.",
     postingFailed:

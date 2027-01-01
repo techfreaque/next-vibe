@@ -153,7 +153,7 @@ export const translations: typeof enTranslations = {
     notPosted: "Seuls les lots de paie comptabilisés peuvent être extournés.",
     unbalancedBatch:
       "Les montants ne concordent pas : le net est le brut moins impôt, cotisations et autres retenues.",
-    periodClosed: "Le mois de cette date est clôturé dans les comptes.",
+    periodClosed: "Aucune période comptable ouverte ne couvre cette date.",
     exchangeRateMissing:
       "Aucun taux de change de {{from}} vers {{to}} n'est disponible à la date de paiement.",
     postingFailed:

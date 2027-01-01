@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     account: "Vyberte druh nákladu.",
     paidFrom: "Vyberte pokladnicu alebo banku.",
     period:
-      "Účtovníctvo za tento deň je uzavreté. Vyberte deň v otvorenom mesiaci.",
+      "Tento deň nepokrýva žiadne otvorené účtovné obdobie. Vyberte deň v otvorenom mesiaci.",
     cashBook:
       "Pokladnica {{desk}} má vlastnú pokladničnú knihu. Zapíšte platbu tam.",
     noTaxAccount:

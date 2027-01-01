@@ -17,7 +17,7 @@
 
 import "server-only";
 
-import { and, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -27,7 +27,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { accountingPeriods, accountNodes } from "@/chart-of-accounts/db";
+import { accountNodes } from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
   type JournalSourceTypeDB,
@@ -43,11 +43,7 @@ import {
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
 import {
-  accountingDay,
-  nextAccountingDay,
-} from "@/chart-of-accounts/shared/journal-validation";
-import {
-  findOpenPeriod,
+  ledgerPeriodState,
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
@@ -170,41 +166,6 @@ export async function isPostableCompanyAccount(
   return Boolean(account);
 }
 
-/**
- * "open" when an open period covers the date, "closed" when only a closed or
- * locked period does, "missing" when the company keeps periods but none
- * covers the date, "none" when the company has no period at all.
- */
-export async function valuationPeriodState(
-  tx: LedgerTransaction,
-  companyId: string,
-  date: Date,
-): Promise<"open" | "closed" | "missing" | "none"> {
-  if (await findOpenPeriod(tx, companyId, date)) {
-    return "open";
-  }
-  const [period] = await tx
-    .select({ id: accountingPeriods.id })
-    .from(accountingPeriods)
-    .where(
-      and(
-        eq(accountingPeriods.companyId, companyId),
-        lt(accountingPeriods.startDate, nextAccountingDay(date)),
-        gte(accountingPeriods.endDate, accountingDay(date)),
-      ),
-    )
-    .limit(1);
-  if (period) {
-    return "closed";
-  }
-  const [anyPeriod] = await tx
-    .select({ id: accountingPeriods.id })
-    .from(accountingPeriods)
-    .where(eq(accountingPeriods.companyId, companyId))
-    .limit(1);
-  return anyPeriod ? "missing" : "none";
-}
-
 export interface StockValuationLine {
   /** Functional-currency value, positive. Rounded to cents here. */
   amount: number;
@@ -295,7 +256,7 @@ export async function postStockValuation(
     return success(skippedValuation(ValuationSkipReason.MISSING_ACCOUNTS));
   }
 
-  const periodState = await valuationPeriodState(
+  const periodState = await ledgerPeriodState(
     tx,
     params.companyId,
     params.date,
@@ -477,7 +438,7 @@ export async function postShortfallCatchUp(
     });
     return success(skippedValuation(ValuationSkipReason.MISSING_ACCOUNTS));
   }
-  const periodState = await valuationPeriodState(
+  const periodState = await ledgerPeriodState(
     tx,
     params.companyId,
     params.date,

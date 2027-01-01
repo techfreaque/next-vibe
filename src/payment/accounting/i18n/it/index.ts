@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
   unverifiedTax:
     "Ottieni il dettaglio dell’imposta o configura esplicitamente un’aliquota zero ammessa.",
   invalidAccounts: "Controlla i conti attivi e il loro utilizzo.",
+  periodMissing:
+    "Nessun periodo contabile copre questa data. Apri prima il periodo.",
   periodClosed: "Apri il periodo o riconcilia la data del documento.",
   unverifiedRefundAllocation:
     "Ottieni la ripartizione del rimborso o riconcilialo con la vendita originale.",

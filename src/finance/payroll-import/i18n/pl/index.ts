@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     notPosted: "Stornować można tylko zaksięgowane paczki płacowe.",
     unbalancedBatch:
       "Kwoty się nie zgadzają: netto to brutto minus podatek, składki i inne potrącenia.",
-    periodClosed: "Miesiąc tej daty jest zamknięty w księgach.",
+    periodClosed: "Tej daty nie obejmuje żaden otwarty okres księgowy.",
     exchangeRateMissing:
       "Brak kursu wymiany z {{from}} na {{to}} na dzień wypłaty.",
     postingFailed:

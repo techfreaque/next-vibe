@@ -149,7 +149,7 @@ export const translations = {
     notPosted: "Only posted payroll batches can be reversed.",
     unbalancedBatch:
       "The amounts do not add up: net must be gross minus tax, employee insurance and other deductions.",
-    periodClosed: "The month of this date is closed in the books.",
+    periodClosed: "No open accounting period covers this date.",
     exchangeRateMissing:
       "No exchange rate from {{from}} to {{to}} is available for the pay date.",
     postingFailed:

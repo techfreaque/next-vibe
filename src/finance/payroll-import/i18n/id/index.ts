@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     notPosted: "Hanya batch gaji yang sudah diposting yang bisa dibatalkan.",
     unbalancedBatch:
       "Jumlahnya tidak cocok: bersih = bruto dikurangi pajak, asuransi, dan potongan lain.",
-    periodClosed: "Bulan tanggal ini sudah ditutup di pembukuan.",
+    periodClosed: "Tidak ada periode akuntansi terbuka untuk tanggal ini.",
     exchangeRateMissing:
       "Tidak ada kurs dari {{from}} ke {{to}} untuk tanggal pembayaran.",
     postingFailed: "Gagal membuat atau memposting jurnal gaji yang seimbang.",

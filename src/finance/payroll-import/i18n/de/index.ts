@@ -154,7 +154,7 @@ export const translations: typeof enTranslations = {
     notPosted: "Nur gebuchte Lohnstapel können storniert werden.",
     unbalancedBatch:
       "Die Beträge gehen nicht auf: Der Lohn nach Abzügen muss der Auszahlung entsprechen.",
-    periodClosed: "Der Monat dieses Datums ist in den Büchern geschlossen.",
+    periodClosed: "Für dieses Datum ist keine Buchungsperiode offen.",
     exchangeRateMissing:
       "Für den Auszahlungstag gibt es keinen Wechselkurs von {{from}} nach {{to}}.",
     postingFailed:

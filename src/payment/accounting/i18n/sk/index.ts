@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
     "Získajte overený rozpis DPH alebo výslovne nastavte oprávnenú ponuku s nulovou sadzbou.",
   invalidAccounts:
     "Skontrolujte, či sú účty firmy aktívne a zodpovedajú svojim účelom.",
+  periodMissing:
+    "Tento dátum nepokrýva žiadne účtovné obdobie. Najprv otvorte obdobie.",
   periodClosed: "Otvorte účtovné obdobie alebo zosúlaďte dátum podkladu.",
   unverifiedRefundAllocation:
     "Získajte overený rozpis vrátenej platby alebo ju zosúlaďte s pôvodným predajom.",

@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
     account: "Pilih jenis biayanya.",
     paidFrom: "Pilih kas atau bank.",
     period:
-      "Pembukuan hari itu sudah ditutup. Pilih hari di bulan yang masih terbuka.",
+      "Tidak ada periode akuntansi terbuka untuk hari ini. Pilih hari di bulan yang terbuka.",
     cashBook:
       "Kas {{desk}} punya buku kas sendiri. Catat pembayarannya di sana.",
     noTaxAccount:

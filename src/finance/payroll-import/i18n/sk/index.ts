@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     notPosted: "Stornovať možno iba zaúčtované mzdové dávky.",
     unbalancedBatch:
       "Sumy nesedia: čistá mzda je hrubá mínus daň, poistenie a iné zrážky.",
-    periodClosed: "Mesiac tohto dátumu je v účtovníctve uzavretý.",
+    periodClosed: "Tento dátum nepokrýva žiadne otvorené účtovné obdobie.",
     exchangeRateMissing:
       "Pre deň výplaty nie je k dispozícii kurz z {{from}} na {{to}}.",
     postingFailed:

@@ -67,6 +67,8 @@ export const translations: typeof enTranslations = {
   unverifiedTax:
     "Obtenez la ventilation fiscale vérifiée ou configurez explicitement un taux nul admissible.",
   invalidAccounts: "Vérifiez les comptes actifs et leur affectation.",
+  periodMissing:
+    "Aucune période comptable ne couvre cette date. Ouvrez d'abord la période.",
   periodClosed: "Ouvrez la période ou vérifiez la date de la pièce.",
   unverifiedRefundAllocation:
     "Obtenez la ventilation du remboursement ou rapprochez-le de la vente originale.",

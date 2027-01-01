@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     account: "Scegli il tipo di spesa.",
     paidFrom: "Scegli cassa o banca.",
     period:
-      "I conti di quel giorno sono chiusi. Scegli un giorno di un mese aperto.",
+      "Nessun periodo contabile aperto copre questo giorno. Scegli un giorno di un mese aperto.",
     cashBook:
       "La cassa {{desk}} ha un proprio libro cassa. Annota lì il pagamento.",
     noTaxAccount:

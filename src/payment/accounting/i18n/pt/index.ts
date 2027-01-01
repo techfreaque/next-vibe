@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
     "Obtenha a discriminação verificada dos impostos ou configure a oferta com alíquota zero, se elegível.",
   invalidAccounts:
     "Confira se as contas da empresa estão ativas e se correspondem às funções contábeis.",
+  periodMissing:
+    "Nenhum período contabilístico abrange esta data. Abra primeiro o período.",
   periodClosed: "Abra o período contábil ou concilie a data do comprovante.",
   unverifiedRefundAllocation:
     "Obtenha o rateio verificado do reembolso ou concilie o reembolso com a venda original.",

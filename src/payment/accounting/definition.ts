@@ -39,6 +39,7 @@ const outcome = z.enum([
   "unverifiedTax",
   "invalidAccounts",
   "periodClosed",
+  "periodMissing",
   "unverifiedRefundAllocation",
   "deferredRefundNeedsReview",
   "feeNeedsBill",

@@ -105,6 +105,41 @@ export async function findOpenPeriod(
   return period;
 }
 
+/**
+ * "open" when an open period covers the date, "closed" when only a closed or
+ * locked period does, "missing" when the company keeps periods but none
+ * covers the date, "none" when the company has no period at all.
+ */
+export async function ledgerPeriodState(
+  tx: Pick<LedgerTransaction, "select">,
+  companyId: string,
+  date: Date,
+): Promise<"open" | "closed" | "missing" | "none"> {
+  if (await findOpenPeriod(tx, companyId, date)) {
+    return "open";
+  }
+  const [period] = await tx
+    .select({ id: accountingPeriods.id })
+    .from(accountingPeriods)
+    .where(
+      and(
+        eq(accountingPeriods.companyId, companyId),
+        lt(accountingPeriods.startDate, nextAccountingDay(date)),
+        gte(accountingPeriods.endDate, accountingDay(date)),
+      ),
+    )
+    .limit(1);
+  if (period) {
+    return "closed";
+  }
+  const [anyPeriod] = await tx
+    .select({ id: accountingPeriods.id })
+    .from(accountingPeriods)
+    .where(eq(accountingPeriods.companyId, companyId))
+    .limit(1);
+  return anyPeriod ? "missing" : "none";
+}
+
 export async function haveCompanyAccounts(
   tx: LedgerTransaction,
   companyId: string,

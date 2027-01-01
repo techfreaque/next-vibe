@@ -34,7 +34,10 @@ import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
-import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  ledgerPeriodState,
+  type LedgerTransaction,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import { catalogProducts } from "@/products/db";
@@ -45,7 +48,6 @@ import {
   findPostableAccountBySubtype,
   isPostableCompanyAccount,
   lockValuationCompany,
-  valuationPeriodState,
 } from "../stock/valuation-posting";
 import {
   allocateLandedCost,
@@ -416,11 +418,7 @@ export async function allocateLandedCostInTx(
 
   // 7. Ledger first: a closed period refuses before anything changes.
   const bookingDate = new Date(`${date}T12:00:00.000Z`);
-  const periodState = await valuationPeriodState(
-    tx,
-    input.companyId,
-    bookingDate,
-  );
+  const periodState = await ledgerPeriodState(tx, input.companyId, bookingDate);
   if (periodState === "closed" || periodState === "missing") {
     return fail({
       message:

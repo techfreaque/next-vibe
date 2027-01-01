@@ -40,7 +40,7 @@ import {
   validateJournalLines,
 } from "@/chart-of-accounts/shared/journal-validation";
 import {
-  findOpenPeriod,
+  ledgerPeriodState,
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
@@ -161,6 +161,7 @@ export type SalesAccountingResult =
         | "unverifiedTax"
         | "invalidAccounts"
         | "periodClosed"
+        | "periodMissing"
         | "unverifiedRefundAllocation"
         | "deferredRefundNeedsReview"
         | "feeNeedsBill"
@@ -1129,8 +1130,16 @@ export class SalesAccountingRepository {
           if (!lossAccount || (lossTax > 0 && !feeAccounts.vat)) {
             return { status: "invalidAccounts" };
           }
-          if (!(await findOpenPeriod(tx, companyId, evidence.sourceDate))) {
-            return { status: "periodClosed" };
+          const lossPeriod = await ledgerPeriodState(
+            tx,
+            companyId,
+            evidence.sourceDate,
+          );
+          if (lossPeriod !== "open") {
+            return {
+              status:
+                lossPeriod === "closed" ? "periodClosed" : "periodMissing",
+            };
           }
           const functionalCurrency = (company.currency ?? "EUR").toUpperCase();
           const rate = await lookupExchangeRate(
@@ -1743,8 +1752,15 @@ export class SalesAccountingRepository {
         ) {
           return { status: "missingMapping" };
         }
-        if (!(await findOpenPeriod(tx, companyId, evidence.sourceDate))) {
-          return { status: "periodClosed" };
+        const salePeriod = await ledgerPeriodState(
+          tx,
+          companyId,
+          evidence.sourceDate,
+        );
+        if (salePeriod !== "open") {
+          return {
+            status: salePeriod === "closed" ? "periodClosed" : "periodMissing",
+          };
         }
         const gross = evidence.grossMinor;
         const net = gross - tax;

@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     alreadyReversed: "यह पेरोल बैच पहले ही रिवर्स हो चुका है।",
     notPosted: "सिर्फ़ पोस्ट किए गए पेरोल बैच रिवर्स हो सकते हैं।",
     unbalancedBatch: "जोड़ नहीं मिलता: शुद्ध = कुल में से कर, बीमा और अन्य कटौती घटाकर।",
-    periodClosed: "इस तारीख का महीना खातों में बंद है।",
+    periodClosed: "इस तारीख के लिए कोई खुली लेखा अवधि नहीं है।",
     exchangeRateMissing:
       "भुगतान की तारीख के लिए {{from}} से {{to}} की विनिमय दर उपलब्ध नहीं है।",
     postingFailed: "बराबर पेरोल जर्नल एंट्री बनाई या पोस्ट नहीं की जा सकी।",
