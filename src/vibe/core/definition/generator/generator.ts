@@ -51,6 +51,7 @@ export const generator: GeneratorDefinition = {
       `${VIBE_DIR}/core/definition/resource-view.ts`,
       `${VIBE_DIR}/core/definition/resource-view-resolver.ts`,
       `${VIBE_DIR}/core/definition/ui-metadata.ts`,
+      `${VIBE_DIR}/core/definition/endpoints-meta-translation.ts`,
       `${VIBE_DIR}/core/definition/generator/generator-endpoints-meta.ts`,
       `${VIBE_DIR}/core/definition/generator/generator-route-handlers.ts`,
       `${VIBE_DIR}/core/permissions/registry.ts`,

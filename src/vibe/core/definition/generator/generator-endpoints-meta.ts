@@ -6,7 +6,8 @@
  *
  * Each file exports a typed `endpointsMeta` array with pre-translated display
  * fields (title, description, category, tags) plus raw structural data
- * (method, path, allowedRoles, aliases, icon, toolName).
+ * (method, path, allowedRoles, aliases, icon, toolName). Only the English file
+ * holds the structural data, the others add their texts to it.
  *
  * These files are pure data - no TS imports of definition files - so they are
  * tiny, fast, and safe to import on any platform including the client.
@@ -52,6 +53,7 @@ import type { WidgetData } from "../../utils/json";
 import { parseError } from "../../utils/parse-error";
 import type { ApiSection, CreateApiEndpointAny } from "../endpoint-base";
 import type { EndpointMeta } from "../endpoints-meta";
+import { endpointMetaText } from "../endpoints-meta-translation";
 import { ALL_METHODS, Methods } from "../enums";
 import { resolveResourceView } from "../resource-view-resolver";
 import {
@@ -68,6 +70,7 @@ const OUTPUT_DIR = `${getSiteGeneratedDir()}/endpoints/meta`;
  * pointed at <generated>/endpoints/endpoints-meta, which does not exist.
  */
 const ENDPOINTS_META_MODULE = `${VIBE_DIR}/core/definition/endpoints-meta.ts`;
+const META_TRANSLATION_MODULE = `${VIBE_DIR}/core/definition/endpoints-meta-translation.ts`;
 /** Entries per typed array literal in a generated locale file (see renderFile). */
 const META_CHUNK_SIZE = 200;
 
@@ -235,6 +238,7 @@ class EndpointsMetaGenerator {
 
       // ── 5. Generate one file per locale ─────────────────────────────────
 
+      let english: EndpointMeta[] | undefined;
       for (const locale of EndpointsMetaGenerator.GENERATE_LOCALES) {
         const fileName =
           EndpointsMetaGenerator.LOCALE_FILE_NAMES[locale] ?? locale;
@@ -246,11 +250,15 @@ class EndpointsMetaGenerator {
           locale,
           logger,
         );
-        const content = EndpointsMetaGenerator.renderFile(
-          entries,
-          locale,
-          outputFile,
-        );
+        const content = english
+          ? EndpointsMetaGenerator.renderTranslation(
+              entries,
+              english,
+              locale,
+              outputFile,
+            )
+          : EndpointsMetaGenerator.renderFile(entries, locale, outputFile);
+        english ??= entries;
 
         await writeGeneratedFile(outputFile, content);
         filesWritten++;
@@ -713,7 +721,7 @@ class EndpointsMetaGenerator {
   }
 
   /**
-   * Render the TypeScript source for one locale file.
+   * Render the TypeScript source of the English file, the first locale.
    * Pure data export - no imports of definition files.
    */
   private static renderFile(
@@ -749,6 +757,40 @@ import type { EndpointMeta } from "${getRelativeImportPath(ENDPOINTS_META_MODULE
 ${chunks.join("\n\n")}
 
 export const endpointsMeta: EndpointMeta[] = [${spread}];
+`;
+  }
+
+  /** Render a locale file that adds its texts to the English catalog. */
+  private static renderTranslation(
+    entries: EndpointMeta[],
+    english: EndpointMeta[],
+    locale: CountryLanguage,
+    outputFile: string,
+  ): string {
+    // eslint-disable-next-line i18next/no-literal-string
+    const header = generateFileHeader(
+      "AUTO-GENERATED FILE - DO NOT EDIT",
+      "generators/endpoints-meta",
+      { locale, entries: entries.length },
+    );
+    const texts = Object.fromEntries(
+      entries.flatMap((entry, index) => {
+        const source = english[index];
+        return source
+          ? [[entry.toolName, endpointMetaText(entry, source)] as const]
+          : [];
+      }),
+    );
+
+    // The texts stay inside the call: nothing holds them once it has run.
+    // eslint-disable-next-line i18next/no-literal-string
+    return `${header}
+
+import type { EndpointMeta } from "${getRelativeImportPath(ENDPOINTS_META_MODULE, outputFile)}";
+import { translateEndpointsMeta } from "${getRelativeImportPath(META_TRANSLATION_MODULE, outputFile)}";
+import { endpointsMeta as english } from "./en";
+
+export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, ${jsonToTs(texts)});
 `;
   }
 
