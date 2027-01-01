@@ -10,11 +10,19 @@ import { isAppPage, PageCopies } from "./page-copies";
 const MAX_BYTES = 768 * 1024 * 1024;
 const MAX_RENEWALS = 2;
 
-const copies = new PageCopies({
-  dir: `${TEMP_DIR}/page-copies`,
+declare global {
+  var __vibePageCopies: PageCopies | undefined;
+  /** Set by `src/instrumentation.ts`: Next loads this file outside the app's bundle and logger. */
+  var __vibePageCopyFailed: ((error: Error) => void) | undefined;
+}
+
+// One store per process, also when Next loads this file twice.
+const copies = (globalThis.__vibePageCopies ??= new PageCopies({
+  root: `${TEMP_DIR}/page-copies`,
   maxBytes: MAX_BYTES,
   maxRenewals: MAX_RENEWALS,
-});
+  onWriteFailed: (error): void => globalThis.__vibePageCopyFailed?.(error),
+}));
 
 /** Next's own cache, with the finished pages on disk in place of its memory. */
 export default class NextCacheHandler extends fileSystemCache.default {

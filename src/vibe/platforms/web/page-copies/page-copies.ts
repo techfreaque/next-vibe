@@ -1,15 +1,25 @@
-import { mkdirSync, rmSync } from "node:fs";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { readFile, rm, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { zstdCompress, zstdDecompress } from "node:zlib";
+import { constants, zstdCompress, zstdDecompress } from "node:zlib";
 
 import type { CacheHandlerValue } from "next/dist/server/lib/incremental-cache";
 import type { IncrementalCachedAppPageValue } from "next/dist/server/response-cache";
 import { z } from "zod";
 
+import { parseError } from "../../../core/utils/parse-error";
+import { isProcessRunning } from "../pid";
+
 const compress = promisify(zstdCompress);
 const decompress = promisify(zstdDecompress);
+
+/** With a checksum, so a damaged file fails to open and is never shown. */
+const COMPRESSION = { params: { [constants.ZSTD_c_checksumFlag]: 1 } };
+
+/** The copies take at most this part of the space they and the free disk have together. */
+const DISK_SHARE = 0.1;
+const FAILURE_REPORT_PAUSE_MS = 60 * 60 * 1000;
 
 /** Next declares its kinds as const enums, which Bun cannot import. */
 export function isAppPage(entry: {
@@ -56,18 +66,27 @@ export class PageCopies {
   private readonly renewals = new Map<string, number>();
   private totalBytes = 0;
   private fileCount = 0;
+  private failureReportedAt = -Infinity;
+  private readonly dir: string;
 
   constructor(
     private readonly options: {
-      dir: string;
+      /** Each process keeps its copies in a folder of its own in here. */
+      root: string;
       maxBytes: number;
       /** Old pages rendered again at the same time; all others stay as they are until then. */
       maxRenewals: number;
+      /** A copy could not be written. Called once an hour at most. */
+      onWriteFailed: (error: Error) => void;
     },
   ) {
-    // The files of an earlier start may name assets of another release.
-    rmSync(options.dir, { recursive: true, force: true });
-    mkdirSync(options.dir, { recursive: true });
+    this.dir = join(options.root, String(process.pid));
+    try {
+      removeLeftCopies(options.root);
+      mkdirSync(this.dir, { recursive: true });
+    } catch {
+      // Pages still render without copies, and the first write reports it.
+    }
   }
 
   async get(key: string, now = Date.now()): Promise<CacheHandlerValue | null> {
@@ -79,13 +98,16 @@ export class PageCopies {
       .then((file) => decompress(file))
       .then(unpackPage)
       .catch(() => null);
+    const isCurrent = this.copies.get(key) === copy;
     if (!value) {
-      if (this.copies.get(key) === copy) {
-        this.delete(key);
+      if (!isCurrent) {
+        // A newer copy took its place while the file was read.
+        return await this.get(key, now);
       }
+      this.delete(key);
       return null;
     }
-    if (this.copies.get(key) === copy) {
+    if (isCurrent) {
       this.copies.delete(key);
       this.copies.set(key, copy);
     }
@@ -102,17 +124,21 @@ export class PageCopies {
     lifetime: PageLifetime,
     now = Date.now(),
   ): Promise<void> {
-    const file = join(this.options.dir, `${String(this.fileCount++)}.zst`);
-    const packed = await compress(packPage(page));
-    const written = await writeFile(file, packed).then(
-      () => true,
-      () => false,
-    );
-    this.delete(key);
-    if (!written) {
+    const file = join(this.dir, `${String(this.fileCount++)}.zst`);
+    const packed = await compress(packPage(page), COMPRESSION);
+    try {
+      await writeFile(file, packed);
+    } catch (error) {
+      // The old copy stays: an old page is better than a render per request.
       await rm(file, { force: true }).catch(() => undefined);
+      await this.makeRoom();
+      if (now - this.failureReportedAt >= FAILURE_REPORT_PAUSE_MS) {
+        this.failureReportedAt = now;
+        this.options.onWriteFailed(parseError(error));
+      }
       return;
     }
+    this.delete(key);
     this.copies.set(key, {
       file,
       bytes: packed.byteLength,
@@ -120,12 +146,7 @@ export class PageCopies {
       lifetime,
     });
     this.totalBytes += packed.byteLength;
-    for (const oldest of this.copies.keys()) {
-      if (this.totalBytes <= this.options.maxBytes) {
-        break;
-      }
-      this.delete(oldest);
-    }
+    await this.makeRoom();
   }
 
   delete(key: string): void {
@@ -141,6 +162,24 @@ export class PageCopies {
   clear(): void {
     for (const key of [...this.copies.keys()]) {
       this.delete(key);
+    }
+  }
+
+  /** Drops the pages unused longest, earlier on a small or full disk. */
+  private async makeRoom(): Promise<void> {
+    const free = await statfs(this.dir).then(
+      ({ bavail, bsize }) => bavail * bsize,
+      () => Infinity,
+    );
+    const limit = Math.min(
+      this.options.maxBytes,
+      (free + this.totalBytes) * DISK_SHARE,
+    );
+    for (const oldest of this.copies.keys()) {
+      if (this.totalBytes <= limit) {
+        return;
+      }
+      this.delete(oldest);
     }
   }
 
@@ -170,6 +209,20 @@ export class PageCopies {
     }
     this.renewals.set(key, now);
     return true;
+  }
+}
+
+/**
+ * The folders of processes that ended, and of an earlier one with our id. They
+ * may name assets of another release. A running renderer keeps its own.
+ */
+function removeLeftCopies(root: string): void {
+  mkdirSync(root, { recursive: true });
+  for (const name of readdirSync(root)) {
+    const pid = Number(name);
+    if (pid === process.pid || !isProcessRunning(pid)) {
+      rmSync(join(root, name), { recursive: true, force: true });
+    }
   }
 }
 

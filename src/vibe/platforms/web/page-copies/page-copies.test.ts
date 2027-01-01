@@ -1,5 +1,12 @@
 import { afterAll, expect, it } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -13,16 +20,22 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 let stores = 0;
 function open(limits: { maxBytes?: number; maxRenewals?: number } = {}): {
+  home: string;
   dir: string;
   copies: PageCopies;
+  failures: string[];
 } {
-  const dir = join(root, String(stores++));
+  const home = join(root, String(stores++));
+  const failures: string[] = [];
   return {
-    dir,
+    home,
+    dir: join(home, String(process.pid)),
+    failures,
     copies: new PageCopies({
-      dir,
+      root: home,
       maxBytes: limits.maxBytes ?? 1_000_000,
       maxRenewals: limits.maxRenewals ?? 2,
+      onWriteFailed: (error) => failures.push(error.message),
     }),
   };
 }
@@ -113,15 +126,69 @@ it("renders a page again when its file is gone or broken", async () => {
   expect((await copies.get("/a"))?.value).toEqual(page("a2"));
 });
 
-it("starts empty and leaves nothing behind when it is cleared", async () => {
+it("never shows a page from a file with one wrong byte or a missing end", async () => {
   const { copies, dir } = open();
+  const long = page(Array.from({ length: 4000 }, (_, i) => i * 7919).join(" "));
+  await copies.set("/a", long, undefined);
+  const good = readFileSync(join(dir, "0.zst"));
+  for (let at = 0; at < good.length; at += 97) {
+    const bad = Buffer.from(good);
+    bad.writeUInt8(bad.readUInt8(at) ^ 1, at);
+    writeFileSync(join(dir, "0.zst"), bad);
+    const shown = (await copies.get("/a"))?.value;
+    expect(shown === undefined || Bun.deepEquals(shown, long)).toBe(true);
+    await copies.set("/a", long, undefined);
+    writeFileSync(join(dir, "0.zst"), "");
+    const [file = ""] = readdirSync(dir).filter((name) => name !== "0.zst");
+    writeFileSync(join(dir, file), good.subarray(0, at));
+    expect(await copies.get("/a")).toBeNull();
+    for (const name of readdirSync(dir)) {
+      rmSync(join(dir, name));
+    }
+    await copies.set("/a", long, undefined);
+  }
+});
+
+it("keeps the old page and reports once when no file can be written", async () => {
+  const { copies, dir, failures } = open();
+  await copies.set("/a", page("old"), undefined, 0);
+  const old = readFileSync(join(dir, "0.zst"));
+  rmSync(dir, { recursive: true });
+  await copies.set("/a", page("new"), undefined, 1000);
+  await copies.set("/b", page("b"), undefined, 2000);
+  expect(failures).toHaveLength(1);
+  expect(failures[0]).toContain("ENOENT");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "0.zst"), old);
+  expect((await copies.get("/a"))?.value).toEqual(page("old"));
+  expect(await copies.get("/b")).toBeNull();
+  await copies.set("/b", page("b"), undefined, 3000);
+  expect((await copies.get("/b"))?.value).toEqual(page("b"));
+});
+
+it("leaves no files when it is cleared, nor those of a process that ended", async () => {
+  const { copies, dir, home } = open();
   await copies.set("/a", page("a"), undefined);
   copies.clear();
   expect(await copies.get("/a")).toBeNull();
-  writeFileSync(join(dir, "old.zst"), "of the last release");
-  const next = new PageCopies({ dir, maxBytes: 1, maxRenewals: 1 });
+
+  const ended = Bun.spawnSync(["true"]).pid;
+  const running = String(process.ppid);
+  for (const owner of [String(ended), running, String(process.pid)]) {
+    mkdirSync(join(home, owner), { recursive: true });
+    writeFileSync(join(home, owner, "0.zst"), "of another renderer");
+  }
+  const next = new PageCopies({
+    root: home,
+    maxBytes: 1,
+    maxRenewals: 1,
+    onWriteFailed: () => undefined,
+  });
   expect(await next.get("/a")).toBeNull();
   expect(readdirSync(dir)).toEqual([]);
+  expect(readdirSync(home).toSorted()).toEqual(
+    [running, String(process.pid)].toSorted(),
+  );
 });
 
 it("fills the busiest kept pages of the sitemap first", async () => {

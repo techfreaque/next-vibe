@@ -2596,9 +2596,33 @@ export class ServerStartRepository {
       // Not admitted until the proxy opens (renderer stalls before that are
       // boot stalls, ../renderer-admission.ts).
       markRendererAdmitted(false);
+      // A new renderer has no copies yet, so each one gets a run of its own.
+      const keepPublicPages = (): void => {
+        if (disableProxy) {
+          return;
+        }
+        const renderer = ServerStartRepository.nextServerProcess;
+        void fillPageCopies({
+          baseUrl: `http://127.0.0.1:${nextPort}`,
+          distDir: NEXT_PROD_DIST_DIR,
+          token: rendererWarmupToken,
+          logger,
+          isStopping: () =>
+            ServerStartRepository.nextServerShuttingDown ||
+            ServerStartRepository.nextServerProcess !== renderer,
+        }).catch((error: Error) => {
+          logger.warn("Public pages could not be made ready as copies", {
+            error: parseError(error).message,
+          });
+        });
+      };
       const openProxy = async (): Promise<void> => {
         rendererWatchdog?.markStarted();
-        if (proxyStarted || ServerStartRepository.nextServerShuttingDown) {
+        if (ServerStartRepository.nextServerShuttingDown) {
+          return;
+        }
+        if (proxyStarted) {
+          keepPublicPages();
           return;
         }
         if (proxyOpening) {
@@ -2736,19 +2760,7 @@ export class ServerStartRepository {
           proxyStarted = true;
           markRendererAdmitted(true);
           onReady?.();
-          if (!disableProxy) {
-            void fillPageCopies({
-              baseUrl: `http://127.0.0.1:${nextPort}`,
-              distDir: NEXT_PROD_DIST_DIR,
-              token: rendererWarmupToken,
-              logger,
-              isStopping: () => ServerStartRepository.nextServerShuttingDown,
-            }).catch((error: Error) => {
-              logger.warn("Public pages could not be made ready as copies", {
-                error: parseError(error).message,
-              });
-            });
-          }
+          keepPublicPages();
         });
         try {
           await proxyOpening;

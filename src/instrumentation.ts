@@ -298,6 +298,12 @@ export async function register(): Promise<void> {
     },
   });
 
+  globalThis.__vibePageCopyFailed = (error): void => {
+    logger.warn("[Renderer] Finished pages could not be kept as files", {
+      error: error.message.replace(/, open '.*$/, ""),
+    });
+  };
+
   // The managed renderer gets this flag at runtime. Build workers do not
   // listen for uncaught exceptions or need the geo table.
   if (process.env["NEXT_MANUAL_SIG_HANDLE"] === "true") {

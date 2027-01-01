@@ -55,7 +55,7 @@ export const DEV_VITE_SHUTDOWN_GRACE_MS = 7000;
 /**
  * Check if a process with the given PID is still running
  */
-function isProcessRunning(pid: number): boolean {
+export function isProcessRunning(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
