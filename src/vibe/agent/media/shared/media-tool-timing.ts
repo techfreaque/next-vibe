@@ -155,6 +155,13 @@ export type MediaToolTiming =
       storeMs?: number;
     }
   | {
+      tool: "concat_image";
+      imageCount: number;
+      loadMs?: number;
+      encodeMs?: number;
+      storeMs?: number;
+    }
+  | {
       tool: "describe_audio" | "describe_image";
       resolveMs: number;
       downloadMs: number;

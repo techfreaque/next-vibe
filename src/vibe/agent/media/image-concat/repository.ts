@@ -14,6 +14,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
@@ -38,6 +39,10 @@ import {
 } from "../shared/image-ops";
 import { collectMediaFailure } from "../shared/media-generation";
 import {
+  type MediaToolTiming,
+  recordMediaToolTiming,
+} from "../shared/media-tool-timing";
+import {
   loadOwnMediaFile,
   storeOwnToolMedia,
   webPageRefusal,
@@ -45,6 +50,7 @@ import {
 import {
   DEFAULT_IMAGE_CONCAT_BACKGROUND,
   DEFAULT_IMAGE_CONCAT_LAYOUT,
+  IMAGE_CONCAT_ALIAS,
   IMAGE_CONCAT_MAX_IMAGES,
 } from "./constants";
 import type {
@@ -56,6 +62,8 @@ import { planImageConcat } from "./plan";
 
 const BYTES_PER_MB = 1024 * 1024;
 const LOG_TAG = "[ImageConcat]";
+/** One slow address must not hold back the other pictures. */
+const PARALLEL_LOADS = 4;
 
 export class ImageConcatRepository {
   static async concat(
@@ -70,9 +78,20 @@ export class ImageConcatRepository {
     const layout = data.layout ?? DEFAULT_IMAGE_CONCAT_LAYOUT;
     const format = data.format ?? DEFAULT_IMAGE_OUTPUT_FORMAT;
     const gap = data.gap ?? 0;
-    const sources: Array<{ bytes: Buffer; size: ImageSize }> = [];
-    for (const [index, url] of urls.entries()) {
-      const position = index + 1;
+    const timing: Extract<
+      MediaToolTiming,
+      { tool: typeof IMAGE_CONCAT_ALIAS }
+    > = { tool: IMAGE_CONCAT_ALIAS, imageCount: urls.length };
+    recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
+      ...timing,
+    }));
+    const load = async ({
+      url,
+      position,
+    }: {
+      url: string;
+      position: number;
+    }): Promise<ResponseType<{ bytes: Buffer; size: ImageSize }>> => {
       const loadedMissing = collectMediaFailure();
       const loaded = await loadOwnMediaFile({
         url,
@@ -136,7 +155,21 @@ export class ImageConcatRepository {
           position,
         );
       }
-      sources.push({ bytes: loaded.bytes, size });
+      return success({ bytes: loaded.bytes, size });
+    };
+    const loadStartedAt = performance.now();
+    const loads = await mapWithConcurrency(
+      urls.map((url, index) => ({ url, position: index + 1 })),
+      PARALLEL_LOADS,
+      load,
+    );
+    timing.loadMs = Math.round(performance.now() - loadStartedAt);
+    const sources: Array<{ bytes: Buffer; size: ImageSize }> = [];
+    for (const loaded of loads) {
+      if (!loaded.success) {
+        return loaded;
+      }
+      sources.push(loaded.data);
     }
 
     const plan = planImageConcat(
@@ -151,6 +184,7 @@ export class ImageConcatRepository {
     }
 
     let encoded: { bytes: Buffer; width: number; height: number };
+    const encodeStartedAt = performance.now();
     try {
       // One image decoded at a time, already at its planned size.
       const layers: CanvasLayer[] = [];
@@ -172,6 +206,7 @@ export class ImageConcatRepository {
         layers,
       );
       encoded = await encodeImage(canvas, format);
+      timing.encodeMs = Math.round(performance.now() - encodeStartedAt);
     } catch (error) {
       logger.error(`${LOG_TAG} Combining failed`, {
         error: parseError(error).message,
@@ -186,6 +221,7 @@ export class ImageConcatRepository {
       });
     }
 
+    const storeStartedAt = performance.now();
     const imageUrl = await storeOwnToolMedia({
       bytes: encoded.bytes,
       filename: `combined-image-${Date.now()}.${format}`,
@@ -195,6 +231,7 @@ export class ImageConcatRepository {
       logger,
       logTag: LOG_TAG,
     });
+    timing.storeMs = Math.round(performance.now() - storeStartedAt);
     if (!imageUrl) {
       return fail({
         message: t("post.errors.storeFailed"),

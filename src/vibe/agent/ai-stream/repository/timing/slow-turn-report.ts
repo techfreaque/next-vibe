@@ -482,9 +482,9 @@ function occurrenceEvidence({
     ...(media &&
       "loadMs" in media && {
         mediaLoadMs: media.loadMs,
-        mediaProbeMs: media.probeMs,
+        mediaProbeMs: "probeMs" in media ? media.probeMs : undefined,
         mediaEncodeMs: media.encodeMs,
-        mediaOutputMs: media.outputMs,
+        mediaOutputMs: "outputMs" in media ? media.outputMs : undefined,
         mediaStoreMs: media.storeMs,
         mediaWorkspaceWaitMs:
           "workspaceWaitMs" in media ? media.workspaceWaitMs : undefined,

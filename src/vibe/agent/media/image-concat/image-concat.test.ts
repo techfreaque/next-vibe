@@ -5,7 +5,7 @@
  * caller's own files open, nothing is billed.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
@@ -27,6 +27,8 @@ import {
   IMAGE_TOOL_MAX_PIXELS,
   IMAGE_TOOL_MAX_SIDE,
 } from "../shared/image-format";
+import { takeMediaToolTiming } from "../shared/media-tool-timing";
+import * as ownMedia from "../shared/own-media-file";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { gridColumns, planImageConcat } from "./plan";
@@ -181,6 +183,62 @@ it("retains the public source response status on an unavailable image", async ()
       },
     });
   } finally {
+    server.stop();
+  }
+});
+
+it("loads the pictures side by side, answers for the first bad one and keeps the stage times (prod T3tjhocr)", async () => {
+  const waiting = { now: 0, most: 0 };
+  const picture = await solid(4, 4, { r: 0, g: 0, b: 0 });
+  const server = servePublicMedia(
+    Object.fromEntries(
+      ["/a.png", "/b.png", "/c.png"].map((path) => [
+        path,
+        { bytes: picture, contentType: "image/png" },
+      ]),
+    ),
+  );
+  const callerToolCallId = `concat-${crypto.randomUUID()}`;
+  const load = spyOn(ownMedia, "loadOwnMediaFile").mockImplementation(
+    async ({ position }) => {
+      waiting.now++;
+      waiting.most = Math.max(waiting.most, waiting.now);
+      // The later picture fails sooner.
+      await Bun.sleep(position === 2 ? 60 : 20);
+      waiting.now--;
+      return position === 1
+        ? { bytes: picture, mimeType: "image/png", leadId: null, filename: null }
+        : null;
+    },
+  );
+  try {
+    const result = await ImageConcatRepository.concat(
+      definition.POST.requestSchema.parse({
+        imageUrls: ["/a.png", "/b.png", "/c.png"].map((path) =>
+          server.url(path),
+        ),
+      }),
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      t,
+      { ...makeHeadlessContext(undefined, undefined, "UTC"), callerToolCallId },
+    );
+    expect(waiting.most).toBe(3);
+    expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+      evidence: { position: 2 },
+    });
+    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+      tool: "concat_image",
+      imageCount: 3,
+      loadMs: expect.any(Number),
+    });
+  } finally {
+    load.mockRestore();
     server.stop();
   }
 });
