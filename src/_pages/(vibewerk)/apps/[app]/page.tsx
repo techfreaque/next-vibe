@@ -82,7 +82,7 @@ export function TanstackPage({
 }: AppPageData): JSX.Element {
   const { t: appsT } = appsTranslation.scopedT(locale);
   // One entry is the screen above.
-  const hasMore = app.menus.flatMap(({ entries }) => entries).length > 1;
+  const hasMore = app.pages.flatMap(({ entries }) => entries).length > 1;
   return (
     <SiteFrame locale={locale} contact>
       <EnquiryDraftProvider
@@ -124,7 +124,7 @@ export function TanstackPage({
               <Div>
                 <Headline size="small">{appsT("inside")}</Headline>
                 <Div className="mt-7 grid gap-x-10 gap-y-7 sm:grid-cols-2">
-                  {app.menus.map(({ label, entries }) => (
+                  {app.pages.map(({ label, entries }) => (
                     <Div key={label}>
                       <P className="text-lg font-semibold">{label}</P>
                       <P className="mt-1 text-base leading-relaxed text-muted-foreground">

@@ -27,7 +27,8 @@ export async function readSiteApps(
             icon,
             group,
             groupName: t(`launcherGroups.${group}`),
-            menus: menusOf(label, sections),
+            menus: sections.map((section) => section.label),
+            pages: pagesOf(label, sections),
           },
         ]
       : [],
@@ -41,10 +42,10 @@ const GENERAL_MENUS: readonly string[] = ["appMenuOverview", "appMenuSettings"];
  * A menu with a single page is that page: those stand together under the name
  * of the app, so no heading is left with nothing below it.
  */
-function menusOf(
+function pagesOf(
   appName: string,
   sections: Awaited<ReturnType<typeof companyOwnerApps>>[number]["sections"],
-): SiteApp["menus"] {
+): SiteApp["pages"] {
   const menus = sections.map(({ id, label, entries }) => ({
     id,
     label,
@@ -52,11 +53,11 @@ function menusOf(
   }));
   const isPage = ({ label, entries }: (typeof menus)[number]): boolean =>
     entries.every((entry) => entry === label);
-  const pages = menus
+  const single = menus
     .filter((menu) => isPage(menu) && !GENERAL_MENUS.includes(menu.id))
     .map(({ label }) => label);
   return [
-    ...(pages.length > 0 ? [{ label: appName, entries: pages }] : []),
+    ...(single.length > 0 ? [{ label: appName, entries: single }] : []),
     ...menus
       .filter((menu) => !isPage(menu))
       .map(({ label, entries }) => ({ label, entries })),

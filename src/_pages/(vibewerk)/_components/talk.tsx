@@ -71,7 +71,7 @@ export function Talk({
       onValueChange={(id) => setWay(WAYS.find((item) => item === id) ?? way)}
       className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
     >
-      <Div>
+      <Div className="lg:sticky lg:top-28">
         <Headline size="section">{t("talk.title")}</Headline>
         <TabsList
           aria-label={t("talk.label")}

@@ -70,11 +70,11 @@ export const translations = {
       text: "After that the contract renews.",
     },
     phone: {
-      title: "Phone and internet: cancel by {{date}}",
+      title: "Phone: cancel by {{date}}",
       text: "After that the contract renews.",
     },
     check: {
-      title: "Appliance test for Bäckerei Sommer ends on {{date}}",
+      title: "Appliance test ends on {{date}}",
       text: "Renew it or let it run out.",
     },
   },

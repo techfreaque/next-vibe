@@ -24,12 +24,12 @@ describe("the apps on the site", () => {
     },
   );
 
-  it("have no menu without pages and no name of a menu as its only page", async () => {
-    const menus = (await readSiteApps("de-DE")).flatMap(({ name, menus: own }) =>
-      own.map((menu) => ({ ...menu, app: name })),
+  it("have no group without pages and no name of a group as its only page", async () => {
+    const groups = (await readSiteApps("de-DE")).flatMap(({ name, pages }) =>
+      pages.map((group) => ({ ...group, app: name })),
     );
     expect(
-      menus.filter(
+      groups.filter(
         ({ app, label, entries }) =>
           entries.length === 0 ||
           (label !== app && entries.every((entry) => entry === label)),

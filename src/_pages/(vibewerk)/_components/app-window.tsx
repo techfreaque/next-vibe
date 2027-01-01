@@ -24,7 +24,7 @@ export function AppWindow({
       icon={<AppTile app={app} size="small" />}
       name={app.name}
       note={note}
-      menus={app.menus.map(({ label }) => label)}
+      menus={app.menus}
       className={className}
     >
       {children}

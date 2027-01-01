@@ -72,15 +72,15 @@ export const translations: typeof enTranslations = {
   },
   news: {
     van: {
-      title: "Leasing für den Transporter: Kündigung bis {{date}}",
+      title: "Transporter: kündbar bis {{date}}",
       text: "Danach verlängert sich der Vertrag.",
     },
     phone: {
-      title: "Telefon und Internet: Kündigung bis {{date}}",
+      title: "Telefon: kündbar bis {{date}}",
       text: "Danach verlängert sich der Vertrag.",
     },
     check: {
-      title: "Geräteprüfung für Bäckerei Sommer endet am {{date}}",
+      title: "Geräteprüfung endet am {{date}}",
       text: "Verlängern oder auslaufen lassen.",
     },
   },
