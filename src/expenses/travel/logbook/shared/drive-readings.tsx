@@ -109,17 +109,19 @@ export function DriveReadings({
   };
 
   const notes: string[] = [];
+  const km = entry?.ok ? entry.odometerEnd - entry.odometerStart : 0;
+  const doubt =
+    km > LONGEST_DRIVE_KM ? t("entry.long", { km: number(km) }) : undefined;
   if (entry?.ok) {
-    const km = entry.odometerEnd - entry.odometerStart;
-    notes.push(
-      km > LONGEST_DRIVE_KM
-        ? t("entry.long", { km: number(km) })
-        : t("entry.yours", {
-            km: number(km),
-            from: number(entry.odometerStart),
-            to: number(entry.odometerEnd),
-          }),
-    );
+    if (!doubt) {
+      notes.push(
+        t("entry.yours", {
+          km: number(km),
+          from: number(entry.odometerStart),
+          to: number(entry.odometerEnd),
+        }),
+      );
+    }
     if (entry.other) {
       const { drive, odometerStart, odometerEnd } = entry.other;
       notes.push(
@@ -216,12 +218,13 @@ export function DriveReadings({
           />
         )}
       </Div>
-      {start || notes.length > 0 ? (
+      {start || doubt || notes.length > 0 ? (
         <Div
           aria-live="polite"
           className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground"
         >
           {start ? <Div>{start}</Div> : null}
+          {doubt ? <Div className="text-warning">{doubt}</Div> : null}
           {notes.map((note) => (
             <Div key={note}>{note}</Div>
           ))}
