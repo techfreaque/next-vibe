@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     openRepaymentsByEmployee: "हर कर्मचारी को देना बाकी",
     openRepaymentsTotal: "कर्मचारियों को देना बाकी",
   },
-  category: "खर्च",
+  category: "खर्च और यात्रा",
   tags: {
     expenses: "खर्च",
   },

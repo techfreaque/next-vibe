@@ -184,6 +184,7 @@ export function TravelOrderGetWidget({
           purpose: TripPurpose.BUSINESS,
           route: driveRoute(trip),
         },
+        popNavigationOnSuccess: 1,
       }),
     );
   };

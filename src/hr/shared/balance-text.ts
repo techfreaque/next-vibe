@@ -53,6 +53,14 @@ export function explainBalance(
           }),
         ]
       : []),
+    ...(balance.lastYearLeft > 0
+      ? [
+          t("balance.why.lastYear", {
+            amount: amount(balance.lastYearLeft),
+            year: String(year - 1),
+          }),
+        ]
+      : []),
   ].join(", ");
   if (balance.requiresAllocation && balance.allocated === 0) {
     return [t("balance.why.noAllowance", { year: String(year) }), parts]

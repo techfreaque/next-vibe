@@ -297,6 +297,10 @@ export const translations: typeof enTranslations = {
     fuel: "Tankowanie podczas tego przejazdu",
     occasionHelp:
       "Kogo odwiedzasz lub po co był przejazd, na przykład: Nowak sp. z o.o., naprawa.",
+    readNone:
+      "Ten samochód nie ma jeszcze żadnego przejazdu. Odczytaj oba stany z licznika.",
+    readFirst:
+      "Przed tym dniem nie ma żadnego przejazdu. Następny zaczyna się od {{km}} km ({{date}}), więc ten kończy się najpóźniej tam. Wpisz stan licznika z chwili wyjazdu.",
     readBefore: "Wcześniej licznik pokazywał {{km}} km ({{date}}).",
     readAfter: "Następny przejazd zaczyna się od {{km}} km ({{date}}).",
     distance: "Twój przejazd: {{km}} km.",

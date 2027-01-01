@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     openRepaymentsByEmployee: "Pendiente por empleado",
     openRepaymentsTotal: "Pendiente de pagar a empleados",
   },
-  category: "Gastos",
+  category: "Gastos y viajes",
   tags: {
     expenses: "Gastos",
   },

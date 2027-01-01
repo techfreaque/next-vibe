@@ -358,6 +358,7 @@ export const translations: typeof enTranslations = {
     taken: "Disetujui",
     pending: "Menunggu",
     remaining: "Sisa",
+    lastYearLeft: "Sisa dari tahun sebelumnya",
     canSubmit: "Bisa mengajukan",
     canDecide: "Bisa memutuskan",
     canCancel: "Bisa membatalkan",
@@ -569,6 +570,12 @@ export const translations: typeof enTranslations = {
     title: "Isi jatah cuti",
     titleShort: "Isi jatah",
     description: "Berapa hari atau jam yang bisa diambil dalam setahun.",
+    carry: {
+      from: "Tahun asal hari cuti",
+      title: "Pindahkan sisa cuti {{year}}",
+      help: "Hari-hari itu keluar dari {{year}} dan dihitung di {{next}}. Tidak ada yang dihitung dua kali.",
+      note: "Dipindahkan dari {{year}} ke {{next}}",
+    },
     success: {
       title: "Jatah tersimpan",
       description: "Harinya sudah bisa dipakai.",
@@ -670,8 +677,10 @@ export const translations: typeof enTranslations = {
       waiting: "menunggu persetujuan {{amount}} ({{dates}})",
       more: "{{count}} lagi",
       noAllowance: "Jatah {{year}} belum diisi.",
+      lastYear: "sisa {{amount}} dari {{year}}, belum dipindahkan",
       nothing: "Belum ada catatan.",
     },
+    takeOver: "Pindahkan {{amount}} dari {{year}}",
     left: "{{type}}: sisa {{remaining}}",
     sentence: "{{type}}: sekarang sisa {{remaining}} ({{why}}).",
     after: "Setelah ini: {{amount}}.",
@@ -756,7 +765,7 @@ export const translations: typeof enTranslations = {
   },
   holidays: {
     counted: "Ini memakai {{amount}}.",
-    free: "Libur nasional tidak dihitung: {{days}}.",
+    free: "{{days}}: libur nasional, tidak dihitung.",
     regionUnknown:
       "Libur daerah baru dihitung jika daerahnya tercantum di alamat perusahaan.",
     national:
@@ -771,7 +780,12 @@ export const translations: typeof enTranslations = {
       title: "Dimuat",
       description: "Minggu ini sudah terbaru.",
     },
-    summary: "{{day}}: {{there}} dari {{total}} masuk, {{away}} cuti",
+    summary: "{{day}}: {{parts}}",
+    thereOf: "{{there}} dari {{total}} masuk",
+    awayCount: "{{count}} cuti",
+    askedCount: "{{count}} mengajukan cuti, belum diputuskan",
+    asked: "Diajukan, belum diputuskan ({{count}})",
+    decide: "Putuskan pengajuan",
     holiday: "{{day}} adalah libur nasional",
     nobodyWorks: "{{day}}: tidak ada yang dijadwalkan",
     day: {

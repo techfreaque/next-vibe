@@ -352,6 +352,7 @@ export const translations: typeof enTranslations = {
     taken: "मंज़ूर",
     pending: "मंज़ूरी बाकी",
     remaining: "बची",
+    lastYearLeft: "पिछले साल की बची",
     canSubmit: "सबमिट कर सकते हैं",
     canDecide: "फ़ैसला कर सकते हैं",
     canCancel: "कैंसल कर सकते हैं",
@@ -555,6 +556,12 @@ export const translations: typeof enTranslations = {
     title: "छुट्टी का कोटा दर्ज करें",
     titleShort: "कोटा दर्ज करें",
     description: "साल में कितने दिन या घंटे की छुट्टी ली जा सकती है।",
+    carry: {
+      from: "ये दिन किस साल के हैं",
+      title: "{{year}} की बची छुट्टी आगे बढ़ाएँ",
+      help: "ये दिन {{year}} से हटकर {{next}} में गिने जाते हैं। कुछ भी दो बार नहीं गिना जाता।",
+      note: "{{year}} से {{next}} में बढ़ाई गई",
+    },
     success: {
       title: "कोटा दर्ज हुआ",
       description: "अब ये दिन लिए जा सकते हैं।",
@@ -653,8 +660,10 @@ export const translations: typeof enTranslations = {
       waiting: "मंज़ूरी बाकी {{amount}} ({{dates}})",
       more: "{{count}} और",
       noAllowance: "{{year}} का कोटा अभी दर्ज नहीं है।",
+      lastYear: "{{year}} की {{amount}} बची, अभी आगे नहीं बढ़ाई",
       nothing: "कुछ दर्ज नहीं।",
     },
+    takeOver: "{{year}} की {{amount}} आगे बढ़ाएँ",
     left: "{{type}}: {{remaining}} बची",
     sentence: "{{type}}: अभी {{remaining}} बची ({{why}})।",
     after: "इसके बाद: {{amount}}।",
@@ -735,7 +744,7 @@ export const translations: typeof enTranslations = {
   },
   holidays: {
     counted: "इसमें {{amount}} कटेंगे।",
-    free: "सार्वजनिक छुट्टियाँ नहीं गिनी जातीं: {{days}}।",
+    free: "{{days}}: सार्वजनिक छुट्टियाँ, ये नहीं गिनी जातीं।",
     regionUnknown:
       "आपके राज्य की छुट्टियाँ तभी गिनी जाएँगी जब कंपनी के पते में राज्य लिखा हो।",
     national:
@@ -750,7 +759,12 @@ export const translations: typeof enTranslations = {
       title: "लोड हुआ",
       description: "हफ़्ता अपडेट है।",
     },
-    summary: "{{day}}: {{total}} में से {{there}} मौजूद, {{away}} छुट्टी पर",
+    summary: "{{day}}: {{parts}}",
+    thereOf: "{{total}} में से {{there}} मौजूद",
+    awayCount: "{{count}} छुट्टी पर",
+    askedCount: "{{count}} ने छुट्टी माँगी, फ़ैसला बाकी",
+    asked: "छुट्टी माँगी, फ़ैसला बाकी ({{count}})",
+    decide: "अर्ज़ियों पर फ़ैसला करें",
     holiday: "{{day}} को सार्वजनिक छुट्टी है",
     nobodyWorks: "{{day}}: किसी की ड्यूटी नहीं है",
     day: {

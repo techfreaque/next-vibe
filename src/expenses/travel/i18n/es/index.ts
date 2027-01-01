@@ -300,6 +300,10 @@ export const translations: typeof enTranslations = {
     fuel: "Repostaje en este trayecto",
     occasionHelp:
       "A quién visitaste o para qué fue el trayecto, por ejemplo: García S.L., reparación.",
+    readNone:
+      "Este coche aún no tiene trayectos. Lee las dos cifras en el cuentakilómetros.",
+    readFirst:
+      "No hay ningún trayecto antes de este día. El siguiente empieza en {{km}} km ({{date}}), así que este acaba ahí como muy tarde. Escribe lo que marcaba el coche al salir.",
     readBefore: "Antes el coche marcaba {{km}} km ({{date}}).",
     readAfter: "El trayecto siguiente empieza en {{km}} km ({{date}}).",
     distance: "Tu trayecto: {{km}} km.",

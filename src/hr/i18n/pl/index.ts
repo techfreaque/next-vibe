@@ -358,6 +358,7 @@ export const translations: typeof enTranslations = {
     taken: "Zaakceptowane",
     pending: "Czeka na akceptację",
     remaining: "Zostało",
+    lastYearLeft: "Zostało z poprzedniego roku",
     canSubmit: "Może złożyć",
     canDecide: "Może zdecydować",
     canCancel: "Może anulować",
@@ -565,6 +566,12 @@ export const translations: typeof enTranslations = {
     title: "Wpisz wymiar urlopu",
     titleShort: "Wpisz wymiar",
     description: "Ile dni lub godzin osoba może wykorzystać w roku.",
+    carry: {
+      from: "Rok, z którego pochodzą dni",
+      title: "Przenieś zaległy urlop z {{year}}",
+      help: "Dni znikają z {{year}} i liczą się w {{next}}. Nic nie liczy się dwa razy.",
+      note: "Przeniesienie z {{year}} na {{next}}",
+    },
     success: {
       title: "Wymiar wpisany",
       description: "Dni można już wykorzystać.",
@@ -664,8 +671,10 @@ export const translations: typeof enTranslations = {
       waiting: "czeka na akceptację: {{amount}} ({{dates}})",
       more: "jeszcze {{count}}",
       noAllowance: "Nie wpisano jeszcze wymiaru na {{year}}.",
+      lastYear: "z {{year}} zostało {{amount}}, jeszcze nieprzeniesione",
       nothing: "Brak wpisów.",
     },
+    takeOver: "Przenieś z {{year}}: {{amount}}",
     left: "{{type}}: zostało {{remaining}}",
     sentence: "{{type}}: teraz zostało {{remaining}} ({{why}}).",
     after: "Po tej nieobecności: {{amount}}.",
@@ -750,7 +759,7 @@ export const translations: typeof enTranslations = {
   },
   holidays: {
     counted: "Liczba dni do odjęcia: {{amount}}.",
-    free: "Święta się nie liczą: {{days}}.",
+    free: "{{days}}: święta, te dni się nie liczą.",
     regionUnknown:
       "Święta regionalne liczą się dopiero, gdy region jest w adresie firmy.",
     national:
@@ -765,7 +774,12 @@ export const translations: typeof enTranslations = {
       title: "Wczytano",
       description: "Tydzień jest aktualny.",
     },
-    summary: "{{day}}: obecni {{there}} z {{total}}, nieobecni {{away}}",
+    summary: "{{day}}: {{parts}}",
+    thereOf: "{{there}} z {{total}} obecnych",
+    awayCount: "nieobecni: {{count}}",
+    askedCount: "wnioski bez decyzji: {{count}}",
+    asked: "Wniosek bez decyzji ({{count}})",
+    decide: "Rozpatrz wnioski",
     holiday: "{{day}} to święto",
     nobodyWorks: "{{day}}: nikt nie ma zaplanowanej pracy",
     day: {

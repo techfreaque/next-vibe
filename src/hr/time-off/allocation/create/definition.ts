@@ -93,6 +93,14 @@ const { POST } = createEndpoint({
         columns: 4,
         schema: z.coerce.number().min(-366).max(2000),
       }),
+      carryFromYear: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        presentation: "year",
+        label: "allocationCreate.carry.from" as const,
+        hidden: true,
+        schema: z.coerce.number().int().min(2000).max(2100).optional(),
+      }),
       note: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

@@ -326,6 +326,9 @@ export async function dev(logger: EndpointLogger): Promise<void> {
     },
   ];
   for (const request of requests) {
+    // Paid leave never crosses New Year: each year counts its own days.
+    const lastDay = `${request.start.slice(0, 4)}-12-31`;
+    const end = request.end < lastDay ? request.end : lastDay;
     const decided =
       request.status === TimeOffRequestStatus.APPROVED ||
       request.status === TimeOffRequestStatus.REFUSED;
@@ -337,10 +340,10 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         employeeId: demoEmployeeId(companyId, request.employee),
         typeId: request.typeId,
         startDate: request.start,
-        endDate: request.end,
+        endDate: end,
         amount: countLeaveDays(
           request.start,
-          request.end,
+          end,
           { workWeek: null, extraWorkDays: [], daysOff: [] },
           { country: "DE", region: null },
         ).days.toFixed(2),

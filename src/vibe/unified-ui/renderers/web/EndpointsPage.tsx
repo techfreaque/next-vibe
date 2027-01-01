@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { P } from "next-vibe/ui/components/typography";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import {
   lazy,
   type ReactElement,
@@ -576,6 +577,42 @@ function EndpointsPageBody<
   const finalNavigationPop = finalNavigation.pop;
   const finalNavigationReplace = finalNavigation.replace;
   const finalNavigationStack = finalNavigation.stack;
+  const finishSaved = useCallback(
+    (
+      savedEndpoint: CreateApiEndpointAny | undefined,
+      responseData: WidgetData,
+    ): void => {
+      const entry = finalNavigationStack[finalNavigationStack.length - 1];
+      const popCount = entry?.popNavigationOnSuccess;
+      const replaceConfig = entry?.replaceOnSuccess;
+      if (!replaceConfig && !popCount) {
+        return;
+      }
+      // The form page closes, and with it the place that says it was saved.
+      if (savedEndpoint?.ui?.kind === "action" && !entry?.renderInModal) {
+        toast({
+          title: savedEndpoint.scopedTranslation
+            .scopedT(locale)
+            .t(savedEndpoint.successTypes.title),
+        });
+      }
+      if (replaceConfig) {
+        finalNavigationReplace(replaceConfig.endpoint, {
+          urlPathParams: replaceConfig.getUrlPathParams?.(responseData),
+          prefillFromGet: replaceConfig.prefillFromGet,
+          getEndpoint: replaceConfig.prefillFromGet
+            ? replaceConfig.getEndpoint
+            : undefined,
+        });
+        return;
+      }
+      for (let i = 0; i < (popCount ?? 0); i++) {
+        finalNavigationPop();
+      }
+      entry?.onSuccessCallback?.();
+    },
+    [finalNavigationPop, finalNavigationReplace, finalNavigationStack, locale],
+  );
 
   // Build mutation options with onSuccess callback for finalNavigation
   const mutationOptionsWithNav = useMemo(() => {
@@ -620,30 +657,7 @@ function EndpointsPageBody<
             return result;
           }
 
-          // Handle navigation pop or replace
-          const currentEntry =
-            finalNavigationStack[finalNavigationStack.length - 1];
-          const popCount = currentEntry?.popNavigationOnSuccess;
-          const replaceConfig = currentEntry?.replaceOnSuccess;
-          const successCallback = currentEntry?.onSuccessCallback;
-
-          if (replaceConfig) {
-            const urlPathParams = replaceConfig.getUrlPathParams
-              ? replaceConfig.getUrlPathParams(responseData)
-              : undefined;
-            finalNavigationReplace(replaceConfig.endpoint, {
-              urlPathParams,
-              prefillFromGet: replaceConfig.prefillFromGet,
-              getEndpoint: replaceConfig.prefillFromGet
-                ? replaceConfig.getEndpoint
-                : undefined,
-            });
-          } else if (popCount && popCount > 0) {
-            for (let i = 0; i < popCount; i++) {
-              finalNavigationPop();
-            }
-            successCallback?.();
-          }
+          finishSaved(endpoint.POST ?? endpoint.PUT, responseData);
           return undefined;
         },
       };
@@ -655,9 +669,7 @@ function EndpointsPageBody<
     endpoint.POST,
     endpoint.PUT,
     endpointOptions?.create?.mutationOptions,
-    finalNavigationPop,
-    finalNavigationReplace,
-    finalNavigationStack,
+    finishSaved,
   ]);
 
   // Create wrapped PATCH mutation options with finalNavigation handling
@@ -703,40 +715,11 @@ function EndpointsPageBody<
           }
         }
 
-        // Handle popNavigationOnSuccess or replaceOnSuccess from finalNavigation entry
-        const currentEntry =
-          finalNavigationStack[finalNavigationStack.length - 1];
-        const popCount = currentEntry?.popNavigationOnSuccess;
-        const replaceConfig = currentEntry?.replaceOnSuccess;
-        const successCallback = currentEntry?.onSuccessCallback;
-
-        if (replaceConfig) {
-          const urlPathParams = replaceConfig.getUrlPathParams
-            ? replaceConfig.getUrlPathParams(responseData)
-            : undefined;
-          finalNavigationReplace(replaceConfig.endpoint, {
-            urlPathParams,
-            prefillFromGet: replaceConfig.prefillFromGet,
-            getEndpoint: replaceConfig.prefillFromGet
-              ? replaceConfig.getEndpoint
-              : undefined,
-          });
-        } else if (popCount && popCount > 0) {
-          for (let i = 0; i < popCount; i++) {
-            finalNavigationPop();
-          }
-          successCallback?.();
-        }
+        finishSaved(patchEndpoint, responseData);
         return undefined;
       },
     };
-  }, [
-    endpoint.PATCH,
-    endpointOptions?.update?.mutationOptions,
-    finalNavigationPop,
-    finalNavigationReplace,
-    finalNavigationStack,
-  ]);
+  }, [endpoint.PATCH, endpointOptions?.update?.mutationOptions, finishSaved]);
 
   // Create wrapped DELETE mutation options with finalNavigation handling
   const deleteMutationOptionsWithNav = useMemo(() => {
@@ -781,30 +764,7 @@ function EndpointsPageBody<
           }
         }
 
-        // Handle popNavigationOnSuccess or replaceOnSuccess from finalNavigation entry
-        const currentEntry =
-          finalNavigationStack[finalNavigationStack.length - 1];
-        const popCount = currentEntry?.popNavigationOnSuccess;
-        const replaceConfig = currentEntry?.replaceOnSuccess;
-        const successCallback = currentEntry?.onSuccessCallback;
-
-        if (replaceConfig) {
-          const urlPathParams = replaceConfig.getUrlPathParams
-            ? replaceConfig.getUrlPathParams(responseData)
-            : undefined;
-          finalNavigationReplace(replaceConfig.endpoint, {
-            urlPathParams,
-            prefillFromGet: replaceConfig.prefillFromGet,
-            getEndpoint: replaceConfig.prefillFromGet
-              ? replaceConfig.getEndpoint
-              : undefined,
-          });
-        } else if (popCount && popCount > 0) {
-          for (let i = 0; i < popCount; i++) {
-            finalNavigationPop();
-          }
-          successCallback?.();
-        }
+        finishSaved(deleteEndpoint, responseData);
         return undefined;
       },
       // DELETE is idempotent: a 404 means the target is already gone (other
@@ -837,8 +797,8 @@ function EndpointsPageBody<
     endpoint.DELETE,
     endpointOptions?.delete?.mutationOptions,
     finalNavigationPop,
-    finalNavigationReplace,
     finalNavigationStack,
+    finishSaved,
   ]);
 
   // Merge finalNavigation-aware mutation options and endpoint's built-in options.

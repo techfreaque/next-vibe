@@ -45,8 +45,12 @@ const { POST } = createEndpoint({
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {
-      onSuccess: async ({ requestData, logger }) => {
-        const { refreshLogbook } = await import("../shared/refresh");
+      onSuccess: async ({ requestData, responseData, logger }) => {
+        const [{ refreshLogbook }, { markJustSaved }] = await Promise.all([
+          import("../shared/refresh"),
+          import("next-vibe/unified-ui/hooks/use-just-saved"),
+        ]);
+        markJustSaved(responseData.tripId);
         await refreshLogbook(logger, {
           travelOrderIds: [requestData.travelOrderId],
         });

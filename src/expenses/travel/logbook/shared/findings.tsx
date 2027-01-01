@@ -20,7 +20,8 @@ import { scopedTranslation } from "../../i18n";
 import type { LogbookFindingView } from "./drive-fields";
 import { useOpenDrive } from "./open-drive";
 
-const SHOWN_FINDINGS = 3;
+/** One thing to solve at a time: the drives stay in sight. */
+const SHOWN_FINDINGS = 1;
 
 /** The day of a drive, with its route when both drives are from one day. */
 function driveName(

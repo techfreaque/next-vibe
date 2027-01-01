@@ -359,6 +359,7 @@ export const translations: typeof enTranslations = {
     taken: "Genehmigt",
     pending: "Beantragt",
     remaining: "Übrig",
+    lastYearLeft: "Übrig aus dem Vorjahr",
     canSubmit: "Darf einreichen",
     canDecide: "Darf entscheiden",
     canCancel: "Darf stornieren",
@@ -576,6 +577,12 @@ export const translations: typeof enTranslations = {
     titleShort: "Anspruch eintragen",
     description:
       "Wie viele Tage oder Stunden die Person in einem Jahr frei nehmen kann.",
+    carry: {
+      from: "Jahr, aus dem die Tage kommen",
+      title: "Resturlaub aus {{year}} übernehmen",
+      help: "Die Tage gehen aus {{year}} heraus und zählen dann in {{next}}. Nichts zählt doppelt.",
+      note: "Übertrag von {{year}} nach {{next}}",
+    },
     success: {
       title: "Anspruch eingetragen",
       description: "Die Tage können jetzt genommen werden.",
@@ -680,8 +687,10 @@ export const translations: typeof enTranslations = {
       waiting: "{{amount}} beantragt ({{dates}})",
       more: "{{count}} weitere",
       noAllowance: "Für {{year}} ist noch kein Anspruch eingetragen.",
+      lastYear: "{{amount}} aus {{year}} übrig, noch nicht übernommen",
       nothing: "Nichts eingetragen.",
     },
+    takeOver: "{{amount}} aus {{year}} übernehmen",
     left: "{{type}}: {{remaining}} übrig",
     sentence: "{{type}}: jetzt {{remaining}} übrig ({{why}}).",
     after: "Danach: {{amount}}.",
@@ -768,7 +777,7 @@ export const translations: typeof enTranslations = {
   },
   holidays: {
     counted: "Das kostet {{amount}}.",
-    free: "Feiertage kosten nichts: {{days}}.",
+    free: "{{days}}: Feiertage, die kosten nichts.",
     regionUnknown:
       "Feiertage deines Bundeslands zählen erst, wenn es in der Firmenadresse steht.",
     national:
@@ -783,7 +792,12 @@ export const translations: typeof enTranslations = {
       title: "Geladen",
       description: "Die Woche ist aktuell.",
     },
-    summary: "{{day}}: {{there}} von {{total}} da, abwesend: {{away}}",
+    summary: "{{day}}: {{parts}}",
+    thereOf: "{{there}} von {{total}} da",
+    awayCount: "{{count}} abwesend",
+    askedCount: "{{count}} beantragt, noch nicht entschieden",
+    asked: "Beantragt, noch nicht entschieden ({{count}})",
+    decide: "Anträge entscheiden",
     holiday: "{{day}} ist ein Feiertag",
     nobodyWorks: "{{day}}: Niemand ist eingeplant",
     day: {

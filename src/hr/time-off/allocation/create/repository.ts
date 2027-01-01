@@ -26,8 +26,13 @@ import {
   hrServerError,
   loadEmployee,
   loadTimeOffType,
+  lockEmployee,
 } from "../../../shared/access";
-import { roundAmount, timeOffTypeName } from "../../../shared/time-off";
+import {
+  computeBalances,
+  roundAmount,
+  timeOffTypeName,
+} from "../../../shared/time-off";
 import type {
   AllocationCreateRequestOutput,
   AllocationCreateResponseOutput,
@@ -75,18 +80,66 @@ export class AllocationCreateRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      const [created] = await db
-        .insert(hrTimeOffAllocations)
-        .values({
-          companyId: employee.data.row.companyId,
-          employeeId: employee.data.row.id,
-          typeId: type.data.row.id,
-          year: data.year,
-          amount: String(amount),
-          note: clean(data.note),
-          createdByUserId: userId,
-        })
-        .returning();
+      const typeRow = type.data.row;
+      const granted = {
+        companyId: employee.data.row.companyId,
+        employeeId: employee.data.row.id,
+        typeId: typeRow.id,
+        note: clean(data.note),
+        createdByUserId: userId,
+      };
+      const saved = await db.transaction(
+        async (
+          tx,
+        ): Promise<
+          ResponseType<typeof hrTimeOffAllocations.$inferSelect | undefined>
+        > => {
+          const { carryFromYear } = data;
+          if (carryFromYear !== undefined) {
+            await lockEmployee(tx, granted.employeeId);
+            const [left] = (
+              await computeBalances(
+                tx,
+                granted.companyId,
+                [granted.employeeId],
+                carryFromYear + 1,
+                locale,
+              )
+            ).filter(({ typeId }) => typeId === typeRow.id);
+            const available = left?.lastYearLeft ?? 0;
+            if (
+              data.year !== carryFromYear + 1 ||
+              amount < 0 ||
+              amount > available
+            ) {
+              return fail({
+                message: t("errors.overBalance", {
+                  remaining: String(available),
+                  type: timeOffTypeName(typeRow.name, locale),
+                  year: String(carryFromYear),
+                  amount: String(amount),
+                }),
+                errorType: ErrorResponseTypes.CONFLICT,
+              });
+            }
+            // Out of the old year, so that no day counts twice.
+            await tx.insert(hrTimeOffAllocations).values({
+              ...granted,
+              year: carryFromYear,
+              amount: String(-amount),
+            });
+          }
+          const [row] = await tx
+            .insert(hrTimeOffAllocations)
+            .values({ ...granted, year: data.year, amount: String(amount) })
+            .returning();
+          return success(row);
+        },
+      );
+      if (!saved.success) {
+        return saved;
+      }
+      const created = saved.data;
       if (!created) {
         return hrServerError(locale);
       }

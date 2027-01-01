@@ -88,6 +88,7 @@ export type TableRowProps = {
   onKeyDown?: (e: DivKeyboardEvent) => void;
   role?: string;
   tabIndex?: number;
+  ref?: React.Ref<HTMLTableRowElement>;
 } & StyleType;
 
 export function TableRow({

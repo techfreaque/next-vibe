@@ -299,6 +299,10 @@ export const translations: typeof enTranslations = {
     fuel: "Abastecimento neste trajeto",
     occasionHelp:
       "Quem você visitou ou para que foi o trajeto, por exemplo: Silva Ltda., conserto.",
+    readNone:
+      "Este carro ainda não tem trajetos. Leia os dois números no hodômetro.",
+    readFirst:
+      "Não há trajeto antes deste dia. O seguinte começa em {{km}} km ({{date}}), então este termina ali no máximo. Informe o que o hodômetro marcava na saída.",
     readBefore: "Antes o carro estava com {{km}} km ({{date}}).",
     readAfter: "O trajeto seguinte começa em {{km}} km ({{date}}).",
     distance: "Seu trajeto: {{km}} km.",

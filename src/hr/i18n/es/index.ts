@@ -364,6 +364,7 @@ export const translations: typeof enTranslations = {
     taken: "Aprobados",
     pending: "Pendientes",
     remaining: "Quedan",
+    lastYearLeft: "Quedan del año anterior",
     canSubmit: "Puede enviar",
     canDecide: "Puede decidir",
     canCancel: "Puede cancelar",
@@ -579,6 +580,12 @@ export const translations: typeof enTranslations = {
     title: "Asignar días",
     titleShort: "Asignar días",
     description: "Cuántos días u horas puede usar la persona en un año.",
+    carry: {
+      from: "Año del que vienen los días",
+      title: "Traspasar los días de {{year}}",
+      help: "Los días salen de {{year}} y cuentan en {{next}}. Nada cuenta dos veces.",
+      note: "Traspaso de {{year}} a {{next}}",
+    },
     success: {
       title: "Días asignados",
       description: "Los días ya se pueden usar.",
@@ -682,8 +689,10 @@ export const translations: typeof enTranslations = {
       waiting: "{{amount}} pendientes ({{dates}})",
       more: "{{count}} más",
       noAllowance: "Aún no hay días asignados para {{year}}.",
+      lastYear: "quedan {{amount}} de {{year}}, sin traspasar",
       nothing: "Nada registrado.",
     },
+    takeOver: "Traspasar {{amount}} de {{year}}",
     left: "{{type}}: quedan {{remaining}}",
     sentence: "{{type}}: ahora quedan {{remaining}} ({{why}}).",
     after: "Después: {{amount}}.",
@@ -769,7 +778,7 @@ export const translations: typeof enTranslations = {
   },
   holidays: {
     counted: "Se descuentan {{amount}}.",
-    free: "Los festivos no cuentan: {{days}}.",
+    free: "{{days}}: festivos, no cuentan.",
     regionUnknown:
       "Los festivos de tu región solo cuentan si aparece en la dirección de la empresa.",
     national:
@@ -784,7 +793,12 @@ export const translations: typeof enTranslations = {
       title: "Cargado",
       description: "La semana está al día.",
     },
-    summary: "{{day}}: presentes: {{there}} de {{total}}, ausentes: {{away}}",
+    summary: "{{day}}: {{parts}}",
+    thereOf: "presentes: {{there}} de {{total}}",
+    awayCount: "ausentes: {{count}}",
+    askedCount: "pedido y sin decidir: {{count}}",
+    asked: "Pedido, sin decidir ({{count}})",
+    decide: "Decidir las solicitudes",
     holiday: "{{day}} es festivo",
     nobodyWorks: "{{day}}: nadie tiene turno",
     day: {

@@ -111,6 +111,8 @@ export interface TimeOffBalance {
   pending: number;
   /** null = no allocation needed (unlimited). */
   remaining: number | null;
+  /** Left at the end of the year before and not taken over. */
+  lastYearLeft: number;
   /** The approved and waiting leave the numbers come from, oldest first. */
   absences: {
     startDate: string;
@@ -137,8 +139,9 @@ export function requestStartsInYear(year: number): SQL | undefined {
 }
 
 /**
- * Balances per employee and active type for one calendar year.
- * Requests count in the year they start. remaining = allocated - approved - submitted.
+ * Balances per employee and active type for one calendar year, and what the
+ * year before left over. Taking leave over moves it out of the old year, so
+ * the rest disappears there by itself.
  */
 export async function computeBalances(
   reader: HrReader,
@@ -147,6 +150,34 @@ export async function computeBalances(
   year: number,
   locale: CountryLanguage,
 ): Promise<TimeOffBalance[]> {
+  const ofYear = (wanted: number): Promise<YearBalance[]> =>
+    balancesOfYear(reader, companyId, employeeIds, wanted, locale);
+  const balances = await ofYear(year);
+  const before = new Map(
+    (await ofYear(year - 1)).map(({ employeeId, typeId, remaining }) => [
+      `${employeeId} ${typeId}`,
+      remaining,
+    ]),
+  );
+  return balances.map((balance) => ({
+    ...balance,
+    lastYearLeft: Math.max(
+      0,
+      before.get(`${balance.employeeId} ${balance.typeId}`) ?? 0,
+    ),
+  }));
+}
+
+type YearBalance = Omit<TimeOffBalance, "lastYearLeft">;
+
+/** Requests count in the year they start. remaining = allocated - approved - submitted. */
+async function balancesOfYear(
+  reader: HrReader,
+  companyId: string,
+  employeeIds: readonly string[],
+  year: number,
+  locale: CountryLanguage,
+): Promise<YearBalance[]> {
   if (employeeIds.length === 0) {
     return [];
   }
@@ -198,7 +229,7 @@ export async function computeBalances(
     )
     .orderBy(asc(hrTimeOffRequests.startDate));
 
-  const balances: TimeOffBalance[] = [];
+  const balances: YearBalance[] = [];
   for (const employeeId of employeeIds) {
     for (const type of types) {
       const allocated = roundAmount(sumFor(allocations, employeeId, type.id));

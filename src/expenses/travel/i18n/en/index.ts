@@ -296,6 +296,10 @@ export const translations = {
     fuel: "Refuelled on this drive",
     occasionHelp:
       "Who you visited or what the drive was for, for example: Miller Ltd, repair.",
+    readNone:
+      "This car has no drives yet. Read both figures from the odometer.",
+    readFirst:
+      "No drive is entered before this day. The next one starts at {{km}} km ({{date}}), so this one ends there at the latest. Enter the reading from when you set off.",
     readBefore: "Before that, the car stood at {{km}} km ({{date}}).",
     readAfter: "The next drive starts at {{km}} km ({{date}}).",
     distance: "Your drive: {{km}} km.",

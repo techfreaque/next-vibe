@@ -30,6 +30,7 @@ import {
   canSeePrivate,
   directReportIds,
   hrServerError,
+  isHrAdmin,
   linkedEmployeeIds,
   resolveHrCompany,
 } from "../../shared/access";
@@ -80,6 +81,7 @@ export class TimeOffTeamRepository {
           summary: summarizeDay([], dayApplied, locale),
           ownTeamOnly,
           canWrite: false,
+          canDecide: false,
           people: [],
         });
       }
@@ -206,6 +208,11 @@ export class TimeOffTeamRepository {
         summary: summarizeDay(people, dayApplied, locale),
         ownTeamOnly,
         canWrite: member.role !== CompanyMemberRole.VIEWER,
+        // Admins decide for everybody, a manager for the people below them.
+        canDecide:
+          isHrAdmin(member.role) ||
+          (member.role !== CompanyMemberRole.VIEWER &&
+            (await directReportIds(db, companyId, userId)).length > 0),
         people,
       });
     } catch (error) {

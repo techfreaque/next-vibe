@@ -23,6 +23,7 @@ import { FleetVehiclePicker } from "../../vehicles/picker";
 import logbookDefinition from "../list/definition";
 import { DriveFields, useCarBook } from "../shared/drive-form";
 import { LogbookFindings } from "../shared/findings";
+import { clearReadings } from "../shared/use-book-readings";
 import type definition from "./definition";
 
 export function VehicleTripAddWidget({
@@ -36,6 +37,7 @@ export function VehicleTripAddWidget({
   const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.POST>();
+  const readingsForm = useWidgetForm();
   const [companyId, vehicleAssetId, travelOrderId] = form.watch([
     "companyId",
     "vehicleAssetId",
@@ -92,6 +94,8 @@ export function VehicleTripAddWidget({
           field={{ text: "trip.submit" }}
         />
       }
+      // A refusal stands right above the button, beside its way out.
+      status={null}
       saved={data !== undefined}
       result={
         data ? (
@@ -141,10 +145,7 @@ export function VehicleTripAddWidget({
           <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
           <FleetVehiclePicker
             companyId={companyId}
-            onVehicleChange={() => {
-              form.resetField("odometerStart", { defaultValue: undefined });
-              form.resetField("odometerEnd", { defaultValue: undefined });
-            }}
+            onVehicleChange={() => clearReadings(readingsForm)}
           />
         </Div>
       )}

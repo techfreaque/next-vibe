@@ -88,14 +88,54 @@ export interface DateFit {
   after: OdometerReading | undefined;
   /** Where a drive on this day starts when nothing is missing. */
   expectedStart: number | undefined;
+  /** Where it ends, when the book knows that better than its start. */
+  expectedEnd: number | undefined;
   /** The neighbour the entered readings contradict. */
   conflict: { kind: "BEFORE" | "AFTER"; with: OdometerReading } | undefined;
+}
+
+const highestEnd = (
+  drives: readonly OdometerReading[],
+): OdometerReading | undefined =>
+  drives.reduce<OdometerReading | undefined>(
+    (high, drive) =>
+      high && high.odometerEnd >= drive.odometerEnd ? high : drive,
+    undefined,
+  );
+
+/** The readings the book suggests for one more drive on a day. */
+function expectedReadings(
+  before: OdometerReading | undefined,
+  sameDay: readonly OdometerReading[],
+  after: OdometerReading | undefined,
+): Pick<DateFit, "expectedStart" | "expectedEnd"> {
+  const last = highestEnd([...sameDay, ...(before ? [before] : [])]);
+  if (!last) {
+    // Nobody knows where the first drive of a car started, only its end.
+    return { expectedStart: undefined, expectedEnd: after?.odometerStart };
+  }
+  if (sameDay.length > 0 && after && last.odometerEnd >= after.odometerStart) {
+    let reached = before?.odometerEnd;
+    for (const drive of sameDay.toSorted(
+      (a, b) => a.odometerStart - b.odometerStart,
+    )) {
+      if (
+        reached !== undefined &&
+        reached < drive.odometerStart &&
+        drive.odometerStart <= after.odometerStart
+      ) {
+        return { expectedStart: reached, expectedEnd: drive.odometerStart };
+      }
+      reached = Math.max(reached ?? 0, drive.odometerEnd);
+    }
+  }
+  return { expectedStart: last.odometerEnd, expectedEnd: undefined };
 }
 
 /**
  * Where a drive belongs by its day: not below what the car had before that
  * day, not above what it had after. Drives of the same day can come in any
- * order, so they only move the suggested start.
+ * order, but no two of them can claim the same km.
  */
 export function fitToDate(
   drives: readonly OdometerReading[],
@@ -107,13 +147,9 @@ export function fitToDate(
   },
 ): DateFit {
   const others = drives.filter(({ id }) => id !== drive.id);
-  const before = others
-    .filter(({ tripDate }) => tripDate < drive.tripDate)
-    .reduce<OdometerReading | undefined>(
-      (high, other) =>
-        high && high.odometerEnd >= other.odometerEnd ? high : other,
-      undefined,
-    );
+  const before = highestEnd(
+    others.filter(({ tripDate }) => tripDate < drive.tripDate),
+  );
   const after = others
     .filter(({ tripDate }) => tripDate > drive.tripDate)
     .reduce<OdometerReading | undefined>(
@@ -121,29 +157,35 @@ export function fitToDate(
         low && low.odometerStart <= other.odometerStart ? low : other,
       undefined,
     );
-  const sameDayEnds = others
-    .filter(
-      ({ tripDate, odometerEnd }) =>
-        tripDate === drive.tripDate &&
-        odometerEnd <= (after?.odometerStart ?? odometerEnd),
-    )
-    .map(({ odometerEnd }) => odometerEnd);
-  const reached = [...sameDayEnds, ...(before ? [before.odometerEnd] : [])];
-  const { odometerStart, odometerEnd } = drive;
+  const sameDay = others.filter(({ tripDate }) => tripDate === drive.tripDate);
+  const { odometerStart: start, odometerEnd: end } = drive;
+  const conflict = (): DateFit["conflict"] => {
+    if (before && start !== undefined && start < before.odometerEnd) {
+      return { kind: "BEFORE", with: before };
+    }
+    if (after && end !== undefined && end > after.odometerStart) {
+      return { kind: "AFTER", with: after };
+    }
+    if (start === undefined || end === undefined) {
+      return undefined;
+    }
+    const claimed = highestEnd(
+      sameDay.filter(
+        (other) => start < other.odometerEnd && end > other.odometerStart,
+      ),
+    );
+    return (
+      claimed && {
+        kind: start < claimed.odometerStart ? "AFTER" : "BEFORE",
+        with: claimed,
+      }
+    );
+  };
   return {
     before,
     after,
-    expectedStart: reached.length > 0 ? Math.max(...reached) : undefined,
-    conflict:
-      before &&
-      odometerStart !== undefined &&
-      odometerStart < before.odometerEnd
-        ? { kind: "BEFORE", with: before }
-        : after &&
-            odometerEnd !== undefined &&
-            odometerEnd > after.odometerStart
-          ? { kind: "AFTER", with: after }
-          : undefined,
+    ...expectedReadings(before, sameDay, after),
+    conflict: conflict(),
   };
 }
 

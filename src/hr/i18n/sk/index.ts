@@ -358,6 +358,7 @@ export const translations: typeof enTranslations = {
     taken: "Schválené",
     pending: "Čaká na schválenie",
     remaining: "Zostáva",
+    lastYearLeft: "Zostáva z minulého roka",
     canSubmit: "Môže podať",
     canDecide: "Môže rozhodnúť",
     canCancel: "Môže zrušiť",
@@ -566,6 +567,12 @@ export const translations: typeof enTranslations = {
     title: "Zadať nárok na voľno",
     titleShort: "Zadať nárok",
     description: "Koľko dní alebo hodín môže osoba v roku vyčerpať.",
+    carry: {
+      from: "Rok, z ktorého dni pochádzajú",
+      title: "Preniesť dovolenku z roku {{year}}",
+      help: "Dni odídu z roku {{year}} a počítajú sa v roku {{next}}. Nič sa nepočíta dvakrát.",
+      note: "Prenos z roku {{year}} do roku {{next}}",
+    },
     success: {
       title: "Nárok zadaný",
       description: "Dni sa už dajú čerpať.",
@@ -664,8 +671,10 @@ export const translations: typeof enTranslations = {
       waiting: "na schválenie čaká {{amount}} ({{dates}})",
       more: "ďalšie: {{count}}",
       noAllowance: "Na rok {{year}} ešte nie je zadaný nárok.",
+      lastYear: "z roku {{year}} zostáva {{amount}}, ešte neprenesené",
       nothing: "Nič nie je zadané.",
     },
+    takeOver: "Preniesť z roku {{year}}: {{amount}}",
     left: "{{type}}: zostáva {{remaining}}",
     sentence: "{{type}}: teraz zostáva {{remaining}} ({{why}}).",
     after: "Potom: {{amount}}.",
@@ -749,7 +758,7 @@ export const translations: typeof enTranslations = {
   },
   holidays: {
     counted: "Odpočíta sa {{amount}}.",
-    free: "Sviatky sa nepočítajú: {{days}}.",
+    free: "{{days}}: sviatky, nepočítajú sa.",
     regionUnknown:
       "Sviatky vášho regiónu sa počítajú, až keď je uvedený v adrese firmy.",
     national:
@@ -764,7 +773,12 @@ export const translations: typeof enTranslations = {
       title: "Načítané",
       description: "Týždeň je aktuálny.",
     },
-    summary: "{{day}}: v práci {{there}} z {{total}}, chýba {{away}}",
+    summary: "{{day}}: {{parts}}",
+    thereOf: "v práci {{there}} z {{total}}",
+    awayCount: "chýba {{count}}",
+    askedCount: "nerozhodnuté žiadosti: {{count}}",
+    asked: "Požiadali, ešte nerozhodnuté ({{count}})",
+    decide: "Rozhodnúť o žiadostiach",
     holiday: "{{day}} je sviatok",
     nobodyWorks: "{{day}}: nikto nemá naplánovanú prácu",
     day: {

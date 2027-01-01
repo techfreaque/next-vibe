@@ -60,6 +60,36 @@ function nextStep(
       };
 }
 
+/** Last year's rest: one step moves it into this year. */
+function takeOver(
+  { employeeId, typeId, unit, lastYearLeft }: Balance,
+  year: number,
+  locale: CountryLanguage,
+  t: HrT,
+): SenseLink[] {
+  if (lastYearLeft <= 0) {
+    return [];
+  }
+  const years = { year: String(year - 1), next: String(year) };
+  return [
+    {
+      tool: HR_ALLOCATE_ALIAS,
+      label: t("balance.takeOver", {
+        amount: formatAmount(lastYearLeft, unit, locale),
+        year: years.year,
+      }),
+      data: {
+        employeeId,
+        typeId,
+        year,
+        amount: lastYearLeft,
+        carryFromYear: year - 1,
+        note: t("allocationCreate.carry.note", years),
+      },
+    },
+  ];
+}
+
 export function leaveBalanceLineCount(balances: readonly Balance[]): number {
   return balanceLines(balances).length;
 }
@@ -68,6 +98,7 @@ export function leaveBalanceFigure(
   { balances, yearApplied, selectedCompanyId }: TimeOffBalanceResponseOutput,
   page: number,
   locale: CountryLanguage,
+  canManage: boolean,
 ): Extract<SenseResult, { kind: "records" }> {
   const { t } = scopedTranslation.scopedT(locale);
   const lines = balanceLines(balances);
@@ -97,7 +128,10 @@ export function leaveBalanceFigure(
           .join(" · "),
       },
       actions: selectedCompanyId
-        ? [nextStep(balance, selectedCompanyId, yearApplied, t)]
+        ? [
+            ...(canManage ? takeOver(balance, yearApplied, locale, t) : []),
+            nextStep(balance, selectedCompanyId, yearApplied, t),
+          ]
         : undefined,
       link: {
         tool: "hr-employee",
@@ -109,7 +143,10 @@ export function leaveBalanceFigure(
     columns: [
       textColumn("employee", t("fields.employeeId.label")),
       ...(severalTypes ? [textColumn("type", t("fields.typeId.label"))] : []),
-      textColumn("remaining", t("response.remaining")),
+      {
+        ...textColumn("remaining", t("response.remaining")),
+        compactLead: true,
+      },
       textColumn("why", t("response.why")),
     ],
     rows,

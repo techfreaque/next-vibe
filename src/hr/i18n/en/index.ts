@@ -354,6 +354,7 @@ export const translations = {
     taken: "Approved",
     pending: "Waiting",
     remaining: "Left",
+    lastYearLeft: "Left from the year before",
     canSubmit: "Can submit",
     canDecide: "Can decide",
     canCancel: "Can cancel",
@@ -560,6 +561,12 @@ export const translations = {
     title: "Enter leave allowance",
     titleShort: "Enter allowance",
     description: "How many days or hours the person can take in a year.",
+    carry: {
+      from: "Year the days come from",
+      title: "Take over leave from {{year}}",
+      help: "The days leave {{year}} and count in {{next}}. Nothing is counted twice.",
+      note: "Taken over from {{year}} to {{next}}",
+    },
     success: {
       title: "Allowance entered",
       description: "The days can be used now.",
@@ -660,8 +667,10 @@ export const translations = {
       waiting: "{{amount}} waiting for approval ({{dates}})",
       more: "{{count}} more",
       noAllowance: "No allowance entered for {{year}} yet.",
+      lastYear: "{{amount}} left over from {{year}}, not taken over yet",
       nothing: "Nothing entered.",
     },
+    takeOver: "Take over {{amount}} from {{year}}",
     left: "{{type}}: {{remaining}} left",
     sentence: "{{type}}: {{remaining}} left now ({{why}}).",
     after: "After this: {{amount}}.",
@@ -745,7 +754,7 @@ export const translations = {
   },
   holidays: {
     counted: "This costs {{amount}}.",
-    free: "Public holidays cost nothing: {{days}}.",
+    free: "{{days}}: public holidays, they cost nothing.",
     regionUnknown:
       "Holidays of your state only count once the company address names it.",
     national:
@@ -760,7 +769,12 @@ export const translations = {
       title: "Loaded",
       description: "The week is up to date.",
     },
-    summary: "{{day}}: {{there}} of {{total}} are there, {{away}} away",
+    summary: "{{day}}: {{parts}}",
+    thereOf: "{{there}} of {{total}} are there",
+    awayCount: "{{count}} away",
+    askedCount: "{{count}} asked for leave, not decided yet",
+    asked: "Asked, not decided yet ({{count}})",
+    decide: "Decide the requests",
     holiday: "{{day}} is a public holiday",
     nobodyWorks: "Nobody is scheduled on {{day}}",
     day: {

@@ -96,6 +96,8 @@ export const senseColumnSchema = z.object({
   compactLabel: z.literal(true).optional(),
   /** Stands on a line of its own in compact rows, in normal size. */
   compactLine: z.literal(true).optional(),
+  /** The answer of the row: on a phone it stands opposite the name. */
+  compactLead: z.literal(true).optional(),
   /** Show the time of day of a timestamp, in the viewer's time zone. */
   showTime: z.literal(true).optional(),
   /** Money whose currency differs per row: the cell that holds the code. */

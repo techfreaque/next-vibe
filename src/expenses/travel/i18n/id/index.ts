@@ -300,6 +300,10 @@ export const translations: typeof enTranslations = {
     fuel: "Isi BBM di perjalanan ini",
     occasionHelp:
       "Siapa yang dikunjungi atau untuk apa perjalanannya, misalnya: PT Maju, perbaikan.",
+    readNone:
+      "Mobil ini belum punya perjalanan. Baca kedua angka dari odometer.",
+    readFirst:
+      "Belum ada perjalanan sebelum tanggal ini. Perjalanan berikutnya mulai di {{km}} km ({{date}}), jadi yang ini berakhir paling jauh di sana. Isi angka odometer saat berangkat.",
     readBefore: "Sebelumnya mobil di angka {{km}} km ({{date}}).",
     readAfter: "Perjalanan berikutnya mulai di {{km}} km ({{date}}).",
     distance: "Perjalanan Anda: {{km}} km.",

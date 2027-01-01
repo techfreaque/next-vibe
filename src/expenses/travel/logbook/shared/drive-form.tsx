@@ -87,22 +87,7 @@ export function DriveFields({
         />
         <TextFieldWidget fieldName="route" field={c.route} />
         <TextFieldWidget fieldName="occasion" field={c.occasion} />
-        <IntFieldWidget
-          fieldName="odometerStart"
-          field={withValue(c.odometerStart, undefined, null)}
-        />
-        <IntFieldWidget
-          fieldName="odometerEnd"
-          field={withValue(c.odometerEnd, undefined, null)}
-        />
       </Div>
-      {interactive && (
-        <DriveDateFit
-          drives={book?.trips}
-          tripId={tripId}
-          saveAnywayField={c.saveAnyway}
-        />
-      )}
       {!fixedOrder && (
         <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
           <SelectFieldWidget fieldName="purpose" field={c.purpose} />
@@ -126,6 +111,24 @@ export function DriveFields({
           field={withValue(c.fuelCost, undefined, null)}
         />
       </AdminFormMore>
+      {/* Last, so that the way out stands beside the button that refuses. */}
+      <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
+        <IntFieldWidget
+          fieldName="odometerStart"
+          field={withValue(c.odometerStart, undefined, null)}
+        />
+        <IntFieldWidget
+          fieldName="odometerEnd"
+          field={withValue(c.odometerEnd, undefined, null)}
+        />
+      </Div>
+      {interactive && (
+        <DriveDateFit
+          drives={book?.trips}
+          tripId={tripId}
+          saveAnywayField={c.saveAnyway}
+        />
+      )}
     </>
   );
 }

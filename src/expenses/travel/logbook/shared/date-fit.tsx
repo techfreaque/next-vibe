@@ -20,6 +20,7 @@ import type { VehicleLogbookResponse } from "../list/definition";
 import type { driveRequestFields } from "./drive-fields";
 import { fitToDate, movedToFit } from "./odometer";
 import { useOpenDrive } from "./open-drive";
+import { useBookReadings } from "./use-book-readings";
 
 /** An empty or half typed number box holds no reading. */
 function reading(value: number | undefined): number | undefined {
@@ -45,6 +46,7 @@ export function DriveDateFit({
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof update.POST>();
+  const readingsForm = useWidgetForm();
   const openDrive = useOpenDrive();
   const [tripDate, odometerStart, odometerEnd, saveAnyway] = form.watch([
     "tripDate",
@@ -67,21 +69,12 @@ export function DriveDateFit({
           },
         )
       : undefined;
-  const suggested = fit?.expectedStart;
-  const known = fit !== undefined;
-  // The start follows the chosen day until the person types one.
-  const filledStart = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (tripId || !known || form.getFieldState("odometerStart").isDirty) {
-      return;
-    }
-    const current = form.getValues("odometerStart");
-    if (current !== undefined && current !== filledStart.current) {
-      return;
-    }
-    filledStart.current = suggested;
-    form.resetField("odometerStart", { defaultValue: suggested });
-  }, [filledStart, form, known, suggested, tripId]);
+  useBookReadings(
+    readingsForm,
+    fit && !tripId
+      ? { odometerStart: fit.expectedStart, odometerEnd: fit.expectedEnd }
+      : undefined,
+  );
   const conflict = fit?.conflict;
   // A consent given for one contradiction does not cover the next one.
   const conflictId = conflict && `${conflict.kind}${conflict.with.id}`;
@@ -99,13 +92,22 @@ export function DriveDateFit({
   const km = (value: number): string =>
     new Intl.NumberFormat(toIntlLocale(locale)).format(value);
   const date = (iso: string): string => formatDocDate(iso, locale);
+  const firstOfAll = !fit.before && fit.expectedStart === undefined;
   const around = [
+    firstOfAll && !fit.after && !tripId && t("trip.readNone"),
+    firstOfAll &&
+      fit.after &&
+      t("trip.readFirst", {
+        date: date(fit.after.tripDate),
+        km: km(fit.after.odometerStart),
+      }),
     fit.before &&
       t("trip.readBefore", {
         date: date(fit.before.tripDate),
         km: km(fit.before.odometerEnd),
       }),
-    fit.after &&
+    !firstOfAll &&
+      fit.after &&
       t("trip.readAfter", {
         date: date(fit.after.tripDate),
         km: km(fit.after.odometerStart),

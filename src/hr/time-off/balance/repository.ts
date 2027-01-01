@@ -64,11 +64,17 @@ export class TimeOffBalanceRepository {
       return report;
     }
     const { selectedCompanyId, yearApplied } = report.data;
+    const canManage = await CompanyAuthRepository.managesCompany(
+      user.id,
+      selectedCompanyId,
+      logger,
+      locale,
+    );
     if (data.figures?.length) {
       return success({
         ...report.data,
         leaveBalances: data.figures.includes("leaveBalances")
-          ? leaveBalanceFigure(report.data, data.page ?? 1, locale)
+          ? leaveBalanceFigure(report.data, data.page ?? 1, locale, canManage)
           : undefined,
       });
     }
@@ -77,12 +83,7 @@ export class TimeOffBalanceRepository {
       title: t("balance.title"),
       actor,
       companyId: selectedCompanyId,
-      canShare: await CompanyAuthRepository.managesCompany(
-        user.id,
-        selectedCompanyId,
-        logger,
-        locale,
-      ),
+      canShare: canManage,
       period: data.period,
       defaultRange: {
         from: new Date(Date.UTC(yearApplied, 0, 1)),
@@ -205,6 +206,7 @@ export class TimeOffBalanceRepository {
           taken: balance.taken,
           pending: balance.pending,
           remaining: balance.remaining,
+          lastYearLeft: balance.lastYearLeft,
           why: explainBalance(balance, year, locale),
         })),
       });

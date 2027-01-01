@@ -41,6 +41,11 @@ export function AllocationCreateWidget({
   const employeeId = form?.watch("employeeId") ?? "";
   const typeId = form?.watch("typeId");
   const year = form?.watch("year");
+  const carryFromYear = form?.watch("carryFromYear");
+  const carried =
+    carryFromYear === undefined
+      ? undefined
+      : { year: String(carryFromYear), next: String(year) };
   const { data: balances } = useApiQuery({
     endpoint: balanceDefinition.GET,
     requestData: { employeeId, year },
@@ -60,7 +65,14 @@ export function AllocationCreateWidget({
 
   return (
     <HrActionPage
-      title={t("allocationCreate.title")}
+      title={
+        carried
+          ? t("allocationCreate.carry.title", { year: carried.year })
+          : t("allocationCreate.title")
+      }
+      consequence={
+        carried ? t("allocationCreate.carry.help", carried) : undefined
+      }
       description={
         saved
           ? `${saved.employeeName} · ${saved.typeName} ${saved.year}: ${amount(saved.amount, saved.unit)}`

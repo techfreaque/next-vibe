@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     openRepaymentsByEmployee: "Geschuldet je Mitarbeiter",
     openRepaymentsTotal: "Mitarbeitern geschuldet",
   },
-  category: "Auslagen",
+  category: "Auslagen und Reisen",
   tags: {
     expenses: "Auslagen",
   },

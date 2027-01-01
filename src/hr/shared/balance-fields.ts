@@ -71,6 +71,11 @@ export const balanceRowsField = responseArrayField(scopedTranslation, {
         label: "response.remaining" as const,
         schema: z.number().nullable(),
       }),
+      lastYearLeft: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.lastYearLeft" as const,
+        schema: z.number(),
+      }),
       why: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.why" as const,

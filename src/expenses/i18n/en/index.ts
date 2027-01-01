@@ -3,7 +3,7 @@ export const translations = {
     openRepaymentsByEmployee: "Owed to each employee",
     openRepaymentsTotal: "Owed to employees",
   },
-  category: "Expenses",
+  category: "Expenses and travel",
   tags: {
     expenses: "Expenses",
   },

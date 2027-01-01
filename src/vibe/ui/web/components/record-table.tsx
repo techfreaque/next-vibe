@@ -33,6 +33,8 @@ export interface RecordTableProps {
     expanded?: ReactNode;
     /** Stands out among the other rows. */
     marked?: boolean;
+    /** The record a form has just saved: tinted and brought into view. */
+    saved?: boolean;
   }[];
   footer?: Readonly<Record<string, ReactNode>>;
   footerRows?: readonly {
@@ -45,6 +47,10 @@ export interface RecordTableProps {
   plain?: boolean;
   /** Supply only for a loaded empty result, with localized recovery actions. */
   empty?: Pick<EmptyBlockProps, "title" | "message" | "action">;
+}
+
+function bringIntoView(row: HTMLTableRowElement | null): void {
+  row?.scrollIntoView({ block: "center" });
 }
 
 export function RecordTable({
@@ -116,8 +122,13 @@ export function RecordTable({
             {rows.map((row) => (
               <Fragment key={row.id}>
                 <TableRow
+                  ref={row.saved ? bringIntoView : undefined}
                   onClick={row.onOpen}
-                  className={cn("h-10", row.marked && "bg-warning/10")}
+                  className={cn(
+                    "h-10",
+                    row.marked && "bg-warning/10",
+                    row.saved && "bg-primary/10",
+                  )}
                 >
                   {columns.map(({ id, numeric }) => (
                     <TableCell

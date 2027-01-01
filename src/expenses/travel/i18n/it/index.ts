@@ -297,6 +297,10 @@ export const translations: typeof enTranslations = {
     fuel: "Rifornimento durante questo viaggio",
     occasionHelp:
       "Chi hai visitato o a cosa serviva il viaggio, per esempio: Rossi Srl, riparazione.",
+    readNone:
+      "Quest'auto non ha ancora viaggi. Leggi i due valori sul contachilometri.",
+    readFirst:
+      "Prima di questo giorno non c'è nessun viaggio. Quello dopo inizia a {{km}} km ({{date}}), quindi questo finisce lì al più tardi. Scrivi cosa segnava l'auto alla partenza.",
     readBefore: "Prima l'auto segnava {{km}} km ({{date}}).",
     readAfter: "Il viaggio dopo inizia a {{km}} km ({{date}}).",
     distance: "Il tuo viaggio: {{km}} km.",

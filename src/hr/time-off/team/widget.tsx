@@ -32,7 +32,7 @@ import { type JSX, useEffect, useId } from "react";
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
-import { TeamDayState } from "../../enum";
+import { TeamDayState, TimeOffRequestScope } from "../../enum";
 import { formatDayRange, formatWeekday } from "../../shared/format";
 import { HrBackButton, pickerDay } from "../../shared/widget-parts";
 import { addDays, weekOf } from "../../shared/work-calendar";
@@ -90,8 +90,8 @@ function WeekStrip({
   return (
     <Div className="grid grid-cols-7 gap-1 @lg:gap-2">
       {week.map((date) => {
-        const { there, away } = teamOnDay(people, date);
-        const working = there.length + away.length;
+        const { there, away, asked } = teamOnDay(people, date);
+        const working = there.length + away.length + asked.length;
         return (
           <Button
             key={date}
@@ -164,15 +164,17 @@ export function TimeOffTeamWidget({
       }),
     );
   };
-  const openRequests = (): void => {
+  const openRequests = (
+    scope?: typeof TimeOffRequestScope.TO_APPROVE,
+  ): void => {
     void import("../request/list/definition").then(({ default: list }) =>
       navigation.push(list.GET, {
-        data: { companyId: data?.selectedCompanyId ?? undefined },
+        data: { companyId: data?.selectedCompanyId ?? undefined, scope },
       }),
     );
   };
 
-  const { there, away, off } = teamOnDay(people, selected ?? "");
+  const { there, away, asked, off } = teamOnDay(people, selected ?? "");
   const describe = ({ state, typeName, until }: TeamDay): string =>
     typeName && until
       ? t(state === TeamDayState.AWAY ? "team.awayUntil" : "team.askedUntil", {
@@ -182,6 +184,7 @@ export function TimeOffTeamWidget({
       : t(state);
   const groups = [
     { id: "away", title: "team.away" as const, entries: away },
+    { id: "asked", title: "team.asked" as const, entries: asked },
     { id: "there", title: "team.there" as const, entries: there },
     { id: "off", title: "team.off" as const, entries: off },
   ].filter((group) => group.entries.length > 0);
@@ -205,7 +208,11 @@ export function TimeOffTeamWidget({
         actions={
           interactive ? (
             <>
-              <Button type="button" variant="outline" onClick={openRequests}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openRequests()}
+              >
                 {t("requestList.title")}
               </Button>
               {data?.canWrite ? (
@@ -280,6 +287,17 @@ export function TimeOffTeamWidget({
             <H2 className="text-xl font-semibold">
               {summarizeDay(people, selected, locale)}
             </H2>
+            {interactive && data.canDecide && asked.length > 0 ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="self-start"
+                onClick={() => openRequests(TimeOffRequestScope.TO_APPROVE)}
+              >
+                {t("team.decide")}
+              </Button>
+            ) : null}
             {data.ownTeamOnly ? (
               <P className="text-sm text-muted-foreground">
                 {t("figures.ownTeamOnly")}
@@ -304,20 +322,22 @@ export function TimeOffTeamWidget({
                     label: weekdayFormat(locale).format(new Date(date)),
                   })),
                 ]}
-                rows={[...away, ...there, ...off].map(({ person, day }) => ({
-                  id: person.employeeId,
-                  onOpen: () => openEmployee(person.employeeId),
-                  cells: {
-                    name: person.employeeName,
-                    day: describe(day),
-                    ...Object.fromEntries(
-                      person.days.map((entry) => [
-                        entry.date,
-                        <DayCell key={entry.date} day={entry} />,
-                      ]),
-                    ),
-                  },
-                }))}
+                rows={[...away, ...asked, ...there, ...off].map(
+                  ({ person, day }) => ({
+                    id: person.employeeId,
+                    onOpen: () => openEmployee(person.employeeId),
+                    cells: {
+                      name: person.employeeName,
+                      day: describe(day),
+                      ...Object.fromEntries(
+                        person.days.map((entry) => [
+                          entry.date,
+                          <DayCell key={entry.date} day={entry} />,
+                        ]),
+                      ),
+                    },
+                  }),
+                )}
                 compact={
                   <Div className="flex flex-col gap-4">
                     {groups.map((group) => (

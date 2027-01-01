@@ -73,6 +73,7 @@ export function VehicleTripUpdateWidget({
           field={{ text: "driveUpdate.submit" }}
         />
       }
+      status={null}
       saved={data !== undefined}
       result={
         data ? (

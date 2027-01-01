@@ -301,6 +301,10 @@ export const translations: typeof enTranslations = {
     fuel: "Plein fait pendant ce trajet",
     occasionHelp:
       "Qui tu as vu ou le but du trajet, par exemple : Martin SARL, réparation.",
+    readNone:
+      "Cette voiture n'a pas encore de trajet. Relève les deux chiffres au compteur.",
+    readFirst:
+      "Aucun trajet n'est saisi avant ce jour. Le suivant commence à {{km}} km ({{date}}), celui-ci se termine donc là au plus tard. Saisis ce que le compteur affichait au départ.",
     readBefore: "Avant, la voiture était à {{km}} km ({{date}}).",
     readAfter: "Le trajet suivant commence à {{km}} km ({{date}}).",
     distance: "Ton trajet : {{km}} km.",

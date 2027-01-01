@@ -839,6 +839,61 @@ describe("hr", () => {
     TIMEOUT,
   );
   it(
+    "takes last year's rest over once, and never more than is left",
+    async () => {
+      const grant = (
+        year: number,
+        amount: number,
+        carryFromYear?: number,
+      ): ReturnType<typeof sendTestRequest<typeof allocationCreate.POST>> =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: allocationCreate.POST,
+          data: {
+            employeeId: managerEmployeeId,
+            typeId: paidTypeId,
+            year,
+            amount,
+            carryFromYear,
+          },
+          user: owner,
+        });
+      const balanceOf = async (
+        year: number,
+      ): Promise<{ remaining: number | null; lastYearLeft: number }> => {
+        const read = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: balanceDefinition.GET,
+          data: { employeeId: managerEmployeeId, year },
+          user: owner,
+        });
+        const row = read.success
+          ? read.data.balances.find(({ typeId }) => typeId === paidTypeId)
+          : undefined;
+        return row
+          ? { remaining: row.remaining, lastYearLeft: row.lastYearLeft }
+          : expect.unreachable("no balance");
+      };
+      const [old, next] = [YEAR + 3, YEAR + 4];
+      expect((await grant(old, 17)).success).toBe(true);
+      expect((await grant(next, 24)).success).toBe(true);
+      expect(await balanceOf(next)).toEqual({
+        remaining: 24,
+        lastYearLeft: 17,
+      });
+
+      const tooMuch = await grant(next, 18, old);
+      expect(!tooMuch.success && tooMuch.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
+      expect((await grant(next, 17, old)).success).toBe(true);
+      expect(await balanceOf(next)).toEqual({ remaining: 41, lastYearLeft: 0 });
+      expect((await balanceOf(old)).remaining).toBe(0);
+      expect((await grant(next, 17, old)).success).toBe(false);
+    },
+    TIMEOUT,
+  );
+  it(
     "refuses to archive a manager of active employees and names them",
     async () => {
       const archived = await sendTestRequest({

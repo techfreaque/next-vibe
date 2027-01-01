@@ -16,13 +16,15 @@ export interface PersonOnDay<TPerson> {
   day: TeamDay;
 }
 
-/** Everybody on one day, by what they do. A request still counts as there. */
+/** Everybody on one day, by what they do. A request is neither there nor away. */
 export function teamOnDay<TPerson extends Person>(
   people: readonly TPerson[],
   date: string,
 ): {
   there: PersonOnDay<TPerson>[];
   away: PersonOnDay<TPerson>[];
+  /** Asked for leave, nobody has decided. */
+  asked: PersonOnDay<TPerson>[];
   off: PersonOnDay<TPerson>[];
 } {
   const all = people.flatMap((person) => {
@@ -34,8 +36,9 @@ export function teamOnDay<TPerson extends Person>(
   ): PersonOnDay<TPerson>[] =>
     all.filter((entry) => states.includes(entry.day.state));
   return {
-    there: [...having(TeamDayState.REQUESTED), ...having(TeamDayState.THERE)],
+    there: having(TeamDayState.THERE),
     away: having(TeamDayState.AWAY),
+    asked: having(TeamDayState.REQUESTED),
     off: having(TeamDayState.HOLIDAY, TeamDayState.FREE),
   };
 }
@@ -46,20 +49,30 @@ export function summarizeDay(
   locale: CountryLanguage,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
-  const { there, away, off } = teamOnDay(people, date);
+  const { there, away, asked, off } = teamOnDay(people, date);
   const day = formatWeekday(date, locale);
   if (people.length === 0) {
     return t("widget.emptyEmployees");
   }
-  if (there.length > 0 && away.length === 0) {
-    return t("team.allThere", { day, total: String(there.length) });
+  const total = there.length + away.length + asked.length;
+  if (total > 0 && there.length === total) {
+    return t("team.allThere", { day, total: String(total) });
   }
-  if (there.length + away.length > 0) {
+  if (total > 0) {
     return t("team.summary", {
       day,
-      there: String(there.length),
-      total: String(there.length + away.length),
-      away: String(away.length),
+      parts: [
+        t("team.thereOf", {
+          there: String(there.length),
+          total: String(total),
+        }),
+        ...(away.length > 0
+          ? [t("team.awayCount", { count: String(away.length) })]
+          : []),
+        ...(asked.length > 0
+          ? [t("team.askedCount", { count: String(asked.length) })]
+          : []),
+      ].join(", "),
     });
   }
   return off.some((entry) => entry.day.state === TeamDayState.HOLIDAY)

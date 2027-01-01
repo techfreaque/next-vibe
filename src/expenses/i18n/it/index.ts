@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     openRepaymentsByEmployee: "Da rimborsare per dipendente",
     openRepaymentsTotal: "Da rimborsare ai dipendenti",
   },
-  category: "Note spese",
+  category: "Spese e trasferte",
   tags: {
     expenses: "Note spese",
   },

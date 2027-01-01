@@ -19,6 +19,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  markJustSaved,
+  useJustSaved,
+} from "next-vibe/unified-ui/hooks/use-just-saved";
 import { RecordCompactRow } from "next-vibe/unified-ui/templates/record/compact-row";
 import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/report";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -87,6 +91,17 @@ export function VehicleLogbookWidget({
   }, [form, interactive, onlyCar]);
 
   const book = vehicleAssetId ? data : undefined;
+  const savedId = useJustSaved();
+  const savedIsHidden = Boolean(
+    savedId && book && !book.trips.some(({ id }) => id === savedId),
+  );
+  // A drive just entered is never hidden by the period chosen before.
+  useEffect(() => {
+    if (savedIsHidden && (from || to)) {
+      form.setValue("from", undefined);
+      form.setValue("to", undefined);
+    }
+  }, [form, from, savedIsHidden, to]);
   const wanted = search.trim().toLocaleLowerCase(intlLocale);
   const trips = (book?.trips ?? []).filter((trip) =>
     [
@@ -99,6 +114,7 @@ export function VehicleLogbookWidget({
   const csv = book && book.trips.length > 0 ? logbookCsv(book, locale) : null;
 
   const openAdd = (): void => {
+    markJustSaved(undefined);
     void import("../add/definition").then(({ default: def }) =>
       push(def.POST, {
         data: { companyId, vehicleAssetId },
@@ -125,6 +141,16 @@ export function VehicleLogbookWidget({
       actions={
         interactive ? (
           <>
+            <Button type="button" onClick={openAdd}>
+              {t("trip.titleShort")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => openCar(vehicleAssetId)}
+            >
+              {vehicleAssetId ? t("vehicle.titleShort") : t("vehicle.title")}
+            </Button>
             {csv ? (
               <DocumentTextExportButton
                 variant="outline"
@@ -137,16 +163,6 @@ export function VehicleLogbookWidget({
                 copyErrorLabel={t("logbook.copyFailed")}
               />
             ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => openCar(vehicleAssetId)}
-            >
-              {vehicleAssetId ? t("vehicle.titleShort") : t("vehicle.title")}
-            </Button>
-            <Button type="button" onClick={openAdd}>
-              {t("trip.titleShort")}
-            </Button>
           </>
         ) : undefined
       }
@@ -154,24 +170,26 @@ export function VehicleLogbookWidget({
         <>
           <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
           <FleetVehiclePicker companyId={companyId} />
-          <DateFieldWidget
-            fieldName="from"
-            utcCalendarDay
-            field={{
-              ...c.from,
-              label: "logbook.periodFrom",
-              placeholder: "trip.chooseDate",
-            }}
-          />
-          <DateFieldWidget
-            fieldName="to"
-            utcCalendarDay
-            field={{
-              ...c.to,
-              label: "logbook.periodTo",
-              placeholder: "trip.chooseDate",
-            }}
-          />
+          <Div className="grid min-w-0 grid-cols-2 gap-3 @3xl:col-span-2">
+            <DateFieldWidget
+              fieldName="from"
+              utcCalendarDay
+              field={{
+                ...c.from,
+                label: "logbook.periodFrom",
+                placeholder: "trip.chooseDate",
+              }}
+            />
+            <DateFieldWidget
+              fieldName="to"
+              utcCalendarDay
+              field={{
+                ...c.to,
+                label: "logbook.periodTo",
+                placeholder: "trip.chooseDate",
+              }}
+            />
+          </Div>
         </>
       }
     >
@@ -231,7 +249,7 @@ export function VehicleLogbookWidget({
         )
       ) : null}
       {book ? (
-        <>
+        <Div className="flex min-w-0 flex-col gap-4">
           {book.plate === null ? (
             <ResultBanner
               variant="warning"
@@ -256,7 +274,11 @@ export function VehicleLogbookWidget({
               car={{ companyId, vehicleAssetId }}
             />
           )}
-          <DetailGrid columns={3}>
+          {/* On a phone the drives come first, the figures below them. */}
+          <DetailGrid
+            columns={3}
+            className="order-last grid-cols-2 @lg:order-none"
+          >
             <DetailField
               label={t("fields.businessKm")}
               value={`${number(book.businessKm, 0)} km`}
@@ -315,6 +337,7 @@ export function VehicleLogbookWidget({
                 {trips.map((trip) => (
                   <RecordCompactRow
                     key={trip.id}
+                    saved={trip.id === savedId}
                     title={trip.route}
                     amount={
                       trip.cancelled
@@ -358,6 +381,7 @@ export function VehicleLogbookWidget({
               );
               return {
                 id: trip.id,
+                saved: trip.id === savedId,
                 onOpen: interactive ? () => openDrive(trip.id) : undefined,
                 cells: {
                   date: text(formatDocDate(trip.tripDate, locale)),
@@ -376,7 +400,7 @@ export function VehicleLogbookWidget({
               };
             })}
           />
-        </>
+        </Div>
       ) : null}
     </AdminReport>
   );

@@ -124,11 +124,20 @@ export function TimeOffRequestCreateWidget({
     missing > 0 &&
     !invalidOrder,
   );
+  const crossesYear = Boolean(
+    startDate &&
+    endDate &&
+    balance &&
+    balance.remaining !== null &&
+    startDate.slice(0, 4) !== endDate.slice(0, 4),
+  );
   const dateError = invalidOrder
     ? t("errors.invalidDates")
-    : days === 0
-      ? t("errors.noWorkingDays")
-      : undefined;
+    : crossesYear
+      ? t("errors.crossYear", { year: String(year) })
+      : days === 0
+        ? t("errors.noWorkingDays")
+        : undefined;
   const { setError, clearErrors, getFieldState, subscribe, setValue } = form;
   useEffect(
     () =>
@@ -286,10 +295,12 @@ export function TimeOffRequestCreateWidget({
         listData={
           workspaceCompanyId ? { companyId: workspaceCompanyId } : undefined
         }
-        onValueChange={() => {
-          form?.resetField("typeId", { defaultValue: "" });
-          form?.resetField("hours");
-        }}
+        // The kinds of leave belong to the company, not to the person.
+        onValueChange={
+          workspaceCompanyId
+            ? undefined
+            : () => form?.resetField("typeId", { defaultValue: "" })
+        }
       />
       <Div className="grid min-w-0 grid-cols-2 gap-3">
         <DateFieldWidget fieldName="startDate" field={c.startDate} />

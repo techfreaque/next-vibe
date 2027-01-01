@@ -115,6 +115,12 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      canDecide: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.canDecide" as const,
+        hidden: true,
+        schema: z.boolean(),
+      }),
       people: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         columns: 12,
@@ -173,9 +179,10 @@ const { GET } = createEndpoint({
       default: {
         selectedCompanyId: HR_EXAMPLE_IDS.company,
         dayApplied: "2027-01-05",
-        summary: "Tue 5 Jan: 0 of 1 are there, 1 is away.",
+        summary: "Tue, 5 Jan: 0 of 1 are there, 1 away",
         ownTeamOnly: false,
         canWrite: true,
+        canDecide: true,
         people: [
           {
             employeeId: HR_EXAMPLE_IDS.employee,

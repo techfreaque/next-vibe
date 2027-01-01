@@ -19,7 +19,9 @@ export function createFormErrorMap(locale: CountryLanguage): FormErrorMap {
       case "invalid_type":
         return issue.input === undefined ||
           issue.input === null ||
-          issue.input === ""
+          issue.input === "" ||
+          // What a schema that turns text into numbers makes of an empty box.
+          Number.isNaN(issue.input)
           ? t("formErrors.required")
           : t("formErrors.invalid");
       case "too_small":

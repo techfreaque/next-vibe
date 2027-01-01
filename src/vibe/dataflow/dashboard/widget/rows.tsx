@@ -423,6 +423,7 @@ export function Rows({
     <Div className="divide-y">
       {[...shown, ...(footer ? [footer] : [])].map((row) => {
         const lines = amounts(row);
+        const lead = rest.find(({ compactLead }) => compactLead);
         const title = nameless
           ? (lines.shift() ?? "–")
           : formatCell(name, row, locale);
@@ -456,7 +457,8 @@ export function Rows({
                   (column) =>
                     !isNumeric(column) &&
                     column.type !== "status" &&
-                    !column.compactLine,
+                    !column.compactLine &&
+                    !column.compactLead,
                 )
                 .map((column) => {
                   const value = formatCell(column, row, locale);
@@ -477,7 +479,11 @@ export function Rows({
                 ) : undefined
               }
               trailing={
-                !(display === "table" && showsAll) && values.length > 0 ? (
+                lead ? (
+                  <Span className="text-end text-sm font-semibold tabular-nums">
+                    {formatCell(lead, row, locale)}
+                  </Span>
+                ) : !(display === "table" && showsAll) && values.length > 0 ? (
                   <Div className="flex max-w-40 flex-col items-end text-end tabular-nums">
                     {values}
                   </Div>

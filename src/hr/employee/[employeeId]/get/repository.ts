@@ -163,6 +163,7 @@ export class EmployeeGetRepository {
           taken: balance.taken,
           pending: balance.pending,
           remaining: balance.remaining,
+          lastYearLeft: balance.lastYearLeft,
           why: explainBalance(balance, year, locale),
         })),
         workplace: await loadWorkplace(db, employee),

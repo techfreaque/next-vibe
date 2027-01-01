@@ -69,6 +69,8 @@ export function IntFieldWidget<
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
   }
   const isRequired = !field.schema.isOptional();
+  // An edit form must be able to say "empty it": undefined means unchanged.
+  const cleared = field.schema.isNullable() ? null : undefined;
 
   return (
     <FormField
@@ -107,9 +109,12 @@ export function IntFieldWidget<
                   {...accessibility}
                   ref={formField.ref}
                   type="number"
-                  value={formField.value}
-                  onChange={(e) => {
-                    formField.onChange(e.target.value);
+                  // The box shows NaN as empty. Undefined would leave the old
+                  // number standing in it.
+                  value={formField.value ?? Number.NaN}
+                  onChange={({ target: { value } }) => {
+                    // An empty box is no number. As text it would count as 0.
+                    formField.onChange(String(value) === "" ? cleared : value);
                   }}
                   onBlur={formField.onBlur}
                   placeholder={
