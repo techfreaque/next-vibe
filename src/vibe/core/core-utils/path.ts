@@ -114,6 +114,44 @@ export function endpointToToolName(endpoint: CreateApiEndpointAny): string {
 }
 
 /**
+ * A readable second name for each tool without an alias, by its canonical name:
+ * "purchasing_vendor_vendorId_update_PATCH" also answers to
+ * "purchasing-vendor-update". Callers guess that form from the tools that have
+ * one. A tool gets none when the name is taken or fits two tools, or when its
+ * path ends in a record: "ssh-linux-users" would read as a list and delete.
+ */
+export function readableToolNames(
+  endpoints: readonly {
+    path: readonly string[];
+    method: string;
+    aliases?: readonly string[];
+  }[],
+): Map<string, string> {
+  const taken = new Set(endpoints.flatMap(({ aliases }) => aliases ?? []));
+  const owners = new Map<string, { tool: string; ofRecord: boolean }[]>();
+  for (const { path, method, aliases } of endpoints) {
+    if (aliases?.length) {
+      continue;
+    }
+    const name = path.filter((segment) => !segment.startsWith("[")).join("-");
+    owners.set(name, [
+      ...(owners.get(name) ?? []),
+      {
+        tool: pathSegmentsToToolName(path, method),
+        ofRecord: path.at(-1)?.startsWith("[") === true,
+      },
+    ]);
+  }
+  const names = new Map<string, string>();
+  for (const [name, [owner, second]] of owners) {
+    if (owner && !second && !owner.ofRecord && !taken.has(name)) {
+      names.set(owner.tool, name);
+    }
+  }
+  return names;
+}
+
+/**
  * Get the preferred tool name for an endpoint object.
  * First alias if any, otherwise the canonical full path.
  */
@@ -187,6 +225,11 @@ export function getStoredToolName(toolId: string): string | null {
 }
 
 const methodSuffix = /_(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/u;
+
+/** Whether a name is the full path of a tool and not one of its aliases. */
+export function isCanonicalToolName(name: string): boolean {
+  return methodSuffix.test(name);
+}
 
 /** Diagnostic for a method appended to an alias. Never used for dispatch. */
 export function getCanonicalMethodRouteHint(toolName: string): string | null {

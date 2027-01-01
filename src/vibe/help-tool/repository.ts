@@ -574,7 +574,7 @@ export class HelpRepository {
       readInstallationModulePolicy(),
     ]);
     if (data.toolName && disabled.size > 0) {
-      const name = data.toolName.toLowerCase().trim();
+      const name = getPreferredName(data.toolName.trim()).toLowerCase();
       const exactMatch = metaModule.endpointsMeta.find(
         ({ toolName, aliases }) =>
           toolName.toLowerCase() === name ||
@@ -1072,7 +1072,7 @@ export class HelpRepository {
 
     // Detail mode - single tool with full parameter schema
     if (data.toolName) {
-      const needle = data.toolName.toLowerCase().trim();
+      const needle = getPreferredName(data.toolName.trim()).toLowerCase();
       // Use allAccessibleMeta (pre-statsFilter) so detail lookups work for any accessible tool,
       // not just the ones currently pinned/allowed in the active list view.
       const matchedTool = allAccessibleMeta

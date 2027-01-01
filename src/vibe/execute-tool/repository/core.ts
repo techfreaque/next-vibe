@@ -27,6 +27,7 @@ import {
   getCanonicalMethodRouteHint,
   getFullPath,
   getGluedSuffixAliasHint,
+  getPreferredName,
   getReadAliasHint,
 } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -153,7 +154,7 @@ export class RouteExecutionExecutor {
     // leading/trailing whitespace (e.g. " execute-tool", "execute_tool").
     // Normalize before lookup so the model variant doesn't matter — but only
     // as a fallback: canonical ids (`user_public_signup_POST`) ARE underscored.
-    const trimmedToolName = params.toolName.trim();
+    const trimmedToolName = getPreferredName(params.toolName.trim());
     const hyphenatedToolName = trimmedToolName.replaceAll("_", "-");
     const underscoredToolName = trimmedToolName.replaceAll("-", "_");
     let effectiveToolName = trimmedToolName;

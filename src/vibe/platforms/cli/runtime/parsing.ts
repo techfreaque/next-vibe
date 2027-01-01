@@ -7,7 +7,10 @@ import { readFileSync } from "node:fs";
 
 import { z } from "zod";
 
-import { PATH_SEPARATOR } from "../../../core/core-utils/path";
+import {
+  isCanonicalToolName,
+  PATH_SEPARATOR,
+} from "../../../core/core-utils/path";
 import { isEmptySchema } from "../../../core/core-utils/validation";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import {
@@ -74,8 +77,15 @@ export class CliInputParser {
     input: string,
     aliases: Readonly<Record<string, string>>,
   ): { canonical: string; alias: string } | null {
-    if (Object.hasOwn(aliases, input)) {
-      return null;
+    const registered = Object.hasOwn(aliases, input)
+      ? aliases[input]
+      : undefined;
+    if (registered !== undefined) {
+      // The readable name of a tool without an alias. An older connected
+      // instance only knows the canonical one.
+      return registered !== input && isCanonicalToolName(registered)
+        ? { canonical: registered, alias: registered }
+        : null;
     }
 
     if (!input.includes("/")) {

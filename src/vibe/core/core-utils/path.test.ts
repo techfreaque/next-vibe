@@ -1,10 +1,44 @@
 import { describe, expect, it } from "bun:test";
 
+import { Methods } from "../definition/enums";
 import {
   getCanonicalMethodRouteHint,
   getGluedSuffixAliasHint,
   getReadAliasHint,
+  readableToolNames,
 } from "./path";
+
+describe("readableToolNames", () => {
+  it("names a tool without an alias by its path", () => {
+    const names = readableToolNames([
+      {
+        path: ["purchasing", "vendor", "[vendorId]", "update"],
+        method: Methods.PATCH,
+      },
+      {
+        path: ["purchasing", "vendor", "[vendorId]", "get"],
+        method: Methods.GET,
+        aliases: ["purchasing-vendor-get"],
+      },
+    ]);
+    expect([...names]).toEqual([
+      ["purchasing_vendor_vendorId_update_PATCH", "purchasing-vendor-update"],
+    ]);
+  });
+
+  it("gives no name that is taken, fits two tools or hides a record", () => {
+    const names = readableToolNames([
+      { path: ["payment"], method: Methods.GET },
+      { path: ["payment"], method: Methods.POST },
+      { path: ["ssh", "users", "[username]"], method: Methods.DELETE },
+      { path: ["chat", "threads"], method: Methods.POST },
+      { path: ["chat", "threads", "[threadId]"], method: Methods.GET },
+      { path: ["tax", "report"], method: Methods.GET },
+      { path: ["figures"], method: Methods.GET, aliases: ["tax-report"] },
+    ]);
+    expect([...names]).toEqual([]);
+  });
+});
 
 describe("getReadAliasHint", () => {
   it("suggests the published API unlock read alias", () => {

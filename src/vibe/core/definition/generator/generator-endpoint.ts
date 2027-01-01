@@ -15,6 +15,7 @@ import type { EndpointLogger } from "../../../logger/types";
 import {
   endpointToToolName,
   getPreferredToolName,
+  readableToolNames,
 } from "../../core-utils/path";
 import {
   hasMarker,
@@ -33,6 +34,7 @@ import {
   toProjectRelativePath,
   writeGeneratedFile,
 } from "../../generators/shared/utils";
+import type { CreateApiEndpointAny } from "../endpoint-base";
 import type { ApiSection } from "../endpoint-base";
 
 const OUTPUT_FILE = `${getSiteGeneratedDir()}/endpoints/endpoint.ts`;
@@ -152,6 +154,7 @@ class EndpointGenerator {
       { importPath: string; relPath: string; method: string }
     > = {};
     const allPaths: string[] = [];
+    const endpoints: CreateApiEndpointAny[] = [];
     let endpointCount = 0;
 
     // Build path map with real aliases (deduplicate)
@@ -259,6 +262,7 @@ class EndpointGenerator {
         if (!pathMap[toolName]) {
           pathMap[toolName] = { importPath, relPath, method };
           allPaths.push(toolName);
+          endpoints.push(endpoint);
           endpointCount++;
         }
 
@@ -350,6 +354,10 @@ class EndpointGenerator {
           }
         }
       }
+    }
+
+    for (const [toolName, name] of readableToolNames(endpoints)) {
+      pathToAliasMap[name] = toolName;
     }
 
     // Routes that use process.cwd() + fs scanning - must be turbopack-ignored to

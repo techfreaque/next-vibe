@@ -5,7 +5,10 @@ import apiKeys from "@/api-keys/definition";
 import { pathToAliasMap } from "@/generated/endpoints/alias-map-dev";
 import { endpointsMeta } from "@/generated/endpoints/meta/en";
 
-import { pathSegmentsToToolName } from "../core/core-utils/path";
+import {
+  pathSegmentsToToolName,
+  readableToolNames,
+} from "../core/core-utils/path";
 import { createEndpoint } from "../core/definition/create-i18n";
 import { Methods } from "../core/definition/enums";
 import {
@@ -46,6 +49,21 @@ test("resolves every unique generated method and accounts for each fallback", ()
   const total = endpointsMeta.length;
   expect(total).toBeGreaterThan(0);
   expect(methods.size).toBe(total);
+  const readable = readableToolNames(
+    endpointsMeta.map(({ path, method, toolName, aliases }) => ({
+      path,
+      method,
+      aliases:
+        toolName === pathSegmentsToToolName(path, method)
+          ? []
+          : [toolName, ...aliases],
+    })),
+  );
+  expect(readable.size).toBeGreaterThan(0);
+  for (const [toolName, name] of readable) {
+    expect(registry.get(name)).toBe(toolName);
+    registryKeys.add(name);
+  }
   expect(registryKeys).toEqual(new Set(registry.keys()));
   expect(fallback).toEqual({
     kind: total - declared.kind,
