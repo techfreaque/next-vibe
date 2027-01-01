@@ -16,7 +16,7 @@ import type { JSX } from "react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
+import { STORY_DEMO_VISITOR } from "@/_pages/(unbottled)/story/_components/demo-visitor";
 
 import { scopedTranslation } from "../i18n";
 import { prices } from "../offer";
