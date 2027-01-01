@@ -49,11 +49,13 @@ interface WatchedForm {
     ) => void,
   ) => { unsubscribe: () => void };
   getFieldState: (name: string) => { isDirty: boolean };
+  getValues: () => Record<string, WidgetData>;
 }
 
 /**
- * Keeps what a person picks on a report in the address, so Back, reload and a
- * shared link show the same report. Lists do this in `useResourceRead`.
+ * Keeps what a person picks on a report or a list with its own layout in the
+ * address, so Back, reload and a shared link show the same. Other lists do this
+ * in `useResourceRead`.
  */
 export function useRequestInAddress(
   endpoint: CreateApiEndpointAny | undefined,
@@ -68,7 +70,10 @@ export function useRequestInAddress(
       return undefined;
     }
     const pathname = getCurrentPathname();
-    const subscription = form.watch((values, { name }) => {
+    const sync = (
+      values: Record<string, WidgetData>,
+      name: string | undefined,
+    ): void => {
       if (
         !name ||
         !navigationField(endpoint.requestSchema, name) ||
@@ -87,7 +92,13 @@ export function useRequestInAddress(
           getHistoryNavState() ?? "",
         );
       }
-    });
+    };
+    // The widget's own effects run first and may have changed a field already.
+    const current = form.getValues();
+    for (const name of Object.keys(current)) {
+      sync(current, name);
+    }
+    const subscription = form.watch((values, { name }) => sync(values, name));
     return (): void => subscription.unsubscribe();
   }, [active, endpoint, form, replaceState]);
 }

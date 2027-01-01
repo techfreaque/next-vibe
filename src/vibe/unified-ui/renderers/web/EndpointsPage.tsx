@@ -1131,7 +1131,11 @@ function EndpointsPageBody<
   useRequestInAddress(
     activeEndpoint,
     endpointState.read?.form,
-    isBaseVisible && !resourcePlan && activeEndpoint?.ui?.kind === "report",
+    // A list with its own layout has no `useResourceRead` that would do it.
+    isBaseVisible &&
+      !resourcePlan &&
+      (activeEndpoint?.ui?.kind === "report" ||
+        activeEndpoint?.ui?.kind === "collection"),
   );
   const resourceCanvas =
     resourcePlan &&

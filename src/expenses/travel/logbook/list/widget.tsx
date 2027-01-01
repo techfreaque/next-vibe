@@ -98,8 +98,9 @@ export function VehicleLogbookWidget({
   // A drive just entered is never hidden by the period chosen before.
   useEffect(() => {
     if (savedIsHidden && (from || to)) {
-      form.setValue("from", undefined);
-      form.setValue("to", undefined);
+      // As a change by the person: the address drops the period as well.
+      form.setValue("from", undefined, { shouldDirty: true });
+      form.setValue("to", undefined, { shouldDirty: true });
     }
   }, [form, from, savedIsHidden, to]);
   const wanted = search.trim().toLocaleLowerCase(intlLocale);

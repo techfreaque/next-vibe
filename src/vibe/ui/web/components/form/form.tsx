@@ -18,6 +18,7 @@ import {
   type FormSlotRegistry,
   useInsideForm,
 } from "../../../../unified-ui/_shared/form-nesting";
+import { useEmptiedField } from "../../../../unified-ui/_shared/use-emptied-field";
 import { useWidgetResponseOnly } from "../../../../unified-ui/_shared/use-widget-context";
 import { claimForm, QUEUE_SUBMIT_ATTRIBUTE } from "../../lib/form-submit-queue";
 import type { LabelRootProps } from "../label";
@@ -375,6 +376,14 @@ const FormFieldContext = React.createContext<
   FormFieldContextValue<FieldValues, FieldPath<FieldValues>> | undefined
 >(undefined);
 
+/** Keeps the box empty when code empties a field that was prefilled. */
+function EmptiableController<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+>(props: FormFieldProps<TFieldValues, TName>): React.JSX.Element {
+  return <Controller {...props} render={useEmptiedField(props)} />;
+}
+
 export const FormField = <
   TFieldValues extends FieldValues,
   TName extends FieldPath<TFieldValues>,
@@ -392,7 +401,7 @@ export const FormField = <
 
   return (
     <FormFieldContext.Provider value={{ name: props.name }}>
-      <Controller {...props} />
+      <EmptiableController {...props} />
     </FormFieldContext.Provider>
   );
 };

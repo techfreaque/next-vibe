@@ -7,6 +7,7 @@ import { Controller, FormProvider, useFormContext } from "react-hook-form";
 import { View } from "react-native";
 
 import { cn } from "../../../../unified-ui/_shared/cn";
+import { useEmptiedField } from "../../../../unified-ui/_shared/use-emptied-field";
 // ============================================================================
 // IMPORT ALL TYPES FROM WEB - DO NOT REDEFINE ANY TYPES
 // ============================================================================
@@ -62,6 +63,14 @@ const FormFieldContext = React.createContext<
   FormFieldContextValue<FieldValues, FieldPath<FieldValues>> | undefined
 >(undefined);
 
+/** Keeps the box empty when code empties a field that was prefilled. */
+function EmptiableController<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+>(props: FormFieldProps<TFieldValues, TName>): React.JSX.Element {
+  return <Controller {...props} render={useEmptiedField(props)} />;
+}
+
 /**
  * FormField - Identical to web implementation
  * Wraps react-hook-form Controller with context provider
@@ -75,7 +84,7 @@ const FormField = <
 }: FormFieldProps<TFieldValues, TName>): React.JSX.Element => {
   return (
     <FormFieldContext.Provider value={{ name: props.name }}>
-      <Controller {...props} />
+      <EmptiableController {...props} />
     </FormFieldContext.Provider>
   );
 };
