@@ -391,19 +391,27 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
   // chunk while an already-hydrated sibling's read of the same key resolves)
   // would otherwise hydrate the widget with data the server HTML lacks: React
   // #418 on /user/settings and the chat (prod 2026-12-10). Such data is shown
-  // one render later, right after hydration.
+  // one render later, right after hydration. Until then a read the page came
+  // with shows that first answer: shown as empty, the chat's credit card lost
+  // its button against the server HTML (prod 0qYs-KBwxO57firU).
   const hydrating = useSyncExternalStore(
     subscribeNever,
     isNotHydrating,
     isHydrating,
   );
   const activeClient = useQueryClient();
-  const hideClientData =
-    hydrating &&
-    typeof window !== "undefined" &&
-    query.data !== undefined &&
-    (activeClient.getQueryCache().find({ queryKey, exact: true })?.state
-      .dataUpdateCount ?? 0) > 0;
+  const cached =
+    hydrating && typeof window !== "undefined" && query.data !== undefined
+      ? activeClient
+          .getQueryCache()
+          .find<ResponseType<TEndpoint["types"]["ResponseOutput"]>>({
+            queryKey,
+            exact: true,
+          })
+      : undefined;
+  const newerThanPage = (cached?.state.dataUpdateCount ?? 0) > 0;
+  const pageAnswer = newerThanPage ? cached?.resetState.data : undefined;
+  const hideClientData = newerThanPage && pageAnswer === undefined;
 
   // Stable refetch function - use ref to avoid depending on query object (new every render)
   const queryRef = useRef(query);
@@ -494,7 +502,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     // `responseData.success === false` would not narrow to the error arm.
     const responseData:
       | ResponseType<TEndpoint["types"]["ResponseOutput"]>
-      | undefined = hideClientData ? undefined : query.data;
+      | undefined = newerThanPage ? pageAnswer : query.data;
     const data = responseData?.success ? responseData.data : undefined;
     const error = responseData?.success === false ? responseData : undefined;
 
@@ -509,9 +517,11 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
             ? "success"
             : "idle";
 
-    const isFetching = hideClientData ? enabled : query.isFetching;
-    const isLoading = hideClientData
-      ? enabled
+    // The server never starts a read: it shows one as running that is due.
+    const dueOnServer = enabled && (hideClientData || staleTime === 0);
+    const isFetching = newerThanPage ? dueOnServer : query.isFetching;
+    const isLoading = newerThanPage
+      ? dueOnServer
       : query.isLoading || query.isFetching;
     // isLoadingFresh = true when: genuinely loading (no cache hit), OR showing placeholder
     // data from a previous query key (keepPreviousData active during key change).
@@ -567,6 +577,8 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     };
   }, [
     hideClientData,
+    newerThanPage,
+    pageAnswer,
     query.data,
     query.status,
     query.isLoading,
@@ -577,6 +589,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     query.isError,
     query.isSuccess,
     enabled,
+    staleTime,
     locale,
     refetch,
     remove,

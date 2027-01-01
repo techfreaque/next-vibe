@@ -121,3 +121,101 @@ it("hydrates a read the client fetched meanwhile like the server rendered it", a
   expect(recoverable).toEqual([]);
   expect(container.innerHTML).toBe("<span>1500</span>");
 });
+
+it("hydrates a read the page came with like the server rendered it, though a newer answer is there", async () => {
+  const { act, Suspense, use } = await import("react");
+  const { hydrateRoot } = await import("react-dom/client");
+  const { renderToString } = await import("react-dom/server");
+  const { QueryClient, QueryClientProvider } = await import(
+    "@tanstack/react-query"
+  );
+  const { useApiQuery } = await import("./use-api-query");
+  const { success } = await import("../../core/route/response.schema");
+  const { default: creditsDefinition } = await import(
+    "../../../credits/definition"
+  );
+  const credits = {
+    total: 300,
+    expiring: 300,
+    permanent: 0,
+    earned: 0,
+    free: 0,
+    expiresAt: null,
+    capacity: 1820,
+    freeStatus: "enums.freeStatus.active",
+  } as const;
+
+  /** The side bar: the page gives it the balance. */
+  function Account(): JSX.Element {
+    const query = useApiQuery({
+      endpoint: creditsDefinition.GET,
+      logger,
+      user,
+      options: { initialData: credits, staleTime: 60_000 },
+    });
+    return <i>{query.data?.total ?? "-"}</i>;
+  }
+  /** A card in the chat: an action only while credits are left. */
+  function Card({ loaded }: { loaded: Promise<void> | null }): JSX.Element {
+    if (loaded) {
+      use(loaded);
+    }
+    const query = useApiQuery({
+      endpoint: creditsDefinition.GET,
+      logger,
+      user,
+      options: { staleTime: 60_000 },
+    });
+    return <div>{query.data && <b>{`${query.data.total} ${query.status}`}</b>}</div>;
+  }
+  const page = (
+    client: InstanceType<typeof QueryClient>,
+    loaded: Promise<void> | null,
+  ): JSX.Element => (
+    <QueryClientProvider client={client}>
+      <Account />
+      <Suspense>
+        <Card loaded={loaded} />
+      </Suspense>
+    </QueryClientProvider>
+  );
+
+  const html = renderToString(page(new QueryClient(), null));
+  expect(html).toContain("<b>300 success</b>");
+
+  const container = dom.window.document.createElement("div");
+  container.innerHTML = html;
+  const recoverable: string[] = [];
+  const client = new QueryClient();
+  let chunkArrives = (): void => undefined;
+  const loaded = new Promise<void>((resolve) => {
+    chunkArrives = resolve;
+  });
+  await act(async () => {
+    hydrateRoot(container, page(client, loaded), {
+      onRecoverableError: (error) => {
+        recoverable.push(String(error));
+      },
+    });
+  });
+  // The side bar is live and hears a newer balance before the card hydrates.
+  await act(async () => {
+    client.setQueryData(
+      client.getQueryCache().getAll()[0]?.queryKey ?? [],
+      success({ ...credits, total: 120 }),
+    );
+    // The query library tells its readers in a timer.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+  });
+  expect(container.innerHTML).toContain("<i>120</i>");
+  expect(container.innerHTML).toContain("<b>300 success</b>");
+  await act(async () => {
+    chunkArrives();
+    await loaded;
+  });
+
+  expect(recoverable).toEqual([]);
+  expect(container.innerHTML).toContain("<b>120 success</b>");
+});
