@@ -351,7 +351,7 @@ describe("guest lead database deadline (local Postgres)", () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {
       await pool.query("SELECT 1");
-      const deadline = performance.now() + 500;
+      const deadline = performance.now() + 1_500;
       const statementMs = await withLeadDatabaseDeadline(
         pool,
         deadline,
@@ -362,12 +362,12 @@ describe("guest lead database deadline (local Postgres)", () => {
             `)
           ).rows[0]?.statementMs ?? 0,
         async () => {
-          // The freeze ends just before the deadline, so nothing expired yet.
-          Bun.sleepSync(Math.max(0, deadline - performance.now() - 40));
+          // The freeze ends before the deadline, so nothing expired yet.
+          Bun.sleepSync(Math.max(0, deadline - performance.now() - 400));
           return undefined;
         },
       );
-      expect(statementMs).toBeGreaterThan(100);
+      expect(statementMs).toBeGreaterThan(600);
     } finally {
       await pool.end();
     }

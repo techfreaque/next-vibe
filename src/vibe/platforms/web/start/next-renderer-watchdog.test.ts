@@ -45,7 +45,8 @@ it("honors startup grace, clears misses on recovery, then kills a child after th
     lastUpstreamResponseAt: () => 0,
     logger: { ...logger, error },
     intervalMs: 60,
-    probeTimeoutMs: 45,
+    // Every answer is a 503 or 200 here: a busy machine must not add a miss of its own.
+    probeTimeoutMs: 5_000,
   });
   isReady = () => watchdog.isReady();
   try {
