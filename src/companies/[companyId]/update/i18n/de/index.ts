@@ -29,9 +29,9 @@ export const translations: typeof enTranslations = {
         "Diese Datei lässt sich nicht als Bild lesen. Wähle PNG, JPG, WebP oder SVG.",
     },
     title: "Unternehmen bearbeiten",
-    titleShort: "Bearbeiten",
+    titleShort: "Unternehmen bearbeiten",
     description:
-      "Unternehmensdetails bearbeiten. Administrator- oder Inhaberrolle erforderlich.",
+      "Name, Adresse, Steuernummern und Logo deines Unternehmens. Ändern dürfen sie Inhaber und Admins.",
     companyId: {
       label: "Unternehmens-ID",
       description: "Das zu bearbeitende Unternehmen",

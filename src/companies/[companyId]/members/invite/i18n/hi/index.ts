@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       description: "जिस कंपनी में यूज़र को आमंत्रित करना है",
     },
     email: {
+      required: "उस व्यक्ति का ईमेल पता दर्ज करें, जैसे name@example.com।",
       label: "यूज़र का ईमेल",
       description: "आमंत्रित किए जाने वाले रजिस्टर्ड यूज़र का ईमेल",
       placeholder: "colleague@company.com",

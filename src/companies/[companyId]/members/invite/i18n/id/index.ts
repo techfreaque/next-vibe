@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       description: "Perusahaan yang akan menerima anggota baru",
     },
     email: {
+      required: "Isi alamat email orang tersebut, misalnya name@example.com.",
       label: "Email pengguna",
       description: "Email pengguna terdaftar yang ingin diundang",
       placeholder: "colleague@company.com",

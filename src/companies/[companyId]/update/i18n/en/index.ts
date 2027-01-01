@@ -28,7 +28,8 @@ export const translations = {
     },
     title: "Update company",
     titleShort: "Update company",
-    description: "Edit company details. Requires Admin or Owner role.",
+    description:
+      "Name, address, tax numbers and logo of your company. Owners and admins can change them.",
     companyId: {
       label: "Company ID",
       description: "The company to update",

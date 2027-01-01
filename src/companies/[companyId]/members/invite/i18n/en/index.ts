@@ -20,6 +20,7 @@ export const translations = {
       description: "The company to invite the user to",
     },
     email: {
+      required: "Enter the person's e-mail address, like name@example.com.",
       label: "User email",
       description: "Email of the registered user to invite",
       placeholder: "colleague@company.com",

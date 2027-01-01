@@ -277,6 +277,7 @@ export const translations: typeof enTranslations = {
       left: "बाकी",
       addLine: "लाइन जोड़ें",
       removeLine: "हटाएँ",
+      needsAmount: "पहले रकम दर्ज करें।",
       submit: "ड्राफ़्ट सेव करें",
       openNote: "क्रेडिट नोट खोलें",
       back: "वापस",

@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
   },
   sums: {
     open: "सप्लायरों को आपका बकाया",
-    due: "{{date}} तक चुकाया जा सकता है",
+    due: "इसमें से {{date}} तक देय, अभी किसी रन में नहीं",
     inBatch: "इनमें से पहले ही भुगतान रन में",
     held: "इनमें से रोके गए",
     awaitingBank: "इनमें से रसीद के अनुसार चुकाए गए, बैंक एंट्री बाकी",

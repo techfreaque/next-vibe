@@ -483,6 +483,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "Batalkan dengan tanggal lain",
     nextLine: "Transaksi berikutnya",
     allDone: "Semua transaksi di akun ini sudah cocok.",
+    splitWhy:
+      "Ini tidak bisa dicocokkan dalam satu langkah. Saat dibagi, kecocokan ini sudah terisi; Anda menambahkan sisanya.",
     suggested: "Kemungkinan cocok",
     noSuggestionHint:
       "Belum ada catatan yang cocok dengan transaksi ini. Ini transaksi apa?",

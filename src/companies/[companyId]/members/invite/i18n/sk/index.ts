@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       description: "Firma, do ktorej chcete používateľa pozvať",
     },
     email: {
+      required: "Zadajte e-mail tejto osoby, napríklad name@example.com.",
       label: "E-mail používateľa",
       description: "E-mail registrovaného používateľa, ktorého chcete pozvať",
       placeholder: "colleague@company.com",

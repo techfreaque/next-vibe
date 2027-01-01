@@ -482,6 +482,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "Desfazer com outra data",
     nextLine: "Próxima movimentação",
     allDone: "Todas as movimentações desta conta estão conciliadas.",
+    splitWhy:
+      "Não dá para associar num só passo. Ao dividir, esta correspondência já está preenchida; acrescente o resto.",
     suggested: "Correspondência provável",
     noSuggestionHint:
       "Nada nos seus registros combina com esta transação. O que foi?",

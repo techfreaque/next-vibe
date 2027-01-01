@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
   },
   sums: {
     open: "Utang Anda ke pemasok",
-    due: "Bisa dibayar sampai {{date}}",
+    due: "Dari itu, siap dibayar s.d. {{date}} dan belum masuk batch",
     inBatch: "Di antaranya sudah masuk pembayaran massal",
     held: "Di antaranya ditahan",
     awaitingBank: "Di antaranya lunas menurut bukti, mutasi bank belum ada",

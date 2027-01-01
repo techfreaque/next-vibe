@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     title: "Modifier l'entreprise",
     titleShort: "Modifier l'entreprise",
     description:
-      "Modifiez les informations de l'entreprise. Rôle Administrateur ou Propriétaire requis.",
+      "Nom, adresse, numéros fiscaux et logo de votre entreprise. Propriétaires et administrateurs peuvent les modifier.",
     companyId: {
       label: "ID de l'entreprise",
       description: "L'entreprise à modifier",

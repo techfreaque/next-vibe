@@ -79,7 +79,7 @@ const { POST } = createEndpoint({
         label: "post.email.label",
         description: "post.email.description",
         placeholder: "post.email.placeholder",
-        schema: z.email(),
+        schema: z.email("post.email.required"),
       }),
       role: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

@@ -479,6 +479,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "Annuler à une autre date",
     nextLine: "Opération suivante",
     allDone: "Toutes les opérations de ce compte sont rapprochées.",
+    splitWhy:
+      "Impossible d'associer en une seule étape. En ventilant, cette correspondance est déjà saisie ; vous ajoutez le reste.",
     suggested: "Correspondance probable",
     noSuggestionHint:
       "Rien dans vos livres ne correspond encore. De quoi s'agit-il ?",

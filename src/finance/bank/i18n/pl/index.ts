@@ -471,6 +471,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "Cofnij z inną datą",
     nextLine: "Następna transakcja",
     allDone: "Wszystkie transakcje na tym koncie są dopasowane.",
+    splitWhy:
+      "Tego nie da się przypisać w jednym kroku. Po podzieleniu to dopasowanie jest już wpisane, dodajesz resztę.",
     suggested: "Prawdopodobne dopasowanie",
     noSuggestionHint:
       "W księgach nic jeszcze nie pasuje do tej transakcji. Co to było?",

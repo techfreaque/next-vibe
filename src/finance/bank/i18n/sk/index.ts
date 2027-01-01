@@ -475,6 +475,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "Zrušiť s iným dátumom",
     nextLine: "Ďalší pohyb",
     allDone: "Všetky pohyby na tomto účte sú priradené.",
+    splitWhy:
+      "Toto sa nedá priradiť v jednom kroku. Po rozdelení je táto zhoda už vyplnená, doplníte zvyšok.",
     suggested: "Pravdepodobná zhoda",
     noSuggestionHint: "V účtovníctve zatiaľ nič nesedí. Čo to bolo?",
     confirm: "Potvrdiť priradenie",

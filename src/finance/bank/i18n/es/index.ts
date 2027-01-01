@@ -480,6 +480,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "Anular con otra fecha",
     nextLine: "Siguiente movimiento",
     allDone: "Todos los movimientos de esta cuenta están conciliados.",
+    splitWhy:
+      "No se puede asignar en un solo paso. Al dividir, esta coincidencia ya está puesta; tú añades el resto.",
     suggested: "Posible coincidencia",
     noSuggestionHint:
       "Aún no hay una anotación en tus libros que coincida. ¿A qué corresponde este movimiento?",

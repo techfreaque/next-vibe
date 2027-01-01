@@ -911,6 +911,11 @@ function ReconcileLine({
                 {error}
               </P>
             )}
+            {canAct && selected && !selected.confirm ? (
+              <P className="text-sm text-muted-foreground">
+                {t("reconcile.splitWhy")}
+              </P>
+            ) : null}
             {canAct && selected && (
               <Button
                 type="button"

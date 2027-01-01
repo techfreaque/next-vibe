@@ -477,6 +477,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "Annulla con un’altra data",
     nextLine: "Movimento successivo",
     allDone: "Tutti i movimenti di questo conto sono abbinati.",
+    splitWhy:
+      "Non si può abbinare in un solo passaggio. Suddividendo, questo abbinamento è già inserito: aggiungi il resto.",
     suggested: "Corrispondenza probabile",
     noSuggestionHint:
       "Nei tuoi conti non c'è ancora una registrazione corrispondente. A cosa si riferisce il movimento?",

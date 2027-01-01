@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     title: "Perbarui perusahaan",
     titleShort: "Perbarui perusahaan",
     description:
-      "Ubah detail perusahaan. Hanya admin atau pemilik yang bisa melakukannya.",
+      "Nama, alamat, nomor pajak, dan logo perusahaan Anda. Pemilik dan admin dapat mengubahnya.",
     companyId: {
       label: "ID perusahaan",
       description: "Perusahaan yang ingin diperbarui",

@@ -287,6 +287,7 @@ export const translations: typeof enTranslations = {
       left: "Sisa",
       addLine: "Tambah baris",
       removeLine: "Hapus",
+      needsAmount: "Isi jumlahnya dulu.",
       submit: "Simpan draf",
       openNote: "Buka nota kredit",
       back: "Kembali",

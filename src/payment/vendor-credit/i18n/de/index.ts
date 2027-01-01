@@ -298,6 +298,7 @@ export const translations: typeof enTranslations = {
       left: "Offen",
       addLine: "Position hinzufügen",
       removeLine: "Entfernen",
+      needsAmount: "Trag zuerst den Betrag ein.",
       submit: "Entwurf speichern",
       openNote: "Gutschrift öffnen",
       back: "Zurück",

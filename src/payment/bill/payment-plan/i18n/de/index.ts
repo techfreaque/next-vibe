@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
   },
   sums: {
     open: "Du schuldest deinen Lieferanten",
-    due: "Davon bis {{date}} zahlbar",
+    due: "Davon bis {{date}} fällig und noch in keinem Lauf",
     inBatch: "Davon schon in einem Zahlungslauf",
     held: "Davon zurückgestellt",
     awaitingBank: "Davon laut Beleg bezahlt, Bankbuchung fehlt noch",

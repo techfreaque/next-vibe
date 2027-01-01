@@ -309,9 +309,16 @@ export function VendorCreditCreateWidget({
             field={{ text: "create.widget.submit" }}
           />
         ) : (
-          <Button type="button" disabled>
-            {t("create.widget.submit")}
-          </Button>
+          <Div className="flex flex-wrap items-center gap-2">
+            <Button type="button" disabled>
+              {t("create.widget.submit")}
+            </Button>
+            {billCreditable && mode !== "full" && !(total > 0) ? (
+              <Span className="text-sm text-muted-foreground">
+                {t("create.widget.needsAmount")}
+              </Span>
+            ) : null}
+          </Div>
         )
       }
     >

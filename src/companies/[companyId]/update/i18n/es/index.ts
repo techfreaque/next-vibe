@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     title: "Editar empresa",
     titleShort: "Editar empresa",
     description:
-      "Edita los datos de tu empresa. Necesitas permisos de propietario o administrador.",
+      "Nombre, dirección, números fiscales y logotipo de tu empresa. Pueden cambiarlos propietarios y administradores.",
     companyId: {
       label: "ID de empresa",
       description: "Empresa que quieres editar.",

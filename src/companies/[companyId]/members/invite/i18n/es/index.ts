@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       description: "Empresa a la que quieres invitar a la persona.",
     },
     email: {
+      required: "Escribe el correo de la persona, como name@example.com.",
       label: "Correo electrónico",
       description:
         "Correo de la cuenta de la persona a la que quieres invitar.",

@@ -286,6 +286,7 @@ export const translations: typeof enTranslations = {
       left: "Zostáva",
       addLine: "Pridať položku",
       removeLine: "Odstrániť",
+      needsAmount: "Najprv zadajte sumu.",
       submit: "Uložiť koncept",
       openNote: "Otvoriť dobropis",
       back: "Späť",

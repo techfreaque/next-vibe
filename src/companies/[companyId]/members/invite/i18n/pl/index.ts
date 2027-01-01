@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       description: "Firma, do której zapraszamy",
     },
     email: {
+      required: "Wpisz adres e-mail tej osoby, na przykład name@example.com.",
       label: "E-mail użytkownika",
       description: "E-mail zarejestrowanego użytkownika do zaproszenia",
       placeholder: "kolega@firma.pl",

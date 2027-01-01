@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
   },
   sums: {
     open: "Debes a tus proveedores",
-    due: "Se puede pagar hasta el {{date}}",
+    due: "De ello, listo hasta el {{date}} y aún sin remesa",
     inBatch: "De ellas, ya en una remesa",
     held: "De ellas, retenidas",
     awaitingBank:

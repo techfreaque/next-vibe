@@ -475,6 +475,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "Mit anderem Datum aufheben",
     nextLine: "Nächster Umsatz",
     allDone: "Alle Umsätze dieses Kontos sind zugeordnet.",
+    splitWhy:
+      "Das lässt sich nicht in einem Schritt zuordnen. Beim Aufteilen steht dieser Treffer schon drin, du ergänzt den Rest.",
     suggested: "Das könnte passen",
     noSuggestionHint:
       "In deiner Buchhaltung gibt es noch keine passende Buchung. Worum ging es bei diesem Umsatz?",

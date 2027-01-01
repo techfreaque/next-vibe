@@ -293,6 +293,7 @@ export const translations: typeof enTranslations = {
       left: "Restant",
       addLine: "Ajouter une ligne",
       removeLine: "Supprimer",
+      needsAmount: "Saisissez d'abord le montant.",
       submit: "Enregistrer le brouillon",
       openNote: "Ouvrir l'avoir",
       back: "Retour",

@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     title: "Aktualizovať spoločnosť",
     titleShort: "Aktualizovať spoločnosť",
     description:
-      "Upraviť údaje o firme. Vyžaduje rolu správcu alebo vlastníka.",
+      "Názov, adresa, daňové čísla a logo vašej firmy. Meniť ich môžu vlastníci a administrátori.",
     companyId: {
       label: "ID firmy",
       description: "Spoločnosť, ktorú treba aktualizovať",

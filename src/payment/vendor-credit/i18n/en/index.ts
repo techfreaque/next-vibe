@@ -284,6 +284,7 @@ export const translations = {
       left: "Left",
       addLine: "Add line",
       removeLine: "Remove",
+      needsAmount: "Enter the amount first.",
       submit: "Save draft",
       openNote: "Open credit note",
       back: "Back",

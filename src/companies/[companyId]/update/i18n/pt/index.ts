@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     title: "Atualizar empresa",
     titleShort: "Atualizar empresa",
     description:
-      "Edite os dados da empresa. Você precisa ter o perfil de administrador ou proprietário.",
+      "Nome, morada, números fiscais e logótipo da sua empresa. Podem alterá-los proprietários e administradores.",
     companyId: {
       label: "ID da empresa",
       description: "Empresa que você quer atualizar",

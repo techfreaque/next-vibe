@@ -295,6 +295,7 @@ export const translations: typeof enTranslations = {
       left: "Pendiente",
       addLine: "Añadir línea",
       removeLine: "Quitar",
+      needsAmount: "Escribe primero el importe.",
       submit: "Guardar borrador",
       openNote: "Abrir nota de crédito",
       back: "Volver",

@@ -52,7 +52,7 @@ export const translations = {
   },
   sums: {
     open: "You owe your suppliers",
-    due: "Can be paid by {{date}}",
+    due: "Of that, ready by {{date}} and in no run yet",
     inBatch: "Already in a payment run",
     held: "On hold",
     awaitingBank: "Paid according to the receipt, bank entry still missing",

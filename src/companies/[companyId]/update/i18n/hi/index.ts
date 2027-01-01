@@ -30,7 +30,8 @@ export const translations: typeof enTranslations = {
     },
     title: "कंपनी अपडेट करें",
     titleShort: "कंपनी अपडेट करें",
-    description: "कंपनी का ब्योरा एडिट करें। एडमिन या मालिक रोल ज़रूरी है।",
+    description:
+      "आपकी कंपनी का नाम, पता, टैक्स नंबर और लोगो। इन्हें मालिक और एडमिन बदल सकते हैं।",
     companyId: {
       label: "कंपनी ID",
       description: "जिस कंपनी को अपडेट करना है",

@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
   },
   sums: {
     open: "Dlhujete dodávateľom",
-    due: "Z toho možno zaplatiť do {{date}}",
+    due: "Z toho do {{date}} pripravené a ešte v žiadnej dávke",
     inBatch: "Z toho už v hromadnej platbe",
     held: "Z toho pozastavené",
     awaitingBank: "Z toho zaplatené podľa dokladu, chýba pohyb v banke",

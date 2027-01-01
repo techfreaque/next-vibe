@@ -110,7 +110,7 @@ export function AdminForm({
           className={cn(
             "flex w-full flex-col gap-2 empty:hidden",
             // A long answer scrolls: the form above stays in reach.
-            keepInView && "max-h-[40dvh] overflow-y-auto",
+            keepInView && "max-h-[28dvh] overflow-y-auto",
           )}
         >
           <FormAlertWidget field={{}} />

@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       description: "Das Unternehmen, in das eingeladen wird",
     },
     email: {
+      required:
+        "Trag die E-Mail-Adresse der Person ein, zum Beispiel name@example.com.",
       label: "E-Mail-Adresse",
       description: "Gib die Adresse ein, mit der sich die Person anmeldet.",
       placeholder: "kollege@unternehmen.de",

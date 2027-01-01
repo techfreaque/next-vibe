@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     title: "Edytuj firmę",
     titleShort: "Edytuj firmę",
     description:
-      "Edytuj dane firmy. Wymagana rola Administratora lub Właściciela.",
+      "Nazwa, adres, numery podatkowe i logo Twojej firmy. Zmieniać je mogą właściciele i administratorzy.",
     companyId: {
       label: "ID firmy",
       description: "Firma do edycji",

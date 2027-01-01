@@ -472,6 +472,8 @@ export const translations = {
     undoOtherDate: "Undo with another date",
     nextLine: "Next transaction",
     allDone: "Every transaction on this account is matched.",
+    splitWhy:
+      "This cannot be matched in one step. Split it: this match is already filled in, you add the rest.",
     suggested: "Likely match",
     noSuggestionHint:
       "Nothing in your books fits this transaction yet. What was it?",

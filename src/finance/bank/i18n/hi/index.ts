@@ -454,6 +454,8 @@ export const translations: typeof enTranslations = {
     undoOtherDate: "दूसरी तारीख से वापस लें",
     nextLine: "अगला लेन-देन",
     allDone: "इस खाते के सभी लेन-देन मिल गए हैं।",
+    splitWhy:
+      "इसे एक चरण में मिलाया नहीं जा सकता। बाँटने पर यह मिलान पहले से भरा होता है, बाकी आप जोड़ें।",
     suggested: "संभावित मेल",
     noSuggestionHint: "आपके खातों में अभी इससे मेल खाता कुछ नहीं है। यह क्या था?",
     confirm: "मेल पक्का करें",
