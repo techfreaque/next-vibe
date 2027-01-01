@@ -1,18 +1,36 @@
+import { getEndpointModule } from "next-vibe/core/installation-modules/catalog";
 import { describe, expect, it } from "vitest";
 
 import { companyOwnerApps } from "@/companies/owner-apps.server";
+import { site } from "@/env/sites/vibewerk";
+import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 
 import { APP_FACTS, hasAppFacts, SCREENS } from "./app-facts";
 import { FIELD_FACTS, FIELDS } from "./fields";
 import { groupApps } from "./site-app";
 import { readSiteApps } from "./site-apps.server";
 
+const paths = Object.entries(pathToAliasMap);
+
+/**
+ * Tests run with the files of the main site, whose launcher holds more apps.
+ * The chat opens a page and belongs to no module.
+ */
+function isShown(route: string): boolean {
+  const path = paths.find(
+    ([key, alias]) => alias === route && key.endsWith("_GET"),
+  )?.[0];
+  const id = path && getEndpointModule(path.split("_"));
+  return !id || id === "core" || (site.shows?.includes(id) ?? false);
+}
+
 describe("the apps on the site", () => {
   it.each(["en-US", "de-DE"] as const)(
     "are the ones of the /tools launcher without the settings, in its order (%s)",
     async (locale) => {
       const launcher = (await companyOwnerApps(locale)).filter(
-        ({ group }) => group !== "system",
+        ({ group, defaultRoute }) =>
+          group !== "system" && isShown(defaultRoute),
       );
       const apps = await readSiteApps(locale);
       expect(apps.map(({ name }) => name)).toEqual(
