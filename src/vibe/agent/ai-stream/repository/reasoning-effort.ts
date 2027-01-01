@@ -44,7 +44,10 @@ export const ROUTE_TAKES_EFFORT: Readonly<
     "qwen-3-6-plus": false,
   },
   [ApiProvider.AIMLAPI]: {
-    "aimlapi/glm-5.4-uncensored": false,
+    // Its request schema (api.aimlapi.com/docs-json, 2027-01-01) names low,
+    // high and max. Unbounded, a summary thought for 180 s before its first
+    // word (prod XswUC-976BvPyAbL).
+    "aimlapi/glm-5.4-uncensored": true,
     "anthropic/claude-fable-5": false,
     "anthropic/claude-fable-5.1": false,
     "anthropic/claude-fable-5.2": true,

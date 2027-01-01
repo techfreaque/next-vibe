@@ -150,6 +150,19 @@ describe("reasoning effort", () => {
     expect(glm && summaryReasoningEffort(glm)?.effort).toBe("low");
   });
 
+  it("bounds the thinking of GLM 5.4 in summaries on its only host (prod XswUC-976BvPyAbL)", () => {
+    const routes = routesOf(ChatModelId.GLM_5_4_UNCENSORED).filter(
+      (route) => route.apiProvider === ApiProvider.AIMLAPI,
+    );
+    expect(routes.length).toBeGreaterThan(0);
+    for (const route of routes) {
+      expect(summaryReasoningEffort(route)).toEqual({
+        effort: "low",
+        providerOptions: { openaiCompatible: { reasoningEffort: "low" } },
+      });
+    }
+  });
+
   it("knows for every Venice and AI/ML API reasoning route whether it takes an effort", () => {
     const unknown = chatModelOptionsPool
       .filter(
