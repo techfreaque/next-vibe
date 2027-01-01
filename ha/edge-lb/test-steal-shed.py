@@ -148,7 +148,7 @@ class StealWindowTest(unittest.TestCase):
         events = []
         for i, pct in enumerate(series):
             window.add(pct, 100)
-            event = shed.observe(i * 5, window.pct())
+            event = shed.observe(i * 5, window.pct(), window.pct(shed_mod.LATEST_SAMPLES))
             if event:
                 events.append((i * 5, event))
         return events, shed
@@ -168,11 +168,25 @@ class StealWindowTest(unittest.TestCase):
         self.assertEqual([e for _, e in events], ["on", "off"])
         self.assertLess(events[0][0], 120)
 
+    def test_a_burst_that_is_over_does_not_shed(self):
+        # Prod S1 2026-12-31 00:00:03 to 00:01:04, then the quiet rest of the hour. It shed at
+        # 00:01:04 on the window share alone.
+        burst = [51, 59, 60, 72, 57, 48, 42, 38, 22, 17, 16, 21, 34]
+        events, _ = self.run_policy([10] * 12 + burst + [10] * 60)
+        self.assertEqual(events, [])
+
+    def test_a_burst_that_returns_sheds_at_once(self):
+        burst = [51, 59, 60, 72, 57, 48, 42, 38, 22, 17, 16, 21, 34]
+        events, _ = self.run_policy([10] * 12 + burst + [60] * 12)
+        self.assertEqual([e for _, e in events], ["on"])
+        self.assertLessEqual(events[0][0], (12 + len(burst) + 2) * 5)
+
     def test_window_weighs_by_total_jiffies(self):
         window = shed_mod.StealWindow(2)
         window.add(50, 100)
         window.add(0, 300)
         self.assertEqual(window.pct(), 12)
+        self.assertEqual(window.pct(1), 0)
 
 
 if __name__ == "__main__":

@@ -59,6 +59,8 @@ CGROUP_DOCKER_GLOB = "/sys/fs/cgroup/system.slice/docker-*.scope/cpu.stat"
 DOCKER_CONTAINERS_DIR = "/var/lib/docker/containers"
 CONTAINER_CPU_BUSY_PCT = 60
 CONTAINER_CPU_RING = 24
+# The newest samples (15 s) that show whether the steal is still on.
+LATEST_SAMPLES = 3
 
 
 def read_cpu_ticks(path="/proc/stat"):
@@ -148,9 +150,11 @@ class StealWindow:
     def add(self, steal, total):
         self.deltas.append((steal, total))
 
-    def pct(self):
-        total = sum(t for _, t in self.deltas)
-        return round(100 * sum(s for s, _ in self.deltas) / total) if total > 0 else 0
+    def pct(self, samples=None):
+        """Share over the whole window, or over its newest samples."""
+        deltas = list(self.deltas)[-samples:] if samples else self.deltas
+        total = sum(t for _, t in deltas)
+        return round(100 * sum(s for s, _ in deltas) / total) if total > 0 else 0
 
 
 class Shed:
@@ -169,14 +173,20 @@ class Shed:
         # After a restart while shedding, require a full quiet period again.
         self.last_high = now if shedding else None
 
-    def observe(self, now, pct):
-        """Record one sample; return "on", "off" or None."""
+    def observe(self, now, pct, latest_pct=None):
+        """Record one window share; return "on", "off" or None.
+
+        `latest_pct` is the share of the newest samples. The window still reads high for
+        most of a minute after a burst: 19 of the 32 withdrawals of S1 from 2026-12-25 to
+        2027-01-01 came when the steal had already dropped, and each lasted 15 minutes
+        or more. So a withdrawal needs a burst that is still on."""
         self.recent.append(pct)
         if pct >= self.exit_pct:
             self.last_high = now
         if not self.shedding:
             high = sum(1 for value in self.recent if value >= self.enter_pct)
-            if high >= self.enter_count:
+            still_on = latest_pct is None or latest_pct >= self.enter_pct
+            if high >= self.enter_count and still_on:
                 self.shedding = True
                 self.since = now
                 self.last_high = now
@@ -271,7 +281,7 @@ def main():
                 f"scheduler-charged vCPUs: {top or 'unmeasured'}",
                 flush=True,
             )
-        event = shed.observe(now, pct)
+        event = shed.observe(now, pct, window.pct(LATEST_SAMPLES))
         if pct >= shed.enter_pct and event is None:
             # Evidence for bursts that did not (or not yet) switch: prod 12-19
             # 02:00-02:01 S1 had 35-91% steal in short spikes and no shed.
