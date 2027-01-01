@@ -992,6 +992,10 @@ This user has **no account** - they browse as a guest identified by a browser ID
   },
 };
 
+/** Without it a model called ai-run with the skill "autopilot" (prod 2-sPL7ig). */
+const BACKGROUND_AGENTS_ARE_SETTINGS =
+  "Dreamer and Autopilot are settings with a schedule, not skills: ai-run cannot start them. When the user wants such work done now, do it in this chat.";
+
 export const autonomyStatusFragment: SystemPromptFragment = {
   id: "autonomy-status",
   placement: "leading",
@@ -1033,21 +1037,25 @@ export const autonomyStatusFragment: SystemPromptFragment = {
 **Dreamer:** active - Thea reorganizes your cortex on a schedule, consolidating memories and keeping everything tidy.
 **Autopilot:** active - Hermes picks up stalled projects and advances your tasks while you're away.
 
-Both run in the background folder. Check their threads for session logs.`;
+Both run in the background folder. Check their threads for session logs. ${BACKGROUND_AGENTS_ARE_SETTINGS}`;
     }
 
     if (dreamerEnabled) {
       return `## Background Agents
 
 **Dreamer:** active - Thea reorganizes your cortex on a schedule.
-**Autopilot:** not enabled - the AI could pick up your stalled projects and advance tasks automatically while you're away. Enable it under **Background automation** in ${chatSettingsLink}.`;
+**Autopilot:** not enabled - the AI could pick up your stalled projects and advance tasks automatically while you're away. Enable it under **Background automation** in ${chatSettingsLink}.
+
+${BACKGROUND_AGENTS_ARE_SETTINGS}`;
     }
 
     if (autopilotEnabled) {
       return `## Background Agents
 
 **Dreamer:** not enabled - Thea could reorganize your cortex nightly, consolidating scattered memories and keeping context fresh. Enable it under **Background automation** in ${chatSettingsLink}.
-**Autopilot:** active - Hermes works your queue while you're away.`;
+**Autopilot:** active - Hermes works your queue while you're away.
+
+${BACKGROUND_AGENTS_ARE_SETTINGS}`;
     }
 
     return `## Background Agents
@@ -1057,6 +1065,6 @@ Neither **Dreamer** nor **Autopilot** is enabled.
 - **Dreamer** runs on a schedule (e.g. nightly) to reorganize the cortex - consolidate scattered memories, update life areas, and spot gaps. Think of it as your AI keeping the filing system clean while you sleep.
 - **Autopilot** runs on a schedule (e.g. weekday mornings) to advance stalled projects, clear your task queue, and execute real output on your goals.
 
-Both can be enabled under **Background automation** in ${chatSettingsLink}. They run in the background folder and create session logs so you can review what they did.`;
+Both can be enabled under **Background automation** in ${chatSettingsLink}. They run in the background folder and create session logs so you can review what they did. ${BACKGROUND_AGENTS_ARE_SETTINGS}`;
   },
 };
