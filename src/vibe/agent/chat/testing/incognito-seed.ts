@@ -29,10 +29,21 @@ interface IncognitoChatSeed {
   leadId: string;
   /** Account that made the chat while signed in. */
   accountId?: string;
+  /** The browser holds a list of owners that it cannot read. */
+  ownersDamaged?: boolean;
+  /** A picture kept in the message itself, as incognito uploads are. */
+  inlinePicture?: string;
 }
 
 type StoreEntry = { [field: string]: StoreValue };
-type StoreValue = string | number | boolean | null | StoreEntry | string[];
+type StoreValue =
+  | string
+  | number
+  | boolean
+  | null
+  | StoreEntry
+  | string[]
+  | StoreEntry[];
 
 export async function seedIncognitoChat(
   browser: { context: BrowserContext; baseUrl: string },
@@ -70,7 +81,9 @@ export async function seedIncognitoChats(
     {
       incognito_threads: JSON.stringify(threads),
       incognito_messages: JSON.stringify(messages),
-      incognito_owners: JSON.stringify(owners),
+      incognito_owners: seeds.some((seed) => seed.ownersDamaged)
+        ? JSON.stringify(owners).slice(0, -1)
+        : JSON.stringify(owners),
     },
   );
   await blank.close();
@@ -125,7 +138,20 @@ async function seedOne(
     errorType: null,
     errorMessage: null,
     errorCode: null,
-    metadata: {},
+    metadata: options.inlinePicture
+      ? {
+          attachments: [
+            {
+              id: crypto.randomUUID(),
+              url: "",
+              filename: options.inlinePicture,
+              mimeType: "image/png",
+              size: TINY_PNG.length,
+              data: Buffer.from(TINY_PNG).toString("base64"),
+            },
+          ],
+        }
+      : {},
     upvotes: 0,
     downvotes: 0,
     createdAt: at,
