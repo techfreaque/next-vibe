@@ -181,6 +181,25 @@ export class SkillsRepository {
     return eq(customSkills.slug, resolveIdAlias(skillId));
   }
 
+  /** Unknown counts as yes, so a failed read never hides a lost skill. */
+  private static async keepsSkillAsFavorite(
+    userId: string,
+    skillReferences: string[],
+  ): Promise<boolean> {
+    const rows = await db
+      .select({ id: chatFavorites.id })
+      .from(chatFavorites)
+      .where(
+        and(
+          eq(chatFavorites.userId, userId),
+          inArray(chatFavorites.skillId, skillReferences),
+        ),
+      )
+      .limit(1)
+      .catch(() => null);
+    return rows === null || rows.length > 0;
+  }
+
   /**
    * Resolve a legacy cortex skill file name ("<slug>-<variantId>", the cortex
    * /skills naming before merged ids) to the merged id "<slug>__<variantId>"
@@ -1108,11 +1127,15 @@ export class SkillsRepository {
         }
         // Keep missing and inaccessible skills indistinguishable to clients.
         const [hidden] = await db
-          .select({ ownershipType: customSkills.ownershipType })
+          .select({
+            ownershipType: customSkills.ownershipType,
+            id: customSkills.id,
+            slug: customSkills.slug,
+          })
           .from(customSkills)
           .where(idCondition)
           .limit(1)
-          .catch(() => [{ ownershipType: "lookup-failed" }]);
+          .catch(() => [{ ownershipType: "lookup-failed", id: "", slug: "" }]);
         // Legacy cortex file names ("<slug>-<variantId>") name a real skill.
         const legacyId =
           !hidden && variantId === null && idShape === "slug"
@@ -1143,6 +1166,27 @@ export class SkillsRepository {
           // renders the standard 404 with a way back to the app.
           logger.info(OperationalOutcome.INVALID_SKILL_LANDING_LINK);
           return notFound;
+        }
+        if (
+          userId &&
+          source === "single-skill-endpoint" &&
+          hidden?.ownershipType === SkillOwnershipType.USER &&
+          !(await SkillsRepository.keepsSkillAsFavorite(userId, [
+            hidden.id,
+            hidden.slug,
+          ]))
+        ) {
+          // A chat names the skill behind each answer. Kept in the browser from
+          // another account, or shared, it can name a private one (prod
+          // zWKGUyW4qBskooI0). Someone with a favorite for it lost a skill they
+          // use, and stays a warning.
+          return reportRefusal(
+            logger,
+            "info",
+            OperationalOutcome.PRIVATE_SKILL_OTHER_ACCOUNT_REFUSED,
+            { ...lookupIdEvidence },
+            notFound,
+          );
         }
         const matchesKnownModelId = Object.hasOwn(
           chatModelOptionsIndex,

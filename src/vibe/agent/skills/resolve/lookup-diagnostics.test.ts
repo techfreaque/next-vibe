@@ -325,6 +325,41 @@ it.each([
   }
 });
 
+it.each([
+  { label: "counts a chat's private skill of another account", favorite: false },
+  { label: "reports the lost skill of a favorite", favorite: true },
+])("$label", async ({ favorite }) => {
+  const { SkillsRepository } = await import("../repository");
+  limit.mockReset();
+  limit.mockResolvedValue([]);
+  limit.mockResolvedValueOnce([]);
+  limit.mockResolvedValueOnce([
+    { ownershipType: SkillOwnershipType.USER, slug: "private-skill" },
+  ]);
+  limit.mockResolvedValueOnce(favorite ? [{}] : []);
+  const persisted = mock();
+  const outcome = mock();
+  const result = await SkillsRepository.getSkillById(
+    { id: "private-skill" },
+    {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    },
+    createLogger(false, defaultLocale, persisted, undefined, outcome),
+    defaultLocale,
+    "single-skill-endpoint",
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
+  expect(persisted).toHaveBeenCalledTimes(favorite ? 1 : 0);
+  expect(outcome).toHaveBeenCalledTimes(favorite ? 0 : 1);
+});
+
 it("resolves a legacy cortex file name <slug>-<variant> to the merged skill id", async () => {
   const { SkillsRepository } = await import("../repository");
   limit.mockReset();

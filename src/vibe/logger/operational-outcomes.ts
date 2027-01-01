@@ -337,6 +337,8 @@ export const OperationalOutcome = {
     "[RouteExecute] Peer instance offline, call refused before dispatch",
   CSRF_GOOGLE_PROXY_REJECTED:
     "[CSRF] Mutating request relayed by a Google user-triggered proxy rejected",
+  PRIVATE_SKILL_OTHER_ACCOUNT_REFUSED:
+    "[Skills] Private skill of another account refused",
   INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
