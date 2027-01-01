@@ -31,7 +31,11 @@ import {
   querySelector,
 } from "next-vibe/ui/lib/dom";
 
-import { currentBuildId, readDocumentBuildId } from "./chunk-reload";
+import {
+  chunkNavigationType,
+  currentBuildId,
+  readDocumentBuildId,
+} from "./chunk-reload";
 import { readPageBuildId } from "./page-build-header";
 
 const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"]);
@@ -843,7 +847,10 @@ export async function locateHydrationMismatch(
     // oxlint-disable-next-line restricted/no-raw-fetch -- own HTML document, not an endpoint
     const response = await fetch(url, {
       credentials: "same-origin",
-      cache: "no-store",
+      // After back or forward the browser hydrated its stored copy, not
+      // what the server would answer now.
+      cache:
+        chunkNavigationType() === "back_forward" ? "force-cache" : "no-store",
       headers: { accept: "text/html" },
     });
     if (!response.ok || response.redirected) {

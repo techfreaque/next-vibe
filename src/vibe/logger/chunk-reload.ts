@@ -672,7 +672,11 @@ function logChunk(
   }
 }
 
-function chunkNavigationType(): "reload" | "navigate" | "back_forward" | null {
+export function chunkNavigationType():
+  | "reload"
+  | "navigate"
+  | "back_forward"
+  | null {
   if (
     typeof performance === "undefined" ||
     typeof performance.getEntriesByType !== "function" ||
