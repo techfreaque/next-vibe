@@ -3420,6 +3420,15 @@ class Evidence(unittest.TestCase):
             ),
             ("error", "MinIO runtime error", {"minioCause": "replication-failed"}, None),
         )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt(
+                "minio",
+                "Error: unable to replicate for object private-bucket/private-key: to (target: http://192.0.2.2:9000): "
+                "A timeout occurred while trying to lock a resource, please reduce your request rate (*fmt.wrapError)",
+                domain,
+            ),
+            ("error", "MinIO runtime error", {"minioCause": "replication-timeout"}, None),
+        )
         # DNS health (no IPs leaked)
         removed = "10:59:39 ha-dns-health: node s1 (203.0.113.10) REMOVED from rotation (failed 2 probes)"
         removed_receipt = host.runtime_diagnostic_receipt("dns-health", removed, domain)

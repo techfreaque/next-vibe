@@ -1328,7 +1328,12 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
         is_err = bool(re.search(r"\b(?:error|fatal|panic)\b", lower)) or "unable to " in lower
         if not (is_warn or is_err):
             return None
-        if "replication" in lower or "unable to replicate " in lower:
+        replicating = "replication" in lower or "unable to replicate " in lower
+        if replicating and "timeout occurred while trying to lock" in lower:
+            # MinIO's text for any request that ran out of time. On 2027-01-01 no lock was
+            # held: the link to the other node was full.
+            cause = "replication-timeout"
+        elif replicating:
             cause = "replication-failed"
         elif "no space left" in lower or "storage full" in lower:
             cause = "storage-full"
