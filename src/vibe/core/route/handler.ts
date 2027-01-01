@@ -559,6 +559,9 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         resolveEndpointAccessDenial(accessValidation.denial, locale),
         "endpoint-access",
         denialCode,
+        // A switched-off tool is in no catalog, so its name alone reads as
+        // "[unrecognized]" in the log of the model's call (PT15fcu-GnrMcecZ).
+        { routePath: `${endpoint.path.join("/")}/${endpoint.method}` },
       );
     }
 
