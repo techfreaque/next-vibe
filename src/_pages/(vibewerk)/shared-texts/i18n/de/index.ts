@@ -120,6 +120,10 @@ export const translations = {
           maxLength: "Bitte höchstens 100 Zeichen.",
         },
       },
+      publicName: {
+        description:
+          "Sichtbar in geteilten Chats und Foren. Lassen Sie das Feld leer, bekommen Sie einen von uns.",
+      },
       email: {
         label: email.label,
         description:

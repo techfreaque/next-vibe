@@ -18,7 +18,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies(id uuid PRIMARY KEY,is_active boolean NOT NULL DEFAULT true);
+    CREATE TABLE companies(id uuid PRIMARY KEY,country text,is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
     
     CREATE TABLE purchase_orders(id uuid PRIMARY KEY,company_id uuid,vendor_id uuid,po_number text,status text,currency text,bill_id uuid,subtotal numeric,tax_amount numeric,total numeric,updated_at timestamp);

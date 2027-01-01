@@ -63,7 +63,7 @@ const openItems = [
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE users (id uuid PRIMARY KEY, public_name text);
+    CREATE TABLE users (id uuid PRIMARY KEY, private_name text, public_name text);
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL, currency text, country text,
       is_active boolean DEFAULT true

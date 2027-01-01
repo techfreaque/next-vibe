@@ -14,7 +14,7 @@ import type {
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_SKILLS } from "@/generated/skills";
 
@@ -47,6 +47,7 @@ import {
 } from "../../ai-stream/vision-models";
 import { VideoVisionModelId } from "../../ai-stream/vision-models.generated";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
+import * as providers from "../../availability/env-availability";
 import {
   ImageGenModelId,
   imageGenModelSelectionSchema,
@@ -353,6 +354,15 @@ describe("automatic picks never land on legacy models", () => {
 
 describe("model browser", () => {
   it("lists new models and hides legacy ones", async () => {
+    // The list shows what this server can run, and the release tests have no keys.
+    const availability = vi
+      .spyOn(providers, "getEnvAvailability")
+      .mockResolvedValue({
+        ...openRouterAndNano,
+        veniceAI: true,
+        uncensoredAI: true,
+        aimlApi: true,
+      });
     const result = await ModelsListRepository.getModels(
       { modelType: "text" },
       publicUser,
@@ -360,6 +370,7 @@ describe("model browser", () => {
       defaultLocale,
       Platform.NEXT_PAGE,
     );
+    availability.mockRestore();
     expect(result.success).toBe(true);
     if (!result.success) {
       return;

@@ -1,4 +1,4 @@
-import { expect, it } from "bun:test";
+import { afterAll, beforeAll, expect, it, spyOn } from "bun:test";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -6,7 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { TOOL_RESULT_MAX_CHARS } from "../../ai-stream/repository/context/tool-result-bound";
-import { getEnvAvailability } from "../../availability/env-availability";
+import * as providers from "../../availability/env-availability";
 import {
   filterMusicGenModels,
   MusicGenModelId,
@@ -18,6 +18,19 @@ const guest: JwtPayloadType = {
   leadId: "33333333-3333-4333-8333-333333333333",
   roles: [UserPermissionRole.PUBLIC],
 };
+
+// The list shows what this server can run, and the release tests have no keys.
+let withKeys: ReturnType<typeof spyOn<typeof providers, "getEnvAvailability">>;
+beforeAll(async () => {
+  const own = await providers.getEnvAvailability();
+  withKeys = spyOn(providers, "getEnvAvailability").mockResolvedValue({
+    ...own,
+    openRouter: true,
+    veniceAI: true,
+    nanoGPT: true,
+  });
+});
+afterAll(() => withKeys.mockRestore());
 
 it("lists only the models that take the asked input (prod 93s-qzbQ2Q9Peqhe)", async () => {
   const logger = createEndpointLogger(false, "en-GLOBAL");
@@ -104,7 +117,7 @@ it("lists the music models generate_music accepts here, no switched-off and no u
     { modelType: "audio", query: "music" }, guest, logger, "en-GLOBAL", Platform.AI,
   );
   const accepted = new Set<string>(
-    filterMusicGenModels(null, guest, await getEnvAvailability()).map(({ id }) => id),
+    filterMusicGenModels(null, guest, await providers.getEnvAvailability()).map(({ id }) => id),
   );
   expect(accepted.has(MusicGenModelId.CASSETTE_MUSIC)).toBe(false);
   expect(listed.success && new Set(listed.data.models.map(({ id }) => id))).toEqual(accepted);

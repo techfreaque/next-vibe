@@ -84,7 +84,8 @@ const availability: providers.AgentEnvAvailability = {
   unbottledForce: false,
 };
 
-const videosWithoutPublicDetail = [
+/** Without a route of ours: never offered, so never listed either. */
+const switchedOffVideos = [
   VideoGenModelId.HAILUO_3,
   VideoGenModelId.HAILUO_3_MAX,
 ];
@@ -184,14 +185,12 @@ test("studio hub and each tool link once per model to canonical public details",
       );
 
       if (kind === "video") {
-        for (const id of videosWithoutPublicDetail) {
-          expect(
-            models.find((model) => model.id === id)?.detailPath,
-          ).toBeNull();
-          expect(rows.find((row) => row.id === id)?.href).toBeNull();
-          const name = videoGenModelDefinitions[id].name;
-          expect(answer).toContain(`>${name}</span>`);
-          expect(usage).toContain(`>${name}</span>`);
+        for (const id of switchedOffVideos) {
+          expect(eligibleIds.has(id)).toBe(false);
+          expect(rows.some((row) => row.id === id)).toBe(false);
+          const { name } = videoGenModelDefinitions[id];
+          expect(answer).not.toContain(`>${name}</span>`);
+          expect(usage).not.toContain(`>${name}</span>`);
         }
       }
       allRows.push(...rows);
@@ -210,8 +209,8 @@ test("studio hub and each tool link once per model to canonical public details",
     expect(modelLinks(hubUsage)).toEqual(
       commercialUse.flatMap(({ href }) => (href ? [href] : [])).toSorted(),
     );
-    for (const id of videosWithoutPublicDetail) {
-      expect(hubUsage).toContain(`>${videoGenModelDefinitions[id].name} · `);
+    for (const id of switchedOffVideos) {
+      expect(hubUsage).not.toContain(`>${videoGenModelDefinitions[id].name} · `);
     }
   } finally {
     history.mockRestore();

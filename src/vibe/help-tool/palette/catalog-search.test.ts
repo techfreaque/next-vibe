@@ -262,10 +262,10 @@ test("everyday words for the own company and its people find the right page firs
     results(english, "en-US", "invite employee")[0]?.route,
   ];
   expect(first).toEqual([
-    "companies/[companyId]/get/GET",
+    "company-get",
     "company-members-list",
     "company-members-list",
-    "companies/[companyId]/get/GET",
+    "company-get",
     "company-members-list",
   ]);
 });

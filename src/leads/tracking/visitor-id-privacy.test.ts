@@ -49,6 +49,8 @@ const NEEDS_INPUT: readonly string[] = [
   "GET payment/invoice/[invoiceId]/public-view",
   // A picture of one question, 404 outside a dev server.
   "GET refused.png",
+  // Says whether a typed name is free, never who holds it.
+  "GET user/public/public-name",
   "GET user/public/reset-password/validate",
   "GET v1/media/[threadId]/[filename]",
   "GET v1/models",

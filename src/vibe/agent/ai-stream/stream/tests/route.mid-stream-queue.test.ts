@@ -50,7 +50,7 @@ import { ChatMessageRole } from "../../../chat/enum";
 import * as cortexEmbeddings from "../../../cortex/embeddings/auto-embed";
 import { agentEnv } from "../../../env";
 import { NO_SKILL_ID } from "../../../skills/constants";
-import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
+import { ChatModelId } from "../../models";
 import { AiStreamRepository } from "../../repository";
 import { isThreadRenameCall } from "../../repository/loop/helpers";
 import * as fixtureFetch from "../../testing/fetch-cache";
@@ -64,6 +64,9 @@ import {
 } from "../../testing/headless-test-runner";
 import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
+
+/** The model of the recorded answers, whatever the platform default is. */
+const RECORDED_MODEL_ID = ChatModelId.KIMI_K3;
 
 // ── Test timeouts ─────────────────────────────────────────────────────────────
 
@@ -290,7 +293,7 @@ async function fireInteractiveStream(
     parentMessageId: null,
     content: prompt,
     role: ChatMessageRole.USER,
-    model: DEFAULT_CHAT_MODEL_ID,
+    model: RECORDED_MODEL_ID,
     skill: NO_SKILL_ID,
     favoriteConfig: null,
     toolConfirmations: null,
@@ -344,7 +347,7 @@ async function enqueueSecondMessage(
     parentMessageId: null, // will be advanced by advanceQueuedMessages
     content: prompt,
     role: ChatMessageRole.USER,
-    model: DEFAULT_CHAT_MODEL_ID,
+    model: RECORDED_MODEL_ID,
     skill: NO_SKILL_ID,
     favoriteConfig: null,
     toolConfirmations: null,

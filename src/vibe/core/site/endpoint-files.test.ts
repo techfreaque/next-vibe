@@ -23,13 +23,13 @@ afterEach(() => {
 });
 
 test("a site builds the endpoints of the core and of the modules it lists", () => {
-  const stock = join(root, "src/inventory/items/list/definition.ts");
+  const assets = join(root, "src/assets/[assetId]/commission/definition.ts");
   const login = join(root, "src/user/public/login/definition.ts");
   const browser = join(root, "src/vibe/agent/tools/browser/click/route.ts");
   process.env[SITE_ENV_KEY] = "unbottled";
-  expect([stock, login, browser].map(isOnSite)).toEqual([true, true, true]);
+  expect([assets, login, browser].map(isOnSite)).toEqual([true, true, true]);
   process.env[SITE_ENV_KEY] = "vibewerk";
-  expect([stock, login, browser].map(isOnSite)).toEqual([false, true, false]);
+  expect([assets, login, browser].map(isOnSite)).toEqual([false, true, false]);
 });
 
 test("every endpoint belongs to a module or the core", () => {
@@ -48,9 +48,14 @@ test("every site of this checkout can be built", () => {
 });
 
 test("only the generators and checks read a site config, running code uses what they wrote", () => {
+  // The pages of a site may name their own site, never another one.
+  const ownSite = new Set(
+    siteIds().map((id) => join(root, `src/_pages/(${id})/site.ts`)),
+  );
   const readers = findFilesRecursively(join(root, "src"), (name) =>
     /\.tsx?$/.test(name),
   )
+    .filter((file) => !ownSite.has(file))
     .filter((file) =>
       /from\s+["'](?:@\/env\/sites\/|[./]+env\/sites\/)/.test(
         readFileSync(file, "utf8"),
