@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     restart:
       "Die App wurde um {{restart}} neu gestartet. Offene Seiten hatten noch die alte Version.",
     noRestart:
-      "Die App läuft seit {{restart}}, ein Release war es also nicht. Ein Anbieter oder das Netz hatte Probleme.",
+      "Die App läuft seit {{restart}}, ein Release war es also nicht. Welche Seite die Verbindungen geschlossen hat, zeigen diese Zahlen nicht.",
     schedulerRestart:
       "Die App wurde um {{restart}} neu gestartet, und der Zeitplan ist seitdem nicht angelaufen.",
     schedulerHangs:

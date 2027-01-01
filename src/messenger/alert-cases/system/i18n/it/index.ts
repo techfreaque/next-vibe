@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     restart:
       "L'app è stata riavviata alle {{restart}}. Le pagine aperte avevano ancora la versione vecchia.",
     noRestart:
-      "L'app è attiva dal {{restart}}, quindi non è stata una nuova versione. Un fornitore o la rete ha avuto problemi.",
+      "L'app è attiva dal {{restart}}, quindi non è stata una nuova versione. Questi numeri non dicono quale lato ha chiuso le connessioni.",
     schedulerRestart:
       "L'app è stata riavviata alle {{restart}} e da allora il pianificatore non è partito.",
     schedulerHangs:

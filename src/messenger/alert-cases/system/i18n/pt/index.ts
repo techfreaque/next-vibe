@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     restart:
       "O app reiniciou às {{restart}}. As páginas abertas ainda tinham a versão antiga.",
     noRestart:
-      "O app roda desde {{restart}}, então não foi uma versão nova. Um provedor ou a rede teve problemas.",
+      "O app roda desde {{restart}}, então não foi uma versão nova. Esses números não mostram qual lado fechou as conexões.",
     schedulerRestart:
       "O app reiniciou às {{restart}} e o agendador não voltou desde então.",
     schedulerHangs:

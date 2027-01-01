@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     restart:
       "Aplikacja została zrestartowana o {{restart}}. Otwarte strony miały jeszcze starą wersję.",
     noRestart:
-      "Aplikacja działa od {{restart}}, więc to nie nowa wersja. Kłopot miał dostawca albo sieć.",
+      "Aplikacja działa od {{restart}}, więc to nie nowa wersja. Te liczby nie pokazują, która strona zamknęła połączenia.",
     schedulerRestart:
       "Aplikacja została zrestartowana o {{restart}} i od tej pory harmonogram nie ruszył.",
     schedulerHangs:

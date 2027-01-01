@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     restart:
       "Aplikácia sa reštartovala o {{restart}}. Otvorené stránky mali ešte starú verziu.",
     noRestart:
-      "Aplikácia beží od {{restart}}, nová verzia to teda nebola. Problém mal poskytovateľ alebo sieť.",
+      "Aplikácia beží od {{restart}}, nová verzia to teda nebola. Tieto čísla neukazujú, ktorá strana spojenia zavrela.",
     schedulerRestart:
       "Aplikácia sa reštartovala o {{restart}} a plánovač sa odvtedy nerozbehol.",
     schedulerHangs:

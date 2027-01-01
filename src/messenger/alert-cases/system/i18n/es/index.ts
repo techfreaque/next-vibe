@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     restart:
       "La aplicación se reinició a las {{restart}}. Las páginas abiertas aún tenían la versión anterior.",
     noRestart:
-      "La aplicación funciona desde {{restart}}, así que no fue una versión nueva. Falló un proveedor o la red.",
+      "La aplicación funciona desde {{restart}}, así que no fue una versión nueva. Estas cifras no muestran qué lado cerró las conexiones.",
     schedulerRestart:
       "La aplicación se reinició a las {{restart}} y el programador no ha arrancado desde entonces.",
     schedulerHangs:

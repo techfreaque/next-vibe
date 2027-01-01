@@ -177,6 +177,39 @@ describe("outcome dimension", () => {
     ).toBeNull();
   });
 
+  it("counts an interrupted recovery by the code that closed it", () => {
+    const outcome = OperationalOutcome.WS_REPLAY_RESTORED;
+    const sample = {
+      reconnectHandshakeMs: 500,
+      realtimeTransport: "websocket",
+    };
+    for (const [code, closed] of [
+      [1006, "1006"],
+      [4004, "4004"],
+      [4999, "other"],
+    ] as const) {
+      const dimension = outcomeDimensionForSample(outcome, { ...sample, code });
+      expect(dimension).toBe(
+        `recovery: interrupted connection, websocket, closed ${closed}`,
+      );
+      expect(dimensionedOutcomeKey(outcome, dimension ?? "")).toBe(
+        `${outcome} [${dimension}]`,
+      );
+    }
+    expect(
+      dimensionedOutcomeKey(
+        outcome,
+        "recovery: planned restart, websocket, closed 1012",
+      ),
+    ).toBeNull();
+    expect(
+      dimensionedOutcomeKey(
+        outcome,
+        "recovery: interrupted connection, websocket, closed 4999",
+      ),
+    ).toBeNull();
+  });
+
   it("names the endpoint whose answer an old page could not read, and nothing else", () => {
     const outcome = OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW;
     const endpoint = "vibe/agent/chat/threads/[threadId]/messages/GET";

@@ -101,6 +101,14 @@ const REALTIME_RECOVERY_CAUSES = [
   RECOVERY_WITHOUT_INTERRUPTION,
 ] as const;
 const REALTIME_RECOVERY_TRANSPORTS = ["websocket", "event-stream"] as const;
+/**
+ * The close code that interrupted the connection: it tells a dead line (1006)
+ * from a server that closed (1008, 1012, 1013) and a client that gave up
+ * (4003, 4004).
+ */
+const REALTIME_CLOSE_CODES = [
+  1000, 1001, 1005, 1006, 1008, 1011, 1012, 1013, 4001, 4002, 4003, 4004,
+] as const;
 
 /** The part of an HTTP caller description the breakdown reads. */
 export interface RefusedCaller {
@@ -222,7 +230,12 @@ export function outcomeDimensionForSample(
             typeof sample.reconnectHandshakeMs === "number"
           ? "interrupted connection"
           : RECOVERY_WITHOUT_INTERRUPTION;
-    return `${REALTIME_RECOVERY_PREFIX}${cause}, ${transport}`;
+    const recovery = `${REALTIME_RECOVERY_PREFIX}${cause}, ${transport}`;
+    if (cause !== "interrupted connection" || !("code" in sample)) {
+      return recovery;
+    }
+    const closed = REALTIME_CLOSE_CODES.find((known) => known === sample.code);
+    return `${recovery}, closed ${closed ?? "other"}`;
   }
   if (
     !(OUTCOME_DIMENSION_KEY in sample) ||
@@ -360,6 +373,22 @@ function canonicalBusyDimension(dimension: string): string | null {
   return canonical === dimension ? canonical : null;
 }
 
+/** Only an interruption has a close code. Older pages send none. */
+function isRecoveryDimension(
+  dimension: string,
+  cause: (typeof REALTIME_RECOVERY_CAUSES)[number],
+  transport: (typeof REALTIME_RECOVERY_TRANSPORTS)[number],
+): boolean {
+  const recovery = `${REALTIME_RECOVERY_PREFIX}${cause}, ${transport}`;
+  return (
+    dimension === recovery ||
+    (cause === "interrupted connection" &&
+      [...REALTIME_CLOSE_CODES, "other"].some(
+        (code) => dimension === `${recovery}, closed ${code}`,
+      ))
+  );
+}
+
 /** The counter key for an outcome with a breakdown; null when not allowed. */
 export function dimensionedOutcomeKey(
   outcome: OperationalOutcomeName,
@@ -377,9 +406,8 @@ export function dimensionedOutcomeKey(
   }
   if (outcome === OperationalOutcome.WS_REPLAY_RESTORED) {
     return REALTIME_RECOVERY_CAUSES.some((cause) =>
-      REALTIME_RECOVERY_TRANSPORTS.some(
-        (transport) =>
-          dimension === `${REALTIME_RECOVERY_PREFIX}${cause}, ${transport}`,
+      REALTIME_RECOVERY_TRANSPORTS.some((transport) =>
+        isRecoveryDimension(dimension, cause, transport),
       ),
     )
       ? `${outcome} [${dimension}]`

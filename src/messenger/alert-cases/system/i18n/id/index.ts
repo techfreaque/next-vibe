@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     restart:
       "Aplikasi dimulai ulang pada {{restart}}. Halaman yang terbuka masih memakai versi lama.",
     noRestart:
-      "Aplikasi berjalan sejak {{restart}}, jadi bukan karena rilis. Penyedia atau jaringan sedang bermasalah.",
+      "Aplikasi berjalan sejak {{restart}}, jadi bukan karena rilis. Angka ini tidak menunjukkan pihak mana yang menutup koneksi.",
     schedulerRestart:
       "Aplikasi dimulai ulang pada {{restart}}, dan penjadwal belum berjalan sejak itu.",
     schedulerHangs:

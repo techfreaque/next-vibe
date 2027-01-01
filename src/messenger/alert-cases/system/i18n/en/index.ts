@@ -57,7 +57,7 @@ export const translations = {
     restart:
       "The app was restarted at {{restart}}. Open pages still had the old version.",
     noRestart:
-      "The app has run since {{restart}}, so no release caused it. A provider or the network had trouble.",
+      "The app has run since {{restart}}, so no release caused it. These counts do not show which side closed the connections.",
     schedulerRestart:
       "The app was restarted at {{restart}}, and the scheduler has not started since.",
     schedulerHangs:
