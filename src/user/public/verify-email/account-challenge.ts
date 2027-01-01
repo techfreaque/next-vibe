@@ -14,6 +14,7 @@ import {
 import { db } from "next-vibe/database";
 import { identityEnv } from "next-vibe/identity/env";
 import { users } from "next-vibe/identity/user/db";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -63,13 +64,21 @@ export async function requestAccountChallenge(
   deliver = sendAccountChallenge,
 ): Promise<ResponseType<"sent" | "existing">> {
   const { t } = scopedTranslation.scopedT(locale);
-  const deliveryFailure = (): ErrorResponseType =>
-    fail({
-      message: t("accountChallenge.undeliverable", { email: user.email }),
-      errorType: ErrorResponseTypes.EMAIL_ERROR,
-    });
+  // The reason reaches the login's log row: one message for the person, but
+  // "the address is suppressed" and "the send failed" need different work.
+  const deliveryFailure = (
+    reason: "address-refused" | "not-reservable" | "send-failed",
+  ): ErrorResponseType =>
+    withRouteFailureSource(
+      fail({
+        message: t("accountChallenge.undeliverable", { email: user.email }),
+        errorType: ErrorResponseTypes.EMAIL_ERROR,
+      }),
+      "handler-result",
+      `account-challenge-${reason}`,
+    );
   if (await isUndeliverableAddress(user.email)) {
-    return deliveryFailure();
+    return deliveryFailure("address-refused");
   }
   const now = new Date(Date.now());
   const token = createVerificationToken(
@@ -147,7 +156,7 @@ export async function requestAccountChallenge(
       previous.bounced ||
       previous.deliveryFailed
     ) {
-      return deliveryFailure();
+      return deliveryFailure("not-reservable");
     }
     if (mode === "resend") {
       const remainingMs =
@@ -199,7 +208,7 @@ export async function requestAccountChallenge(
       userId: user.id,
     });
   }
-  return messageId ? success("sent") : deliveryFailure();
+  return messageId ? success("sent") : deliveryFailure("send-failed");
 }
 
 export async function claimAccountCode(

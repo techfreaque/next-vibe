@@ -40,6 +40,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   hasReportedHttpRefusal,
   httpCallerForLogger,
+  httpFailureSource,
   markHttpRefusalReported,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
@@ -728,7 +729,8 @@ export class LoginRepository {
               mode: data.resendPending ? "resend" : "login",
               challenge: issued.success
                 ? issued.data
-                : issued.errorType.errorKey,
+                : (httpFailureSource(issued)?.denialCode ??
+                  issued.errorType.errorKey),
             },
           );
         }
