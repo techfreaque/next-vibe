@@ -1,7 +1,7 @@
 /**
  * Provider margin guard repository: reads the wallet hours of the last closed
  * UTC day, the ledger rows and the absorbed generation attempts of the same
- * day, evaluates them (logic.ts) and mails hi@ with thea@ in copy when a
+ * day, evaluates them (logic.ts) and opens an alert case when a
  * provider or model is below 30% net or a host billed more than the listed
  * price. Every provider gets a reconcile line
  * over the actual wallet intervals with spend evidence. The model check
@@ -42,11 +42,9 @@ import {
   CreditTransactionType,
 } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-import {
-  PLATFORM_SENDER,
-  sendViaPlatformMailer,
-} from "@/messenger/system-mailbox/platform-send";
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
+import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 import {
   absorbedCostGroups,
   unconfirmedAttemptCost,
@@ -60,8 +58,10 @@ import {
   getProviderFundingFactor,
 } from "@/vibe/agent/models/models";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/pricing/media-refusal";
+import { TARGET_NET_MARGIN } from "@/vibe/agent/models/pricing/provider-margin";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
 
+import type { FinanceAlertFacts } from "../alert/facts";
 import { FINANCE_CONFIG } from "../config";
 import { listedCreditsToProviderCostUsd } from "../cost-providers";
 import { financeProviderSnapshots } from "../db";
@@ -85,16 +85,17 @@ import {
   formatListPriceGap,
   formatReconcile,
   LIST_PRICE_GAP_MIN_USD,
+  listedUsd,
   type ListPriceGap,
+  marginBreachCause,
+  type MarginFinding,
   type ModelWindowTotals,
   type ProviderWindowTotals,
   reconcileProvider,
   type WalletSpendPeriod,
   walletSpendPeriods,
 } from "./logic";
-import { buildMarginGuardMail } from "./mail";
 
-const OPS_CC = "thea@unbottled.ai";
 const WINDOW_HOURS = 24;
 
 const MEDIA_MODEL_IDS: ReadonlySet<string> = new Set([
@@ -129,6 +130,14 @@ interface LedgerGroup {
   atCostCredits: number;
   atCostUsd: number;
   atCostJobs: number;
+}
+
+/** "Kimi K3 (openrouter)", or the provider alone. */
+function marginFindingName({ scope, key }: MarginFinding): string {
+  const model = scope === "model" && /^(.*) \((.*)\)$/.exec(key);
+  return model
+    ? `${getInternalMailModelName(model[1]) ?? model[1]} (${model[2]})`
+    : key;
 }
 
 /** Map key of one model at one provider. */
@@ -769,38 +778,46 @@ export class FinanceMarginGuardRepository {
         );
       let alertsSent = 0;
       if (lines.length > 0 && !data.dryRun) {
-        const locale = getInternalMailLocale();
-        const sent = await sendViaPlatformMailer(
+        const facts: FinanceAlertFacts = {
+          about: "margin",
+          day: from.toISOString().slice(0, 10),
+          below: below.map((finding) => ({
+            name: marginFindingName(finding),
+            cause: marginBreachCause(finding),
+            netMargin: Number.isFinite(finding.netMargin)
+              ? finding.netMargin
+              : null,
+            costUsd: finding.cashUsd,
+            earnedUsd: finding.revenueUsd,
+            missingUsd:
+              finding.cashUsd - finding.revenueUsd * (1 - TARGET_NET_MARGIN),
+          })),
+          gaps: listPriceGaps.map((gap) => ({
+            name: getInternalMailModelName(gap.modelId) ?? gap.modelId,
+            host: gap.host ?? gap.apiProvider,
+            answers: gap.answers,
+            listedUsd: listedUsd(gap),
+            billedUsd: gap.billedUsd,
+          })),
+        };
+        await AlertCasesRepository.raise(
           {
-            to: PLATFORM_SENDER,
-            ccEmail: OPS_CC,
-            ...buildMarginGuardMail(
-              {
-                from,
-                to,
-                below,
-                providers,
-                models,
-                cutOffCarried,
-                listPriceGaps,
-              },
-              locale,
-              coreEnv.NEXT_PUBLIC_APP_URL,
-            ),
+            kind: AlertKind.FINANCE,
+            key: "margin",
+            severity: below.length > 0 ? 2 : 1,
+            causes: [
+              ...below.map(
+                (finding) => `${finding.key}:${marginBreachCause(finding)}`,
+              ),
+              ...listPriceGaps.map(
+                (gap) => `${gap.modelId}:${gap.host ?? gap.apiProvider}`,
+              ),
+            ],
+            facts,
           },
           logger,
-          locale,
+          now,
         );
-        if (!sent.ok) {
-          logger.error("Margin guard alert mail failed", {
-            below: below.length,
-            aboveListPrice: listPriceGaps.length,
-          });
-          return fail({
-            message: t("errors.server.title"),
-            errorType: ErrorResponseTypes.EMAIL_ERROR,
-          });
-        }
         alertsSent = 1;
       }
       if (lines.length > 0) {

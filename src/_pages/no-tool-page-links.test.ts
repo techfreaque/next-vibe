@@ -66,8 +66,6 @@ const ADMIN_MAIL_FILES = new Set([
   join("credits", "anti-farming", "alerts.ts"),
   join("credits", "limits", "mail.tsx"),
   join("credits", "public-cap", "alert", "repository.ts"),
-  join("finance", "alert-mail.ts"),
-  join("finance", "margin-guard", "mail.ts"),
   // One mail to the admins about a wave of automated signups.
   join("credits", "anti-farming", "signup-waves", "wave-mail.ts"),
   join("leads", "growth", "conversion-mail", "context.ts"),

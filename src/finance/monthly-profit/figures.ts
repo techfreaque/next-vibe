@@ -147,8 +147,8 @@ export function monthlyProfitFigures(
     ),
     modelEstimates: records(
       [
-        textColumn("model", t("alertMail.model")),
-        textColumn("provider", t("alertMail.provider")),
+        textColumn("model", t("profit.model")),
+        textColumn("provider", t("profit.provider")),
         textColumn("cost", t("suppliers.estimates")),
         textColumn("funding", t("profit.expenses")),
       ],

@@ -55,16 +55,6 @@ export const FINANCE_CONFIG = {
   creditValueUsd: 0.01,
 
   /**
-   * Default recipients for every finance alert. Actual low-balance crossings
-   * can add recipients from LOW_BALANCE_ALERT_EXTRA_TO. The platform SYSTEM
-   * mailer sends from hi@unbottled.ai.
-   */
-  alertRecipients: [
-    "hi@unbottled.ai",
-    "thea@unbottled.ai",
-  ] as readonly string[],
-
-  /**
    * Prepaid wallets without auto top-up alert when the balance covers fewer
    * than this many hours at the latest hourly burn (uncensored.ai 2026-12-15:
    * 44.65 USD gone in 4 h at 7-13 USD/h, under the 25 USD/h cap and 3x drain).

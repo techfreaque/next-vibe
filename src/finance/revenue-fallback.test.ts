@@ -44,7 +44,6 @@ test("NOWPayments records a failed configured load and whether its local fallbac
   const ingest = async () => {
     const result = await FinanceRepository.ingest(
       { scope: IngestScope.REVENUE, dryRun: true, windowDays: 1 },
-      undefined,
       logger,
       t,
       defaultLocale,

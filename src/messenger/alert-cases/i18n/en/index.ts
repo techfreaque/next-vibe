@@ -13,6 +13,8 @@ export const translations = {
     kind: {
       freePool: "Free credits",
       payment: "Payments and fraud",
+      provider: "AI providers",
+      finance: "Sales and margin",
     },
     state: {
       open: "Open",

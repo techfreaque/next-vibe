@@ -15,7 +15,7 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, logger, t, locale }) =>
-      FinanceRepository.ingest(data, user.id, logger, t, locale),
+    handler: ({ data, logger, t, locale }) =>
+      FinanceRepository.ingest(data, logger, t, locale),
   },
 });

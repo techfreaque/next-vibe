@@ -14,7 +14,7 @@ import { PaymentCheckoutHealthRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ data, logger, locale, t }) =>
-      PaymentCheckoutHealthRepository.check(data, logger, locale, t),
+    handler: ({ data, logger, t }) =>
+      PaymentCheckoutHealthRepository.check(data, logger, t),
   },
 });

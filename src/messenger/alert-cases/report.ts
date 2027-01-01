@@ -68,8 +68,11 @@ interface AlertDefinition<TFacts> {
     facts: TFacts,
     context: AlertContext,
   ) => AlertReport | Promise<AlertReport>;
-  /** Nothing is left to do. Asked right away and every few minutes. */
-  isOver?: (facts: TFacts) => Promise<boolean>;
+  /**
+   * Nothing is left to do. Asked right away and every few minutes, with the
+   * minutes since a check last reported it.
+   */
+  isOver?: (facts: TFacts, quiet: number) => Promise<boolean>;
   /** Over when no check has reported it for this long. */
   quietMinutes?: (facts: TFacts) => number;
   /** Further people who get the mails. */
@@ -103,11 +106,11 @@ export function defineAlert<TFacts>(
       if (facts === undefined) {
         return false;
       }
-      const quiet = alert.quietMinutes?.(facts);
+      const quiet = (now.getTime() - seenAt.getTime()) / 60_000;
+      const limit = alert.quietMinutes?.(facts);
       return (
-        (quiet !== undefined &&
-          now.getTime() - seenAt.getTime() >= quiet * 60_000) ||
-        ((await alert.isOver?.(facts)) ?? false)
+        (limit !== undefined && quiet >= limit) ||
+        ((await alert.isOver?.(facts, quiet)) ?? false)
       );
     },
     alsoTo: (stored) => {

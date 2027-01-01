@@ -46,8 +46,7 @@ import { creditHolds, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { roundToTwoDecimals } from "@/finance/money";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 import { paymentAccountingEnv } from "@/payment/accounting/env";
 import { RevenueReportRepository } from "@/payment/analytics/revenue/repository";
 import { PaymentProvider } from "@/payment/enum";
@@ -65,7 +64,7 @@ import {
 } from "@/vibe/agent/env";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
-import { composeFinanceAlertMail } from "./alert-mail";
+import { financeSignals } from "./alert/signal";
 import { FINANCE_CONFIG } from "./config";
 import { ConsumptionRepository } from "./consumption-repository";
 import {
@@ -108,6 +107,7 @@ import {
   classifyCostCoverage,
   computeMargin,
   CREDIT_BALANCE_THRESHOLDS,
+  creditsUsedUpKey,
   dayKey,
   DEFAULT_THRESHOLDS,
   detectAutoTopUpLowBalance,
@@ -199,11 +199,6 @@ import { walletLedgerDebitAt } from "./wallet-ledger-time";
 
 // ─── Deps (replaceable in tests) ─────────────────────────────────────────────
 
-export interface MailOutcome {
-  ok: boolean;
-  detail: string;
-}
-
 export interface FinanceDeps {
   isProduction: boolean;
   http: FinanceHttp;
@@ -220,15 +215,8 @@ export interface FinanceDeps {
   usageLedger: UsageLedgerPort;
   openRouterActivityKey?(): string | undefined;
   openUncensoredFundingEvidence?(): string | undefined;
-  /** Standard finance-alert recipients on production. */
-  recipients(): string[];
-  lowBalanceExtraRecipients(): string[];
-  sendMail(
-    input: ReturnType<typeof composeFinanceAlertMail> & { to: string },
-    userId: string | undefined,
-    logger: EndpointLogger,
-    locale: CountryLanguage,
-  ): Promise<MailOutcome>;
+  /** Opens or refreshes the alert case. */
+  raise: typeof AlertCasesRepository.raise;
 }
 
 const nonEmpty = (value: string | undefined): string | undefined =>
@@ -485,26 +473,8 @@ export const defaultFinanceDeps: FinanceDeps = {
       };
     },
   },
-  recipients() {
-    // Off production (Atlas dev, Hermes) the data is Stripe test mode: never
-    // mail it to the ops inboxes as if it were prod.
-    if (!isFinanceProductionInstance) {
-      return [];
-    }
-    return [...new Set(FINANCE_CONFIG.alertRecipients.map((v) => v.trim()))];
-  },
-  lowBalanceExtraRecipients() {
-    return financeEnv.LOW_BALANCE_ALERT_EXTRA_TO.split(",").filter(Boolean);
-  },
-  async sendMail(input, userId, logger, locale) {
-    // Platform SYSTEM mailer (hi@). Never the THEA_MAIL_* ops mailbox.
-    logger.debug("[Finance] alert mail via platform mailer", {
-      to: input.to,
-      userId,
-    });
-    const result = await sendViaPlatformMailer(input, logger, locale);
-    return { ok: result.ok, detail: result.detail };
-  },
+  raise: (signal, logger, now) =>
+    AlertCasesRepository.raise(signal, logger, now),
 };
 
 // ─── Internal shapes ─────────────────────────────────────────────────────────
@@ -512,6 +482,13 @@ export const defaultFinanceDeps: FinanceDeps = {
 type SourceReport = FinanceIngestResponseOutput["sources"][number];
 type DayReport = FinanceIngestResponseOutput["days"][number];
 type AlertReport = FinanceIngestResponseOutput["alerts"][number];
+
+/** A finding and its record. Without an id it repeats a known one or is a dry run. */
+interface AlertClaim {
+  candidate: AlertCandidate;
+  delivery: string;
+  id: string | null;
+}
 
 interface LowBalanceObservation {
   provider: typeof FinanceSourceValue;
@@ -678,7 +655,6 @@ export class FinanceRepository {
       backfillFrom?: string;
       backfillTo?: string;
     },
-    userId: string | undefined,
     logger: EndpointLogger,
     t: FinanceT,
     locale: CountryLanguage,
@@ -865,6 +841,7 @@ export class FinanceRepository {
               since: gap.oldest,
             }),
             metadata: {
+              companyId: gap.companyId,
               oldest: gap.oldest,
               receiptCount: gap.receiptCount,
               observedOn,
@@ -878,9 +855,7 @@ export class FinanceRepository {
         thresholds,
         data.dryRun,
         now,
-        userId,
         logger,
-        locale,
       );
       for (const observation of balances) {
         const alert = await FinanceRepository.raiseLowBalanceAlert(
@@ -888,7 +863,6 @@ export class FinanceRepository {
           thresholds,
           data.dryRun,
           now,
-          userId,
           logger,
           t,
         );
@@ -2949,7 +2923,6 @@ export class FinanceRepository {
     thresholds: Thresholds,
     dryRun: boolean,
     now: Date,
-    userId: string | undefined,
     logger: EndpointLogger,
     t: FinanceT,
   ): Promise<AlertReport | null> {
@@ -2961,117 +2934,110 @@ export class FinanceRepository {
     );
     const { provider, autoTopUp } = observation;
     const floorUsd = autoTopUp?.floorUsd ?? observation.floorUsd ?? null;
-    const claim = await db.transaction(async (tx) => {
-      const query = tx
-        .select({
-          severity: financeSourceStatus.lowBalanceSeverity,
-          observedAt: financeSourceStatus.lowBalanceObservedAt,
-          since: financeSourceStatus.lowBalanceSince,
-          floorUsd: financeSourceStatus.lowBalanceFloorUsd,
-        })
-        .from(financeSourceStatus)
-        .where(eq(financeSourceStatus.source, provider));
-      const [state] = await (dryRun ? query : query.for("update"));
-      if (state?.observedAt && state.observedAt > now) {
-        return observation.candidate
-          ? {
-              candidate: observation.candidate,
-              delivery: "suppressed",
-              id: null,
-            }
-          : null;
-      }
-
-      let candidate = observation.candidate;
-      let since: Date | null = null;
-      const sameFloor = state?.floorUsd === floorUsd;
-      const previous = sameFloor ? state.severity : null;
-      if (autoTopUp) {
-        if (
-          autoTopUp.floorUsd > 0 &&
-          autoTopUp.balanceUsd < autoTopUp.floorUsd
-        ) {
-          const adjacent =
-            state?.observedAt &&
-            startOfUtcHour(now).getTime() -
-              startOfUtcHour(state.observedAt).getTime() <=
-              FINANCE_CONFIG.hourMs;
-          since = (sameFloor && adjacent ? state?.since : null) ?? now;
-          candidate = detectAutoTopUpLowBalance({
-            ...autoTopUp,
-            provider,
-            providerLabel: providerLabel(provider),
-            since,
-            now,
-          });
-        }
-      }
-
-      if (!dryRun) {
-        // Ingest records the source status before processing its alerts.
-        await tx
-          .update(financeSourceStatus)
-          .set({
-            lowBalanceSeverity:
-              candidate?.severity ?? (since ? previous : null) ?? null,
-            lowBalanceObservedAt: now,
-            lowBalanceSince: since,
-            lowBalanceFloorUsd: floorUsd,
+    const claim = await db.transaction(
+      async (tx): Promise<AlertClaim | null> => {
+        const query = tx
+          .select({
+            severity: financeSourceStatus.lowBalanceSeverity,
+            observedAt: financeSourceStatus.lowBalanceObservedAt,
+            since: financeSourceStatus.lowBalanceSince,
+            floorUsd: financeSourceStatus.lowBalanceFloorUsd,
           })
+          .from(financeSourceStatus)
           .where(eq(financeSourceStatus.source, provider));
-      }
-      if (!candidate) {
-        return null;
-      }
-      if (observation.spendEvidence) {
-        const { detail } = spendEvidenceCopy(
-          observation.spendEvidence,
-          (usd) => `$${usd.toFixed(2)}`,
-          t,
-        );
-        candidate = {
-          ...candidate,
-          message: `${candidate.message} ${detail}`,
-          metadata: { ...candidate.metadata, ...observation.spendEvidence },
-        };
-      }
-      const crossed =
-        !previous ||
-        (previous === AlertSeverity.WARNING &&
-          candidate.severity === AlertSeverity.CRITICAL);
-      if (!crossed) {
-        return { candidate, delivery: "suppressed", id: null };
-      }
-      if (dryRun) {
-        return { candidate, delivery: "dry-run", id: null };
-      }
+        const [state] = await (dryRun ? query : query.for("update"));
+        if (state?.observedAt && state.observedAt > now) {
+          return observation.candidate
+            ? {
+                candidate: observation.candidate,
+                delivery: "suppressed",
+                id: null,
+              }
+            : null;
+        }
 
-      const delivery = "pending";
-      const [row] = await tx
-        .insert(financeAlerts)
-        .values({ ...candidate, delivery, createdAt: now })
-        .returning({ id: financeAlerts.id });
-      return { candidate, delivery, id: row?.id ?? null };
-    });
+        let candidate = observation.candidate;
+        let since: Date | null = null;
+        const sameFloor = state?.floorUsd === floorUsd;
+        const previous = sameFloor ? state.severity : null;
+        if (autoTopUp) {
+          if (
+            autoTopUp.floorUsd > 0 &&
+            autoTopUp.balanceUsd < autoTopUp.floorUsd
+          ) {
+            const adjacent =
+              state?.observedAt &&
+              startOfUtcHour(now).getTime() -
+                startOfUtcHour(state.observedAt).getTime() <=
+                FINANCE_CONFIG.hourMs;
+            since = (sameFloor && adjacent ? state?.since : null) ?? now;
+            candidate = detectAutoTopUpLowBalance({
+              ...autoTopUp,
+              provider,
+              providerLabel: providerLabel(provider),
+              since,
+              now,
+            });
+          }
+        }
+
+        if (!dryRun) {
+          // Ingest records the source status before processing its alerts.
+          await tx
+            .update(financeSourceStatus)
+            .set({
+              lowBalanceSeverity:
+                candidate?.severity ?? (since ? previous : null) ?? null,
+              lowBalanceObservedAt: now,
+              lowBalanceSince: since,
+              lowBalanceFloorUsd: floorUsd,
+            })
+            .where(eq(financeSourceStatus.source, provider));
+        }
+        if (!candidate) {
+          return null;
+        }
+        if (observation.spendEvidence) {
+          const { detail } = spendEvidenceCopy(
+            observation.spendEvidence,
+            (usd) => `$${usd.toFixed(2)}`,
+            t,
+          );
+          candidate = {
+            ...candidate,
+            message: `${candidate.message} ${detail}`,
+            metadata: { ...candidate.metadata, ...observation.spendEvidence },
+          };
+        }
+        const crossed =
+          !previous ||
+          (previous === AlertSeverity.WARNING &&
+            candidate.severity === AlertSeverity.CRITICAL);
+        if (!crossed) {
+          return { candidate, delivery: "suppressed", id: null };
+        }
+        if (dryRun) {
+          return { candidate, delivery: "dry-run", id: null };
+        }
+
+        const delivery = "pending";
+        const [row] = await tx
+          .insert(financeAlerts)
+          .values({ ...candidate, delivery, createdAt: now })
+          .returning({ id: financeAlerts.id });
+        return { candidate, delivery, id: row?.id ?? null };
+      },
+    );
 
     if (!claim) {
       return null;
     }
-    const { candidate } = claim;
-    if (!claim.id) {
-      return FinanceRepository.alertReport(candidate, claim.delivery);
-    }
-    const delivery = await FinanceRepository.deliverAlert(
-      candidate,
-      userId,
+    const [report] = await FinanceRepository.deliverAlerts(
+      [claim],
+      now,
       logger,
-      "low-balance",
     );
-    await db
-      .update(financeAlerts)
-      .set({ delivery })
-      .where(eq(financeAlerts.id, claim.id));
-    return FinanceRepository.alertReport(candidate, delivery);
+    return report ?? null;
   }
 
   private static alertReport(c: AlertCandidate, delivery: string): AlertReport {
@@ -3084,56 +3050,58 @@ export class FinanceRepository {
     };
   }
 
-  private static async deliverAlert(
-    c: AlertCandidate,
-    userId: string | undefined,
+  /**
+   * Hand what a run found to the alert cases, one signal per case. Repeats go
+   * there as well: they keep the case open. New records get a log line each.
+   */
+  private static async deliverAlerts(
+    claims: readonly AlertClaim[],
+    now: Date,
     logger: EndpointLogger,
-    scope?: "low-balance",
-  ): Promise<string> {
-    const deps = FinanceRepository.deps;
-    let delivery: string;
-    const recipients = deps.isProduction ? [...deps.recipients()] : [];
-    const standardRecipientCount = recipients.length;
-    if (deps.isProduction && scope === "low-balance") {
-      const seen = new Set(recipients.map((address) => address.toLowerCase()));
-      for (const address of deps.lowBalanceExtraRecipients()) {
-        const key = address.toLowerCase();
-        if (!seen.has(key)) {
-          recipients.push(address);
-          seen.add(key);
-        }
+  ): Promise<AlertReport[]> {
+    const { deps } = FinanceRepository;
+    const deliveries = new Map<AlertCandidate, string>();
+    for (const { signal, candidates } of financeSignals(
+      claims.flatMap(({ candidate, delivery }) =>
+        delivery === "dry-run" ? [] : [candidate],
+      ),
+    )) {
+      let delivery: string;
+      try {
+        const raised = await deps.raise(signal, logger, now);
+        delivery =
+          raised === "mailed"
+            ? "sent"
+            : raised === "waiting" && !deps.isProduction
+              ? "skipped: no recipient (non-production instance)"
+              : raised;
+      } catch (error) {
+        delivery = `failed: ${parseError(error).message}`;
+      }
+      for (const candidate of candidates) {
+        deliveries.set(candidate, delivery);
       }
     }
-    if (recipients.length === 0) {
-      delivery = deps.isProduction
-        ? "skipped: no recipient (alertRecipients is empty)"
-        : "skipped: no recipient (non-production instance)";
-    } else {
-      const mailLocale = getInternalMailLocale();
-      const content = composeFinanceAlertMail(c, mailLocale);
-      const failures: string[] = [];
-      for (const [index, to] of recipients.entries()) {
-        const label =
-          index < standardRecipientCount ? to : "[extra low-balance recipient]";
-        try {
-          const mail = await deps.sendMail(
-            { to, ...content },
-            userId,
-            logger,
-            mailLocale,
-          );
-          if (!mail.ok) {
-            failures.push(`${label}: ${mail.detail.replaceAll(to, label)}`);
-          }
-        } catch (error) {
-          failures.push(
-            `${label}: ${parseError(error).message.replaceAll(to, label)}`,
-          );
-        }
+    const reports: AlertReport[] = [];
+    for (const { candidate, delivery, id } of claims) {
+      const result = (id && deliveries.get(candidate)) ?? delivery;
+      if (id) {
+        FinanceRepository.logAlert(candidate, result, logger);
+        await db
+          .update(financeAlerts)
+          .set({ delivery: result })
+          .where(eq(financeAlerts.id, id));
       }
-      delivery =
-        failures.length === 0 ? "sent" : `failed: ${failures.join("; ")}`;
+      reports.push(FinanceRepository.alertReport(candidate, result));
     }
+    return reports;
+  }
+
+  private static logAlert(
+    c: AlertCandidate,
+    delivery: string,
+    logger: EndpointLogger,
+  ): void {
     const {
       spendBasis,
       ledgerExplained,
@@ -3167,7 +3135,7 @@ export class FinanceRepository {
           (ledgerExplained === true || providerReceiptsMatch === true) &&
           ledgerUnderRecorded === false &&
           !unexplainedProviderSpend)) &&
-      delivery === "sent";
+      (delivery === "sent" || delivery === "known");
     const log = drainObservationDelivered
       ? logger.info.bind(logger)
       : logger.error.bind(logger);
@@ -3242,7 +3210,6 @@ export class FinanceRepository {
         },
       },
     );
-    return delivery;
   }
 
   /**
@@ -3254,12 +3221,9 @@ export class FinanceRepository {
     thresholds: Thresholds,
     dryRun: boolean,
     now: Date,
-    userId: string | undefined,
     logger: EndpointLogger,
-    // oxlint-disable-next-line eslint/no-unused-vars -- Preserve the callable API; operator mail resolves its own locale.
-    _locale: CountryLanguage,
   ): Promise<AlertReport[]> {
-    const out: AlertReport[] = [];
+    const claims: AlertClaim[] = [];
     for (const c of candidates) {
       if (
         c.type === FinanceAlertType.SUPPLIER_BANK_GAP ||
@@ -3267,34 +3231,18 @@ export class FinanceRepository {
           (c.subject === FinanceSource.OPEN_UNCENSORED ||
             c.metadata.provider === FinanceSource.OPENROUTER))
       ) {
-        out.push(
-          await FinanceRepository.raiseClaimedAlert(
-            c,
-            dryRun,
-            now,
-            userId,
-            logger,
-          ),
-        );
+        claims.push(await FinanceRepository.claimAlert(c, dryRun, now));
         continue;
       }
       const escalatesFrom = (last: PreviousAlert | undefined): boolean =>
         c.metadata.spendBasis === "provider-api" &&
         last?.severity === AlertSeverity.WARNING &&
         c.severity === AlertSeverity.CRITICAL;
-      out.push(
-        await FinanceRepository.raiseClaimedAlert(
+      claims.push(
+        await FinanceRepository.claimAlert(
           c,
           dryRun,
           now,
-          userId,
-          logger,
-          // Runway warnings are low-balance warnings too: they also reach
-          // LOW_BALANCE_ALERT_EXTRA_TO.
-          c.type === FinanceAlertType.LOW_BALANCE &&
-            c.dedupKey.startsWith("low-balance:")
-            ? "low-balance"
-            : undefined,
           (last) =>
             !escalatesFrom(last) &&
             ((c.metadata["spendDay"] !== undefined && last !== undefined) ||
@@ -3307,7 +3255,7 @@ export class FinanceRepository {
         ),
       );
     }
-    return out;
+    return await FinanceRepository.deliverAlerts(claims, now, logger);
   }
 
   /**
@@ -3324,7 +3272,7 @@ export class FinanceRepository {
     // oxlint-disable-next-line eslint/no-unused-vars -- Preserve the callable API; operator mail resolves its own locale.
     _locale: CountryLanguage,
   ): Promise<AlertReport | null> {
-    const keyPrefix = `low-balance:${source}:credits-exhausted:`;
+    const keyPrefix = creditsUsedUpKey(source);
     const [last] = await db
       .select({
         id: financeAlerts.id,
@@ -3362,7 +3310,7 @@ export class FinanceRepository {
         return null;
       }
     }
-    return FinanceRepository.raiseClaimedAlert(
+    const claim = await FinanceRepository.claimAlert(
       {
         type: FinanceAlertType.LOW_BALANCE,
         severity: AlertSeverity.CRITICAL,
@@ -3379,23 +3327,23 @@ export class FinanceRepository {
       },
       false,
       now,
-      undefined,
-      logger,
-      "low-balance",
     );
+    const [report] = await FinanceRepository.deliverAlerts(
+      [claim],
+      now,
+      logger,
+    );
+    return report ?? null;
   }
 
-  /** Insert the alert under a lock on its key first, then mail: one mail per key. */
-  private static async raiseClaimedAlert(
+  /** Record the alert under a lock on its key: one record per key. */
+  private static async claimAlert(
     candidate: AlertCandidate,
     dryRun: boolean,
     now: Date,
-    userId: string | undefined,
-    logger: EndpointLogger,
-    scope?: "low-balance",
     repeats: (last: PreviousAlert | undefined) => boolean = (last) =>
       last !== undefined,
-  ): Promise<AlertReport> {
+  ): Promise<AlertClaim> {
     const claim = await db.transaction(async (tx) => {
       if (!dryRun) {
         await tx.execute(
@@ -3446,20 +3394,7 @@ export class FinanceRepository {
         .returning({ id: financeAlerts.id });
       return { id: inserted.id, delivery: "pending" };
     });
-    if (!claim.id) {
-      return FinanceRepository.alertReport(candidate, claim.delivery);
-    }
-    const delivery = await FinanceRepository.deliverAlert(
-      candidate,
-      userId,
-      logger,
-      scope,
-    );
-    await db
-      .update(financeAlerts)
-      .set({ delivery })
-      .where(eq(financeAlerts.id, claim.id));
-    return FinanceRepository.alertReport(candidate, delivery);
+    return { candidate, ...claim };
   }
 
   // ─── Status ────────────────────────────────────────────────────────────────

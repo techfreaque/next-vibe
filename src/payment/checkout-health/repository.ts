@@ -6,7 +6,6 @@
 import "server-only";
 
 import { sql } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -135,7 +134,6 @@ export class PaymentCheckoutHealthRepository {
   static async check(
     data: PaymentCheckoutHealthRequestOutput,
     logger: EndpointLogger,
-    locale: CountryLanguage,
     t: PaymentCheckoutHealthT,
     now: Date = new Date(),
   ): Promise<ResponseType<PaymentCheckoutHealthResponseOutput>> {
@@ -178,9 +176,7 @@ export class PaymentCheckoutHealthRepository {
           thresholds,
           data.dryRun,
           now,
-          undefined,
           logger,
-          locale,
         );
         alertDelivery =
           reports.find(({ delivery }) => delivery !== "suppressed")?.delivery ??

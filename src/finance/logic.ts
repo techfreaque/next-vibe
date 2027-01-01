@@ -407,6 +407,19 @@ export interface AlertCandidate {
 
 const money = (value: number): string => `$${value.toFixed(2)}`;
 
+const CREDITS_USED_UP = ":credits-exhausted:";
+
+/** Every outage of a provider whose credit ran out has its own key behind this. */
+export function creditsUsedUpKey(source: typeof FinanceSourceValue): string {
+  return `low-balance:${source}${CREDITS_USED_UP}`;
+}
+
+export function isCreditsUsedUp({
+  dedupKey,
+}: Pick<AlertCandidate, "dedupKey">): boolean {
+  return dedupKey.includes(CREDITS_USED_UP);
+}
+
 export const AUTO_TOP_UP_THRESHOLDS: Partial<
   Record<
     typeof FinanceSourceValue,

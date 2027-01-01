@@ -100,7 +100,7 @@ export async function sendRiskReviewAlert(
       kind: AlertKind.PAYMENT,
       key: input.userId,
       severity: input.paymentIds.length ? 2 : 1,
-      cause: `${input.reason}:${input.paymentId}`,
+      causes: [`${input.reason}:${input.paymentId}`],
       facts: {
         event: reviewEvents[input.reason],
         at: now.toISOString(),

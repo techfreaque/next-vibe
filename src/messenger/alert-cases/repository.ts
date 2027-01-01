@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -46,10 +56,16 @@ export interface AlertSignal {
   key: string;
   /** Rises when it gets worse. */
   severity: number;
-  /** A stable word for the cause. A new one is news. */
-  cause: string;
+  /** A stable word for each cause. A new one is news. */
+  causes: readonly string[];
   facts: AlertFacts;
 }
+
+/** What came of a signal: told now, waiting for the next check, or no news. */
+export type AlertRaised = "mailed" | "waiting" | "known";
+
+/** What a person decided holds this long for the same cause. */
+const DECIDED_MS = 24 * 60 * MINUTE_MS;
 
 export class AlertCasesRepository {
   /** Replaced in tests, so that no test reaches a mail server. */
@@ -73,11 +89,29 @@ export class AlertCasesRepository {
     now = new Date(),
     /** "next-check" when a record the mail shows is not stored yet. */
     mail: "now" | "next-check" = "now",
-  ): Promise<void> {
-    const { kind, key, severity, cause, facts } = signal;
+  ): Promise<AlertRaised> {
+    const { kind, key, severity, causes, facts } = signal;
     const composer = await alertComposer(kind);
     const over = await composer.isOver(facts, now, now);
-    const caseId = await db.transaction(async (tx) => {
+    const raised = await db.transaction(async (tx) => {
+      const [decided] = await tx
+        .select({ causes: alertCases.causes })
+        .from(alertCases)
+        .innerJoin(alertCaseEvents, eq(alertCaseEvents.caseId, alertCases.id))
+        .where(
+          and(
+            eq(alertCases.kind, kind),
+            eq(alertCases.caseKey, key),
+            gte(alertCases.severity, severity),
+            gte(alertCases.solvedAt, new Date(now.getTime() - DECIDED_MS)),
+            isNotNull(alertCaseEvents.note),
+          ),
+        )
+        .orderBy(desc(alertCases.solvedAt))
+        .limit(1);
+      if (decided && causes.every((cause) => decided.causes.includes(cause))) {
+        return null;
+      }
       await tx
         .insert(alertCases)
         .values({
@@ -103,14 +137,14 @@ export class AlertCasesRepository {
           ? AlertCaseEvent.OPENED
           : severity > row.severity
             ? AlertCaseEvent.WORSE
-            : row.causes.includes(cause)
+            : causes.every((cause) => row.causes.includes(cause))
               ? null
               : AlertCaseEvent.NEW_CAUSE;
       await tx
         .update(alertCases)
         .set({
           severity: Math.max(severity, row.severity),
-          causes: [...new Set([...row.causes, cause])],
+          causes: [...new Set([...row.causes, ...causes])],
           facts,
           seenAt: now,
           calmSince: null,
@@ -128,11 +162,16 @@ export class AlertCasesRepository {
           .set({ state: AlertCaseState.SOLVED, solvedAt: now })
           .where(eq(alertCases.id, row.id));
       }
-      return row.id;
+      return { caseId: row.id, news: event !== null };
     });
-    if (caseId && mail === "now") {
-      await this.deliver(caseId, logger, now);
+    if (!raised) {
+      return "known";
     }
+    // A repeat also sends what an earlier mail server problem put off.
+    if (mail === "now" && (await this.deliver(raised.caseId, logger, now))) {
+      return "mailed";
+    }
+    return raised.news ? "waiting" : "known";
   }
 
   /**
@@ -297,21 +336,22 @@ export class AlertCasesRepository {
     );
   }
 
+  /** True when a mail left. */
   private static async deliver(
     id: string,
     logger: EndpointLogger,
     now: Date,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const [to, ccEmail] = conversionMailRecipients();
     if (!to || !this.deps.mails()) {
-      return;
+      return false;
     }
     const [row] = await db
       .select()
       .from(alertCases)
       .where(eq(alertCases.id, id));
     if (!row) {
-      return;
+      return false;
     }
     // Claimed before the send: a mail that may have gone out never goes twice,
     // whichever server or restart comes next.
@@ -329,7 +369,7 @@ export class AlertCasesRepository {
       (a, b) => b.at.getTime() - a.at.getTime(),
     )[0];
     if (!latest) {
-      return;
+      return false;
     }
     const locale = getInternalMailLocale();
     const composer = await alertComposer(row.kind);
@@ -346,7 +386,7 @@ export class AlertCasesRepository {
         kind: row.kind,
         caseId: row.id,
       });
-      return;
+      return false;
     }
     const mail = renderAlertMail(
       { ...report, note: latest.note },
@@ -379,7 +419,7 @@ export class AlertCasesRepository {
             ),
           );
       }
-      return;
+      return false;
     }
     if (!row.rootMessageId && sent.messageId) {
       await db
@@ -400,6 +440,7 @@ export class AlertCasesRepository {
         });
       }
     }
+    return true;
   }
 
   static async list(

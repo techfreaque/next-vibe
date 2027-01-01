@@ -343,7 +343,7 @@ export class PublicCapAlertRepository {
         key: utcDay,
         severity: exhausted ? 2 : 1,
         // Running out again after the amount was raised is news.
-        cause: `cap:${cap.amount}`,
+        causes: [`cap:${cap.amount}`],
         facts,
       },
       logger,

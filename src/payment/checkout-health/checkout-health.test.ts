@@ -113,7 +113,6 @@ describe("checkout health", () => {
     const result = await PaymentCheckoutHealthRepository.check(
       { dryRun: true },
       logger,
-      "en-US",
       t,
       now,
     );
@@ -163,7 +162,6 @@ describe("checkout health", () => {
       const result = await PaymentCheckoutHealthRepository.check(
         { dryRun: true },
         logger,
-        "en-US",
         t,
         now,
       );
@@ -176,7 +174,6 @@ describe("checkout health", () => {
       const immatureOnly = await PaymentCheckoutHealthRepository.check(
         { dryRun: true },
         logger,
-        "en-US",
         t,
         at(-11.89),
       );
@@ -216,7 +213,6 @@ describe("checkout health", () => {
       const result = await PaymentCheckoutHealthRepository.check(
         { dryRun: true },
         logger,
-        "en-US",
         t,
         now,
       );
@@ -240,7 +236,6 @@ describe("checkout health", () => {
     const result = await PaymentCheckoutHealthRepository.check(
       { dryRun: true },
       logger,
-      "en-US",
       t,
       at(29.5),
     );
@@ -256,7 +251,6 @@ describe("checkout health", () => {
     const result = await PaymentCheckoutHealthRepository.check(
       { dryRun: true },
       logger,
-      "en-US",
       t,
       at(-31),
     );
@@ -284,7 +278,6 @@ describe("checkout health", () => {
       const result = await PaymentCheckoutHealthRepository.check(
         { dryRun: true },
         logger,
-        "en-US",
         t,
         now,
       );
@@ -322,7 +315,6 @@ describe("checkout health", () => {
       const result = await PaymentCheckoutHealthRepository.check(
         { dryRun: true },
         logger,
-        "en-US",
         t,
         now,
       );

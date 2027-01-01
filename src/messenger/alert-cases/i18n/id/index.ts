@@ -15,6 +15,8 @@ export const translations: typeof enTranslations = {
     kind: {
       freePool: "Kredit gratis",
       payment: "Pembayaran dan penipuan",
+      provider: "Penyedia AI",
+      finance: "Penjualan dan margin",
     },
     state: {
       open: "Terbuka",

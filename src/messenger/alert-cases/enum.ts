@@ -10,9 +10,16 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   FREE_POOL: "enums.kind.freePool",
   PAYMENT: "enums.kind.payment",
+  PROVIDER: "enums.kind.provider",
+  FINANCE: "enums.kind.finance",
 });
 
-export const AlertKindDB = [AlertKind.FREE_POOL, AlertKind.PAYMENT] as const;
+export const AlertKindDB = [
+  AlertKind.FREE_POOL,
+  AlertKind.PAYMENT,
+  AlertKind.PROVIDER,
+  AlertKind.FINANCE,
+] as const;
 
 export const {
   enum: AlertCaseState,

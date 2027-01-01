@@ -179,8 +179,6 @@ test("standalone operator senders select the shared locale before delivery", () 
     "api-keys/unlock/review-mail.ts",
     "credits/admin-add/grant-audit.ts",
     "credits/public-cap/alert/repository.ts",
-    "finance/margin-guard/repository.ts",
-    "finance/repository.ts",
     "messenger/alert-cases/repository.ts",
     "payment/repository.ts",
     "subscription/cancellation.ts",

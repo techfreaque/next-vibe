@@ -3,7 +3,7 @@
  *
  * Pure logic (margin, spike / drain thresholds, day anomalies, dedup window)
  * plus ingest against the real DB with every external call mocked: the HTTP
- * port, the Stripe port and the mailer are injected, so nothing here can reach
+ * port, the Stripe port and the alert cases are injected, so nothing here can reach
  * a live Stripe / provider API or send a real mail. Rows are written at a
  * fixed instant in 2031 and removed afterwards; dev data is never touched.
  */
@@ -57,6 +57,11 @@ import {
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/pricing/media-refusal";
 import { ApiProvider } from "@/vibe/agent/models/models";
 import { VideoGenModelId } from "@/vibe/agent/media/video-generation/models";
+
+import type {
+  AlertRaised,
+  AlertSignal,
+} from "@/messenger/alert-cases/repository";
 
 import { FINANCE_CONFIG } from "./config";
 import { listedCreditsToProviderCostUsd } from "./cost-providers";
@@ -1367,7 +1372,9 @@ const EMPTY_LEDGER_BREAKDOWN: LedgerUsageBreakdown = {
 let ledgerBreakdown = EMPTY_LEDGER_BREAKDOWN;
 const ledgerWindows: { from: Date; to: Date }[] = [];
 const httpCalls: string[] = [];
-const mails: { to: string; subject: string; text: string }[] = [];
+/** What reached the alert cases. Repeats reach them too, to keep a case open. */
+const raised: AlertSignal[] = [];
+const raisedKeys = (): string[] => raised.map(({ key }) => key);
 
 const mockHttp: FinanceHttp = async (
   request: HttpRequest,
@@ -1497,11 +1504,9 @@ const testDeps: FinanceDeps = {
         : ledgerBreakdown;
     },
   },
-  recipients: () => ["ops@example.com"],
-  lowBalanceExtraRecipients: (): string[] => [],
-  async sendMail(input) {
-    mails.push(input);
-    return { ok: true, detail: "sent" };
+  raise: async (signal): Promise<AlertRaised> => {
+    raised.push(signal);
+    return "mailed";
   },
 };
 
@@ -1645,7 +1650,6 @@ async function ingest(
 ): Promise<FinanceIngestResponseOutput> {
   const result = await FinanceRepository.ingest(
     { scope, dryRun },
-    undefined,
     logger,
     t,
     defaultLocale,
@@ -1770,7 +1774,7 @@ describe("finance ingest (mocked externals)", () => {
       })
       .where(gte(financeSourceStatus.lastRunAt, FUTURE));
     httpCalls.length = 0;
-    mails.length = 0;
+    raised.length = 0;
     openRouterUsage = 100;
     openRouterCredits = 500;
     nanoGptBalance = 100;
@@ -1963,15 +1967,14 @@ describe("finance ingest (mocked externals)", () => {
         rows: [{ day, model, providerUsd: 0.015, ledgerUsd: 0.1, outsideTolerance: true }],
       });
       expect(findGap(dryRun)?.delivery).toBe("dry-run");
-      expect(mails).toHaveLength(0);
+      expect(raised).toHaveLength(0);
 
       const first = await ingest(IngestScope.ALL);
       expect(findGap(first)).toMatchObject({ severity: AlertSeverity.WARNING, delivery: "sent" });
       expect(findGap(await ingest(IngestScope.ALL))?.delivery).toBe("suppressed");
-      const reconciliationMail = mails.filter(({ subject }) => subject.includes("OpenRouter") && subject.includes("Billing gap"));
-      expect(reconciliationMail).toHaveLength(1);
-      expect(reconciliationMail[0]?.subject).not.toContain(model);
-      expect(reconciliationMail[0]?.text).toContain("-$0.0850");
+      const gapCase = raised.filter(({ key }) => key === `${FinanceAlertType.BILLING_GAP}:${FinanceSource.OPENROUTER}`);
+      expect(gapCase).toHaveLength(2);
+      expect(gapCase[0]?.causes).toEqual([model]);
     } finally {
       await db.delete(creditTransactions).where(eq(creditTransactions.walletId, walletId));
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
@@ -2073,7 +2076,7 @@ describe("finance ingest (mocked externals)", () => {
     expect(stored?.spendEvidence).toBe("usage-estimate");
   });
 
-  it("mails the uncensored.ai API key balance below $10 and escalates below $3", async () => {
+  it("raises the uncensored.ai API key balance below $10 and escalates below $3", async () => {
     // A legacy credit override must not be interpreted as a USD floor.
     await db.execute(sql`
       insert into ${financeThresholds} (key, value, enabled)
@@ -2088,13 +2091,6 @@ describe("finance ingest (mocked externals)", () => {
         remaining,
         allocated: 200,
       })),
-      recipients: (): string[] => [...FINANCE_CONFIG.alertRecipients],
-      lowBalanceExtraRecipients: (): string[] => [
-        "owner@example.com",
-        "HI@unbottled.ai",
-        "OWNER@example.com",
-        "backup@example.com",
-      ],
     };
 
     expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([]);
@@ -2114,19 +2110,10 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
       }),
     ]);
-    const expectedRecipients = [
-      "hi@unbottled.ai",
-      "thea@unbottled.ai",
-      "owner@example.com",
-      "backup@example.com",
-    ];
-    expect(mails.map((mail) => mail.to)).toEqual(expectedRecipients);
-    for (const mail of mails) {
-      expect(mail.subject).toStartWith("[finance] WARNING:");
-      expect(mail.text).toContain("Balance: $9.95");
-      expect(mail.text).toContain("Balance: 199");
-      expect(mail.text).toContain("Threshold: $10.00");
-    }
+    expect(raised.at(-1)).toMatchObject({
+      key: `balance:${FinanceSource.UNCENSORED_AI}`,
+      severity: 1,
+    });
 
     remaining = 60;
     expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([
@@ -2142,21 +2129,18 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
       }),
     ]);
-    const criticalMails = mails.slice(expectedRecipients.length);
-    expect(criticalMails.map((mail) => mail.to)).toEqual(expectedRecipients);
-    for (const mail of criticalMails) {
-      expect(mail.subject).toStartWith("[finance] CRITICAL:");
-      expect(mail.text).toContain("Balance: $2.95");
-      expect(mail.text).toContain("Balance: 59");
-      expect(mail.text).toContain("Threshold: $3.00");
-    }
+    expect(raised.at(-1)).toMatchObject({
+      key: `balance:${FinanceSource.UNCENSORED_AI}`,
+      severity: 2,
+    });
     expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([
       expect.objectContaining({ delivery: "suppressed" }),
     ]);
-    expect(mails).toHaveLength(expectedRecipients.length * 2);
+    // Warning, its repeat, critical, its repeat: one case.
+    expect(raised).toHaveLength(4);
   });
 
-  it("reads uncensored.ai live again before a low-balance mail and skips it after a top-up", async () => {
+  it("reads uncensored.ai live again before a low-balance alert and skips it after a top-up", async () => {
     // The run reads 100 credits on the key; Max assigns a top-up before the
     // mail goes out, so the recheck sees 1,100 and nothing is sent.
     let walletReads = 0;
@@ -2175,7 +2159,7 @@ describe("finance ingest (mocked externals)", () => {
     expect(
       recovered.alerts.filter((a) => a.subject === FinanceSource.UNCENSORED_AI),
     ).toEqual([]);
-    expect(mails).toHaveLength(0);
+    expect(raised).toHaveLength(0);
     const [state] = await db
       .select({ severity: financeSourceStatus.lowBalanceSeverity })
       .from(financeSourceStatus)
@@ -2247,11 +2231,11 @@ describe("finance ingest (mocked externals)", () => {
     );
     if (message === null) {
       expect(runway).toBeUndefined();
-      expect(mails).toHaveLength(0);
+      expect(raised).toHaveLength(0);
     } else {
       expect(runway?.message).toContain(message);
-      expect(mails.map((mail) => mail.text).join("\n")).toContain(
-        "Assign the $50.00 in the account wallet to the active API key.",
+      expect(raisedKeys()).toContain(
+        `balance:${FinanceSource.UNCENSORED_AI}`,
       );
     }
   });
@@ -2782,7 +2766,6 @@ describe("finance ingest (mocked externals)", () => {
           backfillFrom: "2031-03-01",
           backfillTo: "2031-03-03",
         },
-        undefined,
         logger,
         t,
         defaultLocale,
@@ -2890,7 +2873,6 @@ describe("finance ingest (mocked externals)", () => {
             backfillTo: "2031-03-02",
             dryRun,
           },
-          undefined,
           logger,
           t,
           defaultLocale,
@@ -3041,7 +3023,7 @@ describe("finance ingest (mocked externals)", () => {
     }
   });
 
-  it("raises an unexplained-spend alert once, mails it, and dedups the repeat", async () => {
+  it("raises an unexplained-spend alert once and dedups the repeat", async () => {
     veniceBalance = 100;
     // Previous reading one hour earlier at usage 100; now usage 190 = $90/h > $25/h cap
     await seedPreviousReading(100);
@@ -3054,9 +3036,8 @@ describe("finance ingest (mocked externals)", () => {
     expect(spike).toHaveLength(1);
     expect(spike[0]?.delivery).toBe("sent");
     expect(spike[0]?.message).toContain("of this debit unexplained");
-    // Hard cap and drain-vs-baseline both trip: two distinct alerts, two mails
-    expect(mails).toHaveLength(2);
-    expect(mails[0]?.to).toBe("ops@example.com");
+    // Hard cap and drain-vs-baseline both trip: two alerts, one case.
+    expect(raisedKeys()).toEqual([`spend:${FinanceSource.OPENROUTER}`]);
 
     openRouterUsage = 260;
     const second = await ingest(IngestScope.BALANCES);
@@ -3065,7 +3046,7 @@ describe("finance ingest (mocked externals)", () => {
     );
     expect(repeat[0]?.delivery).toBe("suppressed");
     expect(second.alertsSuppressed).toBeGreaterThan(0);
-    expect(mails).toHaveLength(2);
+    expect(new Set(raisedKeys()).size).toBe(1);
 
     const stored = await db
       .select()
@@ -3362,7 +3343,7 @@ describe("finance ingest (mocked externals)", () => {
     ]);
   });
 
-  it("mails one credits-used-up alert per outage and never swallows the next one", async () => {
+  it("raises one credits-used-up alert per outage and never swallows the next one", async () => {
     const refuse = (minutes: number): ReturnType<
       typeof FinanceRepository.raiseProviderExhausted
     > =>
@@ -3375,25 +3356,25 @@ describe("finance ingest (mocked externals)", () => {
     veniceBalance = 0.4;
     // Both nodes see the first refusal at the same time.
     await Promise.all([refuse(0), refuse(0)]);
-    expect(mails).toHaveLength(1);
+    expect(new Set(raisedKeys())).toEqual(
+      new Set([`balance:${FinanceSource.VENICE}`]),
+    );
+    expect(raised[0]?.severity).toBe(3);
 
     // Small calls still pass near zero: same outage, also after a long hold.
     veniceBalance = 0;
     ledgerBreakdown = { ...EMPTY_LEDGER_BREAKDOWN, upstreamCostUsd: 0.4 };
     expect(await refuse(3)).toBeNull();
     expect(await refuse(61)).toBeNull();
-    expect(mails).toHaveLength(1);
 
     // $5 topped up and used up within ten minutes: a new outage.
     ledgerBreakdown = { ...EMPTY_LEDGER_BREAKDOWN, upstreamCostUsd: 5.4 };
     expect((await refuse(71))?.delivery).toBe("sent");
-    expect(mails).toHaveLength(2);
 
     // Nobody tops up: it repeats after the 12 hour repeat window.
     ledgerBreakdown = EMPTY_LEDGER_BREAKDOWN;
     expect(await refuse(80)).toBeNull();
     expect((await refuse(71 + 12 * 60))?.delivery).toBe("sent");
-    expect(mails).toHaveLength(3);
   });
 
   it("a dry run reports alerts but stores and sends nothing", async () => {
@@ -3404,7 +3385,7 @@ describe("finance ingest (mocked externals)", () => {
     expect(
       data.alerts.some((a) => a.type === FinanceAlertType.SPEND_SPIKE),
     ).toBe(true);
-    expect(mails).toHaveLength(0);
+    expect(raised).toHaveLength(0);
     const stored = await db
       .select()
       .from(financeAlerts)
@@ -3417,28 +3398,12 @@ describe("finance ingest (mocked externals)", () => {
     expect(snaps).toHaveLength(1); // only the seeded one
   });
 
-  it("without a recipient the alert is still logged and recorded", async () => {
-    FinanceRepository.deps = { ...testDeps, recipients: (): string[] => [] };
-    try {
-      await seedPreviousReading(100);
-      openRouterUsage = 190;
-      const data = await ingest(IngestScope.BALANCES);
-      const spike = data.alerts.find(
-        (a) => a.type === FinanceAlertType.SPEND_SPIKE,
-      );
-      expect(spike?.delivery).toContain("skipped: no recipient");
-      expect(mails).toHaveLength(0);
-    } finally {
-      FinanceRepository.deps = testDeps;
-    }
-  });
-
   it("waits over an hour for NanoGPT and Venice auto top-ups", async () => {
     expect(await checkAutoTopUpBalances(9.75, 9.9, 0)).toEqual([]);
     expect(await checkAutoTopUpBalances(4.5, 3, 1, true)).toEqual([]);
     expect(await checkAutoTopUpBalances(4.5, 3, 1)).toEqual([]);
     expect(await checkAutoTopUpBalances(4.5, 3, 61)).toEqual([]);
-    expect(mails).toHaveLength(0);
+    expect(raised).toHaveLength(0);
 
     expect(await checkAutoTopUpBalances(4.5, 3, 62)).toEqual([
       expect.objectContaining({
@@ -3472,7 +3437,12 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
       }),
     ]);
-    expect(mails).toHaveLength(3);
+    expect(new Set(raisedKeys())).toEqual(
+      new Set([
+        `balance:${FinanceSource.NANO_GPT}`,
+        `balance:${FinanceSource.VENICE}`,
+      ]),
+    );
   });
 
   it("waits for OpenRouter's grace period and resets it on recovery or a missed hour", async () => {
@@ -3494,7 +3464,9 @@ describe("finance ingest (mocked externals)", () => {
     expect(await checkOpenRouterBalance(4, 241)).toMatchObject({
       delivery: "sent",
     });
-    expect(mails).toHaveLength(2);
+    expect(new Set(raisedKeys())).toEqual(
+      new Set([`balance:${FinanceSource.OPENROUTER}`]),
+    );
   });
 
   it("uses the configured OpenRouter floor and grace period", async () => {
@@ -4047,12 +4019,9 @@ describe("finance ingest (mocked externals)", () => {
       expect(providerAlert(await ingest(IngestScope.ALL))?.delivery).toBe(
         "suppressed",
       );
-      const reconciliation = mails.filter(({ text }) =>
-        text.includes("OpenUncensored · Mar 4, 2031"),
+      expect(raisedKeys()).toContain(
+        `${FinanceAlertType.BILLING_GAP}:${provider}`,
       );
-      expect(reconciliation).toHaveLength(1);
-      expect(reconciliation[0]?.text).toContain("Provider cost: $7.0000");
-      expect(reconciliation[0]?.text).toContain("Ledger cost: $6.0000");
       const stored = await db
         .select()
         .from(financeAlerts)
@@ -4105,7 +4074,7 @@ describe("finance ingest (mocked externals)", () => {
     ]);
 
     expect((await ingest(IngestScope.BALANCES)).alerts).toHaveLength(0);
-    expect(mails).toHaveLength(0);
+    expect(raised).toHaveLength(0);
   });
 
   it("uses separate NanoGPT and Venice auto top-up overrides", async () => {
@@ -4153,14 +4122,13 @@ describe("finance ingest (mocked externals)", () => {
       outcome.alerts.map((alert) => alert.delivery),
     );
     expect(deliveries.toSorted()).toEqual(["sent", "suppressed"]);
-    expect(mails).toHaveLength(1);
   });
 
   it("does not send low balance mail from a non-production instance", async () => {
     FinanceRepository.deps = {
       ...testDeps,
       isProduction: false,
-      lowBalanceExtraRecipients: (): string[] => ["owner@example.com"],
+      raise: async (): Promise<AlertRaised> => "waiting",
     };
     try {
       nanoGptBalance = 0.74;
@@ -4171,18 +4139,12 @@ describe("finance ingest (mocked externals)", () => {
         type: FinanceAlertType.LOW_BALANCE,
         delivery: "skipped: no recipient (non-production instance)",
       });
-      expect(mails).toHaveLength(0);
     } finally {
       FinanceRepository.deps = testDeps;
     }
   });
 
-  it("sends balance-read failures and other critical alerts only to the standard recipients", async () => {
-    FinanceRepository.deps = {
-      ...testDeps,
-      recipients: (): string[] => [...FINANCE_CONFIG.alertRecipients],
-      lowBalanceExtraRecipients: (): string[] => ["owner@example.com"],
-    };
+  it("gives a balance nobody can read, a spending rise and cancellations a case each", async () => {
     const stale = detectStaleReading({
       provider: FinanceSource.VENICE,
       providerLabel: "Venice",
@@ -4217,22 +4179,17 @@ describe("finance ingest (mocked externals)", () => {
       DEFAULT_THRESHOLDS,
       false,
       NOW,
-      undefined,
       logger,
-      defaultLocale,
     );
     expect(alerts.map(({ delivery }) => delivery)).toEqual([
       "sent",
       "sent",
       "sent",
     ]);
-    expect(mails.map(({ to }) => to)).toEqual([
-      "hi@unbottled.ai",
-      "thea@unbottled.ai",
-      "hi@unbottled.ai",
-      "thea@unbottled.ai",
-      "hi@unbottled.ai",
-      "thea@unbottled.ai",
+    expect(raisedKeys()).toEqual([
+      `reading:${FinanceSource.VENICE}`,
+      `spend:${FinanceSource.OPENROUTER}`,
+      `${FinanceAlertType.CANCELLATION_SPIKE}:day`,
     ]);
   });
 
@@ -4259,7 +4216,7 @@ describe("finance ingest (mocked externals)", () => {
       };
       const [continuing] = await FinanceRepository.raiseAlerts(
         [updated], DEFAULT_THRESHOLDS, false, new Date("2026-12-19T00:00:00Z"),
-        undefined, logger, defaultLocale,
+        logger,
       );
       expect(continuing?.delivery).toBe("suppressed");
       const stored = await db.select().from(financeAlerts).where(eq(financeAlerts.dedupKey, dedupKey));
@@ -4267,7 +4224,7 @@ describe("finance ingest (mocked externals)", () => {
 
       const [next] = await FinanceRepository.raiseAlerts(
         [{ ...candidate, metadata: { oldest: "2026-12-20", receiptCount: 1, observedOn: "2026-12-26" } }],
-        DEFAULT_THRESHOLDS, true, new Date("2026-12-26T00:00:00Z"), undefined, logger, defaultLocale,
+        DEFAULT_THRESHOLDS, true, new Date("2026-12-26T00:00:00Z"), logger,
       );
       expect(next?.delivery).toBe("dry-run");
     } finally {
@@ -4321,9 +4278,7 @@ describe("finance ingest (mocked externals)", () => {
       DEFAULT_THRESHOLDS,
       false,
       NOW,
-      undefined,
       alertLogger,
-      defaultLocale,
     );
     const infoAlerts = infoTitles.filter((title) =>
       title.startsWith("[Finance] ALERT"),
@@ -4344,7 +4299,6 @@ describe("finance ingest (mocked externals)", () => {
       "sent",
       "sent",
     ]);
-    expect(mails).toHaveLength(4);
     const stored = await db
       .select({ delivery: financeAlerts.delivery })
       .from(financeAlerts)
@@ -4391,12 +4345,10 @@ describe("finance ingest (mocked externals)", () => {
       DEFAULT_THRESHOLDS,
       false,
       NOW,
-      undefined,
       { ...logger, info, error },
-      defaultLocale,
     );
     expect(delivered).toMatchObject([{ delivery: "sent" }]);
-    expect(mails[0]?.text).toContain("Unexplained: $0.88.");
+    expect(raised[0]?.causes).toEqual(["covered"]);
     expect(info.mock.calls.some(([message]) => message.startsWith("[Finance] ALERT"))).toBe(false);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("(partially explained by ledger)"),
@@ -4419,10 +4371,8 @@ describe("finance ingest (mocked externals)", () => {
       if (!accepted) {
         FinanceRepository.deps = {
           ...testDeps,
-          sendMail: async (): ReturnType<typeof testDeps.sendMail> => ({
-            ok: false,
-            detail: "SMTP test refusal",
-          }),
+          raise: (): Promise<AlertRaised> =>
+            Promise.reject(new Error("SMTP test refusal")),
         };
       }
 
@@ -4449,7 +4399,6 @@ describe("finance ingest (mocked externals)", () => {
         DEFAULT_THRESHOLDS,
         false,
         NOW,
-        undefined,
         {
           ...logger,
           info: (message: string): void => {
@@ -4459,7 +4408,6 @@ describe("finance ingest (mocked externals)", () => {
             errorTitles.push(message);
           },
         },
-        defaultLocale,
       );
       expect(infoTitles).toEqual(isObservation ? [expectedTitle] : []);
       expect(errorTitles).toEqual(isObservation ? [] : [expectedTitle]);
@@ -4498,9 +4446,7 @@ describe("finance ingest (mocked externals)", () => {
       DEFAULT_THRESHOLDS,
       false,
       NOW,
-      undefined,
       { ...logger, error },
-      defaultLocale,
     );
     const expectedTitle = `[Finance] ALERT ${FinanceAlertType.REFUND_SPIKE} ${AlertSeverity.WARNING}: daily`;
     expect(error).toHaveBeenCalledTimes(2);
@@ -4522,19 +4468,12 @@ describe("finance ingest (mocked externals)", () => {
     );
   });
 
-  it("uses the fixed ops inboxes as the standard recipients", () => {
-    expect([...FINANCE_CONFIG.alertRecipients]).toEqual([
-      "hi@unbottled.ai",
-      "thea@unbottled.ai",
-    ]);
-  });
-
   // Regression 2026-11-18: Atlas dev + Hermes ran the finance crons on Stripe
   // TEST data (8 test subscriptions cancelled on 11-17) and mailed
   // "[finance] WARNING: Cancellation spike" to the ops inboxes as if from prod.
   it("non-production instances never run the crons or mail alerts", () => {
     expect(isFinanceProductionInstance).toBe(false);
-    expect(defaultFinanceDeps.recipients()).toEqual([]);
+    expect(defaultFinanceDeps.isProduction).toBe(false);
     for (const task of financeTasks) {
       expect(task.enabled).toBe(false);
     }

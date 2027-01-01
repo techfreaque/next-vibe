@@ -398,7 +398,7 @@ export async function sendReversalOpsMail(
           kind: AlertKind.PAYMENT,
           key: userId ?? id,
           severity: target.kind === "dispute" ? 3 : 1,
-          cause: `${target.kind}:${group.map((row) => row.reference).join(",")}`,
+          causes: group.map((row) => `${target.kind}:${row.reference}`),
           facts: {
             at: now.toISOString(),
             userId,

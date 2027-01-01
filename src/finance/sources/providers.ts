@@ -28,6 +28,7 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "@/vibe/agent/ai-stream/models-definitions";
+import { PROVIDER_SETUP_INSTRUCTIONS } from "@/vibe/agent/availability/env-availability";
 import {
   EDEN_AI_URLS,
   edenAiCreditsSchema,
@@ -76,8 +77,12 @@ export interface UsageLedgerPort {
   ): Promise<LedgerUsageBreakdown>;
 }
 
+type ProviderAccount = Readonly<Record<"envKey" | "url", string>>;
+
 export interface ProviderAdapter {
   source: typeof FinanceSourceValue;
+  /** Where its money and keys are managed by hand. */
+  account: ProviderAccount;
   label: string;
   /** null = no balance endpoint exists */
   endpoint: string | null;
@@ -153,6 +158,7 @@ const openRouterKeySchema = z.object({
 
 const openRouter: ProviderAdapter = {
   source: FinanceSource.OPENROUTER,
+  account: PROVIDER_SETUP_INSTRUCTIONS.openRouter,
   label: "OpenRouter",
   endpoint: "https://openrouter.ai/api/v1/credits",
   noEndpointReason: null,
@@ -215,6 +221,7 @@ const nanoDayUsageSchema = z.object({
 
 const nanoGpt: ProviderAdapter = {
   source: FinanceSource.NANO_GPT,
+  account: PROVIDER_SETUP_INSTRUCTIONS.nanoGPT,
   label: "NanoGPT",
   endpoint: nanoBalanceEndpoint,
   noEndpointReason: null,
@@ -272,6 +279,7 @@ const veniceSchema = z.object({
 
 const venice: ProviderAdapter = {
   source: FinanceSource.VENICE,
+  account: PROVIDER_SETUP_INSTRUCTIONS.veniceAI,
   label: "Venice",
   endpoint: "https://api.venice.ai/api/v1/api_keys/rate_limits",
   noEndpointReason: null,
@@ -328,6 +336,7 @@ const gabUsageSchema = z.object({
 
 const gab: ProviderAdapter = {
   source: FinanceSource.GAB,
+  account: PROVIDER_SETUP_INSTRUCTIONS.gabAI,
   label: "Gab AI",
   endpoint: "https://gab.ai/v1/credits",
   noEndpointReason: null,
@@ -439,6 +448,7 @@ const aimlApiSchema = z.object({
 
 const aimlApi: ProviderAdapter = {
   source: FinanceSource.AIMLAPI,
+  account: PROVIDER_SETUP_INSTRUCTIONS.aimlApi,
   label: "AI/ML API",
   endpoint: "https://api.aimlapi.com/v2/billing/detail",
   noEndpointReason: null,
@@ -486,6 +496,7 @@ const modelsLabSchema = z.object({
 
 const modelsLab: ProviderAdapter = {
   source: FinanceSource.MODELSLAB,
+  account: PROVIDER_SETUP_INSTRUCTIONS.modelsLab,
   label: "ModelsLab",
   endpoint: "https://modelslab.com/api/wallet_balance",
   noEndpointReason: null,
@@ -524,6 +535,7 @@ const modelsLab: ProviderAdapter = {
 
 const edenAi: ProviderAdapter = {
   source: FinanceSource.EDEN_AI,
+  account: PROVIDER_SETUP_INSTRUCTIONS.edenAiTts,
   label: "Eden AI",
   endpoint: EDEN_AI_URLS.credits,
   noEndpointReason: null,
@@ -591,12 +603,14 @@ export function usagePricing(apiProvider: ApiProvider): UsagePricing {
 
 function usageLedgerAdapter(input: {
   source: typeof FinanceSourceValue;
+  account: ProviderAccount;
   label: string;
   apiProvider: ApiProvider;
   dashboard: ProviderDashboard;
 }): ProviderAdapter {
   return {
     source: input.source,
+    account: input.account,
     label: input.label,
     endpoint: input.dashboard.balanceUrl,
     noEndpointReason: null,
@@ -636,6 +650,7 @@ function usageLedgerAdapter(input: {
 
 const uncensoredAi: ProviderAdapter = {
   source: FinanceSource.UNCENSORED_AI,
+  account: PROVIDER_SETUP_INSTRUCTIONS.uncensoredAI,
   label: "uncensored.ai",
   endpoint: uncensoredDashboard.balanceUrl,
   noEndpointReason: null,
@@ -658,6 +673,7 @@ const uncensoredAi: ProviderAdapter = {
 
 const freedomGpt = usageLedgerAdapter({
   source: FinanceSource.FREEDOM_GPT,
+  account: PROVIDER_SETUP_INSTRUCTIONS.freedomGPT,
   label: "FreedomGPT",
   apiProvider: ApiProvider.FREEDOMGPT,
   dashboard: freedomDashboard,
@@ -691,6 +707,7 @@ export function prepaidBalanceUsd(input: {
 
 export function createPrepaidSearchAdapter(input: {
   source: typeof FinanceSourceValue;
+  account: ProviderAccount;
   label: string;
   apiProvider: string;
   /** Dashboard page the balance is read from by hand (informational). */
@@ -702,6 +719,7 @@ export function createPrepaidSearchAdapter(input: {
 }): ProviderAdapter {
   return {
     source: input.source,
+    account: input.account,
     label: input.label,
     endpoint: input.dashboardUrl,
     noEndpointReason: `${input.label} has no balance API; balance tracked from the usage ledger`,
@@ -749,6 +767,7 @@ const configOf = (
 
 const mojeek = createPrepaidSearchAdapter({
   source: FinanceSource.MOJEEK,
+  account: PROVIDER_SETUP_INSTRUCTIONS.mojeekSearch,
   label: "Mojeek",
   apiProvider: "mojeek",
   dashboardUrl: "https://accounts.mojeek.com/",
@@ -760,6 +779,7 @@ const mojeek = createPrepaidSearchAdapter({
 
 const yep = createPrepaidSearchAdapter({
   source: FinanceSource.YEP,
+  account: PROVIDER_SETUP_INSTRUCTIONS.yepSearch,
   label: "Yep",
   apiProvider: "yep",
   dashboardUrl: "https://platform.yep.com/usage/",
@@ -771,6 +791,7 @@ const yep = createPrepaidSearchAdapter({
 
 const bravePrepaid = createPrepaidSearchAdapter({
   source: FinanceSource.BRAVE,
+  account: PROVIDER_SETUP_INSTRUCTIONS.braveSearch,
   label: "Brave Search",
   apiProvider: "brave",
   dashboardUrl: "https://api-dashboard.search.brave.com/",
@@ -841,6 +862,7 @@ const KAGI_BALANCE_ENDPOINT = "https://kagi.com/api/v0/enrich/web?q=";
 
 const kagi: ProviderAdapter = {
   source: FinanceSource.KAGI,
+  account: PROVIDER_SETUP_INSTRUCTIONS.kagiSearch,
   label: "Kagi",
   endpoint: KAGI_BALANCE_ENDPOINT,
   noEndpointReason: null,
@@ -922,6 +944,7 @@ const openUncensoredDashboardSchema = z.object({
 
 const openUncensored: ProviderAdapter = {
   source: FinanceSource.OPEN_UNCENSORED,
+  account: PROVIDER_SETUP_INSTRUCTIONS.openUncensored,
   label: "OpenUncensored",
   endpoint: "https://openuncensored.com/api/credits/balance",
   noEndpointReason: null,

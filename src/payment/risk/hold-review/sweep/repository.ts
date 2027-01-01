@@ -226,7 +226,7 @@ export async function sweepWhopHolds(
         kind: AlertKind.PAYMENT,
         key: checkout?.userId ?? paymentId,
         severity: 2,
-        cause: `hold:${paymentId}`,
+        causes: [`hold:${paymentId}`],
         facts: {
           event: PaymentAlertEvent.HELD,
           at: now.toISOString(),

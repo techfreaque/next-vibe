@@ -10,59 +10,6 @@ export const translations: typeof enTranslations = {
     action:
       "Sprawdź połączenie z bankiem i operacje oczekujące na zatwierdzenie.",
   },
-  alertMail: {
-    review: "Sprawdź salda i progi w sekcji Finanse.",
-    evidence: "Dane diagnostyczne",
-    balance: "Saldo",
-    threshold: "Próg",
-    elapsed: "Minione godziny",
-    runway: "Szacowane pozostałe godziny",
-    spend: "Wydatki",
-    cost: "Koszt dostawcy",
-    charged: "Pobrano od klientów",
-    billed: "Rozliczone kredyty",
-    count: "Transakcje bez płatności",
-    rate: "Odsetek",
-    average: "Ostatnia średnia dzienna",
-    disputes: "Spory",
-    refunds: "Zwroty",
-    cancellations: "Anulowania",
-    cap: "Limit wydatków",
-    margin: "Marża netto",
-    ownerUsageIncluded: "W tym użycie właściciela",
-    marginCause: "Przyczyna spadku poniżej celu",
-    marginCauses: {
-      shownPrice: "Koszt powyżej wyświetlonej ceny",
-      paidPrice: "Cena płatnego użycia nie zapewnia docelowej marży",
-      ledgerMargin: "Zaksięgowane użycie poniżej docelowej marży",
-      absorbed: "Nieudane lub nienaliczone żądania",
-      unsettled: "Brak rozliczeń dostawcy w rejestrze",
-      unexplained: "Niewyjaśnione obciążenia portfela",
-    },
-    host: "Host",
-    listedCost: "Koszt według cennika",
-    billedCost: "Naliczony koszt",
-    listPriceSubject:
-      "Hosty naliczające więcej niż nasza cena katalogowa: {{count}}",
-    marginSubject:
-      "Liczba pozycji poniżej docelowej marży netto {{target}}: {{count}}",
-    window: "Okres (UTC)",
-    provider: "Dostawca",
-    model: "Model",
-    absorbed: "Koszt pokryty przez platformę",
-    verify:
-      "Przed zmianą cen sprawdź zwroty, doładowania i naliczone koszty nieudanych operacji.",
-    reconciliation: "Uzgodnienie salda",
-    atCost: "Rozliczenie po koszcie",
-    ledger: "Koszt w rejestrze",
-    wallet: "Obciążenia salda",
-    unexplained: "Niewyjaśniona różnica",
-    attempts: "Próby",
-    unavailable: "Nie udało się odczytać salda u dostawcy.",
-    exhausted: "Dostawca odrzuca wywołania, bo jego limit został wyczerpany.",
-    topUp:
-      "Sprawdź saldo i limit klucza API, a w razie potrzeby doładuj konto lub podnieś limit.",
-  },
   dailyDigest: {
     unverified:
       "Przychód od początku miesiąca niepotwierdzony (oczekuje na: {{sources}}).",
@@ -102,6 +49,8 @@ export const translations: typeof enTranslations = {
     ledger: "rejestr płatności Whop",
   },
   profit: {
+    model: "Model",
+    provider: "Dostawca",
     periodInvalid:
       "Wybierz datę końcową przypadającą w dniu rozpoczęcia lub później.",
     periodFrom: "Od",
