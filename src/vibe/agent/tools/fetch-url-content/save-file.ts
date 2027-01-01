@@ -89,6 +89,12 @@ const SCRAPER_RETRY_OUTCOMES: ReadonlySet<DirectLaneOutcome> = new Set([
   "robots-unavailable",
 ]);
 
+/** What a chat holds as files: a download can be meant for them, not saved there. */
+const READ_ONLY_FILE_MOUNTS = [
+  "/uploads",
+  "/gens",
+] as const satisfies readonly (typeof VIRTUAL_MOUNTS)[number][];
+
 const GENERIC_TYPES = new Set([
   "application/octet-stream",
   "binary/octet-stream",
@@ -184,9 +190,10 @@ function safeName(name: string): string {
 /**
  * A file name or a folder that does not exist here ("shops.csv",
  * "data/shops.csv", "/data/shops.csv") goes into /documents/, the one place a
- * download can be meant for; the answer names where the file is. A path into
- * another part of Cortex ("/threads/x") or of a computer ("~/x", "C:/x")
- * stays and is refused.
+ * download can be meant for; the answer names where the file is. The read-only
+ * folders of files ("/uploads/x", "/gens/x") mean the same. A path into another
+ * part of Cortex ("/threads/x") or of a computer ("~/x", "C:/x") stays and is
+ * refused.
  */
 export function underDocuments(
   saveTo: string,
@@ -195,13 +202,15 @@ export function underDocuments(
   const target = saveTo.trim();
   const path = normalizeToCanonicalPath(normalizePath(target), locale);
   const root = `/${path.split("/")[1] ?? ""}`;
+  const fileMount = READ_ONLY_FILE_MOUNTS.find((mount) => mount === root);
+  const place = fileMount ? path.slice(fileMount.length) || "/" : path;
   return !getCanonicalWritablePrefix(path, locale) &&
     path !== "/" &&
     !target.includes("..") &&
     !target.includes(":") &&
     !/^[~\\]/.test(target) &&
-    !VIRTUAL_MOUNTS.some((mount) => mount === root)
-    ? `${DOCUMENTS_PREFIX}${path}${target.endsWith("/") ? "/" : ""}`
+    (fileMount || !VIRTUAL_MOUNTS.some((mount) => mount === root))
+    ? `${DOCUMENTS_PREFIX}${place}${target.endsWith("/") && place !== "/" ? "/" : ""}`
     : saveTo;
 }
 

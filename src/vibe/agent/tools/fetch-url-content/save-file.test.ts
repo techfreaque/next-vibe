@@ -353,6 +353,10 @@ it("puts a bare name under /documents/ and leaves a named place alone", () => {
     ["/data/shops.csv", "/documents/data/shops.csv"],
     ["data/shops.csv", "/documents/data/shops.csv"],
     ["data/", "/documents/data/"],
+    ["/uploads/shops.csv", "/documents/shops.csv"],
+    ["uploads/2026-12/shops.csv", "/documents/2026-12/shops.csv"],
+    ["/uploads/", "/documents/"],
+    ["/gens", "/documents/"],
   ] as const) {
     expect(underDocuments(sent, defaultLocale)).toBe(path);
   }
