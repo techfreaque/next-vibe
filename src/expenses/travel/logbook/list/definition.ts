@@ -14,7 +14,7 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
-import { LogbookIssueDB, TripPurposeDB } from "../../enum";
+import { TripPurposeDB } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   EXAMPLE_ASSET_ID,
@@ -23,6 +23,7 @@ import {
   travelErrorTypes,
   VEHICLE_LOGBOOK_ALIAS,
 } from "../../shared/endpoint-basics";
+import { logbookFindingSchema } from "../shared/drive-fields";
 
 const VehicleLogbookWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VehicleLogbookWidget })),
@@ -82,8 +83,20 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "fields.vehicleAssetId",
         schema: z.array(
-          z.object({ id: z.uuid(), name: z.string(), plate: z.string() }),
+          z.object({
+            id: z.uuid(),
+            name: z.string(),
+            plate: z.string(),
+            tripCount: z.number().int(),
+            lastOdometer: z.number().int().nullable(),
+          }),
         ),
+      }),
+      /** Who enters a drive usually drove: the form starts with them. */
+      ownEmployee: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.object({ id: z.uuid(), name: z.string() }).nullable(),
       }),
       vehicleName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -109,12 +122,17 @@ const { GET } = createEndpoint({
             tripDate: z.string(),
             driverName: z.string().nullable(),
             route: z.string(),
+            occasion: z.string().nullable(),
             purpose: z.enum(TripPurposeDB),
             odometerStart: z.number().int(),
             odometerEnd: z.number().int(),
             km: z.number().int(),
             fuelLitresMilli: z.number().int(),
             fuelCostCents: z.number().int(),
+            /** Stays in the book and no longer counts. */
+            cancelled: z.boolean(),
+            /** Changed after it was entered; its page says what and why. */
+            corrected: z.boolean(),
           }),
         ),
       }),
@@ -151,14 +169,7 @@ const { GET } = createEndpoint({
       findings: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.findings" as const,
-        schema: z.array(
-          z.object({
-            kind: z.enum(LogbookIssueDB),
-            tripId: z.uuid(),
-            fromKm: z.number().int(),
-            toKm: z.number().int(),
-          }),
-        ),
+        schema: z.array(logbookFindingSchema),
       }),
     },
   }),
@@ -177,8 +188,15 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         vehicles: [
-          { id: EXAMPLE_ASSET_ID, name: "Škoda Octavia", plate: "BA-123AB" },
+          {
+            id: EXAMPLE_ASSET_ID,
+            name: "Škoda Octavia",
+            plate: "BA-123AB",
+            tripCount: 1,
+            lastOdometer: 41362,
+          },
         ],
+        ownEmployee: null,
         vehicleName: "Škoda Octavia",
         plate: "BA-123AB",
         currency: "EUR",
@@ -188,12 +206,15 @@ const { GET } = createEndpoint({
             tripDate: "2026-03-10",
             driverName: "Jana Nováková",
             route: "Bratislava - Vienna - Bratislava",
+            occasion: "Customer visit",
             purpose: "enums.tripPurpose.business",
             odometerStart: 41200,
             odometerEnd: 41362,
             km: 162,
             fuelLitresMilli: 0,
             fuelCostCents: 0,
+            cancelled: false,
+            corrected: false,
           },
         ],
         lastOdometer: 41362,

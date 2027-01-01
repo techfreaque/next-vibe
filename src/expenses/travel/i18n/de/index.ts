@@ -39,6 +39,11 @@ export const translations: typeof enTranslations = {
     issue: {
       gap: "Fehlende km zwischen zwei Fahrten",
       overlap: "Zwei Fahrten belegen dieselben km",
+      order: "Zwei Fahrten stehen in der falschen Reihenfolge",
+    },
+    tripChange: {
+      corrected: "Korrigiert",
+      cancelled: "Storniert",
     },
   },
   fields: {
@@ -87,7 +92,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Rechtsgrundlage",
     currency: "Währung",
     orders: "Reisen",
-    assetId: "Fahrzeug aus dem Anlagenverzeichnis",
+    assetId: "Auto aus der Liste der Firmengegenstände",
     plate: "Kennzeichen",
     fuel: "Kraftstoff",
     powerKw: "Leistung (kW)",
@@ -101,7 +106,7 @@ export const translations: typeof enTranslations = {
     from: "Von",
     to: "Nach",
     driverEmployeeId: "Fahrer",
-    travelOrderId: "Dienstreiseauftrag",
+    travelOrderId: "Dienstreise",
     tripDate: "Datum",
     odometerStart: "Kilometerstand Beginn",
     odometerEnd: "Kilometerstand Ende",
@@ -133,6 +138,7 @@ export const translations: typeof enTranslations = {
     number: "Nr.",
     savedAt: "Gespeichert",
     odometer: "Kilometerstand",
+    occasion: "Kunde oder Anlass",
   },
   frequency: {
     NONE: "Keine Vorauszahlungen",
@@ -238,10 +244,11 @@ export const translations: typeof enTranslations = {
     submit: "Fahrzeug speichern",
   },
   logbook: {
-    check: "Kilometerstand prüfen",
-    gapText: "Zwischen {{from}} und {{to}} km ist keine Fahrt eingetragen.",
+    check: "Hier passt etwas noch nicht",
+    gapText:
+      "Zwischen den Fahrten vom {{first}} und vom {{second}} fehlen {{km}} km ({{from}} bis {{to}} km).",
     overlapText:
-      "Die Kilometer von {{from}} bis {{to}} stehen in zwei Fahrten.",
+      "Die Fahrten vom {{first}} und vom {{second}} enthalten beide die km von {{from}} bis {{to}}.",
     showMore: "{{count}} weitere anzeigen",
     chooseVehicle: "Firmenwagen auswählen",
     noVehicles: "Erfasse zuerst einen Firmenwagen.",
@@ -250,17 +257,31 @@ export const translations: typeof enTranslations = {
     title: "Fahrtenbuch",
     titleShort: "Fahrtenbuch",
     description:
-      "Jede Fahrt eines Firmenwagens mit Kilometerständen, dienstlichem Anteil und Tankdaten.",
+      "Jede Fahrt eines Firmenwagens mit ihren Kilometerständen. Wähle einen Wagen, trag eine Fahrt ein oder öffne eine, um sie zu korrigieren.",
     success: "Fahrtenbuch geladen",
     show: "Fahrtenbuch anzeigen",
-    empty: "Für dieses Fahrzeug sind noch keine Fahrten erfasst.",
+    empty: "Für diesen Wagen gibt es in diesem Zeitraum keine Fahrten.",
     noFindings: "Die Kilometerstände sind lückenlos.",
-    chooseCar: "Wähle einen Firmenwagen, um seine Fahrten zu sehen.",
+    chooseCar: "Wähle einen Wagen",
+    orderText:
+      "Die Fahrt vom {{first}} endet bei {{from}} km. Die frühere Fahrt vom {{second}} beginnt aber erst bei {{to}} km. Ein Datum oder ein Kilometerstand stimmt nicht.",
+    enterMissing: "Fehlende Fahrt eintragen",
+    nothingFound: "Keine Fahrt passt zu deiner Suche.",
+    search: "Nach Ort, Kunde, Fahrer oder Datum suchen",
+    driveCount: "Fahrten: {{count}}",
+    lastReading: "Letzter Kilometerstand",
+    noReading: "Noch nichts eingetragen",
+    noFuel: "Keine Tankdaten eingetragen",
+    noDriver: "Fahrer nicht eingetragen",
+    cancelled: "Storniert",
+    corrected: "korrigiert",
+    downloadCsv: "Für Excel herunterladen",
+    copyCsv: "Als Tabelle kopieren",
+    copiedCsv: "Kopiert",
+    copyFailed: "Das Kopieren hat nicht geklappt. Versuch es noch einmal.",
   },
   trip: {
     routeHelp: "Von wo nach wo, zum Beispiel Berlin - München - Berlin.",
-    odometerHelp:
-      "Eingesetzt ist der höchste Stand bisher. Ändere ihn, wenn du eine ältere Fahrt nachträgst.",
     chooseDate: "Datum wählen",
     noOrder: "Ohne Dienstreise",
     linkHelp:
@@ -272,10 +293,24 @@ export const translations: typeof enTranslations = {
     title: "Fahrt eintragen",
     titleShort: "Fahrt eintragen",
     description:
-      "Eine Zeile pro Fahrt: Datum, Strecke, Kilometerstände und Tankdaten. Der Anfangsstand muss dem Endstand der letzten Fahrt entsprechen.",
-    success: "Fahrt eingetragen",
-    submit: "Fahrt eintragen",
+      "Gib zuerst das Datum ein. Dann steht der passende Kilometerstand schon da, auch für eine Fahrt von letzter Woche.",
+    success: "Fahrt gespeichert",
+    submit: "Fahrt speichern",
     fuel: "Auf dieser Fahrt getankt",
+    occasionHelp:
+      "Wen du besucht hast oder wofür die Fahrt war, zum Beispiel: Müller GmbH, Reparatur.",
+    readBefore: "Davor stand der Wagen bei {{km}} km ({{date}}).",
+    readAfter: "Die nächste Fahrt beginnt bei {{km}} km ({{date}}).",
+    distance: "Deine Fahrt: {{km}} km.",
+    fitBefore: "Am {{date}} stand der Wagen schon bei {{km}} km",
+    fitAfter: "Am {{date}} stand der Wagen erst bei {{km}} km",
+    fitHelp:
+      "Deine Fahrt passt so nicht zu diesem Tag. Prüf Datum und Kilometerstände oder übernimm den passenden Stand.",
+    useStart: "Mit {{km}} km beginnen",
+    useEnd: "Bei {{km}} km enden",
+    saveAnyway: "Die Stände stimmen, so speichern",
+    saveAnywayHelp:
+      "Richtig zum Beispiel nach einem Tachotausch. Das Fahrtenbuch zeigt den Widerspruch weiter an.",
   },
   motorTax: {
     title: "Kfz-Steuer",
@@ -364,6 +399,55 @@ export const translations: typeof enTranslations = {
     odometerOrder: "Der Endstand darf nicht unter dem Anfangsstand liegen.",
     vehicleNotRegistered:
       "Erfasse zuerst Kennzeichen, Motor und Erstzulassung des Fahrzeugs.",
-    orderInvalid: "Dieser Dienstreiseauftrag gehört nicht zum Unternehmen.",
+    orderInvalid: "Diese Dienstreise gehört nicht zum Unternehmen.",
+    driveCancelled: "Diese Fahrt ist schon storniert.",
+    notYourDrive:
+      "Ändern können die Fahrt nur der Fahrer, wer sie eingetragen hat, und die Buchhaltung.",
+    nothingChanged: "Es ist noch nichts geändert. Ändere zuerst eine Angabe.",
+    driveBefore:
+      "Am {{date}} stand der Wagen schon bei {{km}} km. Prüf Datum und Anfangsstand oder bestätige, dass die Stände stimmen.",
+    driveAfter:
+      "Am {{date}} stand der Wagen erst bei {{km}} km. Prüf Datum und Endstand oder bestätige, dass die Stände stimmen.",
+  },
+  drive: {
+    title: "Fahrt",
+    titleShort: "Fahrt",
+    description:
+      "Eine Fahrt im Fahrtenbuch mit ihren Kilometerständen, offenen Widersprüchen und jeder Änderung.",
+    success: "Fahrt geladen",
+    openOn: "Fahrt vom {{date}} öffnen",
+    enteredBy: "Eingetragen von",
+    enteredOn: "Eingetragen am",
+    history: "Verlauf",
+    enteredEvent: "Eingetragen von {{name}}",
+    correctedEvent: "Korrigiert von {{name}}",
+    cancelledEvent: "Storniert von {{name}}",
+    because: "Grund: {{reason}}",
+    nothing: "Nicht angegeben",
+    unknownPerson: "einem gelöschten Konto",
+    cancelledTitle: "Diese Fahrt ist storniert",
+    cancelledHelp:
+      "Sie bleibt für das Finanzamt im Fahrtenbuch stehen und zählt in keiner Summe mehr mit.",
+  },
+  driveUpdate: {
+    title: "Fahrt korrigieren",
+    titleShort: "Korrigieren",
+    description:
+      "Ändere, was falsch ist, und nenn den Grund. Die alten Angaben bleiben im Verlauf sichtbar.",
+    success: "Fahrt korrigiert",
+    submit: "Korrektur speichern",
+    reason: "Warum änderst du die Fahrt?",
+    reasonHelp:
+      "Das will das Finanzamt sehen, zum Beispiel: Tippfehler beim Endstand.",
+  },
+  driveCancel: {
+    title: "Fahrt stornieren",
+    titleShort: "Stornieren",
+    description:
+      "Für eine Fahrt, die es nicht gab oder die doppelt drinsteht. Sie bleibt durchgestrichen im Fahrtenbuch und zählt nicht mehr mit.",
+    success: "Fahrt storniert",
+    submit: "Fahrt stornieren",
+    reason: "Warum stornierst du die Fahrt?",
+    reasonHelp: "Zum Beispiel: doppelt eingetragen.",
   },
 };

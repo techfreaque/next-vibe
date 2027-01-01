@@ -81,5 +81,36 @@ export const { enum: LogbookIssue, options: LogbookIssueOptions } =
   createEnumOptions(scopedTranslation, {
     GAP: "enums.issue.gap",
     OVERLAP: "enums.issue.overlap",
+    ORDER: "enums.issue.order",
   });
-export const LogbookIssueDB = [LogbookIssue.GAP, LogbookIssue.OVERLAP] as const;
+export const LogbookIssueDB = [
+  LogbookIssue.GAP,
+  LogbookIssue.OVERLAP,
+  LogbookIssue.ORDER,
+] as const;
+
+/** What happened to a drive after it was entered. */
+export const { enum: TripChangeKind, options: TripChangeKindOptions } =
+  createEnumOptions(scopedTranslation, {
+    CORRECTED: "enums.tripChange.corrected",
+    CANCELLED: "enums.tripChange.cancelled",
+  });
+export const TripChangeKindDB = [
+  TripChangeKind.CORRECTED,
+  TripChangeKind.CANCELLED,
+] as const;
+
+/** The values of a drive whose changes the history names. */
+export const TripFields = [
+  "tripDate",
+  "route",
+  "occasion",
+  "purpose",
+  "odometerStart",
+  "odometerEnd",
+  "driver",
+  "travelOrder",
+  "fuelLitres",
+  "fuelCost",
+] as const;
+export type TripField = (typeof TripFields)[number];

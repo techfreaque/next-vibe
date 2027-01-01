@@ -39,6 +39,11 @@ export const translations: typeof enTranslations = {
     issue: {
       gap: "Brakujące km między dwoma przejazdami",
       overlap: "Dwa przejazdy obejmują te same km",
+      order: "Dwa przejazdy są w złej kolejności",
+    },
+    tripChange: {
+      corrected: "Poprawiono",
+      cancelled: "Anulowano",
     },
   },
   fields: {
@@ -85,7 +90,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Podstawa prawna",
     currency: "Waluta",
     orders: "Delegacje",
-    assetId: "Samochód z ewidencji środków trwałych",
+    assetId: "Samochód z listy majątku firmy",
     plate: "Numer rejestracyjny",
     fuel: "Paliwo",
     powerKw: "Moc silnika (kW)",
@@ -99,7 +104,7 @@ export const translations: typeof enTranslations = {
     from: "Skąd",
     to: "Dokąd",
     driverEmployeeId: "Kierowca",
-    travelOrderId: "Polecenie wyjazdu służbowego",
+    travelOrderId: "Podróż służbowa",
     tripDate: "Data",
     odometerStart: "Stan licznika na początku",
     odometerEnd: "Stan licznika na końcu",
@@ -131,6 +136,7 @@ export const translations: typeof enTranslations = {
     number: "Nr",
     savedAt: "Zapisano",
     odometer: "Stan licznika",
+    occasion: "Klient lub powód",
   },
   frequency: {
     NONE: "Bez zaliczek",
@@ -235,9 +241,11 @@ export const translations: typeof enTranslations = {
     submit: "Zapisz samochód",
   },
   logbook: {
-    check: "Sprawdź licznik",
-    gapText: "Między {{from}} a {{to}} km brakuje przejazdu.",
-    overlapText: "Kilometry od {{from}} do {{to}} są w dwóch przejazdach.",
+    check: "Tu jeszcze coś się nie zgadza",
+    gapText:
+      "Między przejazdami z {{first}} i {{second}} brakuje {{km}} km (od {{from}} do {{to}} km).",
+    overlapText:
+      "Przejazdy z {{first}} i {{second}} obejmują te same km od {{from}} do {{to}}.",
     showMore: "Pokaż jeszcze {{count}}",
     chooseVehicle: "Wybierz samochód firmowy",
     noVehicles: "Najpierw zarejestruj samochód firmowy.",
@@ -246,17 +254,31 @@ export const translations: typeof enTranslations = {
     title: "Ewidencja przebiegu pojazdu",
     titleShort: "Ewidencja przebiegu",
     description:
-      "Każdy przejazd samochodem służbowym ze stanem licznika, udziałem służbowym i tankowaniem.",
+      "Każdy przejazd samochodu służbowego ze stanem licznika. Wybierz auto, dodaj przejazd albo otwórz go, aby poprawić.",
     success: "Ewidencja wczytana",
     show: "Pokaż ewidencję",
-    empty: "Brak przejazdów dla tego samochodu.",
+    empty: "Brak przejazdów tego auta w tym okresie.",
     noFindings: "Stany licznika się zgadzają.",
-    chooseCar: "Wybierz samochód służbowy, aby zobaczyć jego przejazdy.",
+    chooseCar: "Wybierz samochód",
+    orderText:
+      "Przejazd z {{first}} kończy się na {{from}} km, a wcześniejszy z {{second}} zaczyna się dopiero od {{to}} km. Któraś data albo stan licznika jest błędny.",
+    enterMissing: "Dodaj brakujący przejazd",
+    nothingFound: "Żaden przejazd nie pasuje do wyszukiwania.",
+    search: "Szukaj według miejsca, klienta, kierowcy lub daty",
+    driveCount: "Przejazdy: {{count}}",
+    lastReading: "Ostatni stan licznika",
+    noReading: "Jeszcze nic nie wpisano",
+    noFuel: "Brak danych o tankowaniu",
+    noDriver: "Nie podano kierowcy",
+    cancelled: "Anulowany",
+    corrected: "poprawiony",
+    downloadCsv: "Pobierz do Excela",
+    copyCsv: "Kopiuj jako tabelę",
+    copiedCsv: "Skopiowano",
+    copyFailed: "Nie udało się skopiować. Spróbuj ponownie.",
   },
   trip: {
     routeHelp: "Skąd i dokąd, na przykład Warszawa - Kraków - Warszawa.",
-    odometerHelp:
-      "Wpisany jest najwyższy dotychczasowy stan. Zmień go, jeśli dodajesz starszy przejazd.",
     chooseDate: "Wybierz datę",
     noOrder: "Bez delegacji",
     linkHelp:
@@ -268,10 +290,24 @@ export const translations: typeof enTranslations = {
     title: "Dodaj przejazd",
     titleShort: "Dodaj przejazd",
     description:
-      "Jeden wiersz na przejazd: data, trasa, stany licznika i paliwo. Stan początkowy musi być równy stanowi końcowemu z poprzedniego przejazdu.",
-    success: "Przejazd dodany",
-    submit: "Dodaj przejazd",
-    fuel: "Paliwo kupione na tym przejeździe",
+      "Zacznij od daty. Pasujący stan licznika wpisze się sam, także dla przejazdu z zeszłego tygodnia.",
+    success: "Przejazd zapisany",
+    submit: "Zapisz przejazd",
+    fuel: "Tankowanie podczas tego przejazdu",
+    occasionHelp:
+      "Kogo odwiedzasz lub po co był przejazd, na przykład: Nowak sp. z o.o., naprawa.",
+    readBefore: "Wcześniej licznik pokazywał {{km}} km ({{date}}).",
+    readAfter: "Następny przejazd zaczyna się od {{km}} km ({{date}}).",
+    distance: "Twój przejazd: {{km}} km.",
+    fitBefore: "{{date}} licznik pokazywał już {{km}} km",
+    fitAfter: "{{date}} licznik pokazywał dopiero {{km}} km",
+    fitHelp:
+      "Przejazd nie pasuje do tego dnia. Sprawdź datę i stan licznika albo wstaw pasujący stan.",
+    useStart: "Zacznij od {{km}} km",
+    useEnd: "Zakończ na {{km}} km",
+    saveAnyway: "Stany są poprawne, zapisz tak",
+    saveAnywayHelp:
+      "Dobre na przykład po wymianie licznika. Ewidencja nadal będzie pokazywać tę niezgodność.",
   },
   motorTax: {
     title: "Podatek od środków transportowych",
@@ -355,6 +391,56 @@ export const translations: typeof enTranslations = {
     odometerOrder: "Stan końcowy nie może być niższy od początkowego.",
     vehicleNotRegistered:
       "Najpierw zarejestruj samochód (numer rejestracyjny, silnik, pierwsza rejestracja).",
-    orderInvalid: "To polecenie wyjazdu nie należy do tej firmy.",
+    orderInvalid: "Ta podróż służbowa nie należy do tej firmy.",
+    driveCancelled: "Ten przejazd jest już anulowany.",
+    notYourDrive:
+      "Zmienić przejazd może tylko kierowca, osoba, która go wpisała, i księgowość.",
+    nothingChanged:
+      "Nic się jeszcze nie zmieniło. Najpierw zmień jakąś wartość.",
+    driveBefore:
+      "{{date}} licznik pokazywał już {{km}} km. Sprawdź datę i stan początkowy albo potwierdź, że stany są poprawne.",
+    driveAfter:
+      "{{date}} licznik pokazywał dopiero {{km}} km. Sprawdź datę i stan końcowy albo potwierdź, że stany są poprawne.",
+  },
+  drive: {
+    title: "Przejazd",
+    titleShort: "Przejazd",
+    description:
+      "Jeden przejazd z ewidencji: stan licznika, niezgodności i każda zmiana.",
+    success: "Wczytano przejazd",
+    openOn: "Otwórz przejazd z {{date}}",
+    enteredBy: "Dodał(a)",
+    enteredOn: "Dodano",
+    history: "Historia",
+    enteredEvent: "Wpis: {{name}}",
+    correctedEvent: "Poprawka: {{name}}",
+    cancelledEvent: "Anulowanie: {{name}}",
+    because: "Powód: {{reason}}",
+    nothing: "Nie podano",
+    unknownPerson: "usunięte konto",
+    cancelledTitle: "Ten przejazd jest anulowany",
+    cancelledHelp:
+      "Zostaje w ewidencji dla urzędu skarbowego, ale nie wlicza się już do żadnej sumy.",
+  },
+  driveUpdate: {
+    title: "Popraw przejazd",
+    titleShort: "Popraw",
+    description:
+      "Zmień to, co jest błędne, i podaj powód. Stare dane zostają w historii.",
+    success: "Przejazd poprawiony",
+    submit: "Zapisz poprawkę",
+    reason: "Dlaczego to zmieniasz?",
+    reasonHelp:
+      "Urząd skarbowy chce to widzieć, na przykład: literówka w stanie końcowym.",
+  },
+  driveCancel: {
+    title: "Anuluj przejazd",
+    titleShort: "Anuluj",
+    description:
+      "Dla przejazdu, którego nie było albo który wpisano dwa razy. Zostaje w ewidencji przekreślony i nie jest już liczony.",
+    success: "Przejazd anulowany",
+    submit: "Anuluj przejazd",
+    reason: "Dlaczego anulujesz?",
+    reasonHelp: "Na przykład: wpisany dwa razy.",
   },
 };

@@ -39,6 +39,11 @@ export const translations: typeof enTranslations = {
     issue: {
       gap: "Km faltando entre dois trajetos",
       overlap: "Dois trajetos com os mesmos km",
+      order: "Dois trajetos estão na ordem errada",
+    },
+    tripChange: {
+      corrected: "Corrigido",
+      cancelled: "Cancelado",
     },
   },
   fields: {
@@ -85,7 +90,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base legal",
     currency: "Moeda",
     orders: "Viagens",
-    assetId: "Carro do cadastro de ativos",
+    assetId: "Carro da lista de bens da empresa",
     plate: "Placa",
     fuel: "Combustível",
     powerKw: "Potência (kW)",
@@ -99,7 +104,7 @@ export const translations: typeof enTranslations = {
     from: "De",
     to: "Para",
     driverEmployeeId: "Motorista",
-    travelOrderId: "Ordem de viagem",
+    travelOrderId: "Viagem a trabalho",
     tripDate: "Data",
     odometerStart: "Hodômetro na saída",
     odometerEnd: "Hodômetro na chegada",
@@ -131,6 +136,7 @@ export const translations: typeof enTranslations = {
     number: "Nº",
     savedAt: "Salvo",
     odometer: "Conta-quilómetros",
+    occasion: "Cliente ou motivo",
   },
   frequency: {
     NONE: "Sem antecipações",
@@ -237,9 +243,11 @@ export const translations: typeof enTranslations = {
     submit: "Salvar carro",
   },
   logbook: {
-    check: "Confira o hodômetro",
-    gapText: "Não há trajeto registrado entre {{from}} e {{to}} km.",
-    overlapText: "Os km de {{from}} a {{to}} estão em dois trajetos.",
+    check: "Algo aqui ainda não bate",
+    gapText:
+      "Faltam {{km}} km entre os trajetos de {{first}} e {{second}} (de {{from}} a {{to}} km).",
+    overlapText:
+      "Os trajetos de {{first}} e {{second}} contam os mesmos km, de {{from}} a {{to}}.",
     showMore: "Mostrar mais {{count}}",
     chooseVehicle: "Escolha um carro da empresa",
     noVehicles: "Cadastre primeiro um carro da empresa.",
@@ -248,17 +256,31 @@ export const translations: typeof enTranslations = {
     title: "Diário de bordo",
     titleShort: "Diário de bordo",
     description:
-      "Cada trajeto de um carro da empresa com leituras do hodômetro, parcela a trabalho e abastecimentos.",
+      "Cada trajeto de um carro da empresa com as leituras. Escolha um carro, registre um trajeto ou abra um para corrigir.",
     success: "Diário de bordo carregado",
     show: "Ver diário de bordo",
-    empty: "Nenhum trajeto registrado para este carro.",
+    empty: "Não há trajetos deste carro neste período.",
     noFindings: "As leituras do hodômetro batem.",
-    chooseCar: "Escolha um carro da empresa para ver as viagens.",
+    chooseCar: "Escolha um carro",
+    orderText:
+      "O trajeto de {{first}} termina em {{from}} km, mas o de {{second}}, que é anterior, começa em {{to}} km. Uma data ou leitura está errada.",
+    enterMissing: "Registrar o trajeto que falta",
+    nothingFound: "Nenhum trajeto corresponde à busca.",
+    search: "Buscar por lugar, cliente, motorista ou data",
+    driveCount: "Trajetos: {{count}}",
+    lastReading: "Última leitura",
+    noReading: "Nada registrado ainda",
+    noFuel: "Nenhum abastecimento registrado",
+    noDriver: "Motorista não informado",
+    cancelled: "Cancelado",
+    corrected: "corrigido",
+    downloadCsv: "Baixar para Excel",
+    copyCsv: "Copiar como tabela",
+    copiedCsv: "Copiado",
+    copyFailed: "Não foi possível copiar. Tente de novo.",
   },
   trip: {
     routeHelp: "De onde para onde, por exemplo São Paulo - Santos - São Paulo.",
-    odometerHelp:
-      "Já aparece a maior leitura até agora. Altere se for registrar um trajeto antigo.",
     chooseDate: "Escolher data",
     noOrder: "Sem viagem de trabalho",
     linkHelp:
@@ -270,10 +292,24 @@ export const translations: typeof enTranslations = {
     title: "Registrar trajeto",
     titleShort: "Novo trajeto",
     description:
-      "Uma linha por trajeto: data, percurso, leituras do hodômetro e combustível. A leitura inicial precisa bater com a final do trajeto anterior.",
-    success: "Trajeto registrado",
-    submit: "Registrar trajeto",
-    fuel: "Combustível comprado nesta viagem",
+      "Comece pela data. A leitura certa para esse dia aparece sozinha, também para um trajeto da semana passada.",
+    success: "Trajeto salvo",
+    submit: "Salvar trajeto",
+    fuel: "Abastecimento neste trajeto",
+    occasionHelp:
+      "Quem você visitou ou para que foi o trajeto, por exemplo: Silva Ltda., conserto.",
+    readBefore: "Antes o carro estava com {{km}} km ({{date}}).",
+    readAfter: "O trajeto seguinte começa em {{km}} km ({{date}}).",
+    distance: "Seu trajeto: {{km}} km.",
+    fitBefore: "Em {{date}} o carro já estava com {{km}} km",
+    fitAfter: "Em {{date}} o carro estava só com {{km}} km",
+    fitHelp:
+      "O trajeto não combina com esse dia. Confira a data e as leituras, ou use a leitura certa.",
+    useStart: "Começar em {{km}} km",
+    useEnd: "Terminar em {{km}} km",
+    saveAnyway: "As leituras estão certas, salvar assim",
+    saveAnywayHelp:
+      "Vale, por exemplo, se o hodômetro foi trocado. O diário continua mostrando a diferença.",
   },
   motorTax: {
     title: "Imposto sobre veículos",
@@ -356,6 +392,55 @@ export const translations: typeof enTranslations = {
     odometerOrder: "A leitura final não pode ser menor que a inicial.",
     vehicleNotRegistered:
       "Cadastre este carro primeiro (placa, motor, primeiro emplacamento).",
-    orderInvalid: "Esta ordem de viagem não pertence à empresa.",
+    orderInvalid: "Esta viagem a trabalho não é da empresa.",
+    driveCancelled: "Este trajeto já está cancelado.",
+    notYourDrive:
+      "Só o motorista, quem registrou e a contabilidade podem alterar.",
+    nothingChanged: "Nada mudou ainda. Altere um dado primeiro.",
+    driveBefore:
+      "Em {{date}} o carro já estava com {{km}} km. Confira a data e a leitura inicial, ou confirme que as leituras estão certas.",
+    driveAfter:
+      "Em {{date}} o carro estava só com {{km}} km. Confira a data e a leitura final, ou confirme que as leituras estão certas.",
+  },
+  drive: {
+    title: "Trajeto",
+    titleShort: "Trajeto",
+    description:
+      "Um trajeto do diário com as leituras, o que não bate e cada alteração.",
+    success: "Trajeto carregado",
+    openOn: "Abrir o trajeto de {{date}}",
+    enteredBy: "Registrado por",
+    enteredOn: "Registrado em",
+    history: "Histórico",
+    enteredEvent: "Registrado por {{name}}",
+    correctedEvent: "Corrigido por {{name}}",
+    cancelledEvent: "Cancelado por {{name}}",
+    because: "Motivo: {{reason}}",
+    nothing: "Não informado",
+    unknownPerson: "uma conta excluída",
+    cancelledTitle: "Este trajeto está cancelado",
+    cancelledHelp:
+      "Continua no diário para a Receita, mas não entra mais em nenhum total.",
+  },
+  driveUpdate: {
+    title: "Corrigir trajeto",
+    titleShort: "Corrigir",
+    description:
+      "Altere o que está errado e diga por quê. Os dados antigos continuam visíveis no histórico.",
+    success: "Trajeto corrigido",
+    submit: "Salvar correção",
+    reason: "Por que você está alterando?",
+    reasonHelp:
+      "A Receita quer ver isso, por exemplo: erro de digitação na leitura final.",
+  },
+  driveCancel: {
+    title: "Cancelar trajeto",
+    titleShort: "Cancelar trajeto",
+    description:
+      "Para um trajeto que não aconteceu ou foi registrado duas vezes. Ele fica riscado no diário e não conta mais.",
+    success: "Trajeto cancelado",
+    submit: "Cancelar este trajeto",
+    reason: "Por que você está cancelando?",
+    reasonHelp: "Por exemplo: registrado duas vezes.",
   },
 };

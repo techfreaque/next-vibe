@@ -3,8 +3,8 @@ import {
   TravelTransport,
   TripPurpose,
   type TripPurposeDB,
-} from "../enum";
-import type { TravelOrderRow } from "../orders/shared/order-fields";
+} from "../../enum";
+import type { TravelOrderRow } from "../../orders/shared/order-fields";
 
 export function matchesTravelDrive(
   order: Pick<

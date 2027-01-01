@@ -12,9 +12,6 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
-
-import { LogbookIssueDB, TripPurposeDB, TripPurposeOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   EXAMPLE_ASSET_ID,
@@ -22,6 +19,10 @@ import {
   travelAllowedRoles,
   travelErrorTypes,
 } from "../../shared/endpoint-basics";
+import {
+  driveRequestFields,
+  logbookFindingSchema,
+} from "../shared/drive-fields";
 
 const VehicleTripAddWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VehicleTripAddWidget })),
@@ -45,14 +46,10 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ requestData, logger }) => {
-        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        const { default: logbook } = await import("../list/definition");
-        await apiClient.refetchEndpointVariants(logbook.GET, logger);
-        if (requestData.travelOrderId) {
-          const { refreshTravelOrders } =
-            await import("../../orders/shared/refresh");
-          await refreshTravelOrders(logger, requestData.travelOrderId);
-        }
+        const { refreshLogbook } = await import("../shared/refresh");
+        await refreshLogbook(logger, {
+          travelOrderIds: [requestData.travelOrderId],
+        });
       },
     },
   },
@@ -75,64 +72,7 @@ const { POST } = createEndpoint({
         label: "fields.vehicleAssetId" as const,
         schema: z.uuid(),
       }),
-      driverEmployeeId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.driverEmployeeId" as const,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/hr/employee/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      travelOrderId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.UUID,
-        label: "fields.travelOrderId" as const,
-        schema: z.uuid().optional(),
-      }),
-      tripDate: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.DATE,
-        label: "fields.tripDate" as const,
-        schema: accountingDateSchema,
-      }),
-      route: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.route" as const,
-        schema: z.string().trim().min(2).max(300),
-      }),
-      purpose: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.tripPurpose" as const,
-        options: TripPurposeOptions,
-        schema: z.enum(TripPurposeDB),
-      }),
-      odometerStart: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.INT,
-        label: "fields.odometerStart" as const,
-        schema: z.coerce.number().int().min(0).max(5_000_000),
-      }),
-      odometerEnd: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.INT,
-        label: "fields.odometerEnd" as const,
-        schema: z.coerce.number().int().min(0).max(5_000_000),
-      }),
-      fuelLitres: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "fields.fuelLitres" as const,
-        schema: z.coerce.number().min(0).max(5_000).optional(),
-      }),
-      fuelCost: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "fields.fuelCost" as const,
-        schema: z.coerce.number().min(0).max(100_000).optional(),
-      }),
+      ...driveRequestFields,
 
       tripId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -147,13 +87,7 @@ const { POST } = createEndpoint({
       finding: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.findings" as const,
-        schema: z
-          .object({
-            kind: z.enum(LogbookIssueDB),
-            fromKm: z.number().int(),
-            toKm: z.number().int(),
-          })
-          .nullable(),
+        schema: logbookFindingSchema.nullable(),
       }),
     },
   }),
@@ -169,6 +103,7 @@ const { POST } = createEndpoint({
         vehicleAssetId: EXAMPLE_ASSET_ID,
         tripDate: new Date("2026-03-10"),
         route: "Bratislava - Vienna - Bratislava",
+        occasion: "Customer visit",
         purpose: "enums.tripPurpose.business",
         odometerStart: 41200,
         odometerEnd: 41362,

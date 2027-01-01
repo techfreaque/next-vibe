@@ -3,12 +3,13 @@
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
-import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Input } from "next-vibe/ui/components/input";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { Summary } from "next-vibe/ui/components/summary";
+import { Span } from "next-vibe/ui/components/span";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -18,24 +19,34 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { RecordCompactRow } from "next-vibe/unified-ui/templates/record/compact-row";
 import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/report";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useState } from "react";
+
+import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import { money } from "../../shared/format";
 import { FleetVehiclePicker } from "../../vehicles/picker";
-import { odometerFindingText } from "../finding";
+import { logbookCsv } from "../shared/csv";
+import { LogbookFindings } from "../shared/findings";
+import { useOpenDrive } from "../shared/open-drive";
 import type definition from "./definition";
 
-const SHOWN_FINDINGS = 3;
-
-function FindingLines({ lines }: { lines: readonly string[] }): JSX.Element {
+function RouteCell({
+  route,
+  occasion,
+}: {
+  route: JSX.Element;
+  occasion: string | null;
+}): JSX.Element {
   return (
-    <Div className="flex flex-col gap-1 text-sm">
-      {lines.map((line) => (
-        <Div key={line}>{line}</Div>
-      ))}
+    <Div>
+      {route}
+      {occasion ? (
+        <Div className="text-xs text-muted-foreground">{occasion}</Div>
+      ) : null}
     </Div>
   );
 }
@@ -50,34 +61,55 @@ export function VehicleLogbookWidget({
   const locale = useWidgetLocale();
   const intlLocale = toIntlLocale(locale);
   const { push } = useWidgetNavigation();
+  const openDrive = useOpenDrive();
   const c = field.children;
   const interactive = useWidgetIsInteractive();
-  const [companyId, vehicleAssetId, from, to] = useWidgetForm<
-    typeof definition.GET
-  >().watch(["companyId", "vehicleAssetId", "from", "to"]);
+  const form = useWidgetForm<typeof definition.GET>();
+  const [companyId, vehicleAssetId, from, to] = form.watch([
+    "companyId",
+    "vehicleAssetId",
+    "from",
+    "to",
+  ]);
+  const [search, setSearch] = useState("");
   const number = (value: number, digits: number): string =>
     new Intl.NumberFormat(intlLocale, {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     }).format(value);
-  const trips = data?.trips ?? [];
-  const findings = (data?.findings ?? []).map((finding) =>
-    odometerFindingText(finding, locale),
+  const vehicles = data?.vehicles ?? [];
+  // A company with one car has nothing to choose.
+  const onlyCar = vehicles.length === 1 ? vehicles[0]?.id : undefined;
+  useEffect(() => {
+    if (interactive && onlyCar && !form.getValues("vehicleAssetId")) {
+      form.setValue("vehicleAssetId", onlyCar);
+    }
+  }, [form, interactive, onlyCar]);
+
+  const book = vehicleAssetId ? data : undefined;
+  const wanted = search.trim().toLocaleLowerCase(intlLocale);
+  const trips = (book?.trips ?? []).filter((trip) =>
+    [
+      trip.route,
+      trip.occasion,
+      trip.driverName,
+      formatDocDate(trip.tripDate, locale),
+    ].some((text) => text?.toLocaleLowerCase(intlLocale).includes(wanted)),
   );
+  const csv = book && book.trips.length > 0 ? logbookCsv(book, locale) : null;
 
   const openAdd = (): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../add/definition");
-      push(def.default.POST, { data: { companyId, vehicleAssetId } });
-    })();
+    void import("../add/definition").then(({ default: def }) =>
+      push(def.POST, {
+        data: { companyId, vehicleAssetId },
+        popNavigationOnSuccess: vehicleAssetId ? 1 : undefined,
+      }),
+    );
   };
-  const openCar = (): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../../vehicles/definition");
-      push(def.default.POST, {
-        data: { companyId, assetId: vehicleAssetId },
-      });
-    })();
+  const openCar = (assetId?: string): void => {
+    void import("../../vehicles/definition").then(({ default: def }) =>
+      push(def.POST, { data: { companyId, assetId } }),
+    );
   };
 
   return (
@@ -85,7 +117,7 @@ export function VehicleLogbookWidget({
       title={t("logbook.title")}
       description={t("logbook.description")}
       runFor={
-        companyId && vehicleAssetId
+        companyId
           ? [companyId, vehicleAssetId, from, to].map(String).join("|")
           : undefined
       }
@@ -93,8 +125,24 @@ export function VehicleLogbookWidget({
       actions={
         interactive ? (
           <>
-            <Button type="button" variant="outline" onClick={openCar}>
-              {t("vehicle.title")}
+            {csv ? (
+              <DocumentTextExportButton
+                variant="outline"
+                filename={csv.filename}
+                content={csv.content}
+                mimeType="text/csv;charset=utf-8"
+                downloadLabel={t("logbook.downloadCsv")}
+                copyLabel={t("logbook.copyCsv")}
+                copiedLabel={t("logbook.copiedCsv")}
+                copyErrorLabel={t("logbook.copyFailed")}
+              />
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => openCar(vehicleAssetId)}
+            >
+              {vehicleAssetId ? t("vehicle.titleShort") : t("vehicle.title")}
             </Button>
             <Button type="button" onClick={openAdd}>
               {t("trip.titleShort")}
@@ -127,60 +175,165 @@ export function VehicleLogbookWidget({
         </>
       }
     >
-      {interactive && !vehicleAssetId ? (
-        <EmptyBlock
-          title={t("logbook.chooseCar")}
-          message={t("vehicle.description")}
-          action={{ label: t("vehicle.title"), onClick: openCar }}
-        />
+      {interactive && data && !vehicleAssetId ? (
+        vehicles.length === 0 ? (
+          <EmptyBlock
+            title={t("logbook.noVehicles")}
+            message={t("vehicle.description")}
+            action={{ label: t("vehicle.title"), onClick: () => openCar() }}
+          />
+        ) : (
+          <RecordTable
+            label={t("logbook.chooseCar")}
+            compact={
+              <Div className="rounded-lg border bg-card px-3">
+                {vehicles.map((car) => (
+                  <RecordCompactRow
+                    key={car.id}
+                    title={`${car.name} (${car.plate})`}
+                    amount={
+                      car.lastOdometer === null
+                        ? undefined
+                        : `${number(car.lastOdometer, 0)} km`
+                    }
+                    details={t("logbook.driveCount", {
+                      count: number(car.tripCount, 0),
+                    })}
+                    onOpen={() => form.setValue("vehicleAssetId", car.id)}
+                  />
+                ))}
+              </Div>
+            }
+            columns={[
+              { id: "car", label: t("fields.vehicleAssetId") },
+              { id: "plate", label: t("fields.plate") },
+              { id: "drives", label: t("fields.trips"), numeric: true },
+              {
+                id: "odometer",
+                label: t("logbook.lastReading"),
+                numeric: true,
+              },
+            ]}
+            rows={vehicles.map((car) => ({
+              id: car.id,
+              onOpen: () => form.setValue("vehicleAssetId", car.id),
+              cells: {
+                car: car.name,
+                plate: car.plate,
+                drives: number(car.tripCount, 0),
+                odometer:
+                  car.lastOdometer === null
+                    ? t("logbook.noReading")
+                    : `${number(car.lastOdometer, 0)} km`,
+              },
+            }))}
+          />
+        )
       ) : null}
-      {data && vehicleAssetId ? (
+      {book ? (
         <>
-          {data.plate === null ? (
+          {book.plate === null ? (
             <ResultBanner
               variant="warning"
               title={t("errors.vehicleNotRegistered")}
             >
               {interactive ? (
-                <Button type="button" size="sm" onClick={openCar}>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openCar(vehicleAssetId)}
+                >
                   {t("vehicle.title")}
                 </Button>
               ) : null}
             </ResultBanner>
           ) : null}
-          {trips.length === 0 ? null : data.findings.length === 0 ? (
+          {book.trips.length === 0 ? null : book.findings.length === 0 ? (
             <ResultBanner variant="success" title={t("logbook.noFindings")} />
           ) : (
-            <ResultBanner variant="warning" title={t("logbook.check")}>
-              <FindingLines lines={findings.slice(0, SHOWN_FINDINGS)} />
-              {findings.length > SHOWN_FINDINGS ? (
-                <Details>
-                  <Summary className="cursor-pointer text-sm">
-                    {t("logbook.showMore", {
-                      count: findings.length - SHOWN_FINDINGS,
-                    })}
-                  </Summary>
-                  <FindingLines lines={findings.slice(SHOWN_FINDINGS)} />
-                </Details>
-              ) : null}
-            </ResultBanner>
+            <LogbookFindings
+              findings={book.findings}
+              car={{ companyId, vehicleAssetId }}
+            />
           )}
+          <DetailGrid columns={3}>
+            <DetailField
+              label={t("fields.businessKm")}
+              value={`${number(book.businessKm, 0)} km`}
+            />
+            <DetailField
+              label={t("fields.privateKm")}
+              value={`${number(book.privateKm, 0)} km`}
+            />
+            <DetailField
+              label={t("fields.businessShare")}
+              value={`${number(book.businessShareBps / 100, 1)} %`}
+            />
+            <DetailField
+              label={t("logbook.lastReading")}
+              value={
+                book.lastOdometer === null
+                  ? t("logbook.noReading")
+                  : `${number(book.lastOdometer, 0)} km`
+              }
+            />
+            <DetailField
+              label={t("fields.fuelCost")}
+              value={money(book.fuelCostCents, book.currency, intlLocale)}
+            />
+            <DetailField
+              label={t("fields.consumption")}
+              value={
+                book.consumptionPer100KmCenti === null
+                  ? t("logbook.noFuel")
+                  : number(book.consumptionPer100KmCenti / 100, 2)
+              }
+            />
+          </DetailGrid>
+          {interactive && book.trips.length > 0 ? (
+            <Input
+              className="h-10 max-w-md"
+              type="text"
+              aria-label={t("logbook.search")}
+              placeholder={t("logbook.search")}
+              value={search}
+              onChange={(event) => setSearch(String(event.target.value))}
+            />
+          ) : null}
           <RecordTable
             label={t("fields.trips")}
             empty={{
-              title: t("logbook.empty"),
-              message: t("trip.description"),
+              title: t(wanted ? "logbook.nothingFound" : "logbook.empty"),
+              message: wanted ? undefined : t("trip.description"),
+              action:
+                interactive && !wanted
+                  ? { label: t("trip.titleShort"), onClick: openAdd }
+                  : undefined,
             }}
             compact={
-              <DetailGrid columns={1}>
+              <Div className="rounded-lg border bg-card px-3">
                 {trips.map((trip) => (
-                  <DetailField
+                  <RecordCompactRow
                     key={trip.id}
-                    label={`${formatDocDate(trip.tripDate, locale)} ${t(trip.purpose)}`}
-                    value={`${trip.route} · ${trip.km} km`}
+                    title={trip.route}
+                    amount={
+                      trip.cancelled
+                        ? t("logbook.cancelled")
+                        : `${number(trip.km, 0)} km`
+                    }
+                    details={[
+                      formatDocDate(trip.tripDate, locale),
+                      t(trip.purpose),
+                      trip.driverName ?? t("logbook.noDriver"),
+                      trip.occasion,
+                      `${number(trip.odometerStart, 0)} → ${number(trip.odometerEnd, 0)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    onOpen={interactive ? () => openDrive(trip.id) : undefined}
                   />
                 ))}
-              </DetailGrid>
+              </Div>
             }
             columns={[
               { id: "date", label: t("fields.tripDate") },
@@ -190,52 +343,41 @@ export function VehicleLogbookWidget({
               { id: "odometer", label: t("fields.odometer") },
               { id: "km", label: t("fields.km"), numeric: true },
             ]}
-            rows={trips.map((trip) => ({
-              id: trip.id,
-              cells: {
-                date: formatDocDate(trip.tripDate, locale),
-                driver: trip.driverName ?? "-",
-                route: trip.route,
-                purpose: t(trip.purpose),
-                odometer: `${number(trip.odometerStart, 0)} → ${number(trip.odometerEnd, 0)}`,
-                km: number(trip.km, 0),
-              },
-            }))}
+            rows={trips.map((trip) => {
+              const text = (value: string): JSX.Element => (
+                <Span
+                  className={cn(
+                    trip.cancelled && "text-muted-foreground line-through",
+                  )}
+                >
+                  {value}
+                </Span>
+              );
+              return {
+                id: trip.id,
+                onOpen: interactive ? () => openDrive(trip.id) : undefined,
+                cells: {
+                  date: text(formatDocDate(trip.tripDate, locale)),
+                  driver: trip.driverName ?? t("logbook.noDriver"),
+                  route: (
+                    <RouteCell
+                      route={text(trip.route)}
+                      occasion={trip.occasion}
+                    />
+                  ),
+                  purpose: trip.cancelled
+                    ? t("logbook.cancelled")
+                    : trip.corrected
+                      ? `${t(trip.purpose)} · ${t("logbook.corrected")}`
+                      : t(trip.purpose),
+                  odometer: text(
+                    `${number(trip.odometerStart, 0)} → ${number(trip.odometerEnd, 0)}`,
+                  ),
+                  km: text(number(trip.km, 0)),
+                },
+              };
+            })}
           />
-          <DetailGrid columns={2}>
-            <DetailField
-              label={t("fields.vehicleName")}
-              value={
-                data.plate
-                  ? `${data.vehicleName} (${data.plate})`
-                  : data.vehicleName
-              }
-            />
-            <DetailField
-              label={t("fields.businessKm")}
-              value={`${number(data.businessKm, 0)} km`}
-            />
-            <DetailField
-              label={t("fields.privateKm")}
-              value={`${number(data.privateKm, 0)} km`}
-            />
-            <DetailField
-              label={t("fields.businessShare")}
-              value={`${number(data.businessShareBps / 100, 1)} %`}
-            />
-            <DetailField
-              label={t("fields.fuelCost")}
-              value={money(data.fuelCostCents, data.currency, intlLocale)}
-            />
-            <DetailField
-              label={t("fields.consumption")}
-              value={
-                data.consumptionPer100KmCenti === null
-                  ? "-"
-                  : number(data.consumptionPer100KmCenti / 100, 2)
-              }
-            />
-          </DetailGrid>
         </>
       ) : null}
     </AdminReport>

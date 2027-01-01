@@ -39,6 +39,11 @@ export const translations: typeof enTranslations = {
     issue: {
       gap: "Chýbajúce km medzi dvoma jazdami",
       overlap: "Dve jazdy uvádzajú tie isté km",
+      order: "Dve jazdy sú v nesprávnom poradí",
+    },
+    tripChange: {
+      corrected: "Opravené",
+      cancelled: "Stornované",
     },
   },
   fields: {
@@ -85,7 +90,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Právny základ",
     currency: "Mena",
     orders: "Cesty",
-    assetId: "Auto z evidencie majetku",
+    assetId: "Auto zo zoznamu firemného majetku",
     plate: "Evidenčné číslo",
     fuel: "Palivo",
     powerKw: "Výkon motora (kW)",
@@ -99,7 +104,7 @@ export const translations: typeof enTranslations = {
     from: "Odkiaľ",
     to: "Kam",
     driverEmployeeId: "Vodič",
-    travelOrderId: "Cestovný príkaz",
+    travelOrderId: "Pracovná cesta",
     tripDate: "Dátum",
     odometerStart: "Stav tachometra na začiatku",
     odometerEnd: "Stav tachometra na konci",
@@ -131,6 +136,7 @@ export const translations: typeof enTranslations = {
     number: "Č.",
     savedAt: "Uložené",
     odometer: "Stav tachometra",
+    occasion: "Zákazník alebo dôvod",
   },
   frequency: {
     NONE: "Bez preddavkov",
@@ -235,9 +241,11 @@ export const translations: typeof enTranslations = {
     submit: "Uložiť auto",
   },
   logbook: {
-    check: "Skontrolujte tachometer",
-    gapText: "Medzi {{from}} a {{to}} km nie je zapísaná žiadna jazda.",
-    overlapText: "Kilometre od {{from}} do {{to}} sú v dvoch jazdách.",
+    check: "Tu ešte niečo nesedí",
+    gapText:
+      "Medzi jazdami z {{first}} a {{second}} chýba {{km}} km (od {{from}} do {{to}} km).",
+    overlapText:
+      "Jazdy z {{first}} a {{second}} obsahujú tie isté km od {{from}} do {{to}}.",
     showMore: "Zobraziť ďalšie ({{count}})",
     chooseVehicle: "Vyber firemné auto",
     noVehicles: "Najprv zaeviduj firemné auto.",
@@ -246,17 +254,31 @@ export const translations: typeof enTranslations = {
     title: "Kniha jázd",
     titleShort: "Kniha jázd",
     description:
-      "Každá jazda služobného auta so stavom tachometra, podielom služobných km a tankovaním.",
+      "Každá jazda služobného auta so stavom tachometra. Vyber auto, zapíš jazdu alebo ju otvor a oprav.",
     success: "Kniha jázd načítaná",
     show: "Zobraziť knihu jázd",
-    empty: "Pre toto auto zatiaľ nie sú zapísané žiadne jazdy.",
+    empty: "Toto auto nemá v tomto období žiadne jazdy.",
     noFindings: "Stavy tachometra na seba nadväzujú.",
-    chooseCar: "Vyberte firemné auto a uvidíte jeho jazdy.",
+    chooseCar: "Vyber auto",
+    orderText:
+      "Jazda z {{first}} končí na {{from}} km, no skoršia jazda z {{second}} sa začína až na {{to}} km. Niektorý dátum alebo stav nesedí.",
+    enterMissing: "Zapísať chýbajúcu jazdu",
+    nothingFound: "Hľadaniu nezodpovedá žiadna jazda.",
+    search: "Hľadať podľa miesta, zákazníka, vodiča alebo dátumu",
+    driveCount: "Jazdy: {{count}}",
+    lastReading: "Posledný stav tachometra",
+    noReading: "Zatiaľ bez záznamu",
+    noFuel: "Žiadne tankovanie",
+    noDriver: "Vodič neuvedený",
+    cancelled: "Stornovaná",
+    corrected: "opravená",
+    downloadCsv: "Stiahnuť pre Excel",
+    copyCsv: "Kopírovať ako tabuľku",
+    copiedCsv: "Skopírované",
+    copyFailed: "Kopírovanie sa nepodarilo. Skús to znova.",
   },
   trip: {
     routeHelp: "Odkiaľ a kam, napríklad Bratislava - Žilina - Bratislava.",
-    odometerHelp:
-      "Vyplnený je zatiaľ najvyšší stav. Zmeňte ho, ak dopĺňate staršiu jazdu.",
     chooseDate: "Vyber dátum",
     noOrder: "Bez pracovnej cesty",
     linkHelp:
@@ -268,10 +290,24 @@ export const translations: typeof enTranslations = {
     title: "Zapísať jazdu",
     titleShort: "Nová jazda",
     description:
-      "Jeden riadok na jazdu: dátum, trasa, stav tachometra a palivo. Počiatočný stav sa musí zhodovať s konečným stavom predchádzajúcej jazdy.",
-    success: "Jazda zapísaná",
-    submit: "Zapísať jazdu",
-    fuel: "Palivo natankované na tejto jazde",
+      "Začni dátumom. Stav tachometra k tomu dňu sa doplní sám, aj pri jazde z minulého týždňa.",
+    success: "Jazda uložená",
+    submit: "Uložiť jazdu",
+    fuel: "Tankovanie počas tejto jazdy",
+    occasionHelp:
+      "Koho si navštívil(a) alebo na čo jazda bola, napríklad: Novák s. r. o., oprava.",
+    readBefore: "Predtým malo auto {{km}} km ({{date}}).",
+    readAfter: "Ďalšia jazda sa začína na {{km}} km ({{date}}).",
+    distance: "Tvoja jazda: {{km}} km.",
+    fitBefore: "Dňa {{date}} malo auto už {{km}} km",
+    fitAfter: "Dňa {{date}} malo auto len {{km}} km",
+    fitHelp:
+      "Jazda k tomuto dňu nesedí. Skontroluj dátum a stavy alebo použi správny stav.",
+    useStart: "Začať na {{km}} km",
+    useEnd: "Skončiť na {{km}} km",
+    saveAnyway: "Stavy sú správne, uložiť takto",
+    saveAnywayHelp:
+      "Správne napríklad po výmene tachometra. Kniha jázd bude nezrovnalosť ďalej ukazovať.",
   },
   motorTax: {
     title: "Daň z motorových vozidiel",
@@ -354,6 +390,54 @@ export const translations: typeof enTranslations = {
     odometerOrder: "Konečný stav nesmie byť nižší ako počiatočný.",
     vehicleNotRegistered:
       "Najprv zaevidujte toto auto (evidenčné číslo, motor, prvá evidencia).",
-    orderInvalid: "Tento cestovný príkaz nepatrí spoločnosti.",
+    orderInvalid: "Táto pracovná cesta nepatrí k firme.",
+    driveCancelled: "Táto jazda je už stornovaná.",
+    notYourDrive: "Jazdu môže zmeniť len vodič, kto ju zapísal, a účtovníctvo.",
+    nothingChanged: "Zatiaľ sa nič nezmenilo. Najprv uprav niektorý údaj.",
+    driveBefore:
+      "Dňa {{date}} malo auto už {{km}} km. Skontroluj dátum a začiatočný stav alebo potvrď, že stavy sú správne.",
+    driveAfter:
+      "Dňa {{date}} malo auto len {{km}} km. Skontroluj dátum a konečný stav alebo potvrď, že stavy sú správne.",
+  },
+  drive: {
+    title: "Jazda",
+    titleShort: "Jazda",
+    description:
+      "Jedna jazda z knihy jázd so stavmi, nezrovnalosťami a každou zmenou.",
+    success: "Jazda načítaná",
+    openOn: "Otvoriť jazdu z {{date}}",
+    enteredBy: "Zapísal(a)",
+    enteredOn: "Zapísané",
+    history: "História",
+    enteredEvent: "Záznam: {{name}}",
+    correctedEvent: "Oprava: {{name}}",
+    cancelledEvent: "Storno: {{name}}",
+    because: "Dôvod: {{reason}}",
+    nothing: "Neuvedené",
+    unknownPerson: "zmazaný účet",
+    cancelledTitle: "Táto jazda je stornovaná",
+    cancelledHelp:
+      "Zostáva v knihe jázd pre daňový úrad, no do súčtov sa už nepočíta.",
+  },
+  driveUpdate: {
+    title: "Opraviť jazdu",
+    titleShort: "Opraviť",
+    description:
+      "Zmeň, čo je zle, a napíš prečo. Pôvodné údaje zostanú viditeľné v histórii.",
+    success: "Jazda opravená",
+    submit: "Uložiť opravu",
+    reason: "Prečo jazdu meníš?",
+    reasonHelp:
+      "Daňový úrad to chce vidieť, napríklad: preklep v konečnom stave.",
+  },
+  driveCancel: {
+    title: "Stornovať jazdu",
+    titleShort: "Stornovať",
+    description:
+      "Pre jazdu, ktorá nebola alebo je zapísaná dvakrát. V knihe zostane prečiarknutá a už sa nepočíta.",
+    success: "Jazda stornovaná",
+    submit: "Stornovať jazdu",
+    reason: "Prečo jazdu stornuješ?",
+    reasonHelp: "Napríklad: zapísaná dvakrát.",
   },
 };

@@ -15,6 +15,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -32,6 +33,8 @@ import {
   TravelOrderStatus,
   TravelOrderStatusDB,
   TravelTransportDB,
+  TripChangeKindDB,
+  type TripField,
   TripPurposeDB,
   VehicleFuelDB,
 } from "./enum";
@@ -150,7 +153,7 @@ export const fleetVehicles = pgTable(
   ],
 );
 
-/** One logbook line: a trip with odometer readings and optional fuel. */
+/** One logbook line: a drive with odometer readings and optional fuel. */
 export const vehicleTrips = pgTable(
   "vehicle_trips",
   {
@@ -173,6 +176,8 @@ export const vehicleTrips = pgTable(
     odometerEnd: integer("odometer_end").notNull(),
     purpose: text("purpose", { enum: TripPurposeDB }).notNull(),
     route: text("route").notNull(),
+    /** Who was visited or what the drive was for. */
+    occasion: text("occasion"),
     fuelLitresMilli: integer("fuel_litres_milli").notNull().default(0),
     fuelCostCents: bigint("fuel_cost_cents", { mode: "number" })
       .notNull()
@@ -181,6 +186,8 @@ export const vehicleTrips = pgTable(
       onDelete: "set null",
     }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    /** A cancelled drive stays in the book and no longer counts. */
+    cancelledAt: timestamp("cancelled_at"),
   },
   (row) => [
     index("vehicle_trips_vehicle_idx").on(
@@ -197,6 +204,37 @@ export const vehicleTrips = pgTable(
       "vehicle_trips_fuel",
       sql`${row.fuelLitresMilli} >= 0 and ${row.fuelCostCents} >= 0`,
     ),
+  ],
+);
+
+/** One changed value of a drive, as it read before and after. */
+export interface TripFieldChange {
+  field: TripField;
+  from: string | null;
+  to: string | null;
+}
+
+/**
+ * What was changed in the logbook, by whom and why. Rows are only ever added:
+ * a tax office accepts a corrected drive when the first version stays visible.
+ */
+export const vehicleTripChanges = pgTable(
+  "vehicle_trip_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tripId: uuid("trip_id")
+      .notNull()
+      .references(() => vehicleTrips.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: TripChangeKindDB }).notNull(),
+    reason: text("reason").notNull(),
+    changes: jsonb("changes").$type<TripFieldChange[]>().notNull().default([]),
+    changedByUserId: uuid("changed_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    changedAt: timestamp("changed_at").defaultNow().notNull(),
+  },
+  (row) => [
+    index("vehicle_trip_changes_trip_idx").on(row.tripId, row.changedAt),
   ],
 );
 

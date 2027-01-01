@@ -39,6 +39,11 @@ export const translations: typeof enTranslations = {
     issue: {
       gap: "Km manquants entre deux trajets",
       overlap: "Deux trajets déclarent les mêmes km",
+      order: "Deux trajets sont dans le mauvais ordre",
+    },
+    tripChange: {
+      corrected: "Corrigé",
+      cancelled: "Annulé",
     },
   },
   fields: {
@@ -86,7 +91,7 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base légale",
     currency: "Devise",
     orders: "Déplacements",
-    assetId: "Véhicule du registre des immobilisations",
+    assetId: "Voiture de la liste des biens de l'entreprise",
     plate: "Immatriculation",
     fuel: "Carburant",
     powerKw: "Puissance (kW)",
@@ -100,7 +105,7 @@ export const translations: typeof enTranslations = {
     from: "Départ",
     to: "Arrivée",
     driverEmployeeId: "Conducteur",
-    travelOrderId: "Ordre de mission",
+    travelOrderId: "Déplacement professionnel",
     tripDate: "Date",
     odometerStart: "Compteur au départ",
     odometerEnd: "Compteur à l'arrivée",
@@ -132,6 +137,7 @@ export const translations: typeof enTranslations = {
     number: "N°",
     savedAt: "Enregistré",
     odometer: "Compteur",
+    occasion: "Client ou motif",
   },
   frequency: {
     NONE: "Pas d'acompte",
@@ -238,9 +244,11 @@ export const translations: typeof enTranslations = {
     submit: "Enregistrer le véhicule",
   },
   logbook: {
-    check: "Vérifiez le compteur",
-    gapText: "Aucun trajet n'est saisi entre {{from}} et {{to}} km.",
-    overlapText: "Les km de {{from}} à {{to}} figurent dans deux trajets.",
+    check: "Quelque chose ne colle pas encore",
+    gapText:
+      "Il manque {{km}} km entre les trajets du {{first}} et du {{second}} (de {{from}} à {{to}} km).",
+    overlapText:
+      "Les trajets du {{first}} et du {{second}} comptent tous les deux les km de {{from}} à {{to}}.",
     showMore: "Afficher {{count}} de plus",
     chooseVehicle: "Choisir un véhicule de société",
     noVehicles: "Enregistre d’abord un véhicule de société.",
@@ -249,17 +257,31 @@ export const translations: typeof enTranslations = {
     title: "Carnet de bord",
     titleShort: "Carnet de bord",
     description:
-      "Chaque trajet d'un véhicule de société avec relevés du compteur, part professionnelle et carburant.",
+      "Chaque trajet d'une voiture de société avec ses relevés. Choisis une voiture, saisis un trajet ou ouvres-en un pour le corriger.",
     success: "Carnet de bord chargé",
     show: "Afficher le carnet de bord",
-    empty: "Aucun trajet enregistré pour ce véhicule.",
+    empty: "Aucun trajet de cette voiture sur cette période.",
     noFindings: "Les relevés du compteur se suivent sans écart.",
-    chooseCar: "Choisissez une voiture de société pour voir ses trajets.",
+    chooseCar: "Choisis une voiture",
+    orderText:
+      "Le trajet du {{first}} finit à {{from}} km, mais celui du {{second}}, plus ancien, commence à {{to}} km. Une date ou un relevé est faux.",
+    enterMissing: "Saisir le trajet manquant",
+    nothingFound: "Aucun trajet ne correspond à ta recherche.",
+    search: "Rechercher un lieu, un client, un conducteur ou une date",
+    driveCount: "Trajets : {{count}}",
+    lastReading: "Dernier relevé",
+    noReading: "Rien de saisi",
+    noFuel: "Aucun plein saisi",
+    noDriver: "Conducteur non indiqué",
+    cancelled: "Annulé",
+    corrected: "corrigé",
+    downloadCsv: "Télécharger pour Excel",
+    copyCsv: "Copier comme tableau",
+    copiedCsv: "Copié",
+    copyFailed: "La copie a échoué. Réessaie.",
   },
   trip: {
     routeHelp: "D'où à où, par exemple Paris - Lyon - Paris.",
-    odometerHelp:
-      "Le relevé le plus élevé est déjà inscrit. Modifiez-le si vous saisissez un trajet plus ancien.",
     chooseDate: "Choisir une date",
     noOrder: "Sans déplacement professionnel",
     linkHelp:
@@ -271,10 +293,24 @@ export const translations: typeof enTranslations = {
     title: "Saisir un trajet",
     titleShort: "Nouveau trajet",
     description:
-      "Une ligne par trajet : date, itinéraire, relevés du compteur et carburant. Le relevé de départ doit correspondre à l'arrivée du trajet précédent.",
+      "Commence par la date. Le relevé qui correspond à ce jour s'affiche tout seul, même pour un trajet de la semaine dernière.",
     success: "Trajet enregistré",
     submit: "Enregistrer le trajet",
-    fuel: "Carburant acheté pendant ce trajet",
+    fuel: "Plein fait pendant ce trajet",
+    occasionHelp:
+      "Qui tu as vu ou le but du trajet, par exemple : Martin SARL, réparation.",
+    readBefore: "Avant, la voiture était à {{km}} km ({{date}}).",
+    readAfter: "Le trajet suivant commence à {{km}} km ({{date}}).",
+    distance: "Ton trajet : {{km}} km.",
+    fitBefore: "Le {{date}}, la voiture était déjà à {{km}} km",
+    fitAfter: "Le {{date}}, la voiture n'était qu'à {{km}} km",
+    fitHelp:
+      "Ton trajet ne colle pas avec ce jour. Vérifie la date et les relevés, ou reprends le bon relevé.",
+    useStart: "Commencer à {{km}} km",
+    useEnd: "Finir à {{km}} km",
+    saveAnyway: "Les relevés sont justes, enregistrer tel quel",
+    saveAnywayHelp:
+      "Valable par exemple si le compteur a été changé. Le carnet continue de signaler l'écart.",
   },
   motorTax: {
     title: "Taxe sur les véhicules",
@@ -363,6 +399,55 @@ export const translations: typeof enTranslations = {
       "Le relevé d'arrivée ne peut pas être inférieur au relevé de départ.",
     vehicleNotRegistered:
       "Enregistrez d'abord ce véhicule (immatriculation, moteur, première mise en circulation).",
-    orderInvalid: "Cet ordre de mission n'appartient pas à la société.",
+    orderInvalid: "Ce déplacement n'appartient pas à l'entreprise.",
+    driveCancelled: "Ce trajet est déjà annulé.",
+    notYourDrive:
+      "Seuls le conducteur, la personne qui l'a saisi et la comptabilité peuvent le modifier.",
+    nothingChanged: "Rien n'a encore changé. Modifie d'abord une valeur.",
+    driveBefore:
+      "Le {{date}}, la voiture était déjà à {{km}} km. Vérifie la date et le relevé de départ, ou confirme que les relevés sont justes.",
+    driveAfter:
+      "Le {{date}}, la voiture n'était qu'à {{km}} km. Vérifie la date et le relevé d'arrivée, ou confirme que les relevés sont justes.",
+  },
+  drive: {
+    title: "Trajet",
+    titleShort: "Trajet",
+    description:
+      "Un trajet du carnet avec ses relevés, ce qui ne colle pas et chaque modification.",
+    success: "Trajet chargé",
+    openOn: "Ouvrir le trajet du {{date}}",
+    enteredBy: "Saisi par",
+    enteredOn: "Saisi le",
+    history: "Historique",
+    enteredEvent: "Saisi par {{name}}",
+    correctedEvent: "Corrigé par {{name}}",
+    cancelledEvent: "Annulé par {{name}}",
+    because: "Motif : {{reason}}",
+    nothing: "Non indiqué",
+    unknownPerson: "un compte supprimé",
+    cancelledTitle: "Ce trajet est annulé",
+    cancelledHelp:
+      "Il reste dans le carnet pour le fisc et ne compte plus dans aucun total.",
+  },
+  driveUpdate: {
+    title: "Corriger un trajet",
+    titleShort: "Corriger",
+    description:
+      "Change ce qui est faux et dis pourquoi. Les anciennes valeurs restent visibles dans l'historique.",
+    success: "Trajet corrigé",
+    submit: "Enregistrer la correction",
+    reason: "Pourquoi cette modification ?",
+    reasonHelp:
+      "Le fisc veut le voir, par exemple : faute de frappe dans le relevé d'arrivée.",
+  },
+  driveCancel: {
+    title: "Annuler un trajet",
+    titleShort: "Annuler le trajet",
+    description:
+      "Pour un trajet qui n'a pas eu lieu ou saisi deux fois. Il reste barré dans le carnet et ne compte plus.",
+    success: "Trajet annulé",
+    submit: "Annuler ce trajet",
+    reason: "Pourquoi cette annulation ?",
+    reasonHelp: "Par exemple : saisi deux fois.",
   },
 };

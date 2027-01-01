@@ -21,10 +21,8 @@ import { expenseLines, expenseReports } from "@/expenses/db";
 import { ExpenseReportStatus } from "@/expenses/enum";
 
 import {
-  checkOdometer,
   computeMotorTax,
   computePerDiem,
-  summarizeLogbook,
 } from "./shared/calculator";
 import {
   TravelDecision,
@@ -54,15 +52,11 @@ const car = crypto.randomUUID();
 const travelAccount = crypto.randomUUID();
 
 function travelMigrationSql(): string {
-  for (const sqlText of readTestMigrations()) {
-    if (sqlText.includes('CREATE TABLE "travel_orders"')) {
-      return sqlText
-        .split("--> statement-breakpoint")
-        .filter((statement) => !statement.includes("tax_withholding_records"))
-        .join(";\n");
-    }
-  }
-  return "";
+  return [...readTestMigrations()]
+    .filter((sqlText) => /"(?:travel_orders|vehicle_trips)"/.test(sqlText))
+    .flatMap((sqlText) => sqlText.split("--> statement-breakpoint"))
+    .filter((statement) => !statement.includes("tax_withholding_records"))
+    .join(";\n");
 }
 
 const sk = getTravelProfile("SK");
@@ -140,57 +134,6 @@ describe("per diem", () => {
 });
 
 describe("logbook and motor tax math", () => {
-  it("finds gaps and overlaps by reading, whatever the order of entry", () => {
-    const readings = [
-      { id: "a", odometerStart: 100, odometerEnd: 200 },
-      { id: "b", odometerStart: 210, odometerEnd: 260 },
-      { id: "c", odometerStart: 250, odometerEnd: 300 },
-    ];
-    const expected = [
-      { kind: "GAP", tripId: "b", fromKm: 200, toKm: 210 },
-      { kind: "OVERLAP", tripId: "c", fromKm: 250, toKm: 260 },
-    ] as const;
-    expect(checkOdometer(readings)).toEqual([...expected]);
-    expect(checkOdometer(readings.toReversed())).toEqual([...expected]);
-  });
-
-  it("a drive entered late closes its gap and accuses no other drive", () => {
-    const entered = [
-      { id: "1", odometerStart: 1000, odometerEnd: 1100 },
-      { id: "3", odometerStart: 1150, odometerEnd: 1200 },
-      { id: "4", odometerStart: 1200, odometerEnd: 1300 },
-    ];
-    expect(checkOdometer(entered)).toEqual([
-      { kind: "GAP", tripId: "3", fromKm: 1100, toKm: 1150 },
-    ]);
-    expect(
-      checkOdometer([
-        ...entered,
-        { id: "late", odometerStart: 1100, odometerEnd: 1150 },
-      ]),
-    ).toEqual([]);
-  });
-
-  it("one long wrong drive is one finding for each drive it covers", () => {
-    expect(
-      checkOdometer([
-        { id: "wide", odometerStart: 100, odometerEnd: 400 },
-        { id: "x", odometerStart: 150, odometerEnd: 200 },
-        { id: "y", odometerStart: 400, odometerEnd: 450 },
-      ]),
-    ).toEqual([{ kind: "OVERLAP", tripId: "x", fromKm: 150, toKm: 200 }]);
-  });
-
-  it("works out the business share", () => {
-    const fuel = { fuelLitresMilli: 0, fuelCostCents: 0 };
-    const summary = summarizeLogbook([
-      { ...fuel, id: "a", odometerStart: 100, odometerEnd: 250, business: true },
-      { ...fuel, id: "b", odometerStart: 250, odometerEnd: 300, business: false },
-    ]);
-    expect(summary.businessKm).toBe(150);
-    expect(summary.businessShareBps).toBe(7500);
-  });
-
   it("reads the time as people type it", () => {
     expect(
       ["830", "8:30", "8.30", "8", "08:30", "1745"].map(clockFromTyped),
@@ -255,6 +198,9 @@ let TravelOrderSettleRepository: (typeof import("./orders/[orderId]/settle/repos
 let TravelOrderGetRepository: (typeof import("./orders/[orderId]/get/repository"))["TravelOrderGetRepository"];
 let TravelOrdersListRepository: (typeof import("./orders/list/repository"))["TravelOrdersListRepository"];
 let FleetVehicleRepository: (typeof import("./vehicles/repository"))["FleetVehicleRepository"];
+let VehicleTripGetRepository: (typeof import("./logbook/[tripId]/get/repository"))["VehicleTripGetRepository"];
+let VehicleTripUpdateRepository: (typeof import("./logbook/[tripId]/update/repository"))["VehicleTripUpdateRepository"];
+let VehicleTripCancelRepository: (typeof import("./logbook/[tripId]/cancel/repository"))["VehicleTripCancelRepository"];
 let VehicleTripAddRepository: (typeof import("./logbook/add/repository"))["VehicleTripAddRepository"];
 let VehicleLogbookRepository: (typeof import("./logbook/list/repository"))["VehicleLogbookRepository"];
 let MotorTaxRepository: (typeof import("./motor-tax/repository"))["MotorTaxRepository"];
@@ -404,6 +350,12 @@ beforeAll(async () => {
   ({ TravelOrdersListRepository } = await import("./orders/list/repository"));
   ({ FleetVehicleRepository } = await import("./vehicles/repository"));
   ({ VehicleTripAddRepository } = await import("./logbook/add/repository"));
+  ({ VehicleTripGetRepository } =
+    await import("./logbook/[tripId]/get/repository"));
+  ({ VehicleTripUpdateRepository } =
+    await import("./logbook/[tripId]/update/repository"));
+  ({ VehicleTripCancelRepository } =
+    await import("./logbook/[tripId]/cancel/repository"));
   ({ VehicleLogbookRepository } = await import("./logbook/list/repository"));
   ({ MotorTaxRepository } = await import("./motor-tax/repository"));
 });
@@ -821,6 +773,7 @@ describe("company car logbook and motor tax", () => {
     expect(second.success && second.data.finding).toMatchObject({
       fromKm: 1400,
       toKm: 1450,
+      other: { tripDate: "2026-03-10" },
     });
 
     const book = await VehicleLogbookRepository.list(
@@ -860,7 +813,10 @@ describe("company car logbook and motor tax", () => {
       { companyId: companySk }, travellerUser, logger, defaultLocale,
     );
     expect(fleet.success && fleet.data.vehicles).toEqual([
-      { id: car, name: "Octavia", plate: "BA-123AB" },
+      {
+        id: car, name: "Octavia", plate: "BA-123AB",
+        tripCount: 2, lastOdometer: 1550,
+      },
     ]);
 
     const plan = {
@@ -914,7 +870,7 @@ describe("company car logbook and motor tax", () => {
       expect(result.success).toBe(false);
     }
     const standalone = await VehicleTripAddRepository.add(
-      { ...drive, travelOrderId: undefined, odometerStart: 1540, odometerEnd: 1550 },
+      { ...drive, travelOrderId: undefined, odometerStart: 1540, odometerEnd: 1550, saveAnyway: true },
       travellerUser, logger, defaultLocale,
     );
     expect(standalone.success && standalone.data.km).toBe(10);
@@ -939,6 +895,102 @@ describe("company car logbook and motor tax", () => {
       companyTrip.data.order.perDiemCents / 100,
     );
     expect(reopened.success && reopened.data.expenseReportId).toBeNull();
+  });
+
+  it("takes a late drive on its day, and a contradiction only when confirmed", async () => {
+    const late = {
+      companyId: companySk, vehicleAssetId: car,
+      tripDate: new Date("2026-03-11"), route: "Nitra",
+      purpose: TripPurpose.BUSINESS, odometerStart: 1400, odometerEnd: 1450,
+    };
+    const tooLow = await VehicleTripAddRepository.add(
+      { ...late, odometerStart: 1380 }, travellerUser, logger, defaultLocale,
+    );
+    expect(tooLow.success).toBe(false);
+    expect(!tooLow.success && tooLow.message).toContain("1,400");
+    const tooHigh = await VehicleTripAddRepository.add(
+      { ...late, odometerEnd: 1700 }, travellerUser, logger, defaultLocale,
+    );
+    expect(tooHigh.success).toBe(false);
+    const confirmed = await VehicleTripAddRepository.add(
+      { ...late, tripDate: new Date("2026-03-20"), odometerStart: 1300, odometerEnd: 1310, saveAnyway: true },
+      travellerUser, logger, defaultLocale,
+    );
+    expect(confirmed.success).toBe(true);
+    if (!confirmed.success) {
+      return;
+    }
+    const cancelled = await VehicleTripCancelRepository.cancel(
+      { changeReason: "never happened" }, { tripId: confirmed.data.tripId },
+      travellerUser, logger, defaultLocale,
+    );
+    expect(cancelled.success).toBe(true);
+    const fits = await VehicleTripAddRepository.add(
+      late, travellerUser, logger, defaultLocale,
+    );
+    expect(fits.success).toBe(true);
+  });
+
+  it("corrects and cancels a drive without hiding what it said before", async () => {
+    const book = async () => {
+      const read = await VehicleLogbookRepository.list(
+        { companyId: companySk, vehicleAssetId: car },
+        travellerUser, logger, defaultLocale,
+      );
+      return read.success ? read.data : expect.unreachable(read.message);
+    };
+    const before = await book();
+    const late = before.trips.find((trip) => trip.route === "Nitra" && !trip.cancelled);
+    if (!late) {
+      return expect.unreachable("the late drive is missing");
+    }
+    const same = {
+      tripDate: new Date(late.tripDate), route: late.route, purpose: late.purpose,
+      odometerStart: late.odometerStart, odometerEnd: late.odometerEnd,
+      changeReason: "typing error",
+    };
+    const correct = async (change: Partial<typeof same>, user = travellerUser) =>
+      VehicleTripUpdateRepository.update(
+        { ...same, ...change }, { tripId: late.id }, user, logger, defaultLocale,
+      );
+    expect((await correct({})).success).toBe(false);
+    expect((await correct({ odometerStart: 1390 })).success).toBe(false);
+    expect((await correct({ odometerEnd: 1445 }, managerUser)).success).toBe(false);
+    expect((await correct({ odometerEnd: 1445 }, outsiderUser)).success).toBe(false);
+    const changed = await correct({ odometerEnd: 1445, route: "Nitra and back" });
+    expect(changed.success || changed.message).toBe(true);
+
+    const page = async () => {
+      const read = await VehicleTripGetRepository.get(
+        { tripId: late.id }, travellerUser, logger, defaultLocale,
+      );
+      return read.success ? read.data : expect.unreachable(read.message);
+    };
+    const corrected = await page();
+    expect(corrected.history).toHaveLength(1);
+    expect(corrected.history[0]).toMatchObject({
+      reason: "typing error",
+      changes: [
+        { field: "route", from: "Nitra", to: "Nitra and back" },
+        { field: "odometerEnd", from: "1450", to: "1445" },
+      ],
+    });
+    expect(corrected.findings).toMatchObject([{ fromKm: 1445, toKm: 1450 }]);
+
+    const cancel = async () => VehicleTripCancelRepository.cancel(
+      { changeReason: "entered twice" }, { tripId: late.id },
+      ownerUser, logger, defaultLocale,
+    );
+    expect((await cancel()).success).toBe(true);
+    expect((await cancel()).success).toBe(false);
+    expect((await correct({ odometerEnd: 1440 })).success).toBe(false);
+    const after = await book();
+    expect(after.trips).toHaveLength(before.trips.length);
+    expect(after.businessKm).toBe(before.businessKm - 50);
+    expect(after.trips.find(({ id }) => id === late.id)?.cancelled).toBe(true);
+    const cancelledPage = await page();
+    expect(cancelledPage.canChange).toBe(false);
+    expect(cancelledPage.history).toHaveLength(2);
   });
 
   it("works out the yearly motor tax for the registered car", async () => {

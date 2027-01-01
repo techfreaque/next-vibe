@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -59,6 +59,7 @@ export class TravelOrderUpdateRepository {
               and(
                 eq(vehicleTrips.travelOrderId, orderId),
                 eq(vehicleTrips.vehicleAssetId, order.vehicleAssetId),
+                isNull(vehicleTrips.cancelledAt),
               ),
             );
           if (logged?.value) {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -102,6 +102,7 @@ export class TravelOrderGetRepository {
                   eq(vehicleTrips.companyId, order.companyId),
                   eq(vehicleTrips.vehicleAssetId, order.vehicleAssetId),
                   eq(vehicleTrips.purpose, TripPurpose.BUSINESS),
+                  isNull(vehicleTrips.cancelledAt),
                 ),
               )
           : [];

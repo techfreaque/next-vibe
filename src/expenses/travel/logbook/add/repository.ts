@@ -12,15 +12,10 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { isoDay } from "@/expenses/shared/endpoint-basics";
-import { hrEmployees } from "@/hr/db";
 
 import { fleetVehicles, vehicleTrips } from "../../db";
-import { LogbookIssue } from "../../enum";
-import { loadOrderAccess } from "../../orders/shared/order";
-import { checkOdometer } from "../../shared/calculator";
-import { loadTravelCompany, toCents, travelFail } from "../../shared/company";
-import { matchesTravelDrive } from "../trip-order";
+import { loadTravelCompany, travelFail } from "../../shared/company";
+import { logbookFindings, planDrive, readCarDrives } from "../shared/drive";
 import type {
   VehicleTripAddRequest,
   VehicleTripAddResponse,
@@ -34,13 +29,6 @@ export class VehicleTripAddRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<VehicleTripAddResponse>> {
     try {
-      if (data.odometerEnd < data.odometerStart) {
-        return travelFail(
-          locale,
-          "errors.odometerOrder",
-          ErrorResponseTypes.VALIDATION_ERROR,
-        );
-      }
       const company = await loadTravelCompany(
         userId,
         data.companyId,
@@ -69,70 +57,24 @@ export class VehicleTripAddRepository {
             ErrorResponseTypes.VALIDATION_ERROR,
           );
         }
-        if (data.driverEmployeeId) {
-          const [driver] = await tx
-            .select({ id: hrEmployees.id })
-            .from(hrEmployees)
-            .where(
-              and(
-                eq(hrEmployees.id, data.driverEmployeeId),
-                eq(hrEmployees.companyId, data.companyId),
-              ),
-            );
-          if (!driver) {
-            return travelFail(
-              locale,
-              "errors.employeeInvalid",
-              ErrorResponseTypes.VALIDATION_ERROR,
-            );
-          }
-        }
-        const tripDate = isoDay(data.tripDate);
-        if (data.travelOrderId) {
-          const access = await loadOrderAccess(
-            tx,
-            data.travelOrderId,
-            userId,
-            logger,
-            locale,
-          );
-          if (!access.success) {
-            return access;
-          }
-          const { order } = access.data;
-          const wrongCompany = order.companyId !== data.companyId;
-          if (
-            wrongCompany ||
-            !matchesTravelDrive(
-              {
-                ...order,
-                departAt: isoDay(order.departAt),
-                returnAt: isoDay(order.returnAt),
-              },
-              { ...data, tripDate },
-            )
-          ) {
-            return travelFail(
-              locale,
-              wrongCompany ? "errors.orderInvalid" : "trip.orderIneligible",
-              ErrorResponseTypes.VALIDATION_ERROR,
-            );
-          }
+        const plan = await planDrive(
+          tx,
+          data.companyId,
+          data,
+          undefined,
+          userId,
+          logger,
+          locale,
+        );
+        if (!plan.success) {
+          return plan;
         }
         const [created] = await tx
           .insert(vehicleTrips)
           .values({
             companyId: data.companyId,
             vehicleAssetId: vehicle.assetId,
-            driverEmployeeId: data.driverEmployeeId ?? null,
-            travelOrderId: data.travelOrderId ?? null,
-            tripDate,
-            odometerStart: data.odometerStart,
-            odometerEnd: data.odometerEnd,
-            purpose: data.purpose,
-            route: data.route,
-            fuelLitresMilli: Math.round((data.fuelLitres ?? 0) * 1000),
-            fuelCostCents: toCents(data.fuelCost),
+            ...plan.data.values,
             createdByUserId: userId,
           })
           .returning({ id: vehicleTrips.id });
@@ -143,22 +85,10 @@ export class VehicleTripAddRepository {
             ErrorResponseTypes.INTERNAL_ERROR,
           );
         }
-        const readings = await tx
-          .select({
-            id: vehicleTrips.id,
-            odometerStart: vehicleTrips.odometerStart,
-            odometerEnd: vehicleTrips.odometerEnd,
-          })
-          .from(vehicleTrips)
-          .where(eq(vehicleTrips.vehicleAssetId, vehicle.assetId));
-        // Km claimed twice count wherever this trip meets another one.
-        const found = checkOdometer(readings).find(
-          ({ kind, tripId, fromKm, toKm }) =>
-            tripId === created.id ||
-            (kind === "OVERLAP" &&
-              fromKm < data.odometerEnd &&
-              toKm > data.odometerStart),
-        );
+        // Km claimed twice count wherever this drive meets another one.
+        const finding = logbookFindings(
+          await readCarDrives(tx, vehicle.assetId),
+        ).find(({ trip, other }) => [trip.id, other.id].includes(created.id));
         logger.info("Vehicle trip logged", {
           tripId: created.id,
           assetId: vehicle.assetId,
@@ -166,13 +96,7 @@ export class VehicleTripAddRepository {
         return success({
           tripId: created.id,
           km: data.odometerEnd - data.odometerStart,
-          finding: found
-            ? {
-                kind: LogbookIssue[found.kind],
-                fromKm: found.fromKm,
-                toKm: found.toKm,
-              }
-            : null,
+          finding: finding ?? null,
         });
       });
     } catch (error) {
