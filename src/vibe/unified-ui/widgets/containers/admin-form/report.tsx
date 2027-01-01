@@ -86,8 +86,15 @@ function useReportOnOpen(runFor: string | undefined): void {
   const onSubmit = useWidgetOnSubmit();
   const hasResult = useWidgetValue() !== undefined;
   const ranFor = useRef<string | undefined>(undefined);
+  // A page that answers before the choice (the list of cars to pick from)
+  // holds no result for the choice yet.
+  const answeredBefore = useRef(false);
   useEffect(() => {
-    if (!runFor || !interactive || responseOnly || !onSubmit) {
+    if (!runFor) {
+      answeredBefore.current ||= hasResult;
+      return;
+    }
+    if (!interactive || responseOnly || !onSubmit) {
       return;
     }
     if (ranFor.current === runFor) {
@@ -96,7 +103,7 @@ function useReportOnOpen(runFor: string | undefined): void {
     const opened = ranFor.current === undefined;
     ranFor.current = runFor;
     // Opened with a result already there (a saved tool call): keep it.
-    if (opened && hasResult) {
+    if (opened && hasResult && !answeredBefore.current) {
       return;
     }
     onSubmit();
