@@ -16,8 +16,13 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { TravelDecision, type TravelDecisionDB } from "../../../enum";
+import {
+  TravelDecision,
+  type TravelDecisionDB,
+  TravelTransport,
+} from "../../../enum";
 import { TravelOrderSummary, useTravelOrder } from "../../shared/order-summary";
+import { TripPaybackView } from "../../shared/trip-payback";
 import type definition from "./definition";
 
 export function TravelOrderDecideWidget({
@@ -79,7 +84,17 @@ export function TravelOrderDecideWidget({
         ) : undefined
       }
     >
-      {order ? <TravelOrderSummary order={order} /> : null}
+      {order ? (
+        <>
+          <TravelOrderSummary order={order} />
+          <TripPaybackView
+            payback={order.payback}
+            currency={order.currency}
+            person={{ name: order.employeeName }}
+            companyCar={order.transport === TravelTransport.COMPANY_VEHICLE}
+          />
+        </>
+      ) : null}
       {interactive ? null : (
         <SelectFieldWidget fieldName="decision" field={c.decision} />
       )}

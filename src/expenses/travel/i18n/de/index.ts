@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     mileage: "Kilometergeld (Privatwagen)",
     total: "Gesamt",
     netDue: "Noch an Reisende auszuzahlen",
-    expenseReport: "Spesenabrechnung",
+    expenseReport: "Auslage",
     days: "Tage",
     day: "Tag",
     hours: "Stunden",
@@ -161,14 +161,13 @@ export const translations: typeof enTranslations = {
     noApprover:
       "In dieser Firma kann noch niemand sonst die Reise genehmigen. Füge eine Person als Inhaber oder Admin hinzu oder trage eine Führungskraft ein.",
     howPaid:
-      "Nach der Reise klickst du auf „Abrechnen“. Die Beträge kommen in eine Spesenabrechnung und werden darüber ausgezahlt.",
+      "Klick nach der Reise auf „Abrechnen“. Pauschalen und Belege werden dann zusammen eingereicht und ausgezahlt.",
     approvers: "Kann genehmigen",
     decidedBy: "Entschieden von",
     decidedOn: "Entschieden am",
     approvedBy: "Genehmigt von {{name}} am {{date}}",
     rejectedBy: "Abgelehnt von {{name}} am {{date}}",
     addReceipt: "Beleg hinzufügen",
-    receiptTitle: "Beleg für {{destination}}",
     openTrip: "Reise öffnen",
     loggedDistance: "Kilometer im Fahrtenbuch",
     noLoggedDistance: "Noch keine Fahrt eingetragen",
@@ -179,9 +178,11 @@ export const translations: typeof enTranslations = {
       "Eine Dienstreise mit Genehmigung, Verpflegungspauschale, Kilometerpauschale und Spesenabrechnung.",
     success: "Reise geladen",
     trip: "Die Reise",
-    money: "Kosten",
-    openTraveller: "Mitarbeiter öffnen",
     back: "Zurück",
+    meals: "Gestelltes Essen",
+    mealCounts:
+      "Frühstück: {{breakfasts}}, Mittagessen: {{lunches}}, Abendessen: {{dinners}}",
+    onTheWay: "Unterwegs",
   },
   create: {
     time: "Uhrzeit",
@@ -193,10 +194,11 @@ export const translations: typeof enTranslations = {
     title: "Dienstreise beantragen",
     titleShort: "Neue Reise",
     description:
-      "Gib Reiseziel und Zeitraum an. Die Verpflegungs- und Kilometerpauschale werden nach den Regeln deines Landes geschätzt.",
+      "Sag, wohin und wann. Darunter siehst du sofort, was es zurück gibt.",
     success: "Reise beantragt",
     submit: "Genehmigung anfordern",
     more: "Gestellte Mahlzeiten und Vorschuss",
+    forMe: "Ich selbst",
   },
   update: {
     title: "Dienstreise ändern",
@@ -228,10 +230,10 @@ export const translations: typeof enTranslations = {
     title: "Dienstreise abrechnen",
     titleShort: "Abrechnen",
     description:
-      "Trag die tatsächliche Rückkehr, die gefahrenen km und die Mahlzeiten ein. Daraus entsteht die Spesenabrechnung mit Verpflegungs- und Kilometerpauschale. Hänge dort die Hotel- und Fahrkartenbelege an.",
+      "Prüf, was wirklich war: Rückkehr, km und Mahlzeiten. Die Summe darunter rechnet mit.",
     success: "Reise abgerechnet",
     submit: "Reise abrechnen",
-    openReport: "Spesenabrechnung öffnen",
+    openReport: "Auslage öffnen",
     meals: "Mahlzeiten, die du nicht selbst bezahlt hast",
     accounts: "Konten für die Buchhaltung",
   },
@@ -264,7 +266,7 @@ export const translations: typeof enTranslations = {
     noFindings: "Die Kilometerstände sind lückenlos.",
     chooseCar: "Wähle einen Wagen",
     orderText:
-      "Die Fahrt vom {{first}} endet bei {{from}} km. Die frühere Fahrt vom {{second}} beginnt aber erst bei {{to}} km. Ein Datum oder ein Kilometerstand stimmt nicht.",
+      "Auf dem Tacho kommt die Fahrt vom {{second}} nach der vom {{first}} (bei {{to}} km), dem Datum nach aber davor. Ein Datum oder ein Kilometerstand stimmt nicht.",
     enterMissing: "Fehlende Fahrt eintragen",
     nothingFound: "Keine Fahrt passt zu deiner Suche.",
     search: "Nach Ort, Kunde, Fahrer oder Datum suchen",
@@ -449,5 +451,40 @@ export const translations: typeof enTranslations = {
     submit: "Fahrt stornieren",
     reason: "Warum stornierst du die Fahrt?",
     reasonHelp: "Zum Beispiel: doppelt eingetragen.",
+  },
+  payback: {
+    column: "Geld zurück",
+    you: "Du bekommst {{amount}} zurück",
+    person: "{{name}} bekommt {{amount}} zurück",
+    someone: "Für diese Reise gibt es {{amount}} zurück",
+    nothing: "Für diese Reise gibt es bisher kein Geld zurück",
+    giveBack: "{{amount}} vom Vorschuss gehen an die Firma zurück",
+    cancelled: "Diese Reise findet nicht statt. Es wird nichts ausgezahlt.",
+    day: "Verpflegung am {{day}}",
+    hours: "{{hours}} Std. unterwegs",
+    tooShort: "zu kurz für eine Pauschale",
+    mealCut: "{{allowance}} minus {{cut}} für gestelltes Essen",
+    perKm: "{{km}} km zu je {{rate}}",
+    receiptOf: "Beleg vom {{day}}",
+    companyPaid: "von der Firma bezahlt, zählt nicht mit",
+    advance: "Vorschuss, schon ausgezahlt",
+    sum: "Kommt zurück",
+    owed: "Geht an die Firma zurück",
+    waiting:
+      "Gib Abreise und Rückkehr ein, dann siehst du hier, was es zurück gibt.",
+    receiptsLater:
+      "Hotel, Fahrkarten und Taxi kommen dazu. Die Belege fügst du auf der Seite der Reise hinzu.",
+    receiptHint:
+      "Hotel, Fahrkarte oder Taxi bezahlt? Füg den Beleg hinzu, dann zählt er mit.",
+    basis:
+      "Berechnet nach: {{basis}}. Lass die Sätze von deiner Buchhaltung prüfen, bevor ihr auszahlt.",
+  },
+  next: {
+    draftTitle: "Ein Schritt fehlt noch: einreichen",
+    draftHelp:
+      "Öffne die Auslage und reich sie ein. Nach der Genehmigung wird das Geld ausgezahlt.",
+    submitted: "Eingereicht. Wartet auf Genehmigung",
+    approved: "Genehmigt. Als Nächstes wird ausgezahlt",
+    paid: "Das Geld ist ausgezahlt",
   },
 };

@@ -15,12 +15,15 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { fixedAssets } from "@/assets/db";
 import { companies, companyMembers } from "@/companies/db";
+import { ExpenseReportStatus } from "@/expenses/enum";
 import { hrEmployees } from "@/hr/db";
 
 import { fleetVehicles, type TravelOrder, vehicleTrips } from "../../../db";
 import { TravelOrderStatus, TravelTransport, TripPurpose } from "../../../enum";
 import { TRAVEL_APPROVER_ROLES, travelFail } from "../../../shared/company";
 import { loadOrderAccess, orderRights, toOrderRow } from "../../shared/order";
+import { calculateOrder, paybackOf } from "../../shared/price";
+import { readTripReceipts } from "../../shared/trip-report";
 import type {
   TravelOrderGetResponse,
   TravelOrderGetUrlParams,
@@ -83,7 +86,7 @@ export class TravelOrderGetRepository {
       if (!access.success) {
         return access;
       }
-      const { order, employeeName, company } = access.data;
+      const { order, employeeName, company, report, own } = access.data;
       const [logged] =
         order.transport === TravelTransport.COMPANY_VEHICLE &&
         order.vehicleAssetId
@@ -123,8 +126,36 @@ export class TravelOrderGetRepository {
             .from(users)
             .where(eq(users.id, order.decidedByUserId))
         : [];
+      const calculation = calculateOrder(company, order);
+      const payback = paybackOf({
+        // The amounts are the stored ones; days of changed rules stay out.
+        days:
+          calculation.ok &&
+          calculation.perDiem.totalCents === order.perDiemCents
+            ? calculation.perDiem.days
+            : [],
+        perDiemCents: order.perDiemCents,
+        distanceKm: order.distanceKm,
+        mileageCents: order.mileageCents,
+        receipts: await readTripReceipts(db, order),
+        advanceCents: order.advanceCents,
+      });
       return success({
-        ...toOrderRow(order, employeeName, company.country, access.data),
+        ...toOrderRow(
+          order,
+          employeeName,
+          company.country,
+          report,
+          access.data,
+        ),
+        isOwn: own,
+        payback,
+        reportStatus: report
+          ? report.paidAt
+            ? ExpenseReportStatus.PAID
+            : report.status
+          : null,
+        legalBasis: company.profile.travel.legalBasis,
         companyId: order.companyId,
         vehicleName: vehicle
           ? [vehicle.name, vehicle.plate && `(${vehicle.plate})`]

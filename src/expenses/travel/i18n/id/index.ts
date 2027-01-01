@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     mileage: "Penggantian per kilometer (mobil pribadi)",
     total: "Total",
     netDue: "Sisa yang dibayar ke pegawai",
-    expenseReport: "Laporan biaya",
+    expenseReport: "Laporan pengeluaran",
     days: "Hari",
     day: "Hari",
     hours: "Jam",
@@ -159,14 +159,13 @@ export const translations: typeof enTranslations = {
     noApprover:
       "Belum ada orang lain di perusahaan ini yang bisa menyetujui perjalanan. Tambahkan pemilik atau admin, atau tentukan atasan orang yang bepergian.",
     howPaid:
-      'Setelah perjalanan, tekan "Selesaikan". Jumlahnya masuk ke laporan biaya dan dibayar dari sana.',
+      'Setelah perjalanan, tekan "Selesaikan". Uang harian dan bukti diajukan bersama lalu dibayar.',
     approvers: "Bisa menyetujui",
     decidedBy: "Diputuskan oleh",
     decidedOn: "Diputuskan pada",
     approvedBy: "Disetujui oleh {{name}} pada {{date}}",
     rejectedBy: "Ditolak oleh {{name}} pada {{date}}",
     addReceipt: "Tambah bukti",
-    receiptTitle: "Bukti untuk {{destination}}",
     openTrip: "Buka perjalanan dinas",
     loggedDistance: "Jarak di buku catatan kendaraan",
     noLoggedDistance: "Belum ada perjalanan yang dicatat",
@@ -178,9 +177,11 @@ export const translations: typeof enTranslations = {
       "Satu perjalanan dinas dengan persetujuan, uang harian, penggantian kilometer, dan laporan pengeluaran.",
     success: "Perjalanan dimuat",
     trip: "Perjalanan",
-    money: "Biaya",
-    openTraveller: "Buka data karyawan",
     back: "Kembali",
+    meals: "Makan yang disediakan",
+    mealCounts:
+      "Sarapan: {{breakfasts}}, makan siang: {{lunches}}, makan malam: {{dinners}}",
+    onTheWay: "Di perjalanan",
   },
   create: {
     time: "Jam",
@@ -192,10 +193,11 @@ export const translations: typeof enTranslations = {
     title: "Ajukan perjalanan dinas",
     titleShort: "Perjalanan baru",
     description:
-      "Isi tujuan dan tanggalnya. Uang harian dan penggantian kilometer diperkirakan dari aturan negara Anda.",
+      "Isi tujuan dan waktunya. Di bawah langsung terlihat uang yang kembali.",
     success: "Perjalanan diajukan",
     submit: "Minta persetujuan",
     more: "Makan yang disediakan dan uang muka",
+    forMe: "Saya sendiri",
   },
   update: {
     title: "Ubah perjalanan dinas",
@@ -227,10 +229,10 @@ export const translations: typeof enTranslations = {
     title: "Pertanggungjawaban perjalanan dinas",
     titleShort: "Selesaikan",
     description:
-      "Isi jam kembali yang sebenarnya, km yang ditempuh, dan makan yang disediakan. Sistem membuat laporan biaya berisi uang harian dan penggantian kilometer; tambahkan bukti hotel dan tiket di sana.",
+      "Periksa yang sebenarnya terjadi: waktu kembali, km, dan makan. Jumlah di bawah ikut berubah.",
     success: "Perjalanan diselesaikan",
     submit: "Selesaikan perjalanan",
-    openReport: "Buka laporan biaya",
+    openReport: "Buka laporan pengeluaran",
     meals: "Makan yang tidak Anda bayar sendiri",
     accounts: "Akun untuk pembukuan",
   },
@@ -263,7 +265,7 @@ export const translations: typeof enTranslations = {
     noFindings: "Angka odometer sudah sesuai.",
     chooseCar: "Pilih mobil",
     orderText:
-      "Perjalanan {{first}} berakhir di {{from}} km, padahal perjalanan {{second}} yang lebih awal baru mulai di {{to}} km. Ada tanggal atau angka yang salah.",
+      "Di odometer, perjalanan {{second}} ada setelah perjalanan {{first}} (di {{to}} km), tetapi tanggalnya lebih awal. Ada tanggal atau angka yang salah.",
     enterMissing: "Catat perjalanan yang terlewat",
     nothingFound: "Tidak ada perjalanan yang cocok dengan pencarian.",
     search: "Cari tempat, pelanggan, pengemudi, atau tanggal",
@@ -442,5 +444,40 @@ export const translations: typeof enTranslations = {
     submit: "Batalkan perjalanan ini",
     reason: "Mengapa dibatalkan?",
     reasonHelp: "Misalnya: tercatat dua kali.",
+  },
+  payback: {
+    column: "Uang kembali",
+    you: "Anda mendapat kembali {{amount}}",
+    person: "{{name}} mendapat kembali {{amount}}",
+    someone: "Perjalanan ini mengembalikan {{amount}}",
+    nothing: "Belum ada uang kembali untuk perjalanan ini",
+    giveBack: "{{amount}} dari uang muka dikembalikan ke perusahaan",
+    cancelled: "Perjalanan ini batal, jadi tidak ada yang dibayar",
+    day: "Uang makan {{day}}",
+    hours: "{{hours}} jam di perjalanan",
+    tooShort: "terlalu singkat untuk uang makan",
+    mealCut: "{{allowance}} dikurangi {{cut}} untuk makan yang disediakan",
+    perKm: "{{km}} km, masing-masing {{rate}}",
+    receiptOf: "Bukti tanggal {{day}}",
+    companyPaid: "dibayar perusahaan, tidak dihitung",
+    advance: "Uang muka, sudah dibayar",
+    sum: "Total uang kembali",
+    owed: "Kembali ke perusahaan",
+    waiting:
+      "Isi waktu berangkat dan kembali, lalu jumlah yang kembali muncul di sini.",
+    receiptsLater:
+      "Hotel, tiket, dan taksi ditambahkan terpisah. Buktinya Anda unggah di halaman perjalanan.",
+    receiptHint:
+      "Sudah bayar hotel, tiket, atau taksi? Tambahkan buktinya agar ikut dihitung.",
+    basis:
+      "Dihitung menurut: {{basis}}. Minta akuntan memeriksa tarifnya sebelum membayar.",
+  },
+  next: {
+    draftTitle: "Tinggal satu langkah: ajukan",
+    draftHelp:
+      "Buka laporan biaya dan ajukan. Setelah disetujui, uangnya dibayarkan.",
+    submitted: "Sudah diajukan. Menunggu persetujuan",
+    approved: "Disetujui. Berikutnya uang dibayarkan",
+    paid: "Uang sudah dibayarkan",
   },
 };

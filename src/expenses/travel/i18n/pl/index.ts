@@ -159,14 +159,13 @@ export const translations: typeof enTranslations = {
     noApprover:
       "W tej firmie nikt inny nie może jeszcze zaakceptować delegacji. Dodaj właściciela lub administratora albo ustaw przełożonego tej osoby.",
     howPaid:
-      "Po powrocie kliknij „Rozlicz”. Kwoty trafią do rozliczenia wydatków i stamtąd zostaną wypłacone.",
+      "Po powrocie kliknij „Rozlicz”. Dieta i rachunki pójdą razem do akceptacji i wypłaty.",
     approvers: "Może zaakceptować",
     decidedBy: "Decyzję podjął(-ęła)",
     decidedOn: "Data decyzji",
     approvedBy: "Akceptacja: {{name}}, {{date}}",
     rejectedBy: "Odrzucenie: {{name}}, {{date}}",
     addReceipt: "Dodaj rachunek",
-    receiptTitle: "Rachunek: {{destination}}",
     openTrip: "Otwórz podróż",
     loggedDistance: "Kilometry w ewidencji",
     noLoggedDistance: "Nie zapisano jeszcze przejazdu",
@@ -177,9 +176,11 @@ export const translations: typeof enTranslations = {
       "Jedna delegacja z akceptacją, dietą, kilometrówką i rozliczeniem wydatków.",
     success: "Delegacja wczytana",
     trip: "Podróż",
-    money: "Koszty",
-    openTraveller: "Otwórz pracownika",
     back: "Wstecz",
+    meals: "Zapewnione posiłki",
+    mealCounts:
+      "Śniadania: {{breakfasts}}, obiady: {{lunches}}, kolacje: {{dinners}}",
+    onTheWay: "W drodze",
   },
   create: {
     time: "Godzina",
@@ -190,11 +191,11 @@ export const translations: typeof enTranslations = {
     clock: "{{label}} (godzina w formacie 24-godzinnym)",
     title: "Zgłoś delegację",
     titleShort: "Nowa delegacja",
-    description:
-      "Podaj dokąd i kiedy. Dieta i kilometrówka zostaną wstępnie wyliczone według zasad Twojego kraju.",
+    description: "Podaj dokąd i kiedy. Niżej od razu widać kwotę zwrotu.",
     success: "Delegacja zgłoszona",
     submit: "Wyślij do akceptacji",
     more: "Zapewnione posiłki i zaliczka",
+    forMe: "Ja",
   },
   update: {
     title: "Zmień delegację",
@@ -225,7 +226,7 @@ export const translations: typeof enTranslations = {
     title: "Rozlicz delegację",
     titleShort: "Rozlicz",
     description:
-      "Wpisz faktyczną godzinę powrotu, przejechane km i posiłki. Powstanie rozliczenie wydatków z dietą i kilometrówką; tam dodasz rachunki za hotel i bilety.",
+      "Sprawdź, jak było naprawdę: powrót, km i posiłki. Kwota niżej zmienia się od razu.",
     success: "Delegacja rozliczona",
     submit: "Rozlicz delegację",
     openReport: "Otwórz rozliczenie wydatków",
@@ -261,7 +262,7 @@ export const translations: typeof enTranslations = {
     noFindings: "Stany licznika się zgadzają.",
     chooseCar: "Wybierz samochód",
     orderText:
-      "Przejazd z {{first}} kończy się na {{from}} km, a wcześniejszy z {{second}} zaczyna się dopiero od {{to}} km. Któraś data albo stan licznika jest błędny.",
+      "Na liczniku przejazd z {{second}} jest po przejeździe z {{first}} (przy {{to}} km), ale ma wcześniejszą datę. Któraś data albo stan licznika jest błędny.",
     enterMissing: "Dodaj brakujący przejazd",
     nothingFound: "Żaden przejazd nie pasuje do wyszukiwania.",
     search: "Szukaj według miejsca, klienta, kierowcy lub daty",
@@ -442,5 +443,39 @@ export const translations: typeof enTranslations = {
     submit: "Anuluj przejazd",
     reason: "Dlaczego anulujesz?",
     reasonHelp: "Na przykład: wpisany dwa razy.",
+  },
+  payback: {
+    column: "Do zwrotu",
+    you: "Dostaniesz {{amount}} zwrotu",
+    person: "{{name}}: {{amount}} zwrotu",
+    someone: "Zwrot za ten wyjazd: {{amount}}",
+    nothing: "Na razie nic do zwrotu za ten wyjazd",
+    giveBack: "{{amount}} z zaliczki wraca do firmy",
+    cancelled: "Ten wyjazd się nie odbędzie, więc nic nie zostanie wypłacone",
+    day: "Dieta za {{day}}",
+    hours: "{{hours}} godz. w podróży",
+    tooShort: "za krótko na dietę",
+    mealCut: "{{allowance}} minus {{cut}} za zapewnione posiłki",
+    perKm: "{{km}} km po {{rate}}",
+    receiptOf: "Rachunek z {{day}}",
+    companyPaid: "zapłaciła firma, nie wlicza się",
+    advance: "Zaliczka już wypłacona",
+    sum: "Razem do zwrotu",
+    owed: "Wraca do firmy",
+    waiting: "Podaj wyjazd i powrót, a zobaczysz tu kwotę zwrotu.",
+    receiptsLater:
+      "Hotel, bilety i taksówki dochodzą osobno. Rachunki dodasz na stronie wyjazdu.",
+    receiptHint:
+      "Płacisz za hotel, bilet lub taksówkę? Dodaj rachunek, a wejdzie do sumy.",
+    basis:
+      "Podstawa: {{basis}}. Przed wypłatą poproś księgowość o sprawdzenie stawek.",
+  },
+  next: {
+    draftTitle: "Został jeden krok: wyślij rozliczenie",
+    draftHelp:
+      "Otwórz rozliczenie i je wyślij. Po akceptacji pieniądze zostaną wypłacone.",
+    submitted: "Wysłane. Czeka na akceptację",
+    approved: "Zaakceptowane. Teraz czas na wypłatę",
+    paid: "Pieniądze zostały wypłacone",
   },
 };

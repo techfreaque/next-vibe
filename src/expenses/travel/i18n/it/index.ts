@@ -159,14 +159,13 @@ export const translations: typeof enTranslations = {
     noApprover:
       "Nessun altro in questa azienda può ancora approvare la trasferta. Aggiungi un titolare o un amministratore, oppure indica il responsabile della persona.",
     howPaid:
-      "Al ritorno premi «Liquida». Gli importi passano in una nota spese e vengono rimborsati da lì.",
+      "Al ritorno premi «Liquida». Diaria e ricevute vengono inviate insieme e rimborsate.",
     approvers: "Può approvare",
     decidedBy: "Deciso da",
     decidedOn: "Deciso il",
     approvedBy: "Approvata da {{name}} il {{date}}",
     rejectedBy: "Respinta da {{name}} il {{date}}",
     addReceipt: "Aggiungi una ricevuta",
-    receiptTitle: "Ricevuta per {{destination}}",
     openTrip: "Apri la trasferta",
     loggedDistance: "Chilometri nel registro",
     noLoggedDistance: "Nessun tragitto registrato",
@@ -177,9 +176,11 @@ export const translations: typeof enTranslations = {
       "Una trasferta con approvazione, diaria, rimborso chilometrico e nota spese.",
     success: "Trasferta caricata",
     trip: "Il viaggio",
-    money: "Quanto costa",
-    openTraveller: "Apri la scheda del dipendente",
     back: "Indietro",
+    meals: "Pasti offerti",
+    mealCounts:
+      "Colazioni: {{breakfasts}}, pranzi: {{lunches}}, cene: {{dinners}}",
+    onTheWay: "In viaggio",
   },
   create: {
     time: "Ora",
@@ -190,11 +191,11 @@ export const translations: typeof enTranslations = {
     clock: "{{label}} (orario in formato 24 ore)",
     title: "Richiedi una trasferta",
     titleShort: "Nuova trasferta",
-    description:
-      "Indica dove e quando. Diaria e rimborso chilometrico vengono stimati secondo le regole del tuo paese.",
+    description: "Indica dove e quando. Sotto vedi subito il rimborso.",
     success: "Trasferta richiesta",
     submit: "Chiedi l'approvazione",
     more: "Pasti forniti e anticipo",
+    forMe: "Io",
   },
   update: {
     title: "Modifica la trasferta",
@@ -225,7 +226,7 @@ export const translations: typeof enTranslations = {
     title: "Liquida una trasferta",
     titleShort: "Liquida",
     description:
-      "Inserisci l'orario reale di rientro, i km percorsi e i pasti. Viene creata la nota spese con diaria e rimborso chilometrico; lì aggiungi le ricevute di hotel e biglietti.",
+      "Controlla com’è andata davvero: rientro, km e pasti. Il totale sotto si aggiorna.",
     success: "Trasferta liquidata",
     submit: "Liquida la trasferta",
     openReport: "Apri la nota spese",
@@ -261,7 +262,7 @@ export const translations: typeof enTranslations = {
     noFindings: "Le letture del contachilometri tornano.",
     chooseCar: "Scegli un'auto",
     orderText:
-      "Il viaggio del {{first}} finisce a {{from}} km, ma quello del {{second}}, che è precedente, inizia a {{to}} km. Una data o un dato dei km è sbagliato.",
+      "Sul contachilometri il viaggio del {{second}} viene dopo quello del {{first}} (a {{to}} km), ma la data è precedente. Una data o un dato dei km è sbagliato.",
     enterMissing: "Registra il viaggio mancante",
     nothingFound: "Nessun viaggio corrisponde alla ricerca.",
     search: "Cerca per luogo, cliente, conducente o data",
@@ -442,5 +443,39 @@ export const translations: typeof enTranslations = {
     submit: "Annulla il viaggio",
     reason: "Perché lo annulli?",
     reasonHelp: "Per esempio: registrato due volte.",
+  },
+  payback: {
+    column: "Da rimborsare",
+    you: "Ti vengono rimborsati {{amount}}",
+    person: "{{name}} riceve un rimborso di {{amount}}",
+    someone: "Per questa trasferta si rimborsano {{amount}}",
+    nothing: "Per ora nessun rimborso per questa trasferta",
+    giveBack: "{{amount}} dell’anticipo tornano all’azienda",
+    cancelled: "Questa trasferta non si fa, quindi non si paga nulla",
+    day: "Diaria del {{day}}",
+    hours: "{{hours}} h in viaggio",
+    tooShort: "troppo breve per la diaria",
+    mealCut: "{{allowance}} meno {{cut}} per i pasti offerti",
+    perKm: "{{km}} km a {{rate}} ciascuno",
+    receiptOf: "Ricevuta del {{day}}",
+    companyPaid: "pagato dall’azienda, non conta nel totale",
+    advance: "Anticipo già versato",
+    sum: "Totale da rimborsare",
+    owed: "Torna all’azienda",
+    waiting: "Inserisci partenza e rientro: qui vedrai il rimborso.",
+    receiptsLater:
+      "Hotel, biglietti e taxi si aggiungono. Le ricevute le carichi nella pagina della trasferta.",
+    receiptHint:
+      "Hai pagato hotel, biglietto o taxi? Aggiungi la ricevuta e rientra nel totale.",
+    basis:
+      "Calcolato secondo: {{basis}}. Fai controllare gli importi al commercialista prima di pagare.",
+  },
+  next: {
+    draftTitle: "Manca un passo: invia la nota spese",
+    draftHelp:
+      "Apri la nota spese e inviala. Dopo l’approvazione arriva il rimborso.",
+    submitted: "Inviata. In attesa di approvazione",
+    approved: "Approvata. Ora arriva il rimborso",
+    paid: "Il rimborso è stato pagato",
   },
 };

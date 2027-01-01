@@ -230,6 +230,7 @@ export const translations: typeof enTranslations = {
         "Doklad je priložený. Pred odoslaním výdavku doplň sumu.",
       savedNeedsReceipt: "Pred odoslaním výdavku prilož doklad.",
       submit: "Uložiť koncept",
+      tripTitle: "Pridať doklad k ceste",
     },
   },
   list: {
@@ -526,5 +527,16 @@ export const translations: typeof enTranslations = {
     nothingToReimburse: "Nie je čo preplatiť: všetky položky zaplatila firma.",
     bankAccountInvalid:
       "Vyberte aktívny bankový účet alebo pokladňu tejto firmy.",
+    tripCurrency:
+      "Doklady z tejto cesty sú v {{currency}}. Zadajte sumu, ktorú vám strhli v {{currency}}.",
+  },
+  trip: {
+    belongs: "Doklady z cesty: {{destination}}",
+    sentTogether:
+      "Čakajú tu, kým sa cesta nevyúčtuje. Potom pribudne stravné a všetko sa odošle spolu.",
+    open: "Otvoriť cestu",
+    back: "Späť na cestu",
+    perDiem: "Stravné za cestu",
+    mileage: "Kilometrovné za vlastné auto",
   },
 };

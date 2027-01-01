@@ -233,6 +233,7 @@ export const translations: typeof enTranslations = {
         "Seu comprovante foi anexado. Informe o valor antes de enviar a despesa.",
       savedNeedsReceipt: "Anexe o comprovante antes de enviar a despesa.",
       submit: "Salvar rascunho",
+      tripTitle: "Adicionar recibo à viagem",
     },
   },
   list: {
@@ -535,5 +536,16 @@ export const translations: typeof enTranslations = {
     nothingToReimburse: "Nada a reembolsar: a empresa pagou todos os itens.",
     bankAccountInvalid:
       "Escolha uma conta bancária ou caixa ativo desta empresa.",
+    tripCurrency:
+      "Os recibos desta viagem são em {{currency}}. Informe o valor cobrado no cartão em {{currency}}.",
+  },
+  trip: {
+    belongs: "Recibos da viagem a {{destination}}",
+    sentTogether:
+      "Eles ficam aqui até a viagem ser acertada. Aí as diárias se somam e tudo é enviado junto.",
+    open: "Abrir a viagem",
+    back: "Voltar à viagem",
+    perDiem: "Diárias da viagem",
+    mileage: "Quilometragem do carro próprio",
   },
 };

@@ -160,14 +160,13 @@ export const translations: typeof enTranslations = {
     noApprover:
       "Nadie más en esta empresa puede aprobar el viaje todavía. Añade a otra persona como propietaria o administradora, o asigna un responsable a quien viaja.",
     howPaid:
-      "Después del viaje, pulsa «Liquidar». Los importes pasan a una nota de gastos y se pagan desde ahí.",
+      "Después del viaje, pulsa «Liquidar». Las dietas y los recibos se envían juntos y se pagan.",
     approvers: "Puede aprobar",
     decidedBy: "Decidido por",
     decidedOn: "Decidido el",
     approvedBy: "Aprobado por {{name}} el {{date}}",
     rejectedBy: "Rechazado por {{name}} el {{date}}",
     addReceipt: "Añadir un recibo",
-    receiptTitle: "Recibo de {{destination}}",
     openTrip: "Abrir viaje",
     loggedDistance: "Distancia en el registro",
     noLoggedDistance: "Aún no hay trayectos registrados",
@@ -179,9 +178,11 @@ export const translations: typeof enTranslations = {
       "Un viaje de trabajo con su aprobación, dietas, kilometraje e informe de gastos.",
     success: "Viaje cargado",
     trip: "El viaje",
-    money: "Cuánto cuesta",
-    openTraveller: "Abrir la ficha del viajero",
     back: "Atrás",
+    meals: "Comidas incluidas",
+    mealCounts:
+      "Desayunos: {{breakfasts}}, almuerzos: {{lunches}}, cenas: {{dinners}}",
+    onTheWay: "En camino",
   },
   create: {
     time: "Hora",
@@ -193,10 +194,11 @@ export const translations: typeof enTranslations = {
     title: "Solicitar un viaje de trabajo",
     titleShort: "Nuevo viaje",
     description:
-      "Indica adónde vas y cuándo. Las dietas y el kilometraje se calculan según las normas de tu país.",
+      "Di adónde y cuándo. Debajo ves al momento cuánto se devuelve.",
     success: "Viaje solicitado",
     submit: "Solicitar aprobación",
     more: "Comidas incluidas y anticipo",
+    forMe: "Yo",
   },
   update: {
     title: "Cambiar el viaje de trabajo",
@@ -227,7 +229,7 @@ export const translations: typeof enTranslations = {
     title: "Liquidar un viaje de trabajo",
     titleShort: "Liquidar",
     description:
-      "Indica la hora real de regreso, los km recorridos y las comidas. Se creará una nota de gastos con las dietas y el kilometraje. Adjunta allí los justificantes de hotel y transporte.",
+      "Comprueba lo que pasó de verdad: regreso, km y comidas. La suma de abajo cambia al momento.",
     success: "Viaje liquidado",
     submit: "Liquidar el viaje",
     openReport: "Abrir la nota de gastos",
@@ -263,7 +265,7 @@ export const translations: typeof enTranslations = {
     noFindings: "Las lecturas del cuentakilómetros cuadran.",
     chooseCar: "Elige un coche",
     orderText:
-      "El trayecto del {{first}} termina en {{from}} km, pero el del {{second}}, que es anterior, empieza en {{to}} km. Hay una fecha o una lectura mal.",
+      "En el cuentakilómetros, el trayecto del {{second}} va después del trayecto del {{first}} (en {{to}} km), pero su fecha es anterior. Hay una fecha o una lectura mal.",
     enterMissing: "Registrar el trayecto que falta",
     nothingFound: "Ningún trayecto coincide con la búsqueda.",
     search: "Buscar por lugar, cliente, conductor o fecha",
@@ -444,5 +446,39 @@ export const translations: typeof enTranslations = {
     submit: "Anular el trayecto",
     reason: "¿Por qué lo anulas?",
     reasonHelp: "Por ejemplo: registrado dos veces.",
+  },
+  payback: {
+    column: "A devolver",
+    you: "Te devuelven {{amount}}",
+    person: "{{name}} recupera {{amount}}",
+    someone: "Por este viaje se devuelven {{amount}}",
+    nothing: "Por ahora no se devuelve nada por este viaje",
+    giveBack: "{{amount}} del anticipo vuelven a la empresa",
+    cancelled: "Este viaje no se hace, así que no se paga nada",
+    day: "Dieta del {{day}}",
+    hours: "{{hours}} h de viaje",
+    tooShort: "demasiado corto para una dieta",
+    mealCut: "{{allowance}} menos {{cut}} por comidas ya pagadas",
+    perKm: "{{km}} km a {{rate}} cada uno",
+    receiptOf: "Recibo del {{day}}",
+    companyPaid: "lo pagó la empresa, no suma",
+    advance: "Anticipo ya pagado",
+    sum: "Total a devolver",
+    owed: "Vuelve a la empresa",
+    waiting: "Indica salida y regreso y verás aquí cuánto se devuelve.",
+    receiptsLater:
+      "Hotel, billetes y taxi se suman aparte. Los recibos los añades en la página del viaje.",
+    receiptHint:
+      "¿Has pagado hotel, billete o taxi? Añade el recibo y se suma.",
+    basis:
+      "Calculado según: {{basis}}. Pide a tu gestor que revise los importes antes de pagar.",
+  },
+  next: {
+    draftTitle: "Falta un paso: enviarlo",
+    draftHelp:
+      "Abre la nota de gastos y envíala. Cuando la aprueben, se paga el dinero.",
+    submitted: "Enviado. Pendiente de aprobación",
+    approved: "Aprobado. Lo siguiente es el pago",
+    paid: "El dinero ya está pagado",
   },
 };

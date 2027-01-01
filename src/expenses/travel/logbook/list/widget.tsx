@@ -297,7 +297,7 @@ export function VehicleLogbookWidget({
               aria-label={t("logbook.search")}
               placeholder={t("logbook.search")}
               value={search}
-              onChange={(event) => setSearch(String(event.target.value))}
+              onChange={(event) => setSearch(event.target.value)}
             />
           ) : null}
           <RecordTable
@@ -353,18 +353,16 @@ export function VehicleLogbookWidget({
                   {value}
                 </Span>
               );
+              const route = (
+                <RouteCell route={text(trip.route)} occasion={trip.occasion} />
+              );
               return {
                 id: trip.id,
                 onOpen: interactive ? () => openDrive(trip.id) : undefined,
                 cells: {
                   date: text(formatDocDate(trip.tripDate, locale)),
                   driver: trip.driverName ?? t("logbook.noDriver"),
-                  route: (
-                    <RouteCell
-                      route={text(trip.route)}
-                      occasion={trip.occasion}
-                    />
-                  ),
+                  route,
                   purpose: trip.cancelled
                     ? t("logbook.cancelled")
                     : trip.corrected

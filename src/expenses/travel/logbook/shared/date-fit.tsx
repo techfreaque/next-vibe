@@ -18,7 +18,7 @@ import { scopedTranslation } from "../../i18n";
 import type update from "../[tripId]/update/definition";
 import type { VehicleLogbookResponse } from "../list/definition";
 import type { driveRequestFields } from "./drive-fields";
-import { fitToDate } from "./odometer";
+import { fitToDate, movedToFit } from "./odometer";
 import { useOpenDrive } from "./open-drive";
 
 /** An empty or half typed number box holds no reading. */
@@ -81,7 +81,7 @@ export function DriveDateFit({
     }
     filledStart.current = suggested;
     form.resetField("odometerStart", { defaultValue: suggested });
-  }, [form, known, suggested, tripId]);
+  }, [filledStart, form, known, suggested, tripId]);
   const conflict = fit?.conflict;
   // A consent given for one contradiction does not cover the next one.
   const conflictId = conflict && `${conflict.kind}${conflict.with.id}`;
@@ -91,7 +91,7 @@ export function DriveDateFit({
       askedFor.current = conflictId;
       form.setValue("saveAnyway", undefined);
     }
-  }, [conflictId, form]);
+  }, [askedFor, conflictId, form]);
   if (!fit) {
     return null;
   }
@@ -138,13 +138,18 @@ export function DriveDateFit({
           <Button
             type="button"
             size="sm"
-            onClick={() =>
-              form.setValue(
-                conflict.kind === "BEFORE" ? "odometerStart" : "odometerEnd",
-                conflictKm,
-                { shouldDirty: true, shouldValidate: true },
-              )
-            }
+            onClick={() => {
+              const moved = movedToFit(conflict, start, end);
+              for (const name of ["odometerStart", "odometerEnd"] as const) {
+                const value = moved[name];
+                if (value !== undefined) {
+                  form.setValue(name, value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }
+              }
+            }}
           >
             {t(conflict.kind === "BEFORE" ? "trip.useStart" : "trip.useEnd", {
               km: km(conflictKm),

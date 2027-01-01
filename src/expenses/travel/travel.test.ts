@@ -18,7 +18,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { expenseLines, expenseReports } from "@/expenses/db";
-import { ExpenseReportStatus } from "@/expenses/enum";
+import { ExpensePaidBy, ExpenseReportStatus } from "@/expenses/enum";
 
 import {
   computeMotorTax,
@@ -683,6 +683,75 @@ describe("changing, withdrawing and receipts", () => {
       linked?.expenseReportId ?? "",
     );
     expect(settled.success && settled.data.totalCents).toBe(9000 + 1160);
+  });
+
+  it("adds every receipt to the one report and says what comes back", async () => {
+    const orderId = await request();
+    const addReceipt = async (change: {
+      title: string;
+      amount: number;
+      paidBy?: typeof ExpensePaidBy.COMPANY;
+      currency?: "PLN";
+    }) =>
+      ExpenseReportCreateRepository.createReport(
+        { companyId: companySk, travelOrderId: orderId, ...change },
+        travellerUser,
+        logger,
+        defaultLocale,
+      );
+    expect((await addReceipt({ title: "Hotel", amount: 90 })).success).toBe(true);
+    expect((await addReceipt({ title: "Taxi", amount: 20 })).success).toBe(true);
+    expect(
+      (
+        await addReceipt({
+          title: "Train",
+          amount: 50,
+          paidBy: ExpensePaidBy.COMPANY,
+        })
+      ).success,
+    ).toBe(true);
+    expect(
+      (await addReceipt({ title: "Museum", amount: 5, currency: "PLN" })).success,
+    ).toBe(false);
+
+    const planned = await open(orderId);
+    expect(
+      new Set(planned?.payback.receipts.map(({ description }) => description)),
+    ).toEqual(new Set(["Hotel", "Taxi", "Train"]));
+    expect(planned?.payback.days).toHaveLength(1);
+    expect(planned?.payback.dueCents).toBe(1160 + 9000 + 2000);
+    expect(planned?.total).toBe(121.6);
+    expect(planned?.canAddReceipt).toBe(true);
+
+    await approve(orderId);
+    await TravelOrderSettleRepository.settle(
+      {},
+      { orderId },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    const settled = await open(orderId);
+    // The allowance is a line of the report now; it must not count twice.
+    expect(settled?.payback).toEqual(planned?.payback ?? settled?.payback);
+    expect(settled?.total).toBe(121.6);
+    expect(settled?.canAddReceipt).toBe(true);
+
+    const { allowanceOf, tripOfReport } =
+      await import("./orders/shared/trip-report");
+    const trip = await tripOfReport(testDb, settled?.expenseReportId ?? "");
+    if (!trip) {
+      return expect.unreachable("the report does not know its trip");
+    }
+    expect(trip.id).toBe(orderId);
+    const lines = await testDb
+      .select({ description: expenseLines.description })
+      .from(expenseLines)
+      .where(eq(expenseLines.reportId, trip.expenseReportId ?? ""))
+      .orderBy(expenseLines.sortOrder);
+    expect(
+      lines.map(({ description }) => allowanceOf(trip, description)),
+    ).toEqual([null, null, null, "perDiem"]);
   });
 
   it("finds trips by place, person and period", async () => {

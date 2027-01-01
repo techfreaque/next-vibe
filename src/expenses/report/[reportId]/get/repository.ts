@@ -23,6 +23,11 @@ import {
   loadReportAccess,
 } from "../../../shared/access";
 import { readReportView } from "../../../shared/report";
+import { TravelOrderStatus } from "../../../travel/enum";
+import {
+  allowanceOf,
+  tripOfReport,
+} from "../../../travel/orders/shared/trip-report";
 import type { ExpenseReportGetResponseOutput } from "./definition";
 
 export class ExpenseReportGetRepository {
@@ -46,8 +51,20 @@ export class ExpenseReportGetRepository {
         report.status === ExpenseReportStatus.SUBMITTED
           ? await expenseApproverNames(db, report.companyId, employee)
           : undefined;
+      const trip = await tripOfReport(db, report.id);
       return success({
         ...view,
+        trip: trip
+          ? {
+              id: trip.id,
+              destination: trip.destination,
+              settled: trip.status === TravelOrderStatus.SETTLED,
+            }
+          : null,
+        lines: view.lines.map((line) => ({
+          ...line,
+          allowance: trip ? allowanceOf(trip, line.description) : null,
+        })),
         approverNames: approvers?.names,
         hasEligibleApprover: approvers?.hasEligibleApprover,
         canManageApprovers: isExpensesAdmin(access.data.member.role),

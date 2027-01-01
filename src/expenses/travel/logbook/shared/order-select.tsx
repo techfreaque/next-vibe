@@ -86,7 +86,7 @@ export function TravelOrderSelect({
       control={form.control}
       name="travelOrderId"
       render={({ field: input }) => (
-        <FormItem className="min-w-0 space-y-0 gap-1.5">
+        <FormItem className="flex min-w-0 flex-col space-y-0 gap-1.5">
           <FormLabel className="flex min-h-6 items-center">
             {t("fields.travelOrderId")}
           </FormLabel>

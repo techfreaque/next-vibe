@@ -11,6 +11,7 @@ import {
   FormMessage,
 } from "next-vibe/ui/components/form/form";
 import { Input } from "next-vibe/ui/components/input";
+import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -120,7 +121,12 @@ export function TravelDateTime({
 
         return (
           <FormItem className="min-w-0 space-y-1.5">
-            <FormLabel className="flex min-h-6 items-center">{label}</FormLabel>
+            <FormLabel className="flex min-h-6 items-center gap-1.5">
+              {label}
+              {"theme" in field && field.theme?.style === "asterisk" && (
+                <Span className="font-bold text-info">*</Span>
+              )}
+            </FormLabel>
             <Div className="flex min-w-0 gap-2">
               <FormControl>
                 <DatePicker

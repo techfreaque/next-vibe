@@ -30,9 +30,11 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import type { JSX } from "react";
 
 import { currentAccountingDay } from "@/chart-of-accounts/shared/calendar-date";
+import { ExpenseReportStatus } from "@/expenses/enum";
 
 import { TravelOrderStatus, TravelTransport, TripPurpose } from "../../../enum";
-import { money, wallClock } from "../../../shared/format";
+import { wallClock } from "../../../shared/format";
+import { TripPaybackView } from "../../shared/trip-payback";
 import type definition from "./definition";
 import type { TravelOrderGetResponse } from "./definition";
 
@@ -72,7 +74,21 @@ const WITHDRAWN_STAGES = [
   TravelOrderStatus.WITHDRAWN,
 ] as const;
 
-/** One business trip: who, where, what it costs and what happens next. */
+/** How far the money is, by the status of the expense report. */
+const REPORT_STEPS: Record<
+  NonNullable<TravelOrderGetResponse["reportStatus"]>,
+  "draft" | "submitted" | "approved" | "paid" | undefined
+> = {
+  [ExpenseReportStatus.DRAFT]: "draft",
+  [ExpenseReportStatus.REFUSED]: "draft",
+  [ExpenseReportStatus.SUBMITTED]: "submitted",
+  [ExpenseReportStatus.APPROVED]: "approved",
+  [ExpenseReportStatus.POSTED]: "approved",
+  [ExpenseReportStatus.PAID]: "paid",
+  [ExpenseReportStatus.CANCELLED]: undefined,
+};
+
+/** One business trip: what comes back, who, where, what it costs and what happens next. */
 export function TravelOrderGetWidget({
   field,
 }: {
@@ -98,8 +114,6 @@ export function TravelOrderGetWidget({
     );
   }
 
-  const amount = (cents: number): string =>
-    money(cents, trip.currency, toIntlLocale(locale));
   const next = {
     urlPathParams: { orderId: trip.id },
     popNavigationOnSuccess: 1,
@@ -111,7 +125,7 @@ export function TravelOrderGetWidget({
   };
   const settle = (): void => {
     void import("../settle/definition").then((def) =>
-      push(def.default.POST, { urlPathParams: next.urlPathParams }),
+      push(def.default.POST, next),
     );
   };
   const openReport = (reportId: string): void => {
@@ -142,7 +156,6 @@ export function TravelOrderGetWidget({
         data: {
           companyId: trip.companyId,
           travelOrderId: trip.id,
-          title: t("get.receiptTitle", { destination: trip.destination }),
           expenseDate: receiptDay(trip.returnAt),
         },
       }),
@@ -175,41 +188,41 @@ export function TravelOrderGetWidget({
     );
   };
   const reportId = trip.expenseReportId;
+  const cancelled =
+    trip.status === TravelOrderStatus.REJECTED ||
+    trip.status === TravelOrderStatus.WITHDRAWN;
+  const settled = trip.status === TravelOrderStatus.SETTLED;
+  // The one step that comes next is the filled button, the rest is outlined.
+  const mainStep = trip.canDecide
+    ? "decide"
+    : trip.canSettle
+      ? "settle"
+      : undefined;
   const buttons = interactive ? (
     <>
-      {companyCar &&
-        trip.vehicleAssetId &&
-        trip.status !== TravelOrderStatus.REJECTED &&
-        trip.status !== TravelOrderStatus.WITHDRAWN && (
-          <Button type="button" size="sm" onClick={openLogEntry}>
-            {t("trip.titleShort")}
-          </Button>
-        )}
       {trip.canDecide && (
         <Button type="button" size="sm" onClick={decide}>
           {t("decide.titleShort")}
         </Button>
       )}
       {trip.canSettle && (
-        <Button type="button" size="sm" onClick={settle}>
-          {t("settle.titleShort")}
-        </Button>
-      )}
-      {reportId && (
         <Button
           type="button"
           size="sm"
-          variant={
-            trip.status === TravelOrderStatus.SETTLED ? "default" : "outline"
-          }
-          onClick={() => openReport(reportId)}
+          variant={mainStep === "settle" ? "default" : "outline"}
+          onClick={settle}
         >
-          {t("settle.openReport")}
+          {t("settle.titleShort")}
         </Button>
       )}
-      {trip.canAddReceipt && (
-        <Button type="button" size="sm" variant="outline" onClick={addReceipt}>
-          {t("get.addReceipt")}
+      {companyCar && trip.vehicleAssetId && !cancelled && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={openLogEntry}
+        >
+          {t("trip.titleShort")}
         </Button>
       )}
       {trip.canChange && (
@@ -254,27 +267,79 @@ export function TravelOrderGetWidget({
     typeof trip.loggedDistanceKm === "number"
       ? `${new Intl.NumberFormat(toIntlLocale(locale)).format(trip.loggedDistanceKm)} km`
       : undefined;
-  const inLogbook = (text: string): JSX.Element | string =>
-    interactive && trip.vehicleAssetId ? (
+  const link = (text: string, open: () => void): JSX.Element | string =>
+    interactive ? (
       <Button
         type="button"
         variant="link"
         className="h-auto justify-start p-0 text-left whitespace-normal"
-        onClick={openLogbook}
+        onClick={open}
       >
         {text}
       </Button>
     ) : (
       text
     );
+  const { meals } = trip;
+  const title = `${trip.destination}, ${countryName(trip.destinationCountry, locale)}`;
+  const reportStep = trip.reportStatus && REPORT_STEPS[trip.reportStatus];
+  const reportButton =
+    interactive && reportId ? (
+      <Button
+        type="button"
+        size="sm"
+        variant={reportStep === "draft" ? "default" : "outline"}
+        onClick={() => openReport(reportId)}
+      >
+        {t("settle.openReport")}
+      </Button>
+    ) : null;
 
   const sheet = (
     <RecordSheet>
       <RecordSheetTitle
-        title={`${trip.destination}, ${countryName(trip.destinationCountry, locale)}`}
-        subtitle={`${trip.orderNumber} · ${trip.employeeName}`}
+        title={title}
+        subtitle={`${trip.employeeName} · ${trip.orderNumber}`}
       />
-      {trip.status === TravelOrderStatus.REQUESTED ? (
+      <TripPaybackView
+        payback={trip.payback}
+        currency={trip.currency}
+        person={trip.isOwn ? { you: true } : { name: trip.employeeName }}
+        cancelled={cancelled}
+        companyCar={companyCar}
+        onOpenReceipts={
+          interactive && reportId ? (): void => openReport(reportId) : undefined
+        }
+      >
+        {interactive && trip.canAddReceipt ? (
+          <Div className="flex flex-col items-start gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={addReceipt}
+            >
+              {t("get.addReceipt")}
+            </Button>
+            {trip.payback.receipts.length === 0 && (
+              <Div className="text-xs text-muted-foreground">
+                {t("payback.receiptHint")}
+              </Div>
+            )}
+          </Div>
+        ) : null}
+      </TripPaybackView>
+      {settled && reportStep ? (
+        <ResultBanner
+          variant={reportStep === "paid" ? "success" : "info"}
+          title={t(
+            reportStep === "draft" ? "next.draftTitle" : `next.${reportStep}`,
+          )}
+          message={reportStep === "draft" ? t("next.draftHelp") : undefined}
+        >
+          {reportButton}
+        </ResultBanner>
+      ) : trip.status === TravelOrderStatus.REQUESTED ? (
         <ResultBanner
           variant={trip.approverNames.length > 0 ? "info" : "warning"}
           title={
@@ -310,22 +375,6 @@ export function TravelOrderGetWidget({
         <RecordFieldGroup
           title={t("get.trip")}
           fields={[
-            ...(companyCar
-              ? [
-                  {
-                    id: "vehicleName",
-                    label: t("fields.vehicleAssetId"),
-                    value: inLogbook(trip.vehicleName ?? "-"),
-                  },
-                  {
-                    id: "loggedDistanceKm",
-                    label: t("get.loggedDistance"),
-                    value: logged
-                      ? inLogbook(logged)
-                      : t("get.noLoggedDistance"),
-                  },
-                ]
-              : []),
             {
               id: "purpose",
               label: t("fields.purpose"),
@@ -342,6 +391,16 @@ export function TravelOrderGetWidget({
               value: wallClock(trip.returnAt, locale),
             },
             {
+              id: "employeeName",
+              label: t("fields.employeeId"),
+              value: link(trip.employeeName, openEmployee),
+            },
+          ]}
+        />
+        <RecordFieldGroup
+          title={t("get.onTheWay")}
+          fields={[
+            {
               id: "transport",
               label: t("fields.transport"),
               value:
@@ -349,51 +408,39 @@ export function TravelOrderGetWidget({
                   ? `${t(trip.transport)}, ${trip.distanceKm} km`
                   : t(trip.transport),
             },
-          ]}
-        />
-        <RecordFieldGroup
-          title={t("get.money")}
-          fields={[
-            {
-              id: "perDiem",
-              label: t("fields.perDiem"),
-              value: amount(trip.perDiemCents),
-            },
-            {
-              id: "mileage",
-              label: t("fields.mileage"),
-              value: companyCar
-                ? t("get.companyCarHelp")
-                : amount(trip.mileageCents),
-            },
-            {
-              id: "total",
-              label: t("fields.total"),
-              value: amount(trip.perDiemCents + trip.mileageCents),
-            },
-            ...(trip.advanceCents > 0
+            ...(companyCar
               ? [
                   {
-                    id: "advance",
-                    label: t("fields.advance"),
-                    value: amount(trip.advanceCents),
+                    id: "vehicleName",
+                    label: t("fields.vehicleName"),
+                    value: trip.vehicleAssetId
+                      ? link(trip.vehicleName ?? "-", openLogbook)
+                      : "-",
+                  },
+                  {
+                    id: "loggedDistanceKm",
+                    label: t("get.loggedDistance"),
+                    value: logged
+                      ? link(logged, openLogbook)
+                      : t("get.noLoggedDistance"),
+                  },
+                ]
+              : []),
+            ...(meals.breakfasts + meals.lunches + meals.dinners > 0
+              ? [
+                  {
+                    id: "meals",
+                    label: t("get.meals"),
+                    value: t("get.mealCounts", meals),
                   },
                 ]
               : []),
           ]}
         />
       </RecordFieldGroups>
-      {interactive ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="self-start"
-          onClick={openEmployee}
-        >
-          {t("get.openTraveller")}
-        </Button>
-      ) : null}
+      <Div className="text-xs text-muted-foreground">
+        {t("payback.basis", { basis: trip.legalBasis })}
+      </Div>
     </RecordSheet>
   );
 
@@ -401,7 +448,7 @@ export function TravelOrderGetWidget({
     return (
       <RecordFormView
         locale={locale}
-        title={trip.orderNumber}
+        title={title}
         buttons={buttons}
         statusbar={statusbar}
       >

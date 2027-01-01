@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { checkOdometer, fitToDate, summarizeLogbook } from "./odometer";
+import {
+  checkOdometer,
+  fitToDate,
+  movedToFit,
+  summarizeLogbook,
+} from "./odometer";
 
 const drive = (
   id: string,
@@ -110,6 +115,20 @@ describe("where a drive belongs by its day", () => {
       }).conflict,
     ).toBeUndefined();
   });
+});
+
+it("moves a whole drive to where its day allows it", () => {
+  const next = drive("next", "2026-12-30", 10_000, 10_042);
+  expect(
+    movedToFit({ kind: "AFTER", with: next }, 10_352, 10_390),
+  ).toEqual({ odometerStart: 9962, odometerEnd: 10_000 });
+  expect(movedToFit({ kind: "AFTER", with: next }, 9990, 10_010)).toEqual({
+    odometerStart: 9990,
+    odometerEnd: 10_000,
+  });
+  expect(
+    movedToFit({ kind: "BEFORE", with: next }, 9000, 9100),
+  ).toEqual({ odometerStart: 10_042, odometerEnd: 10_142 });
 });
 
 it("works out the business share", () => {

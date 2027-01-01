@@ -15,6 +15,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { useTravelOrder } from "../../shared/order-summary";
+import { TripEstimate } from "../../shared/trip-estimate";
 import { TripExtras, TripFields } from "../../shared/trip-form";
 import type definition from "./definition";
 
@@ -65,7 +66,7 @@ export function TravelOrderUpdateWidget({
 
   return (
     <AdminForm
-      about={order ? `${order.orderNumber} · ${order.employeeName}` : undefined}
+      about={order ? `${order.destination} · ${order.employeeName}` : undefined}
       title={t("update.title")}
       description={t("update.description")}
       primaryAction={
@@ -88,6 +89,13 @@ export function TravelOrderUpdateWidget({
         <TripFields fields={c} companyId={order?.companyId} />
       </Div>
       <TripExtras fields={c} />
+      {interactive && order ? (
+        <TripEstimate
+          companyId={order.companyId}
+          saved={{ ...order, receipts: order.payback.receipts }}
+          person={order.isOwn ? { you: true } : { name: order.employeeName }}
+        />
+      ) : null}
     </AdminForm>
   );
 }

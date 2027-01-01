@@ -53,6 +53,8 @@ const lineSchema = z.object({
   dimensionId: z.uuid().nullable(),
   dimensionName: z.string().nullable(),
   projectId: z.uuid().nullable(),
+  /** Set on the two lines a business trip adds itself. */
+  allowance: z.enum(["perDiem", "mileage"]).nullable(),
 });
 
 const { GET } = createEndpoint({
@@ -276,6 +278,17 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      trip: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "create.widget.trip" as const,
+        schema: z
+          .object({
+            id: z.uuid(),
+            destination: z.string(),
+            settled: z.boolean(),
+          })
+          .nullable(),
+      }),
       lines: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.lines" as const,
@@ -326,6 +339,7 @@ const { GET } = createEndpoint({
         canPost: false,
         canReimburse: false,
         canCancel: false,
+        trip: null,
         lines: [
           {
             id: EXPENSES_EXAMPLE_IDS.line,
@@ -342,6 +356,7 @@ const { GET } = createEndpoint({
             dimensionId: null,
             dimensionName: null,
             projectId: null,
+            allowance: null,
           },
         ],
       },

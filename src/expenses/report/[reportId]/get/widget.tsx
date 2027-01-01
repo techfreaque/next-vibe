@@ -171,11 +171,22 @@ export function ExpenseReportGetWidget({
     );
   };
 
+  const { trip } = report;
+  const openTrip = (orderId: string): void => {
+    void import("@/expenses/travel/orders/[orderId]/get/definition").then(
+      (def) => navigation.push(def.default.GET, { urlPathParams: { orderId } }),
+    );
+  };
+  const lineText = (line: Line): string =>
+    line.allowance ? t(`trip.${line.allowance}`) : line.description;
+
   const missingReceipt = report.receiptsRequired && report.receiptCount === 0;
+  // Receipts of a trip wait for its allowances: they are sent in together.
+  const waitsForTrip = report.canSubmit && trip !== null && !trip.settled;
   const mainAction =
     report.canEdit && report.lines.length === 0
       ? "lineAdd"
-      : report.canSubmit && !missingReceipt
+      : report.canSubmit && !missingReceipt && !waitsForTrip
         ? "submit"
         : report.canDecide
           ? "approve"
@@ -189,6 +200,9 @@ export function ExpenseReportGetWidget({
       </Button>
     ) : null;
   const moreActions: { action: Action; label: string }[] = [];
+  if (waitsForTrip && !missingReceipt && report.lines.length > 0) {
+    moreActions.push({ action: "submit", label: t("widget.submit") });
+  }
   if (report.canDecide) {
     moreActions.push({ action: "refuse", label: t("widget.refuse") });
   }
@@ -304,7 +318,7 @@ export function ExpenseReportGetWidget({
             date: formatDocDate(line.expenseDate, locale),
             description: (
               <Div className="flex min-w-0 flex-col gap-0.5">
-                <Span className="wrap-anywhere">{line.description}</Span>
+                <Span className="wrap-anywhere">{lineText(line)}</Span>
                 {lineNote(line) ? (
                   <Span className="text-xs text-muted-foreground">
                     {lineNote(line)}
@@ -325,7 +339,7 @@ export function ExpenseReportGetWidget({
               <Div key={line.id} className="flex flex-col gap-1 p-3 text-sm">
                 <Div className="flex items-start justify-between gap-3">
                   <Span className="min-w-0 font-medium wrap-anywhere">
-                    {line.description}
+                    {lineText(line)}
                   </Span>
                   <Span className="shrink-0 font-medium tabular-nums">
                     {money(line.amount)}
@@ -357,6 +371,24 @@ export function ExpenseReportGetWidget({
         subtitle={`${report.employeeName} · ${report.reportNumber}`}
         badges={<ExpenseStatusPill status={visibleStatus} />}
       />
+      {trip ? (
+        <ResultBanner
+          variant="info"
+          title={t("trip.belongs", { destination: trip.destination })}
+          message={waitsForTrip ? t("trip.sentTogether") : undefined}
+        >
+          {interactive && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => openTrip(trip.id)}
+            >
+              {t("trip.open")}
+            </Button>
+          )}
+        </ResultBanner>
+      ) : null}
       {report.status === ExpenseReportStatus.SUBMITTED && !report.canDecide && (
         <ExpenseApprovalHandoff report={report} />
       )}

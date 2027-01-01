@@ -157,14 +157,13 @@ export const translations = {
     noApprover:
       "Nobody else in this company can approve this trip yet. Add an owner or admin, or set a manager for the traveller.",
     howPaid:
-      "After the trip, press Settle. The amounts go into an expense report and are paid out from there.",
+      "After the trip, press Settle. Allowance and receipts are then sent in together and paid out.",
     approvers: "Can approve",
     decidedBy: "Decided by",
     decidedOn: "Decided on",
     approvedBy: "Approved by {{name}} on {{date}}",
     rejectedBy: "Rejected by {{name}} on {{date}}",
     addReceipt: "Add a receipt",
-    receiptTitle: "Receipt for {{destination}}",
     openTrip: "Open trip",
     loggedDistance: "Distance in logbook",
     noLoggedDistance: "No drive recorded yet",
@@ -175,9 +174,11 @@ export const translations = {
       "One business trip with its approval, daily allowance, mileage and expense report.",
     success: "Trip loaded",
     trip: "The trip",
-    money: "What it costs",
-    openTraveller: "Open the traveller",
     back: "Back",
+    meals: "Meals provided",
+    mealCounts:
+      "Breakfasts: {{breakfasts}}, lunches: {{lunches}}, dinners: {{dinners}}",
+    onTheWay: "Getting there",
   },
   create: {
     time: "Time",
@@ -188,11 +189,11 @@ export const translations = {
     clock: "{{label}} (24-hour time)",
     title: "Request a business trip",
     titleShort: "New trip",
-    description:
-      "Enter where and when. The daily allowance and mileage are estimated from your country rules.",
+    description: "Say where and when. Below you see at once what comes back.",
     success: "Trip requested",
     submit: "Request approval",
     more: "Meals provided and advance paid",
+    forMe: "Me",
   },
   update: {
     title: "Change the business trip",
@@ -224,7 +225,7 @@ export const translations = {
     title: "Settle a business trip",
     titleShort: "Settle",
     description:
-      "Enter the real return time, km and meals. This creates the expense report with the daily allowance and mileage; add hotel and ticket receipts there.",
+      "Check what really happened: return, km and meals. The sum below changes with it.",
     success: "Trip settled",
     submit: "Settle the trip",
     openReport: "Open the expense report",
@@ -260,7 +261,7 @@ export const translations = {
     noFindings: "Odometer readings line up.",
     chooseCar: "Choose a car",
     orderText:
-      "The drive on {{first}} ends at {{from}} km, but the one on {{second}}, which is earlier, starts at {{to}} km. One date or reading is wrong.",
+      "On the odometer, the drive on {{second}} comes after the one on {{first}} (at {{to}} km), but its date is earlier. One date or reading is wrong.",
     enterMissing: "Enter the missing drive",
     nothingFound: "No drive matches your search.",
     search: "Search by place, customer, driver or date",
@@ -437,5 +438,39 @@ export const translations = {
     submit: "Cancel this drive",
     reason: "Why are you cancelling it?",
     reasonHelp: "For example: entered twice.",
+  },
+  payback: {
+    column: "Money back",
+    you: "You get {{amount}} back",
+    person: "{{name}} gets {{amount}} back",
+    someone: "This trip pays back {{amount}}",
+    nothing: "No money back for this trip so far",
+    giveBack: "{{amount}} of the advance goes back to the company",
+    cancelled: "This trip is not taking place, so nothing is paid",
+    day: "Meals on {{day}}",
+    hours: "{{hours}} hours away",
+    tooShort: "too short for an allowance",
+    mealCut: "{{allowance}} minus {{cut}} for meals you did not pay for",
+    perKm: "{{km}} km at {{rate}} each",
+    receiptOf: "Receipt of {{day}}",
+    companyPaid: "paid by the company, not in the sum",
+    advance: "Advance you already have",
+    sum: "Money back",
+    owed: "Goes back to the company",
+    waiting: "Enter departure and return, then you see here what comes back.",
+    receiptsLater:
+      "Hotel, tickets and taxi come on top. You add their receipts on the page of the trip.",
+    receiptHint:
+      "Paid for a hotel, ticket or taxi? Add the receipt and it joins the sum.",
+    basis:
+      "Calculated by: {{basis}}. Have your accountant check the rates before you pay.",
+  },
+  next: {
+    draftTitle: "One step left: send it in",
+    draftHelp:
+      "Open the expense report and submit it. Once it is approved, the money is paid out.",
+    submitted: "Sent in. Waiting for approval",
+    approved: "Approved. The money is paid out next",
+    paid: "The money has been paid out",
   },
 };

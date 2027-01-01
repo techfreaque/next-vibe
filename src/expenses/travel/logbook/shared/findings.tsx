@@ -22,19 +22,30 @@ import { useOpenDrive } from "./open-drive";
 
 const SHOWN_FINDINGS = 3;
 
-/** Says which km are missing, claimed twice or on the wrong day. */
-function findingText(
-  { kind, fromKm, toKm, trip, other }: LogbookFindingView,
+/** The day of a drive, with its route when both drives are from one day. */
+function driveName(
+  drive: LogbookFindingView["trip"],
+  { trip, other }: LogbookFindingView,
   locale: CountryLanguage,
 ): string {
+  const day = formatDocDate(drive.tripDate, locale);
+  return trip.tripDate === other.tripDate ? `${day} (${drive.route})` : day;
+}
+
+/** Says which km are missing, claimed twice or on the wrong day. */
+function findingText(
+  finding: LogbookFindingView,
+  locale: CountryLanguage,
+): string {
+  const { kind, fromKm, toKm, trip, other } = finding;
   const { t } = scopedTranslation.scopedT(locale);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
   const words = {
     from: number.format(fromKm),
     to: number.format(toKm),
     km: number.format(toKm - fromKm),
-    first: formatDocDate(other.tripDate, locale),
-    second: formatDocDate(trip.tripDate, locale),
+    first: driveName(other, finding, locale),
+    second: driveName(trip, finding, locale),
   };
   return kind === LogbookIssue.GAP
     ? t("logbook.gapText", words)
@@ -93,16 +104,19 @@ export function LogbookFindings({
               {t("logbook.enterMissing")}
             </Button>
           )}
-          {[finding.other, finding.trip].map(({ id, tripDate }) =>
-            id === openedTripId ? null : (
+          {[finding.other, finding.trip].map((drive) =>
+            drive.id === openedTripId ? null : (
               <Button
-                key={id}
+                key={drive.id}
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => openDrive(id)}
+                className="h-auto min-h-8 whitespace-normal"
+                onClick={() => openDrive(drive.id)}
               >
-                {t("drive.openOn", { date: formatDocDate(tripDate, locale) })}
+                {t("drive.openOn", {
+                  date: driveName(drive, finding, locale),
+                })}
               </Button>
             ),
           )}

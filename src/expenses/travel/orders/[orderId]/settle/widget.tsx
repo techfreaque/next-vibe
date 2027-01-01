@@ -1,14 +1,11 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
-  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -25,10 +22,12 @@ import type { JSX } from "react";
 
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
-import { money } from "../../../shared/format";
-import { PerDiemDayTable } from "../../shared/day-table";
-import { TravelOrderSummary, useTravelOrder } from "../../shared/order-summary";
+import { TravelTransport } from "../../../enum";
+import { useTravelOrder } from "../../shared/order-summary";
+import { paybackOf } from "../../shared/price";
 import { TravelDateTime } from "../../shared/travel-date-time";
+import { TripEstimate } from "../../shared/trip-estimate";
+import { TripPaybackView } from "../../shared/trip-payback";
 import type definition from "./definition";
 
 export function TravelOrderSettleWidget({
@@ -38,8 +37,6 @@ export function TravelOrderSettleWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const locale = useWidgetLocale();
-  const intlLocale = toIntlLocale(locale);
   const { push } = useWidgetNavigation();
   const c = field.children;
   const form = useWidgetForm<typeof definition.POST>();
@@ -48,7 +45,15 @@ export function TravelOrderSettleWidget({
   useFillFromSaved(form, order, (fill, record) => {
     fill("returnAt", new Date(record.returnAt));
     fill("distanceKm", record.distanceKm);
+    fill("breakfasts", record.meals.breakfasts);
+    fill("lunches", record.meals.lunches);
+    fill("dinners", record.meals.dinners);
   });
+  const person = order
+    ? order.isOwn
+      ? ({ you: true } as const)
+      : { name: order.employeeName }
+    : undefined;
 
   const openReport = (reportId: string): void => {
     void (async (): Promise<void> => {
@@ -59,15 +64,9 @@ export function TravelOrderSettleWidget({
 
   return (
     <AdminForm
+      about={order ? `${order.destination} · ${order.employeeName}` : undefined}
       title={t("settle.title")}
       description={t("settle.description")}
-      notice={
-        <ResultBanner
-          variant="warning"
-          title={t("draft.title")}
-          message={t("draft.notice")}
-        />
-      }
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "settle.submit" }}
@@ -80,7 +79,7 @@ export function TravelOrderSettleWidget({
             <ResultBanner
               variant="success"
               title={t("settle.success")}
-              message={`${data.order.orderNumber}: ${t("fields.expenseReport")} ${data.reportNumber}`}
+              message={t("next.draftHelp")}
             >
               <Button
                 size="sm"
@@ -89,60 +88,30 @@ export function TravelOrderSettleWidget({
                 {t("settle.openReport")}
               </Button>
             </ResultBanner>
-            <DetailGrid columns={2}>
-              <DetailField
-                label={t("fields.perDiem")}
-                value={money(
-                  data.order.perDiemCents,
-                  data.order.currency,
-                  intlLocale,
-                )}
-              />
-              <DetailField
-                label={t("fields.mileage")}
-                value={money(
-                  data.order.mileageCents,
-                  data.order.currency,
-                  intlLocale,
-                )}
-              />
-              <DetailField
-                label={t("fields.advance")}
-                value={money(
-                  data.order.advanceCents,
-                  data.order.currency,
-                  intlLocale,
-                )}
-              />
-              <DetailField
-                label={t("fields.netDue")}
-                value={money(data.netDueCents, data.order.currency, intlLocale)}
-              />
-            </DetailGrid>
-            <PerDiemDayTable
-              days={data.days}
+            <TripPaybackView
+              payback={paybackOf({
+                ...data.order,
+                days: data.days,
+                receipts: order?.payback.receipts ?? [],
+              })}
               currency={data.order.currency}
-              intlLocale={intlLocale}
-              labels={{
-                title: t("fields.days"),
-                day: t("fields.day"),
-                hours: t("fields.hours"),
-                allowance: t("fields.allowance"),
-                mealCut: t("fields.mealCut"),
-                amount: t("fields.amount"),
-              }}
+              person={person}
+              companyCar={
+                data.order.transport === TravelTransport.COMPANY_VEHICLE
+              }
             />
           </>
         ) : undefined
       }
     >
-      {order ? <TravelOrderSummary order={order} /> : null}
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <TravelDateTime fieldName="returnAt" field={c.returnAt} />
-        <IntFieldWidget
-          fieldName="distanceKm"
-          field={withValue(c.distanceKm, undefined, null)}
-        />
+        {!order || order.transport === TravelTransport.PRIVATE_CAR ? (
+          <IntFieldWidget
+            fieldName="distanceKm"
+            field={withValue(c.distanceKm, undefined, null)}
+          />
+        ) : null}
       </Div>
       <AdminFormSection title={t("settle.meals")}>
         <Div className="grid min-w-0 gap-4 @lg:grid-cols-3">
@@ -160,6 +129,13 @@ export function TravelOrderSettleWidget({
           />
         </Div>
       </AdminFormSection>
+      {order && data === undefined ? (
+        <TripEstimate
+          companyId={order.companyId}
+          saved={{ ...order, receipts: order.payback.receipts }}
+          person={person}
+        />
+      ) : null}
       <AdminFormMore title={t("settle.accounts")}>
         <AccountFieldWidget
           fieldName="perDiemAccountId"

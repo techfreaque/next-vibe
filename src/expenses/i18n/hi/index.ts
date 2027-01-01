@@ -223,6 +223,7 @@ export const translations: typeof enTranslations = {
       savedNeedsAmount: "रसीद जुड़ गई है। खर्च भेजने से पहले रकम डालें।",
       savedNeedsReceipt: "खर्च भेजने से पहले रसीद जोड़ें।",
       submit: "ड्राफ़्ट सहेजें",
+      tripTitle: "यात्रा में रसीद जोड़ें",
     },
   },
   list: {
@@ -504,5 +505,16 @@ export const translations: typeof enTranslations = {
       "जर्नल एंट्री बुक नहीं हो सकी। खाते जांचें, और विदेशी मुद्रा हो तो विनिमय दर भी।",
     nothingToReimburse: "लौटाने को कुछ नहीं: हर लाइन कंपनी ने चुकाई है।",
     bankAccountInvalid: "इस कंपनी का कोई सक्रिय बैंक या कैश खाता चुनें।",
+    tripCurrency:
+      "इस यात्रा की रसीदें {{currency}} में हैं। वह रकम भरें जो आपके कार्ड से {{currency}} में कटी।",
+  },
+  trip: {
+    belongs: "{{destination}} यात्रा की रसीदें",
+    sentTogether:
+      "यात्रा का निपटान होने तक ये यहीं रहती हैं। फिर भत्ता जुड़ता है और सब साथ जमा होता है।",
+    open: "यात्रा खोलें",
+    back: "यात्रा पर वापस",
+    perDiem: "यात्रा का दैनिक भत्ता",
+    mileage: "अपनी कार का किलोमीटर भत्ता",
   },
 };

@@ -231,6 +231,7 @@ export const translations: typeof enTranslations = {
         "Dein Beleg ist dabei. Trag den Betrag ein, bevor du die Auslage einreichst.",
       savedNeedsReceipt: "Hänge den Beleg an, bevor du die Auslage einreichst.",
       submit: "Entwurf speichern",
+      tripTitle: "Beleg zur Reise hinzufügen",
     },
   },
   list: {
@@ -539,5 +540,16 @@ export const translations: typeof enTranslations = {
       "Nichts zu erstatten: Das Unternehmen hat alle Positionen bezahlt.",
     bankAccountInvalid:
       "Wähle ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
+    tripCurrency:
+      "Belege dieser Reise zählen in {{currency}}. Trag den Betrag ein, der dir in {{currency}} abgebucht wurde.",
+  },
+  trip: {
+    belongs: "Belege der Reise nach {{destination}}",
+    sentTogether:
+      "Sie warten hier, bis die Reise abgerechnet ist. Dann kommen die Pauschalen dazu und alles geht zusammen raus.",
+    open: "Reise öffnen",
+    back: "Zurück zur Reise",
+    perDiem: "Verpflegungspauschale für die Reise",
+    mileage: "Kilometergeld für das eigene Auto",
   },
 };

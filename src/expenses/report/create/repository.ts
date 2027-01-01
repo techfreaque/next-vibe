@@ -43,8 +43,8 @@ import {
   type ExpensesTransaction,
   nextReportNumber,
 } from "../../shared/report";
-import { travelOrders } from "../../travel/db";
 import { loadOrderForStep } from "../../travel/orders/shared/order";
+import { openTripReport } from "../../travel/orders/shared/trip-report";
 import type {
   ExpenseReportCreateRequestOutput,
   ExpenseReportCreateResponseOutput,
@@ -139,10 +139,10 @@ export class ExpenseReportCreateRepository {
           return expensesServerError(locale);
         }
 
-        let employeeId: string;
-        let currency = data.currency;
+        let report: { id: string; reportNumber: string } | undefined;
         if (data.travelOrderId) {
-          // The receipt belongs to whoever travels, in the trip's currency.
+          // The receipt belongs to whoever travels, in the trip's currency,
+          // beside the other receipts of the trip.
           const access = await loadOrderForStep(
             tx,
             data.travelOrderId,
@@ -162,8 +162,30 @@ export class ExpenseReportCreateRepository {
               ErrorResponseTypes.NOT_FOUND,
             );
           }
-          employeeId = order.employeeId;
-          currency ??= CurrenciesArr.find((code) => code === order.currency);
+          if (data.currency && data.currency !== order.currency) {
+            return expensesFail(
+              locale,
+              "errors.tripCurrency",
+              ErrorResponseTypes.VALIDATION_ERROR,
+              { currency: order.currency },
+            );
+          }
+          report = order.expenseReportId
+            ? await tx
+                .select({
+                  id: expenseReports.id,
+                  reportNumber: expenseReports.reportNumber,
+                })
+                .from(expenseReports)
+                .where(eq(expenseReports.id, order.expenseReportId))
+                .for("update")
+                .then(([existing]) => existing)
+            : await openTripReport(
+                tx,
+                order,
+                new Date().getUTCFullYear(),
+                userId,
+              );
         } else {
           const filedFor = await reportEmployee(
             tx,
@@ -175,40 +197,35 @@ export class ExpenseReportCreateRepository {
           if (!filedFor.success) {
             return filedFor;
           }
-          employeeId = filedFor.data.id;
+          const reportNumber = await nextReportNumber(
+            tx,
+            data.companyId,
+            new Date().getUTCFullYear(),
+          );
+          [report] = await tx
+            .insert(expenseReports)
+            .values({
+              companyId: data.companyId,
+              employeeId: filedFor.data.id,
+              reportNumber,
+              title: data.title,
+              status: ExpenseReportStatus.DRAFT,
+              currency:
+                data.currency ??
+                CurrenciesArr.find((code) => code === company.currency) ??
+                "EUR",
+              createdByUserId: userId,
+            })
+            .returning({
+              id: expenseReports.id,
+              reportNumber: expenseReports.reportNumber,
+            });
         }
-
-        const reportNumber = await nextReportNumber(
-          tx,
-          data.companyId,
-          new Date().getUTCFullYear(),
-        );
-        const [created] = await tx
-          .insert(expenseReports)
-          .values({
-            companyId: data.companyId,
-            employeeId,
-            reportNumber,
-            title: data.title,
-            status: ExpenseReportStatus.DRAFT,
-            currency:
-              currency ??
-              CurrenciesArr.find((code) => code === company.currency) ??
-              "EUR",
-            createdByUserId: userId,
-          })
-          .returning({ id: expenseReports.id });
-        if (!created) {
+        if (!report) {
           return expensesServerError(locale);
         }
-        if (data.travelOrderId) {
-          await tx
-            .update(travelOrders)
-            .set({ expenseReportId: created.id, updatedAt: new Date() })
-            .where(eq(travelOrders.id, data.travelOrderId));
-        }
         if (data.amount !== undefined) {
-          await appendExpenseLine(tx, created.id, {
+          await appendExpenseLine(tx, report.id, {
             expenseDate: isoDay(data.expenseDate ?? new Date()),
             description: data.title,
             amount: data.amount,
@@ -217,10 +234,10 @@ export class ExpenseReportCreateRepository {
           });
         }
         logger.info("Expense report created", {
-          reportId: created.id,
-          reportNumber,
+          reportId: report.id,
+          reportNumber: report.reportNumber,
         });
-        return summaryResult(tx, created.id, locale);
+        return summaryResult(tx, report.id, locale);
       });
       if (!draft.success || !data.receiptBase64 || !data.receiptName) {
         return draft;

@@ -160,14 +160,13 @@ export const translations: typeof enTranslations = {
     noApprover:
       "Personne d'autre dans cette société ne peut encore valider ce déplacement. Ajoutez un propriétaire ou un administrateur, ou indiquez le responsable de la personne.",
     howPaid:
-      "Au retour, cliquez sur « Solder ». Les montants passent dans une note de frais et sont remboursés par ce biais.",
+      "Au retour, cliquez sur « Solder ». Indemnités et justificatifs sont alors soumis ensemble et remboursés.",
     approvers: "Peut valider",
     decidedBy: "Décision de",
     decidedOn: "Décision du",
     approvedBy: "Validé par {{name}} le {{date}}",
     rejectedBy: "Refusé par {{name}} le {{date}}",
     addReceipt: "Ajouter un justificatif",
-    receiptTitle: "Justificatif pour {{destination}}",
     openTrip: "Ouvrir le déplacement",
     loggedDistance: "Distance dans le carnet de bord",
     noLoggedDistance: "Aucun trajet enregistré",
@@ -179,9 +178,11 @@ export const translations: typeof enTranslations = {
       "Un déplacement avec sa validation, ses indemnités et sa note de frais.",
     success: "Déplacement chargé",
     trip: "Le déplacement",
-    money: "Ce qu'il coûte",
-    openTraveller: "Ouvrir la fiche du voyageur",
     back: "Retour",
+    meals: "Repas offerts",
+    mealCounts:
+      "Petits-déjeuners : {{breakfasts}}, déjeuners : {{lunches}}, dîners : {{dinners}}",
+    onTheWay: "En route",
   },
   create: {
     time: "Heure",
@@ -193,10 +194,11 @@ export const translations: typeof enTranslations = {
     title: "Demander un ordre de mission",
     titleShort: "Nouveau déplacement",
     description:
-      "Indiquez où et quand. Les indemnités journalières et kilométriques sont estimées selon les règles de votre pays.",
+      "Indiquez où et quand. Le montant remboursé s’affiche aussitôt en dessous.",
     success: "Demande envoyée",
     submit: "Demander la validation",
     more: "Repas fournis et avance versée",
+    forMe: "Moi",
   },
   update: {
     title: "Modifier le déplacement",
@@ -228,7 +230,7 @@ export const translations: typeof enTranslations = {
     title: "Solder un déplacement",
     titleShort: "Solder",
     description:
-      "Saisissez l'heure de retour réelle, les km parcourus et les repas. La note de frais est créée avec les indemnités journalières et kilométriques ; ajoutez-y les justificatifs d'hôtel et de billets.",
+      "Vérifiez ce qui s’est réellement passé : retour, km et repas. Le total ci-dessous suit.",
     success: "Déplacement soldé",
     submit: "Solder le déplacement",
     openReport: "Ouvrir la note de frais",
@@ -264,7 +266,7 @@ export const translations: typeof enTranslations = {
     noFindings: "Les relevés du compteur se suivent sans écart.",
     chooseCar: "Choisis une voiture",
     orderText:
-      "Le trajet du {{first}} finit à {{from}} km, mais celui du {{second}}, plus ancien, commence à {{to}} km. Une date ou un relevé est faux.",
+      "Au compteur, le trajet du {{second}} vient après celui du {{first}} (à {{to}} km), mais sa date est antérieure. Une date ou un relevé est faux.",
     enterMissing: "Saisir le trajet manquant",
     nothingFound: "Aucun trajet ne correspond à ta recherche.",
     search: "Rechercher un lieu, un client, un conducteur ou une date",
@@ -449,5 +451,39 @@ export const translations: typeof enTranslations = {
     submit: "Annuler ce trajet",
     reason: "Pourquoi cette annulation ?",
     reasonHelp: "Par exemple : saisi deux fois.",
+  },
+  payback: {
+    column: "À rembourser",
+    you: "Vous récupérez {{amount}}",
+    person: "{{name}} récupère {{amount}}",
+    someone: "Ce déplacement donne droit à {{amount}}",
+    nothing: "Rien à rembourser pour ce déplacement pour l’instant",
+    giveBack: "{{amount}} de l’avance reviennent à l’entreprise",
+    cancelled: "Ce déplacement n’a pas lieu : rien n’est versé",
+    day: "Repas du {{day}}",
+    hours: "{{hours}} h de déplacement",
+    tooShort: "trop court pour une indemnité",
+    mealCut: "{{allowance}} moins {{cut}} pour les repas offerts",
+    perKm: "{{km}} km à {{rate}} chacun",
+    receiptOf: "Justificatif du {{day}}",
+    companyPaid: "payé par l’entreprise, hors total",
+    advance: "Avance déjà versée",
+    sum: "Total à rembourser",
+    owed: "Revient à l’entreprise",
+    waiting: "Saisissez départ et retour pour voir ici le montant remboursé.",
+    receiptsLater:
+      "Hôtel, billets et taxi s’ajoutent. Vous joignez les justificatifs sur la page du déplacement.",
+    receiptHint:
+      "Hôtel, billet ou taxi payé ? Ajoutez le justificatif, il entre dans le total.",
+    basis:
+      "Calculé selon : {{basis}}. Faites vérifier les taux par votre comptable avant de payer.",
+  },
+  next: {
+    draftTitle: "Dernière étape : soumettre",
+    draftHelp:
+      "Ouvrez la note de frais et soumettez-la. L’argent est versé une fois la note approuvée.",
+    submitted: "Soumis. En attente d’approbation",
+    approved: "Approuvé. Le versement suit",
+    paid: "L’argent a été versé",
   },
 };

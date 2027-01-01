@@ -229,6 +229,7 @@ export const translations: typeof enTranslations = {
         "Bukti pembayaran terlampir. Tambahkan jumlah sebelum mengajukan biaya.",
       savedNeedsReceipt: "Lampirkan bukti pembayaran sebelum mengajukan biaya.",
       submit: "Simpan draf",
+      tripTitle: "Tambahkan bukti ke perjalanan",
     },
   },
   list: {
@@ -527,5 +528,16 @@ export const translations: typeof enTranslations = {
       "Tidak ada yang perlu diganti: semua baris dibayar perusahaan.",
     bankAccountInvalid:
       "Pilih akun bank atau kas yang aktif di perusahaan ini.",
+    tripCurrency:
+      "Bukti perjalanan ini dalam {{currency}}. Isi jumlah yang ditagih ke kartu Anda dalam {{currency}}.",
+  },
+  trip: {
+    belongs: "Bukti perjalanan ke {{destination}}",
+    sentTogether:
+      "Semua menunggu di sini sampai perjalanan diselesaikan. Lalu uang harian ditambahkan dan semuanya diajukan bersama.",
+    open: "Buka perjalanan",
+    back: "Kembali ke perjalanan",
+    perDiem: "Uang harian perjalanan",
+    mileage: "Penggantian kilometer mobil sendiri",
   },
 };

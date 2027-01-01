@@ -42,8 +42,17 @@ export function TravelOrdersListControls({
       type="button"
       size="sm"
       onClick={() => {
-        void import("../create/definition").then((def) =>
-          push(def.default.POST, { data: { companyId } }),
+        void Promise.all([
+          import("../create/definition"),
+          import("../[orderId]/get/definition"),
+        ]).then(([{ default: action }, { default: record }]) =>
+          push(action.POST, {
+            data: { companyId },
+            replaceOnSuccess: {
+              endpoint: record.GET,
+              getUrlPathParams: ({ order }) => ({ orderId: order.id }),
+            },
+          }),
         );
       }}
     >

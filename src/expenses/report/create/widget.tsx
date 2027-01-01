@@ -129,6 +129,17 @@ export function ExpenseReportCreateWidget({
     );
   };
 
+  const backToTrip = (orderId: string): void => {
+    if (navigation.canGoBack) {
+      navigation.pop();
+      return;
+    }
+    void import("@/expenses/travel/orders/[orderId]/get/definition").then(
+      (def) =>
+        navigation.replace(def.default.GET, { urlPathParams: { orderId } }),
+    );
+  };
+
   if (data !== undefined) {
     const { report } = data;
     const ready = report.total > 0 && data.receiptSaved === true;
@@ -154,13 +165,21 @@ export function ExpenseReportCreateWidget({
           <Button
             type="button"
             disabled={submission.isPending}
-            onClick={continueReport}
+            onClick={
+              travelOrderId ? () => backToTrip(travelOrderId) : continueReport
+            }
           >
-            {t(canSend ? "widget.submit" : "widget.openReport")}
+            {t(
+              travelOrderId
+                ? "trip.back"
+                : canSend
+                  ? "widget.submit"
+                  : "widget.openReport",
+            )}
           </Button>
         }
         secondaryActions={
-          canSend && (
+          (canSend || travelOrderId) && (
             <Button type="button" variant="outline" onClick={openReport}>
               {t("widget.openReport")}
             </Button>
@@ -174,7 +193,13 @@ export function ExpenseReportCreateWidget({
               ? t("submit.success.title")
               : report.total > 0
                 ? t("create.widget.savedAmount", {
-                    amount: formatMoney(report.total, report.currency, locale),
+                    amount: formatMoney(
+                      // A trip's report can hold earlier receipts too.
+                      (travelOrderId && form.getValues("amount")) ||
+                        report.total,
+                      report.currency,
+                      locale,
+                    ),
                   })
                 : t("create.success.title")
           }
@@ -279,7 +304,8 @@ export function ExpenseReportCreateWidget({
   );
   return (
     <AdminForm
-      title={t("create.title")}
+      title={t(travelOrderId ? "create.widget.tripTitle" : "create.title")}
+      overrideTitle={Boolean(travelOrderId)}
       backButton={<ExpensesBackButton />}
       width="compact"
       stickyPrimaryAction
@@ -368,11 +394,13 @@ export function ExpenseReportCreateWidget({
               fieldName="paidBy"
               field={withValue(c.paidBy, undefined, null)}
             />
-            <CurrencySelectFieldWidget
-              fieldName="currency"
-              field={withValue(c.currency, undefined, null)}
-              emptyIsCompanyCurrency
-            />
+            {!travelOrderId && (
+              <CurrencySelectFieldWidget
+                fieldName="currency"
+                field={withValue(c.currency, undefined, null)}
+                emptyIsCompanyCurrency
+              />
+            )}
             <NumberFieldWidget
               fieldName="taxRate"
               field={withValue(c.taxRate, undefined, null)}

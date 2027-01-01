@@ -11,18 +11,21 @@ import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
 import { LogbookIssueDB, TripPurposeDB, TripPurposeOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { REQUIRED_MARK } from "../../shared/endpoint-basics";
 
 const readingSchema = z.coerce.number().int().min(0).max(5_000_000);
 
 export const driveRequestFields = {
   tripDate: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.DATE,
     label: "fields.tripDate" as const,
     schema: accountingDateSchema,
   }),
   route: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.TEXT,
     label: "fields.route" as const,
     description: "trip.routeHelp" as const,
@@ -37,6 +40,7 @@ export const driveRequestFields = {
   }),
   purpose: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.SELECT,
     label: "fields.tripPurpose" as const,
     options: TripPurposeOptions,
@@ -44,12 +48,14 @@ export const driveRequestFields = {
   }),
   odometerStart: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.INT,
     label: "fields.odometerStart" as const,
     schema: readingSchema,
   }),
   odometerEnd: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.INT,
     label: "fields.odometerEnd" as const,
     schema: readingSchema,

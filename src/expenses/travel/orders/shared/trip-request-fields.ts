@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { TravelTransportDB, TravelTransportOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { REQUIRED_MARK } from "../../shared/endpoint-basics";
 
 const countrySchema = z
   .string()
@@ -19,18 +20,21 @@ const countrySchema = z
 export const tripRequestFields = {
   purpose: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.TEXT,
     label: "fields.purpose" as const,
     schema: z.string().trim().min(2).max(500),
   }),
   destination: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.TEXT,
     label: "fields.destination" as const,
     schema: z.string().trim().min(2).max(200),
   }),
   destinationCountry: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.COUNTRY_SELECT,
     label: "fields.destinationCountry" as const,
     description: "fields.destinationCountryHelp" as const,
@@ -38,18 +42,21 @@ export const tripRequestFields = {
   }),
   departAt: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.DATETIME,
     label: "fields.departAt" as const,
     schema: dateSchema,
   }),
   returnAt: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.DATETIME,
     label: "fields.returnAt" as const,
     schema: dateSchema,
   }),
   transport: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
+    theme: REQUIRED_MARK,
     fieldType: FieldDataType.SELECT,
     label: "fields.transport" as const,
     options: TravelTransportOptions,

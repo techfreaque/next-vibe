@@ -235,6 +235,7 @@ export const translations: typeof enTranslations = {
         "Votre justificatif est joint. Ajoutez le montant avant d’envoyer la note.",
       savedNeedsReceipt: "Joignez le justificatif avant d’envoyer la note.",
       submit: "Enregistrer le brouillon",
+      tripTitle: "Ajouter un justificatif au déplacement",
     },
   },
   list: {
@@ -537,5 +538,16 @@ export const translations: typeof enTranslations = {
       "Rien à rembourser : l'entreprise a réglé toutes les lignes.",
     bankAccountInvalid:
       "Choisissez un compte de banque ou de caisse actif de cette entreprise.",
+    tripCurrency:
+      "Les justificatifs de ce déplacement sont en {{currency}}. Saisissez le montant débité en {{currency}}.",
+  },
+  trip: {
+    belongs: "Justificatifs du déplacement à {{destination}}",
+    sentTogether:
+      "Ils attendent ici que le déplacement soit soldé. Les indemnités s’ajoutent alors et tout part ensemble.",
+    open: "Ouvrir le déplacement",
+    back: "Retour au déplacement",
+    perDiem: "Indemnités journalières du déplacement",
+    mileage: "Indemnités kilométriques du véhicule personnel",
   },
 };

@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  countryName,
-  toIntlLocale,
-} from "next-vibe/core/i18n/core/language-utils";
+import { countryName } from "next-vibe/core/i18n/core/language-utils";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import {
   useWidgetIsInteractive,
@@ -15,7 +12,7 @@ import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../../i18n";
-import { money, wallClock } from "../../shared/format";
+import { wallClock } from "../../shared/format";
 import travelOrderGet, {
   type TravelOrderGetResponse,
 } from "../[orderId]/get/definition";
@@ -38,14 +35,13 @@ export function useTravelOrder(orderId: string | undefined): {
   return { order, problem: error?.message };
 }
 
-/** Who travels, where, when and what it costs. */
+/** Who travels, where, when and how. */
 export function TravelOrderSummary({
   order,
 }: {
   order: TravelOrderView;
 }): JSX.Element {
   const locale = useWidgetLocale();
-  const intlLocale = toIntlLocale(locale);
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <DetailGrid columns={2}>
@@ -71,20 +67,6 @@ export function TravelOrderSummary({
         label={t("fields.returnAt")}
         value={wallClock(order.returnAt, locale)}
       />
-      <DetailField
-        label={t("fields.perDiem")}
-        value={money(order.perDiemCents, order.currency, intlLocale)}
-      />
-      <DetailField
-        label={t("fields.mileage")}
-        value={money(order.mileageCents, order.currency, intlLocale)}
-      />
-      {order.advanceCents > 0 ? (
-        <DetailField
-          label={t("fields.advance")}
-          value={money(order.advanceCents, order.currency, intlLocale)}
-        />
-      ) : null}
     </DetailGrid>
   );
 }

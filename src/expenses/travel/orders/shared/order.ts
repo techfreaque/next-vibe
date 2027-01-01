@@ -15,16 +15,13 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { expenseReports } from "@/expenses/db";
 import { hrEmployees } from "@/hr/db";
 
 import { type TravelOrder, travelOrders } from "../../db";
 import { TravelOrderStatus, TravelTransport } from "../../enum";
-import { scopedTranslation, type TravelTranslationKey } from "../../i18n";
-import {
-  computeMileageCents,
-  computePerDiem,
-  type PerDiemResult,
-} from "../../shared/calculator";
+import { scopedTranslation } from "../../i18n";
+import type { PerDiemResult } from "../../shared/calculator";
 import {
   companyAssetExists,
   isTravelApprover,
@@ -38,10 +35,18 @@ import {
   type TravelReader,
 } from "../../shared/company";
 import type { TravelOrderRow, TravelOrderView } from "./order-fields";
+import { calculateOrder, type OrderCalculationInput } from "./price";
+import {
+  takesReceipts,
+  TRIP_REPORT_COLUMNS,
+  type TripReport,
+} from "./trip-report";
 
 export interface OrderAccess {
   order: TravelOrder;
   employeeName: string;
+  /** The expense report with the trip's receipts. */
+  report: TripReport | null;
   company: TravelCompany;
   own: boolean;
   canDecide: boolean;
@@ -56,9 +61,17 @@ export async function loadOrderAccess(
   locale: CountryLanguage,
 ): Promise<ResponseType<OrderAccess>> {
   const [row] = await reader
-    .select({ order: travelOrders, employeeName: hrEmployees.name })
+    .select({
+      order: travelOrders,
+      employeeName: hrEmployees.name,
+      report: TRIP_REPORT_COLUMNS,
+    })
     .from(travelOrders)
     .innerJoin(hrEmployees, eq(hrEmployees.id, travelOrders.employeeId))
+    .leftJoin(
+      expenseReports,
+      eq(expenseReports.id, travelOrders.expenseReportId),
+    )
     .where(eq(travelOrders.id, orderId))
     .limit(1);
   if (!row) {
@@ -107,6 +120,7 @@ export async function loadOrderAccess(
   return success({
     order: row.order,
     employeeName: row.employeeName,
+    report: row.report,
     company: company.data,
     own,
     canDecide,
@@ -156,62 +170,6 @@ export function toOrderView(
     advanceCents: order.advanceCents,
     expenseReportId: order.expenseReportId,
   };
-}
-
-export interface OrderCalculationInput {
-  destinationCountry: string;
-  departAt: Date;
-  returnAt: Date;
-  transport: TravelOrder["transport"];
-  distanceKm: number;
-  breakfasts: number;
-  lunches: number;
-  dinners: number;
-  foreignDailyRateCents: number | null;
-}
-
-export type OrderCalculation =
-  | {
-      ok: true;
-      perDiem: PerDiemResult;
-      mileageCents: number;
-    }
-  | {
-      ok: false;
-      key: TravelTranslationKey;
-      params?: Record<string, string>;
-    };
-
-/** Validates the trip facts and prices them with the country rules. */
-export function calculateOrder(
-  company: TravelCompany,
-  input: OrderCalculationInput,
-): OrderCalculation {
-  if (input.returnAt.getTime() <= input.departAt.getTime()) {
-    return { ok: false, key: "errors.returnBeforeDeparture" };
-  }
-  const foreign = input.destinationCountry !== company.country;
-  if (foreign && input.foreignDailyRateCents === null) {
-    return {
-      ok: false,
-      key: "errors.foreignRateMissing",
-      params: { country: input.destinationCountry },
-    };
-  }
-  const perDiem = computePerDiem(company.profile.travel, {
-    departAt: input.departAt,
-    returnAt: input.returnAt,
-    breakfasts: input.breakfasts,
-    lunches: input.lunches,
-    dinners: input.dinners,
-    foreignDailyRateCents: foreign ? input.foreignDailyRateCents : null,
-  });
-  const mileageCents = computeMileageCents(
-    company.profile.travel,
-    input.distanceKm,
-    input.transport === TravelTransport.PRIVATE_CAR,
-  );
-  return { ok: true, perDiem, mileageCents };
 }
 
 export type TripRequest = Pick<
@@ -328,8 +286,14 @@ const CHANGEABLE: readonly TravelOrder["status"][] = [
   TravelOrderStatus.REJECTED,
 ];
 
-/** What the caller may do with the trip before it is settled. */
-export function orderRights({ order, own, isFinance, company }: OrderAccess): {
+/** What the caller may do with the trip. A receipt can also come later. */
+export function orderRights({
+  order,
+  own,
+  isFinance,
+  company,
+  report,
+}: OrderAccess): {
   canChange: boolean;
   canWithdraw: boolean;
   canAddReceipt: boolean;
@@ -341,7 +305,10 @@ export function orderRights({ order, own, isFinance, company }: OrderAccess): {
   return {
     canChange,
     canWithdraw,
-    canAddReceipt: canWithdraw && order.expenseReportId === null,
+    canAddReceipt:
+      worker &&
+      (canWithdraw || order.status === TravelOrderStatus.SETTLED) &&
+      takesReceipts(report),
   };
 }
 
@@ -380,17 +347,33 @@ export async function loadOrderForStep(
   });
 }
 
-/** The order as a list or record row: with its total and the caller's next step. */
+/** What the traveller gets back, before the advance is taken off. */
+function backCents(order: TravelOrder, report: TripReport | null): number {
+  const inReport = toCents(Number(report?.reimbursableTotal ?? 0));
+  switch (order.status) {
+    case TravelOrderStatus.REJECTED:
+    case TravelOrderStatus.WITHDRAWN:
+      return 0;
+    case TravelOrderStatus.SETTLED:
+      // The allowances are lines of the report by now.
+      return inReport;
+    default:
+      return inReport + order.perDiemCents + order.mileageCents;
+  }
+}
+
+/** The order as a list or record row: what comes back and the caller's next step. */
 export function toOrderRow(
   order: TravelOrder,
   employeeName: string,
   companyCountry: string,
+  report: TripReport | null,
   caller: { own: boolean; canDecide: boolean; isFinance: boolean },
 ): TravelOrderRow {
   return {
     ...toOrderView(order, employeeName, companyCountry),
     vehicleAssetId: order.vehicleAssetId,
-    total: (order.perDiemCents + order.mileageCents) / 100,
+    total: backCents(order, report) / 100,
     canDecide: caller.canDecide && order.status === TravelOrderStatus.REQUESTED,
     canSettle:
       (caller.own || caller.isFinance) &&

@@ -1,14 +1,11 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
-  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -19,9 +16,10 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { TravelTransport } from "../../enum";
-import { money } from "../../shared/format";
-import { PerDiemDayTable } from "../shared/day-table";
+import { paybackOf } from "../shared/price";
+import { TripEstimate } from "../shared/trip-estimate";
 import { TripExtras, TripFields } from "../shared/trip-form";
+import { TripPaybackView } from "../shared/trip-payback";
 import type definition from "./definition";
 
 export function TravelOrderCreateWidget({
@@ -31,12 +29,12 @@ export function TravelOrderCreateWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const locale = useWidgetLocale();
-  const intlLocale = toIntlLocale(locale);
   const c = field.children;
   const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
-  const companyId = useWidgetForm<typeof definition.POST>().watch("companyId");
+  const [companyId, employeeId] = useWidgetForm<typeof definition.POST>().watch(
+    ["companyId", "employeeId"],
+  );
   const openTrip = (orderId: string): void => {
     void import("../[orderId]/get/definition").then(({ default: def }) =>
       push(def.GET, { urlPathParams: { orderId } }),
@@ -46,13 +44,6 @@ export function TravelOrderCreateWidget({
     <AdminForm
       title={t("create.title")}
       description={t("create.description")}
-      notice={
-        <ResultBanner
-          variant="warning"
-          title={t("draft.title")}
-          message={t("draft.notice")}
-        />
-      }
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "create.submit" }}
@@ -64,12 +55,8 @@ export function TravelOrderCreateWidget({
           <>
             <ResultBanner
               variant="success"
-              title={`${data.order.orderNumber}: ${t(data.order.status)}`}
-              message={
-                data.order.transport === TravelTransport.COMPANY_VEHICLE
-                  ? t("get.companyCarHelp")
-                  : undefined
-              }
+              title={t("create.success")}
+              message={`${data.order.destination} · ${data.order.orderNumber} · ${t(data.order.status)}`}
             >
               {interactive && (
                 <Button type="button" onClick={() => openTrip(data.order.id)}>
@@ -77,51 +64,39 @@ export function TravelOrderCreateWidget({
                 </Button>
               )}
             </ResultBanner>
-            <DetailGrid columns={2}>
-              <DetailField
-                label={t("fields.perDiem")}
-                value={money(
-                  data.order.perDiemCents,
-                  data.order.currency,
-                  intlLocale,
-                )}
-              />
-              <DetailField
-                label={t("fields.mileage")}
-                value={money(
-                  data.order.mileageCents,
-                  data.order.currency,
-                  intlLocale,
-                )}
-              />
-              <DetailField
-                label={t("fields.legalBasis")}
-                value={data.legalBasis}
-              />
-            </DetailGrid>
-            <PerDiemDayTable
-              days={data.days}
+            <TripPaybackView
+              payback={paybackOf({
+                ...data.order,
+                days: data.days,
+                receipts: [],
+              })}
               currency={data.order.currency}
-              intlLocale={intlLocale}
-              labels={{
-                title: t("fields.days"),
-                day: t("fields.day"),
-                hours: t("fields.hours"),
-                allowance: t("fields.allowance"),
-                mealCut: t("fields.mealCut"),
-                amount: t("fields.amount"),
-              }}
+              companyCar={
+                data.order.transport === TravelTransport.COMPANY_VEHICLE
+              }
             />
+            <Div className="text-xs text-muted-foreground">
+              {t("payback.basis", { basis: data.legalBasis })}
+            </Div>
           </>
         ) : undefined
       }
     >
       <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <EntityPickerFieldWidget fieldName="employeeId" field={c.employeeId} />
+        <EntityPickerFieldWidget
+          fieldName="employeeId"
+          field={{ ...c.employeeId, emptyLabel: "create.forMe" }}
+        />
         <TripFields fields={c} companyId={companyId} />
       </Div>
       <TripExtras fields={c} />
+      {interactive ? (
+        <TripEstimate
+          companyId={companyId}
+          person={employeeId ? undefined : { you: true }}
+        />
+      ) : null}
     </AdminForm>
   );
 }

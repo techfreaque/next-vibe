@@ -227,6 +227,7 @@ export const translations = {
         "Your receipt is attached. Add the amount before you send the claim.",
       savedNeedsReceipt: "Attach the receipt before you send the claim.",
       submit: "Save draft",
+      tripTitle: "Add a receipt to the trip",
     },
   },
   list: {
@@ -520,5 +521,16 @@ export const translations = {
       "The journal entry could not be booked. Check the accounts and, for foreign currency, the exchange rate.",
     nothingToReimburse: "Nothing to reimburse: the company paid every line.",
     bankAccountInvalid: "Pick an active bank or cash account of this company.",
+    tripCurrency:
+      "Receipts of this trip are in {{currency}}. Enter the amount your card was charged in {{currency}}.",
+  },
+  trip: {
+    belongs: "Receipts of the trip to {{destination}}",
+    sentTogether:
+      "They wait here until the trip is settled. Then the allowance joins them and everything is sent in together.",
+    open: "Open the trip",
+    back: "Back to the trip",
+    perDiem: "Daily allowance for the trip",
+    mileage: "Mileage for the own car",
   },
 };

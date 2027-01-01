@@ -231,6 +231,7 @@ export const translations: typeof enTranslations = {
         "La ricevuta è allegata. Aggiungi l’importo prima di inviare la spesa.",
       savedNeedsReceipt: "Allega la ricevuta prima di inviare la spesa.",
       submit: "Salva bozza",
+      tripTitle: "Aggiungi una ricevuta alla trasferta",
     },
   },
   list: {
@@ -529,5 +530,16 @@ export const translations: typeof enTranslations = {
       "Niente da rimborsare: l'azienda ha pagato tutte le voci.",
     bankAccountInvalid:
       "Scegli un conto bancario o di cassa attivo di questa azienda.",
+    tripCurrency:
+      "Le ricevute di questa trasferta sono in {{currency}}. Inserisci l’importo addebitato in {{currency}}.",
+  },
+  trip: {
+    belongs: "Ricevute della trasferta a {{destination}}",
+    sentTogether:
+      "Restano qui finché la trasferta non è liquidata. Poi si aggiunge la diaria e parte tutto insieme.",
+    open: "Apri la trasferta",
+    back: "Torna alla trasferta",
+    perDiem: "Diaria della trasferta",
+    mileage: "Rimborso chilometrico per l’auto propria",
   },
 };

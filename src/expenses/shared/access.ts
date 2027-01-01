@@ -317,7 +317,8 @@ export interface ReportRights {
   canWrite: boolean;
 }
 
-const EDITABLE: readonly string[] = [
+/** A report whose lines may still change. */
+export const EDITABLE_REPORT_STATUSES: readonly ExpenseReport["status"][] = [
   ExpenseReportStatus.DRAFT,
   ExpenseReportStatus.REFUSED,
 ];
@@ -340,7 +341,7 @@ export function reportRights(
   const writer = member.role !== CompanyMemberRole.VIEWER;
   const finance = isFinance(member.role);
   const worker = (own && writer) || finance;
-  const editable = EDITABLE.includes(report.status);
+  const editable = EDITABLE_REPORT_STATUSES.includes(report.status);
   return {
     canRead: seesAllReports(member.role) || own || manages,
     canEdit: editable && worker,

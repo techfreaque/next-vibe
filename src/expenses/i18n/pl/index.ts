@@ -230,6 +230,7 @@ export const translations: typeof enTranslations = {
         "Dowód zakupu jest dołączony. Wpisz kwotę przed wysłaniem wydatku.",
       savedNeedsReceipt: "Dołącz dowód zakupu przed wysłaniem wydatku.",
       submit: "Zapisz szkic",
+      tripTitle: "Dodaj rachunek do wyjazdu",
     },
   },
   list: {
@@ -527,5 +528,16 @@ export const translations: typeof enTranslations = {
     nothingToReimburse:
       "Nie ma nic do zwrotu: firma opłaciła wszystkie pozycje.",
     bankAccountInvalid: "Wybierz aktywny rachunek bankowy lub kasę tej firmy.",
+    tripCurrency:
+      "Rachunki z tego wyjazdu liczymy w {{currency}}. Wpisz kwotę, którą pobrano z karty w {{currency}}.",
+  },
+  trip: {
+    belongs: "Rachunki z wyjazdu: {{destination}}",
+    sentTogether:
+      "Czekają tu do rozliczenia wyjazdu. Potem dołączy dieta i wszystko pójdzie razem.",
+    open: "Otwórz wyjazd",
+    back: "Wróć do wyjazdu",
+    perDiem: "Dieta za wyjazd",
+    mileage: "Kilometrówka za własne auto",
   },
 };

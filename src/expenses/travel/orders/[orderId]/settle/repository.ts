@@ -8,10 +8,7 @@
 import "server-only";
 
 import { and, eq, inArray } from "drizzle-orm";
-import {
-  type CountryLanguage,
-  CurrenciesArr,
-} from "next-vibe/core/i18n/core/config";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   type ResponseType,
@@ -24,12 +21,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { accountNodes } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
 import { expenseReports } from "@/expenses/db";
-import { ExpensePaidBy, ExpenseReportStatus } from "@/expenses/enum";
+import { ExpensePaidBy } from "@/expenses/enum";
+import { EDITABLE_REPORT_STATUSES } from "@/expenses/shared/access";
 import {
   appendExpenseLine,
   type ExpensesTransaction,
   fromCents,
-  nextReportNumber,
   refreshReportTotals,
 } from "@/expenses/shared/report";
 
@@ -37,11 +34,9 @@ import { type TravelOrder, travelOrders } from "../../../db";
 import { TravelOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { travelFail, type TravelReader } from "../../../shared/company";
-import {
-  calculateOrder,
-  loadOrderAccess,
-  toOrderView,
-} from "../../shared/order";
+import { loadOrderAccess, toOrderView } from "../../shared/order";
+import { calculateOrder } from "../../shared/price";
+import { allowanceLineTexts, openTripReport } from "../../shared/trip-report";
 import type {
   TravelOrderSettleRequest,
   TravelOrderSettleResponse,
@@ -69,16 +64,11 @@ async function companyAccount(
   return row ? row.id : false;
 }
 
-interface TripReport {
-  id: string;
-  reportNumber: string;
-}
-
 /** The report that already holds this trip's receipts, while it may change. */
 async function openReceiptReport(
   tx: ExpensesTransaction,
   order: TravelOrder,
-): Promise<TripReport | undefined> {
+): Promise<{ id: string; reportNumber: string } | undefined> {
   if (!order.expenseReportId) {
     return undefined;
   }
@@ -92,43 +82,11 @@ async function openReceiptReport(
     .where(
       and(
         eq(expenseReports.id, order.expenseReportId),
-        inArray(expenseReports.status, [
-          ExpenseReportStatus.DRAFT,
-          ExpenseReportStatus.REFUSED,
-        ]),
+        inArray(expenseReports.status, [...EDITABLE_REPORT_STATUSES]),
       ),
     )
     .for("update");
   return report?.currency === order.currency ? report : undefined;
-}
-
-async function openReport(
-  tx: ExpensesTransaction,
-  order: TravelOrder,
-  returnAt: Date,
-  userId: string,
-): Promise<TripReport | undefined> {
-  const reportNumber = await nextReportNumber(
-    tx,
-    order.companyId,
-    returnAt.getUTCFullYear(),
-  );
-  const [report] = await tx
-    .insert(expenseReports)
-    .values({
-      companyId: order.companyId,
-      employeeId: order.employeeId,
-      reportNumber,
-      title: `${order.orderNumber} ${order.destination}`,
-      status: ExpenseReportStatus.DRAFT,
-      currency: CurrenciesArr.find((code) => code === order.currency) ?? "EUR",
-      createdByUserId: userId,
-    })
-    .returning({
-      id: expenseReports.id,
-      reportNumber: expenseReports.reportNumber,
-    });
-  return report;
 }
 
 export class TravelOrderSettleRepository {
@@ -225,7 +183,7 @@ export class TravelOrderSettleRepository {
           .for("update");
         const report =
           (await openReceiptReport(tx, order)) ??
-          (await openReport(tx, order, returnAt, userId));
+          (await openTripReport(tx, order, returnAt.getUTCFullYear(), userId));
         if (!report) {
           return travelFail(
             locale,
@@ -234,11 +192,11 @@ export class TravelOrderSettleRepository {
           );
         }
         const returnDay = returnAt.toISOString().slice(0, 10);
-        const firstDay = order.departAt.toISOString().slice(0, 10);
+        const texts = allowanceLineTexts({ ...order, returnAt, distanceKm });
         if (calculation.perDiem.totalCents > 0) {
           await appendExpenseLine(tx, report.id, {
             expenseDate: returnDay,
-            description: `${order.orderNumber} ${firstDay}/${returnDay} ${order.destinationCountry}`,
+            description: texts.perDiem,
             accountId: perDiemAccountId ?? undefined,
             amount: fromCents(calculation.perDiem.totalCents),
             taxRate: 0,
@@ -248,7 +206,7 @@ export class TravelOrderSettleRepository {
         if (calculation.mileageCents > 0) {
           await appendExpenseLine(tx, report.id, {
             expenseDate: returnDay,
-            description: `${order.orderNumber} ${distanceKm} km`,
+            description: texts.mileage,
             accountId: mileageAccountId ?? undefined,
             amount: fromCents(calculation.mileageCents),
             taxRate: 0,

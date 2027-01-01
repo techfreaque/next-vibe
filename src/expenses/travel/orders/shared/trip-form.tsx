@@ -7,11 +7,8 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetLogger,
   useWidgetNavigation,
-  useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
@@ -20,13 +17,12 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { type JSX, useEffect } from "react";
 
-import companyDefinition from "@/companies/[companyId]/get/definition";
-
 import { TravelTransport } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { FleetVehiclePicker } from "../../vehicles/picker";
 import type update from "../[orderId]/update/definition";
 import { TravelDateTime } from "./travel-date-time";
+import { useHomeCountry } from "./trip-estimate";
 import type { tripRequestFields } from "./trip-request-fields";
 
 /** Where, when and how: the same questions for a new and a changed trip. */
@@ -45,13 +41,7 @@ export function TripFields({
     "transport",
     "destinationCountry",
   ]);
-  const homeCountry = useApiQuery({
-    endpoint: companyDefinition.GET,
-    urlPathParams: { companyId: companyId ?? "" },
-    options: { enabled: interactive && Boolean(companyId) },
-    logger: useWidgetLogger(),
-    user: useWidgetUser(),
-  }).data?.country;
+  const homeCountry = useHomeCountry(companyId);
   const abroad = Boolean(
     homeCountry && destinationCountry && destinationCountry !== homeCountry,
   );

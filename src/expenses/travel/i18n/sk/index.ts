@@ -159,14 +159,13 @@ export const translations: typeof enTranslations = {
     noApprover:
       "V tejto spoločnosti zatiaľ nikto iný nemôže cestu schváliť. Pridajte majiteľa alebo správcu, prípadne nastavte nadriadeného.",
     howPaid:
-      "Po návrate kliknite na „Vyúčtovať“. Sumy sa prenesú do vyúčtovania výdavkov a odtiaľ sa vyplatia.",
+      "Po návrate kliknite na „Vyúčtovať“. Stravné a doklady sa potom odošlú spolu a vyplatia.",
     approvers: "Môže schváliť",
     decidedBy: "Rozhodnutie vydal(a)",
     decidedOn: "Dátum rozhodnutia",
     approvedBy: "Schválenie: {{name}}, {{date}}",
     rejectedBy: "Zamietnutie: {{name}}, {{date}}",
     addReceipt: "Pridať doklad",
-    receiptTitle: "Doklad: {{destination}}",
     openTrip: "Otvoriť pracovnú cestu",
     loggedDistance: "Kilometre v knihe jázd",
     noLoggedDistance: "Zatiaľ bez záznamu o jazde",
@@ -177,9 +176,11 @@ export const translations: typeof enTranslations = {
       "Jedna pracovná cesta so schválením, stravným, náhradou za auto a výkazom výdavkov.",
     success: "Cesta načítaná",
     trip: "Cesta",
-    money: "Koľko stojí",
-    openTraveller: "Otvoriť zamestnanca",
     back: "Späť",
+    meals: "Poskytnuté jedlá",
+    mealCounts:
+      "Raňajky: {{breakfasts}}, obedy: {{lunches}}, večere: {{dinners}}",
+    onTheWay: "Doprava",
   },
   create: {
     time: "Čas",
@@ -190,11 +191,11 @@ export const translations: typeof enTranslations = {
     clock: "{{label}} (čas v 24-hodinovom formáte)",
     title: "Žiadosť o pracovnú cestu",
     titleShort: "Nová cesta",
-    description:
-      "Zadajte kam a kedy. Stravné a náhrada za auto sa vopred vypočítajú podľa pravidiel vašej krajiny.",
+    description: "Zadajte kam a kedy. Nižšie hneď vidíte, koľko sa preplatí.",
     success: "Žiadosť odoslaná",
     submit: "Požiadať o schválenie",
     more: "Poskytnuté jedlá a preddavok",
+    forMe: "Ja",
   },
   update: {
     title: "Zmeniť pracovnú cestu",
@@ -225,7 +226,7 @@ export const translations: typeof enTranslations = {
     title: "Vyúčtovanie pracovnej cesty",
     titleShort: "Vyúčtovať",
     description:
-      "Zadajte skutočný čas návratu, najazdené km a jedlá. Vznikne vyúčtovanie výdavkov so stravným a náhradou za auto; doklady za hotel a lístky pridáte tam.",
+      "Skontrolujte, ako to naozaj bolo: návrat, km a jedlá. Suma nižšie sa hneď mení.",
     success: "Cesta vyúčtovaná",
     submit: "Vyúčtovať cestu",
     openReport: "Otvoriť vyúčtovanie výdavkov",
@@ -261,7 +262,7 @@ export const translations: typeof enTranslations = {
     noFindings: "Stavy tachometra na seba nadväzujú.",
     chooseCar: "Vyber auto",
     orderText:
-      "Jazda z {{first}} končí na {{from}} km, no skoršia jazda z {{second}} sa začína až na {{to}} km. Niektorý dátum alebo stav nesedí.",
+      "Na tachometri je jazda z {{second}} až za jazdou z {{first}} (pri {{to}} km), no dátum má skorší. Niektorý dátum alebo stav nesedí.",
     enterMissing: "Zapísať chýbajúcu jazdu",
     nothingFound: "Hľadaniu nezodpovedá žiadna jazda.",
     search: "Hľadať podľa miesta, zákazníka, vodiča alebo dátumu",
@@ -439,5 +440,39 @@ export const translations: typeof enTranslations = {
     submit: "Stornovať jazdu",
     reason: "Prečo jazdu stornuješ?",
     reasonHelp: "Napríklad: zapísaná dvakrát.",
+  },
+  payback: {
+    column: "Na preplatenie",
+    you: "Dostanete späť {{amount}}",
+    person: "{{name}} dostane späť {{amount}}",
+    someone: "Za túto cestu sa preplatí {{amount}}",
+    nothing: "Za túto cestu sa zatiaľ nič neprepláca",
+    giveBack: "{{amount}} z preddavku sa vráti firme",
+    cancelled: "Táto cesta sa neuskutoční, preto sa nič nevypláca",
+    day: "Stravné {{day}}",
+    hours: "{{hours}} hod. na ceste",
+    tooShort: "príliš krátko na stravné",
+    mealCut: "{{allowance}} mínus {{cut}} za poskytnuté jedlo",
+    perKm: "{{km}} km po {{rate}}",
+    receiptOf: "Doklad z {{day}}",
+    companyPaid: "platila firma, neráta sa",
+    advance: "Preddavok, už vyplatený",
+    sum: "Spolu na preplatenie",
+    owed: "Vráti sa firme",
+    waiting: "Zadajte odchod a návrat a tu uvidíte, koľko sa preplatí.",
+    receiptsLater:
+      "Hotel, lístky a taxík sa pripočítajú. Doklady pridáte na stránke cesty.",
+    receiptHint:
+      "Platili ste hotel, lístok alebo taxík? Pridajte doklad a započíta sa.",
+    basis:
+      "Vypočítané podľa: {{basis}}. Pred vyplatením dajte sadzby skontrolovať účtovníkovi.",
+  },
+  next: {
+    draftTitle: "Zostáva jeden krok: odoslať",
+    draftHelp:
+      "Otvorte vyúčtovanie a odošlite ho. Po schválení sa peniaze vyplatia.",
+    submitted: "Odoslané. Čaká na schválenie",
+    approved: "Schválené. Nasleduje vyplatenie",
+    paid: "Peniaze sú vyplatené",
   },
 };

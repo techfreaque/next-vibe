@@ -147,6 +147,31 @@ export function fitToDate(
   };
 }
 
+/** The readings next to the contradicted neighbour; the distance is kept. */
+export function movedToFit(
+  conflict: NonNullable<DateFit["conflict"]>,
+  start: number | undefined,
+  end: number | undefined,
+): { odometerStart?: number; odometerEnd?: number } {
+  const length =
+    start !== undefined && end !== undefined ? Math.max(0, end - start) : 0;
+  if (conflict.kind === "BEFORE") {
+    const limit = conflict.with.odometerEnd;
+    return {
+      odometerStart: limit,
+      odometerEnd: end !== undefined && end < limit ? limit + length : end,
+    };
+  }
+  const limit = conflict.with.odometerStart;
+  return {
+    odometerStart:
+      start !== undefined && start > limit
+        ? Math.max(0, limit - length)
+        : start,
+    odometerEnd: limit,
+  };
+}
+
 export interface LogbookSummary {
   businessKm: number;
   privateKm: number;

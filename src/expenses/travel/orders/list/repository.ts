@@ -11,6 +11,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { expenseReports } from "@/expenses/db";
 import { isoDay } from "@/expenses/shared/endpoint-basics";
 import { documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
@@ -24,6 +25,7 @@ import {
   travelFail,
 } from "../../shared/company";
 import { toOrderRow } from "../shared/order";
+import { TRIP_REPORT_COLUMNS } from "../shared/trip-report";
 import type {
   TravelOrdersListRequest,
   TravelOrdersListResponse,
@@ -102,19 +104,24 @@ export class TravelOrdersListRepository {
           order: travelOrders,
           employeeName: hrEmployees.name,
           managerId: hrEmployees.managerId,
+          report: TRIP_REPORT_COLUMNS,
         })
         .from(travelOrders)
         .innerJoin(hrEmployees, eq(hrEmployees.id, travelOrders.employeeId))
+        .leftJoin(
+          expenseReports,
+          eq(expenseReports.id, travelOrders.expenseReportId),
+        )
         .where(and(...filters))
         // The trip somebody just asked for is on top, whenever it starts.
         .orderBy(desc(travelOrders.createdAt))
         .limit(TRAVEL_ORDERS_LIMIT);
       return success({
         profileId: company.data.profile.id,
-        orders: rows.map(({ order, employeeName, managerId }) => {
+        orders: rows.map(({ order, employeeName, managerId, report }) => {
           const own = order.employeeId === self;
           const manages = self !== null && managerId === self;
-          return toOrderRow(order, employeeName, company.data.country, {
+          return toOrderRow(order, employeeName, company.data.country, report, {
             own,
             canDecide: !own && (isTravelApprover(role) || manages),
             isFinance,

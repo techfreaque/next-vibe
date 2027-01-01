@@ -58,6 +58,26 @@ export const perDiemDaySchema = z.object({
   amountCents: z.number().int(),
 });
 
+/** What the traveller gets back and every part it is made of. */
+export const tripPaybackSchema = z.object({
+  days: z.array(perDiemDaySchema),
+  perDiemCents: z.number().int(),
+  distanceKm: z.number().int(),
+  mileageCents: z.number().int(),
+  receipts: z.array(
+    z.object({
+      id: z.uuid(),
+      description: z.string(),
+      expenseDate: z.string(),
+      amountCents: z.number().int(),
+      companyPaid: z.boolean(),
+    }),
+  ),
+  totalCents: z.number().int(),
+  advanceCents: z.number().int(),
+  dueCents: z.number().int(),
+});
+
 /** The row as response fields, for the list and the trip page. */
 export const travelOrderRowFields = {
   id: responseField(scopedTranslation, {
@@ -163,7 +183,7 @@ export const travelOrderRowFields = {
   }),
   total: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
-    label: "fields.total" as const,
+    label: "payback.column" as const,
     schema: z.number(),
   }),
   expenseReportId: responseField(scopedTranslation, {

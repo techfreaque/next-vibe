@@ -12,6 +12,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { ExpenseReportStatusDB } from "@/expenses/enum";
+
 import { scopedTranslation } from "../../../i18n";
 import {
   EXAMPLE_COMPANY_ID,
@@ -22,6 +24,7 @@ import {
 import {
   EXAMPLE_ORDER_ROW,
   travelOrderRowFields,
+  tripPaybackSchema,
 } from "../../shared/order-fields";
 
 const TravelOrderGetWidgetLazy = lazyWidget(() =>
@@ -61,6 +64,26 @@ const { GET } = createEndpoint({
         schema: z.uuid(),
       }),
       ...travelOrderRowFields,
+      isOwn: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean(),
+      }),
+      payback: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "payback.column" as const,
+        schema: tripPaybackSchema,
+      }),
+      reportStatus: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.expenseReport" as const,
+        schema: z.enum(ExpenseReportStatusDB).nullable(),
+      }),
+      legalBasis: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.legalBasis" as const,
+        schema: z.string(),
+      }),
       loggedDistanceKm: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.loggedDistance",
@@ -138,6 +161,27 @@ const { GET } = createEndpoint({
       default: {
         ...EXAMPLE_ORDER_ROW,
         companyId: EXAMPLE_COMPANY_ID,
+        isOwn: true,
+        payback: {
+          days: [
+            {
+              day: "2026-03-10",
+              hours: 12.5,
+              allowanceCents: 3420,
+              mealCutCents: 0,
+              amountCents: 3420,
+            },
+          ],
+          perDiemCents: 3420,
+          distanceKm: 160,
+          mileageCents: 4320,
+          receipts: [],
+          totalCents: 7740,
+          advanceCents: 0,
+          dueCents: 7740,
+        },
+        reportStatus: null,
+        legalBasis: "Zákon 283/2002 Z. z. § 5, § 7; opatrenie MPSVR",
         loggedDistanceKm: null,
         vehicleName: null,
         companyCity: "Bratislava",
