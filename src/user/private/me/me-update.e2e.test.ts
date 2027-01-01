@@ -178,6 +178,19 @@ describe("E2E: profile settings", () => {
       .waitFor();
   }, SLOW_PAGE_TIMEOUT_MS);
 
+  e2e.it("saves for two people of the same name who chose no handle", async (fixtures) => {
+    for (const tag of ["me-namesake-a", "me-namesake-b"]) {
+      const account = await signedInAccount(fixtures, tag);
+      const form = await openEditor(fixtures, account);
+      await form.fill({ basicInfo: { privateName: "E2E Namesake" } });
+      const result = await form.submit();
+      expect(result.sent, JSON.stringify(result)).toBe(true);
+      const [saved] = await db.select().from(users).where(eq(users.id, account.user.id));
+      expect(saved.privateName).toBe("E2E Namesake");
+      expect(saved.creatorSlug).toBeNull();
+    }
+  }, SLOW_PAGE_TIMEOUT_MS);
+
   e2e.it("rejects a malformed link before saving", async (fixtures) => {
     const account = await signedInAccount(fixtures, "me-invalid");
     const form = await openEditor(fixtures, account);

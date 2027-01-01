@@ -50,22 +50,6 @@ import type {
 } from "./types";
 
 /**
- * Derive a URL-safe slug from a display name.
- * "Jane Doe" → "jane-doe", "Ünïcödé!" → "unicode"
- */
-export function deriveSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replaceAll(/[\u0300-\u036F]/g, "") // strip diacritics
-    .replaceAll(/[^a-z0-9\s-]/g, "") // keep alphanumeric, spaces, hyphens
-    .trim()
-    .replaceAll(/[\s]+/g, "-") // spaces → hyphens
-    .replaceAll(/-{2,}/g, "-") // collapse multiple hyphens
-    .slice(0, 60); // max length
-}
-
-/**
  * User Repository
  */
 export class UserRepository {
@@ -280,7 +264,7 @@ export class UserRepository {
       const completeUser: CompleteUserType = {
         ...standardUser,
         stripeCustomerId: user.stripeCustomerId,
-        creatorSlug: user.creatorSlug ?? deriveSlug(user.publicName),
+        creatorSlug: user.creatorSlug,
         bio: user.bio,
         websiteUrl: user.websiteUrl,
         twitterUrl: user.twitterUrl,
