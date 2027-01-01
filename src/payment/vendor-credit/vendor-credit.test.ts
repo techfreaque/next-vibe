@@ -6,7 +6,15 @@
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  setSystemTime,
+} from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
@@ -47,6 +55,8 @@ const issueDate = new Date("2026-11-15T00:00:00Z");
 const SUPPLIER = "Office Supplies Ltd";
 
 beforeAll(async () => {
+  // The only open period is 2026, and refunds and reversals are booked today.
+  setSystemTime(new Date("2026-11-30T12:00:00Z"));
   await pg.exec(`
     CREATE TABLE company_tax_regimes (company_id uuid NOT NULL, effective_from date NOT NULL, regime text NOT NULL, recorded_by uuid, recorded_at timestamp DEFAULT now(), PRIMARY KEY (company_id, effective_from));
     CREATE TABLE companies (id uuid PRIMARY KEY, currency text, country text, name text, fiscal_year_start int NOT NULL DEFAULT 1, is_active boolean NOT NULL DEFAULT true);
@@ -123,7 +133,10 @@ beforeAll(async () => {
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
-afterAll(() => pg.close());
+afterAll(() => {
+  setSystemTime();
+  return pg.close();
+});
 
 interface BillOptions {
   quantity?: number;
