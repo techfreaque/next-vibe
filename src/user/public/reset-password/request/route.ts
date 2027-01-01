@@ -18,6 +18,7 @@ export const { POST, tools } = endpointsHandler({
         ignoreErrors: true,
       },
     ],
-    handler: ({ logger }) => PasswordRepository.handleResetRequest(logger),
+    handler: ({ logger, t }) =>
+      PasswordRepository.handleResetRequest(logger, t),
   },
 });

@@ -13,11 +13,9 @@ const getCountries = lazyRegionalCountryNames("pt", {
 });
 
 export const translations: typeof enTranslations = {
-  appName: "unbottled.ai",
   appDescription:
     "IA para conversar com liberdade em {{modelCount}} modelos. Você escolhe o nível de censura e mantém o controle sobre sua privacidade.",
   framework: "NextVibe.dev",
-  websiteUrl: "https://unbottled.ai",
   group: {
     name: "Unbottled.ai",
     foundedYear: 2024,

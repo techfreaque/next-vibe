@@ -29,6 +29,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { renderSVG } from "uqr";
 import { z } from "zod";
 
+import { SITE } from "@/generated/site/pages";
+
 import type {
   TwoFactorPostRequestOutput,
   TwoFactorPostResponseOutput,
@@ -47,7 +49,6 @@ import {
   verifyTotp,
 } from "./totp";
 
-const ISSUER = "unbottled.ai";
 const MAX_FAILURES = 5;
 const FAILURE_WINDOW_MS = 10 * 60 * 1000;
 
@@ -276,7 +277,7 @@ export class TwoFactorRepository {
               updatedAt: new Date(),
             })
             .where(eq(users.id, userId));
-          const otpauthUri = buildOtpauthUri(secret, row.email, ISSUER);
+          const otpauthUri = buildOtpauthUri(secret, row.email, SITE.name);
           const svg = renderSVG(otpauthUri, { border: 2 });
           logger.debug("2FA setup started", { userId });
           return success(

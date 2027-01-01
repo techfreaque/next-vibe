@@ -264,6 +264,7 @@ export const translations: typeof enTranslations = {
       email_generation_failed: "Gagal membuat email",
     },
     success: {
+      sent: "If an account with that email exists, a password reset link has been sent.",
       title: "Permintaan terkirim",
       description: "Permintaan pengaturan ulang kata sandi berhasil dikirim",
     },

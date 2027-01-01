@@ -14,11 +14,8 @@ import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { publicLink } from "next-vibe/core/i18n/core/public-link";
-import type {
-  ErrorResponseType,
-  ResponseType,
-  SuccessResponseType,
-} from "next-vibe/core/route/response.schema";
+import { isCreditSalesOn } from "next-vibe/core/installation-modules/store.server";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -563,7 +560,13 @@ async function renderWelcomeEmailByEmail(
     includeVerification?: boolean;
     newsletter?: SignupWelcomeProps["newsletter"];
   } = {},
-): Promise<SuccessResponseType<EmailResolvedData> | ErrorResponseType> {
+): Promise<ResponseType<EmailResolvedData | EmailRenderSkip>> {
+  if (!(await isCreditSalesOn())) {
+    return success({
+      skip: true as const,
+      reason: "Welcomes people to an offer this installation does not have",
+    });
+  }
   const { t: signupT } = signupScopedTranslation.scopedT(locale);
   const userResponse = await UserRepository.getUserByEmail(
     email,

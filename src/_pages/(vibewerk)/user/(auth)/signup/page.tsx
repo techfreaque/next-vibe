@@ -11,6 +11,7 @@ import {
 
 import { accountMetadata } from "../../../_components/account-metadata";
 import { withStartPage } from "../../../_components/after-sign-in";
+import { SignUp } from "../../_components/sign-up";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -34,7 +35,12 @@ export async function tanstackLoader({
 }
 
 export function TanstackPage(data: SignUpPageData): JSX.Element {
-  return <SharedSignUpPage {...data} />;
+  const { user } = data;
+  return user ? (
+    <SignUp {...data} user={user} />
+  ) : (
+    <SharedSignUpPage {...data} />
+  );
 }
 
 export default async function SignUpPage(props: Props): Promise<JSX.Element> {

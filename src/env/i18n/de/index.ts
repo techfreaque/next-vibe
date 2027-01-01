@@ -13,11 +13,9 @@ const getCountries = lazyRegionalCountryNames("de", {
 });
 
 export const translations: typeof enTranslations = {
-  appName: "unbottled.ai",
   appDescription:
     "KI-Plattform für freie Rede mit {{modelCount}} Modellen. Zensur nach deinen Regeln, Datenschutz von Grund auf.",
   framework: "NextVibe.dev",
-  websiteUrl: "https://unbottled.ai",
   group: {
     name: "Unbottled.ai",
     foundedYear: 2024,

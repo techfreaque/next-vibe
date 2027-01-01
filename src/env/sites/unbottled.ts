@@ -6,6 +6,7 @@ export const site = defineSite({
   logo: {
     light: "/images/unbottled-logo-light.webp",
     dark: "/images/unbottled-logo-dark.webp",
+    email: "/images/unbottled-email-logo.png",
   },
   pages: [
     "(unbottled)",

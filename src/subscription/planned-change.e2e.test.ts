@@ -1,7 +1,6 @@
 /** Browser review with fixture responses. No checkout or mail is sent. */
 import { render } from "@react-email/render";
 import { eq } from "drizzle-orm";
-import { readFile } from "node:fs/promises";
 import { db } from "next-vibe/database";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
@@ -392,10 +391,7 @@ describe("Checkout timing in the existing subscription UI", () => {
                     tracking: createTrackingContext(locale),
                   }),
                 );
-                const logo = (
-                  await readFile("public/images/unbottled-email-logo.png")
-                ).toString("base64");
-                const html = withPreviewEmailLogo(mail, logo);
+                const html = withPreviewEmailLogo(mail);
                 await page.setContent(
                   theme === "dark"
                     ? html.replace(

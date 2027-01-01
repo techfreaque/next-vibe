@@ -47,13 +47,12 @@ import {
 } from "react";
 
 import { authPageHref } from "../../login/callback-url";
-import { useLoginPresentation } from "../../login/presentation-context";
-import sharedDefinition, {
+import definition, {
   type SignupPatchRequestOutput,
   type SignupPatchResponseOutput,
 } from "../definition";
 import { suggestSignupEmail } from "../email-suggestion";
-import type { SignupT } from "../i18n";
+import { scopedTranslation } from "../i18n";
 import { isMicrosoftConsumerMail } from "../microsoft-mail";
 import { normalizeConfirmationNewEmail } from "./confirmation-email";
 import { finishBrowserSignup } from "./finish-browser-signup";
@@ -87,8 +86,8 @@ function untilVisible(): Promise<boolean> {
 }
 
 export function SignupConfirmationWidget(): React.JSX.Element {
-  const data = useWidgetValue<typeof sharedDefinition.PATCH>();
-  const t = useWidgetTranslation<typeof sharedDefinition.PATCH>();
+  const data = useWidgetValue<typeof definition.PATCH>();
+  const t = useWidgetTranslation<typeof definition.PATCH>();
   return (
     <Card>
       <CardHeader>
@@ -125,10 +124,7 @@ export function SignupConfirmationStep({
   const platform = useWidgetPlatform();
   const loginHref = authPageHref(locale, "login", callbackUrl);
   const retryHref = authPageHref(locale, "signup", callbackUrl);
-  const definition =
-    useLoginPresentation().endpoints?.signup ?? sharedDefinition;
-  const texts = definition.PATCH.scopedTranslation.scopedT(locale);
-  const t: SignupT = (key, params) => texts.t(key, params);
+  const { t } = scopedTranslation.scopedT(locale);
   const fragment = useSyncExternalStore(
     subscribeToConfirmationHash,
     readConfirmationHash,
@@ -185,7 +181,7 @@ export function SignupConfirmationStep({
       });
       return check.success ? check.data : null;
     },
-    [definition, user, locale, logger],
+    [user, locale, logger],
   );
   const run = useCallback(
     async (
@@ -367,7 +363,7 @@ export function SignupConfirmationStep({
       }
       return false;
     },
-    [definition, user, locale, logger, platform, readConfirmationStatus],
+    [user, locale, logger, platform, readConfirmationStatus],
   );
   useEffect(() => {
     if (linkToken && !fired.current) {

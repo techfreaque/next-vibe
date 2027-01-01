@@ -16,7 +16,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { JSX } from "react";
 
-import { translations as configTranslations } from "@/env/i18n/en";
+import { SITE } from "@/generated/site/pages";
 import { getReferralParams } from "@/referral/dashboard/commission";
 import { ReferralPageClient } from "@/referral/dashboard/dashboard";
 import { scopedTranslation as pageT } from "@/referral/dashboard/i18n";
@@ -43,11 +43,11 @@ export async function generateMetadata({
   const referralParams = getReferralParams(locale);
   return {
     title: t("title", {
-      appName: configTranslations.appName,
+      appName: SITE.name,
       ...referralParams,
     }),
     description: t("description", {
-      appName: configTranslations.appName,
+      appName: SITE.name,
       ...referralParams,
     }),
     // Account page; the public program page is /story/earn.

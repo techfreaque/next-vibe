@@ -13,11 +13,9 @@ const getCountries = lazyRegionalCountryNames("id", {
 });
 
 export const translations: typeof enTranslations = {
-  appName: "unbottled.ai",
   appDescription:
     "Bebas bicara dengan {{modelCount}} model AI. Atur sendiri tingkat sensor dan kendalikan privasi Anda.",
   framework: "NextVibe.dev",
-  websiteUrl: "https://unbottled.ai",
   group: {
     name: "Unbottled.ai",
     foundedYear: 2024,

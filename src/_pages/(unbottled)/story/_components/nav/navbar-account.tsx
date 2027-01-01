@@ -11,14 +11,13 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { scopedTranslation as notificationsTranslation } from "@/notifications/i18n";
-import { LocalePicker } from "@/vibe/ui/locale-picker";
-
 import {
   HIDE_WHEN_SIGNED_IN,
   SHOW_WHEN_SIGNED_IN,
-  type SiteUserProfile,
-  useSiteSession,
-} from "../site-session";
+} from "@/user/signed-in-classes";
+import { LocalePicker } from "@/vibe/ui/locale-picker";
+
+import { type SiteUserProfile, useSiteSession } from "../site-session";
 import { AppEntryButton } from "./app-entry-button";
 import { AuthButtons } from "./auth-buttons";
 import { Notifications } from "./notifications";

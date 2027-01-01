@@ -14,6 +14,7 @@ export const translations = {
     home: "Go to the start page",
     toContent: "Skip to content",
     signIn: "Sign in",
+    account: "Account",
   },
   hero: {
     title: "Say what you need.\nIt becomes your software.",

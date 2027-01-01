@@ -8,8 +8,7 @@ import { silentReplaceState } from "next-vibe/ui/lib/location";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 
 import { CALLBACK_URL_PARAM } from "@/user/public/login/callback-url";
-import { useLoginPresentation } from "@/user/public/login/presentation-context";
-import sharedSignupEndpoints from "@/user/public/signup/definition";
+import signupEndpoints from "@/user/public/signup/definition";
 
 interface SignUpFormProps {
   locale: CountryLanguage;
@@ -18,6 +17,8 @@ interface SignUpFormProps {
   callbackUrl: string | null;
   user: JwtPayloadType;
   platform: Platform;
+  /** The shared endpoint, or the same one with the form of a site. */
+  endpoint?: typeof signupEndpoints.POST;
 }
 
 export default function SignUpForm({
@@ -26,15 +27,14 @@ export default function SignUpForm({
   callbackUrl,
   user,
   platform,
+  endpoint = signupEndpoints.POST,
 }: SignUpFormProps): React.JSX.Element {
   const logger = useLogger();
-  const signupEndpoints =
-    useLoginPresentation().endpoints?.signup ?? sharedSignupEndpoints;
 
   return (
     <EndpointsPage
       logger={logger}
-      endpoint={{ POST: signupEndpoints.POST }}
+      endpoint={{ POST: endpoint }}
       locale={locale}
       user={user}
       platform={platform}

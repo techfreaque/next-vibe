@@ -11,6 +11,7 @@ import { contactClientRepository } from "@/contact/repository-client";
 import { TICKET_IMPACT_MAX_CREDITS } from "@/contact/tickets/enum";
 import { configScopedTranslation } from "@/env/i18n";
 
+import { EMAIL_LOGO_SRC } from "../email-logo";
 import { scopedTranslation } from "../i18n";
 import { EmailLogo } from "./email-image.email";
 import { EmailLegalIdentity, EmailOptOutLine } from "./legal_identity.email";
@@ -99,10 +100,17 @@ export function EmailTemplate({
             <table role="presentation" cellPadding={0} cellSpacing={0}>
               <tbody>
                 <tr>
-                  <td style={{ verticalAlign: "middle" }}>
-                    <EmailLogo alt="" />
-                  </td>
-                  <td style={{ verticalAlign: "middle", paddingLeft: "6px" }}>
+                  {EMAIL_LOGO_SRC !== undefined && (
+                    <td style={{ verticalAlign: "middle" }}>
+                      <EmailLogo alt="" />
+                    </td>
+                  )}
+                  <td
+                    style={{
+                      verticalAlign: "middle",
+                      paddingLeft: EMAIL_LOGO_SRC === undefined ? 0 : "6px",
+                    }}
+                  >
                     <strong
                       style={{
                         fontFamily: emailFontFamily,

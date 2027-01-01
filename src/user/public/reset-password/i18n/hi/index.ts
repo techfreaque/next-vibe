@@ -260,6 +260,7 @@ export const translations: typeof enTranslations = {
       email_generation_failed: "ईमेल नहीं बन पाया",
     },
     success: {
+      sent: "If an account with that email exists, a password reset link has been sent.",
       title: "रिक्वेस्ट भेज दी गई",
       description: "पासवर्ड रीसेट रिक्वेस्ट भेज दी गई",
     },

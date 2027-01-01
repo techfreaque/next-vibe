@@ -6,7 +6,7 @@ import { simpleParser } from "mailparser";
 import { createTransport } from "nodemailer";
 
 import { buildSentCopy } from "./sent-copy";
-import { getEmailLogoBytes, prepareSmtpEmailLogo } from "./inline-logo";
+import { prepareEmailLogo, prepareSmtpEmailLogo } from "./inline-logo";
 
 const html = '<p>Hello</p><img src="cid:logo@unbottled.ai" alt="unbottled.ai">';
 
@@ -67,7 +67,7 @@ test("the logo is bundled, so no remote URL is ever produced", () => {
 
 test("the bundled logo matches public/images/unbottled-email-logo.png", async () => {
   const file = await Bun.file("public/images/unbottled-email-logo.png").bytes();
-  expect(Buffer.compare(getEmailLogoBytes(), Buffer.from(file))).toBe(0);
+  expect(prepareEmailLogo(html).logo?.content).toEqual(Buffer.from(file));
 });
 
 test("the IMAP Sent copy is multipart/related with the inline cid logo", async () => {

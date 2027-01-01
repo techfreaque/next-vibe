@@ -5,6 +5,8 @@
 
 import { z } from "zod";
 
+import { SITE_TEXTS } from "@/generated/site/texts";
+
 import { type CountryLanguage, defaultLocale, type Languages } from "./config";
 import { getLanguageFromLocale } from "./language-utils";
 import {
@@ -22,6 +24,8 @@ export type TranslatedKeyType = "createScopedTranslation-key";
  * EN translations are used as the source of truth for type safety
  *
  * @param translationsByLanguage - Object mapping language codes to their translation schemas
+ * @param scope - Names the scope for sites that replace some of its texts
+ *   (`site-texts.ts`): the folder of the `i18n` folder, without `src/`
  * @returns A simpleT function that works only with the provided translations
  *
  * @example
@@ -78,6 +82,15 @@ function isTranslationDict<T>(val: T): val is T & Record<string, NestedValue> {
   return typeof val === "object" && val !== null && !Array.isArray(val);
 }
 
+/** What the active site says in this scope, in the language it shows there. */
+function siteTextsFor(
+  scope: string,
+  language: Languages,
+): Record<string, NestedValue> | undefined {
+  const own = SITE_TEXTS[language] ?? SITE_TEXTS.en;
+  return own && resolveTranslation(own)[scope];
+}
+
 export function createScopedTranslation<
   const TEN,
   const TDE,
@@ -89,18 +102,21 @@ export function createScopedTranslation<
   const THI,
   const TPT,
   const TID,
->(translationsByLanguage: {
-  en: TEN;
-  de: LazyOrEager<TDE>;
-  pl: LazyOrEager<TPL>;
-  fr: LazyOrEager<TFR>;
-  it?: LazyOrEager<TIT>;
-  es?: LazyOrEager<TES>;
-  sk?: LazyOrEager<TSK>;
-  hi?: LazyOrEager<THI>;
-  pt?: LazyOrEager<TPT>;
-  id?: LazyOrEager<TID>;
-}): {
+>(
+  translationsByLanguage: {
+    en: TEN;
+    de: LazyOrEager<TDE>;
+    pl: LazyOrEager<TPL>;
+    fr: LazyOrEager<TFR>;
+    it?: LazyOrEager<TIT>;
+    es?: LazyOrEager<TES>;
+    sk?: LazyOrEager<TSK>;
+    hi?: LazyOrEager<THI>;
+    pt?: LazyOrEager<TPT>;
+    id?: LazyOrEager<TID>;
+  },
+  scope?: string,
+): {
   readonly ScopedTranslationKey: DotNotation<TEN>;
   readonly scopedT: (locale: CountryLanguage) => {
     t: (key: DotNotation<TEN>, params?: TParams) => TranslatedKeyType;
@@ -166,7 +182,11 @@ export function createScopedTranslation<
           // Navigate through the translation object using shared logic
           const keyStr: string = key;
           const keys = keyStr.split(".");
-          let value = navigateTranslationObject(languageTranslations, keys);
+          const ownTexts =
+            scope === undefined ? undefined : siteTextsFor(scope, language);
+          let value =
+            (ownTexts && navigateTranslationObject(ownTexts, keys)) ??
+            navigateTranslationObject(languageTranslations, keys);
 
           // Try fallback language if value not found
           if (value === undefined && language !== defaultLanguage) {

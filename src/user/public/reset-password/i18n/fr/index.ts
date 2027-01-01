@@ -267,6 +267,7 @@ export const translations: typeof enTranslations = {
       email_generation_failed: "Impossible de générer l'e-mail",
     },
     success: {
+      sent: "If an account with that email exists, a password reset link has been sent.",
       title: "Demande envoyée",
       description: "Demande de réinitialisation du mot de passe envoyée",
     },

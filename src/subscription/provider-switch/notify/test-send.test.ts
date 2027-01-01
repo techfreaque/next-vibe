@@ -18,7 +18,7 @@ import {
   createMailSinkTransport,
   MAIL_SINK_DIR,
 } from "../../../messenger/providers/email/mail-sink";
-import { EMAIL_LOGO_CID } from "../../../messenger/providers/email/smtp-client/email-logo";
+import { EMAIL_LOGO } from "@/generated/site/email-logo";
 import { subscriptionSwitchNotices } from "../db";
 import { getActiveSwitchTarget } from "../targets";
 import { planMoveNoticeIntroKey, planMoveNoticeSubjectKey } from "./email";
@@ -95,7 +95,7 @@ describe("plan move notice testRecipient", () => {
     const raw = await findSinkedMail(recipient);
     expect(raw).toContain('From: "Unbottled.ai" <hi@unbottled.ai>');
     expect(raw).toContain("multipart/related");
-    expect(raw).toContain(`Content-ID: <${EMAIL_LOGO_CID}>`);
+    expect(raw).toContain(`Content-ID: <${EMAIL_LOGO?.cid}>`);
     expect(raw).toContain("Content-Type: image/png");
     expect(raw).toContain("Content-Disposition: inline");
     expect(raw).not.toMatch(/src=3D"https?:/);

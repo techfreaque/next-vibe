@@ -260,6 +260,7 @@ export const translations = {
       email_generation_failed: "Failed to generate email",
     },
     success: {
+      sent: "If an account with that email exists, a password reset link has been sent.",
       title: "Request Sent",
       description: "Password reset request sent successfully",
     },

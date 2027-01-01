@@ -27,6 +27,7 @@ import {
 } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
+import { ACCOUNT_START_PATH } from "../../login/account-start";
 import type definition from "./definition";
 import type {
   ResetPasswordConfirmPostRequestOutput,
@@ -68,7 +69,7 @@ function PasswordResetConfirmEmail({
 }): ReactElement {
   const { t: globalT } = configScopedTranslation.scopedT(locale);
   const appName = globalT("appName");
-  const loginUrl = publicLink("/threads", {
+  const loginUrl = publicLink(ACCOUNT_START_PATH, {
     origin: coreEnv.NEXT_PUBLIC_APP_URL,
     reader: locale,
   });

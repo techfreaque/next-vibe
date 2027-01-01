@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
     home: "Zur Startseite",
     toContent: "Zum Inhalt springen",
     signIn: "Anmelden",
+    account: "Ihr Konto",
   },
   hero: {
     title: "Sagen Sie, was Sie brauchen.\nDaraus wird Ihre Software.",

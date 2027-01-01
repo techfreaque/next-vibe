@@ -63,6 +63,16 @@ export function sitePageFolders(): string[] {
   );
 }
 
+/** The site's own words for shared texts, undefined when it has none. */
+export function siteTextsFile(): string | undefined {
+  const file = join(
+    getUiDir(),
+    `(${getSiteId()})`,
+    "shared-texts/i18n/index.ts",
+  );
+  return existsSync(file) ? file : undefined;
+}
+
 /** Project-relative files of the logo. */
 export function siteLogoFiles(): string[] {
   return Object.values(activeSiteConfig()?.logo ?? {}).map((src) =>

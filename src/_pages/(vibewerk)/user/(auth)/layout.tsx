@@ -2,7 +2,6 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JSX, ReactNode } from "react";
 
 import { AccountPage } from "../../_components/account-page";
-import { AccountPresentation } from "../_components/presentation";
 
 interface LocaleParams {
   params: Promise<{ locale: CountryLanguage }>;
@@ -25,7 +24,7 @@ export function TanstackPage({
 }: AuthLayoutData): JSX.Element {
   return (
     <AccountPage locale={locale} narrow>
-      <AccountPresentation>{children}</AccountPresentation>
+      {children}
     </AccountPage>
   );
 }

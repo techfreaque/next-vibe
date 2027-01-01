@@ -69,7 +69,7 @@ import { translations as plUnlock } from "./i18n/pl";
 import { translations as ptUnlock } from "./i18n/pt";
 import { translations as skUnlock } from "./i18n/sk";
 import { ApiUnlockRepository } from "./repository";
-import { EMAIL_LOGO_CID } from "@/messenger/providers/email/smtp-client/email-logo";
+import { EMAIL_LOGO } from "@/generated/site/email-logo";
 import { buildPersonReviewNoticeLines } from "./review-mail";
 import { decideApiUnlock, type ApiUnlockFacts } from "./rules";
 import {
@@ -344,7 +344,7 @@ describe("person review and wait override on the real DB", () => {
     );
     expect(notice).toBeDefined();
     expect(notice?.attachments.map(({ contentId }) => contentId)).toEqual([
-      `<${EMAIL_LOGO_CID}>`,
+      `<${EMAIL_LOGO?.cid}>`,
     ]);
     expect(notice?.text).toContain("/tools/api-unlock-review");
 

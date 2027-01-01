@@ -8,9 +8,9 @@ export interface SiteConfig {
   /**
    * The mark beside the name: addresses of two files in `public/`, one
    * per theme. Small ones, every page carries them. Without it only the
-   * name shows.
+   * name shows. `email` is a PNG of 56 x 56 pixels for the head of mails.
    */
-  logo?: Readonly<Record<LogoTheme, string>>;
+  logo?: Readonly<Record<LogoTheme, string> & { email?: string }>;
   /**
    * Folders in `src/_pages` whose pages get an address. The folder named after
    * the site wins where a module folder has the same address.

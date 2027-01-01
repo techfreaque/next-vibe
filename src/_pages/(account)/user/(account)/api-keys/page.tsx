@@ -19,7 +19,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { JSX } from "react";
 
 import { getApiAccessPrices } from "@/api-keys/access";
-import { translations as configTranslations } from "@/env/i18n/en";
+import { SITE } from "@/generated/site/pages";
 
 import { scopedTranslation as pageT } from "./i18n";
 import { ApiKeysPageClient } from "./page-client";
@@ -46,7 +46,7 @@ export async function generateMetadata({
   const { t } = pageT.scopedT(locale);
   const modelCount = getPublicChatModelCount(await getEnvAvailability());
   return {
-    title: t("metaTitle", { appName: configTranslations.appName }),
+    title: t("metaTitle", { appName: SITE.name }),
     description: t("description", { modelCount }),
     alternates: { canonical: canonicalPageUrl(locale, "user/api-keys") },
     robots: { index: false, follow: true },

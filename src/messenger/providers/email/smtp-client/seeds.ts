@@ -18,6 +18,8 @@ import {
 } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { SITE } from "@/generated/site/pages";
+
 import { leadsCampaignsEnv } from "../../../../leads/campaigns/env";
 import { messengerAccounts } from "../../../accounts/db";
 import {
@@ -55,7 +57,7 @@ function getSystemAccountConfig(
   const smtpUsername = messengerEnv.EMAIL_USER;
   const smtpPassword = messengerEnv.EMAIL_PASS;
   const fromEmail = messengerEnv.EMAIL_FROM_EMAIL;
-  const fromName = messengerEnv.EMAIL_FROM_NAME ?? "Unbottled";
+  const fromName = messengerEnv.EMAIL_FROM_NAME ?? SITE.name;
 
   if (!smtpHost || !smtpUsername || !smtpPassword || !fromEmail) {
     logger.debug(

@@ -32,11 +32,6 @@ import type { SendMessageInput, SendMessageResult } from "../provider";
 import { SendOnlyProvider } from "../send-only-base";
 import { buildListUnsubscribeHeaders } from "./list-unsubscribe";
 import { isMailSinkActive, sinkMail } from "./mail-sink";
-import {
-  EMAIL_LOGO_CID,
-  EMAIL_LOGO_CONTENT_TYPE,
-  EMAIL_LOGO_FILENAME,
-} from "./smtp-client/email-logo";
 import { prepareEmailLogo } from "./smtp-client/inline-logo";
 
 /** Resend client cache keyed by api key */
@@ -119,16 +114,7 @@ export class ResendMessengerProvider extends SendOnlyProvider {
             html,
             replyTo: input.replyTo,
             headers,
-            attachments: logo
-              ? [
-                  {
-                    filename: EMAIL_LOGO_FILENAME,
-                    content: logo,
-                    cid: EMAIL_LOGO_CID,
-                    contentType: EMAIL_LOGO_CONTENT_TYPE,
-                  },
-                ]
-              : undefined,
+            attachments: logo ? [logo] : undefined,
           },
           logger,
         );
@@ -153,10 +139,10 @@ export class ResendMessengerProvider extends SendOnlyProvider {
         attachments: logo
           ? [
               {
-                filename: EMAIL_LOGO_FILENAME,
-                content: logo,
-                contentId: EMAIL_LOGO_CID,
-                contentType: EMAIL_LOGO_CONTENT_TYPE,
+                filename: logo.filename,
+                content: logo.content,
+                contentId: logo.cid,
+                contentType: logo.contentType,
               },
             ]
           : undefined,

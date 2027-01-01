@@ -6,7 +6,7 @@
 import "server-only";
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import type {
   GeneratorDefinition,
@@ -27,9 +27,13 @@ import {
   activeSiteConfig,
   siteConfigProblem,
   siteLogoFiles,
+  siteTextsFile,
 } from "./site-config";
 
-const OUTPUT_FILE = `${getSiteGeneratedDir()}/site/pages.ts`;
+const OUTPUT_DIR = `${getSiteGeneratedDir()}/site`;
+const OUTPUT_FILE = `${OUTPUT_DIR}/pages.ts`;
+const TEXTS_FILE = `${OUTPUT_DIR}/texts.ts`;
+const EMAIL_LOGO_FILE = `${OUTPUT_DIR}/email-logo.ts`;
 
 /** Address patterns of the site's pages. Route groups are no part of them. */
 export function sitePagePatterns(): string[] {
@@ -65,18 +69,56 @@ export function siteIdentity(): SiteIdentity | undefined {
   );
 }
 
+/** Apart from the pages: every translation reads this file. */
+function textsSource(): string[] {
+  const own = siteTextsFile();
+  return own === undefined
+    ? [
+        'import type { SiteTexts } from "next-vibe/core/site/site-texts";',
+        "",
+        "export const SITE_TEXTS: SiteTexts = {};",
+      ]
+    : [
+        `export { siteTexts as SITE_TEXTS } from "@/_pages/(${getSiteId()})/shared-texts/i18n";`,
+      ];
+}
+
+/** In the code, so a mail can never miss its logo. Only the server reads it. */
+function emailLogoSource(): string[] {
+  const config = activeSiteConfig();
+  const src = config?.logo?.email;
+  const logo =
+    config === undefined || src === undefined
+      ? null
+      : {
+          filename: basename(src),
+          cid: `logo@${config.domain}`,
+          base64: readFileSync(join(getProjectRoot(), "public", src)).toString(
+            "base64",
+          ),
+        };
+  return [
+    "export const EMAIL_LOGO: {",
+    "  filename: string;",
+    "  cid: string;",
+    "  base64: string;",
+    `} | null = ${JSON.stringify(logo)};`,
+  ];
+}
+
 export const generator: GeneratorDefinition = {
   key: "site",
   phase: "default",
   needs: {},
   cacheKey: "site",
   perSite: true,
-  output: OUTPUT_FILE,
+  output: [OUTPUT_FILE, TEXTS_FILE, EMAIL_LOGO_FILE],
   findInputs() {
     return [
       import.meta.path,
       activeConfigFile(),
       ...siteLogoFiles(),
+      ...[siteTextsFile()].filter((file) => file !== undefined),
       ...siteRouteFiles("page.tsx").files.map(({ file }) => file),
     ];
   },
@@ -114,6 +156,20 @@ export const generator: GeneratorDefinition = {
         "",
       ].join("\n"),
     );
+    for (const [file, title, source] of [
+      [TEXTS_FILE, "Site Texts", textsSource()],
+      [EMAIL_LOGO_FILE, "Site Email Logo", emailLogoSource()],
+    ] as const) {
+      await writeGeneratedFile(
+        join(getProjectRoot(), file),
+        [
+          generateFileHeader(title, "site generator", { command: "vibe gen" }),
+          "",
+          ...source,
+          "",
+        ].join("\n"),
+      );
+    }
     return {
       summary: `site (${String(patterns.length)} pages, ${String(modules.length)} modules)`,
       counts: { pages: patterns.length, modules: modules.length },

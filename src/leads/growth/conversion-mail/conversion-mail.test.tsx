@@ -17,7 +17,6 @@ import {
 
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { withPreviewEmailLogo } from "@/messenger/providers/email/smtp-client/email-logo";
-import { EMAIL_LOGO_BASE64 } from "@/messenger/providers/email/smtp-client/email-logo-data";
 
 import { referrerLabel } from "../referrer-label";
 import {
@@ -102,7 +101,7 @@ function preview(name: string, body: string): void {
     // Browser preview only: the sent mail keeps the inline cid logo.
     writeFileSync(
       join(dir, `${name}.html`),
-      withPreviewEmailLogo(body, EMAIL_LOGO_BASE64),
+      withPreviewEmailLogo(body),
     );
   }
 }

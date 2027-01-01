@@ -10,6 +10,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { translations } from "@/env/i18n/en";
+import { SITE } from "@/generated/site/pages";
 
 import { contactClientRepository } from "../../contact/repository-client";
 import { DEV_SEED_DEMO_USER_EMAIL } from "../../user/dev-seed-users";
@@ -68,10 +69,10 @@ export async function dev(
     // Create sample email messages for development
     const emails = [
       createEmailSeed({
-        messageId: `welcome-001@${translations.appName}`,
-        subject: `Welcome to ${translations.appName}!`,
+        messageId: `welcome-001@${SITE.name}`,
+        subject: `Welcome to ${SITE.name}!`,
         senderEmail: contactClientRepository.getSupportEmail(locale),
-        senderName: translations.appName,
+        senderName: SITE.name,
         recipientEmail: DEV_SEED_DEMO_USER_EMAIL,
         recipientName: "Demo User",
         bodyText:
@@ -96,10 +97,10 @@ export async function dev(
         },
       }),
       createEmailSeed({
-        messageId: `notification-002@${translations.appName}`,
+        messageId: `notification-002@${SITE.name}`,
         subject: "Your AI chat analytics report is ready",
         senderEmail: contactClientRepository.getSupportEmail(locale),
-        senderName: `${translations.appName} Reports`,
+        senderName: `${SITE.name} Reports`,
         recipientEmail: "admin@example.com",
         recipientName: "Admin User",
         bodyText:
@@ -127,10 +128,10 @@ export async function dev(
         },
       }),
       createEmailSeed({
-        messageId: `support-003@${translations.appName}`,
+        messageId: `support-003@${SITE.name}`,
         subject: "Re: Question about AI chat features",
         senderEmail: translations.emails.support,
-        senderName: `${translations.appName} Support`,
+        senderName: `${SITE.name} Support`,
         recipientEmail: DEV_SEED_DEMO_USER_EMAIL,
         recipientName: "Demo User",
         bodyText:
@@ -157,10 +158,10 @@ export async function dev(
         },
       }),
       createEmailSeed({
-        messageId: `newsletter-004@${translations.appName}`,
+        messageId: `newsletter-004@${SITE.name}`,
         subject: "AI Chat Tips & Updates - Weekly Newsletter",
         senderEmail: contactClientRepository.getSupportEmail(locale),
-        senderName: `${translations.appName} Team`,
+        senderName: `${SITE.name} Team`,
         recipientEmail: DEV_SEED_DEMO_USER_EMAIL,
         recipientName: "Demo User",
         bodyText:

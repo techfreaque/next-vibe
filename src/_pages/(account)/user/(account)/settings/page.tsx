@@ -13,7 +13,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { JSX } from "react";
 
-import { translations as configTranslations } from "@/env/i18n/en";
+import { SITE } from "@/generated/site/pages";
 import type { MeGetResponseOutput } from "@/user/private/me/definition";
 import { scopedTranslation as meT } from "@/user/private/me/i18n";
 
@@ -40,7 +40,7 @@ export async function generateMetadata({
   const { locale } = await params;
   const { t } = pageT.scopedT(locale);
   return {
-    title: `${t("title")}: ${configTranslations.appName}`,
+    title: `${t("title")}: ${SITE.name}`,
     description: t("description"),
     alternates: { canonical: canonicalPageUrl(locale, "user/settings") },
     robots: NOINDEX_FOLLOW_ROBOTS,

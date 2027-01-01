@@ -8,12 +8,19 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import { GITHUB_REPO_URL } from "@/env/constants";
+import {
+  HIDE_WHEN_SIGNED_IN,
+  SHOW_WHEN_SIGNED_IN,
+} from "@/user/signed-in-classes";
 import { ThemeToggle } from "@/vibe/ui/theme-toggle";
 
 import { scopedTranslation } from "../i18n";
 import { SIGN_IN_PATH } from "../offer";
 import { LanguageLinks } from "./language-links";
 import { Wordmark } from "./mark";
+
+const ACCOUNT_LINK =
+  "inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground hover:text-foreground";
 
 export const CONTAINER = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -96,9 +103,15 @@ export function SiteFrame({
             </Div>
             <Link
               href={`/${locale}/${SIGN_IN_PATH}`}
-              className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground hover:text-foreground"
+              className={cn(ACCOUNT_LINK, HIDE_WHEN_SIGNED_IN)}
             >
               {t("nav.signIn")}
+            </Link>
+            <Link
+              href={`/${locale}/user/settings`}
+              className={cn(ACCOUNT_LINK, SHOW_WHEN_SIGNED_IN)}
+            >
+              {t("nav.account")}
             </Link>
             <Button asChild className="h-11 px-5">
               <Link href={`${start}#${CONTACT_ID}`}>{t("nav.contact")}</Link>

@@ -387,12 +387,10 @@ export class PasswordRepository {
    */
   static async handleResetRequest(
     logger: EndpointLogger,
+    t: ResetPasswordT,
   ): Promise<ResponseType<ResetPasswordRequestPostResponseOutput>> {
     logger.debug("Password reset request processed");
-    return success({
-      message:
-        "If an account with that email exists, a password reset link has been sent.",
-    });
+    return success({ message: t("request.success.sent") });
   }
 
   /**

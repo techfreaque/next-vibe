@@ -17,7 +17,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { JSX } from "react";
 
-import { translations as configTranslations } from "@/env/i18n/en";
+import { SITE } from "@/generated/site/pages";
 
 import { scopedTranslation as pageT } from "../i18n";
 import {
@@ -39,7 +39,7 @@ export async function generateMetadata({
   return {
     title: t("ticketMetaTitle", {
       ticketRef,
-      appName: configTranslations.appName,
+      appName: SITE.name,
     }),
     alternates: {
       canonical: canonicalPageUrl(

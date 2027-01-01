@@ -26,7 +26,7 @@ import type { StandardUserType } from "next-vibe/identity/user/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { IS_IMAGE_LAYOUT } from "next-vibe/working-paths";
 
-import { translations } from "@/env/i18n/en";
+import { SITE } from "@/generated/site/pages";
 
 import { contactClientRepository } from "../contact/repository-client";
 import { DEV_SEED_PASSWORD, DEV_SEED_USERS } from "./dev-seed-users";
@@ -600,7 +600,7 @@ export async function prod(
       identityEnv.VIBE_ADMIN_USER_EMAIL ??
       contactClientRepository.getSupportEmail(locale),
     privateName: "Admin User",
-    publicName: translations.appName,
+    publicName: SITE.name,
   });
 
   // Create admin user with hashed password using the repository

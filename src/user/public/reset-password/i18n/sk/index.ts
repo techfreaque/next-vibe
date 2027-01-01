@@ -265,6 +265,7 @@ export const translations: typeof enTranslations = {
       email_generation_failed: "E-mail sa nepodarilo vytvoriť",
     },
     success: {
+      sent: "If an account with that email exists, a password reset link has been sent.",
       title: "Žiadosť odoslaná",
       description: "Žiadosť o obnovu hesla bola odoslaná",
     },

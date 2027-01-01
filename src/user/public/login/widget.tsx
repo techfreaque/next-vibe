@@ -77,7 +77,7 @@ export function LoginFormContainer({
   // the referral page must still end on the referral dashboard.
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get(CALLBACK_URL_PARAM);
-  const { hideSignUp, intro, endpoints } = useLoginPresentation();
+  const { hideSignUp, intro } = useLoginPresentation();
   const footerLinkClass =
     "inline-flex items-center rounded-sm text-primary transition-colors hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2";
 
@@ -350,7 +350,7 @@ export function LoginFormContainer({
               })
             }
           >
-            {(endpoints?.signup.POST.scopedTranslation ?? signupTranslation)
+            {signupTranslation
               .scopedT(locale)
               .t("confirmation.suggestion", { email: suggestedEmail })}
           </Button>

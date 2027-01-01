@@ -28,10 +28,22 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
 2. Make `src/_pages/(<id>)/` with `page.tsx`, the start page. Own pages, their parts (`_components/`) and texts (`i18n/`, every supported locale) go there too. A site never imports another site, and shared code never imports a site.
 3. A layout in a listed folder comes with its pages. For your own header and footer around the account pages, add `src/_pages/(<id>)/user/(account)/layout.tsx`.
 
-4. Set `VIBE_SITE=<id>` and `NEXT_PUBLIC_APP_URL` in `.env`. The logo shows the name from the config. Texts of shared pages take the app name from `src/env/i18n/`.
+4. Set `VIBE_SITE=<id>` and `NEXT_PUBLIC_APP_URL` in `.env`. Shared pages, mails and the sender take name and address from the config.
 5. Run `vibe gen`. It names every module or page folder the config still needs. Then run `vibe check 'src/_pages/(<id>)'` (shells need the quotes) and open every page.
 
 In a fork, add what you do not use to the ignore list in `check.config.ts`, for example `src/_pages/(vibewerk)/**`. Lint and types follow that list. A file that a checked file imports is still read for its types.
+
+## Say shared texts in the words of a site
+
+Sign-in, account pages and mails are shared. A site that speaks differently, for example "Sie", writes only the texts that differ:
+
+- `src/_pages/(<id>)/shared-texts/i18n/index.ts` exports `siteTexts` with `en` and `<language>: () => require("./<language>").translations`. Each language is an object: scope name, then the texts. `satisfies OwnScopeTexts<...>` checks them against the shared ones.
+- The name of a scope is the second argument of `createScopedTranslation`: the folder of its `i18n` folder without `src/`. Add it where it is missing.
+- A language the site has no file for shows the site's English texts. What is not replaced stays shared.
+- `vibe gen` hands the texts to every translation, in the browser, on the server and in scheduled tasks. The code that shows them does not change.
+- `logo.email` in the config is the logo in mails. Without it a mail shows the name only.
+
+`src/_pages/(vibewerk)/shared-texts/` is an example.
 
 ## Work on two sites at once
 
