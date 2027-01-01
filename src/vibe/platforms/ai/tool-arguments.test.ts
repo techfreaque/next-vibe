@@ -3390,7 +3390,8 @@ describe("model tool arguments", () => {
       }
     }
     for (const [model, classification] of [
-      [unknownModel, "unknown-id"],
+      [unknownModel, "unknown-id:?-image-?"],
+      ["Flux_2 max-zzsecret", "unknown-id:flux-2-max-?"],
       ["qwen-edit-uncensored", "provider-id"],
       ["Qwen Edit Uncensored", "display-name"],
       [ImageGenModelId.FLUX_PRO, "text-only-id:flux-pro"],
@@ -3399,7 +3400,7 @@ describe("model tool arguments", () => {
         .toMatchObject({ mediaModelArgument: classification });
     }
     for (const [model, classification] of [
-      [unknownModel, "unknown-id"],
+      [unknownModel, "unknown-id:?-image-?"],
       [ImageGenModelId.FLUX_PRO, "id-of-generate_image:flux-pro"],
       ["wan-3-0-uncensored", "catalog-id:wan-3-0-uncensored"],
     ]) {

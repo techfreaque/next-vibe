@@ -112,6 +112,27 @@ export function withMediaModelId(
   return id ? { ...input, [field]: id } : input;
 }
 
+/**
+ * An invented model id with every part the catalog does not know replaced by
+ * "?" ("wan-3-?"): shows which real model it comes from, without its free text.
+ */
+function knownModelIdParts(value: string): string {
+  const parts = (text: string): string[] =>
+    text.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
+  const known = new Set(
+    Object.values(MODEL_FIELDS).flatMap(({ models }) =>
+      Object.entries(models).flatMap(([id, { name }]) => [
+        ...parts(id),
+        ...parts(name),
+      ]),
+    ),
+  );
+  return parts(value)
+    .slice(0, 10)
+    .map((part) => (known.has(part) ? part : "?"))
+    .join("-");
+}
+
 /** Classify rejected model values without retaining model-authored text. */
 export function describeMediaModelArgument(
   toolName: string,
@@ -160,7 +181,9 @@ export function describeMediaModelArgument(
   const otherTool = Object.entries(MODEL_FIELDS).find(([, other]) =>
     Object.hasOwn(other.models, normalized),
   )?.[0];
-  return otherTool ? `id-of-${otherTool}:${normalized}` : "unknown-id";
+  return otherTool
+    ? `id-of-${otherTool}:${normalized}`
+    : `unknown-id:${knownModelIdParts(normalized)}`;
 }
 
 /**
