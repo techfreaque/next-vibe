@@ -7845,13 +7845,13 @@ describe("request id propagation", () => {
       proxy: "an HTML 504 page (prod Lumuw-Wzw_Xn60KS)",
       status: 504,
       body: "<html><title>504 Gateway Timeout</title></html>",
-      headers: { "content-type": "text/html" },
+      headers: new Headers({ "content-type": "text/html" }),
     },
     {
       proxy: "Envoy's plain-text 503 (prod HeFYNYd0MmFw19zB)",
       status: 503,
       body: "upstream connect error or disconnect/reset before headers. reset reason: connection timeout",
-      headers: { "content-type": "text/plain", "server": "envoy" },
+      headers: new Headers({ "content-type": "text/plain", server: "envoy" }),
     },
   ])("reads again what a foreign proxy answered with $proxy", async (proxy) => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(

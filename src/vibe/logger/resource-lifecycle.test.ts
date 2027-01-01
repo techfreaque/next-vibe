@@ -3,6 +3,7 @@ import { expect, it, jest } from "bun:test";
 import { JSDOM } from "jsdom";
 
 import { installGlobalErrorListeners } from "./global-error-listeners";
+import { readLocalImageBytes } from "./local-image-bytes";
 import { OperationalOutcome } from "./operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
@@ -43,9 +44,9 @@ function withBrowserEvents(page: JSDOM): void {
 }
 
 /** Runs `run` in a page with our listeners; returns the rows they logged. */
-function rowsOfPage(
-  run: (page: JSDOM) => void,
-): { level: string; message: string; context: LoggerMetadata }[] {
+async function rowsOfPage(
+  run: (page: JSDOM) => void | Promise<void>,
+): Promise<{ level: string; message: string; context: LoggerMetadata }[]> {
   const page = new JSDOM("<!doctype html><html><body></body></html>", {
     url: "https://example.com/en-US/story",
   });
@@ -82,7 +83,7 @@ function rowsOfPage(
       value: values[key],
     });
   }
-  const rows: ReturnType<typeof rowsOfPage> = [];
+  const rows: Awaited<ReturnType<typeof rowsOfPage>> = [];
   const record =
     (level: string) =>
     (message: string, context?: LoggerMetadata): void => {
@@ -99,7 +100,7 @@ function rowsOfPage(
   try {
     withBrowserEvents(page);
     installGlobalErrorListeners(logger);
-    run(page);
+    await run(page);
     return rows;
   } finally {
     keys.forEach((key, index) => {
@@ -114,9 +115,9 @@ function rowsOfPage(
 }
 
 // One page for all: the listeners are installed once per process.
-it("reports a load the browser failed with its lifecycle reason, and script-made error events once as what they are", () => {
+it("reports a load the browser failed with its lifecycle reason, and script-made error events once as what they are", async () => {
   jest.useFakeTimers();
-  const rows = rowsOfPage((page) => {
+  const rows = await rowsOfPage(async (page) => {
     // Firefox refuses it when a navigation starts, 2.5 s before pagehide.
     const chunk = page.window.document.createElement("script");
     chunk.src = "/_next/static/chunks/145523-44189fcea43832ee.js";
@@ -143,6 +144,23 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
       copy.remove();
       copy.dispatchEvent(new page.window.Event(outcome));
     }
+    // The person's own HEIC photo: the chat swaps it for the file row. One
+    // whose bytes are gone stays a warning.
+    for (const gone of [false, true]) {
+      const url = URL.createObjectURL(
+        new Blob(["....ftypheic"], { type: "image/heic" }),
+      );
+      const photo = badge(url);
+      if (gone) {
+        URL.revokeObjectURL(url);
+      }
+      fireBrowserError(page, photo);
+      photo.remove();
+      // The listener started the same read first.
+      await readLocalImageBytes(url);
+      await readLocalImageBytes(url);
+    }
+    jest.advanceTimersByTime(2_000);
     for (const src of ["data:image/svg+xml,<svg/>", "/images/badges/a.svg"]) {
       badge(src).dispatchEvent(new page.window.Event("error"));
     }
@@ -164,6 +182,21 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
         replacementImageOutcome: outcome,
       }),
     })),
+    {
+      level: "info",
+      message: OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED,
+      context: expect.objectContaining({
+        mimeType: "image/heic",
+        signature: "....ftypheic",
+      }),
+    },
+    {
+      level: "warn",
+      message: "Resource failed to load: <img>",
+      context: expect.objectContaining({
+        localImageBytes: { size: 0, mimeType: null, signature: null },
+      }),
+    },
     {
       level: "info",
       message: OperationalOutcome.SCRIPT_MADE_LOAD_ERROR,
@@ -188,4 +221,21 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
       }),
     },
   ]);
+});
+
+it("reads the person's own picture back: its kind when the bytes are there, nothing once the address is given up", async () => {
+  const url = URL.createObjectURL(
+    new Blob(["\0\0\0\u0018ftypheic\0\0"], { type: "image/heic" }),
+  );
+  expect(await readLocalImageBytes(url)).toEqual({
+    size: 14,
+    mimeType: "image/heic",
+    signature: "....ftypheic",
+  });
+  URL.revokeObjectURL(url);
+  expect(await readLocalImageBytes(url)).toEqual({
+    size: 0,
+    mimeType: null,
+    signature: null,
+  });
 });

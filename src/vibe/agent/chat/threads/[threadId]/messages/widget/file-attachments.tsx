@@ -245,6 +245,13 @@ function ImageAttachment({
   // download, Quick Look): use the signed link once it is there.
   const openUrl = useSignedChatFileUrl(displayUrl);
 
+  // The person's own file is there, this browser just cannot decode it (prod
+  // W02o2NYy06N3aZDj): show the file row, as for a video.
+  if (retry.failed && displayUrl?.startsWith("blob:")) {
+    return (
+      <GenericAttachment attachment={attachment} displayUrl={displayUrl} />
+    );
+  }
   if (retry.failed || (displayUrl !== null && openUrl === null)) {
     return (
       <Div className="rounded-xl overflow-hidden bg-muted/20 border border-border/50">

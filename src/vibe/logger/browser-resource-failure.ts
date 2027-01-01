@@ -34,6 +34,7 @@ import {
   pendingExternalFallbackImage,
 } from "./client-context";
 import { extensionOrigin } from "./error-source";
+import { type LocalImageBytes, readLocalImageBytes } from "./local-image-bytes";
 import { OperationalOutcome } from "./operational-outcomes";
 import { NAVIGATION_LEAD_MS, pageLifecycle } from "./page-lifecycle";
 import {
@@ -910,6 +911,18 @@ export function handleResourceLoadError(
       at: number;
     } | null = null;
     let replacementOutcome: "pending" | "load" | "error" | null = null;
+    // A local picture has no transfer to read. Its bytes say whether the file
+    // is there and the browser cannot decode it, or whether it is gone.
+    let localImageBytes: LocalImageBytes | "pending" | null =
+      image && src !== null && details.resourceScheme === "blob:"
+        ? "pending"
+        : null;
+    if (localImageBytes === "pending" && src !== null) {
+      void readLocalImageBytes(src).then((bytes) => {
+        localImageBytes = bytes;
+        return undefined;
+      });
+    }
     const reportRecheck = (
       completed: boolean,
       pagehidePersisted?: boolean,
@@ -1305,6 +1318,22 @@ export function handleResourceLoadError(
         logger.info(OperationalOutcome.CRAWLER_IMAGE_SKIPPED);
         return;
       }
+      if (
+        completed &&
+        event.isTrusted &&
+        image &&
+        !image.isConnected &&
+        localImageBytes !== null &&
+        localImageBytes !== "pending" &&
+        localImageBytes.size > 0
+      ) {
+        logger.info(OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED, {
+          tag,
+          element: details.element,
+          ...localImageBytes,
+        });
+        return;
+      }
       if (isForeignProxyRateLimitedResource(details)) {
         logger.info(OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED, details);
         return;
@@ -1398,6 +1427,12 @@ export function handleResourceLoadError(
           ...(image && completed
             ? {
                 imageStaysConnected: image.isConnected,
+                ...(localImageBytes !== null && {
+                  localImageBytes:
+                    localImageBytes === "pending"
+                      ? localImageBytes
+                      : { ...localImageBytes },
+                }),
                 ...(!image.isConnected && {
                   replacementImageDecoded: replacementImageDecoded(image, src),
                   replacementImageOutcome: replacementOutcome,
