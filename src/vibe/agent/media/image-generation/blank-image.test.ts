@@ -67,9 +67,15 @@ function keepsReferenceRatio(id: ImageGenModelId): boolean {
   );
 }
 
-describe("Qwen Edit aspect ratio", () => {
+describe("Edit aspect ratio", () => {
   it("keeps the reference shape instead of sending a ratio", () => {
-    expect(keepsReferenceRatio(ImageGenModelId.QWEN_EDIT)).toBe(true);
+    for (const id of [
+      ImageGenModelId.QWEN_EDIT,
+      ImageGenModelId.RECRAFT_V4_1,
+      ImageGenModelId.RECRAFT_V4_1_PRO,
+    ]) {
+      expect(keepsReferenceRatio(id)).toBe(true);
+    }
     // Other edit models still get the requested ratio.
     expect(keepsReferenceRatio(ImageGenModelId.FIRERED_IMAGE_EDIT)).toBe(false);
   });

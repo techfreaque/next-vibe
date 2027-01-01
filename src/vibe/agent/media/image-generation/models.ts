@@ -1649,6 +1649,9 @@ export const imageGenModelDefinitions: Record<
         creditCostPerImage: 3.5, // updated: 2026-11-16 from openrouter-api ($0.035/image, ~1K)
         supportedSizes: [],
         supportedQualities: [],
+        // An edit came back in the reference's shape, whatever ratio was sent
+        // (measured 2027-01-01).
+        editKeepsReferenceAspectRatio: true,
       },
     ],
     utilities: [ModelUtility.IMAGE_GEN, ModelUtility.CREATIVE],
@@ -1679,6 +1682,9 @@ export const imageGenModelDefinitions: Record<
         creditCostPerImage: 21, // updated: 2026-11-16 from openrouter-api ($0.21/image, ~2K)
         supportedSizes: [],
         supportedQualities: [],
+        // An edit came back in the reference's shape, whatever ratio was sent
+        // (measured 2027-01-01).
+        editKeepsReferenceAspectRatio: true,
       },
     ],
     utilities: [
