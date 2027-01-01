@@ -16,7 +16,6 @@ import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
-  fileResponseSecurityHeaders,
   type HandlerResponse,
 } from "next-vibe/core/route/response.schema";
 import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
@@ -1811,7 +1810,6 @@ export class ChatFileRepository {
         request,
         {
           ...headers,
-          ...fileResponseSecurityHeaders(source.contentType),
           ...(downloadName && {
             "Content-Disposition": fileDisposition("attachment", downloadName),
           }),

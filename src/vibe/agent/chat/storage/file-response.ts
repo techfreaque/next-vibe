@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { fileResponseSecurityHeaders } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -194,6 +195,12 @@ export async function serveStoredFile(
   const savedName = savedFileName(source.originalFilename, filename);
   if (savedName && !pcmPreview && !headers.has("Content-Disposition")) {
     headers.set("Content-Disposition", fileDisposition("inline", savedName));
+  }
+  // Every address of a stored file answers from the application's origin.
+  for (const [name, value] of Object.entries(
+    fileResponseSecurityHeaders(contentType),
+  )) {
+    headers.set(name, value);
   }
   headers.set("Content-Type", pcmPreview ? "audio/wav" : contentType);
   headers.set("Accept-Ranges", "bytes");
