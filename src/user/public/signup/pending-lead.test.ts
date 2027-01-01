@@ -1980,6 +1980,28 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       )
     ).rows,
   ).toEqual([]);
+
+  // A mail two days earlier was given up as well: nobody is mailed on and on.
+  await pg.query(
+    `INSERT INTO emails SELECT (jsonb_populate_record(e, jsonb_build_object(
+       'id', gen_random_uuid(), 'message_id', 'earlier-' || e.message_id,
+       'sent_at', e.sent_at - interval '2 days'))).* FROM emails e WHERE recipient_email = $1`,
+    [recipient],
+  );
+  await pg.query(
+    "UPDATE emails SET status = $2, error = NULL WHERE recipient_email = $1 AND message_id NOT LIKE 'earlier-%'",
+    [recipient, MessageStatus.SENT],
+  );
+  expect(await apply("failed")).toBe(1);
+  expect(errors).toHaveBeenCalledTimes(1);
+  expect(
+    (
+      await pg.query(
+        "SELECT email FROM recipient_delivery_failures WHERE email = $1",
+        [recipient],
+      )
+    ).rows,
+  ).toEqual([{ email: recipient }]);
 });
 
 it("records only a matching final delivery receipt and applies it once", async () => {

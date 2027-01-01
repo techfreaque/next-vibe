@@ -9,6 +9,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   or,
   sql,
@@ -537,6 +538,47 @@ export async function recordSignupDeliveryReport(
   return marked;
 }
 
+/** The reason as `emails.error` stores it. */
+function storedReason(reason: string): string {
+  return reason.split(".").at(-1) ?? reason;
+}
+
+/** Between two mails, so that one outage of a mail server counts once. */
+const GIVE_UP_GAP_MS = 24 * 60 * 60_000;
+
+/** The mail to this address before `outbound` was given up as well. */
+async function lastMailWasGivenUp(outbound: {
+  recipient: string;
+  sentAt: Date | null;
+}): Promise<boolean> {
+  if (!outbound.sentAt) {
+    return false;
+  }
+  const [previous] = await db
+    .select({
+      status: emails.status,
+      error: emails.error,
+      sentAt: emails.sentAt,
+    })
+    .from(emails)
+    .where(
+      and(
+        eq(emails.recipientEmail, outbound.recipient),
+        eq(emails.channel, MessageChannel.EMAIL),
+        isNull(emails.uid),
+        lt(emails.sentAt, outbound.sentAt),
+      ),
+    )
+    .orderBy(desc(emails.sentAt))
+    .limit(1);
+  return (
+    previous?.status === MessageStatus.FAILED &&
+    previous.error === storedReason(SignupBounceReason.OTHER) &&
+    previous.sentAt !== null &&
+    outbound.sentAt.getTime() - previous.sentAt.getTime() >= GIVE_UP_GAP_MS
+  );
+}
+
 export async function recordOutgoingDeliveryFailures(
   report: DeliveryReport,
   receivedAt: Date,
@@ -675,8 +717,16 @@ export async function recordOutgoingDeliveryFailures(
         );
     }
     // Keep an explicit sender block on the failed message and its provider
-    // alert. It does not establish an address-level delivery failure.
-    if (recipientFailure) {
+    // alert. It does not establish an address-level delivery failure. Neither
+    // does one mail given up for a temporary cause, but the second in a row
+    // does (prod ny67dytpapJ8Py-K: three in eleven days, mailed on and on).
+    const suppress =
+      recipientFailure ||
+      (!failure.delayed &&
+        !policy &&
+        failure.temporary === true &&
+        (await lastMailWasGivenUp(outbound)));
+    if (suppress) {
       await recordRecipientDeliveryFailure(
         outbound.recipient,
         receivedAt,
@@ -731,7 +781,7 @@ export async function recordOutgoingDeliveryFailures(
     const status = soft ? MessageStatus.FAILED : MessageStatus.BOUNCED;
     const reason = policy
       ? `${policy.prefix}${policy.reason}`
-      : (failure.reason.split(".").at(-1) ?? failure.reason);
+      : storedReason(failure.reason);
     const updated = await db
       .update(emails)
       .set({
@@ -758,7 +808,7 @@ export async function recordOutgoingDeliveryFailures(
       )
       .returning({ templateId: emails.templateId });
     const [receipt] = updated;
-    if (receipt && !recipientFailure) {
+    if (receipt && !suppress) {
       logger.error("SMTP delivery failed after relay acceptance", {
         reason: failure.reason,
         temporaryCause: soft,
