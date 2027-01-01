@@ -13,14 +13,13 @@ import {
   unacceptedChain,
 } from "./dev-reload-scope";
 
-/** Modules whose importers keep what they computed from them. */
-function isBrowserData(file: string, sourcePrefix: string): boolean {
+/** Endpoint definitions, which a page keeps after it was given one. */
+function isDefinition(file: string, sourcePrefix: string): boolean {
   const path = file.replaceAll("\\", "/").split("?")[0];
   return (
     path !== undefined &&
     path.startsWith(sourcePrefix) &&
-    (path.endsWith("/definition.ts") ||
-      /\/(?:i18n|layout-i18n)\/.*\.tsx?$/.test(path))
+    path.endsWith("/definition.ts")
   );
 }
 
@@ -127,14 +126,15 @@ export function scopedDevHmr(options: ScopedHmrOptions): ScopedHmr {
     transform(code, id) {
       if (
         this.environment.config.consumer !== "client" ||
-        !isBrowserData(id, options.sourcePrefix)
+        !isDefinition(id, options.sourcePrefix)
       ) {
         return undefined;
       }
-      // Importers can retain endpoint objects and dictionaries computed at module
-      // evaluation. Only a tab with this boundary registered needs a fresh page.
+      // An open page keeps the endpoint object it was given, so no importer
+      // can take over an update. The tab knows whether it uses this one.
+      const self = JSON.stringify(id);
       return {
-        code: `${code}\nif (import.meta.hot) { import.meta.hot.accept(() => window.location.reload()); }\n`,
+        code: `${code}\nimport * as __vibeDefinition from ${self};\nif (import.meta.hot) { import.meta.hot.accept(() => (globalThis.__vibeDefinitionChanged ?? (() => location.reload()))(__vibeDefinition)); }\n`,
         map: null,
       };
     },

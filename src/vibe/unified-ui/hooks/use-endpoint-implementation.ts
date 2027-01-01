@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
@@ -14,6 +14,7 @@ import type { DeepPartial } from "../../core/utils/type-utils";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { collectionSubscriptionSchema } from "../../realtime/core/collection-subscription";
+import { noteEndpointInUse } from "../_shared/endpoint-in-use";
 import type {
   DeleteRequest,
   DeleteResponse,
@@ -113,6 +114,12 @@ export function useEndpoint<
     : null;
 
   const deleteEndpoint = endpoints.DELETE ?? null;
+
+  useEffect(() => {
+    noteEndpointInUse(readEndpoint);
+    noteEndpointInUse(primaryEndpoint);
+    noteEndpointInUse(deleteEndpoint);
+  }, [readEndpoint, primaryEndpoint, deleteEndpoint]);
 
   // Merge endpoint-level options with hook options (hook options take precedence)
   // Extract endpoint read options if it's a GET endpoint.

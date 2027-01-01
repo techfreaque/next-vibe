@@ -35,9 +35,12 @@ const ACCEPT = "if (import.meta.hot) { import.meta.hot.accept(); }";
 const FILES: Record<string, string> = {
   // Two tools behind one registry, as /tools loads them.
   "registry.ts": `export const load = { trips: () => import("./trips/widget.ts"), bills: () => import("./bills/widget.ts") }; ${ACCEPT}`,
-  "trips/widget.ts": `import { odometer } from "./odometer"; import { title } from "./definition"; import { shared } from "../shared"; export default [odometer, title, shared]; ${ACCEPT}`,
+  "trips/widget.ts": `import { odometer } from "./odometer"; import { title } from "./definition"; import { texts } from "./i18n/index.ts"; import { shared } from "../shared"; export default [odometer, title, texts, shared]; ${ACCEPT}`,
   "trips/odometer.ts": "export const odometer = 1;",
   "trips/definition.ts": 'export const title = "trips";',
+  // A dictionary that the bills page loads through a definition it never shows.
+  "trips/i18n/en/index.ts": 'export const texts = "trips";',
+  "trips/i18n/index.ts": 'export { texts } from "./en/index.ts";',
   "trips/repository.ts": "export const rows = 1;",
   "bills/widget.ts": `import { shared } from "../shared"; import { total } from "./total"; export default [shared, total]; ${ACCEPT}`,
   "bills/total.ts": "export const total = 1;",
@@ -185,6 +188,10 @@ describe("a change reaches only the tabs that run it", () => {
     ["trips/odometer.ts", { trips: "hot", bills: "nothing", report: "reload" }],
     ["bills/total.ts", { trips: "nothing", bills: "hot", report: "nothing" }],
     ["shared.ts", { trips: "hot", bills: "hot", report: "nothing" }],
+    [
+      "trips/i18n/en/index.ts",
+      { trips: "hot", bills: "nothing", report: "nothing" },
+    ],
     [
       "trips/definition.ts",
       { trips: "hot", bills: "nothing", report: "nothing" },
