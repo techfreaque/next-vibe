@@ -89,6 +89,7 @@ import {
   WS_BROWSER_HEARTBEAT_PARAM,
   WS_DOCUMENT_BUILD_PARAM,
   WS_LOGIN_ENDED_CODE,
+  WS_SUBSCRIBE_REFUSAL_PARAM,
 } from "../core/types";
 import {
   classifyWsDrop,
@@ -306,6 +307,10 @@ const RESUME_PROBE_ACK_FACTOR = 4;
  */
 const RESUME_PROBE_FLOOR_MS = 2_000;
 const RESUME_PROBE_STALE_REASON = "resume-probe-silent";
+const UNRESTORED_REASON = "subscriptions-unrestored";
+type GivenUpReason =
+  | typeof RESUME_PROBE_STALE_REASON
+  | typeof UNRESTORED_REASON;
 const BACKGROUND_PARK_CLOSE_CODE = 1000;
 const BACKGROUND_PARK_CLOSE_REASON = "background-park";
 /**
@@ -344,7 +349,7 @@ declare global {
 // Shared connection state
 let sharedWs: RealtimeSocket | null = null;
 let checkSocketHeartbeat:
-  | ((now: number, resumeProbeExpired?: boolean) => void)
+  | ((now: number, givenUp?: GivenUpReason) => void)
   | null = null;
 /**
  * Slowest subscribe -> subscribed round trip seen on the current socket, and
@@ -955,7 +960,7 @@ function switchToEventStream(
     lastCloseCode: number | null;
     timedOut: boolean;
     socketErrorPhase: DropInfo["socketErrorPhase"];
-    handshakeMs: number;
+    handshakeMs: number | null;
     ticketMode: boolean;
   },
 ): void {
@@ -1040,8 +1045,10 @@ function probeWebSocket(logger: EndpointLogger): void {
     );
     candidate = socket;
     socket.addEventListener("close", failed, { once: true });
+    // Its first message, not its "open": some browsers and proxies report a
+    // connection open that never carries anything. The hub greets each one.
     socket.addEventListener(
-      "open",
+      "message",
       () => {
         if (cancelWsProbe !== cancel) {
           return;
@@ -1135,7 +1142,8 @@ interface DropInfo {
       | "native-event"
       | "handshake-deadline"
       | "heartbeat-deadline"
-      | "resume-probe-deadline";
+      | "resume-probe-deadline"
+      | "subscription-deadline";
     socketState: number;
     errorToCloseMs: number | null;
   };
@@ -1180,6 +1188,7 @@ interface DropInfo {
     | "batch"
     | "subscribed"
     | "guest-identity-changed"
+    | "subscribe-refused"
     | "server-restart"
     | null;
   acknowledgedChannels: number;
@@ -2456,13 +2465,40 @@ function hasOverdueSubscription(recovery: SubscriptionRecovery): boolean {
 async function replaceIfSubscribesNeverArrived(
   recovery: SubscriptionRecovery,
 ): Promise<void> {
-  const { heardMsAgo } = await askHub(LINE_CHECK_TIMEOUT_MS, sharedWsRequestId);
-  if (heardMsAgo !== null && heardMsAgo > Date.now() - recovery.startedAt) {
-    replaceUnrestoredSocket(recovery);
+  const { answered, heardMsAgo } = await askHub(
+    LINE_CHECK_TIMEOUT_MS,
+    sharedWsRequestId,
+  );
+  const neverArrived =
+    heardMsAgo !== null && heardMsAgo > Date.now() - recovery.startedAt;
+  // HTTP works, and this connection did not even bring the hub's greeting. The
+  // next one over the same way would be as mute (prod 2027-01-01: one tab
+  // reported the same dead connection every 70 s for 19 minutes).
+  const mute =
+    answered &&
+    (neverArrived || heardMsAgo === null) &&
+    transportMode === "websocket" &&
+    eventStreamFactory !== null &&
+    lastHeartbeatAt === null &&
+    lastFrameAt === null;
+  if (!neverArrived && !mute) {
+    return;
+  }
+  if (replaceUnrestoredSocket(recovery) && mute) {
+    switchToEventStream(recovery.logger, "websocket-mute", {
+      requestId: sharedWsRequestId,
+      firstDropRequestId: null,
+      lastCloseCode: null,
+      timedOut: false,
+      socketErrorPhase: null,
+      handshakeMs: null,
+      ticketMode: upgradeTicketMode,
+    });
   }
 }
 
-function replaceUnrestoredSocket(recovery: SubscriptionRecovery): void {
+/** True when the connection was given up. */
+function replaceUnrestoredSocket(recovery: SubscriptionRecovery): boolean {
   if (
     subscriptionRecovery !== recovery ||
     sharedWs?.readyState !== WS_OPEN ||
@@ -2470,14 +2506,12 @@ function replaceUnrestoredSocket(recovery: SubscriptionRecovery): void {
     !isOnline() ||
     pageUnloading
   ) {
-    return;
+    return false;
   }
   clearSubscriptionRecovery();
-  try {
-    sharedWs.close(WS_BROWSER_HEARTBEAT_STALE_CODE, "subscriptions-unrestored");
-  } catch {
-    /* already closing */
-  }
+  // A dead line answers no close either: do not wait for its close event.
+  checkSocketHeartbeat?.(Date.now(), UNRESTORED_REASON);
+  return true;
 }
 
 /**
@@ -3368,6 +3402,24 @@ export function waitForChannelListener(
   });
 }
 
+/**
+ * The hub may not let this connection join the channel. That is an answer: the
+ * connection works, so nothing waits for the channel any more. A refusal over
+ * the page's identity comes with a notice that renews it, and what is still
+ * mounted then asks again.
+ */
+function handleSubscribeRefused(channel: string): void {
+  const state = channels.get(channel);
+  if (!state) {
+    return;
+  }
+  state.acked = false;
+  subscribeSentAt.delete(channel);
+  settleReconnectedSubscription(channel, false);
+  settleDeliveryChecks(channel, "answered", false);
+  settleResumeProbeChannel(channel);
+}
+
 function handleSubscribed(
   frame: WsSubscribedFrame,
   logger: EndpointLogger,
@@ -3913,7 +3965,7 @@ function socketUrl(
   const frame = isFramePath(getCurrentPathname())
     ? `&${FRAME_SOCKET_PARAM}=1`
     : "";
-  return `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${frame}${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
+  return `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&rf=1&${WS_SUBSCRIBE_REFUSAL_PARAM}=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${frame}${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
 }
 
 function openSocket(
@@ -3959,8 +4011,9 @@ function openSocket(
   let socketErrorAt: number | null = null;
   let lastValidFrame: DropInfo["lastValidFrame"] = null;
   let serverRestartNotice: { reason: string } | null = null;
-  let lastBrowserHeartbeatAt: number | null = null;
-  lastHeartbeatAt = null;
+  // The hub's greeting made the page adopt an upgraded connection.
+  let lastBrowserHeartbeatAt: number | null = upgraded ? Date.now() : null;
+  lastHeartbeatAt = lastBrowserHeartbeatAt;
   sharedWs = ws;
   sharedWsRequestId = requestId;
   if (pendingDrop !== null) {
@@ -4030,6 +4083,8 @@ function openSocket(
       }
     } else if (frame.type === "server-restart") {
       serverRestartNotice = { reason: frame.reason.slice(0, 200) };
+    } else if (frame.type === "subscribe-refused") {
+      handleSubscribeRefused(frame.channel);
     } else {
       handleSubscribed(frame, logger, ws);
       if (!isTabVisible()) {
@@ -4473,7 +4528,7 @@ function openSocket(
     scheduleReconnect(logger, delay);
   };
 
-  checkSocketHeartbeat = (now, resumeProbeExpired): void => {
+  checkSocketHeartbeat = (now, givenUp): void => {
     if (sharedWs !== ws || ws.readyState !== WS_OPEN || channels.size === 0) {
       return;
     }
@@ -4481,7 +4536,7 @@ function openSocket(
     const sendsNoHeartbeat =
       lastBrowserHeartbeatAt === null && lastFrameAt !== null;
     if (
-      !resumeProbeExpired &&
+      !givenUp &&
       (sendsNoHeartbeat || now - lastHeardAt() < BROWSER_HEARTBEAT_DEADLINE_MS)
     ) {
       return;
@@ -4489,12 +4544,14 @@ function openSocket(
     // A broken tunnel can withhold the native close event too. Reuse outage
     // handling immediately so the replacement resubscribes from its cursor.
     const code = WS_BROWSER_HEARTBEAT_STALE_CODE;
-    const reason = resumeProbeExpired
-      ? RESUME_PROBE_STALE_REASON
-      : BROWSER_HEARTBEAT_STALE_REASON;
+    const reason = givenUp ?? BROWSER_HEARTBEAT_STALE_REASON;
     handleClose(
       { code, reason, wasClean: false },
-      resumeProbeExpired ? "resume-probe-deadline" : "heartbeat-deadline",
+      givenUp === undefined
+        ? "heartbeat-deadline"
+        : givenUp === UNRESTORED_REASON
+          ? "subscription-deadline"
+          : "resume-probe-deadline",
     );
     ws.close(code, reason);
   };
@@ -4952,7 +5009,7 @@ async function replaceSilentSocket(
       silenceProvenAt = Date.now();
     }
     const deadStream = proven && usesEventStream();
-    checkSocketHeartbeat?.(Date.now(), true);
+    checkSocketHeartbeat?.(Date.now(), RESUME_PROBE_STALE_REASON);
     if (deadStream && cancelWsProbe === null && lastLogger) {
       // The next stream would share the dead HTTP/2 connection until the
       // browser drops it. A WebSocket opens its own.

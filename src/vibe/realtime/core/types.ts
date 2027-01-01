@@ -81,6 +81,23 @@ export interface WsSubscribedFrame {
 }
 
 /**
+ * Server → client: this connection may not join the channel. Without it the
+ * page waits for an acknowledgement nobody sends and replaces a healthy
+ * connection again and again.
+ */
+const subscribeRefusedFrameSchema = z.object({
+  type: z.literal("subscribe-refused"),
+  channel: z.string(),
+});
+
+export type WsSubscribeRefusedFrame = z.infer<
+  typeof subscribeRefusedFrameSchema
+>;
+
+/** The page understands `subscribe-refused`. Older ones would report it. */
+export const WS_SUBSCRIBE_REFUSAL_PARAM = "sr";
+
+/**
  * A single event entry inside a batch frame.
  * Same as WsWireMessage but without seq (assigned by broadcastLocalBatch).
  */
@@ -205,12 +222,21 @@ export function parseWsClientFrame(
 ):
   | WsWireFrame
   | WsSubscribedFrame
+  | WsSubscribeRefusedFrame
   | WsGuestIdentityChangedFrame
   | WsServerRestartFrame
   | null {
   if (raw.startsWith('{"type":"subscribed"')) {
     try {
       const result = subscribedFrameSchema.safeParse(JSON.parse(raw));
+      return result.success ? result.data : null;
+    } catch {
+      return null;
+    }
+  }
+  if (raw.startsWith('{"type":"subscribe-refused"')) {
+    try {
+      const result = subscribeRefusedFrameSchema.safeParse(JSON.parse(raw));
       return result.success ? result.data : null;
     } catch {
       return null;
@@ -245,6 +271,7 @@ const rejectedFrameShape = z.object({
   type: z
     .enum([
       "subscribed",
+      "subscribe-refused",
       "guest-identity-changed",
       "server-restart",
       "batch",
@@ -533,6 +560,8 @@ export interface WsConnectionData {
    * ever sent to opted-in sockets.
    */
   restartFrame?: boolean;
+  /** Page announced that it understands `subscribe-refused`. */
+  subscribeRefusalFrame?: boolean;
   /** Browser understands the opted-in text heartbeat. */
   browserHeartbeat?: boolean;
   lastBrowserHeartbeatWriteAt?: number;

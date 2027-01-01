@@ -218,6 +218,7 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     expect(url.searchParams.get("probe")).toBe("1");
     expect(url.searchParams.get("hb")).toBe("1");
     probe.open();
+    probe.frame('{"type":"heartbeat"}');
     expect(FakeSocket.sockets).toHaveLength(before + 1);
     expect(probe.closeRequest).toBeNull();
     return probe;

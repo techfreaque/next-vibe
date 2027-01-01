@@ -631,6 +631,9 @@ it.each(["websocket", "event-stream"])(
   }
   const replacement = latest();
   replacement.openSilently();
+  // Open alone proves nothing: the page waits for the hub's greeting.
+  expect(replacement.sent).toEqual([]);
+  replacement.receive({ type: "heartbeat" });
   expect(upgrades()).toHaveLength(1);
   expect(replacement.closeRequest).toBeNull();
   expect(replacement.sent).toContainEqual(
@@ -734,6 +737,71 @@ it.each([
     }
   },
 );
+
+it("keeps the connection when the hub refuses the only channel", async () => {
+  const { socket, leave } = await openPage();
+  try {
+    socket.drop();
+    const before = TestSocket.sockets.length;
+    for (let i = 0; i < 100 && TestSocket.sockets.length === before; i++) {
+      await pass(100);
+    }
+    const reopened = latest();
+    reopened.openSilently();
+    reopened.receive({ type: "heartbeat" });
+    reopened.receive({ type: "subscribe-refused", channel });
+    for (let waited = 0; waited < 60_000; waited += 8_000) {
+      await pass(8_000);
+      reopened.receive({ type: "heartbeat" });
+    }
+    expect(reopened.closeRequest).toBeNull();
+    expect(latest()).toBe(reopened);
+  } finally {
+    leave();
+  }
+});
+
+it("moves to the event stream when a reopened WebSocket stays mute", async () => {
+  const {
+    describeRealtimeTransport,
+    probeWebSocketNow,
+    registerEventStreamTransport,
+  } = await import("./client");
+  const { socket, leave } = await openPage();
+  const streams: TestSocket[] = [];
+  const unregister = registerEventStreamTransport((url) => {
+    const stream = new TestSocket(url);
+    streams.push(stream);
+    return stream;
+  });
+  try {
+    // An earlier test can have left the page on the stream.
+    if (describeRealtimeTransport().transport === "event-stream") {
+      probeWebSocketNow(logger);
+      latest().open();
+    } else {
+      expect(latest()).toBe(socket);
+    }
+    latest().drop();
+    const before = TestSocket.sockets.length;
+    for (let i = 0; i < 100 && TestSocket.sockets.length === before; i++) {
+      await pass(100);
+    }
+    const mute = latest();
+    expect(mute.url).toStartWith("wss:");
+    mute.openSilently();
+    await pass(22_000);
+    expect(mute.closeRequest?.reason).toBe("subscriptions-unrestored");
+    expect(describeRealtimeTransport().transport).toBe("event-stream");
+    expect(streams).toHaveLength(1);
+    streams[0]?.open();
+    await pass(1_000);
+    expect(streams[0]?.closeRequest).toBeNull();
+  } finally {
+    leave();
+    unregister();
+  }
+});
 
 it("gives a channel that joins after that report its own time", async () => {
   const { socket, leave } = await openPage();

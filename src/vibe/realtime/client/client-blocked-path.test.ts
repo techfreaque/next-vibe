@@ -82,6 +82,8 @@ class FakeSocket implements RealtimeSocket {
   open(): void {
     this.readyState = 1;
     this.emit("open");
+    // The hub greets every connection.
+    this.emit("message", { data: '{"type":"heartbeat"}' });
   }
 
   ack(channel: string): void {

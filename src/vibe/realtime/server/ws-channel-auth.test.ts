@@ -47,6 +47,10 @@ import { sessions } from "../../identity/session/db";
 import { userRoles, users } from "../../identity/user/db";
 import * as logPersistence from "../../logger/db-persist";
 import { createEndpointLogger } from "../../logger/server";
+import {
+  LeadCollection,
+  leadCollectionChannel,
+} from "../core/account-collection";
 import { buildUserWsChannel, buildWsChannel } from "../core/channel";
 import {
   authenticateWsRequest,
@@ -899,6 +903,28 @@ describe("WebSocket browser session authorization", () => {
     expect(decisions[7]).toEqual({
       allowed: false,
       reason: "sign-in-required",
+    });
+  });
+
+  it("lets an account follow the support tickets of each of its own leads", async () => {
+    const olderLead = "1a3c5e79-2b4d-4f60-8a92-c4e6081a3b5d";
+    await pg.query(
+      "INSERT INTO user_lead_links (user_id, lead_id, link_reason) VALUES ($1, $2, 'signup')",
+      [USER, olderLead],
+    );
+    const join = (lead: string): ReturnType<typeof authorizeWsChannel> =>
+      authorizeWsChannel(
+        loggedIn,
+        leadCollectionChannel(lead, LeadCollection.SUPPORT),
+        undefined,
+        logger,
+        defaultLocale,
+      );
+    expect(await join(LEAD)).toEqual({ allowed: true });
+    expect(await join(olderLead)).toEqual({ allowed: true });
+    expect(await join(OTHER)).toEqual({
+      allowed: false,
+      reason: "identity-mismatch",
     });
   });
 

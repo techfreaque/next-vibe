@@ -701,12 +701,26 @@ export async function isRequestedUidLinkedLead(
   user: JwtPayloadType,
   channel: string,
 ): Promise<boolean> {
-  if (user.isPublic) {
-    return false;
-  }
-  const requestedUid = /^user\/([^/]+)\//.exec(channel)?.[1];
-  if (!requestedUid || requestedUid === user.leadId) {
-    return false;
+  const requestedUid = requestedUidOf(channel);
+  return (
+    requestedUid !== undefined &&
+    requestedUid !== user.leadId &&
+    // Not a uuid / DB hiccup: the denial still logs, just unclassified.
+    (await checkLinkedLead(user, requestedUid)) === "linked"
+  );
+}
+
+function requestedUidOf(channel: string): string | undefined {
+  return /^user\/([^/]+)\//.exec(channel)?.[1];
+}
+
+/** Does this lead belong to the signed-in account? */
+async function checkLinkedLead(
+  user: JwtPayloadType,
+  leadId: string,
+): Promise<"linked" | "other" | "unavailable"> {
+  if (user.isPublic || !z.uuid().safeParse(leadId).success) {
+    return "other";
   }
   try {
     const [{ db }, { userLeadLinks }, { and, eq }] = await Promise.all([
@@ -720,14 +734,13 @@ export async function isRequestedUidLinkedLead(
       .where(
         and(
           eq(userLeadLinks.userId, user.id),
-          eq(userLeadLinks.leadId, requestedUid),
+          eq(userLeadLinks.leadId, leadId),
         ),
       )
       .limit(1);
-    return row !== undefined;
+    return row === undefined ? "other" : "linked";
   } catch {
-    // Not a uuid / DB hiccup: the denial still logs, just unclassified.
-    return false;
+    return "unavailable";
   }
 }
 
@@ -979,11 +992,24 @@ async function authorizeChannelAccess(
       ? { allowed: true }
       : { allowed: false, reason: "resource-denied" };
   }
+  // An account can have several leads (one per browser before its sign-up). The
+  // page may hold an older one than the cookie, and its tickets are the same.
+  const supportLead = requestedUidOf(channel);
   if (
     !user.isPublic &&
-    channel === leadCollectionChannel(user.leadId, LeadCollection.SUPPORT)
+    supportLead !== undefined &&
+    channel === leadCollectionChannel(supportLead, LeadCollection.SUPPORT)
   ) {
-    return { allowed: true };
+    const owner =
+      supportLead === user.leadId
+        ? "linked"
+        : await checkLinkedLead(user, supportLead);
+    if (owner === "unavailable") {
+      return { allowed: false, reason: "lead-lookup-unavailable" };
+    }
+    return owner === "linked"
+      ? { allowed: true }
+      : { allowed: false, reason: "identity-mismatch" };
   }
 
   const userChannel = channel.startsWith("user/");

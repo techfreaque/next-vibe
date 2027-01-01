@@ -52,7 +52,7 @@ import {
 import { getLocalBroadcast } from "../core/local-broadcast";
 import { EDGE_LAST_LANE_HEADER } from "../core/proxy-timing";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
-import { parseWsFrame } from "../core/types";
+import { parseWsFrame, WS_SUBSCRIBE_REFUSAL_PARAM } from "../core/types";
 import type { WebSocketServerHandle } from "./server";
 import {
   readRequestReceipt,
@@ -153,7 +153,7 @@ interface RawStream {
 async function openRawStream(port: number): Promise<RawStream> {
   const abort = new AbortController();
   const response = await withLeadCookie(
-    `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?requestId=raw-stream-test-0001&rf=1&hb=1`,
+    `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?requestId=raw-stream-test-0001&rf=1&hb=1&${WS_SUBSCRIBE_REFUSAL_PARAM}=1`,
     { signal: abort.signal, headers: { "sec-fetch-site": "same-origin" } },
   );
   expect(response.status).toBe(200);
@@ -270,7 +270,10 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         const target = wsAllowed
           ? url
           : String(url).replace(`:${port}/`, `:${closedPort}/`);
-        const options: Bun.WebSocketOptions = { headers: { Cookie: COOKIE } };
+        // Every browser names its origin, and the hub greets only those.
+        const options: Bun.WebSocketOptions = {
+          headers: { Cookie: COOKIE, Origin: `http://127.0.0.1:${port}` },
+        };
         return Reflect.construct(originalWebSocket, [target, options]);
       },
     });
@@ -406,11 +409,13 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     expect(delivered).toBeDefined();
     expect(JSON.parse(delivered ?? "{}").channel).toBe(channel);
 
-    // Another identity's channel: same channel auth as /ws, no ack.
+    // Another identity's channel: same channel auth as /ws, and the page is told.
     const foreign = `user/${crypto.randomUUID()}/ws-event-stream-raw`;
     expect(await stream.post([subscribeFrame(foreign)])).toBe(204);
-    await delay(200);
-    expect(stream.frames.some((f) => f.includes(foreign))).toBe(false);
+    await waitFor(() => stream.frames.some((f) => f.includes(foreign)), 2_000);
+    expect(stream.frames.filter((f) => f.includes(foreign))).toEqual([
+      JSON.stringify({ type: "subscribe-refused", channel: foreign }),
+    ]);
 
     // A page of another site cannot feed the stream.
     expect(

@@ -122,6 +122,8 @@ import {
   WS_DOCUMENT_BUILD_PARAM,
   WS_LOGIN_ENDED_CODE,
   WS_SELF_HUB_PARAM,
+  WS_SUBSCRIBE_REFUSAL_PARAM,
+  type WsSubscribeRefusedFrame,
 } from "../core/types";
 import {
   recordWsBroadcast,
@@ -974,6 +976,13 @@ async function handleClientFrame(
           returnUnansweredSubscribe(ws, pending);
           return;
         }
+        if (ws.data.subscribeRefusalFrame && !pending.cancelled) {
+          const refused: WsSubscribeRefusedFrame = {
+            type: "subscribe-refused",
+            channel: msg.channel,
+          };
+          ws.send(JSON.stringify(refused));
+        }
         const readyStateAfterAuthorization = ws.readyState;
         const authorizationMs = Date.now() - frameReceivedAt;
         ws.data.deniedSubscriptions = (ws.data.deniedSubscriptions ?? 0) + 1;
@@ -1476,6 +1485,8 @@ async function openEventStream(
     pongCount: 0,
     requestId,
     restartFrame: url.searchParams.get("rf") === "1" || undefined,
+    subscribeRefusalFrame:
+      url.searchParams.get(WS_SUBSCRIBE_REFUSAL_PARAM) === "1" || undefined,
     browserHeartbeat: true,
     browserHandshake: true,
     eventStream: true,
@@ -2428,6 +2439,9 @@ export function startWebSocketServer(
             selfHub: selfHub || undefined,
             edgeLastLane,
             restartFrame: url.searchParams.get("rf") === "1" || undefined,
+            subscribeRefusalFrame:
+              url.searchParams.get(WS_SUBSCRIBE_REFUSAL_PARAM) === "1" ||
+              undefined,
             browserHeartbeat:
               browserHandshake &&
               url.searchParams.get(WS_BROWSER_HEARTBEAT_PARAM) === "1",
