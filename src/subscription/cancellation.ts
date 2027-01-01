@@ -2,8 +2,8 @@
  * Subscription cancellations: store why (provider webhooks + in-app cancel)
  * and mail ONE churn alert per cancellation to the ops inboxes.
  *
- * - Provider data only fills fields it carries; an in-app reason is never
- *   wiped by a webhook without one.
+ * - Provider data only fills fields it carries, and nothing but the trigger
+ *   once the plan was canceled here (the webhook echoes our own note).
  * - The alert is claimed atomically (cancellation_alerted_at IS NULL), so
  *   webhook retries, the at-period-end -> ended transition and the
  *   in-app/webhook race all send it once. Reactivation clears the claim.
@@ -172,18 +172,22 @@ export async function storeCancellation(
   if (!row) {
     return;
   }
+  // The provider's webhook only repeats what we sent it when the plan was
+  // canceled here: it never adds words in the customer's name.
+  const echo =
+    source === CancellationSource.PROVIDER &&
+    row.source !== null &&
+    row.source !== CancellationSource.PROVIDER;
   await db
     .update(subscriptions)
     .set({
-      cancellationReason: value.reason ?? row.reason,
-      cancellationFeedback: value.feedback ?? row.feedback,
-      cancellationComment: value.comment ?? row.comment,
+      ...(!echo && {
+        cancellationReason: value.reason ?? row.reason,
+        cancellationFeedback: value.feedback ?? row.feedback,
+        cancellationComment: value.comment ?? row.comment,
+        cancellationSource: source,
+      }),
       cancellationTrigger: mergeTrigger(row.trigger, value.trigger),
-      // In-app / admin / system stay authoritative: provider webhooks echo back.
-      cancellationSource:
-        source === CancellationSource.PROVIDER
-          ? (row.source ?? source)
-          : source,
     })
     .where(eq(subscriptions.id, subscriptionId));
 }

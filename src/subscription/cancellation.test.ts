@@ -69,7 +69,9 @@ import {
   cancellationAlertConfig,
   composeCancellationAlert,
   mergeTrigger,
+  recordProviderCancellation,
   revenueToDate,
+  storeCancellation,
 } from "./cancellation";
 import {
   normalizeCancellation,
@@ -373,6 +375,32 @@ describe("persist + alert", () => {
         expect(row.cancellationComment).toBeNull();
       },
     );
+  });
+
+  it("Whop: the echo of our own cancel never becomes the customer's comment", async () => {
+    stubMail();
+    await withSubscriber(PaymentProvider.WHOP, async ({ id }) => {
+      await storeCancellation(
+        id,
+        {
+          reason: CancellationReason.LOW_QUALITY,
+          feedback: null,
+          comment: null,
+          trigger: CancellationTrigger.CUSTOMER_REQUEST,
+        },
+        CancellationSource.IN_APP,
+      );
+      await recordProviderCancellation(
+        id,
+        { reason: "cancellation_requested", comment: "low_quality" },
+        logger,
+      );
+      expect(await drainBackgroundWork(10_000)).toBe(true);
+      const row = await rowOf(id);
+      expect(row.cancellationComment).toBeNull();
+      expect(row.cancellationReason).toBe(CancellationReason.LOW_QUALITY);
+      expect(row.cancellationSource).toBe(CancellationSource.IN_APP);
+    });
   });
 
   it("Whop: scheduled cancel stores the reason and alerts once, the end adds no second alert", async () => {
