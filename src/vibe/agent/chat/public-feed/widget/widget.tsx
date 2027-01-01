@@ -97,7 +97,6 @@ function FeedThreadRow({ item }: { item: PublicFeedItem }): React.JSX.Element {
         threadId={item.id}
         score={item.score}
         userVote={item.userVote}
-        vertical
       />
 
       <ChatThreadLink

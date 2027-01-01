@@ -15,7 +15,6 @@ import type { CSSProperties, JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 
-import { TOPIC_HUB_PATHS } from "../blog/topics";
 import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation as homeTranslation } from "../i18n";
 import { scopedTranslation } from "./i18n";
@@ -225,12 +224,6 @@ export function SplitHero({
                   </Div>
                 ))}
               </Div>
-              <Link
-                href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-                className="mt-3.5 inline-block text-sm text-violet-200 underline underline-offset-2 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-              >
-                {homeT("introGuestChat")}
-              </Link>
             </Div>
 
             {/* Footer - small team + bug report */}

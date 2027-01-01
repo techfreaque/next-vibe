@@ -1,6 +1,5 @@
 "use client";
 
-import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
@@ -14,12 +13,9 @@ import {
   useWidgetNavigation,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, useRef, useState } from "react";
 
 import { refreshPublicFolderConsent } from "../../../../models/uncensored-consent/hooks";
-import { useChatStore } from "../../../hooks/store";
-import { useChatNavigationStore } from "../../../hooks/use-chat-navigation-store";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -29,12 +25,10 @@ export function ThreadVoteButtons({
   threadId,
   score: currentScore,
   userVote,
-  vertical = false,
 }: {
   threadId: string;
   score: number;
   userVote: Vote | null;
-  vertical?: boolean;
 }): JSX.Element {
   const { locale, logger, user } = useWidgetContext();
   const { t } = scopedTranslation.scopedT(locale);
@@ -57,9 +51,7 @@ export function ThreadVoteButtons({
   const score = optimistic?.score ?? currentScore;
   const vote = optimistic ? optimistic.vote : userVote;
   const formattedScore = score.toLocaleString(intlLocale);
-  const scoreLabel = t(
-    vertical ? "threadVote.combinedScore" : "threadVote.score",
-  );
+  const scoreLabel = t("threadVote.combinedScore");
 
   async function castVote(direction: Vote): Promise<void> {
     if (pendingRef.current) {
@@ -101,13 +93,7 @@ export function ThreadVoteButtons({
   }
 
   return (
-    <Div
-      className={cn(
-        "flex items-center gap-1 self-start text-muted-foreground",
-        !vertical && "rounded-md bg-card shadow-sm",
-        vertical && "min-w-12 flex-col",
-      )}
-    >
+    <Div className="flex min-w-12 flex-col items-center gap-1 self-start text-muted-foreground">
       <Button
         type="button"
         variant="ghost"
@@ -160,69 +146,5 @@ export function ThreadVoteButtons({
         </Span>
       )}
     </Div>
-  );
-}
-
-export function ThreadHeaderVote({
-  threadId,
-}: {
-  threadId: string;
-}): JSX.Element | null {
-  const { logger, user } = useWidgetContext();
-  const isPendingCreate = useChatStore((state) =>
-    state.pendingNewThreadIds.has(threadId),
-  );
-  // A deleted thread has no votes to read: the chat is leaving it.
-  const isDeleted = useChatStore((state) =>
-    state.deletedThreadIds.has(threadId),
-  );
-  const rootFolderId = useChatNavigationStore(
-    (state) => state.currentRootFolderId,
-  );
-  // Guests cannot read private threads (prod rQv3kay2zekeeVJp): skip the vote
-  // request instead of firing an automatic 404 on a logged-out private URL.
-  const isPrivateForGuest =
-    user.isPublic && rootFolderId === DefaultFolderId.PRIVATE;
-  const votes = useEndpoint(
-    { GET: definition.GET },
-    {
-      read: {
-        urlPathParams: { threadId },
-        queryOptions: {
-          // Sending the first message adopts a provisional ID before the
-          // server creates the thread. The vote read needs the persisted row.
-          enabled: !isPendingCreate && !isDeleted && !isPrivateForGuest,
-          staleTime: 0,
-          onError: ({ error }) => {
-            // Deleted elsewhere (another tab or device) while this tab
-            // missed the event: the chat leaves the thread.
-            if (error.gone === true) {
-              useChatStore.getState().markThreadDeleted(threadId);
-              return;
-            }
-            if (
-              error.errorType.errorKey ===
-              ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
-            ) {
-              refreshPublicFolderConsent(logger);
-            }
-          },
-        },
-      },
-    },
-    logger,
-    user,
-  );
-  const data = votes.read.data;
-  if (isPendingCreate || isDeleted || isPrivateForGuest || !data) {
-    return null;
-  }
-
-  return (
-    <ThreadVoteButtons
-      threadId={threadId}
-      score={data.upvotes - data.downvotes}
-      userVote={data.userVote === "none" ? null : data.userVote}
-    />
   );
 }

@@ -105,9 +105,6 @@ interface ChatMessagesProps {
   showBranding: boolean;
 }
 
-/** Room the buttons over the messages need, so a card's head stays clear of them. */
-const FLOATING_BARS_HEIGHT = 68;
-
 export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const inputHeight = useInputHeight();
   const user = useWidgetUser();
@@ -805,6 +802,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // over the messages.
   const waitingMessageId = findOpenApprovalId(realPath);
   const showLinearBranding = showBranding && viewMode === ViewMode.LINEAR;
+  const floatingBarsHeight = showLinearBranding ? 128 : 68;
   const restingScrollTop = useCallback(
     (container: DivRefObject): number => {
       const end = container.scrollHeight - container.clientHeight;
@@ -818,9 +816,9 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
         container.scrollTop +
         card.getBoundingClientRect().top -
         container.getBoundingClientRect().top;
-      return Math.max(0, Math.min(end, cardTop - FLOATING_BARS_HEIGHT));
+      return Math.max(0, Math.min(end, cardTop - floatingBarsHeight));
     },
-    [waitingMessageId],
+    [floatingBarsHeight, waitingMessageId],
   );
 
   const lastReplyModel = realPath.findLast(
@@ -1085,12 +1083,12 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                 "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-blue-400/30 hover:scrollbar-thumb-blue-500/50 scrollbar-thumb-rounded-full",
               )}
             >
-              {/* The logo opens the chat and scrolls away with it, so it never covers a message */}
+              {/* Sticky logo - inside scroll container for proper sticky behavior */}
               {/* Uses h-0 overflow-visible so it doesn't push content down on md+ (same line layout) */}
               {/* Below md: content has pt-20 to position below logo (separate line) */}
               {/* z-[1] so message editors (z-10+) appear above the logo */}
               {showLinearBranding && (
-                <Div className="relative z-1 h-0 overflow-visible pointer-events-none">
+                <Div className="sticky top-0 z-1 h-0 overflow-visible pointer-events-none">
                   <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 pt-15">
                     <ChatLogo locale={locale} />
                   </Div>
