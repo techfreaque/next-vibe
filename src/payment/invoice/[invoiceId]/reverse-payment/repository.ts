@@ -29,6 +29,7 @@ import {
 } from "@/chart-of-accounts/shared/journal-validation";
 import { writeJournalReversal } from "@/chart-of-accounts/shared/ledger-reversal";
 import {
+  companyBookingDay,
   findOpenPeriod,
   haveCompanyAccounts,
   type LedgerTransaction,
@@ -213,11 +214,12 @@ export class InvoiceReversePaymentRepository {
     }
 
     const now = new Date();
-    const reversalDate = params.reversalDate ?? now;
+    const today = await companyBookingDay(tx, companyId, now);
+    const reversalDate = params.reversalDate ?? today;
     if (
       !Number.isFinite(reversalDate.getTime()) ||
       accountingDay(reversalDate) < accountingDay(original.date) ||
-      accountingDay(reversalDate) > accountingDay(now)
+      accountingDay(reversalDate) > today
     ) {
       return fail({
         message: t("invalidDate"),

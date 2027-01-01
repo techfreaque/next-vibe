@@ -14,6 +14,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import {
+  companyBookingDay,
   findOpenPeriod,
   type LedgerTransaction,
 } from "@/chart-of-accounts/shared/ledger-write";
@@ -195,7 +196,10 @@ export async function runServicePeriodRecognition(
   while (through < cutoff && plans.length < maxDays) {
     const end = Math.min(utcDay(through) + dayMs, cutoff);
     const date = new Date(
-      Math.max(utcDay(through), utcDay(sale.sourceDate.getTime())),
+      Math.max(
+        utcDay(through),
+        (await companyBookingDay(tx, companyId, sale.sourceDate)).getTime(),
+      ),
     );
     const day = date.toISOString().slice(0, 10);
     const policy = policies.find(({ effectiveFrom }) => effectiveFrom <= day);

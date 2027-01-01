@@ -19,8 +19,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { AccountSubtype, JournalSourceType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
-import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
-import { findOpenPeriod } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  companyBookingDay,
+  findOpenPeriod,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
@@ -109,7 +111,8 @@ export class ExpenseReportPostRepository {
           }
         }
 
-        const date = data.postingDate ?? accountingCalendarDay(new Date());
+        const date =
+          data.postingDate ?? (await companyBookingDay(tx, report.companyId));
         if (!(await findOpenPeriod(tx, report.companyId, date))) {
           return expensesFail(
             locale,

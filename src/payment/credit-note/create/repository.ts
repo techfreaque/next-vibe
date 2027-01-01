@@ -35,6 +35,7 @@ import {
 } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import {
+  companyBookingDay,
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
@@ -413,7 +414,8 @@ export class CreditNoteCreateRepository {
       }
     }
 
-    const today = new Date();
+    const now = new Date();
+    const today = await companyBookingDay(tx, data.companyId, now);
     const originalPosting = original.journalEntryId
       ? await tx
           .select({
@@ -471,7 +473,7 @@ export class CreditNoteCreateRepository {
     );
     if (
       !receivable ||
-      accountingDay(receivable.date) > accountingDay(today) ||
+      accountingDay(receivable.date) > today ||
       receivable.amount !== originalGrossCents / 100 ||
       revenueLines.some(
         (line, index) =>
@@ -618,8 +620,8 @@ export class CreditNoteCreateRepository {
         ...data.metadata,
       },
       journalEntryId,
-      createdAt: today,
-      updatedAt: today,
+      createdAt: now,
+      updatedAt: now,
     });
     await tx.insert(paymentInvoiceLines).values(
       creditLines.map((line, sortOrder) => ({
@@ -665,8 +667,8 @@ export class CreditNoteCreateRepository {
         status: InvoiceStatus.OPEN,
         amount,
         reason: data.reason,
-        createdAt: today,
-        updatedAt: today,
+        createdAt: now,
+        updatedAt: now,
       },
     });
   }

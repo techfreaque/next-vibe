@@ -22,6 +22,7 @@ import { companies } from "@/companies/db";
 import { accountingPeriods, accountNodes, journalEntries } from "../db";
 import { PeriodStatus } from "../enum";
 import type { ChartOfAccountsTranslationKey } from "../i18n";
+import { bookingDay } from "./booking-day";
 import { accountingDay, nextAccountingDay } from "./journal-validation";
 import { periodsToOpen } from "./period-succession";
 
@@ -75,6 +76,22 @@ export async function lockLedgerCompany(
   return company;
 }
 
+/** `bookingDay` of a moment in the company's country; without one, today. */
+export async function companyBookingDay(
+  tx: Pick<LedgerTransaction, "select">,
+  companyId: string,
+  at: Date = new Date(),
+): Promise<Date> {
+  if (bookingDay(at, null) === at) {
+    return at;
+  }
+  const [company] = await tx
+    .select({ country: companies.country })
+    .from(companies)
+    .where(eq(companies.id, companyId));
+  return bookingDay(at, company?.country ?? null);
+}
+
 type OpenPeriod = Pick<
   typeof accountingPeriods.$inferSelect,
   "id" | "name" | "startDate" | "endDate"
@@ -87,8 +104,9 @@ type OpenPeriod = Pick<
 export async function findOpenPeriod(
   tx: Pick<LedgerTransaction, "select" | "transaction">,
   companyId: string,
-  date: Date,
+  at: Date,
 ): Promise<OpenPeriod | undefined> {
+  const date = await companyBookingDay(tx, companyId, at);
   const period = await selectOpenPeriod(tx, companyId, date);
   if (period || !(await openFollowingPeriods(tx, companyId, date))) {
     return period;
@@ -160,8 +178,9 @@ async function openFollowingPeriods(
 export async function ledgerPeriodState(
   tx: Pick<LedgerTransaction, "select" | "transaction">,
   companyId: string,
-  date: Date,
+  at: Date,
 ): Promise<"open" | "closed" | "missing" | "none"> {
+  const date = await companyBookingDay(tx, companyId, at);
   if (await findOpenPeriod(tx, companyId, date)) {
     return "open";
   }

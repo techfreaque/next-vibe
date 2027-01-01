@@ -3,6 +3,8 @@ import "server-only";
 import { and, desc, eq, lte } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
+import { companyBookingDay } from "@/chart-of-accounts/shared/ledger-write";
+
 import { companyTaxRegimes } from "./db";
 import { CompanyTaxRegime, type CompanyTaxRegimeValue } from "./enum";
 
@@ -36,7 +38,9 @@ export async function getCompanyTaxRegime(
         eq(companyTaxRegimes.companyId, companyId),
         lte(
           companyTaxRegimes.effectiveFrom,
-          accountingDate.toISOString().slice(0, 10),
+          (await companyBookingDay(reader, companyId, accountingDate))
+            .toISOString()
+            .slice(0, 10),
         ),
       ),
     )

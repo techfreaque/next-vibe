@@ -21,6 +21,7 @@ import {
 } from "../../../shared/journal-validation";
 import { writeJournalReversal } from "../../../shared/ledger-reversal";
 import {
+  companyBookingDay,
   findOpenPeriod,
   haveCompanyAccounts,
   journalValidationMessages,
@@ -62,10 +63,10 @@ export async function reverseLockedEntry(
   }
 
   // Today, or the day of the entry when that is still ahead.
-  const now = new Date();
+  const today = await companyBookingDay(tx, entry.companyId);
   const reversalDate =
     requestedDate ??
-    (accountingDay(now) < accountingDay(entry.date) ? entry.date : now);
+    (today < accountingDay(entry.date) ? accountingDay(entry.date) : today);
 
   if (entry.reversedById !== null) {
     return fail({

@@ -20,6 +20,7 @@ import {
   type LineTypeDB,
 } from "../enum";
 import { convertToFunctional, lookupExchangeRate } from "../exchange-rates/ecb";
+import { bookingDay } from "./booking-day";
 import { journalAmountUnits, validateJournalLines } from "./journal-validation";
 import {
   findOpenPeriod,
@@ -77,7 +78,6 @@ export async function postJournalEntry(
 ): Promise<string | null> {
   const {
     companyId,
-    date,
     description,
     sourceType,
     sourceId,
@@ -85,9 +85,10 @@ export async function postJournalEntry(
     postedByUserId,
   } = params;
   const company = await lockLedgerCompany(tx, companyId);
-  if (!company || !Number.isFinite(date.getTime())) {
+  if (!company || !Number.isFinite(params.date.getTime())) {
     return null;
   }
+  const date = bookingDay(params.date, company.country);
 
   const functionalCurrency = (company.currency ?? "EUR").toUpperCase();
   const hasForeignLine = lines.some(

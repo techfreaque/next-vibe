@@ -21,6 +21,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import {
+  companyBookingDay,
   findOpenPeriod,
   type LedgerTransaction,
   lockLedgerCompany,
@@ -419,7 +420,9 @@ export async function runRecognition(
           issue = "recognitionEvidenceMissing";
           break;
         }
-        const day = row.date.toISOString().slice(0, 10);
+        const day = (await companyBookingDay(tx, companyId, row.date))
+          .toISOString()
+          .slice(0, 10);
         const [policy] = await tx
           .select()
           .from(policies)

@@ -26,7 +26,10 @@ import {
 } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
-import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  companyBookingDay,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { releaseVoidedSalesInvoice } from "@/sales/order/shared/orders";
@@ -133,7 +136,10 @@ export class InvoiceVoidRepository {
           });
         }
 
-        const today = new Date();
+        const now = new Date();
+        const today = invoice.companyId
+          ? await companyBookingDay(tx, invoice.companyId, now)
+          : now;
         if (invoice.companyId && invoice.status === InvoiceStatus.OPEN) {
           const { payments, credits, paymentJoin, creditJoin, amountPaid } =
             getInvoiceOpenBalanceParts(tx, invoice.companyId, invoice.currency);
@@ -172,7 +178,7 @@ export class InvoiceVoidRepository {
             !original ||
             original.reversedById ||
             original.reversalOfId ||
-            accountingDay(today) < accountingDay(original.date)
+            today < accountingDay(original.date)
           ) {
             return fail({
               message: t("post.errors.reversalPosting"),
@@ -246,21 +252,21 @@ export class InvoiceVoidRepository {
 
           await tx
             .update(journalEntries)
-            .set({ reversalOfId: original.id, updatedAt: today })
+            .set({ reversalOfId: original.id, updatedAt: now })
             .where(eq(journalEntries.id, reversalId));
           await tx
             .update(journalEntries)
             .set({
               reversedById: reversalId,
               status: JournalEntryStatus.REVERSED,
-              updatedAt: today,
+              updatedAt: now,
             })
             .where(eq(journalEntries.id, original.id));
         }
 
         await tx
           .update(paymentInvoices)
-          .set({ status: InvoiceStatus.VOID, updatedAt: today })
+          .set({ status: InvoiceStatus.VOID, updatedAt: now })
           .where(eq(paymentInvoices.id, invoice.id));
         await releaseVoidedSalesInvoice(tx, invoice.metadata);
 

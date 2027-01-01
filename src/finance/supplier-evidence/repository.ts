@@ -34,6 +34,7 @@ import {
   nextAccountingDay,
 } from "@/chart-of-accounts/shared/journal-validation";
 import {
+  companyBookingDay,
   findOpenPeriod,
   type LedgerTransaction,
   lockLedgerCompany,
@@ -469,7 +470,11 @@ export class SupplierEvidenceRepository {
       existing || !sourceBacked
         ? null
         : operation === "sponsorship"
-          ? await SupplierEvidenceRepository.sponsorship(tx, sourceId)
+          ? await SupplierEvidenceRepository.sponsorship(
+              tx,
+              companyId,
+              sourceId,
+            )
           : await SupplierEvidenceRepository.getVerifiedProcessorFee(
               tx,
               companyId,
@@ -1099,6 +1104,7 @@ export class SupplierEvidenceRepository {
 
   private static async sponsorship(
     tx: LedgerTransaction,
+    companyId: string,
     id: string | null,
   ): Promise<{
     date: Date;
@@ -1120,7 +1126,7 @@ export class SupplierEvidenceRepository {
     const date = creatorDealBillDate(deal);
     return date
       ? {
-          date: accountingDay(date),
+          date: await companyBookingDay(tx, companyId, date),
           currency: deal.currency,
           grossAmount: (deal.amountCents / 100).toFixed(2),
           description: deal.deliverable,
@@ -1175,7 +1181,7 @@ export class SupplierEvidenceRepository {
       return null;
     }
     return {
-      date: accountingDay(fee.sourceDate),
+      date: await companyBookingDay(tx, companyId, fee.sourceDate),
       paidAt: fee.sourceDate,
       currency: fee.currency,
       grossAmount: (fee.feeMinor / 100).toFixed(2),

@@ -12,6 +12,7 @@ import type { z } from "zod";
 
 import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import { JournalSourceType } from "@/chart-of-accounts/enum";
+import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { BillReversePaymentRepository } from "@/payment/bill/[billId]/reverse-payment/repository";
 import { InvoiceReversePaymentRepository } from "@/payment/invoice/[invoiceId]/reverse-payment/repository";
@@ -126,7 +127,7 @@ export async function undoAcceptedMatches(
       const payment = {
         companyId,
         paymentEntryId: entry.id,
-        reversalDate: entry.date,
+        reversalDate: accountingDay(entry.date),
         reason,
         userId,
         locale,

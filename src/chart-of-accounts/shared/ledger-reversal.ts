@@ -9,7 +9,11 @@ import {
   journalEntryLines,
 } from "../db";
 import { JournalEntryStatus, LineType } from "../enum";
-import { type LedgerTransaction, nextJournalEntryNumber } from "./ledger-write";
+import {
+  companyBookingDay,
+  type LedgerTransaction,
+  nextJournalEntryNumber,
+} from "./ledger-write";
 
 /** Mirror a validated, locked original inside the caller's transaction. */
 export async function writeJournalReversal(
@@ -24,10 +28,11 @@ export async function writeJournalReversal(
     description?: string;
   },
 ): Promise<{ id: string; entryNumber: string } | undefined> {
+  const date = await companyBookingDay(tx, original.companyId, reversal.date);
   const entryNumber = await nextJournalEntryNumber(
     tx,
     original.companyId,
-    reversal.date,
+    date,
   );
   const now = new Date();
   const [entry] = await tx
@@ -36,7 +41,7 @@ export async function writeJournalReversal(
       companyId: original.companyId,
       periodId: reversal.periodId,
       entryNumber,
-      date: reversal.date,
+      date,
       description: reversal.description ?? original.description,
       memo: reversal.memo,
       status: JournalEntryStatus.POSTED,

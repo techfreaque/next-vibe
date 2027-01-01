@@ -13,6 +13,7 @@ import {
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { companyBookingDay } from "@/chart-of-accounts/shared/ledger-write";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import type { BankFeedResult } from "../adapter";
@@ -27,7 +28,12 @@ import {
   type RevolutXTransaction,
 } from "../revolut-x/client";
 import type { WalletReadInput, WalletReadOutput } from "./definition";
-import { walletDay, type WalletMovement, walletMovement } from "./movement";
+import {
+  walletDay,
+  walletMoment,
+  type WalletMovement,
+  walletMovement,
+} from "./movement";
 
 const DAY_MS = 86_400_000;
 /** The provider answers at most 30 days per request. */
@@ -35,6 +41,9 @@ const WINDOW_MS = 30 * DAY_MS;
 
 export interface WalletRow {
   id: string;
+  /** Settlement moment; the books take its day in the company's time zone. */
+  at: Date;
+  /** UTC day of the closing price. */
   day: string;
   movement: WalletMovement;
 }
@@ -94,7 +103,7 @@ export async function collectWalletRows(
         movement.euroSource = "close";
       }
     }
-    rows.push({ id: listed.id, day, movement });
+    rows.push({ id: listed.id, at: walletMoment(detail.data), day, movement });
   }
   return { success: true, data: rows };
 }
@@ -173,15 +182,19 @@ export async function readWalletIntoReview(
     await db
       .insert(bankPrivacyReview)
       .values(
-        fresh.map(({ identity, day, movement }) => ({
-          mappingId: mapping.id,
-          sourceIdentity: identity,
-          state: "review" as const,
-          bookedDate: day,
-          // The amount columns feed the bank's day totals, so a coin amount stays in the evidence.
-          evidenceEncrypted: sealReview(mapping.id, identity, movement),
-          expiresAt: new Date(now.valueOf() + policy.retentionDays * DAY_MS),
-        })),
+        await Promise.all(
+          fresh.map(async ({ identity, at, movement }) => ({
+            mappingId: mapping.id,
+            sourceIdentity: identity,
+            state: "review" as const,
+            bookedDate: (await companyBookingDay(db, mapping.companyId, at))
+              .toISOString()
+              .slice(0, 10),
+            // The amount columns feed the bank's day totals, so a coin amount stays in the evidence.
+            evidenceEncrypted: sealReview(mapping.id, identity, movement),
+            expiresAt: new Date(now.valueOf() + policy.retentionDays * DAY_MS),
+          })),
+        ),
       )
       .onConflictDoNothing();
   }

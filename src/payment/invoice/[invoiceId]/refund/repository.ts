@@ -26,6 +26,7 @@ import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import {
+  companyBookingDay,
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
@@ -121,8 +122,9 @@ export class InvoiceRefundRepository {
         if (cents > creditCents) {
           return invalid("problems.amount");
         }
-        const date = data.date ?? new Date();
-        if (accountingDay(date) > accountingDay(new Date())) {
+        const today = await companyBookingDay(tx, companyId);
+        const date = data.date ?? today;
+        if (accountingDay(date) > today) {
           return invalid("problems.date");
         }
 

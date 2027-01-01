@@ -1629,7 +1629,7 @@ export class SalesAccountingRepository {
                 eq(paymentAccountingRecognitionPolicies.mappingId, offer.id),
                 lte(
                   paymentAccountingRecognitionPolicies.effectiveFrom,
-                  evidence.sourceDate.toISOString().slice(0, 10),
+                  companyDocumentDay(evidence.sourceDate, company.country),
                 ),
               ),
             )

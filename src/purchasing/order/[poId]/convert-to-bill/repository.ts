@@ -17,6 +17,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { companyBookingDay } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
@@ -240,7 +241,7 @@ export class OrderConvertToBillRepository {
             ),
           );
         const billId = crypto.randomUUID();
-        const billDate = new Date();
+        const billDate = await companyBookingDay(tx, owner.companyId);
         // The vendor contact's payment terms (last instalment) win over the
         // vendor's plain payment days, as on a bill entered by hand.
         const vendorTermsId = await partnerPaymentTermsId(

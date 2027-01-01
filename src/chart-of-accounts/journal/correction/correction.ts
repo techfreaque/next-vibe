@@ -17,6 +17,7 @@ import {
 
 import { journalEntries, type JournalEntry } from "../../db";
 import { JournalEntryStatus, JournalSourceType } from "../../enum";
+import { accountingDay } from "../../shared/journal-validation";
 import {
   findOpenPeriod,
   type LedgerTransaction,
@@ -155,10 +156,12 @@ export async function withdrawForCorrection(
   if (entry.status === JournalEntryStatus.POSTED) {
     // On the same day the wrong amount never shows in a report. Once that
     // month is closed the reversal belongs to today.
+    // The day the entry counts on, also for one stored with its time of day.
+    const day = accountingDay(entry.date);
     const reversal = await reverseLockedEntry(tx, {
       entryId,
-      reversalDate: (await findOpenPeriod(tx, companyId, entry.date))
-        ? entry.date
+      reversalDate: (await findOpenPeriod(tx, companyId, day))
+        ? day
         : undefined,
       userId,
       locale,

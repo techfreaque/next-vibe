@@ -17,6 +17,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { bookingDay } from "@/chart-of-accounts/shared/booking-day";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -66,8 +67,8 @@ export class CoaJournalCreateRepository {
         return authResult;
       }
 
-      const date = new Date(data.date);
-      if (!Number.isFinite(date.getTime())) {
+      const entered = new Date(data.date);
+      if (!Number.isFinite(entered.getTime())) {
         return fail({
           message: t("journalCreate.errorDate"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -86,6 +87,7 @@ export class CoaJournalCreateRepository {
             errorType: ErrorResponseTypes.FORBIDDEN,
           });
         }
+        const date = bookingDay(entered, company.country);
         const [period] = await tx
           .select()
           .from(accountingPeriods)

@@ -27,7 +27,10 @@ import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
-import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  companyBookingDay,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import {
@@ -202,7 +205,10 @@ export class InvoiceSendRepository {
             });
           }
 
-          const today = new Date();
+          const now = new Date();
+          const today = invoice.companyId
+            ? await companyBookingDay(tx, invoice.companyId, now)
+            : now;
           let taxNotice: string | null = null;
           let legalSnapshot: LegalSnapshot | null = null;
           let legalNotes: string[] = [];
@@ -475,7 +481,7 @@ export class InvoiceSendRepository {
               // Issued today: the invoice date is the issue day.
               invoiceDate: today.toISOString().slice(0, 10),
               journalEntryId,
-              updatedAt: today,
+              updatedAt: now,
             })
             .where(eq(paymentInvoices.id, invoice.id));
 
@@ -493,7 +499,7 @@ export class InvoiceSendRepository {
             invoiceNumber,
             dueDate: schedule?.dueDate ?? invoice.dueDate,
             notes,
-            updatedAt: today,
+            updatedAt: now,
           });
         })
         .then(async (result) => {

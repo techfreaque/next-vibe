@@ -27,8 +27,8 @@ import {
   LineType,
 } from "../../enum";
 import { postJournalEntry } from "../../shared/auto-post";
-import { accountingCalendarDay } from "../../shared/calendar-date";
 import {
+  companyBookingDay,
   findOpenPeriod,
   type LedgerTransaction,
   ledgerTransaction,
@@ -115,7 +115,7 @@ export class ExpenseRecordRepository {
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
-    const date = data.date ?? accountingCalendarDay(new Date());
+    const date = data.date ?? (await companyBookingDay(tx, companyId));
     if (!(await findOpenPeriod(tx, companyId, date))) {
       return refuse(t("errors.period"));
     }

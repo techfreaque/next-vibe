@@ -14,7 +14,10 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { exchangeRates, type ExchangeRateSource } from "../db";
-import type { LedgerTransaction } from "../shared/ledger-write";
+import {
+  companyBookingDay,
+  type LedgerTransaction,
+} from "../shared/ledger-write";
 
 export const ECB_DAILY_XML_URL =
   "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
@@ -200,7 +203,11 @@ export async function lookupExchangeRate(
 ): Promise<ResolvedExchangeRate | null> {
   const from = fromCurrency.trim().toUpperCase();
   const to = toCurrency.trim().toUpperCase();
-  const asOfIso = toIsoDate(asOfDate);
+  const asOfIso = toIsoDate(
+    typeof asOfDate === "string"
+      ? asOfDate
+      : await companyBookingDay(reader, companyId, asOfDate),
+  );
 
   if (from === to) {
     return {

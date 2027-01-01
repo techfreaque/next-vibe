@@ -34,6 +34,7 @@ import {
 import { postJournalEntry } from "../shared/auto-post";
 import { writeJournalReversal } from "../shared/ledger-reversal";
 import {
+  companyBookingDay,
   findOpenPeriod,
   ledgerTransaction,
   lockLedgerCompany,
@@ -595,7 +596,12 @@ export class IntercompanyRepository {
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
-      const date = day(data.date ?? today());
+      const date = day(
+        data.date ??
+          (await companyBookingDay(db, row.fromCompanyId))
+            .toISOString()
+            .slice(0, 10),
+      );
       const entryIds = [row.fromJournalEntryId, row.toJournalEntryId].filter(
         (id): id is string => id !== null,
       );

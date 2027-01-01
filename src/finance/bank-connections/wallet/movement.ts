@@ -32,11 +32,13 @@ export const walletMovementSchema = z.object({
 });
 export type WalletMovement = z.infer<typeof walletMovementSchema>;
 
+export function walletMoment(row: RevolutXTransaction): Date {
+  return new Date(row.processed_date ?? row.created_date);
+}
+
 /** Settlement day in UTC, the day the closing price belongs to. */
 export function walletDay(row: RevolutXTransaction): string {
-  return new Date(row.processed_date ?? row.created_date)
-    .toISOString()
-    .slice(0, 10);
+  return walletMoment(row).toISOString().slice(0, 10);
 }
 
 /**

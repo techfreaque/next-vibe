@@ -32,6 +32,7 @@ import {
 import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import { writeJournalReversal } from "@/chart-of-accounts/shared/ledger-reversal";
 import {
+  companyBookingDay,
   findOpenPeriod,
   type LedgerTransaction,
   lockLedgerCompany,
@@ -724,9 +725,9 @@ export async function reverseEntry(
   ) {
     return { error: "errors.originalPosting" };
   }
-  const today = new Date();
-  const date =
-    accountingDay(entry.date) > accountingDay(today) ? entry.date : today;
+  const today = await companyBookingDay(tx, companyId);
+  const booked = accountingDay(entry.date);
+  const date = booked > today ? booked : today;
   const period = await findOpenPeriod(tx, companyId, date);
   if (!period) {
     return { error: "errors.noPeriod" };

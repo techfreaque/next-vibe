@@ -384,7 +384,10 @@ describe("invoice dates, numbers and checkout drafts", () => {
 
   it("dates recovered sales on the payment day in the regular range", async () => {
     const firstPaid = new Date(Date.now() - 300 * DAY);
-    const secondPaid = new Date(Date.now() - 200 * DAY);
+    // 23:30Z is already the next day in Germany
+    const secondPaid = new Date(
+      new Date(Date.now() - 200 * DAY).setUTCHours(23, 30, 0, 0),
+    );
     // Credit packs: no provider invoice, so ours is the customer invoice
     await addTransaction({
       providerSessionId: `cs_late_a${key}`,
@@ -410,6 +413,11 @@ describe("invoice dates, numbers and checkout drafts", () => {
     expect(one?.paidAt?.getTime()).toBe(firstPaid.getTime());
     expect(one?.invoiceDate).toBe(berlinDay(firstPaid));
     expect(two?.invoiceDate).toBe(berlinDay(secondPaid));
+    const [booked] = await db
+      .select({ date: journalEntries.date })
+      .from(journalEntries)
+      .where(eq(journalEntries.id, two?.journalEntryId ?? ""));
+    expect(booked?.date.toISOString()).toBe(`${two?.invoiceDate}T00:00:00.000Z`);
     const legal = readLegalSnapshot(one?.metadata ?? null);
     expect(legal?.issueDate).toBe(berlinDay(firstPaid));
     expect(legal?.supplyDate).toBe(berlinDay(firstPaid));

@@ -15,12 +15,11 @@ import { and, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { users } from "next-vibe/identity/user/db";
 
+import { bookingDay } from "@/chart-of-accounts/shared/booking-day";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { evaluateInvoiceIssue } from "@/tax/compliance/invoice-issue";
-import { getCountryProfile } from "@/tax/compliance/profiles";
 import type { SaleVatRecord } from "@/tax/compliance/sale-vat-record";
-import { calendarDay } from "@/tax/ec-sales/model";
 import type { CompanyTaxRegimeValue } from "@/tax/regime/enum";
 
 import { paymentInvoiceLines, paymentInvoices, paymentRefunds } from "../db";
@@ -30,7 +29,7 @@ import { paymentAccountingEvidence } from "./db";
 
 /** Calendar day (YYYY-MM-DD) of an instant in the company's time zone */
 export function companyDocumentDay(at: Date, country: string | null): string {
-  return calendarDay(at, getCountryProfile(country).ecSales.timeZone);
+  return bookingDay(at, country).toISOString().slice(0, 10);
 }
 
 /** Midnight UTC of a calendar day, the form the legal snapshot reads */

@@ -50,6 +50,7 @@ import {
   nextAccountingDay,
 } from "@/chart-of-accounts/shared/journal-validation";
 import {
+  companyBookingDay,
   findOpenPeriod,
   type LedgerTransaction,
   lockLedgerCompany,
@@ -277,7 +278,9 @@ export class CashBookRepository {
         });
       }
       const day = data.day.toISOString().slice(0, 10);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = (await companyBookingDay(db, data.companyId))
+        .toISOString()
+        .slice(0, 10);
       if (
         !data.confirmed ||
         day > today ||

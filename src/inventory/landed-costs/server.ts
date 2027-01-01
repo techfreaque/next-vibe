@@ -35,6 +35,7 @@ import {
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
 import {
+  companyBookingDay,
   ledgerPeriodState,
   type LedgerTransaction,
 } from "@/chart-of-accounts/shared/ledger-write";
@@ -102,10 +103,6 @@ const BOOKED_BILL_STATUSES = [
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /**
  * The bill's biggest debit on a P&L or asset account other than VAT,
@@ -358,7 +355,9 @@ export async function allocateLandedCostInTx(
 
   // 6. Split.
   const shares = allocateLandedCost(amountCents, inputs);
-  const date = input.date ?? todayIso();
+  const date =
+    input.date ??
+    (await companyBookingDay(tx, input.companyId)).toISOString().slice(0, 10);
   const reference =
     input.reference?.trim() ||
     bill?.billNumber ||

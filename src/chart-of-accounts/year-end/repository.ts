@@ -35,6 +35,7 @@ import {
   validateJournalLines,
 } from "../shared/journal-validation";
 import {
+  companyBookingDay,
   haveCompanyAccounts,
   type LedgerTransaction,
   lockLedgerCompany,
@@ -441,7 +442,7 @@ export class YearEndRepository {
       .where(eq(companies.id, companyId));
     const month = company?.month ?? 1;
     const startMonth = month >= 1 && month <= 12 ? month : 1;
-    const today = accountingDay(new Date());
+    const today = await companyBookingDay(tx, companyId);
     const yearAt = (day: Date): number =>
       day.getUTCFullYear() - (day.getUTCMonth() + 1 < startMonth ? 1 : 0);
     const current = yearAt(today);

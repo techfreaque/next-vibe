@@ -30,8 +30,8 @@ import {
 } from "@/chart-of-accounts/enum";
 import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
-import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
 import {
+  companyBookingDay,
   findOpenPeriod,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
@@ -162,7 +162,8 @@ export class ExpenseReportReimburseRepository {
           );
         }
 
-        const date = data.paidAt ?? accountingCalendarDay(new Date());
+        const date =
+          data.paidAt ?? (await companyBookingDay(tx, report.companyId));
         if (isoDay(date) < isoDay(posted.date)) {
           return expensesFail(
             locale,
