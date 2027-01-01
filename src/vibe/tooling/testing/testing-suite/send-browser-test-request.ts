@@ -175,6 +175,7 @@ export async function sendBrowserTestRequest<
         url: "about:blank",
         replacePage: true,
         incognito: false,
+        fresh: false,
         background: true,
         timeout: 5000,
         instanceId: sessionId,
