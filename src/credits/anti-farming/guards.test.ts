@@ -845,11 +845,12 @@ describe("related accounts", () => {
       await confirmNewsletter(first, new Date());
       await confirmNewsletter(second, new Date());
       const bonus = accountBase + FREE_CREDIT_ALLOWANCE.newsletterBonus;
+      const today = new Date();
       try {
         for (const now of [
           undefined,
-          new Date(2027, 0, 1, 0, 0, 0),
-          new Date(2027, 1, 1, 0, 0, 0),
+          new Date(today.getFullYear(), today.getMonth() + 1, 1),
+          new Date(today.getFullYear(), today.getMonth() + 2, 1),
         ]) {
           setSystemTime(now);
           // Full again: nothing spent before the refill counts.
