@@ -14,6 +14,7 @@
  * busy guard holds tabs back and why.
  */
 
+import { isWsDropCause, type WsDropCause } from "../realtime/core/drop-side";
 import {
   OperationalOutcome,
   type OperationalOutcomeName,
@@ -101,14 +102,9 @@ const REALTIME_RECOVERY_CAUSES = [
   RECOVERY_WITHOUT_INTERRUPTION,
 ] as const;
 const REALTIME_RECOVERY_TRANSPORTS = ["websocket", "event-stream"] as const;
-/**
- * The close code that interrupted the connection: it tells a dead line (1006)
- * from a server that closed (1008, 1012, 1013) and a client that gave up
- * (4003, 4004).
- */
-const REALTIME_CLOSE_CODES = [
-  1000, 1001, 1005, 1006, 1008, 1011, 1012, 1013, 4001, 4002, 4003, 4004,
-] as const;
+const REALTIME_DEVICES = ["phone", "desktop"] as const;
+/** "again": the same page lost its connection before. */
+const REALTIME_TURNS = ["first", "again"] as const;
 
 /** The part of an HTTP caller description the breakdown reads. */
 export interface RefusedCaller {
@@ -231,11 +227,21 @@ export function outcomeDimensionForSample(
           ? "interrupted connection"
           : RECOVERY_WITHOUT_INTERRUPTION;
     const recovery = `${REALTIME_RECOVERY_PREFIX}${cause}, ${transport}`;
-    if (cause !== "interrupted connection" || !("code" in sample)) {
+    if (
+      cause !== "interrupted connection" ||
+      !("dropCause" in sample) ||
+      typeof sample.dropCause !== "string" ||
+      !isWsDropCause(sample.dropCause)
+    ) {
       return recovery;
     }
-    const closed = REALTIME_CLOSE_CODES.find((known) => known === sample.code);
-    return `${recovery}, closed ${closed ?? "other"}`;
+    const device =
+      "device" in sample && sample.device === "phone" ? "phone" : "desktop";
+    const turn =
+      "firstInterruption" in sample && sample.firstInterruption === false
+        ? "again"
+        : "first";
+    return `${recovery}, ${sample.dropCause}, ${device}, ${turn}`;
   }
   if (
     !(OUTCOME_DIMENSION_KEY in sample) ||
@@ -373,20 +379,56 @@ function canonicalBusyDimension(dimension: string): string | null {
   return canonical === dimension ? canonical : null;
 }
 
-/** Only an interruption has a close code. Older pages send none. */
-function isRecoveryDimension(
-  dimension: string,
-  cause: (typeof REALTIME_RECOVERY_CAUSES)[number],
-  transport: (typeof REALTIME_RECOVERY_TRANSPORTS)[number],
-): boolean {
-  const recovery = `${REALTIME_RECOVERY_PREFIX}${cause}, ${transport}`;
-  return (
-    dimension === recovery ||
-    (cause === "interrupted connection" &&
-      [...REALTIME_CLOSE_CODES, "other"].some(
-        (code) => dimension === `${recovery}, closed ${code}`,
-      ))
-  );
+interface RealtimeRecovery {
+  kind: (typeof REALTIME_RECOVERY_CAUSES)[number];
+  /** Null on a planned restart or a return, and from pages before 2027-01-02. */
+  cause: WsDropCause | null;
+  first: boolean;
+}
+
+function parseRecoveryDimension(dimension: string): RealtimeRecovery | null {
+  if (!dimension.startsWith(REALTIME_RECOVERY_PREFIX)) {
+    return null;
+  }
+  const [kindName, transport, cause, device, turn, ...rest] = dimension
+    .slice(REALTIME_RECOVERY_PREFIX.length)
+    .split(", ");
+  const kind = REALTIME_RECOVERY_CAUSES.find((known) => known === kindName);
+  if (
+    kind === undefined ||
+    !REALTIME_RECOVERY_TRANSPORTS.some((known) => known === transport)
+  ) {
+    return null;
+  }
+  if (cause === undefined) {
+    return { kind, cause: null, first: true };
+  }
+  return kind === "interrupted connection" &&
+    isWsDropCause(cause) &&
+    REALTIME_DEVICES.some((known) => known === device) &&
+    REALTIME_TURNS.some((known) => known === turn) &&
+    rest.length === 0
+    ? { kind, cause, first: turn === "first" }
+    : null;
+}
+
+/**
+ * A lost connection that came back, read from its counter key. Null for every
+ * other key, also for a page that reopened its connection on purpose.
+ */
+export function readLostConnection(
+  key: string,
+): { cause: WsDropCause | null; first: boolean } | null {
+  const open = `${OperationalOutcome.WS_REPLAY_RESTORED} [`;
+  const recovery = key.startsWith(open)
+    ? parseRecoveryDimension(key.slice(open.length, -1))
+    : null;
+  if (recovery === null || recovery.kind === RECOVERY_WITHOUT_INTERRUPTION) {
+    return null;
+  }
+  return recovery.kind === "planned restart"
+    ? { cause: "server-restart", first: recovery.first }
+    : { cause: recovery.cause, first: recovery.first };
 }
 
 /** The counter key for an outcome with a breakdown; null when not allowed. */
@@ -405,13 +447,9 @@ export function dimensionedOutcomeKey(
       : `${outcome} [${dimension}]`;
   }
   if (outcome === OperationalOutcome.WS_REPLAY_RESTORED) {
-    return REALTIME_RECOVERY_CAUSES.some((cause) =>
-      REALTIME_RECOVERY_TRANSPORTS.some((transport) =>
-        isRecoveryDimension(dimension, cause, transport),
-      ),
-    )
-      ? `${outcome} [${dimension}]`
-      : null;
+    return parseRecoveryDimension(dimension) === null
+      ? null
+      : `${outcome} [${dimension}]`;
   }
   if (countsRefusedCaller(outcome)) {
     return isRefusedDimension(
@@ -435,17 +473,6 @@ export function dimensionedOutcomeKey(
   const canonical = canonicalBusyDimension(dimension);
   return canonical === null ? null : `${outcome} [${canonical}]`;
 }
-
-/**
- * Recoveries that followed no interruption: the pages reopened on purpose.
- * An alert about lost connections leaves them out.
- */
-export const UNINTERRUPTED_RECOVERY_KEYS: ReadonlySet<string> = new Set(
-  REALTIME_RECOVERY_TRANSPORTS.map(
-    (transport): DimensionedOutcomeKey =>
-      `${OperationalOutcome.WS_REPLAY_RESTORED} [${REALTIME_RECOVERY_PREFIX}${RECOVERY_WITHOUT_INTERRUPTION}, ${transport}]`,
-  ),
-);
 
 /**
  * A key a client sent: accepted only when it is exactly what

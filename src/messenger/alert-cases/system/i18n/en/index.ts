@@ -14,11 +14,25 @@ export const translations = {
         "People keep running into these errors, and new ones get lost in the list.",
     },
     recovery: {
-      subject: "{{count}} automatic repairs in one hour, {{normal}} is normal",
+      subject:
+        "{{count}} automatic repairs in one hour, {{average}} on average the day before",
       summary:
         "In the hour from {{time}}, {{count}} pages or requests needed a second try. People got their result, only later.",
       ifNothing:
         "Nothing breaks. If it stays this high, people notice slow pages.",
+    },
+    connections: {
+      subject: "{{ours}} live connections broke on our side in one hour",
+      summary:
+        "From {{time}} on, pages opened {{opened}} live connections in one hour. {{lost}} broke ({{share}}) on {{pages}} pages, {{ours}} of them on our side. These pages are connected again and have what they missed.",
+      ifNothing:
+        "Until their page is connected again, these people wait longer for answers.",
+    },
+    connectionsOutside: {
+      subject:
+        "{{share}} of live connections broke in one hour, none on our side",
+      ifNothing:
+        "Until their line holds, these people wait longer for answers.",
     },
     scheduler: {
       subject: "Scheduled tasks have stood still since {{time}}",
@@ -57,7 +71,9 @@ export const translations = {
     restart:
       "The app was restarted at {{restart}}. Open pages still had the old version.",
     noRestart:
-      "The app has run since {{restart}}, so no release caused it. These counts do not show which side closed the connections.",
+      "The app has run since {{restart}}, so no release caused it. The cause is not known yet.",
+    connectionsOurs: "Most frequent on our side: {{name}} ({{count}}).",
+    connectionsOutside: "Our servers closed or refused none of them.",
     schedulerRestart:
       "The app was restarted at {{restart}}, and the scheduler has not started since.",
     schedulerHangs:
@@ -72,6 +88,17 @@ export const translations = {
     fetchBrowser: "Web pages fetched with a full browser",
     fetchStatusless: "Web pages delivered without a status",
     live: "Live connections restored",
+  },
+  connections: {
+    closed: "Our server closed it",
+    refused: "Our server refused the connection",
+    unanswered: "Our server did not answer the page",
+    together: "Several visitors cut off in the same second",
+    release: "Moved to the other server for a release",
+    visitor: "Device asleep, offline or on a new network",
+    line: "Line cut between visitor and us, our servers closed nothing",
+    unknown: "Cause not known",
+    visits: "Visits in this hour",
   },
   steps: {
     topError: {

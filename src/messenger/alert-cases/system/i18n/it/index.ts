@@ -17,11 +17,24 @@ export const translations: typeof enTranslations = {
     },
     recovery: {
       subject:
-        "{{count}} riparazioni automatiche in un'ora, di solito {{normal}}",
+        "{{count}} riparazioni automatiche in un'ora, in media {{average}} il giorno prima",
       summary:
         "Nell'ora dalle {{time}}, {{count}} pagine o richieste hanno avuto bisogno di un secondo tentativo. Tutti hanno avuto il risultato, solo più tardi.",
       ifNothing:
         "Non si rompe niente. Se resta così alto, le persone noteranno pagine lente.",
+    },
+    connections: {
+      subject: "{{ours}} connessioni dal vivo interrotte da noi in un'ora",
+      summary:
+        "Dalle {{time}} le pagine hanno aperto {{opened}} connessioni dal vivo in un'ora. {{lost}} si sono interrotte ({{share}}) su {{pages}} pagine, {{ours}} per colpa nostra. Queste pagine sono di nuovo connesse e hanno recuperato tutto.",
+      ifNothing:
+        "Finché la pagina non si ricollega, queste persone aspettano di più le risposte.",
+    },
+    connectionsOutside: {
+      subject:
+        "{{share}} delle connessioni dal vivo interrotte in un'ora, nessuna da noi",
+      ifNothing:
+        "Finché la loro linea non regge, queste persone aspettano di più le risposte.",
     },
     scheduler: {
       subject: "Le attività pianificate sono ferme dalle {{time}}",
@@ -60,7 +73,10 @@ export const translations: typeof enTranslations = {
     restart:
       "L'app è stata riavviata alle {{restart}}. Le pagine aperte avevano ancora la versione vecchia.",
     noRestart:
-      "L'app è attiva dal {{restart}}, quindi non è stata una nuova versione. Questi numeri non dicono quale lato ha chiuso le connessioni.",
+      "L'app è attiva dal {{restart}}, quindi non è stata una nuova versione. La causa non è ancora nota.",
+    connectionsOurs: "Da noi la più frequente: {{name}} ({{count}}).",
+    connectionsOutside:
+      "I nostri server non ne hanno chiusa né rifiutata nessuna.",
     schedulerRestart:
       "L'app è stata riavviata alle {{restart}} e da allora il pianificatore non è partito.",
     schedulerHangs:
@@ -75,6 +91,17 @@ export const translations: typeof enTranslations = {
     fetchBrowser: "Pagine web recuperate con un browser completo",
     fetchStatusless: "Pagine web consegnate senza stato",
     live: "Connessioni dal vivo ripristinate",
+  },
+  connections: {
+    closed: "Il nostro server l'ha chiusa",
+    refused: "Il nostro server ha rifiutato la connessione",
+    unanswered: "Il nostro server non ha risposto alla pagina",
+    together: "Più visitatori scollegati nello stesso secondo",
+    release: "Spostata sull'altro server per una nuova versione",
+    visitor: "Dispositivo in standby, offline o su un'altra rete",
+    line: "Linea interrotta tra visitatore e noi, i nostri server non hanno chiuso nulla",
+    unknown: "Causa sconosciuta",
+    visits: "Visite in quest'ora",
   },
   steps: {
     topError: {

@@ -9,6 +9,11 @@ const errorGroupSchema = z.object({
   lastSeen: z.string(),
 });
 
+/** Cut in the same second as those of other visitors: our edge or its link. */
+export const CUT_TOGETHER = "cut-together";
+/** A page from before the cause was counted. */
+export const CAUSE_UNSAID = "unsaid";
+
 /** What the app noticed about itself, one shape per case. */
 export const systemAlertFactsSchema = z.discriminatedUnion("about", [
   z.object({
@@ -24,11 +29,27 @@ export const systemAlertFactsSchema = z.discriminatedUnion("about", [
   z.object({
     about: z.literal("recovery"),
     hour: z.string(),
-    /** When this process started: a release explains most of them. */
+    /** When this process started: a release explains reloaded pages. */
     startedAt: z.string(),
     repairs: z.array(
       z.object({ name: z.string(), count: z.number(), perHour: z.number() }),
     ),
+  }),
+  z.object({
+    about: z.literal("connections"),
+    hour: z.string(),
+    /** Live connections that pages opened in this hour. */
+    opened: z.number(),
+    lost: z.array(
+      z.object({
+        /** A WsDropCause, CUT_TOGETHER or CAUSE_UNSAID. */
+        cause: z.string(),
+        side: z.enum(["ours", "release", "visitor", "line", "unknown"]),
+        count: z.number(),
+      }),
+    ),
+    /** Pages behind these numbers: one bad line can lose dozens. */
+    pages: z.number(),
   }),
   z.object({
     about: z.literal("scheduler"),

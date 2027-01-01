@@ -138,6 +138,7 @@ import {
   acceptsCompactionRequest,
   COMPACTION_PROOF_HEADER,
 } from "./chat-compaction-auth";
+import { createConnectionHealth } from "./connection-health";
 import { flushEdgeServed } from "./edge-served";
 import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy, HTTP_IDLE_TIMEOUT_SECONDS } from "./http-proxy";
@@ -1371,6 +1372,7 @@ async function openEventStream(
   logger: EndpointLogger,
   transportPeer: { address: string; port: number } | null,
   suspendIdleTimeout: () => void,
+  countOpened: (data: WsConnectionDataWithProxy) => void,
 ): Promise<Response> {
   if (isCrossSiteStreamRequest(req, url)) {
     return new Response("Forbidden", { status: 403 });
@@ -1541,6 +1543,7 @@ async function openEventStream(
     eventStreams.set(streamId, pollPeer);
     wsClients.add(pollPeer);
     recordWsOpen();
+    countOpened(peerData);
     recordWsBrowserHeartbeatWrite(
       pollPeer.data,
       pollPeer.send(WS_BROWSER_HEARTBEAT_FRAME),
@@ -1569,6 +1572,7 @@ async function openEventStream(
   eventStreams.set(streamId, peer);
   wsClients.add(peer);
   recordWsOpen();
+  countOpened(peerData);
   // The body cancel callback also ends the peer; the abort signal is the
   // earlier of the two on some runtimes.
   req.signal.addEventListener("abort", () => peer.terminate(), {
@@ -1758,6 +1762,7 @@ export function startWebSocketServer(
     ServerWebSocket<WsConnectionDataWithProxy>
   >();
 
+  const connectionHealth = createConnectionHealth(logger);
   const adapter = getPubSubAdapter();
   const compaction = new ChatCompaction(
     async (channel) =>
@@ -1946,6 +1951,7 @@ export function startWebSocketServer(
           () => {
             bunServer.timeout(req, 0);
           },
+          connectionHealth.opened,
         );
       }
       if (url.pathname === EVENT_STREAM_PATH && req.method === "POST") {
@@ -2727,6 +2733,7 @@ export function startWebSocketServer(
         }
         // Normal /ws connection - register initial channels from query param
         recordWsOpen();
+        connectionHealth.opened(ws.data);
         wsClients.add(ws);
         if (
           isWebSocketDrainActive() &&
@@ -2828,6 +2835,9 @@ export function startWebSocketServer(
           ? null
           : diagnoseWsClose(ws.data, code, reason, Date.now(), heartbeatLagMs);
         unsubscribeFromAll(ws, logger);
+        if (diagnosis?.kind === "dropped" && diagnosis.meta.channelCount > 0) {
+          connectionHealth.cut(ws.data, Date.now());
+        }
         if (diagnosis?.kind === "idle-timeout") {
           const cleanClientSleep = isCleanIdleBrowserSleep(
             diagnosis,
@@ -2979,6 +2989,7 @@ export function startWebSocketServer(
   let checkingSocketAccounts = false;
   const recheckTimer = setInterval(() => {
     compaction.heartbeat();
+    connectionHealth.flush();
     touchPeerSockets(
       [...heartbeatSockets]
         .filter((ws) => ws.data.connectorPresenceId !== undefined)
@@ -3071,6 +3082,7 @@ export function startWebSocketServer(
       shuttingDown = true;
       clearInterval(replayTouchTimer);
       clearInterval(recheckTimer);
+      connectionHealth.flush();
       clearInterval(keepaliveTimer);
       compaction.close();
       chatCompaction = undefined;

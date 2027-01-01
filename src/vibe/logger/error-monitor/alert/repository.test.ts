@@ -7,6 +7,7 @@ import {
   afterAll,
   beforeAll,
   beforeEach,
+  describe,
   expect,
   it,
   mock,
@@ -42,6 +43,7 @@ import { errorLogAlertState } from "./db";
 import type { SystemAlertSignal } from "./facts";
 import type {
   checkErrorLogAlert as CheckErrorLogAlert,
+  checkLiveConnectionAlert as CheckLiveConnectionAlert,
   checkOperationalOutcomeAlert as CheckOperationalOutcomeAlert,
   checkScheduledTaskSilence as CheckScheduledTaskSilence,
 } from "./repository";
@@ -60,6 +62,7 @@ mock.module("@/messenger/alert-cases/system/raise", () => ({
 }));
 
 let checkErrorLogAlert: typeof CheckErrorLogAlert;
+let checkLiveConnectionAlert: typeof CheckLiveConnectionAlert;
 let checkOperationalOutcomeAlert: typeof CheckOperationalOutcomeAlert;
 let checkScheduledTaskSilence: typeof CheckScheduledTaskSilence;
 const logger = createEndpointLogger(false, defaultLocale);
@@ -69,6 +72,7 @@ const oneDay = 24 * 60 * 60 * 1000;
 beforeAll(async () => {
   ({
     checkErrorLogAlert,
+    checkLiveConnectionAlert,
     checkOperationalOutcomeAlert,
     checkScheduledTaskSilence,
   } = await import("./repository"));
@@ -235,51 +239,88 @@ it("counts completed recoveries across concurrent writes and alerts for one clos
   expect(signals).toHaveLength(1);
 });
 
-it("alerts for realtime recoveries after an interruption, not for pages that reopened on purpose", async () => {
+describe("live connections that broke", () => {
   const hour = 60 * 60 * 1_000;
-  const outcome = OperationalOutcome.WS_REPLAY_RESTORED;
-  const count = async (
-    sample: { reconnectHandshakeMs?: number; realtimeTransport: string },
+  const lastHour = startedAt.getTime() - hour;
+  const lost = async (
+    dropCause: string,
     occurrences: number,
+    at = lastHour,
+    firstInterruption = true,
   ): Promise<void> => {
-    const key = dimensionedOutcomeKey(
-      outcome,
-      outcomeDimensionForSample(outcome, sample) ?? "",
-    );
-    expect(key).not.toBeNull();
+    const outcome = OperationalOutcome.WS_REPLAY_RESTORED;
+    const sample = {
+      reconnectHandshakeMs: 200,
+      realtimeTransport: "websocket",
+      dropCause,
+      firstInterruption,
+    };
     await recordOperationalOutcome(
-      outcome,
+      dimensionedOutcomeKey(
+        outcome,
+        outcomeDimensionForSample(outcome, sample) ?? "",
+      ) ?? outcome,
       occurrences,
-      startedAt.getTime() - hour,
-    );
-    await recordOperationalOutcome(
-      key ?? outcome,
-      occurrences,
-      startedAt.getTime() - hour,
+      at,
     );
   };
-  await recordOperationalOutcome(
-    outcome,
-    24 * 10,
-    startedAt.getTime() - 3 * hour,
-  );
-  await count({ realtimeTransport: "websocket" }, 300);
-  await count({ realtimeTransport: "event-stream" }, 100);
-  await count(
-    { reconnectHandshakeMs: 200, realtimeTransport: "websocket" },
-    40,
-  );
-  await checkOperationalOutcomeAlert(logger, startedAt);
-  expect(signals).toEqual([]);
 
-  await count(
-    { reconnectHandshakeMs: 200, realtimeTransport: "event-stream" },
-    20,
-  );
-  await checkOperationalOutcomeAlert(logger, startedAt);
-  expect(signals).toMatchObject([
-    { facts: { repairs: [{ name: outcome, count: 60, perHour: 10 }] } },
-  ]);
+  it("alerts for a few that our side broke, and names them", async () => {
+    await recordOperationalOutcome(OperationalOutcome.WS_OPENED, 800, lastHour);
+    await lost("silent-drop", 30);
+    await lost("device-suspended", 10);
+    await lost("server-close", 4);
+    await checkLiveConnectionAlert(logger, startedAt);
+    expect(signals).toEqual([]);
+
+    await lost("subscriptions-unanswered", 3, lastHour, false);
+    // The hub saw six of the cut lines end in the same second.
+    await recordOperationalOutcome(
+      OperationalOutcome.WS_CUT_TOGETHER,
+      6,
+      lastHour,
+    );
+    await checkLiveConnectionAlert(logger, startedAt);
+    expect(signals).toMatchObject([
+      {
+        key: "connections",
+        severity: 1,
+        causes: ["cut-together", "server-close", "subscriptions-unanswered"],
+        facts: {
+          opened: 800,
+          pages: 44,
+          lost: [
+            { cause: "silent-drop", side: "line", count: 24 },
+            { cause: "device-suspended", side: "visitor", count: 10 },
+            { cause: "cut-together", side: "ours", count: 6 },
+            { cause: "server-close", side: "ours", count: 4 },
+            { cause: "subscriptions-unanswered", side: "ours", count: 3 },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("compares the share of opened connections, not the number", async () => {
+    const before = lastHour - 2 * hour;
+    await recordOperationalOutcome(OperationalOutcome.WS_OPENED, 100, before);
+    await lost("silent-drop", 5, before);
+    // A busy hour: ten times the losses, ten times the connections.
+    await recordOperationalOutcome(
+      OperationalOutcome.WS_OPENED,
+      1_000,
+      lastHour,
+    );
+    await lost("silent-drop", 50);
+    await checkLiveConnectionAlert(logger, startedAt);
+    expect(signals).toEqual([]);
+
+    await lost("silent-drop", 120);
+    await checkLiveConnectionAlert(logger, startedAt);
+    expect(signals).toMatchObject([
+      { key: "connections", causes: ["spread"] },
+    ]);
+  });
 });
 
 it("does not alert for a typical completed hour or a spike in the in-progress hour", async () => {

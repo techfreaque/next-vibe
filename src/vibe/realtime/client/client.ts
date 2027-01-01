@@ -35,7 +35,11 @@ import {
   getCurrentPathname,
   getCurrentProtocol,
 } from "next-vibe/ui/lib/location";
-import { getNetworkConnection, isOnline } from "next-vibe/ui/lib/media";
+import {
+  getNetworkConnection,
+  getUserAgent,
+  isOnline,
+} from "next-vibe/ui/lib/media";
 
 import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
@@ -94,7 +98,9 @@ import {
 import {
   classifyWsDrop,
   WS_BROWSER_HEARTBEAT_STALE_CODE,
+  WS_NOT_ARRIVED_REASON,
   WS_SERVICE_RESTART_CODE,
+  WS_UNRESTORED_REASON,
 } from "./drop-cause";
 import {
   BUFFERED_STREAM_MIN_WAIT_MS,
@@ -307,10 +313,10 @@ const RESUME_PROBE_ACK_FACTOR = 4;
  */
 const RESUME_PROBE_FLOOR_MS = 2_000;
 const RESUME_PROBE_STALE_REASON = "resume-probe-silent";
-const UNRESTORED_REASON = "subscriptions-unrestored";
 type GivenUpReason =
   | typeof RESUME_PROBE_STALE_REASON
-  | typeof UNRESTORED_REASON;
+  | typeof WS_NOT_ARRIVED_REASON
+  | typeof WS_UNRESTORED_REASON;
 const BACKGROUND_PARK_CLOSE_CODE = 1000;
 const BACKGROUND_PARK_CLOSE_REASON = "background-park";
 /**
@@ -2484,7 +2490,7 @@ async function replaceIfSubscribesNeverArrived(
   if (!neverArrived && !mute) {
     return;
   }
-  if (replaceUnrestoredSocket(recovery) && mute) {
+  if (replaceUnrestoredSocket(recovery, WS_NOT_ARRIVED_REASON) && mute) {
     switchToEventStream(recovery.logger, "websocket-mute", {
       requestId: sharedWsRequestId,
       firstDropRequestId: null,
@@ -2498,7 +2504,10 @@ async function replaceIfSubscribesNeverArrived(
 }
 
 /** True when the connection was given up. */
-function replaceUnrestoredSocket(recovery: SubscriptionRecovery): boolean {
+function replaceUnrestoredSocket(
+  recovery: SubscriptionRecovery,
+  reason: GivenUpReason = WS_UNRESTORED_REASON,
+): boolean {
   if (
     subscriptionRecovery !== recovery ||
     sharedWs?.readyState !== WS_OPEN ||
@@ -2510,7 +2519,7 @@ function replaceUnrestoredSocket(recovery: SubscriptionRecovery): boolean {
   }
   clearSubscriptionRecovery();
   // A dead line answers no close either: do not wait for its close event.
-  checkSocketHeartbeat?.(Date.now(), UNRESTORED_REASON);
+  checkSocketHeartbeat?.(Date.now(), reason);
   return true;
 }
 
@@ -2603,6 +2612,13 @@ function trackReconnectedSubscription(
   }
 }
 
+/** One page on a bad line can count dozens of times: the report tells it apart. */
+let interruptedBefore = false;
+
+function isPhoneBrowser(): boolean {
+  return /Mobi|Android|iPhone|iPad|React Native/.test(getUserAgent());
+}
+
 function settleReconnectedSubscription(
   channel: string,
   complete: boolean,
@@ -2619,11 +2635,17 @@ function settleReconnectedSubscription(
     return;
   }
   if (!recovery.incomplete) {
+    const interrupted = "reconnectHandshakeMs" in recovery.evidence;
     recovery.logger.info(OperationalOutcome.WS_REPLAY_RESTORED, {
       ...recovery.evidence,
+      ...(interrupted && {
+        device: isPhoneBrowser() ? "phone" : "desktop",
+        firstInterruption: !interruptedBefore,
+      }),
       recoveryStage: "subscriptions-replayed",
       ...(recovery.retrySent && { subscriptionRetrySent: true }),
     });
+    interruptedBefore ||= interrupted;
   }
   clearSubscriptionRecovery();
 }
@@ -4549,9 +4571,9 @@ function openSocket(
       { code, reason, wasClean: false },
       givenUp === undefined
         ? "heartbeat-deadline"
-        : givenUp === UNRESTORED_REASON
-          ? "subscription-deadline"
-          : "resume-probe-deadline",
+        : givenUp === RESUME_PROBE_STALE_REASON
+          ? "resume-probe-deadline"
+          : "subscription-deadline",
     );
     ws.close(code, reason);
   };

@@ -17,11 +17,24 @@ export const translations: typeof enTranslations = {
     },
     recovery: {
       subject:
-        "{{count}} perbaikan otomatis dalam satu jam, biasanya {{normal}}",
+        "{{count}} perbaikan otomatis dalam satu jam, rata-rata {{average}} sehari sebelumnya",
       summary:
         "Dalam satu jam sejak {{time}}, {{count}} halaman atau permintaan perlu percobaan kedua. Semua orang mendapat hasilnya, hanya lebih lambat.",
       ifNothing:
         "Tidak ada yang mati. Kalau tetap setinggi ini, orang akan merasakan halaman lambat.",
+    },
+    connections: {
+      subject: "{{ours}} koneksi langsung putus di pihak kita dalam satu jam",
+      summary:
+        "Mulai {{time}}, halaman membuka {{opened}} koneksi langsung dalam satu jam. {{lost}} putus ({{share}}) di {{pages}} halaman, {{ours}} di antaranya karena kita. Halaman itu sudah tersambung lagi dan menerima semua yang terlewat.",
+      ifNothing:
+        "Sampai halamannya tersambung lagi, orang-orang ini menunggu jawaban lebih lama.",
+    },
+    connectionsOutside: {
+      subject:
+        "{{share}} koneksi langsung putus dalam satu jam, tidak satu pun di pihak kita",
+      ifNothing:
+        "Sampai jaringan mereka stabil, orang-orang ini menunggu jawaban lebih lama.",
     },
     scheduler: {
       subject: "Tugas terjadwal berhenti sejak {{time}}",
@@ -60,7 +73,9 @@ export const translations: typeof enTranslations = {
     restart:
       "Aplikasi dimulai ulang pada {{restart}}. Halaman yang terbuka masih memakai versi lama.",
     noRestart:
-      "Aplikasi berjalan sejak {{restart}}, jadi bukan karena rilis. Angka ini tidak menunjukkan pihak mana yang menutup koneksi.",
+      "Aplikasi berjalan sejak {{restart}}, jadi bukan karena rilis. Penyebabnya belum diketahui.",
+    connectionsOurs: "Paling sering di pihak kita: {{name}} ({{count}}).",
+    connectionsOutside: "Server kita tidak menutup atau menolak satu pun.",
     schedulerRestart:
       "Aplikasi dimulai ulang pada {{restart}}, dan penjadwal belum berjalan sejak itu.",
     schedulerHangs:
@@ -74,6 +89,17 @@ export const translations: typeof enTranslations = {
     fetchBrowser: "Halaman web diambil dengan browser penuh",
     fetchStatusless: "Halaman web terkirim tanpa status",
     live: "Koneksi langsung tersambung lagi",
+  },
+  connections: {
+    closed: "Server kita menutupnya",
+    refused: "Server kita menolak koneksi",
+    unanswered: "Server kita tidak menjawab halaman",
+    together: "Beberapa pengunjung terputus pada detik yang sama",
+    release: "Dipindah ke server lain untuk rilis",
+    visitor: "Perangkat tidur, offline, atau ganti jaringan",
+    line: "Jalur antara pengunjung dan kita terputus, server kita tidak menutup apa pun",
+    unknown: "Penyebab tidak diketahui",
+    visits: "Kunjungan pada jam ini",
   },
   steps: {
     topError: {

@@ -17,11 +17,25 @@ export const translations: typeof enTranslations = {
     },
     recovery: {
       subject:
-        "{{count}} reparaciones automáticas en una hora, lo normal es {{normal}}",
+        "{{count}} reparaciones automáticas en una hora, {{average}} de media el día anterior",
       summary:
         "En la hora desde {{time}}, {{count}} páginas o solicitudes necesitaron un segundo intento. Todos recibieron su resultado, solo que más tarde.",
       ifNothing:
         "No se cae nada. Si sigue así, la gente notará páginas lentas.",
+    },
+    connections: {
+      subject:
+        "{{ours}} conexiones en vivo se cortaron por nuestra parte en una hora",
+      summary:
+        "Desde las {{time}}, las páginas abrieron {{opened}} conexiones en vivo en una hora. Se cortaron {{lost}} ({{share}}) en {{pages}} páginas, {{ours}} de ellas por nuestra parte. Esas páginas ya están conectadas de nuevo y tienen lo que se perdieron.",
+      ifNothing:
+        "Hasta que su página se conecte de nuevo, estas personas esperan más por las respuestas.",
+    },
+    connectionsOutside: {
+      subject:
+        "El {{share}} de las conexiones en vivo se cortó en una hora, ninguna por nuestra parte",
+      ifNothing:
+        "Hasta que su línea aguante, estas personas esperan más por las respuestas.",
     },
     scheduler: {
       subject: "Las tareas programadas están paradas desde {{time}}",
@@ -60,7 +74,11 @@ export const translations: typeof enTranslations = {
     restart:
       "La aplicación se reinició a las {{restart}}. Las páginas abiertas aún tenían la versión anterior.",
     noRestart:
-      "La aplicación funciona desde {{restart}}, así que no fue una versión nueva. Estas cifras no muestran qué lado cerró las conexiones.",
+      "La aplicación funciona desde {{restart}}, así que no fue una versión nueva. Aún no se conoce la causa.",
+    connectionsOurs:
+      "Lo más frecuente por nuestra parte: {{name}} ({{count}}).",
+    connectionsOutside:
+      "Nuestros servidores no cerraron ni rechazaron ninguna.",
     schedulerRestart:
       "La aplicación se reinició a las {{restart}} y el programador no ha arrancado desde entonces.",
     schedulerHangs:
@@ -75,6 +93,17 @@ export const translations: typeof enTranslations = {
     fetchBrowser: "Páginas web obtenidas con un navegador completo",
     fetchStatusless: "Páginas web entregadas sin estado",
     live: "Conexiones en vivo restablecidas",
+  },
+  connections: {
+    closed: "Nuestro servidor la cerró",
+    refused: "Nuestro servidor rechazó la conexión",
+    unanswered: "Nuestro servidor no respondió a la página",
+    together: "Varios visitantes cortados en el mismo segundo",
+    release: "Pasada al otro servidor por una versión nueva",
+    visitor: "Dispositivo en reposo, sin conexión o en otra red",
+    line: "Línea cortada entre el visitante y nosotros, nuestros servidores no cerraron nada",
+    unknown: "Causa desconocida",
+    visits: "Visitas en esta hora",
   },
   steps: {
     topError: {

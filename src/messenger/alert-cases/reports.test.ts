@@ -98,6 +98,33 @@ const CASES: Record<string, [typeof AlertKindValue, Facts]> = {
       repairs: [{ name: OperationalOutcome.CHUNK_RELOAD, count: 44, perHour: 3 }],
     },
   ],
+  connections: [
+    AlertKind.SYSTEM,
+    {
+      about: "connections",
+      hour: at,
+      opened: 809,
+      pages: 41,
+      lost: [
+        { cause: "silent-drop", side: "line", count: 30 },
+        { cause: "subscriptions-unanswered", side: "ours", count: 12 },
+        { cause: "cut-together", side: "ours", count: 6 },
+        { cause: "server-restart", side: "release", count: 4 },
+        { cause: "device-suspended", side: "visitor", count: 9 },
+        { cause: "unsaid", side: "unknown", count: 2 },
+      ],
+    },
+  ],
+  connectionsOutside: [
+    AlertKind.SYSTEM,
+    {
+      about: "connections",
+      hour: at,
+      opened: 809,
+      pages: 12,
+      lost: [{ cause: "silent-drop", side: "line", count: 60 }],
+    },
+  ],
   scheduler: [
     AlertKind.SYSTEM,
     {
@@ -246,6 +273,32 @@ describe("the reports of one case", () => {
     },
     30_000,
   );
+
+  it("says what broke live connections on our side, never that it is normal", async () => {
+    const report = await compose(CASES.connections, defaultLocale);
+    expect(report.subject).toBe(
+      "18 live connections broke on our side in one hour",
+    );
+    expect(report.summary).toContain("63 broke (7.8%) on 41 pages, 18 of them");
+    expect(report.cause.text).toContain("did not answer the page (12)");
+    expect(report.effects.map(({ value }) => value).slice(0, -1)).toEqual([
+      "12 (1.5%)",
+      "6 (0.7%)",
+      "4 (0.5%)",
+      "30 (3.7%)",
+      "9 (1.1%)",
+      "2 (0.2%)",
+    ]);
+    const outside = await compose(CASES.connectionsOutside, defaultLocale);
+    expect(outside.subject).toContain("7.4% of live connections broke");
+    for (const mail of [
+      report,
+      outside,
+      await compose(CASES.recovery, defaultLocale),
+    ]) {
+      expect(JSON.stringify(mail).toLowerCase()).not.toContain("normal");
+    }
+  });
 
   it("offers a way back for a wave that is people", async () => {
     const { steps } = await compose(CASES.wave, defaultLocale);

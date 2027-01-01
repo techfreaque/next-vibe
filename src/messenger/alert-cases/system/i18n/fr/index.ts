@@ -17,11 +17,25 @@ export const translations: typeof enTranslations = {
     },
     recovery: {
       subject:
-        "{{count}} réparations automatiques en une heure, {{normal}} en temps normal",
+        "{{count}} réparations automatiques en une heure, {{average}} en moyenne la veille",
       summary:
         "Dans l'heure à partir de {{time}}, {{count}} pages ou requêtes ont eu besoin d'un deuxième essai. Chacun a eu son résultat, mais plus tard.",
       ifNothing:
         "Rien ne tombe en panne. Si cela reste aussi haut, les gens remarqueront des pages lentes.",
+    },
+    connections: {
+      subject:
+        "{{ours}} connexions en direct coupées de notre côté en une heure",
+      summary:
+        "À partir de {{time}}, les pages ont ouvert {{opened}} connexions en direct en une heure. {{lost}} ont été coupées ({{share}}) sur {{pages}} pages, dont {{ours}} de notre côté. Ces pages sont reconnectées et ont récupéré ce qui leur manquait.",
+      ifNothing:
+        "Tant que leur page n'est pas reconnectée, ces personnes attendent leurs réponses plus longtemps.",
+    },
+    connectionsOutside: {
+      subject:
+        "{{share}} des connexions en direct coupées en une heure, aucune de notre côté",
+      ifNothing:
+        "Tant que leur ligne ne tient pas, ces personnes attendent leurs réponses plus longtemps.",
     },
     scheduler: {
       subject: "Les tâches planifiées sont à l'arrêt depuis {{time}}",
@@ -60,7 +74,9 @@ export const translations: typeof enTranslations = {
     restart:
       "L'application a redémarré à {{restart}}. Les pages ouvertes avaient encore l'ancienne version.",
     noRestart:
-      "L'application tourne depuis {{restart}}, ce n'est donc pas une nouvelle version. Ces chiffres ne disent pas quel côté a fermé les connexions.",
+      "L'application tourne depuis {{restart}}, ce n'est donc pas une nouvelle version. La cause n'est pas encore connue.",
+    connectionsOurs: "Le plus fréquent de notre côté : {{name}} ({{count}}).",
+    connectionsOutside: "Nos serveurs n'en ont fermé ni refusé aucune.",
     schedulerRestart:
       "L'application a redémarré à {{restart}} et le planificateur n'est pas reparti depuis.",
     schedulerHangs:
@@ -75,6 +91,17 @@ export const translations: typeof enTranslations = {
     fetchBrowser: "Pages web récupérées avec un navigateur complet",
     fetchStatusless: "Pages web livrées sans statut",
     live: "Connexions en direct rétablies",
+  },
+  connections: {
+    closed: "Notre serveur l'a fermée",
+    refused: "Notre serveur a refusé la connexion",
+    unanswered: "Notre serveur n'a pas répondu à la page",
+    together: "Plusieurs visiteurs coupés à la même seconde",
+    release: "Passée sur l'autre serveur pour une nouvelle version",
+    visitor: "Appareil en veille, hors ligne ou sur un autre réseau",
+    line: "Ligne coupée entre le visiteur et nous, nos serveurs n'ont rien fermé",
+    unknown: "Cause inconnue",
+    visits: "Visites pendant cette heure",
   },
   steps: {
     topError: {

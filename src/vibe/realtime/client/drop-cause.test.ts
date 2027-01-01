@@ -82,6 +82,23 @@ describe("classifyWsDrop", () => {
     ).toBe("handshake-timeout");
   });
 
+  it("names what our own servers did to a connection", () => {
+    const gaveUp = { ...base, code: 4004 };
+    expect(classifyWsDrop({ ...gaveUp, reason: "subscriptions-unrestored" })).toBe(
+      "subscriptions-unanswered",
+    );
+    expect(classifyWsDrop({ ...gaveUp, reason: "browser-heartbeat-silent" })).toBe(
+      "heartbeat-silent",
+    );
+    for (const [reason, cause] of [
+      ["event-stream-http-503", "server-refused"],
+      ["long-poll-http-404", "server-refused"],
+      ["event-stream-http-401", "handshake-failed"],
+    ]) {
+      expect(classifyWsDrop({ ...base, connectedForMs: null, reason })).toBe(cause);
+    }
+  });
+
   it("splits hidden tabs by whether timers were suspended", () => {
     expect(
       classifyWsDrop({ ...base, hiddenAtClose: true, maxReconnectTimerOverrunMs: 276_257 }),

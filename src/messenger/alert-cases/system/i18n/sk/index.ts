@@ -16,11 +16,25 @@ export const translations: typeof enTranslations = {
         "Ľudia na tieto chyby narážajú ďalej a nové sa v zozname stratia.",
     },
     recovery: {
-      subject: "Automatické opravy: {{count}} za hodinu, bežne {{normal}}",
+      subject:
+        "Automatické opravy: {{count}} za hodinu, deň predtým priemerne {{average}}",
       summary:
         "V hodine od {{time}} potrebovalo {{count}} stránok alebo požiadaviek druhý pokus. Všetci dostali výsledok, len neskôr.",
       ifNothing:
         "Nič nevypadne. Ak to takto zostane, ľudia si všimnú pomalé stránky.",
+    },
+    connections: {
+      subject: "Živé spojenia prerušené na našej strane: {{ours}} za hodinu",
+      summary:
+        "Od {{time}} otvorili stránky za hodinu {{opened}} živých spojení. Prerušených: {{lost}} ({{share}}), stránok: {{pages}}, našou vinou: {{ours}}. Tieto stránky sú znova pripojené a majú všetko, čo zmeškali.",
+      ifNothing:
+        "Kým sa stránka znova nepripojí, títo ľudia čakajú na odpovede dlhšie.",
+    },
+    connectionsOutside: {
+      subject:
+        "{{share}} živých spojení sa za hodinu prerušilo, žiadne na našej strane",
+      ifNothing:
+        "Kým ich linka nevydrží, títo ľudia čakajú na odpovede dlhšie.",
     },
     scheduler: {
       subject: "Naplánované úlohy stoja od {{time}}",
@@ -57,7 +71,9 @@ export const translations: typeof enTranslations = {
     restart:
       "Aplikácia sa reštartovala o {{restart}}. Otvorené stránky mali ešte starú verziu.",
     noRestart:
-      "Aplikácia beží od {{restart}}, nová verzia to teda nebola. Tieto čísla neukazujú, ktorá strana spojenia zavrela.",
+      "Aplikácia beží od {{restart}}, nová verzia to teda nebola. Príčinu ešte nepoznáme.",
+    connectionsOurs: "U nás najčastejšie: {{name}} ({{count}}).",
+    connectionsOutside: "Naše servery žiadne nezavreli ani neodmietli.",
     schedulerRestart:
       "Aplikácia sa reštartovala o {{restart}} a plánovač sa odvtedy nerozbehol.",
     schedulerHangs:
@@ -72,6 +88,17 @@ export const translations: typeof enTranslations = {
     fetchBrowser: "Webové stránky získané plným prehliadačom",
     fetchStatusless: "Webové stránky doručené bez stavu",
     live: "Obnovené živé spojenia",
+  },
+  connections: {
+    closed: "Zavrel ho náš server",
+    refused: "Náš server odmietol spojenie",
+    unanswered: "Náš server stránke neodpovedal",
+    together: "Viacerí návštevníci odpojení v tej istej sekunde",
+    release: "Presunuté na druhý server kvôli novej verzii",
+    visitor: "Zariadenie spí, je offline alebo v novej sieti",
+    line: "Linka medzi návštevníkom a nami prerušená, naše servery nič nezavreli",
+    unknown: "Príčina neznáma",
+    visits: "Návštevy v tejto hodine",
   },
   steps: {
     topError: {

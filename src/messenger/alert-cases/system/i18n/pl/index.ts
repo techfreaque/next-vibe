@@ -15,11 +15,26 @@ export const translations: typeof enTranslations = {
       ifNothing: "Ludzie dalej trafiają na te błędy, a nowe giną na liście.",
     },
     recovery: {
-      subject: "Automatyczne naprawy: {{count}} w godzinę, zwykle {{normal}}",
+      subject:
+        "Automatyczne naprawy: {{count}} w godzinę, dzień wcześniej średnio {{average}}",
       summary:
         "W godzinie od {{time}} {{count}} stron lub zapytań potrzebowało drugiej próby. Wszyscy dostali wynik, tylko później.",
       ifNothing:
         "Nic się nie psuje. Jeśli tak zostanie, ludzie zauważą wolne strony.",
+    },
+    connections: {
+      subject:
+        "Połączenia na żywo zerwane po naszej stronie: {{ours}} w godzinę",
+      summary:
+        "Od {{time}} strony otworzyły w godzinę {{opened}} połączeń na żywo. Zerwanych: {{lost}} ({{share}}), stron: {{pages}}, z naszej winy: {{ours}}. Te strony znów są połączone i mają wszystko, co je ominęło.",
+      ifNothing:
+        "Dopóki strona nie połączy się znowu, ci ludzie dłużej czekają na odpowiedzi.",
+    },
+    connectionsOutside: {
+      subject:
+        "{{share}} połączeń na żywo zerwanych w godzinę, żadne po naszej stronie",
+      ifNothing:
+        "Dopóki ich łącze się nie ustabilizuje, ci ludzie dłużej czekają na odpowiedzi.",
     },
     scheduler: {
       subject: "Zaplanowane zadania stoją od {{time}}",
@@ -58,7 +73,9 @@ export const translations: typeof enTranslations = {
     restart:
       "Aplikacja została zrestartowana o {{restart}}. Otwarte strony miały jeszcze starą wersję.",
     noRestart:
-      "Aplikacja działa od {{restart}}, więc to nie nowa wersja. Te liczby nie pokazują, która strona zamknęła połączenia.",
+      "Aplikacja działa od {{restart}}, więc to nie nowa wersja. Przyczyny jeszcze nie znamy.",
+    connectionsOurs: "U nas najczęściej: {{name}} ({{count}}).",
+    connectionsOutside: "Nasze serwery żadnego nie zamknęły ani nie odrzuciły.",
     schedulerRestart:
       "Aplikacja została zrestartowana o {{restart}} i od tej pory harmonogram nie ruszył.",
     schedulerHangs:
@@ -72,6 +89,17 @@ export const translations: typeof enTranslations = {
     fetchBrowser: "Strony pobrane pełną przeglądarką",
     fetchStatusless: "Strony dostarczone bez statusu",
     live: "Przywrócone połączenia na żywo",
+  },
+  connections: {
+    closed: "Zamknął je nasz serwer",
+    refused: "Nasz serwer odrzucił połączenie",
+    unanswered: "Nasz serwer nie odpowiedział stronie",
+    together: "Kilka osób rozłączonych w tej samej sekundzie",
+    release: "Przeniesione na drugi serwer na czas wydania",
+    visitor: "Urządzenie uśpione, offline lub w nowej sieci",
+    line: "Łącze zerwane między użytkownikiem a nami, nasze serwery niczego nie zamknęły",
+    unknown: "Przyczyna nieznana",
+    visits: "Wizyty w tej godzinie",
   },
   steps: {
     topError: {

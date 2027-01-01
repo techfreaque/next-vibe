@@ -1,6 +1,9 @@
 import "server-only";
 
+import { and, gte, lt } from "drizzle-orm";
+import { db } from "next-vibe/database";
 import {
+  CUT_TOGETHER,
   type SystemAlertFacts,
   systemAlertFactsSchema,
 } from "next-vibe/logger/error-monitor/alert/facts";
@@ -12,6 +15,7 @@ import taskExecuteDefinition from "next-vibe/tasks/execute/definition";
 import pulseExecuteDefinition from "next-vibe/tasks/pulse/execute/definition";
 import pulseStatusDefinition from "next-vibe/tasks/pulse/status/definition";
 
+import { growthVisits } from "@/leads/growth/db";
 import { MailListFolder } from "@/messenger/system-mailbox/enum";
 import inboxDefinition from "@/messenger/system-mailbox/inbox/definition";
 
@@ -48,6 +52,39 @@ const REPAIRS: Record<
   [OperationalOutcome.WS_REPLAY_RESTORED]: "repairs.live",
 };
 
+/** Lost live connections as a mail lists them: what we did first. */
+const LOSS_LABELS = [
+  "closed",
+  "refused",
+  "unanswered",
+  "together",
+  "release",
+  "line",
+  "visitor",
+  "unknown",
+] as const;
+type LossLabel = (typeof LOSS_LABELS)[number];
+
+const OWN_LOSSES: Record<
+  string,
+  "closed" | "refused" | "unanswered" | "together"
+> = {
+  "server-refused": "refused",
+  "subscriptions-unanswered": "unanswered",
+  [CUT_TOGETHER]: "together",
+};
+
+/** How busy the site was: a busy hour loses more connections. */
+async function visitsInHour(hour: Date): Promise<number> {
+  return await db.$count(
+    growthVisits,
+    and(
+      gte(growthVisits.visitedAt, hour),
+      lt(growthVisits.visitedAt, new Date(hour.getTime() + 60 * 60_000)),
+    ),
+  );
+}
+
 /** What a case says beyond its fixed texts. */
 interface CaseParts {
   values: Record<string, string>;
@@ -68,11 +105,11 @@ function errorName(message: string, t: SystemAlertT): string {
   return name && name !== "client" ? t("area.named", { area, name }) : area;
 }
 
-function caseParts(
+async function caseParts(
   facts: SystemAlertFacts,
   context: AlertContext,
   t: SystemAlertT,
-): CaseParts {
+): Promise<CaseParts> {
   const { number, percent, time, clock, day, duration } = alertFormats(
     context.locale,
   );
@@ -118,7 +155,6 @@ function caseParts(
           {
             label: t("figures.fresh"),
             value: number.format(facts.fresh),
-            normal: number.format(facts.freshBefore),
           },
           { label: t("figures.hits"), value: number.format(facts.hits) },
         ],
@@ -165,7 +201,7 @@ function caseParts(
     }
     case "recovery": {
       const total = facts.repairs.reduce((sum, { count }) => sum + count, 0);
-      const normal = facts.repairs.reduce(
+      const average = facts.repairs.reduce(
         (sum, { perHour }) => sum + perHour,
         0,
       );
@@ -177,20 +213,64 @@ function caseParts(
       return {
         values: {
           count: number.format(total),
-          normal: number.format(normal),
+          average: number.format(average),
           time: atClock(facts.hour),
         },
-        effects: facts.repairs.map(({ name, count, perHour }) => {
+        effects: facts.repairs.map(({ name, count }) => {
           const key = REPAIRS[name];
           return {
             label: key ? t(key) : name,
             value: number.format(count),
-            normal: number.format(perHour),
           };
         }),
         cause: t(released ? "cause.restart" : "cause.noRestart", {
           restart: released ? atClock(facts.startedAt) : at(facts.startedAt),
         }),
+        steps: [newest],
+      };
+    }
+    case "connections": {
+      const { opened, lost, pages } = facts;
+      const sum = (rows: typeof lost): number =>
+        rows.reduce((total, { count }) => total + count, 0);
+      const share = (count: number): string =>
+        percent.format(count / Math.max(1, opened));
+      const counted = (count: number): string =>
+        `${number.format(count)} (${share(count)})`;
+      const ours = lost.filter(({ side }) => side === "ours");
+      const rows = new Map<LossLabel, number>();
+      for (const { cause, side, count } of lost) {
+        const label = side === "ours" ? (OWN_LOSSES[cause] ?? "closed") : side;
+        rows.set(label, (rows.get(label) ?? 0) + count);
+      }
+      const [worst] = ours;
+      return {
+        values: {
+          time: atClock(facts.hour),
+          opened: number.format(opened),
+          lost: number.format(sum(lost)),
+          share: share(sum(lost)),
+          pages: number.format(pages),
+          ours: number.format(sum(ours)),
+        },
+        effects: [
+          ...LOSS_LABELS.flatMap((label) => {
+            const count = rows.get(label);
+            return count
+              ? [{ label: t(`connections.${label}`), value: counted(count) }]
+              : [];
+          }),
+          {
+            label: t("connections.visits"),
+            value: number.format(await visitsInHour(new Date(facts.hour))),
+          },
+        ],
+        cause: worst
+          ? t("cause.connectionsOurs", {
+              name: t(`connections.${OWN_LOSSES[worst.cause] ?? "closed"}`),
+              count: number.format(worst.count),
+            })
+          : t("cause.connectionsOutside"),
         steps: [newest],
       };
     }
@@ -316,14 +396,19 @@ async function compose(
   context: AlertContext,
 ): Promise<AlertReport> {
   const { t } = scopedTranslation.scopedT(context.locale);
-  const { values, effects, cause, steps, tables } = caseParts(
+  const { values, effects, cause, steps, tables } = await caseParts(
     facts,
     context,
     t,
   );
   // The second server does the work: nothing stands still.
   const about =
-    facts.about === "scheduler" && facts.standbyStart ? "covered" : facts.about;
+    facts.about === "scheduler" && facts.standbyStart
+      ? "covered"
+      : facts.about === "connections" &&
+          !facts.lost.some(({ side }) => side === "ours")
+        ? "connectionsOutside"
+        : facts.about;
   const subject = t(`cases.${about}.subject`, values);
   if (context.solvedAt !== null && facts.about !== "missed") {
     const { number } = alertFormats(context.locale);
@@ -356,6 +441,7 @@ const QUIET_MINUTES: Record<SystemAlertFacts["about"], number> = {
   errors: Number.POSITIVE_INFINITY,
   // Counted once an hour, for the hour before.
   recovery: 150,
+  connections: 150,
   // Checked every minute.
   scheduler: 5,
   missed: 0,

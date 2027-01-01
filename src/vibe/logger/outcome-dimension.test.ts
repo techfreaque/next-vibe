@@ -11,6 +11,7 @@ import {
   endpointOfDimension,
   outcomeDimensionForSample,
   parseDimensionedOutcome,
+  readLostConnection,
   refusedDimension,
   searchSourceDimension,
 } from "./outcome-dimension";
@@ -177,37 +178,35 @@ describe("outcome dimension", () => {
     ).toBeNull();
   });
 
-  it("counts an interrupted recovery by the code that closed it", () => {
+  it("counts a lost connection by its cause, device and turn", () => {
     const outcome = OperationalOutcome.WS_REPLAY_RESTORED;
     const sample = {
       reconnectHandshakeMs: 500,
       realtimeTransport: "websocket",
+      dropCause: "silent-drop",
+      device: "phone",
+      firstInterruption: false,
     };
-    for (const [code, closed] of [
-      [1006, "1006"],
-      [4004, "4004"],
-      [4999, "other"],
-    ] as const) {
-      const dimension = outcomeDimensionForSample(outcome, { ...sample, code });
-      expect(dimension).toBe(
-        `recovery: interrupted connection, websocket, closed ${closed}`,
-      );
-      expect(dimensionedOutcomeKey(outcome, dimension ?? "")).toBe(
-        `${outcome} [${dimension}]`,
-      );
+    const read = (dimension: string | undefined): ReturnType<typeof readLostConnection> =>
+      readLostConnection(dimensionedOutcomeKey(outcome, dimension ?? "") ?? "");
+    const dimension = outcomeDimensionForSample(outcome, sample);
+    expect(dimension).toBe(
+      "recovery: interrupted connection, websocket, silent-drop, phone, again",
+    );
+    expect(read(dimension)).toEqual({ cause: "silent-drop", first: false });
+    // A page from before this breakdown, and one that reopened on purpose.
+    expect(read("recovery: interrupted connection, websocket")).toEqual({
+      cause: null,
+      first: true,
+    });
+    expect(read("recovery: planned restart, websocket")).toEqual({
+      cause: "server-restart",
+      first: true,
+    });
+    expect(read("recovery: no recorded interruption, websocket")).toBeNull();
+    for (const forged of [`${dimension}, /private`, dimension?.replace("silent-drop", "x")]) {
+      expect(dimensionedOutcomeKey(outcome, forged ?? "")).toBeNull();
     }
-    expect(
-      dimensionedOutcomeKey(
-        outcome,
-        "recovery: planned restart, websocket, closed 1012",
-      ),
-    ).toBeNull();
-    expect(
-      dimensionedOutcomeKey(
-        outcome,
-        "recovery: interrupted connection, websocket, closed 4999",
-      ),
-    ).toBeNull();
   });
 
   it("names the endpoint whose answer an old page could not read, and nothing else", () => {

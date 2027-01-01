@@ -6,6 +6,7 @@
  */
 
 import type { LifecycleReason } from "../../logger/page-lifecycle";
+import type { WsDropCause } from "../core/drop-side";
 import { WS_LOGIN_ENDED_CODE } from "../core/types";
 
 /** Close code our server sends when it drains for a deploy or restart. */
@@ -24,29 +25,18 @@ const NETWORK_CHANGE_WINDOW_MS = 15_000;
 /** A close this soon after the tab became visible was detected on resume. */
 const RESUME_WINDOW_MS = 3_000;
 
-export type WsDropCause =
-  | "server-restart"
-  | "login-ended"
-  | "heartbeat-timeout"
-  | "heartbeat-silent"
-  | "resume-handshake-timeout"
-  | "resume-handshake-failed"
-  | "handshake-timeout"
-  | "handshake-failed"
-  | "handshake-close-without-status"
-  | "browser-offline"
-  | "network-change"
-  | "background-suspended"
-  | "background-tab"
-  | "detected-on-resume"
-  | "device-suspended"
-  | "going-away"
-  | "close-without-status"
-  | "server-close"
-  | "silent-drop";
+/** The page gave up a connection that worked but did not answer its question. */
+export const WS_UNRESTORED_REASON = "subscriptions-unrestored";
+
+/** The page gave up a connection whose question never reached the hub. */
+export const WS_NOT_ARRIVED_REASON = "subscriptions-not-arrived";
+
+/** The event stream names the status our server answered with. */
+const REFUSED_BY_US = /-http-(?:404|429|5\d\d)$/;
 
 export interface WsDropEvidence {
   code: number;
+  reason?: string;
   plannedRestart?: boolean;
   resumedFromBackgroundPark?: boolean;
   handshakeTimedOut?: boolean;
@@ -78,7 +68,12 @@ export function classifyWsDrop(drop: WsDropEvidence): WsDropCause {
     return "heartbeat-timeout";
   }
   if (drop.code === WS_BROWSER_HEARTBEAT_STALE_CODE) {
-    return "heartbeat-silent";
+    return drop.reason === WS_UNRESTORED_REASON
+      ? "subscriptions-unanswered"
+      : "heartbeat-silent";
+  }
+  if (REFUSED_BY_US.test(drop.reason ?? "")) {
+    return "server-refused";
   }
   if (drop.connectedForMs === null) {
     if (drop.code === WS_CLOSE_WITHOUT_STATUS && !drop.handshakeTimedOut) {

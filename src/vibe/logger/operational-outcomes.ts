@@ -86,6 +86,10 @@ export const OperationalOutcome = {
     "[chat] Stream error the server logged rendered to the user",
   WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
+  // Counted by the hub (realtime/server/connection-health.ts).
+  WS_OPENED: "[WS] Live connections opened by pages",
+  WS_CUT_TOGETHER:
+    "[WS] Live connections of several visitors cut in the same second",
   WS_LEGACY_PRESENCE_ACK_SENT:
     "[WS] Current presence cursor sent to a legacy subscriber",
   // A streamed delta named an item the cached list does not hold: appending

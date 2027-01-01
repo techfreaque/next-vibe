@@ -719,7 +719,11 @@ it.each([
       }
       await pass(8_000);
       expect(reopened.closeRequest?.reason ?? null).toBe(
-        replaced ? "subscriptions-unrestored" : null,
+        replaced
+          ? hub === "never"
+            ? "subscriptions-not-arrived"
+            : "subscriptions-unrestored"
+          : null,
       );
       if (!replaced) {
         reopened.receive({
@@ -791,7 +795,7 @@ it("moves to the event stream when a reopened WebSocket stays mute", async () =>
     expect(mute.url).toStartWith("wss:");
     mute.openSilently();
     await pass(22_000);
-    expect(mute.closeRequest?.reason).toBe("subscriptions-unrestored");
+    expect(mute.closeRequest?.reason).toBe("subscriptions-not-arrived");
     expect(describeRealtimeTransport().transport).toBe("event-stream");
     expect(streams).toHaveLength(1);
     streams[0]?.open();

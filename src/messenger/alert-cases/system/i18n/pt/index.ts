@@ -17,11 +17,24 @@ export const translations: typeof enTranslations = {
     },
     recovery: {
       subject:
-        "{{count}} reparos automáticos em uma hora, o normal é {{normal}}",
+        "{{count}} reparos automáticos em uma hora, média de {{average}} no dia anterior",
       summary:
         "Na hora a partir de {{time}}, {{count}} páginas ou pedidos precisaram de uma segunda tentativa. Todos receberam o resultado, só que mais tarde.",
       ifNothing:
         "Nada para. Se continuar assim, as pessoas vão notar páginas lentas.",
+    },
+    connections: {
+      subject: "{{ours}} conexões ao vivo caíram do nosso lado em uma hora",
+      summary:
+        "A partir de {{time}}, as páginas abriram {{opened}} conexões ao vivo em uma hora. {{lost}} caíram ({{share}}) em {{pages}} páginas, {{ours}} delas do nosso lado. Essas páginas já se conectaram de novo e receberam o que faltava.",
+      ifNothing:
+        "Até a página se conectar de novo, essas pessoas esperam mais pelas respostas.",
+    },
+    connectionsOutside: {
+      subject:
+        "{{share}} das conexões ao vivo caíram em uma hora, nenhuma do nosso lado",
+      ifNothing:
+        "Até a linha delas firmar, essas pessoas esperam mais pelas respostas.",
     },
     scheduler: {
       subject: "As tarefas agendadas estão paradas desde {{time}}",
@@ -59,7 +72,9 @@ export const translations: typeof enTranslations = {
     restart:
       "O app reiniciou às {{restart}}. As páginas abertas ainda tinham a versão antiga.",
     noRestart:
-      "O app roda desde {{restart}}, então não foi uma versão nova. Esses números não mostram qual lado fechou as conexões.",
+      "O app roda desde {{restart}}, então não foi uma versão nova. A causa ainda não é conhecida.",
+    connectionsOurs: "A mais comum do nosso lado: {{name}} ({{count}}).",
+    connectionsOutside: "Nossos servidores não fecharam nem recusaram nenhuma.",
     schedulerRestart:
       "O app reiniciou às {{restart}} e o agendador não voltou desde então.",
     schedulerHangs:
@@ -74,6 +89,17 @@ export const translations: typeof enTranslations = {
     fetchBrowser: "Páginas da web obtidas com um navegador completo",
     fetchStatusless: "Páginas da web entregues sem status",
     live: "Conexões ao vivo restabelecidas",
+  },
+  connections: {
+    closed: "Nosso servidor fechou",
+    refused: "Nosso servidor recusou a conexão",
+    unanswered: "Nosso servidor não respondeu à página",
+    together: "Vários visitantes cortados no mesmo segundo",
+    release: "Passada para o outro servidor por causa de uma versão nova",
+    visitor: "Aparelho em repouso, offline ou em outra rede",
+    line: "Linha cortada entre o visitante e nós, nossos servidores não fecharam nada",
+    unknown: "Causa desconhecida",
+    visits: "Visitas nesta hora",
   },
   steps: {
     topError: {

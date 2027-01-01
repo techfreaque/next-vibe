@@ -17,11 +17,25 @@ export const translations: typeof enTranslations = {
     },
     recovery: {
       subject:
-        "{{count}} automatische Reparaturen in einer Stunde, normal sind {{normal}}",
+        "{{count}} automatische Reparaturen in einer Stunde, am Tag davor im Schnitt {{average}}",
       summary:
         "In der Stunde ab {{time}} brauchten {{count}} Seiten oder Anfragen einen zweiten Versuch. Alle bekamen ihr Ergebnis, nur später.",
       ifNothing:
         "Es fällt nichts aus. Bleibt es so hoch, merken Nutzer langsame Seiten.",
+    },
+    connections: {
+      subject:
+        "{{ours}} Live-Verbindungen sind in einer Stunde bei uns abgebrochen",
+      summary:
+        "Ab {{time}} haben Seiten in einer Stunde {{opened}} Live-Verbindungen geöffnet. {{lost}} brachen ab ({{share}}), auf {{pages}} Seiten, davon {{ours}} durch uns. Diese Seiten sind wieder verbunden und haben alles nachgeholt.",
+      ifNothing:
+        "Bis ihre Seite wieder verbunden ist, warten diese Nutzer länger auf Antworten.",
+    },
+    connectionsOutside: {
+      subject:
+        "{{share}} der Live-Verbindungen sind in einer Stunde abgebrochen, keine davon bei uns",
+      ifNothing:
+        "Bis ihre Leitung hält, warten diese Nutzer länger auf Antworten.",
     },
     scheduler: {
       subject: "Geplante Aufgaben stehen seit {{time}} still",
@@ -60,7 +74,10 @@ export const translations: typeof enTranslations = {
     restart:
       "Die App wurde um {{restart}} neu gestartet. Offene Seiten hatten noch die alte Version.",
     noRestart:
-      "Die App läuft seit {{restart}}, ein Release war es also nicht. Welche Seite die Verbindungen geschlossen hat, zeigen diese Zahlen nicht.",
+      "Die App läuft seit {{restart}}, ein Release war es also nicht. Die Ursache ist noch nicht bekannt.",
+    connectionsOurs: "Bei uns am häufigsten: {{name}} ({{count}}).",
+    connectionsOutside:
+      "Unsere Server haben keine davon geschlossen oder abgelehnt.",
     schedulerRestart:
       "Die App wurde um {{restart}} neu gestartet, und der Zeitplan ist seitdem nicht angelaufen.",
     schedulerHangs:
@@ -75,6 +92,17 @@ export const translations: typeof enTranslations = {
     fetchBrowser: "Webseiten, mit vollem Browser abgerufen",
     fetchStatusless: "Webseiten ohne Statusangabe geliefert",
     live: "Live-Verbindungen wiederhergestellt",
+  },
+  connections: {
+    closed: "Unser Server hat sie geschlossen",
+    refused: "Unser Server hat die Verbindung abgelehnt",
+    unanswered: "Unser Server hat der Seite nicht geantwortet",
+    together: "Mehrere Besucher in derselben Sekunde getrennt",
+    release: "Für ein Release auf den anderen Server verlegt",
+    visitor: "Gerät im Ruhezustand, offline oder in neuem Netz",
+    line: "Leitung zwischen Besucher und uns getrennt, unsere Server haben nichts geschlossen",
+    unknown: "Ursache nicht bekannt",
+    visits: "Besuche in dieser Stunde",
   },
   steps: {
     topError: {

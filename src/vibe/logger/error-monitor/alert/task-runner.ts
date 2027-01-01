@@ -40,6 +40,7 @@ const errorLogAlertRunner: TaskRunner<string> = {
   async run({ logger, signal }) {
     const {
       checkErrorLogAlert,
+      checkLiveConnectionAlert,
       checkOperationalOutcomeAlert,
       reportDailyHostCpuSteal,
       reportSilentSearchSources,
@@ -51,6 +52,7 @@ const errorLogAlertRunner: TaskRunner<string> = {
         logger,
       );
       await checkOperationalOutcomeAlert(logger);
+      await checkLiveConnectionAlert(logger);
       await reportDailyHostCpuSteal(logger);
       await reportSilentSearchSources(logger);
       try {

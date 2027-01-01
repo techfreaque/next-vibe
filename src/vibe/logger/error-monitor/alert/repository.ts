@@ -6,10 +6,12 @@ import {
   eq,
   gte,
   inArray,
+  like,
   lt,
   lte,
   max,
   notExists,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -17,6 +19,7 @@ import {
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
 import { databaseFailureDiagnostics } from "../../../database/error-diagnostics";
+import { wsDropSide } from "../../../realtime/core/drop-side";
 import { cronTaskExecutions, cronTasks } from "../../../tasks/cron/db";
 import { STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
 import {
@@ -34,16 +37,21 @@ import {
 } from "../../operational-outcomes";
 import {
   dimensionedOutcomeKey,
+  readLostConnection,
   SEARCH_SOURCES,
   searchSourceDimension,
   type SearchSourceResult,
-  UNINTERRUPTED_RECOVERY_KEYS,
 } from "../../outcome-dimension";
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
 import { OUTCOME_HOUR_MS } from "../operational-outcome-counter";
 import { errorLogAlertState } from "./db";
-import type { SystemAlertSignal } from "./facts";
+import {
+  CAUSE_UNSAID,
+  CUT_TOGETHER,
+  type SystemAlertFacts,
+  type SystemAlertSignal,
+} from "./facts";
 import { openErrorRows, processStartedAt } from "./state";
 
 /** The case ends below this many open errors, not at the limit itself. */
@@ -154,7 +162,6 @@ const OUTCOME_HOURLY_FLOORS = new Map<string, number>([
   [OperationalOutcome.FETCH_REQUEST, 20],
   [OperationalOutcome.FETCH_BROWSER, 20],
   [OperationalOutcome.FETCH_STATUSLESS_PAGE, 20],
-  [OperationalOutcome.WS_REPLAY_RESTORED, 50],
 ]);
 const BASELINE_HOURS = 24;
 const BASELINE_MULTIPLIER = 3;
@@ -171,9 +178,7 @@ export async function checkOperationalOutcomeAlert(
       closedHour.getTime() - BASELINE_HOURS * OUTCOME_HOUR_MS,
     );
     const { hour, outcome, occurrences } = operationalOutcomeHourly;
-    // The total also counts pages that reopened on purpose. Those come off it,
-    // so the alert compares recoveries after an interruption.
-    const counts = await db
+    const groups = await db
       .select({
         outcome,
         latest:
@@ -188,21 +193,6 @@ export async function checkOperationalOutcomeAlert(
       .from(operationalOutcomeHourly)
       .where(and(gte(hour, baselineStart), lte(hour, closedHour)))
       .groupBy(outcome);
-    const reopenedOnPurpose = counts.filter((row) =>
-      UNINTERRUPTED_RECOVERY_KEYS.has(row.outcome),
-    );
-    const groups = counts.map((row) =>
-      row.outcome === OperationalOutcome.WS_REPLAY_RESTORED
-        ? reopenedOnPurpose.reduce(
-            (rest, { latest, baseline }) => ({
-              ...rest,
-              latest: rest.latest - latest,
-              baseline: rest.baseline - baseline,
-            }),
-            row,
-          )
-        : row,
-    );
     const spikes = groups.filter(({ outcome: name, latest, baseline }) => {
       const floor = OUTCOME_HOURLY_FLOORS.get(name);
       return (
@@ -236,6 +226,130 @@ export async function checkOperationalOutcomeAlert(
   } catch (error) {
     logger.error("Operational outcome alert check failed", parseError(error));
   }
+}
+
+/** Our own servers should break none. This many in an hour is no single slip. */
+const OWN_LOSSES_FLOOR = 5;
+/** All losses together, when their share also multiplied. */
+const LOSSES_FLOOR = 50;
+
+type LostConnections = Extract<SystemAlertFacts, { about: "connections" }>;
+
+/**
+ * Live connections that broke in the last full hour, by the side that ended
+ * them. A page counts its loss when it is back and has what it missed.
+ */
+export async function checkLiveConnectionAlert(
+  logger: EndpointLogger,
+  now = new Date(),
+): Promise<void> {
+  try {
+    const currentHour =
+      Math.floor(now.getTime() / OUTCOME_HOUR_MS) * OUTCOME_HOUR_MS;
+    const closedHour = currentHour - OUTCOME_HOUR_MS;
+    const { hour, outcome, occurrences } = operationalOutcomeHourly;
+    const rows = await db
+      .select({ hour, outcome, occurrences })
+      .from(operationalOutcomeHourly)
+      .where(
+        and(
+          gte(hour, new Date(closedHour - BASELINE_HOURS * OUTCOME_HOUR_MS)),
+          lte(hour, new Date(closedHour)),
+          or(
+            inArray(outcome, [
+              OperationalOutcome.WS_OPENED,
+              OperationalOutcome.WS_CUT_TOGETHER,
+            ]),
+            like(outcome, `${OperationalOutcome.WS_REPLAY_RESTORED} [%`),
+          ),
+        ),
+      );
+    const byHour = Map.groupBy(rows, (row) => row.hour.getTime());
+    const latest = lostConnections(byHour.get(closedHour) ?? []);
+    byHour.delete(closedHour);
+    // Only hours that know how many connections were opened can be compared.
+    const before = [...byHour.values()]
+      .map(lostConnections)
+      .filter(({ opened }) => opened > 0);
+    const shareBefore =
+      before.reduce((sum, { lost }) => sum + countOf(lost), 0) /
+      Math.max(
+        1,
+        before.reduce((sum, { opened }) => sum + opened, 0),
+      );
+    const ours = latest.lost.filter(({ side }) => side === "ours");
+    const all = countOf(latest.lost);
+    const spread =
+      all >= LOSSES_FLOOR &&
+      all / Math.max(1, latest.opened) >= BASELINE_MULTIPLIER * shareBefore;
+    if (countOf(ours) < OWN_LOSSES_FLOOR && !spread) {
+      return;
+    }
+    await raiseSystemAlert(
+      {
+        key: "connections",
+        severity: 1 + Math.floor(countOf(ours) / LOSSES_FLOOR),
+        causes: ours.length > 0 ? ours.map(({ cause }) => cause) : ["spread"],
+        facts: {
+          about: "connections",
+          hour: new Date(closedHour).toISOString(),
+          ...latest,
+        },
+      },
+      logger,
+      now,
+    );
+  } catch (error) {
+    logger.error("Live connection alert check failed", parseError(error));
+  }
+}
+
+function countOf(lost: LostConnections["lost"]): number {
+  return lost.reduce((sum, { count }) => sum + count, 0);
+}
+
+function lostConnections(
+  rows: readonly { outcome: string; occurrences: number }[],
+): Pick<LostConnections, "opened" | "lost" | "pages"> {
+  const total = (name: string): number =>
+    rows.find(({ outcome }) => outcome === name)?.occurrences ?? 0;
+  const causes = new Map<string, LostConnections["lost"][number]>();
+  let pages = 0;
+  for (const { outcome, occurrences } of rows) {
+    const loss = readLostConnection(outcome);
+    if (loss === null) {
+      continue;
+    }
+    pages += loss.first ? occurrences : 0;
+    const cause = loss.cause ?? CAUSE_UNSAID;
+    causes.set(cause, {
+      cause,
+      side: loss.cause === null ? "unknown" : wsDropSide(loss.cause),
+      count: (causes.get(cause)?.count ?? 0) + occurrences,
+    });
+  }
+  // Pages read a cut of our edge as their own line. The hub saw it hit
+  // several visitors at once, so these move to our side.
+  const cut = causes.get("silent-drop");
+  const together = Math.min(
+    total(OperationalOutcome.WS_CUT_TOGETHER),
+    cut?.count ?? 0,
+  );
+  if (cut && together > 0) {
+    cut.count -= together;
+    causes.set(CUT_TOGETHER, {
+      cause: CUT_TOGETHER,
+      side: "ours",
+      count: together,
+    });
+  }
+  return {
+    opened: total(OperationalOutcome.WS_OPENED),
+    lost: [...causes.values()]
+      .filter(({ count }) => count > 0)
+      .toSorted((a, b) => b.count - a.count),
+    pages,
+  };
 }
 
 const HOST_CPU_STEAL_SUMMARY_ID = "host-cpu-steal-daily-summary";
