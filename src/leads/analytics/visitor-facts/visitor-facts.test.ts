@@ -52,13 +52,14 @@ async function report(): Promise<string> {
 
 async function refresh(
   rebuild: boolean,
+  at = now,
 ): Promise<{ written: number; removed: number }> {
   const { VisitorFactsRepository } = await import("./repository");
   const result = await VisitorFactsRepository.refresh(
     { rebuild },
     createEndpointLogger(false, defaultLocale),
     scopedTranslation.scopedT(defaultLocale).t,
-    now,
+    at,
   );
   if (!result.success) {
     return expect.unreachable(result.message);
@@ -120,6 +121,36 @@ test("a refresh leaves unchanged rows and their leads and accounts unlocked", as
   expect(await refresh(true)).toEqual({ written: 0, removed: 0 });
   expect(await refresh(false)).toEqual({ written: 0, removed: 0 });
   expect(await versions()).toBe(before);
+}, 60_000);
+
+test("an hour of refreshes judges every visitor of the last two days again", async () => {
+  await refresh(true);
+  const hours = [3, 11, 19, 27, 35, 43];
+  for (const [index, hour] of hours.entries()) {
+    await addVisitor(20 + index, 0);
+    await pg.exec(`
+      UPDATE leads SET created_at = created_at - interval '${hour - 1} hours',
+        updated_at = now() at time zone 'utc' - interval '3 days'
+      WHERE id = '${id(20 + index)}';
+      UPDATE growth_journeys SET updated_at = now() at time zone 'utc' - interval '3 days'
+      WHERE lead_id = '${id(20 + index)}';
+    `);
+  }
+  await refresh(true);
+  await pg.exec(`
+    UPDATE visitor_facts SET country = 'XX'
+    WHERE lead_id BETWEEN '${id(20)}' AND '${id(20 + hours.length - 1)}'
+  `);
+  const written: number[] = [];
+  for (const run of hours.keys()) {
+    const later = new Date(now.getTime() + run * 10 * 60_000);
+    written.push((await refresh(false, later)).written);
+  }
+  expect(Math.max(...written)).toBeLessThan(hours.length);
+  const { rows } = await pg.query(
+    "SELECT lead_id FROM visitor_facts WHERE country = 'XX'",
+  );
+  expect(rows).toEqual([]);
 }, 60_000);
 
 test("the funnel graph keeps the same cohorts with stored facts and shares slow scans", async () => {

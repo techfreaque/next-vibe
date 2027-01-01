@@ -15,6 +15,7 @@ import {
 } from "next-vibe/tasks/unified-runner/types";
 
 import definitions from "./definition";
+import { REFRESH_MINUTES } from "./repository";
 import { tools } from "./route";
 
 const shared = {
@@ -31,7 +32,7 @@ export const tasks: Task[] = [
     ...shared,
     id: "visitor-facts-refresh",
     name: "title",
-    schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(10, 4),
+    schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(REFRESH_MINUTES, 4),
     taskInput: { rebuild: false },
   }),
   createCronTask(definitions.POST, tools.POST, {

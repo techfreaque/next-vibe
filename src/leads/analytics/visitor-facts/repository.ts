@@ -23,6 +23,12 @@ import type { VisitorFactsT } from "./i18n";
 const BATCH_LEADS = 40_000;
 /** Bursts are judged per day, so a day must be over before its class rests. */
 const SETTLING_MS = 2 * 86_400_000;
+export const REFRESH_MINUTES = 10;
+/**
+ * Each refresh judges one part of the settling days again, so all of them once
+ * an hour. All parts at once kept a core busy for 10 s every ten minutes.
+ */
+const SETTLING_PARTS = 6;
 /** Longer than the time between two refreshes; the nightly rebuild gets the rest. */
 const CHANGED_WITHIN_MS = 2 * 3_600_000;
 
@@ -160,10 +166,7 @@ export class VisitorFactsRepository {
     try {
       // Oldest first, from the newest stored row on: a run that stopped half
       // way leaves no gap, because the report reads all later leads live.
-      const settled = new Date(now.getTime() - SETTLING_MS);
-      const from = rebuild
-        ? sql`'-infinity'::timestamp`
-        : sql`least(${newestStored}, ${utcSql(settled)})`;
+      const from = rebuild ? sql`'-infinity'::timestamp` : newestStored;
       const { rows } = await db.execute<QueryResultRow & { at: string }>(sql`
         SELECT at::text FROM (
           SELECT created_at AS at, row_number() OVER (ORDER BY created_at) AS n
@@ -177,6 +180,13 @@ export class VisitorFactsRepository {
           AND ${next ? sql`l.created_at < ${next}::timestamp` : sql`true`}`);
       }
       if (!rebuild) {
+        const run = Math.floor(now.getTime() / (REFRESH_MINUTES * 60_000));
+        const partMs = SETTLING_MS / SETTLING_PARTS;
+        const partStart =
+          now.getTime() - SETTLING_MS + (run % SETTLING_PARTS) * partMs;
+        written +=
+          await this.write(sql`l.created_at >= ${utcSql(new Date(partStart))}
+          AND l.created_at < ${utcSql(new Date(partStart + partMs))}`);
         written += await this.write(
           sql`l.id IN (${changedLeads(utcSql(new Date(now.getTime() - CHANGED_WITHIN_MS)))})`,
         );
