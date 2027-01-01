@@ -53,7 +53,7 @@ export const translations = {
       "Every app is built the same way and checked automatically. Nobody ever sees one that failed.",
   },
   talk: {
-    title: "It asks before it touches anything.",
+    title: "The AI asks before it touches anything.",
     label: "Ways to use the AI",
     tabs: {
       ask: "Approve",

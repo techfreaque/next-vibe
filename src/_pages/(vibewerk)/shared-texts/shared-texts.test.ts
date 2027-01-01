@@ -52,6 +52,14 @@ test("German replaces every text that English replaces", () => {
   ).toEqual([]);
 });
 
+test.each(Object.keys(de))("the shared texts of %s carry that name", async (scope) => {
+  // Without the name on `createScopedTranslation` the own texts never show.
+  const source = await Bun.file(
+    `${import.meta.dir}/../../../${scope}/i18n/index.ts`,
+  ).text();
+  expect(source).toContain(`"${scope}",`);
+});
+
 test.each(WHOLE_SCOPES)("%s has no du left that a customer sees", async (scope) => {
   const shared: { translations: Record<string, NestedValue> } = await import(
     `../../../${scope}/i18n/de`

@@ -415,7 +415,6 @@ export function DocumentList({
       <WidgetHeader
         title={title}
         size="page"
-        className="flex-wrap"
         backButton={
           isInteractive &&
           canGoBack && (

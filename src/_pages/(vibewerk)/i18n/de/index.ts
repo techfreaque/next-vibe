@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       "Jede App ist gleich aufgebaut und wird automatisch geprüft. Was durchfällt, bekommt niemand zu sehen.",
   },
   talk: {
-    title: "Sie fragt, bevor sie etwas anfasst.",
+    title: "Die KI fragt, bevor sie etwas anfasst.",
     label: "Wege zur KI",
     tabs: {
       ask: "Freigeben",

@@ -935,7 +935,7 @@ export function BankListWidget(): JSX.Element {
                           {line.suggestion?.targetDescription ??
                             line.suggestion?.targetLabel ??
                             (line.hint && hintText(line.hint)) ??
-                            (activeStatus === "open"
+                            (activeStatus === "open" && !isMatchedLine(line)
                               ? t("workList.none")
                               : statusLabel(line))}
                           {companyWide && cells.account
