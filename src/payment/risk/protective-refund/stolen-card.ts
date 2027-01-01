@@ -15,9 +15,13 @@ import {
   type ProtectiveRefundProvider,
   protectiveRefundProvider,
 } from "./providers";
+import type { AutomaticRefundReason } from "./reason";
 import { maybeSendCompletedProtectiveRefund } from "./send-mail";
 
-export type StolenCardReason = "threeCountries" | "newBuyerAccounts";
+export type StolenCardReason = Extract<
+  AutomaticRefundReason,
+  "threeCountries" | "newBuyerAccounts"
+>;
 
 const attemptMetadataSchema = z.object({
   whopAttempt: whopAttemptEvidenceSchema,
@@ -56,7 +60,11 @@ export async function refundStolenCardPayments(
     return { started: false, noticeSent: false };
   }
   const result = await runCardRiskRefund(
-    { userId: input.userId, paymentIds: rows.map(({ id }) => id) },
+    {
+      userId: input.userId,
+      paymentIds: rows.map(({ id }) => id),
+      reason: input.reason,
+    },
     logger,
     provider,
   );

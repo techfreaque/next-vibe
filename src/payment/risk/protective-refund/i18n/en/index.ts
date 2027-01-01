@@ -4,6 +4,20 @@ export const translations = {
     "Refund all payments for an account or a selected list. End the affected memberships and remove the remaining credits from those purchases.",
   account: "Account ID",
   payments: "Payment IDs",
+  reason: "Reason",
+  reasonHint: "Why the money goes back. It is stored with the case.",
+  reasonMissing: "Write why the money goes back.",
+  reasons: {
+    threeCountries:
+      "Card, billing address and IP were in three countries, without 3D Secure.",
+    newBuyerAccounts:
+      "After this purchase somebody tried another card under another Whop profile.",
+    unusedPlanPack:
+      "A credit pack was bought on a new plan that was barely used.",
+    blockedCard:
+      "The card belongs to an account that is blocked from card payments.",
+    issuerFlag: "The bank or the cardholder flagged a payment of this account.",
+  },
   resume: "Case ID to resume",
   validation:
     "Provide one account, a list of payment IDs, or a case to resume.",

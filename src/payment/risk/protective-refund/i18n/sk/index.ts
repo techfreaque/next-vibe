@@ -6,6 +6,19 @@ export const translations: typeof enTranslations = {
     "Vráťte všetky platby účtu alebo vybrané platby. Ukončite dotknuté predplatné a odoberte zvyšné kredity z týchto nákupov.",
   account: "ID účtu",
   payments: "ID platieb",
+  reason: "Dôvod",
+  reasonHint: "Prečo sa peniaze vracajú. Dôvod zostane uložený pri prípade.",
+  reasonMissing: "Napíšte, prečo sa peniaze vracajú.",
+  reasons: {
+    threeCountries:
+      "Karta, fakturačná adresa a IP boli z troch krajín, bez 3D Secure.",
+    newBuyerAccounts:
+      "Po tomto nákupe niekto skúsil inú kartu cez iný profil Whop.",
+    unusedPlanPack:
+      "K novému, takmer nepoužitému predplatnému bol kúpený balík kreditov.",
+    blockedCard: "Karta patrí účtu, ktorý má zablokované platby kartou.",
+    issuerFlag: "Banka alebo držiteľ karty nahlásil platbu z tohto účtu.",
+  },
   resume: "ID prípadu na pokračovanie",
   validation:
     "Zadajte účet, zoznam platieb alebo prípad, v ktorom chcete pokračovať.",

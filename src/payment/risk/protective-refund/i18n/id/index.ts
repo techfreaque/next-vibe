@@ -6,6 +6,19 @@ export const translations: typeof enTranslations = {
     "Kembalikan pembayaran untuk satu akun atau pembayaran yang dipilih. Akhiri langganan terkait dan tarik sisa kredit dari pembelian tersebut.",
   account: "ID akun",
   payments: "ID pembayaran",
+  reason: "Alasan",
+  reasonHint: "Mengapa uangnya dikembalikan. Alasan ini tersimpan di kasus.",
+  reasonMissing: "Tulis mengapa uangnya dikembalikan.",
+  reasons: {
+    threeCountries:
+      "Kartu, alamat tagihan, dan IP berasal dari tiga negara, tanpa 3D Secure.",
+    newBuyerAccounts:
+      "Setelah pembelian ini, seseorang mencoba kartu lain lewat profil Whop lain.",
+    unusedPlanPack:
+      "Paket kredit dibeli pada langganan baru yang hampir belum dipakai.",
+    blockedCard: "Kartu ini milik akun yang pembayaran kartunya diblokir.",
+    issuerFlag: "Bank atau pemilik kartu melaporkan pembayaran dari akun ini.",
+  },
   resume: "ID kasus yang akan dilanjutkan",
   validation:
     "Masukkan satu akun, daftar pembayaran, atau kasus yang akan dilanjutkan.",

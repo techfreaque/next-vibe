@@ -59,9 +59,21 @@ export async function executeProtectiveRefund(
       selectedFields,
     );
   }
+  if (!data.caseId && !data.reason) {
+    return withRouteFailureSource(
+      fail({
+        message: t("reasonMissing"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+      "handler-result",
+      "protective-refund-reason-missing",
+      selectedFields,
+    );
+  }
   const result = await runProtectiveRefund(
     {
       actorUserId: actor.id,
+      reason: data.reason,
       scope: data.caseId
         ? { kind: "case", caseId: data.caseId }
         : data.userId

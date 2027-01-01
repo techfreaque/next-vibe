@@ -70,6 +70,7 @@ import {
   protectiveRefundProvider,
   type RefundInspection,
 } from "./providers";
+import type { AutomaticRefundReason } from "./reason";
 import { completeFinishedCases } from "./settlement";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -117,6 +118,8 @@ type CaseTrigger = (typeof protectiveRefundTriggers)[number];
 interface CaseInput {
   actorUserId: string | null;
   scope: ProtectiveRefundScope;
+  /** Stored with a new case. A continued case keeps the one it has. */
+  reason: string | null;
   quarantine?: BlockedCardRefundInput;
   /** An automatic risk rule: the case must belong to this buyer. */
   riskRule?: { userId: string };
@@ -453,6 +456,7 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
         : input.riskRule
           ? "risk_rule"
           : "manual",
+      reason: input.reason,
     });
     await tx.insert(protectiveRefundPayments).values(
       selected.map(({ payment }) => ({
@@ -1214,11 +1218,15 @@ async function run(
 }
 
 export function runProtectiveRefund(
-  input: { actorUserId: string; scope: ProtectiveRefundScope },
+  input: {
+    actorUserId: string;
+    scope: ProtectiveRefundScope;
+    reason?: string;
+  },
   logger: EndpointLogger,
   provider = protectiveRefundProvider,
 ): Promise<ResponseType<ProtectiveRefundResult>> {
-  return run(input, logger, provider);
+  return run({ ...input, reason: input.reason ?? null }, logger, provider);
 }
 
 /** The verified admission path sets the quarantine marker before granting any entitlement. */
@@ -1231,6 +1239,7 @@ export function runBlockedCardProtectiveRefund(
     {
       actorUserId: null,
       scope: { kind: "payment", paymentId: input.paymentId },
+      reason: "blockedCard" satisfies AutomaticRefundReason,
       quarantine: input,
     },
     logger,
@@ -1260,6 +1269,7 @@ export function runUnusedSubscriptionPackRefund(
         kind: "payments",
         paymentIds: [input.packPaymentId, input.subscriptionPaymentId],
       },
+      reason: "unusedPlanPack" satisfies AutomaticRefundReason,
       riskRule: { userId: input.userId },
     },
     logger,
@@ -1273,7 +1283,11 @@ export function runUnusedSubscriptionPackRefund(
  * each refund confirms. Payments already in a case keep their case.
  */
 export function runCardRiskRefund(
-  input: { userId: string; paymentIds: string[] },
+  input: {
+    userId: string;
+    paymentIds: string[];
+    reason: AutomaticRefundReason;
+  },
   logger: EndpointLogger,
   provider = protectiveRefundProvider,
 ): Promise<ResponseType<ProtectiveRefundResult>> {
@@ -1281,6 +1295,7 @@ export function runCardRiskRefund(
     {
       actorUserId: null,
       scope: { kind: "payments", paymentIds: input.paymentIds },
+      reason: input.reason,
       riskRule: { userId: input.userId },
     },
     logger,
@@ -1379,7 +1394,11 @@ export async function resumeCase(
   provider = protectiveRefundProvider,
 ): Promise<ResponseType<ProtectiveRefundResult>> {
   return run(
-    { actorUserId: null, scope: { kind: "case", caseId: owner.caseId } },
+    {
+      actorUserId: null,
+      scope: { kind: "case", caseId: owner.caseId },
+      reason: null,
+    },
     logger,
     provider,
   );

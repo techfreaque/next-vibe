@@ -55,6 +55,13 @@ const { POST } = createEndpoint({
         label: "payments",
         schema: z.string().trim().min(1).optional(),
       }),
+      reason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXTAREA,
+        label: "reason",
+        description: "reasonHint",
+        schema: z.string().trim().min(1).max(500).optional(),
+      }),
       caseId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.UUID,
@@ -112,8 +119,15 @@ const { POST } = createEndpoint({
   successTypes: { title: "case", description: "description" },
   examples: {
     requests: {
-      account: { userId: "00000000-0000-4000-8000-000000000001" },
-      selection: { paymentIds: "00000000-0000-4000-8000-000000000002" },
+      account: {
+        userId: "00000000-0000-4000-8000-000000000001",
+        reason: "Six cards under two names within an hour",
+      },
+      selection: {
+        paymentIds: "00000000-0000-4000-8000-000000000002",
+        reason: "The cardholder wrote that the payment was not theirs",
+      },
+      continued: { caseId: "00000000-0000-4000-8000-000000000003" },
     },
     responses: {
       complete: {

@@ -47,6 +47,10 @@ export function ProtectiveRefundWidget({
             fieldName="paymentIds"
             field={field.children.paymentIds}
           />
+          <TextareaFieldWidget
+            fieldName="reason"
+            field={field.children.reason}
+          />
           <UuidFieldWidget fieldName="caseId" field={field.children.caseId} />
           <SubmitButtonWidget field={field.children.submit} />
         </>

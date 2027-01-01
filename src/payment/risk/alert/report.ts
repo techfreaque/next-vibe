@@ -25,6 +25,8 @@ import { scopedTranslation as riskTranslation } from "../i18n";
 import oversightDefinition from "../oversight/definition";
 import { OversightView } from "../oversight/enum";
 import refundDefinition from "../protective-refund/definition";
+import { scopedTranslation as refundTranslation } from "../protective-refund/i18n";
+import { refundReasonText } from "../protective-refund/reason";
 import { PAYMENT_RISK_SCORE_MAX } from "../rules";
 import { FlaggedBy, PaymentAlertEvent } from "./enum";
 import { type PaymentAlertFacts, paymentAlertFactsSchema } from "./facts";
@@ -58,6 +60,7 @@ async function compose(
   const { locale, logger } = context;
   const { t } = scopedTranslation.scopedT(locale);
   const { t: riskT } = riskTranslation.scopedT(locale);
+  const { t: refundT } = refundTranslation.scopedT(locale);
   const { t: dossierT } = dossierTranslation.scopedT(locale);
   const intl = toIntlLocale(locale);
   const dates = new Intl.DateTimeFormat(intl, {
@@ -123,7 +126,7 @@ async function compose(
     ([, rows]) =>
       toolCall(
         refundDefinition.POST,
-        { paymentIds: rows.map(({ id }) => id).join(",") },
+        { paymentIds: rows.map(({ id }) => id).join(","), reason: t(event) },
         context,
       ),
   );
@@ -308,7 +311,12 @@ async function compose(
     ].filter(({ value }) => value !== ""),
     cause: {
       text: returned
-        ? t(returned.trigger)
+        ? [
+            t(returned.trigger),
+            returned.reason && refundReasonText(returned.reason, refundT),
+          ]
+            .filter(Boolean)
+            .join(" ")
         : attempts
           ? reportReason(attempts, dossierT)
           : t(event),

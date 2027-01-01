@@ -6,6 +6,22 @@ export const translations: typeof enTranslations = {
     "Rimborsa tutti i pagamenti di un account o quelli selezionati. Chiudi gli abbonamenti interessati e rimuovi i crediti residui di quegli acquisti.",
   account: "ID account",
   payments: "ID dei pagamenti",
+  reason: "Motivo",
+  reasonHint:
+    "Perché il denaro torna indietro. Il motivo resta salvato nel caso.",
+  reasonMissing: "Scrivi perché il denaro torna indietro.",
+  reasons: {
+    threeCountries:
+      "Carta, indirizzo di fatturazione e IP erano di tre Paesi, senza 3D Secure.",
+    newBuyerAccounts:
+      "Dopo questo acquisto qualcuno ha provato un’altra carta con un altro profilo Whop.",
+    unusedPlanPack:
+      "È stato comprato un pacchetto di crediti su un piano nuovo quasi inutilizzato.",
+    blockedCard:
+      "La carta appartiene a un account bloccato per i pagamenti con carta.",
+    issuerFlag:
+      "La banca o il titolare della carta ha segnalato un pagamento di questo account.",
+  },
   resume: "ID del caso da riprendere",
   validation:
     "Indica un account, un elenco di pagamenti o un caso da riprendere.",

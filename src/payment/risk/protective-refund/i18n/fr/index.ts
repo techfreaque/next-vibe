@@ -6,6 +6,22 @@ export const translations: typeof enTranslations = {
     "Remboursez les paiements d’un compte ou une sélection. Résiliez les abonnements concernés et retirez les crédits restants issus de ces achats.",
   account: "Identifiant du compte",
   payments: "Identifiants des paiements",
+  reason: "Motif",
+  reasonHint:
+    "Pourquoi l’argent est rendu. Le motif reste enregistré dans le dossier.",
+  reasonMissing: "Indiquez pourquoi l’argent est rendu.",
+  reasons: {
+    threeCountries:
+      "Carte, adresse de facturation et IP venaient de trois pays, sans 3D Secure.",
+    newBuyerAccounts:
+      "Après cet achat, quelqu’un a essayé une autre carte avec un autre profil Whop.",
+    unusedPlanPack:
+      "Un pack de crédits a été acheté sur un abonnement récent, à peine utilisé.",
+    blockedCard:
+      "La carte appartient à un compte bloqué pour les paiements par carte.",
+    issuerFlag:
+      "La banque ou le titulaire de la carte a signalé un paiement de ce compte.",
+  },
   resume: "Identifiant du dossier à reprendre",
   validation:
     "Indiquez un compte, une liste de paiements ou un dossier à reprendre.",

@@ -6,6 +6,22 @@ export const translations: typeof enTranslations = {
     "Alle Zahlungen eines Kontos oder ausgewählte Zahlungen erstatten. Die betroffenen Abos enden. Übrige Credits aus diesen Käufen entfallen.",
   account: "Konto-ID",
   payments: "Zahlungs-IDs",
+  reason: "Grund",
+  reasonHint:
+    "Warum das Geld zurückgeht. Der Grund bleibt beim Vorgang gespeichert.",
+  reasonMissing: "Gib an, warum das Geld zurückgeht.",
+  reasons: {
+    threeCountries:
+      "Karte, Rechnungsadresse und IP lagen in drei Ländern, ohne 3D Secure.",
+    newBuyerAccounts:
+      "Nach diesem Kauf versuchte jemand eine andere Karte über ein anderes Whop-Profil.",
+    unusedPlanPack:
+      "Zu einem neuen, kaum genutzten Abo wurde ein Credit-Paket gekauft.",
+    blockedCard:
+      "Die Karte gehört zu einem Konto, das für Kartenzahlungen gesperrt ist.",
+    issuerFlag:
+      "Die Bank oder der Karteninhaber hat eine Zahlung dieses Kontos gemeldet.",
+  },
   resume: "Vorgangs-ID zum Fortsetzen",
   validation:
     "Gib eine Konto-ID, eine Liste mit Zahlungs-IDs oder eine Vorgangs-ID ein.",

@@ -132,7 +132,10 @@ const defaultDeps: IssuerFlagDeps = {
         import("./protective-refund/engine"),
         import("./protective-refund/send-mail"),
       ]);
-    const result = await runCardRiskRefund(input, logger);
+    const result = await runCardRiskRefund(
+      { ...input, reason: "issuerFlag" },
+      logger,
+    );
     if (!result.success) {
       logger.error("Issuer flag protective refund could not start", {
         ...input,

@@ -115,7 +115,7 @@ beforeAll(async () => {
     CREATE TABLE payment_protective_refund_cases (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id) ON DELETE SET NULL,
       deleted_user_ref text, actor_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
-      deleted_actor_user_ref text, scope text, trigger text DEFAULT 'manual', created_at timestamptz DEFAULT now(),
+      deleted_actor_user_ref text, scope text, trigger text DEFAULT 'manual', reason text, created_at timestamptz DEFAULT now(),
       completed_at timestamptz, mail_claimed_at timestamptz, mail_sent_at timestamptz
     );
     CREATE TABLE payment_protective_refund_payments (
@@ -578,6 +578,16 @@ test("records why the refund scope was refused without recording identifiers", a
       selectsCase: false,
       selectsPayments: true,
     },
+  });
+  const unexplained = await executeProtectiveRefund(
+    { userId: actor.id },
+    actor,
+    logger,
+    t,
+  );
+  expect(unexplained).toMatchObject({
+    success: false,
+    message: t("reasonMissing"),
   });
 });
 
@@ -1579,14 +1589,20 @@ function refundingProvider(): {
 async function caseRows(
   userId: string,
 ): Promise<
-  { payment_transaction_id: string; status: string; trigger: string }[]
+  {
+    payment_transaction_id: string;
+    status: string;
+    trigger: string;
+    reason: string | null;
+  }[]
 > {
   const result = await pg.query<{
     payment_transaction_id: string;
     status: string;
     trigger: string;
+    reason: string | null;
   }>(
-    `SELECT p.payment_transaction_id, p.status, c.trigger FROM payment_protective_refund_payments p
+    `SELECT p.payment_transaction_id, p.status, c.trigger, c.reason FROM payment_protective_refund_payments p
      JOIN payment_protective_refund_cases c ON c.id = p.case_id WHERE c.user_id=$1 ORDER BY p.payment_transaction_id`,
     [userId],
   );
@@ -1691,6 +1707,7 @@ test("a stolen-card pattern refunds every card payment of the buyer", async () =
   );
   expect(rows.map((row) => row.payment_transaction_id)).not.toContain(crypto_);
   expect(rows.every((row) => row.trigger === "risk_rule")).toBe(true);
+  expect(rows.every((row) => row.reason === "threeCountries")).toBe(true);
 });
 
 async function whopPaid(

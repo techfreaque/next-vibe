@@ -6,6 +6,21 @@ export const translations: typeof enTranslations = {
     "Reembolsa los pagos de una cuenta o una selección. Cancela las suscripciones afectadas y retira los créditos restantes de esas compras.",
   account: "ID de la cuenta",
   payments: "ID de los pagos",
+  reason: "Motivo",
+  reasonHint: "Por qué se devuelve el dinero. Queda guardado en el caso.",
+  reasonMissing: "Escribe por qué se devuelve el dinero.",
+  reasons: {
+    threeCountries:
+      "La tarjeta, la dirección de facturación y la IP eran de tres países, sin 3D Secure.",
+    newBuyerAccounts:
+      "Después de esta compra alguien probó otra tarjeta con otro perfil de Whop.",
+    unusedPlanPack:
+      "Se compró un paquete de créditos sobre un plan nuevo casi sin usar.",
+    blockedCard:
+      "La tarjeta es de una cuenta con los pagos con tarjeta bloqueados.",
+    issuerFlag:
+      "El banco o el titular de la tarjeta señaló un pago de esta cuenta.",
+  },
   resume: "ID del caso para continuar",
   validation:
     "Indica una cuenta, una lista de pagos o el caso que quieras retomar.",

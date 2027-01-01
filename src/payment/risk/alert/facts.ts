@@ -18,6 +18,8 @@ export const paymentAlertFactsSchema = z.object({
     .object({
       total: moneySchema,
       trigger: z.enum(RefundTriggerDB),
+      /** Stored with the protective refund case. */
+      reason: z.string().optional(),
       /** Fees of the payment that stay with the provider. */
       fee: moneySchema.nullable(),
       customerTold: z.boolean().nullable(),

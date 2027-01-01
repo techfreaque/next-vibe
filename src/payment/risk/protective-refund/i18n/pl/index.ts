@@ -6,6 +6,19 @@ export const translations: typeof enTranslations = {
     "Zwróć wszystkie płatności z konta lub wybrane płatności. Zakończ powiązane subskrypcje i usuń niewykorzystane kredyty z tych zakupów.",
   account: "Identyfikator konta",
   payments: "Identyfikatory płatności",
+  reason: "Powód",
+  reasonHint: "Dlaczego pieniądze wracają. Powód zostaje zapisany w sprawie.",
+  reasonMissing: "Napisz, dlaczego pieniądze wracają.",
+  reasons: {
+    threeCountries:
+      "Karta, adres rozliczeniowy i IP pochodziły z trzech krajów, bez 3D Secure.",
+    newBuyerAccounts:
+      "Po tym zakupie ktoś próbował innej karty z innego profilu Whop.",
+    unusedPlanPack:
+      "Do nowej, prawie nieużywanej subskrypcji kupiono pakiet kredytów.",
+    blockedCard: "Karta należy do konta, które ma zablokowane płatności kartą.",
+    issuerFlag: "Bank lub posiadacz karty zgłosił płatność z tego konta.",
+  },
   resume: "Identyfikator sprawy do wznowienia",
   validation: "Podaj konto, listę płatności lub sprawę do wznowienia.",
   confirm: "Potwierdź zwrot",

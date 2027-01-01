@@ -6,6 +6,21 @@ export const translations: typeof enTranslations = {
     "Reembolse os pagamentos da conta ou os selecionados. Encerre as assinaturas afetadas e retire os créditos restantes dessas compras.",
   account: "ID da conta",
   payments: "IDs dos pagamentos",
+  reason: "Motivo",
+  reasonHint: "Por que o dinheiro volta. O motivo fica guardado no caso.",
+  reasonMissing: "Escreva por que o dinheiro volta.",
+  reasons: {
+    threeCountries:
+      "Cartão, endereço de cobrança e IP eram de três países, sem 3D Secure.",
+    newBuyerAccounts:
+      "Depois desta compra, alguém tentou outro cartão com outro perfil da Whop.",
+    unusedPlanPack:
+      "Um pacote de créditos foi comprado em um plano novo quase sem uso.",
+    blockedCard:
+      "O cartão é de uma conta bloqueada para pagamentos com cartão.",
+    issuerFlag:
+      "O banco ou o titular do cartão sinalizou um pagamento desta conta.",
+  },
   resume: "ID do caso a retomar",
   validation:
     "Informe uma conta, uma lista de pagamentos ou um caso para retomar.",

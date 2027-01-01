@@ -256,6 +256,7 @@ export async function sendReversalOpsMail(
         payment: paymentTransactions,
         caseId: protectiveRefundCases.id,
         trigger: protectiveRefundCases.trigger,
+        caseReason: protectiveRefundCases.reason,
         savedNotice: sql`${table.metadata}->>'reversalOpsCustomerNotice'`,
       })
       .from(table)
@@ -291,6 +292,7 @@ export async function sendReversalOpsMail(
       currency: string;
       feeMinor: number;
       trigger: typeof RefundTriggerValue;
+      reason: string | null;
       told: boolean | null;
     }[] = [];
     for (const row of rows) {
@@ -380,6 +382,12 @@ export async function sendReversalOpsMail(
                 entry.admin,
                 paymentMetadata?.cardSwitchDuplicate === true,
               ),
+          // The other triggers already say why in their own text.
+          reason:
+            row.trigger === "manual" ||
+            (row.trigger === "risk_rule" && !flagged)
+              ? row.caseReason
+              : null,
           told: customerTold[notice],
         });
       }
@@ -415,6 +423,7 @@ export async function sendReversalOpsMail(
                       currency: first.currency,
                     },
                     trigger: first.trigger,
+                    ...(first.reason && { reason: first.reason }),
                     fee:
                       feeMinor > 0
                         ? {

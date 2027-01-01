@@ -78,6 +78,8 @@ export const protectiveRefundCases = pgTable(
     trigger: text("trigger", { enum: protectiveRefundTriggers })
       .notNull()
       .default("manual"),
+    /** An AutomaticRefundReason, or the words of the admin. Null on old cases. */
+    reason: text("reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
