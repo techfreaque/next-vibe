@@ -215,7 +215,7 @@ function MarkdownFileLink({
 }
 
 const MARKDOWN_LINK_CLASS =
-  "text-primary dark:text-primary hover:text-primary/80 dark:hover:text-primary/80 inline-flex items-center gap-1 underline underline-offset-2 decoration-2 hover:decoration-primary dark:hover:decoration-primary transition-all duration-200 font-medium";
+  "text-primary dark:text-primary hover:text-primary/80 dark:hover:text-primary/80 underline underline-offset-2 decoration-2 hover:decoration-primary dark:hover:decoration-primary transition-all duration-200 font-medium";
 
 function linkLabel(children: ReactNode): string {
   return React.Children.toArray(children)
@@ -261,7 +261,7 @@ const MarkdownLink = memo(function MarkdownLink({
             className={MARKDOWN_LINK_CLASS}
           >
             {children}
-            <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
+            <ExternalLink className="ml-1 inline-block h-3.5 w-3.5 align-[-0.125em] opacity-70" />
           </ExternalLinkComponent>
         )
       }
@@ -912,7 +912,10 @@ export const Markdown = memo(function Markdown({
   );
 
   return (
-    <div className={cn("leading-relaxed max-w-none", className)} style={style}>
+    <div
+      className={cn("leading-relaxed max-w-none wrap-break-word", className)}
+      style={style}
+    >
       {/* Render thinking sections if any - NEW ARCHITECTURE: ReasoningDisplay design */}
       {allThinkingSections.length > 0 && (
         <div className="mb-3 space-y-3">
@@ -1558,7 +1561,7 @@ const MarkdownImage = memo(function MarkdownImage({
     return label ? (
       <span
         ref={confirmFallback}
-        className="my-2 inline-block rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-sm text-muted-foreground"
+        className="my-2 inline-block max-w-full rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-sm text-muted-foreground"
       >
         {label}
       </span>

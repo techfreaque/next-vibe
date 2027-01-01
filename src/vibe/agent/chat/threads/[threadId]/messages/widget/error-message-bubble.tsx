@@ -760,7 +760,7 @@ function VisibleErrorMessageBubble({
         >
           <Div className="flex items-start gap-2">
             <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
-            <Div className="flex-1 space-y-2">
+            <Div className="min-w-0 flex-1 space-y-2 wrap-break-word">
               {errorTypeDisplay && (
                 <Div className="text-xs font-semibold text-destructive uppercase tracking-wide">
                   {errorTypeDisplay}
