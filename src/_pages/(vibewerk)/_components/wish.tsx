@@ -21,15 +21,16 @@ import { scopedTranslation } from "../i18n";
 import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { prices } from "../offer";
 import { Window } from "./app-window";
-import { ENQUIRY_FORM_ID, ENQUIRY_MESSAGE_ID } from "./enquiry-form";
+import { ENQUIRY_MESSAGE_ID } from "./enquiry-form";
 import { FIELDS } from "./fields";
+import { CONTACT_ID } from "./frame";
 import { BUTTON, formatPrice } from "./price-list";
 import { SampleTool, sampleToolOf } from "./sample-tool";
 import { Headline } from "./section";
 
 /** The cursor waits where the own sentence goes. */
 function writeOwn(): void {
-  getElementById(ENQUIRY_FORM_ID)?.scrollIntoView({ block: "start" });
+  getElementById(CONTACT_ID)?.scrollIntoView({ block: "start" });
   getElementById(ENQUIRY_MESSAGE_ID)?.focus({ preventScroll: true });
 }
 
@@ -72,7 +73,7 @@ export function Wishes({ locale }: { locale: CountryLanguage }): JSX.Element {
                 asChild
                 className={`${BUTTON} mt-6 bg-[#191b1c] text-white hover:bg-[#191b1c]/90 xl:mt-9`}
               >
-                <Link href={`#${ENQUIRY_FORM_ID}`} onNavigate={writeOwn}>
+                <Link href={`#${CONTACT_ID}`} onNavigate={writeOwn}>
                   {t("wish.own")}
                 </Link>
               </Button>

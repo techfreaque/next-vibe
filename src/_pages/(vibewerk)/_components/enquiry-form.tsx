@@ -26,7 +26,6 @@ import { useEnquiryDraft, useTyped } from "./enquiry-draft";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
 
-export const ENQUIRY_FORM_ID = "enquiry-form";
 export const ENQUIRY_MESSAGE_ID = "enquiry-message";
 
 /** In the order of the form. */

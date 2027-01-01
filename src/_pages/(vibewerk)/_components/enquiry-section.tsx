@@ -8,7 +8,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
-import { ENQUIRY_FORM_ID, EnquiryForm } from "./enquiry-form";
+import { EnquiryForm } from "./enquiry-form";
 import { CONTACT_ID } from "./frame";
 import { OperatorMail } from "./operator";
 import { Band, Headline, Lead } from "./section";
@@ -30,7 +30,6 @@ export function EnquirySection({
   const accent = missing ? "text-current" : "text-primary";
   return (
     <Band
-      id={CONTACT_ID}
       ground={missing ? "yours" : "muted"}
       className="grid gap-x-16 gap-y-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
     >
@@ -53,8 +52,8 @@ export function EnquirySection({
         <OperatorMail className={accent} />
       </Div>
       <Div
-        id={ENQUIRY_FORM_ID}
-        className="scroll-mt-6 rounded-2xl bg-card p-5 text-foreground sm:p-8"
+        id={CONTACT_ID}
+        className="scroll-mt-20 lg:scroll-mt-36 xl:scroll-mt-44 rounded-2xl bg-card p-5 text-foreground sm:p-8"
       >
         <EnquiryForm locale={locale} />
       </Div>
