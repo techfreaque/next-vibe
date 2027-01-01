@@ -289,7 +289,10 @@ async function arrivedAttempts(
   slowestArrivalMs: number;
   unexplained: { requestId: string; outcome: string } | null;
 }> {
-  const openedStreamId = str(drop["requestId"]);
+  // The frame posts belong to the connection that came back: `requestId` is
+  // the lost one (prod bNlX3a9dsYWpQRCc 01-01).
+  const openedStreamId =
+    str(drop["reconnectRequestId"]) ?? str(drop["requestId"]);
   const starts = retryStarts(drop);
   // The page's clock can be off by any amount. The report arrives after it was
   // written, so this only ever makes an attempt look faster than it was.

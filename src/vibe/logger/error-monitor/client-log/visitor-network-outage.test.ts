@@ -630,6 +630,7 @@ describe("visitor network outage check", () => {
       responseStatus: number,
       postAfterOpenMs: number,
       timing: { elapsedMs: number; bodyReadMs?: number } = { elapsedMs: 9 },
+      drop: Parameters<typeof report>[0] = waiting,
     ): Promise<string> => {
       const receipts = new Map<string, string>();
       const receiptStore: RequestReceiptStore = {
@@ -658,7 +659,7 @@ describe("visitor network outage check", () => {
         receiptStore,
       );
       const check = await checkVisitorNetworkOutage(
-        report(waiting),
+        report(drop),
         store(null),
         receiptStore,
       );
@@ -668,6 +669,21 @@ describe("visitor network outage check", () => {
     it("is the line when the post was answered at once, or came after the stream's whole idle time", async () => {
       expect(await judge(204, 6_000)).toBe("visitor-network");
       expect(await judge(404, 36_000)).toBe("visitor-network");
+    });
+
+    it("reads the idle time of the stream that came back, not of the lost one (prod bNlX3a9dsYWpQRCc 01-01)", async () => {
+      const reopened = {
+        ...waiting,
+        requestId: "c0ce552a-038f-4d9d-8ff1-7e5ebcf23bec",
+        reconnectRequestId: stream,
+        unacknowledgedChannels: 5,
+      };
+      expect(await judge(404, 36_000, undefined, reopened)).toBe(
+        "visitor-network",
+      );
+      expect(await judge(404, 6_000, undefined, reopened)).not.toBe(
+        "visitor-network",
+      );
     });
 
     it("counts our time from the last byte of the post (prod xPSqYeOZ2wn_AlX0 12-31)", async () => {
