@@ -38,14 +38,14 @@ export const {
   HERMES_DATABASE_URL: {
     schema: z.string().optional(),
     example: EXAMPLE_HERMES_DB_URL,
-    comment: `Hermes (--hermes / --preview) database URL. Overrides DATABASE_URL in Hermes mode so Hermes never shares Atlas's PGlite. Unset: Hermes docker Postgres on PREVIEW_DB_PORT (docker-compose.preview.yml). Set to a file: URL (e.g. ${EXAMPLE_HERMES_DB_URL}) for an isolated PGlite without Docker.`,
+    comment: `Hermes (--hermes / --preview) database URL. Overrides DATABASE_URL in Hermes mode so Hermes never shares Atlas's database. Unset: Hermes docker Postgres on PREVIEW_DB_PORT (docker-compose.preview.yml). Required when DATABASE_URL points to another machine. Set to a file: URL (e.g. ${EXAMPLE_HERMES_DB_URL}) for an isolated PGlite without Docker.`,
     sensitive: true,
   },
   PREVIEW_DB_PORT: {
     schema: z.coerce.number().int().positive().optional().default(5433),
     example: "5433",
     comment:
-      "Preview database port for local mode (vibe build/start). Derives DATABASE_URL by swapping the port.",
+      "Port of the Hermes docker Postgres (docker-compose.preview.yml), used when HERMES_DATABASE_URL is unset.",
     fieldType: "number",
   },
   PREVIEW_PORT: {

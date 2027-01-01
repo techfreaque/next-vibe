@@ -43,6 +43,7 @@ import {
   ensureProvidersRegistered,
   type SyncProvider,
 } from "next-vibe/remote-connection/sync/provider";
+import { assertTestDatabase } from "next-vibe/tooling/testing/production-guard.mjs";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -117,6 +118,7 @@ interface ProdDbConnection {
 function getProdDb(): ProdDbConnection {
   // Atlas may run on PGlite (`file:`), so derive the Hermes URL like --hermes does.
   const baseUrl = resolveHermesDatabaseUrl(databaseEnv.DATABASE_URL);
+  assertTestDatabase(baseUrl, "Hermes test database");
   const pool = new Pool({
     connectionString: baseUrl,
     max: 3,

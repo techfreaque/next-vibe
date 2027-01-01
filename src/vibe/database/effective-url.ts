@@ -5,9 +5,10 @@
  * the project root.
  * Hermes / preview (`--hermes`, `--preview`, build/start) must NEVER share
  * Atlas's database:
- *   - Postgres URL  -> port swapped to PREVIEW_DB_PORT (docker-compose.preview.yml)
- *   - `file:` URL   -> HERMES_DATABASE_URL if set (Postgres or its own `file:`),
- *                      otherwise the Hermes Docker Postgres on PREVIEW_DB_PORT.
+ *   - HERMES_DATABASE_URL if set (Postgres or its own `file:`)
+ *   - otherwise, when Atlas runs on this machine, the Hermes Docker Postgres
+ *     on PREVIEW_DB_PORT (docker-compose.preview.yml)
+ *   - otherwise an error: nothing in Atlas's address says where Hermes lives.
  *
  * No env singleton imports, so env.ts and client.ts can
  * both import it without a cycle. Idempotent: resolving an already-resolved
@@ -23,6 +24,11 @@ import { projectPgliteUrl } from "./pglite-location";
 
 export const DEFAULT_PREVIEW_DB_PORT = "5433";
 const HERMES_DB_NAME = "hermes";
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
+  "localhost",
+  "127.0.0.1",
+  "[::1]",
+]);
 
 /** Postgres URL of the Hermes docker container (docker-compose.preview.yml). */
 function defaultHermesPostgresUrl(): string {
@@ -58,24 +64,22 @@ export function resolveEffectiveDatabaseUrl(raw: string): string {
 }
 
 /**
- * The Hermes database URL derived from Atlas's DATABASE_URL, regardless of the
- * current process mode. Test harnesses running as Atlas use it to reach the
- * Hermes DB directly (a plain port swap breaks on a PGlite `file:` URL).
+ * The Hermes database URL, regardless of the current process mode. Test
+ * harnesses running as Atlas use it to reach the Hermes DB directly. Atlas's
+ * own address only tells whether the local Hermes container is the right
+ * default: its user, password and database name belong to Atlas.
  */
 export function resolveHermesDatabaseUrl(raw: string): string {
   const hermesUrl = process.env["HERMES_DATABASE_URL"];
   if (hermesUrl && hermesUrl.length > 0) {
     return hermesUrl;
   }
-  if (raw.startsWith("file:")) {
-    // Atlas PGlite must not be shared with Hermes.
-    return defaultHermesPostgresUrl();
-  }
-  try {
-    const parsed = new URL(raw);
-    parsed.port = process.env["PREVIEW_DB_PORT"] ?? DEFAULT_PREVIEW_DB_PORT;
-    return parsed.toString();
-  } catch {
-    return raw;
-  }
+  const host = URL.parse(raw)?.hostname ?? "";
+  const atlasIsLocal = raw.startsWith("file:") || LOOPBACK_HOSTS.has(host);
+  return z
+    .string({
+      error:
+        "HERMES_DATABASE_URL is not set, and DATABASE_URL points to another machine, so the Hermes database is unknown. Set HERMES_DATABASE_URL in .env.",
+    })
+    .parse(atlasIsLocal ? defaultHermesPostgresUrl() : undefined);
 }
