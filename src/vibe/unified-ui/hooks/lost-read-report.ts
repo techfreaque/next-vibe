@@ -19,7 +19,9 @@
  *   is visible again the query hooks read it once more (onLostReadPageReturn)
  *   and that read settles it like any other;
  * - the page came back and nothing read it again before it hid once more:
- *   reported ("not-read-again"), the visitor saw the failed read;
+ *   reported ("not-read-again"), the visitor saw the failed read. A read that
+ *   is still under way then settles it as usual (prod _YWar9kTzQ1n649w: back
+ *   for 1.3 s on a slow line);
  * - the page unloads (non-persisted pagehide): reported ("page-left"), unless
  *   the visitor never saw the page since the loss ("left-unseen", counted).
  *   A persisted pagehide (back-forward cache) keeps the report: the page can
@@ -48,6 +50,7 @@ export type LostReadSettlement =
       lostAttempts: number;
       /** The page was hidden between the loss and this read. */
       hiddenBeforeSettle: boolean;
+      readersOnReturn: number | null;
     }
   | {
       recovered: false;
@@ -55,6 +58,8 @@ export type LostReadSettlement =
       requestId: string | null;
       lostAttempts: number;
       hiddenBeforeSettle: boolean;
+      /** Views waiting for a lost read when the page last came back. */
+      readersOnReturn: number | null;
     };
 
 interface HeldReport {
@@ -67,6 +72,9 @@ interface HeldReport {
   hiddenBeforeSettle: boolean;
   /** When the page last became visible again while this report was held. */
   returnedAt: number | undefined;
+  /** The read was started again and has not settled yet. */
+  readingAgain: boolean;
+  readersOnReturn: number | null;
   flush: (settlement: LostReadSettlement) => void;
 }
 
@@ -104,6 +112,7 @@ function flushWhere(
       requestId: null,
       lostAttempts: report.lostAttempts,
       hiddenBeforeSettle: report.hiddenBeforeSettle,
+readersOnReturn: report.readersOnReturn,
     });
   }
 }
@@ -115,7 +124,9 @@ function flushWhere(
  */
 export function onPageHidden(): void {
   flushWhere((report) =>
-    report.returnedAt !== undefined && report.lastLossAt < report.returnedAt
+    report.returnedAt !== undefined &&
+    report.lastLossAt < report.returnedAt &&
+    !report.readingAgain
       ? "not-read-again"
       : null,
   );
@@ -132,6 +143,7 @@ export function onPageVisible(now: number = Date.now()): void {
     report.seenSinceLoss = true;
     if (report.hiddenBeforeSettle) {
       report.returnedAt = now;
+      report.readersOnReturn = returnListeners().size;
       waiting = true;
     }
   }
@@ -153,13 +165,22 @@ export function onPagehide(persisted: boolean): void {
   flushWhere((report) => (report.seenSinceLoss ? "page-left" : "left-unseen"));
 }
 
+/** A read starts: if an earlier loss of it is held, this one settles it. */
+export function noteLostReadStarted(key: string): void {
+  watchLostReads();
+  const report = held().get(key);
+  if (report) {
+    report.readingAgain = true;
+  }
+}
+
 /**
  * Called when a read starts, before anything is lost: a loss that is first
  * reported while the page leaves would otherwise wait for a pagehide that is
  * already over, and never be reported. The page lifecycle listens first, so
  * its pagehide reports are held before this one settles them.
  */
-export function watchLostReads(): void {
+function watchLostReads(): void {
   if (globalThis.__vibeLostReadPageWatch || typeof document === "undefined") {
     return;
   }
@@ -242,6 +263,7 @@ export function holdLostReadReport(
   if (earlier) {
     earlier.lostAttempts += 1;
     earlier.lastLossAt = now;
+    earlier.readingAgain = false;
     earlier.seenSinceLoss ||= visible;
     return true;
   }
@@ -253,6 +275,8 @@ export function holdLostReadReport(
     seenSinceLoss: visible,
     hiddenBeforeSettle: !visible,
     returnedAt: undefined,
+    readingAgain: false,
+    readersOnReturn: null,
     flush,
   });
   return true;
@@ -276,6 +300,7 @@ export function settleLostRead(
           requestId: outcome.requestId,
           lostAttempts: report.lostAttempts,
           hiddenBeforeSettle: report.hiddenBeforeSettle,
+readersOnReturn: report.readersOnReturn,
         }
       : {
           recovered: false,
@@ -283,6 +308,7 @@ export function settleLostRead(
           requestId: outcome.requestId,
           lostAttempts: report.lostAttempts,
           hiddenBeforeSettle: report.hiddenBeforeSettle,
+readersOnReturn: report.readersOnReturn,
         },
   );
 }

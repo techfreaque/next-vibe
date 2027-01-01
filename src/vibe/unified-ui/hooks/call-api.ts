@@ -149,8 +149,8 @@ import { scopedTranslation as hooksTranslation } from "./i18n";
 import {
   holdLostReadReport,
   lostReadKey,
+  noteLostReadStarted,
   settleLostRead,
-  watchLostReads,
 } from "./lost-read-report";
 import { holdLostWriteReport } from "./lost-write-report";
 import {
@@ -1832,6 +1832,7 @@ function reportApiFailure(
             : settlement.reason,
           lostReadSettlingRequestId: settlement.requestId,
           lostReadHiddenBeforeSettle: settlement.hiddenBeforeSettle,
+lostReadReadersOnReturn: settlement.readersOnReturn,
         };
         if (settlement.recovered) {
           logger.info(
@@ -1969,6 +1970,7 @@ function reportApiFailure(
           : settlement.reason,
         lostReadSettlingRequestId: settlement.requestId,
         lostReadHiddenBeforeSettle: settlement.hiddenBeforeSettle,
+lostReadReadersOnReturn: settlement.readersOnReturn,
       };
       if (settlement.recovered) {
         logger.info(OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS, settled);
@@ -2320,7 +2322,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         )
       : null;
   if (readKey !== null) {
-    watchLostReads();
+    noteLostReadStarted(readKey);
   }
   const reportFailure = (
     result: ErrorResponseType,

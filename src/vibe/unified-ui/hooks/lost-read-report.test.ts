@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import {
   holdLostReadReport,
   type LostReadSettlement,
+  noteLostReadStarted,
   onLostReadPageReturn,
   onPageHidden,
   onPagehide,
@@ -118,6 +119,24 @@ describe("held lost-read reports", () => {
     expect(settlements).toEqual([]);
     settleLostRead(KEY, { recovered: true, requestId: "r3" });
     expect(settlements).toMatchObject([{ recovered: true, lostAttempts: 2 }]);
+  });
+
+  it("waits for a read that is still under way when the page hides again (prod _YWar9kTzQ1n649w)", () => {
+    const now = Date.now();
+    const stop = onLostReadPageReturn(() => noteLostReadStarted(KEY));
+    holdLostReadReport(KEY, (s) => settlements.push(s), now);
+    onPageHidden();
+    onPageVisible(now + 1_000);
+    onPageHidden();
+    expect(settlements).toEqual([]);
+
+    holdLostReadReport(KEY, (s) => settlements.push(s), now + 3_000);
+    stop();
+    onPageVisible(now + 4_000);
+    onPageHidden();
+    expect(settlements).toMatchObject([
+      { recovered: false, reason: "not-read-again", readersOnReturn: 0 },
+    ]);
   });
 
   it("reports a loss nothing read again while the page was back", () => {
