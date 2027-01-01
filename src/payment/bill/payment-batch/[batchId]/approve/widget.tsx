@@ -211,7 +211,22 @@ export function PaymentBatchApproveWidget({
               variant="warning"
               title={t("get.widget.selfApprovalNoticeTitle")}
               message={t("approve.widget.selfApprovalBlocked")}
-            />
+            >
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  void import("@/companies/[companyId]/members/list/definition").then(
+                    ({ default: members }) =>
+                      push(members.GET, {
+                        urlPathParams: { companyId: batch.companyId },
+                      }),
+                  );
+                }}
+              >
+                {t("approve.widget.whoCanApprove")}
+              </Button>
+            </ResultBanner>
           )}
 
           {!batchId && (

@@ -425,6 +425,7 @@ export const translations: typeof enTranslations = {
       submitCancel: "Annulla lotto",
       makerCheckerNotice:
         "Prima dell'approvazione si ricontrolla che ogni fattura sia ancora aperta e approvata.",
+      whoCanApprove: "Chi può approvare?",
       selfApprovalBlocked:
         "Hai creato tu questa distinta. Deve approvarla un'altra persona dell'azienda.",
       batchSummary: "{{batchNumber}} · {{count}} fatture · {{total}}",

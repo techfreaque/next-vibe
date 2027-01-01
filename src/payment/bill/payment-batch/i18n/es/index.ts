@@ -426,6 +426,7 @@ export const translations: typeof enTranslations = {
       submitCancel: "Cancelar remesa",
       makerCheckerNotice:
         "Antes de aprobar se comprueba de nuevo que cada factura siga pendiente y aprobada.",
+      whoCanApprove: "¿Quién puede aprobar?",
       selfApprovalBlocked:
         "Has creado esta remesa. Tiene que aprobarla otra persona de la empresa.",
       batchSummary: "{{batchNumber}} · {{count}} facturas · {{total}}",

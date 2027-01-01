@@ -412,6 +412,7 @@ export const translations = {
       submitCancel: "Cancel payment run",
       makerCheckerNotice:
         "Before approving, we check again that every bill is still open and approved.",
+      whoCanApprove: "Who can approve?",
       selfApprovalBlocked:
         "You created this run, so someone else in the company has to approve it.",
       batchSummary: "{{batchNumber}} · {{count}} bills · {{total}}",

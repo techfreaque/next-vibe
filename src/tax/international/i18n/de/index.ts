@@ -111,6 +111,7 @@ export const translations: typeof enTranslations = {
       "Umsatzsteuer auf Verkäufe an Verbraucher in anderen EU-Staaten, nach Land und Steuersatz, mit Berichtigungen früherer Zeiträume und CSV für die Meldung.",
     success: "OSS-Werte berechnet",
     currentPeriod: "Aktueller Zeitraum",
+    openCustomers: "Kunden öffnen",
     missingCountry:
       "Bei {{count}} Verkäufen fehlt das Land des Kunden. Trag es bei diesen Kunden nach, sonst kann hier Umsatzsteuer fehlen.",
     noSupplies:

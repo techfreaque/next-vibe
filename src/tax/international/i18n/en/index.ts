@@ -108,6 +108,7 @@ export const translations = {
       "VAT on sales to consumers in other EU countries, per country and rate, with corrections of earlier periods and a CSV for the return.",
     success: "OSS figures ready",
     currentPeriod: "Current period",
+    openCustomers: "Open customers",
     missingCountry:
       "{{count}} sales have no customer country. Add the country to these customers, or VAT may be missing here.",
     noSupplies: "No sales to consumers in other EU countries in this period.",

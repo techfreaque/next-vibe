@@ -428,6 +428,7 @@ export const translations: typeof enTranslations = {
       submitCancel: "Zahlungslauf abbrechen",
       makerCheckerNotice:
         "Vor der Freigabe wird nochmals geprüft, ob jede Rechnung offen und freigegeben ist.",
+      whoCanApprove: "Wer kann freigeben?",
       selfApprovalBlocked:
         "Du hast diesen Zahlungslauf erstellt. Jemand anderes im Unternehmen muss ihn freigeben.",
       batchSummary: "{{batchNumber}} · {{count}} Rechnungen · {{total}}",

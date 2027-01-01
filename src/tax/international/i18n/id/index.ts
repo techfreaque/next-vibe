@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
       "PPN atas penjualan ke konsumen di negara UE lain, per negara dan tarif, lengkap dengan koreksi periode sebelumnya dan CSV untuk pelaporan.",
     success: "Angka OSS siap",
     currentPeriod: "Periode ini",
+    openCustomers: "Buka pelanggan",
     missingCountry:
       "{{count}} penjualan tidak punya negara pelanggan. Lengkapi negaranya, atau PPN di sini bisa kurang.",
     noSupplies:

@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
       "IVA sulle vendite a consumatori in altri Paesi UE, per Paese e aliquota, con le rettifiche dei periodi precedenti e un CSV per la dichiarazione.",
     success: "Dati OSS pronti",
     currentPeriod: "Periodo attuale",
+    openCustomers: "Apri i clienti",
     missingCountry:
       "In {{count}} vendite manca il paese del cliente. Aggiungilo a questi clienti, altrimenti qui può mancare IVA.",
     noSupplies:

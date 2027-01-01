@@ -118,7 +118,11 @@ export function MarkExpenseRepaymentPaidWidget({
             <Span className="font-semibold">{payee}</Span>
           )}
           {amountChanged && (
-            <ResultBanner variant="warning" title={t("repayment.changed")} />
+            <ResultBanner variant="warning" title={t("repayment.changed")}>
+              <Button type="button" size="sm" onClick={openBalances}>
+                {t(ExpenseReportScope.OPEN_REPAYMENTS)}
+              </Button>
+            </ResultBanner>
           )}
           {query.error && (
             <ResultBanner variant="warning" title={query.error.message} />

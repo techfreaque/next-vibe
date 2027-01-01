@@ -426,6 +426,7 @@ export const translations: typeof enTranslations = {
       submitCancel: "Annuler le lot",
       makerCheckerNotice:
         "Avant l'approbation, chaque facture est revérifiée : toujours due et approuvée.",
+      whoCanApprove: "Qui peut valider ?",
       selfApprovalBlocked:
         "Vous avez créé ce lot : une autre personne de l'entreprise doit l'approuver.",
       batchSummary: "{{batchNumber}} · {{count}} factures · {{total}}",

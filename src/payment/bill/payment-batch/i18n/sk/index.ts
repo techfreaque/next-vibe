@@ -414,6 +414,7 @@ export const translations: typeof enTranslations = {
       submitCancel: "Zrušiť dávku",
       makerCheckerNotice:
         "Pred schválením sa znova overí, či je každá faktúra stále neuhradená a schválená.",
+      whoCanApprove: "Kto môže schváliť?",
       selfApprovalBlocked:
         "Túto dávku ste vytvorili vy, preto ju musí schváliť niekto iný z firmy.",
       batchSummary: "{{batchNumber}} · {{count}} faktúr · {{total}}",

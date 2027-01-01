@@ -420,6 +420,7 @@ export const translations: typeof enTranslations = {
       submitCancel: "Batalkan batch",
       makerCheckerNotice:
         "Sebelum disetujui, setiap tagihan diperiksa lagi apakah masih terbuka dan disetujui.",
+      whoCanApprove: "Siapa yang bisa menyetujui?",
       selfApprovalBlocked:
         "Anda yang membuat batch ini, jadi orang lain di perusahaan harus menyetujuinya.",
       batchSummary: "{{batchNumber}} · {{count}} tagihan · {{total}}",

@@ -401,6 +401,7 @@ export const translations: typeof enTranslations = {
       submitCancel: "पेमेंट रन रद्द करें",
       makerCheckerNotice:
         "मंज़ूरी से पहले फिर जाँचा जाता है कि हर बिल बकाया और मंज़ूर है।",
+      whoCanApprove: "कौन मंज़ूरी दे सकता है?",
       selfApprovalBlocked:
         "यह रन आपने बनाया है, इसलिए कंपनी के किसी और व्यक्ति को मंज़ूरी देनी होगी।",
       batchSummary: "{{batchNumber}} · {{count}} बिल · {{total}}",

@@ -111,6 +111,7 @@ export const translations: typeof enTranslations = {
       "DPH z predaja spotrebiteľom v iných krajinách EÚ podľa krajiny a sadzby, s opravami predchádzajúcich období a CSV pre osobitnú úpravu.",
     success: "Údaje OSS pripravené",
     currentPeriod: "Aktuálne obdobie",
+    openCustomers: "Otvoriť zákazníkov",
     missingCountry:
       "Pri {{count}} predajoch chýba krajina zákazníka. Doplňte ju, inak tu môže chýbať DPH.",
     noSupplies:

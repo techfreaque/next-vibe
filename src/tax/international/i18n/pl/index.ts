@@ -111,6 +111,7 @@ export const translations: typeof enTranslations = {
       "VAT od sprzedaży konsumentom w innych krajach UE, według kraju i stawki, z korektami poprzednich okresów i plikiem CSV do deklaracji.",
     success: "Dane OSS gotowe",
     currentPeriod: "Bieżący okres",
+    openCustomers: "Otwórz klientów",
     missingCountry:
       "Przy {{count}} sprzedażach brakuje kraju klienta. Uzupełnij go, inaczej może tu brakować VAT.",
     noSupplies: "W tym okresie brak sprzedaży konsumentom w innych krajach UE.",

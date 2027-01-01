@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
       "La TVA sur vos ventes aux particuliers dans les autres pays de l'UE, par pays et par taux, avec les corrections des périodes antérieures et un CSV pour le guichet unique.",
     success: "Montants OSS calculés",
     currentPeriod: "Période en cours",
+    openCustomers: "Ouvrir les clients",
     missingCountry:
       "Il manque le pays du client pour {{count}} ventes. Ajoutez-le à ces clients, sinon de la TVA peut manquer ici.",
     noSupplies:

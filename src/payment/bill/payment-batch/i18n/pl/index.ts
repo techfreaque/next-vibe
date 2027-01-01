@@ -417,6 +417,7 @@ export const translations: typeof enTranslations = {
       submitCancel: "Anuluj paczkę",
       makerCheckerNotice:
         "Przed zatwierdzeniem ponownie sprawdzamy, czy każda faktura jest nadal otwarta i zatwierdzona.",
+      whoCanApprove: "Kto może zatwierdzić?",
       selfApprovalBlocked:
         "To Ty utworzyłeś tę paczkę, więc musi ją zatwierdzić ktoś inny z firmy.",
       batchSummary: "{{batchNumber}} · {{count}} faktur · {{total}}",

@@ -1,6 +1,7 @@
 "use client";
 
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -13,6 +14,7 @@ import {
 import {
   useWidgetForm,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -43,6 +45,7 @@ export function OssReturnWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const { t: exportT } = calendarTranslation.scopedT(locale);
+  const navigation = useWidgetNavigation();
   const c = field.children;
   const form = useWidgetForm<typeof definition.POST>();
   const [companyId, scheme, period] = form.watch([
@@ -192,7 +195,20 @@ export function OssReturnWidget({
             <ResultBanner
               variant="warning"
               title={t("oss.missingCountry", { count: missingCountry })}
-            />
+            >
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  void import("@/contacts/partner/list/definition").then(
+                    ({ default: list }) =>
+                      navigation.push(list.GET, { data: { companyId } }),
+                  );
+                }}
+              >
+                {t("oss.openCustomers")}
+              </Button>
+            </ResultBanner>
           ) : null}
           {data.rows.length === 0 && data.corrections.length === 0 ? (
             <ResultBanner variant="info" title={t("oss.noSupplies")} />
