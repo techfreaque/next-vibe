@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, asc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
@@ -18,6 +18,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { travelOrders } from "@/expenses/travel/db";
+import { TravelOrderStatus } from "@/expenses/travel/enum";
 
 import {
   hrDepartments,
@@ -37,7 +39,7 @@ import {
 import { workplaceOf } from "../../shared/country-rules";
 import { isoDay } from "../../shared/definition-shared";
 import { timeOffTypeName, todayIso } from "../../shared/time-off";
-import { dutyOn, weekOf } from "../../shared/work-calendar";
+import { addDays, dutyOn, weekOf } from "../../shared/work-calendar";
 import { summarizeDay } from "./day";
 import type {
   TeamDay,
@@ -149,6 +151,28 @@ export class TimeOffTeamRepository {
           ),
         );
 
+      // A trip nobody approved yet may not happen.
+      const trips = await db
+        .select({
+          employeeId: travelOrders.employeeId,
+          destination: travelOrders.destination,
+          departAt: travelOrders.departAt,
+          returnAt: travelOrders.returnAt,
+        })
+        .from(travelOrders)
+        .where(
+          and(
+            eq(travelOrders.companyId, companyId),
+            visible ? inArray(travelOrders.employeeId, visible) : undefined,
+            inArray(travelOrders.status, [
+              TravelOrderStatus.APPROVED,
+              TravelOrderStatus.SETTLED,
+            ]),
+            lt(travelOrders.departAt, new Date(addDays(sunday, 1))),
+            gte(travelOrders.returnAt, new Date(monday)),
+          ),
+        );
+
       const people = employees.map((employee) => {
         const duty = dutyOn(
           monday,
@@ -162,13 +186,14 @@ export class TimeOffTeamRepository {
             (employee.startDate ?? date) <= date &&
             (employee.endDate ?? date) >= date;
           const state = employed ? duty(date) : "FREE";
+          const nothingElse = {
+            date,
+            typeName: null,
+            destination: null,
+            until: null,
+          };
           if (state !== "WORK") {
-            return {
-              date,
-              state: TeamDayState[state],
-              typeName: null,
-              until: null,
-            };
+            return { ...nothingElse, state: TeamDayState[state] };
           }
           const covering = own.filter(
             (row) => row.startDate <= date && row.endDate >= date,
@@ -177,20 +202,29 @@ export class TimeOffTeamRepository {
             covering.find(
               (row) => row.status === TimeOffRequestStatus.APPROVED,
             ) ?? covering[0];
-          if (!absence) {
+          const onLeave = absence?.status === TimeOffRequestStatus.APPROVED;
+          const trip = onLeave
+            ? undefined
+            : trips.find(
+                (row) =>
+                  row.employeeId === employee.id &&
+                  isoDay(row.departAt) <= date &&
+                  isoDay(row.returnAt) >= date,
+              );
+          if (trip) {
             return {
-              date,
-              state: TeamDayState.THERE,
-              typeName: null,
-              until: null,
+              ...nothingElse,
+              state: TeamDayState.TRIP,
+              destination: trip.destination,
+              until: isoDay(trip.returnAt),
             };
           }
+          if (!absence) {
+            return { ...nothingElse, state: TeamDayState.THERE };
+          }
           return {
-            date,
-            state:
-              absence.status === TimeOffRequestStatus.APPROVED
-                ? TeamDayState.AWAY
-                : TeamDayState.REQUESTED,
+            ...nothingElse,
+            state: onLeave ? TeamDayState.AWAY : TeamDayState.REQUESTED,
             typeName: timeOffTypeName(absence.typeName, locale),
             until: absence.endDate,
           };

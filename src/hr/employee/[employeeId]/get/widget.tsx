@@ -19,7 +19,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import { type JSX, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { TimeOffRequestScope, TimeOffRequestStatus } from "../../../enum";
 import {
@@ -28,6 +28,7 @@ import {
   useAmountLabel,
 } from "../../../shared/widget-parts";
 import { DEFAULT_WORK_WEEK } from "../../../shared/work-calendar";
+import { carryOver } from "../../../time-off/allocation/shared/carry-over";
 import balanceDefinition from "../../../time-off/balance/definition";
 import requestList from "../../../time-off/request/list/definition";
 import type definition from "./definition";
@@ -132,11 +133,13 @@ export function EmployeeGetWidget(): JSX.Element {
       navigation.push(def.default.POST, { data: { employeeId } }),
     );
   };
-  const grantTimeOff = (): void => {
+  const grantTimeOff = (
+    grant: NonNullable<ReturnType<typeof carryOver>>["data"] | undefined,
+  ): void => {
     void import("../../../time-off/allocation/create/definition").then(
       ({ default: endpoint }) =>
         navigation.push(endpoint.POST, {
-          data: { employeeId, year: balanceYear },
+          data: grant ?? { employeeId, year: balanceYear },
           popNavigationOnSuccess: 1,
         }),
     );
@@ -158,6 +161,24 @@ export function EmployeeGetWidget(): JSX.Element {
     void import("./definition").then((def) =>
       navigation.push(def.default.GET, { urlPathParams: { employeeId: id } }),
     );
+  };
+
+  const carryButton = (balance: (typeof balances)[number]): ReactNode => {
+    const carry =
+      data.canWrite && data.isActive
+        ? carryOver(balance, balanceYear, locale)
+        : undefined;
+    return carry ? (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="mt-1.5 h-auto min-h-9 self-start whitespace-normal text-start"
+        onClick={() => grantTimeOff(carry.data)}
+      >
+        {carry.label}
+      </Button>
+    ) : null;
   };
 
   // Limited leave always shows, other kinds once there is any.
@@ -266,6 +287,7 @@ export function EmployeeGetWidget(): JSX.Element {
                   <Span className="text-sm text-muted-foreground">
                     {balance.why}
                   </Span>
+                  {carryButton(balance)}
                 </Div>
               ))}
               {upcomingRequests.length > 0 && (
@@ -326,7 +348,7 @@ export function EmployeeGetWidget(): JSX.Element {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={grantTimeOff}
+                    onClick={() => grantTimeOff(undefined)}
                   >
                     {t("allocationCreate.title")}
                   </Button>

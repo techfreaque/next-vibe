@@ -58,14 +58,22 @@ function DayCell({ day }: { day: TeamDay }): JSX.Element {
   }
   const leave =
     day.state === TeamDayState.AWAY || day.state === TeamDayState.REQUESTED;
+  const trip = day.state === TeamDayState.TRIP;
   return (
     <Span
-      title={leave ? `${t(day.state)}: ${label}` : label}
+      title={
+        leave
+          ? `${t(day.state)}: ${label}`
+          : trip
+            ? `${label}: ${day.destination}`
+            : label
+      }
       className={cn(
         "block max-w-28 whitespace-normal break-words rounded px-1.5 py-1 text-xs",
         day.state === TeamDayState.AWAY && "bg-primary/15 font-medium",
+        trip && "bg-muted font-medium",
         day.state === TeamDayState.REQUESTED && "border border-dashed",
-        !leave && "text-muted-foreground",
+        !leave && !trip && "text-muted-foreground",
       )}
     >
       {label}
@@ -90,8 +98,8 @@ function WeekStrip({
   return (
     <Div className="grid grid-cols-7 gap-1 @lg:gap-2">
       {week.map((date) => {
-        const { there, away, asked } = teamOnDay(people, date);
-        const working = there.length + away.length + asked.length;
+        const { there, away, trip, asked } = teamOnDay(people, date);
+        const working = there.length + away.length + trip.length + asked.length;
         return (
           <Button
             key={date}
@@ -174,16 +182,25 @@ export function TimeOffTeamWidget({
     );
   };
 
-  const { there, away, asked, off } = teamOnDay(people, selected ?? "");
-  const describe = ({ state, typeName, until }: TeamDay): string =>
-    typeName && until
-      ? t(state === TeamDayState.AWAY ? "team.awayUntil" : "team.askedUntil", {
-          type: typeName,
+  const { there, away, trip, asked, off } = teamOnDay(people, selected ?? "");
+  const describe = ({ state, typeName, destination, until }: TeamDay): string =>
+    destination && until
+      ? t("team.tripUntil", {
+          place: destination,
           date: formatDayRange(until, until, locale),
         })
-      : t(state);
+      : typeName && until
+        ? t(
+            state === TeamDayState.AWAY ? "team.awayUntil" : "team.askedUntil",
+            {
+              type: typeName,
+              date: formatDayRange(until, until, locale),
+            },
+          )
+        : t(state);
   const groups = [
     { id: "away", title: "team.away" as const, entries: away },
+    { id: "trip", title: "team.trip" as const, entries: trip },
     { id: "asked", title: "team.asked" as const, entries: asked },
     { id: "there", title: "team.there" as const, entries: there },
     { id: "off", title: "team.off" as const, entries: off },

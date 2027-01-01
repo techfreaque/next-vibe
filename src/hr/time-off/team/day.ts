@@ -16,13 +16,17 @@ export interface PersonOnDay<TPerson> {
   day: TeamDay;
 }
 
-/** Everybody on one day, by what they do. A request is neither there nor away. */
+/**
+ * Everybody on one day, by what they do. A request is neither there nor away,
+ * and somebody on a business trip works, but not here.
+ */
 export function teamOnDay<TPerson extends Person>(
   people: readonly TPerson[],
   date: string,
 ): {
   there: PersonOnDay<TPerson>[];
   away: PersonOnDay<TPerson>[];
+  trip: PersonOnDay<TPerson>[];
   /** Asked for leave, nobody has decided. */
   asked: PersonOnDay<TPerson>[];
   off: PersonOnDay<TPerson>[];
@@ -38,6 +42,7 @@ export function teamOnDay<TPerson extends Person>(
   return {
     there: having(TeamDayState.THERE),
     away: having(TeamDayState.AWAY),
+    trip: having(TeamDayState.TRIP),
     asked: having(TeamDayState.REQUESTED),
     off: having(TeamDayState.HOLIDAY, TeamDayState.FREE),
   };
@@ -49,12 +54,12 @@ export function summarizeDay(
   locale: CountryLanguage,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
-  const { there, away, asked, off } = teamOnDay(people, date);
+  const { there, away, trip, asked, off } = teamOnDay(people, date);
   const day = formatWeekday(date, locale);
   if (people.length === 0) {
     return t("widget.emptyEmployees");
   }
-  const total = there.length + away.length + asked.length;
+  const total = there.length + away.length + trip.length + asked.length;
   if (total > 0 && there.length === total) {
     return t("team.allThere", { day, total: String(total) });
   }
@@ -68,6 +73,9 @@ export function summarizeDay(
         }),
         ...(away.length > 0
           ? [t("team.awayCount", { count: String(away.length) })]
+          : []),
+        ...(trip.length > 0
+          ? [t("team.tripCount", { count: String(trip.length) })]
           : []),
         ...(asked.length > 0
           ? [t("team.askedCount", { count: String(asked.length) })]

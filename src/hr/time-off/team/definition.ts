@@ -42,7 +42,9 @@ const teamDaySchema = z.object({
   state: z.enum(TeamDayStateDB),
   /** The kind of leave, in the viewer's language. */
   typeName: z.string().nullable(),
-  /** Last day of that leave. */
+  /** Where a business trip goes. */
+  destination: z.string().nullable(),
+  /** Last day of that leave or trip. */
   until: z.iso.date().nullable(),
 });
 export type TeamDay = z.infer<typeof teamDaySchema>;
@@ -193,6 +195,7 @@ const { GET } = createEndpoint({
                 date: "2027-01-05",
                 state: TeamDayState.AWAY,
                 typeName: "Paid leave",
+                destination: null,
                 until: "2027-01-08",
               },
             ],

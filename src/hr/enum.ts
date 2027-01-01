@@ -108,6 +108,7 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   THERE: "enums.teamDay.there",
   AWAY: "enums.teamDay.away",
+  TRIP: "enums.teamDay.trip",
   REQUESTED: "enums.teamDay.requested",
   HOLIDAY: "enums.teamDay.holiday",
   FREE: "enums.teamDay.free",
@@ -115,6 +116,7 @@ export const {
 export const TeamDayStateDB = [
   TeamDayState.THERE,
   TeamDayState.AWAY,
+  TeamDayState.TRIP,
   TeamDayState.REQUESTED,
   TeamDayState.HOLIDAY,
   TeamDayState.FREE,

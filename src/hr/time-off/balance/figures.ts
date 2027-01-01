@@ -6,9 +6,9 @@ import type {
 } from "next-vibe/dataflow/views/contracts/schema";
 
 import { type HrT, scopedTranslation } from "../../i18n";
-import { formatAmount } from "../../shared/format";
 import { HR_ALLOCATE_ALIAS } from "../allocation/create/constants";
 import { HR_ALLOCATIONS_ALIAS } from "../allocation/list/constants";
+import { carryOver } from "../allocation/shared/carry-over";
 import { HR_TIME_OFF_ALIAS } from "../request/list/constants";
 import type { TimeOffBalanceResponseOutput } from "./definition";
 import { BALANCES_PAGE_SIZE } from "./layout";
@@ -67,36 +67,6 @@ function nextStep(
       };
 }
 
-/** Last year's rest: one step moves it into this year. */
-function takeOver(
-  { employeeId, typeId, unit, lastYearLeft }: Balance,
-  year: number,
-  locale: CountryLanguage,
-  t: HrT,
-): SenseLink[] {
-  if (lastYearLeft <= 0) {
-    return [];
-  }
-  const years = { year: String(year - 1), next: String(year) };
-  return [
-    {
-      tool: HR_ALLOCATE_ALIAS,
-      label: t("balance.takeOver", {
-        amount: formatAmount(lastYearLeft, unit, locale),
-        year: years.year,
-      }),
-      data: {
-        employeeId,
-        typeId,
-        year,
-        amount: lastYearLeft,
-        carryFromYear: year - 1,
-        note: t("allocationCreate.carry.note", years),
-      },
-    },
-  ];
-}
-
 export function leaveBalanceLineCount(balances: readonly Balance[]): number {
   return balanceLines(balances).length;
 }
@@ -122,9 +92,11 @@ export function leaveBalanceFigure(
       )
       .map((balance) => `${balance.typeName}: ${balance.why}`)
       .join(" · ");
-  const rows = lines
-    .slice(start, start + BALANCES_PAGE_SIZE)
-    .map((balance) => ({
+  const rows = lines.slice(start, start + BALANCES_PAGE_SIZE).map((balance) => {
+    const carry = canManage
+      ? carryOver(balance, yearApplied, locale)
+      : undefined;
+    return {
       key: `${balance.employeeId}-${balance.typeId}`,
       cells: {
         employee: balance.employeeName,
@@ -136,7 +108,7 @@ export function leaveBalanceFigure(
       },
       actions: selectedCompanyId
         ? [
-            ...(canManage ? takeOver(balance, yearApplied, locale, t) : []),
+            ...(carry ? [{ tool: HR_ALLOCATE_ALIAS, ...carry }] : []),
             nextStep(balance, selectedCompanyId, yearApplied, t),
           ]
         : undefined,
@@ -144,7 +116,8 @@ export function leaveBalanceFigure(
         tool: "hr-employee",
         urlPathParams: { employeeId: balance.employeeId },
       },
-    }));
+    };
+  });
   return {
     kind: "records",
     columns: [
