@@ -1763,6 +1763,8 @@ const TOOL_FIELD_ALIASES: Readonly<
   },
   [MUSIC_GEN_ALIAS]: { ...MEDIA_MODEL_ALIASES, musicModel: "model" },
   [CHAT_THREADS_ALIAS]: { pageSize: "limit" },
+  // The words to find, under the name our own prompt once used (prod A60c2tyaw).
+  [THREAD_MESSAGE_SEARCH_TOOL]: { keyword: "query" },
   // How new the results are, by another name (prod I0cQevpi 2027-01-01).
   [WEB_SEARCH_ALIAS]: { recency: "freshness" },
   // The list's own nextCursor under the field name of thread-messages (prod
@@ -2158,6 +2160,18 @@ export function renameToolFieldAliases(
     result["files"] === null
   ) {
     result = without(result, "files");
+  }
+  const nestedScript = result["input"];
+  if (
+    (toolName === RUN_CODE_ALIAS || toolName === RUN_CODE_KEBAB_ALIAS) &&
+    (schemaFields === null || !schemaFields.includes("input")) &&
+    !Object.hasOwn(result, "code") &&
+    isRecord(nestedScript) &&
+    Object.keys(nestedScript).length === 1 &&
+    typeof nestedScript["code"] === "string"
+  ) {
+    // The script one level too deep, next to its files (prod 1priIil4).
+    result = { ...without(result, "input"), code: nestedScript["code"] };
   }
   if (
     toolName === AI_RUN_ALIAS &&

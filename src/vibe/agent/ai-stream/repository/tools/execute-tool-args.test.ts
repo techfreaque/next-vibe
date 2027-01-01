@@ -318,6 +318,26 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("lifts run_code's script out of a nested input (prod 1priIil4)", () => {
+    const files = ["/documents/a.csv"];
+    expect(
+      renameToolFieldAliases("run_code", null, {
+        files,
+        input: { code: "print(1)" },
+      }),
+    ).toEqual({ files, code: "print(1)" });
+  });
+
+  it("takes the message search words under keyword (prod A60c2tyaw)", () => {
+    expect(
+      renameToolFieldAliases(
+        "vibe_agent_chat_threads_threadId_messages_search_GET",
+        null,
+        { keyword: "invoice" },
+      ),
+    ).toEqual({ query: "invoice" });
+  });
+
   it("takes run_code's script under the name content", () => {
     expect(renameToolFieldAliases("run_code", null, { content: "print(1)" })).toEqual({
       code: "print(1)",
