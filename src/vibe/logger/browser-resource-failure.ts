@@ -914,7 +914,9 @@ export function handleResourceLoadError(
     // A local picture has no transfer to read. Its bytes say whether the file
     // is there and the browser cannot decode it, or whether it is gone.
     let localImageBytes: LocalImageBytes | "pending" | null =
-      image && src !== null && details.resourceScheme === "blob:"
+      image &&
+      src !== null &&
+      (details.resourceScheme === "blob:" || details.resourceScheme === "data:")
         ? "pending"
         : null;
     if (localImageBytes === "pending" && src !== null) {
@@ -1323,9 +1325,11 @@ export function handleResourceLoadError(
         event.isTrusted &&
         image &&
         !image.isConnected &&
+        details.resourceScheme === "blob:" &&
         localImageBytes !== null &&
         localImageBytes !== "pending" &&
-        localImageBytes.size > 0
+        localImageBytes.size > 0 &&
+        !localImageBytes.decodesAgain
       ) {
         logger.info(OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED, {
           tag,

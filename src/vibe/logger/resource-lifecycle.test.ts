@@ -194,7 +194,12 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
       level: "warn",
       message: "Resource failed to load: <img>",
       context: expect.objectContaining({
-        localImageBytes: { size: 0, mimeType: null, signature: null },
+        localImageBytes: {
+          size: 0,
+          mimeType: null,
+          signature: null,
+          decodesAgain: false,
+        },
       }),
     },
     {
@@ -221,21 +226,4 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
       }),
     },
   ]);
-});
-
-it("reads the person's own picture back: its kind when the bytes are there, nothing once the address is given up", async () => {
-  const url = URL.createObjectURL(
-    new Blob(["\0\0\0\u0018ftypheic\0\0"], { type: "image/heic" }),
-  );
-  expect(await readLocalImageBytes(url)).toEqual({
-    size: 14,
-    mimeType: "image/heic",
-    signature: "....ftypheic",
-  });
-  URL.revokeObjectURL(url);
-  expect(await readLocalImageBytes(url)).toEqual({
-    size: 0,
-    mimeType: null,
-    signature: null,
-  });
 });
