@@ -18,6 +18,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import {
   AdminForm,
   AdminFormSection,
@@ -27,7 +28,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef } from "react";
+import { type JSX, useMemo } from "react";
 import { z } from "zod";
 
 import { AccountSubtype, AccountType } from "../../../enum";
@@ -90,22 +91,17 @@ export function CoaAccountUpdateWidget({
     (fetchedAccount?.id === accountId ? fetchedAccount : null);
 
   // Fill the editable fields once per account, never over the user's edits.
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!account || !form || !accountId || filledFor.current === accountId) {
-      return;
+  useFillFromSaved(form, account ?? undefined, (fill, saved) => {
+    if (saved.name) {
+      fill("name", saved.name);
     }
-    filledFor.current = accountId;
-    if (account.name) {
-      form.setValue("name", account.name);
+    if (saved.description) {
+      fill("description", saved.description);
     }
-    if (account.description) {
-      form.setValue("description", account.description);
+    if (saved.sortOrder !== undefined && saved.sortOrder !== null) {
+      fill("sortOrder", saved.sortOrder);
     }
-    if (account.sortOrder !== undefined && account.sortOrder !== null) {
-      form.setValue("sortOrder", account.sortOrder);
-    }
-  }, [account, form, accountId]);
+  });
 
   const backButton = navigation.canGoBack ? (
     <Button

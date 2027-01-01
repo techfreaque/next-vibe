@@ -9,9 +9,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef } from "react";
+import type { JSX } from "react";
 
 import { useTravelOrder } from "../../shared/order-summary";
 import { TripExtras, TripFields } from "../../shared/trip-form";
@@ -28,31 +29,26 @@ export function TravelOrderUpdateWidget({
   const interactive = useWidgetIsInteractive();
   const { order, problem } = useTravelOrder(form.watch("orderId"));
   const c = field.children;
-  const filledFor = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (!order || filledFor.current === order.id) {
-      return;
-    }
-    filledFor.current = order.id;
-    form.setValue("purpose", order.purpose);
-    form.setValue("destination", order.destination);
-    form.setValue("destinationCountry", order.destinationCountry);
-    form.setValue("departAt", new Date(order.departAt));
-    form.setValue("returnAt", new Date(order.returnAt));
-    form.setValue("transport", order.transport);
-    form.setValue("vehicleAssetId", order.vehicleAssetId ?? undefined);
-    form.setValue("distanceKm", order.distanceKm);
-    form.setValue("breakfasts", order.meals.breakfasts);
-    form.setValue("lunches", order.meals.lunches);
-    form.setValue("dinners", order.meals.dinners);
-    form.setValue("advance", order.advanceCents / 100);
-    form.setValue(
+  useFillFromSaved(form, order, (fill, record) => {
+    fill("purpose", record.purpose);
+    fill("destination", record.destination);
+    fill("destinationCountry", record.destinationCountry);
+    fill("departAt", new Date(record.departAt));
+    fill("returnAt", new Date(record.returnAt));
+    fill("transport", record.transport);
+    fill("vehicleAssetId", record.vehicleAssetId ?? undefined);
+    fill("distanceKm", record.distanceKm);
+    fill("breakfasts", record.meals.breakfasts);
+    fill("lunches", record.meals.lunches);
+    fill("dinners", record.meals.dinners);
+    fill("advance", record.advanceCents / 100);
+    fill(
       "foreignDailyRate",
-      order.foreignDailyRateCents === null
+      record.foreignDailyRateCents === null
         ? undefined
-        : order.foreignDailyRateCents / 100,
+        : record.foreignDailyRateCents / 100,
     );
-  }, [form, order]);
+  });
 
   // Nobody types into fields that the saved trip is about to fill.
   if (interactive && !order) {

@@ -14,11 +14,12 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef } from "react";
+import { type JSX, useMemo } from "react";
 
 import { pickerDay, ProjectsBackButton } from "../../../shared/widget-parts";
 import { ProjectFormFields } from "../../shared/project-form-fields";
@@ -50,31 +51,24 @@ export function ProjectUpdateWidget({
     [projectId],
   );
   const saved = useEndpoint(getDefinition, getOptions, logger, user).read?.data;
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!saved || !form || filledFor.current === saved.id) {
-      return;
-    }
-    filledFor.current = saved.id;
-    const opts = { shouldDirty: false } as const;
-    form.setValue("name", saved.name, opts);
-    form.setValue("status", saved.status, opts);
-    form.setValue("code", saved.code ?? undefined, opts);
-    form.setValue("partnerId", saved.partnerId, opts);
-    form.setValue("managerEmployeeId", saved.managerEmployeeId, opts);
-    form.setValue("billingMode", saved.billingMode, opts);
-    form.setValue("hourlyRate", saved.hourlyRate ?? undefined, opts);
-    form.setValue("fixedPrice", saved.fixedPrice ?? undefined, opts);
-    form.setValue("budgetHours", saved.budgetHours ?? undefined, opts);
-    form.setValue(
+  useFillFromSaved(form, saved, (fill, record) => {
+    fill("name", record.name);
+    fill("status", record.status);
+    fill("code", record.code ?? undefined);
+    fill("partnerId", record.partnerId);
+    fill("managerEmployeeId", record.managerEmployeeId);
+    fill("billingMode", record.billingMode);
+    fill("hourlyRate", record.hourlyRate ?? undefined);
+    fill("fixedPrice", record.fixedPrice ?? undefined);
+    fill("budgetHours", record.budgetHours ?? undefined);
+    fill(
       "currency",
-      CurrenciesArr.find((code) => code === saved.currency),
-      opts,
+      CurrenciesArr.find((code) => code === record.currency),
     );
-    form.setValue("startDate", pickerDay(saved.startDate), opts);
-    form.setValue("endDate", pickerDay(saved.endDate), opts);
-    form.setValue("description", saved.description ?? undefined, opts);
-  }, [saved, form]);
+    fill("startDate", pickerDay(record.startDate));
+    fill("endDate", pickerDay(record.endDate));
+    fill("description", record.description ?? undefined);
+  });
 
   const openProject = (): void => {
     if (navigation.canGoBack) {

@@ -20,6 +20,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -27,7 +28,7 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef } from "react";
+import { type JSX, useMemo } from "react";
 
 import { PartnerIdPicker } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
@@ -94,38 +95,23 @@ export function OrderUpdateWidget({
     [orderCompanyId],
   );
 
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!order || !form || filledFor.current === order.id) {
-      return;
-    }
-    filledFor.current = order.id;
-    const opts = { shouldDirty: false } as const;
-    form.setValue("vendorId", order.vendorId, opts);
-    form.setValue("currency", order.currency, opts);
-    form.setValue(
-      "expectedDeliveryDate",
-      order.expectedDeliveryDate ?? undefined,
-      opts,
-    );
-    form.setValue(
-      "deliveryWarehouseId",
-      order.deliveryWarehouseId ?? undefined,
-      opts,
-    );
-    form.setValue("notes", order.notes ?? undefined, opts);
-    form.setValue(
+  useFillFromSaved(form, order, (fill, record) => {
+    fill("vendorId", record.vendorId);
+    fill("currency", record.currency);
+    fill("expectedDeliveryDate", record.expectedDeliveryDate ?? undefined);
+    fill("deliveryWarehouseId", record.deliveryWarehouseId ?? undefined);
+    fill("notes", record.notes ?? undefined);
+    fill(
       "lines",
-      order.lines.map((line) => ({
+      record.lines.map((line) => ({
         productId: line.productId ?? undefined,
         description: line.description,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         taxRate: line.taxRate,
       })),
-      opts,
     );
-  }, [order, form]);
+  });
 
   const errors = form?.formState.errors;
   const lines = form?.watch("lines") ?? [];

@@ -12,10 +12,11 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef } from "react";
+import { type JSX, useMemo } from "react";
 
 import { HrBackButton, pickerDay } from "../../../shared/widget-parts";
 import { EmployeeFormFields } from "../../shared/employee-form-fields";
@@ -47,35 +48,29 @@ export function EmployeeUpdateWidget({
     [employeeId],
   );
   const saved = useEndpoint(getDefinition, getOptions, logger, user).read?.data;
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!saved || filledFor.current === saved.id) {
-      return;
+  useFillFromSaved(form, saved, (fill, record) => {
+    fill("name", record.name);
+    fill("employeeNumber", record.employeeNumber ?? undefined);
+    fill("jobTitle", record.jobTitle ?? undefined);
+    fill("departmentId", record.departmentId);
+    fill("managerId", record.managerId);
+    fill("employmentType", record.employmentType);
+    fill("weeklyHours", record.weeklyHours ?? undefined);
+    fill("startDate", pickerDay(record.startDate));
+    fill("endDate", pickerDay(record.endDate));
+    fill("workEmail", record.workEmail ?? undefined);
+    fill("workPhone", record.workPhone ?? undefined);
+    fill("country", record.country ?? undefined);
+    fill("workWeek", record.workWeek ?? undefined);
+    fill("extraWorkDays", record.extraWorkDays);
+    fill("daysOff", record.daysOff);
+    fill("loginEmail", record.loginEmail ?? undefined);
+    if (record.canSeePrivate) {
+      fill("iban", record.iban ?? undefined);
+      fill("hourlyCost", record.hourlyCost ?? undefined);
+      fill("notes", record.notes ?? undefined);
     }
-    filledFor.current = saved.id;
-    const opts = { shouldDirty: false } as const;
-    form.setValue("name", saved.name, opts);
-    form.setValue("employeeNumber", saved.employeeNumber ?? undefined, opts);
-    form.setValue("jobTitle", saved.jobTitle ?? undefined, opts);
-    form.setValue("departmentId", saved.departmentId, opts);
-    form.setValue("managerId", saved.managerId, opts);
-    form.setValue("employmentType", saved.employmentType, opts);
-    form.setValue("weeklyHours", saved.weeklyHours ?? undefined, opts);
-    form.setValue("startDate", pickerDay(saved.startDate), opts);
-    form.setValue("endDate", pickerDay(saved.endDate), opts);
-    form.setValue("workEmail", saved.workEmail ?? undefined, opts);
-    form.setValue("workPhone", saved.workPhone ?? undefined, opts);
-    form.setValue("country", saved.country ?? undefined, opts);
-    form.setValue("workWeek", saved.workWeek ?? undefined, opts);
-    form.setValue("extraWorkDays", saved.extraWorkDays, opts);
-    form.setValue("daysOff", saved.daysOff, opts);
-    form.setValue("loginEmail", saved.loginEmail ?? undefined, opts);
-    if (saved.canSeePrivate) {
-      form.setValue("iban", saved.iban ?? undefined, opts);
-      form.setValue("hourlyCost", saved.hourlyCost ?? undefined, opts);
-      form.setValue("notes", saved.notes ?? undefined, opts);
-    }
-  }, [saved, form]);
+  });
 
   const openEmployee = (): void => {
     if (navigation.canGoBack) {

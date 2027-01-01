@@ -30,6 +30,17 @@ type TravelDateField =
   | (typeof create.POST)["fields"]["children"]["departAt" | "returnAt"]
   | (typeof settle.POST)["fields"]["children"]["returnAt"];
 
+/**
+ * Half a date cannot stand in the form, so the boxes keep what was typed. It
+ * counts only while the form still holds what the boxes wrote: once something
+ * else sets the field, the boxes show that, never a time that is not saved.
+ */
+interface TypedMoment {
+  day: Date | undefined;
+  time: string;
+  written: Date | undefined;
+}
+
 /** What is still missing, or undefined when day and time are complete. */
 function missingPart(
   hasDay: boolean,
@@ -56,8 +67,7 @@ export function TravelDateTime({
   const { t } = scopedTranslation.scopedT(locale);
   const interactive = useWidgetIsInteractive();
   const disabled = useWidgetDisabled();
-  const [pickedDay, setPickedDay] = useState<Date>();
-  const [typedTime, setTypedTime] = useState<string>();
+  const [typed, setTyped] = useState<TypedMoment>();
   const [typing, setTyping] = useState(false);
   if (!interactive) {
     return (
@@ -74,40 +84,34 @@ export function TravelDateTime({
       control={form.control}
       name={fieldName}
       render={({ field: input, fieldState }) => {
-        const day =
-          pickedDay ??
-          pickerDateFromUtcDay(
-            input.value instanceof Date || typeof input.value === "string"
-              ? input.value
-              : undefined,
-          );
-        const initial =
-          input.value instanceof Date
-            ? input.value
-            : typeof input.value === "string"
-              ? new Date(input.value)
-              : undefined;
-        const time =
-          typedTime ??
-          (initial && Number.isFinite(initial.getTime())
-            ? initial.toISOString().slice(11, 16)
-            : "");
+        const value =
+          input.value instanceof Date || typeof input.value === "string"
+            ? new Date(input.value)
+            : undefined;
+        const saved =
+          value && Number.isFinite(value.getTime()) ? value : undefined;
+        const { day, time } =
+          typed && typed.written?.getTime() === saved?.getTime()
+            ? typed
+            : {
+                day: pickerDateFromUtcDay(saved),
+                time: saved ? saved.toISOString().slice(11, 16) : "",
+              };
         const update = (date: Date | undefined, clock: string): void => {
-          if (!date || !CLOCK.test(clock)) {
-            input.onChange(undefined);
-            return;
-          }
-          input.onChange(
-            new Date(
-              Date.UTC(
-                date.getFullYear(),
-                date.getMonth(),
-                date.getDate(),
-                Number(clock.slice(0, 2)),
-                Number(clock.slice(3)),
-              ),
-            ),
-          );
+          const written =
+            date && CLOCK.test(clock)
+              ? new Date(
+                  Date.UTC(
+                    date.getFullYear(),
+                    date.getMonth(),
+                    date.getDate(),
+                    Number(clock.slice(0, 2)),
+                    Number(clock.slice(3)),
+                  ),
+                )
+              : undefined;
+          setTyped({ day: date, time: clock, written });
+          input.onChange(written);
         };
         const label = t(field.label);
         const missing = missingPart(day !== undefined, time);
@@ -129,10 +133,7 @@ export function TravelDateTime({
                   disabled={disabled}
                   value={day}
                   onBlur={input.onBlur}
-                  onChange={(date) => {
-                    setPickedDay(date);
-                    update(date, time);
-                  }}
+                  onChange={(date) => update(date, time)}
                 />
               </FormControl>
               <Input
@@ -146,15 +147,12 @@ export function TravelDateTime({
                   setTyping(false);
                   const clock = clockFromTyped(time);
                   if (clock !== time) {
-                    setTypedTime(clock);
                     update(day, clock);
                   }
                   input.onBlur();
                 }}
                 onChange={(event) => {
                   setTyping(true);
-                  setPickedDay(day);
-                  setTypedTime(event.target.value);
                   update(day, event.target.value);
                 }}
               />

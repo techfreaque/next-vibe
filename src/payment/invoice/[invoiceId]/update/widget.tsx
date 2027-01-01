@@ -15,10 +15,11 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef } from "react";
+import type { JSX } from "react";
 import { z } from "zod";
 
 import { InvoiceStatus } from "../../../enum";
@@ -45,29 +46,22 @@ export function InvoiceUpdateWidget({
   );
 
   // Open the form with the saved values.
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!invoice || filledFor.current === invoice.id) {
-      return;
-    }
-    filledFor.current = invoice.id;
-    const opts = { shouldDirty: false } as const;
-    const currency = z.enum(CurrenciesArr).safeParse(invoice.currency);
-    form.setValue("partnerId", invoice.partnerId ?? undefined, opts);
-    form.setValue("customerId", invoice.customerId ?? undefined, opts);
-    form.setValue("paymentTermsId", invoice.paymentTermsId ?? undefined, opts);
-    form.setValue(
+  useFillFromSaved(form, invoice, (fill, record) => {
+    const currency = z.enum(CurrenciesArr).safeParse(record.currency);
+    fill("partnerId", record.partnerId ?? undefined);
+    fill("customerId", record.customerId ?? undefined);
+    fill("paymentTermsId", record.paymentTermsId ?? undefined);
+    fill(
       "dueDate",
-      invoice.paymentTermsId ? undefined : (invoice.dueDate ?? undefined),
-      opts,
+      record.paymentTermsId ? undefined : (record.dueDate ?? undefined),
     );
-    form.setValue("supplyDate", invoice.supplyDate ?? undefined, opts);
-    form.setValue("vatTreatment", invoice.vatTreatment ?? undefined, opts);
-    form.setValue("currency", currency.data, opts);
-    form.setValue("notes", invoice.notes ?? undefined, opts);
-    form.setValue(
+    fill("supplyDate", record.supplyDate ?? undefined);
+    fill("vatTreatment", record.vatTreatment ?? undefined);
+    fill("currency", currency.data);
+    fill("notes", record.notes ?? undefined);
+    fill(
       "lineItems",
-      invoice.lines.map((line) => ({
+      record.lines.map((line) => ({
         id: line.id,
         productId: line.productId ?? undefined,
         description: line.description,
@@ -75,9 +69,8 @@ export function InvoiceUpdateWidget({
         unitPrice: line.unitPrice,
         taxRate: line.taxRate ?? 0,
       })),
-      opts,
     );
-  }, [form, invoice]);
+  });
 
   const openInvoice = (id: string): void => {
     if (navigation.canGoBack) {

@@ -12,10 +12,11 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef } from "react";
+import { type JSX, useMemo } from "react";
 
 import { pickerDay, ProjectsBackButton } from "../../../shared/widget-parts";
 import { formatTaskLink } from "../../shared/links";
@@ -47,25 +48,19 @@ export function TaskUpdateWidget({
     [taskId],
   );
   const saved = useEndpoint(getDefinition, getOptions, logger, user).read?.data;
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!saved || !form || filledFor.current === saved.id) {
-      return;
-    }
-    filledFor.current = saved.id;
-    const opts = { shouldDirty: false } as const;
-    form.setValue("title", saved.title, opts);
-    form.setValue("status", saved.status, opts);
-    form.setValue("priority", saved.priority, opts);
-    form.setValue("parentId", saved.parentId, opts);
-    form.setValue("assigneeEmployeeId", saved.assigneeEmployeeId, opts);
-    form.setValue("deadline", pickerDay(saved.deadline), opts);
-    form.setValue("plannedHours", saved.plannedHours ?? undefined, opts);
-    form.setValue("description", saved.description ?? undefined, opts);
-    form.setValue("assigneeLabel", saved.assigneeLabel, opts);
-    form.setValue("tags", saved.tags, opts);
-    form.setValue("links", saved.links.map(formatTaskLink), opts);
-  }, [saved, form]);
+  useFillFromSaved(form, saved, (fill, record) => {
+    fill("title", record.title);
+    fill("status", record.status);
+    fill("priority", record.priority);
+    fill("parentId", record.parentId);
+    fill("assigneeEmployeeId", record.assigneeEmployeeId);
+    fill("deadline", pickerDay(record.deadline));
+    fill("plannedHours", record.plannedHours ?? undefined);
+    fill("description", record.description ?? undefined);
+    fill("assigneeLabel", record.assigneeLabel);
+    fill("tags", record.tags);
+    fill("links", record.links.map(formatTaskLink));
+  });
 
   const openTask = (): void => {
     if (navigation.canGoBack) {

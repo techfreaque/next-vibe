@@ -13,6 +13,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import {
   AdminForm,
@@ -20,7 +21,7 @@ import {
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef } from "react";
+import type { JSX } from "react";
 
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
@@ -44,15 +45,10 @@ export function TravelOrderSettleWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const { order } = useTravelOrder(form.watch("orderId"));
   // Start from what was planned: only what turned out different is changed.
-  const filledFor = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (!order || filledFor.current === order.id) {
-      return;
-    }
-    filledFor.current = order.id;
-    form.setValue("returnAt", new Date(order.returnAt));
-    form.setValue("distanceKm", order.distanceKm);
-  }, [form, order]);
+  useFillFromSaved(form, order, (fill, record) => {
+    fill("returnAt", new Date(record.returnAt));
+    fill("distanceKm", record.distanceKm);
+  });
 
   const openReport = (reportId: string): void => {
     void (async (): Promise<void> => {

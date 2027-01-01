@@ -15,6 +15,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import {
   AdminForm,
   AdminFormSection,
@@ -30,7 +31,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { UrlFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/url-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef } from "react";
+import { type JSX, useMemo } from "react";
 
 import getDefinition from "../get/definition";
 import type definition from "./definition";
@@ -61,46 +62,31 @@ export function VendorUpdateWidget({
   const read = useEndpoint(getDefinition, getOptions, logger, user).read;
   const vendor = read?.data?.result;
 
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!vendor || !form || filledFor.current === vendor.id) {
-      return;
-    }
-    filledFor.current = vendor.id;
-    const opts = { shouldDirty: false } as const;
-    form.setValue("name", vendor.name, opts);
-    form.setValue("code", vendor.code ?? undefined, opts);
-    form.setValue("email", vendor.email ?? undefined, opts);
-    form.setValue("phone", vendor.phone ?? undefined, opts);
-    form.setValue("website", vendor.website ?? undefined, opts);
-    form.setValue("vatNumber", vendor.vatNumber ?? undefined, opts);
-    form.setValue("taxId", vendor.taxId ?? undefined, opts);
-    form.setValue("addressLine1", vendor.addressLine1 ?? undefined, opts);
-    form.setValue("addressLine2", vendor.addressLine2 ?? undefined, opts);
-    form.setValue("city", vendor.city ?? undefined, opts);
-    form.setValue("region", vendor.region ?? undefined, opts);
-    form.setValue("postalCode", vendor.postalCode ?? undefined, opts);
-    form.setValue("country", vendor.country ?? undefined, opts);
-    form.setValue("defaultCurrency", vendor.defaultCurrency, opts);
-    form.setValue(
+  useFillFromSaved(form, vendor, (fill, record) => {
+    fill("name", record.name);
+    fill("code", record.code ?? undefined);
+    fill("email", record.email ?? undefined);
+    fill("phone", record.phone ?? undefined);
+    fill("website", record.website ?? undefined);
+    fill("vatNumber", record.vatNumber ?? undefined);
+    fill("taxId", record.taxId ?? undefined);
+    fill("addressLine1", record.addressLine1 ?? undefined);
+    fill("addressLine2", record.addressLine2 ?? undefined);
+    fill("city", record.city ?? undefined);
+    fill("region", record.region ?? undefined);
+    fill("postalCode", record.postalCode ?? undefined);
+    fill("country", record.country ?? undefined);
+    fill("defaultCurrency", record.defaultCurrency);
+    fill(
       "defaultPaymentTermsDays",
-      vendor.defaultPaymentTermsDays ?? undefined,
-      opts,
+      record.defaultPaymentTermsDays ?? undefined,
     );
-    form.setValue("notes", vendor.notes ?? undefined, opts);
-    form.setValue(
-      "reverseChargeServices",
-      vendor.reverseChargeServices ?? false,
-      opts,
-    );
-    form.setValue(
-      "bankCounterpartyNames",
-      vendor.bankCounterpartyNames ?? [],
-      opts,
-    );
-    form.setValue("defaultTaxRateId", vendor.defaultTaxRateId ?? null, opts);
-    form.setValue("isActive", vendor.isActive, opts);
-  }, [vendor, form]);
+    fill("notes", record.notes ?? undefined);
+    fill("reverseChargeServices", record.reverseChargeServices ?? false);
+    fill("bankCounterpartyNames", record.bankCounterpartyNames ?? []);
+    fill("defaultTaxRateId", record.defaultTaxRateId ?? null);
+    fill("isActive", record.isActive);
+  });
 
   const backButton = navigation.canGoBack ? (
     <Button

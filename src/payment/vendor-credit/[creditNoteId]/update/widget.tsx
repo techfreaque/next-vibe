@@ -6,11 +6,12 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef } from "react";
+import type { JSX } from "react";
 
 import { useVendorCredit, VendorCreditActionPage } from "../../action-page";
 import { VendorCreditStatus } from "../../enum";
@@ -28,22 +29,12 @@ export function VendorCreditUpdateWidget({
   const { note } = useVendorCredit(creditNoteId);
 
   // Open the form with the saved values.
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!note || !form || filledFor.current === note.id) {
-      return;
-    }
-    filledFor.current = note.id;
-    const opts = { shouldDirty: false } as const;
-    form.setValue("creditNoteNumber", note.creditNoteNumber, opts);
-    form.setValue("issueDate", note.issueDate, opts);
-    form.setValue(
-      "supplierVatNumber",
-      note.supplierVatNumber ?? undefined,
-      opts,
-    );
-    form.setValue("reason", note.reason ?? undefined, opts);
-  }, [note, form]);
+  useFillFromSaved(form, note, (fill, record) => {
+    fill("creditNoteNumber", record.creditNoteNumber);
+    fill("issueDate", record.issueDate);
+    fill("supplierVatNumber", record.supplierVatNumber ?? undefined);
+    fill("reason", record.reason ?? undefined);
+  });
 
   return (
     <VendorCreditActionPage

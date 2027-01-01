@@ -17,6 +17,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { utcDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -24,7 +25,7 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef } from "react";
+import type { JSX } from "react";
 import { z } from "zod";
 
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
@@ -62,16 +63,11 @@ export function InvoiceRefundWidget({
   const credit = invoice?.customerCredit ?? 0;
 
   // The whole credit, paid back today, is what nearly everyone wants.
-  const filledFor = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (!invoice || credit <= 0 || filledFor.current === invoice.id) {
-      return;
-    }
-    filledFor.current = invoice.id;
-    form.setValue("use", form.getValues("use") ?? CustomerCreditUse.PAY_BACK);
-    form.setValue("amount", credit);
-    form.setValue("date", utcDayFromPickerDate(new Date()));
-  }, [credit, form, invoice]);
+  useFillFromSaved(form, credit > 0 ? invoice : undefined, (fill) => {
+    fill("use", form.getValues("use") ?? CustomerCreditUse.PAY_BACK);
+    fill("amount", credit);
+    fill("date", utcDayFromPickerDate(new Date()));
+  });
 
   const party = [invoice?.customerName, invoice?.invoiceNumber]
     .filter(Boolean)

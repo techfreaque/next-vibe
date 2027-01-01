@@ -18,10 +18,11 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { useFillFromSaved } from "next-vibe/unified-ui/hooks/use-fill-from-saved";
 import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef } from "react";
+import type { JSX } from "react";
 
 import { EstimateStatus } from "../../../enum";
 import { EstimateDraftForm } from "../../shared/draft-form";
@@ -51,40 +52,32 @@ export function EstimateUpdateWidget({
   const estimate = read.data?.id === estimateId ? read.data : undefined;
 
   // Open the form with the saved values.
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!estimate || filledFor.current === estimate.id) {
-      return;
+  useFillFromSaved(form, estimate, (fill, record) => {
+    fill("partnerId", record.partnerId ?? undefined);
+    fill("customerId", record.customerId ?? undefined);
+    if (!record.partnerId) {
+      fill("customerName", record.customerName ?? undefined);
+      fill("customerEmail", record.customerEmail ?? undefined);
     }
-    filledFor.current = estimate.id;
-    const opts = { shouldDirty: false } as const;
-    form.setValue("partnerId", estimate.partnerId ?? undefined, opts);
-    form.setValue("customerId", estimate.customerId ?? undefined, opts);
-    if (!estimate.partnerId) {
-      form.setValue("customerName", estimate.customerName ?? undefined, opts);
-      form.setValue("customerEmail", estimate.customerEmail ?? undefined, opts);
-    }
-    form.setValue(
+    fill(
       "currency",
-      CurrenciesArr.find((code) => code === estimate.currency),
-      opts,
+      CurrenciesArr.find((code) => code === record.currency),
     );
-    form.setValue("validUntil", estimate.validUntil ?? undefined, opts);
-    form.setValue("title", estimate.title ?? undefined, opts);
-    form.setValue("notes", estimate.notes ?? undefined, opts);
-    form.setValue("terms", estimate.terms ?? undefined, opts);
-    form.setValue(
+    fill("validUntil", record.validUntil ?? undefined);
+    fill("title", record.title ?? undefined);
+    fill("notes", record.notes ?? undefined);
+    fill("terms", record.terms ?? undefined);
+    fill(
       "lines",
-      estimate.lines.map((line) => ({
+      record.lines.map((line) => ({
         productId: line.productId ?? undefined,
         description: line.description,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         taxRate: line.taxRate,
       })),
-      opts,
     );
-  }, [estimate, form]);
+  });
 
   const openQuote = (id: string): void => {
     if (navigation.canGoBack) {
