@@ -231,7 +231,13 @@ function FileAttachmentItem({
     );
   }
   if (isAudio(mimeType)) {
-    return <AudioAttachment attachment={attachment} displayUrl={displayUrl} />;
+    return (
+      <AudioAttachment
+        attachment={attachment}
+        displayUrl={displayUrl}
+        fromAnswer={fromAnswer}
+      />
+    );
   }
   return <GenericAttachment attachment={attachment} displayUrl={displayUrl} />;
 }
@@ -356,15 +362,20 @@ function VideoAttachment({
 function AudioAttachment({
   attachment,
   displayUrl,
+  fromAnswer,
 }: {
   attachment: FileAttachment;
   displayUrl: string | null;
+  fromAnswer: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { t: voicesT } = voicesScopedTranslation.scopedT(locale);
   const playbackUrl = useSignedChatFileUrl(displayUrl);
+  // As for a video: a browser without the codec leaves a dead player (prod
+  // PysgZ5g4SEdKR7WL: an .m4a in Edge). Name, size and download stay.
+  const retry = useImageLoadRetry(playbackUrl ?? null);
   const canClone =
     !user.isPublic &&
     Boolean(attachment.url) &&
@@ -475,13 +486,25 @@ function AudioAttachment({
       </Div>
       {displayUrl !== null && playbackUrl === null ? (
         <UnavailableAttachment />
-      ) : (
+      ) : retry.failed ? null : (
         <Audio
+          key={retry.key}
           src={playbackUrl ?? undefined}
           controls
           preload="metadata"
           className="w-full h-9"
           style={{ display: "block" }}
+          data-format-fallback="true"
+          data-picked-file-size={fromAnswer ? undefined : attachment.size}
+          onLoadedMetadata={retry.onLoad}
+          onError={(event): void => {
+            if (
+              event.currentTarget.error?.code ===
+              MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+            ) {
+              retry.onError();
+            }
+          }}
         />
       )}
       {cloneError && (

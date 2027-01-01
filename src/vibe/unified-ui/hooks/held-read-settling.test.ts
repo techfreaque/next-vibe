@@ -355,7 +355,8 @@ describe("a lost read that was held", () => {
   it.each([
     [825, 2, 204, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
     [null, 2, 204, failed],
-    [1_500, 2, 204, failed],
+    [5_929, 2, 45, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [12_000, 2, 204, failed],
     [825, 300, 204, failed],
     [825, 2, 1_500, failed],
   ])(

@@ -1,6 +1,7 @@
 "use client";
 
 import { isBrowserNetworkLossMessage } from "next-vibe/core/utils/parse-error";
+import { TEARDOWN_LEAD_MS } from "next-vibe/logger/page-lifecycle";
 import {
   readEdgeRequestTimingHeader,
   readEdgeTimingHeader,
@@ -14,7 +15,10 @@ import {
 /**
  * Download a stored attachment for editing or branching a message.
  * A download the network cut is tried again once the line had time to come back.
- * Returns null if it still fails, with one receipt of the last attempt.
+ * Returns null if it still fails, with one receipt of the last attempt. A cut
+ * download is reported only when the page stays: a browser that is loading the
+ * next document refuses every request at once (prod Eda2sCBPPNzWaDVT: three
+ * refused in 0 ms, page gone within 2 s).
  */
 export async function urlToFile(
   url: string,
@@ -72,7 +76,7 @@ export async function urlToFile(
       continue;
     }
     const timing = response?.headers.get("server-timing") ?? null;
-    onFailure?.({
+    const receipt = {
       phase: response === null ? "fetch" : response.ok ? "body" : "response",
       status: response?.status ?? null,
       redirected: response?.redirected ?? null,
@@ -82,7 +86,15 @@ export async function urlToFile(
       browserNetworkLoss: networkLoss,
       aborted,
       attempts: attempt + 1,
-    });
+    } as const;
+    if (networkLoss && !aborted) {
+      void waitForRetryBackoff(TEARDOWN_LEAD_MS, firstStartedAt).then(
+        ({ outcome }) =>
+          outcome === "page-unloaded" ? undefined : onFailure?.(receipt),
+      );
+    } else {
+      onFailure?.(receipt);
+    }
     return null;
   }
 }

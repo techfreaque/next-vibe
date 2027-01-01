@@ -1,4 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
+import { pageLifecycle, TEARDOWN_LEAD_MS } from "next-vibe/logger/page-lifecycle";
 import { EDGE_REQUEST_TIMING_METRIC } from "next-vibe/realtime/core/proxy-timing";
 import { setConcurrentDropRetryDelaysForTests } from "next-vibe/unified-ui/hooks/request-retry";
 
@@ -85,6 +94,9 @@ describe("message attachment download", () => {
     expect(
       await urlToFile(url, "image.png", "image/png", fetchImpl, report),
     ).toBeNull();
+    // A page that is being left needs no report, one that stays gets it.
+    expect(report).not.toHaveBeenCalled();
+    await Bun.sleep(TEARDOWN_LEAD_MS + 50);
     expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -94,6 +106,24 @@ describe("message attachment download", () => {
       }),
     );
     expect(JSON.stringify(report.mock.calls)).not.toContain("attachment-token");
+  });
+
+  it("reports nothing when the page was being left (prod Eda2sCBPPNzWaDVT)", async () => {
+    const { fetchImpl, inits } = answering(() =>
+      Promise.reject(new TypeError("Load failed")),
+    );
+    const unloaded = spyOn(
+      pageLifecycle(),
+      "pageUnloadedSince",
+    ).mockImplementation(() => (inits.length === 3 ? 1 : null));
+    const report = mock();
+    expect(
+      await urlToFile(url, "image.png", "image/png", fetchImpl, report),
+    ).toBeNull();
+    await Bun.sleep(TEARDOWN_LEAD_MS + 50);
+    unloaded.mockRestore();
+    expect(inits).toHaveLength(3);
+    expect(report).not.toHaveBeenCalled();
   });
 
   it("returns the downloaded file without submitting a failure receipt", async () => {
