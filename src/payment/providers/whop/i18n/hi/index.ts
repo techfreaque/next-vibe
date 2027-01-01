@@ -16,7 +16,8 @@ export const translations: typeof enTranslations = {
     webhookInvalidSignature: "Whop वेबहुक का सिग्नेचर गलत है।",
     webhookInvalidPayload: "Whop वेबहुक पढ़ा नहीं जा सका: {{error}}",
     membershipFailed: "Whop मेंबरशिप लोड नहीं हो सकी: {{error}}",
-    cancelFailed: "Whop मेंबरशिप रद्द नहीं हो सकी: {{error}}",
+    cancelFailed:
+      "आपका प्लान अभी रद्द नहीं हो सका, इसलिए वह चालू है। एक मिनट बाद फिर कोशिश करें या हमें लिखें, हम उसे रद्द कर देंगे।",
     catalogFailed: "Whop कैटलॉग सिंक नहीं हो सका: {{error}}",
   },
 };

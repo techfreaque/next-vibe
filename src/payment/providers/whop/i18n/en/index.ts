@@ -15,7 +15,8 @@ export const translations = {
     webhookInvalidSignature: "Whop webhook signature is invalid.",
     webhookInvalidPayload: "Whop webhook payload could not be read: {{error}}",
     membershipFailed: "Could not load the Whop membership: {{error}}",
-    cancelFailed: "Could not cancel the Whop membership: {{error}}",
+    cancelFailed:
+      "Your plan could not be canceled just now, so it still renews. Try again in a minute, or write to us and we cancel it.",
     catalogFailed: "Could not sync the Whop catalog: {{error}}",
   },
 };

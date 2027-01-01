@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     membershipFailed:
       "Whop-Mitgliedschaft konnte nicht geladen werden: {{error}}",
     cancelFailed:
-      "Whop-Mitgliedschaft konnte nicht gekündigt werden: {{error}}",
+      "Dein Abo konnte gerade nicht gekündigt werden und läuft weiter. Versuch es in einer Minute noch einmal oder schreib uns, dann kündigen wir es.",
     catalogFailed: "Whop-Katalog konnte nicht abgeglichen werden: {{error}}",
   },
 };

@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     webhookInvalidSignature: "Tanda tangan webhook Whop tidak valid.",
     webhookInvalidPayload: "Gagal membaca muatan webhook Whop: {{error}}",
     membershipFailed: "Gagal memuat keanggotaan Whop: {{error}}",
-    cancelFailed: "Gagal membatalkan keanggotaan Whop: {{error}}",
+    cancelFailed:
+      "Paketmu belum bisa dibatalkan, jadi masih diperpanjang. Coba lagi sebentar lagi, atau tulis ke kami dan kami yang batalkan.",
     catalogFailed: "Gagal menyinkronkan katalog Whop: {{error}}",
   },
 };

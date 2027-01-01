@@ -21,7 +21,8 @@ export const translations: typeof enTranslations = {
       "Não foi possível ler os dados do webhook da Whop: {{error}}",
     membershipFailed:
       "Não foi possível carregar a assinatura na Whop: {{error}}",
-    cancelFailed: "Não foi possível cancelar a assinatura na Whop: {{error}}",
+    cancelFailed:
+      "Não deu para cancelar seu plano agora, então ele continua renovando. Tente de novo em um minuto ou escreva para nós e a gente cancela.",
     catalogFailed: "Não foi possível sincronizar o catálogo da Whop: {{error}}",
   },
 };

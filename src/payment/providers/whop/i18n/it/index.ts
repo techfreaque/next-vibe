@@ -19,7 +19,8 @@ export const translations: typeof enTranslations = {
     webhookInvalidSignature: "La firma del webhook Whop non è valida.",
     webhookInvalidPayload: "Impossibile leggere il webhook Whop: {{error}}",
     membershipFailed: "Impossibile caricare l'abbonamento Whop: {{error}}",
-    cancelFailed: "Impossibile annullare l'abbonamento Whop: {{error}}",
+    cancelFailed:
+      "Non è stato possibile disdire il tuo piano, quindi si rinnova ancora. Riprova tra un minuto o scrivici e lo disdiciamo noi.",
     catalogFailed: "Impossibile sincronizzare il catalogo Whop: {{error}}",
   },
 };

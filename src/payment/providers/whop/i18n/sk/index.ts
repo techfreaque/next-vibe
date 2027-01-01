@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
     webhookInvalidSignature: "Podpis webhooku Whop je neplatný.",
     webhookInvalidPayload: "Webhook Whop sa nepodarilo prečítať: {{error}}",
     membershipFailed: "Členstvo Whop sa nepodarilo načítať: {{error}}",
-    cancelFailed: "Členstvo Whop sa nepodarilo zrušiť: {{error}}",
+    cancelFailed:
+      "Plán sa teraz nepodarilo zrušiť, preto sa stále obnovuje. Skús to o minútu znova alebo nám napíš a zrušíme ho my.",
     catalogFailed: "Katalóg Whop sa nepodarilo zosynchronizovať: {{error}}",
   },
 };

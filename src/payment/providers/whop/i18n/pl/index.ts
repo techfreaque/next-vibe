@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
     webhookInvalidSignature: "Podpis webhooka Whop jest nieprawidłowy.",
     webhookInvalidPayload: "Nie udało się odczytać webhooka Whop: {{error}}",
     membershipFailed: "Nie udało się wczytać członkostwa Whop: {{error}}",
-    cancelFailed: "Nie udało się anulować członkostwa Whop: {{error}}",
+    cancelFailed:
+      "Nie udało się teraz anulować planu, więc nadal się odnawia. Spróbuj ponownie za minutę albo napisz do nas, a my go anulujemy.",
     catalogFailed: "Nie udało się zsynchronizować katalogu Whop: {{error}}",
   },
 };

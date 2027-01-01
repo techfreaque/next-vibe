@@ -640,7 +640,7 @@ export class WhopProvider implements PaymentProvider {
       method: "POST",
       path: `/memberships/${encodeURIComponent(subscriptionId)}/cancel`,
       schema: whopMembershipSchema,
-      // `reason` is Whop's free-form note: the in-app reason travels along.
+      // `reason` is Whop's free-form note.
       body: {
         cancel_at_period_end: atPeriodEnd,
         ...(feedback?.note ? { reason: feedback.note } : {}),
@@ -669,7 +669,7 @@ export class WhopProvider implements PaymentProvider {
         error: result.message,
       });
       return fail({
-        message: t("errors.cancelFailed", { error: result.message }),
+        message: t("errors.cancelFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
