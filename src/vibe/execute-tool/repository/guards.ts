@@ -670,6 +670,48 @@ export class ExecuteToolGuards {
   }
 
   /**
+   * The refusal of a tool this person may not use here, decided as the route
+   * handler decides it, or null.
+   */
+  private static async accessDenial({
+    toolName,
+    user,
+    platform,
+    locale,
+  }: ConfirmationCall): Promise<ErrorResponseType | null> {
+    const { isRouteExcludedFromBuild } =
+      await import("@/generated/routes/handlers");
+    if (isRouteExcludedFromBuild(toolName)) {
+      return null;
+    }
+    const [
+      { getEndpoint },
+      { permissionsRegistry },
+      { endpointAccessDenialCode, resolveEndpointAccessDenial },
+    ] = await Promise.all([
+      import("@/generated/endpoints/endpoint"),
+      import("../../core/permissions/registry"),
+      import("../../core/permissions/denial-message"),
+    ]);
+    const target = await getEndpoint(toolName);
+    if (!target) {
+      return null;
+    }
+    const access = permissionsRegistry.validateEndpointAccess(
+      target,
+      user,
+      platform,
+    );
+    return access.allowed
+      ? null
+      : withRouteFailureSource(
+          resolveEndpointAccessDenial(access.denial, locale),
+          "endpoint-access",
+          endpointAccessDenialCode(access.denial),
+        );
+  }
+
+  /**
    * Whether the tool itself wants a person's yes before an AI runs it, and
    * nobody gave it for this run beforehand.
    */
@@ -1115,8 +1157,15 @@ export class ExecuteToolGuards {
         logger,
       };
       // A call that cannot run never reaches the confirmation dialog: the
-      // model gets the validation error now (approving it could only fail).
-      if (await ExecuteToolGuards.isConfirmationRequired(gateParams)) {
+      // model gets the refusal now (approving it could only fail).
+      const asks = await ExecuteToolGuards.isConfirmationRequired(gateParams);
+      if (asks || callbackMode === CallbackMode.APPROVE) {
+        const denied = await ExecuteToolGuards.accessDenial(gateParams);
+        if (denied) {
+          return denied;
+        }
+      }
+      if (asks) {
         const { validateBeforeConfirmation } =
           await import("./confirm-validate");
         const invalid = await validateBeforeConfirmation({ ctx, input });

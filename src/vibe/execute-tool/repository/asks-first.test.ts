@@ -19,7 +19,11 @@ import {
   type ResponseType,
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
-import type { JwtPrivatePayloadType } from "../../identity/auth/types";
+import type {
+  JwtPayloadType,
+  JwtPrivatePayloadType,
+} from "../../identity/auth/types";
+import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
@@ -48,12 +52,13 @@ const call = (
   callbackMode: CallbackModeValue = CallbackMode.WAIT,
   toolName: string = TOOL,
   data: Record<string, WidgetData> = input,
+  user: JwtPayloadType = admin,
 ): Promise<ResponseType<WidgetData>> =>
   runEndpointByName({
     toolName,
     input: data,
     callbackMode,
-    user: admin,
+    user,
     locale: defaultLocale,
     logger: createEndpointLogger(false, defaultLocale),
     platform,
@@ -83,6 +88,47 @@ describe("a tool that asks first", () => {
     expect(
       await call({ ...inChat, isConfirmedReExecution: true }),
     ).toMatchObject(ran);
+  });
+
+  it("is refused, not asked about, when the person may not use it", async () => {
+    const people: JwtPayloadType[] = [
+      {
+        isPublic: false,
+        id: admin.id,
+        leadId: admin.leadId,
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      {
+        isPublic: true,
+        leadId: admin.leadId,
+        roles: [UserPermissionRole.PUBLIC],
+      },
+    ];
+    for (const person of people) {
+      for (const mode of [
+        CallbackMode.WAIT,
+        CallbackMode.APPROVE,
+        CallbackMode.DETACH,
+        CallbackMode.WAKE_UP,
+      ]) {
+        for (const isConfirmedReExecution of [undefined, true]) {
+          const context = { ...inChat, isConfirmedReExecution };
+          const answer = call(
+            context,
+            Platform.AI,
+            isConfirmedReExecution ? CallbackMode.WAIT : mode,
+            TOOL,
+            input,
+            person,
+          );
+          expect([person.isPublic, mode, await answer]).toMatchObject([
+            person.isPublic,
+            mode,
+            { success: false, errorType: ErrorResponseTypes.FORBIDDEN },
+          ]);
+        }
+      }
+    }
   });
 
   it("is refused where nobody can answer, and says why", async () => {
