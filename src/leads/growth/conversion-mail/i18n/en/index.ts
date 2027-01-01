@@ -6,11 +6,6 @@ export const translations = {
   },
   category: "Ops notifications",
   template: {
-    signup: {
-      name: "New signup (ops)",
-      description:
-        "Ops mail for every new account: source, landing page, signup flow and risk signals.",
-    },
     subscription: {
       name: "New subscription (ops)",
       description:
@@ -23,7 +18,6 @@ export const translations = {
     },
   },
   title: {
-    signup: "New signup",
     subscriptionNew: "New subscription",
     subscriptionReturning: "Returning subscriber",
     subscriptionRenewal: "Subscription renewed",
@@ -34,7 +28,6 @@ export const translations = {
   subject: {
     purchaseCluster:
       "Possible fraud cluster: {{payments}} payments, {{names}} names",
-    signup: "New signup: {{flow}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionNew:
       "New sub: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionReturning:
@@ -102,7 +95,6 @@ export const translations = {
     topModel: "{{model}} ({{credits}} credits)",
     openUser: "Open user",
     openBilling: "Billing",
-    signupVia: "{{flow}}: {{path}}",
   },
   sourceKind: {
     search: "search",

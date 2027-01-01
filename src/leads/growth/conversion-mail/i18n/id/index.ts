@@ -8,11 +8,6 @@ export const translations: typeof enTranslations = {
   },
   category: "Notifikasi operasional",
   template: {
-    signup: {
-      name: "Pendaftaran baru (ops)",
-      description:
-        "Email operasional untuk setiap akun baru: sumber, halaman tujuan, alur pendaftaran, dan sinyal risiko.",
-    },
     subscription: {
       name: "Langganan baru (ops)",
       description:
@@ -25,7 +20,6 @@ export const translations: typeof enTranslations = {
     },
   },
   title: {
-    signup: "Pendaftaran baru",
     subscriptionNew: "Langganan baru",
     subscriptionReturning: "Pelanggan kembali",
     subscriptionRenewal: "Langganan diperpanjang",
@@ -36,7 +30,6 @@ export const translations: typeof enTranslations = {
   subject: {
     purchaseCluster:
       "Kemungkinan rangkaian penipuan: {{payments}} pembayaran, {{names}} nama",
-    signup: "Daftar baru: {{flow}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionNew:
       "Langganan baru: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionReturning:
@@ -104,7 +97,6 @@ export const translations: typeof enTranslations = {
     topModel: "{{model}} ({{credits}} kredit)",
     openUser: "Buka pengguna",
     openBilling: "Penagihan",
-    signupVia: "{{flow}}: {{path}}",
   },
   sourceKind: {
     search: "pencarian",

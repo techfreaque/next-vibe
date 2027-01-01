@@ -70,7 +70,6 @@ import {
   ApiVerificationKind,
   ApiVerificationStatus,
 } from "./enum";
-import { scopedTranslation } from "./i18n";
 import {
   type ApiUnlockConfig,
   type ApiUnlockDecision,

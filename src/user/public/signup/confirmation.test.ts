@@ -302,7 +302,7 @@ describe("pending signup", () => {
         .referralCodeId,
     ).toBe(ref.id);
     const conversion = await loadConversionContext(
-      { kind: ConversionKind.SIGNUP, userId: account.id },
+      { kind: ConversionKind.PACK, userId: account.id },
       logger,
       defaultLocale,
     );

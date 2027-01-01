@@ -8,11 +8,6 @@ export const translations: typeof enTranslations = {
   },
   category: "Ops upozornenia",
   template: {
-    signup: {
-      name: "Nová registrácia (ops)",
-      description:
-        "Ops mail ku každému novému účtu: zdroj, vstupná stránka, cesta registrácie a rizikové signály.",
-    },
     subscription: {
       name: "Nové predplatné (ops)",
       description:
@@ -25,7 +20,6 @@ export const translations: typeof enTranslations = {
     },
   },
   title: {
-    signup: "Nová registrácia",
     subscriptionNew: "Nové predplatné",
     subscriptionReturning: "Vracajúci sa predplatiteľ",
     subscriptionRenewal: "Predplatné obnovené",
@@ -36,8 +30,6 @@ export const translations: typeof enTranslations = {
   subject: {
     purchaseCluster:
       "Možná séria podvodov: {{payments}} platieb, {{names}} mien",
-    signup:
-      "Nová registrácia: {{flow}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionNew:
       "Nové predplatné: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionReturning:
@@ -105,7 +97,6 @@ export const translations: typeof enTranslations = {
     topModel: "{{model}} ({{credits}} kreditov)",
     openUser: "Otvoriť používateľa",
     openBilling: "Fakturácia",
-    signupVia: "{{flow}}: {{path}}",
   },
   sourceKind: {
     search: "vyhľadávač",

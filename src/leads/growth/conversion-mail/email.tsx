@@ -1,11 +1,9 @@
 /**
- * Ops conversion mail templates. Signups go out through the signup route's
- * email pipeline (one template per ops inbox); subscription and credit pack
- * mails go out through ./send.ts from the payment handlers. The other
- * entries serve registry previews and test sends.
+ * Ops conversion mail templates, for registry previews and test sends. The
+ * live mails go out through ./send.ts from the payment handlers. New accounts
+ * are told once a day (src/users/stats/daily-mail).
  */
 
-import { eq } from "drizzle-orm";
 import type {
   ErrorResponseType,
   SuccessResponseType,
@@ -15,29 +13,15 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
 import type { UserRole } from "next-vibe/identity/roles/enum";
-import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { signedUpInWave } from "@/credits/anti-farming/signup-waves/members";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import type {
   EmailRenderSkip,
   EmailResolvedData,
   EmailTemplateDefinition,
 } from "@/messenger/registry/template";
-import type signupDefinition from "@/user/public/signup/definition";
-import type {
-  SignupPatchRequestOutput,
-  SignupPostRequestOutput,
-  SignupPostResponseOutput,
-} from "@/user/public/signup/definition";
-import type userCreateDefinition from "@/users/create/definition";
-import type {
-  UserCreateRequestOutput,
-  UserCreateResponseOutput,
-} from "@/users/create/definition";
 
 import {
   adminUserUrl,
@@ -64,7 +48,7 @@ interface ConversionMailRequest {
 const APP = "https://unbottled.ai";
 const USER_ID = "3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47";
 
-/** Sample props shared by the three registry previews. */
+/** Sample props shared by the registry previews. */
 export const conversionMailExample: ConversionMailProps = {
   kind: ConversionKind.SUBSCRIPTION_NEW,
   userId: USER_ID,
@@ -102,13 +86,12 @@ async function renderForUser(
   kind: ConversionKindValue,
   userId: string | undefined,
   logger: EndpointLogger,
-  recipient = 0,
 ): Promise<
   SuccessResponseType<EmailResolvedData | EmailRenderSkip> | ErrorResponseType
 > {
   const locale = getInternalMailLocale();
   const { t } = scopedTranslation.scopedT(locale);
-  const toEmail = conversionMailRecipients()[recipient];
+  const toEmail = conversionMailRecipients()[0];
   if (!toEmail) {
     return success({ skip: true as const, reason: "No such ops inbox" });
   }
@@ -119,7 +102,7 @@ async function renderForUser(
   const props = await loadConversionContext(input, logger, locale);
   if (!props) {
     return fail({
-      message: t("title.signup"),
+      message: t("value.unknown"),
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
   }
@@ -135,15 +118,11 @@ async function renderForUser(
 
 function opsMeta(
   id: string,
-  name:
-    | "template.signup.name"
-    | "template.subscription.name"
-    | "template.pack.name",
+  name: "template.subscription.name" | "template.pack.name",
   description:
-    | "template.signup.description"
     | "template.subscription.description"
     | "template.pack.description",
-  defaultSubject: "subject.signup" | "subject.subscriptionNew" | "subject.pack",
+  defaultSubject: "subject.subscriptionNew" | "subject.pack",
 ): EmailTemplateDefinition<
   ConversionMailProps,
   typeof scopedTranslation,
@@ -162,91 +141,6 @@ function opsMeta(
     defaultSubject,
   };
 }
-
-/** One case reports a whole wave of automated signups (signup-waves/wave-alert.ts). */
-async function renderSignup(
-  address: string,
-  logger: EndpointLogger,
-  recipient = 0,
-): ReturnType<typeof renderForUser> {
-  const userId = await userIdByEmail(address);
-  return userId && (await signedUpInWave(userId, logger))
-    ? success({ skip: true as const, reason: "Automated signup wave" })
-    : renderForUser(ConversionKind.SIGNUP, userId, logger, recipient);
-}
-
-async function userIdByEmail(email: string): Promise<string | undefined> {
-  const [found] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, email))
-    .limit(1);
-  return found?.id;
-}
-
-/** Signup confirmed: ops mail to the first ops inbox (hi@ on prod). */
-export const signupOpsEmailTemplate: EmailTemplateDefinition<
-  ConversionMailProps,
-  typeof scopedTranslation,
-  SignupPatchRequestOutput | SignupPostRequestOutput,
-  Pick<SignupPostResponseOutput, "address" | "redirectTo">,
-  never,
-  typeof signupDefinition.PATCH.allowedRoles
-> = {
-  scopedTranslation,
-  meta: opsMeta(
-    "admin-signup-notification",
-    "template.signup.name",
-    "template.signup.description",
-    "subject.signup",
-  ),
-  schema: conversionMailPropsSchema,
-  component: ConversionAdminMail,
-  subject: ({ props, t, locale }) => composeConversionSubject(props, t, locale),
-  exampleProps: {
-    ...conversionMailExample,
-    kind: ConversionKind.SIGNUP,
-    offer: "",
-    amount: "",
-    provider: "",
-    sourceLabel: "chatgpt (AI assistant)",
-    sourceShort: "chatgpt",
-    landingPath: "/en-US/story",
-    landingUrl: `${APP}/en-US/story?utm_source=chatgpt`,
-    referrerUrl: "",
-    referrerSource: "utm_source=chatgpt",
-    lastPageUrl: "",
-    purchases: "",
-    revenue: "",
-    balance: "20",
-    timeline: "first visit 2026-11-29 13:02 UTC · signup +42m",
-    adminBillingUrl: "",
-  },
-  render: async ({ responseData, logger }) =>
-    responseData.redirectTo && responseData.address
-      ? renderSignup(responseData.address, logger)
-      : success({ skip: true as const, reason: "Pending signup" }),
-};
-
-/** Same signup mail for the second ops inbox (thea@ on unbottled.ai). */
-export const signupOpsCopyEmailTemplate: EmailTemplateDefinition<
-  ConversionMailProps,
-  typeof scopedTranslation,
-  SignupPatchRequestOutput | SignupPostRequestOutput,
-  Pick<SignupPostResponseOutput, "address" | "redirectTo">,
-  never,
-  typeof signupDefinition.PATCH.allowedRoles
-> = {
-  ...signupOpsEmailTemplate,
-  meta: {
-    ...signupOpsEmailTemplate.meta,
-    id: "admin-signup-notification-copy",
-  },
-  render: async ({ responseData, logger }) =>
-    responseData.redirectTo && responseData.address
-      ? renderSignup(responseData.address, logger, 1)
-      : success({ skip: true as const, reason: "Pending signup" }),
-};
 
 export const subscriptionOpsEmailTemplate: EmailTemplateDefinition<
   ConversionMailProps,
@@ -300,26 +194,4 @@ export const creditPackOpsEmailTemplate: EmailTemplateDefinition<
   },
   render: ({ requestData, logger }) =>
     renderForUser(ConversionKind.PACK, requestData.userId, logger),
-};
-
-/** Admin-created account: same ops mail as a signup (support inbox). */
-export const userCreateOpsEmailTemplate: EmailTemplateDefinition<
-  ConversionMailProps,
-  typeof scopedTranslation,
-  UserCreateRequestOutput,
-  UserCreateResponseOutput,
-  never,
-  typeof userCreateDefinition.POST.allowedRoles
-> = {
-  ...signupOpsEmailTemplate,
-  meta: {
-    ...signupOpsEmailTemplate.meta,
-    id: "user-create-admin-notification",
-  },
-  render: async ({ requestData, logger }) =>
-    renderForUser(
-      ConversionKind.SIGNUP,
-      await userIdByEmail(requestData.basicInfo.email),
-      logger,
-    ),
 };

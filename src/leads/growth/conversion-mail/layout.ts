@@ -32,7 +32,6 @@ export function renderConversionLayout(
 ): ReturnType<typeof renderInternalMail> {
   const { t: geoT } = geoTranslation.scopedT(locale);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
-  const signup = props.kind === "signup";
   const risky =
     props.highPaymentRisk || Boolean(props.attemptActivity?.purchaseCluster);
   const payment =
@@ -50,8 +49,7 @@ export function renderConversionLayout(
     props.attemptActivity,
     locale,
   );
-  const showAttemptCounts =
-    canReceiveCardholderAttempts(recipientEmail) && !signup;
+  const showAttemptCounts = canReceiveCardholderAttempts(recipientEmail);
   const attemptRows = showAttemptCounts
     ? attemptStatuses.flatMap((status) => {
         const count =
@@ -77,7 +75,7 @@ export function renderConversionLayout(
           ],
         ]
       : []),
-    ...(!signup && props.paymentNetwork
+    ...(props.paymentNetwork
       ? [
           [
             geoT("network.payment"),
@@ -104,7 +102,7 @@ export function renderConversionLayout(
     ],
     [t("row.lastCampaign"), props.lastCampaign],
     [t("row.signupPath"), online(props.signupUrl, props.signupFlow)],
-    ...(signup ? [] : [[t("row.lastPage"), online(props.lastPageUrl, "")]]),
+    [t("row.lastPage"), online(props.lastPageUrl, "")],
     [t("row.timeline"), props.timeline],
   ].filter(([, value]) => value);
   const app = coreClientEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
@@ -135,12 +133,8 @@ export function renderConversionLayout(
         ),
         value: props.balance,
       },
-      ...(!signup
-        ? [
-            { label: t("row.purchases"), value: props.purchases },
-            { label: t("row.revenue"), value: props.revenue },
-          ]
-        : []),
+      { label: t("row.purchases"), value: props.purchases },
+      { label: t("row.revenue"), value: props.revenue },
     ],
     tables: [
       ...customerMediaTables(props.customerMedia, locale),
@@ -163,7 +157,7 @@ export function renderConversionLayout(
     },
     buttons: [
       ...(props.userId ? [{ label: t("value.openUser"), href: account }] : []),
-      ...(!signup && risky && props.userId
+      ...(risky && props.userId
         ? [
             {
               label: t("section.risk"),

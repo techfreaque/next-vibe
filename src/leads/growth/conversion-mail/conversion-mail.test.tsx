@@ -39,14 +39,14 @@ import {
 import {
   conversionMailExample,
   creditPackOpsEmailTemplate,
-  signupOpsEmailTemplate,
+  subscriptionOpsEmailTemplate,
 } from "./email";
 import { scopedTranslation } from "./i18n";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 
 const empty: ConversionMailProps = {
-  kind: ConversionKind.SIGNUP,
+  kind: ConversionKind.PACK,
   userId: "3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
   maskedEmail: "ja***@example.com",
   offer: "",
@@ -131,17 +131,16 @@ describe("subject", () => {
     const { t: deT } = scopedTranslation.scopedT("de-DE");
     const czechSignup: ConversionMailProps = {
       ...empty,
-      signupFlow: "Chat",
       sourceShort: "Direct",
       landingPath: "/en-GLOBAL/story",
       locale: "en-GLOBAL",
       country: "CZ",
     };
     expect(composeConversionSubject(czechSignup, t, "en-GLOBAL")).toBe(
-      "New signup: Chat | Direct -> /story | Czechia",
+      "Pack: unknown via unknown | Direct -> /story | Czechia",
     );
     expect(composeConversionSubject(czechSignup, deT, "de-DE")).toBe(
-      "Neue Registrierung: Chat | Direct -> /story | Tschechien",
+      "Paket: unbekannt via unbekannt | Direct -> /story | Tschechien",
     );
     expect(
       composeConversionSubject(
@@ -149,10 +148,10 @@ describe("subject", () => {
         t,
         "en-GLOBAL",
       ),
-    ).toBe("New signup: Chat | Direct -> /story | Global");
+    ).toBe("Pack: unknown via unknown | Direct -> /story | Global");
     expect(
       composeConversionSubject({ ...czechSignup, country: "XX" }, deT, "de-DE"),
-    ).toBe("Neue Registrierung: Chat | Direct -> /story | XX");
+    ).toBe("Paket: unbekannt via unbekannt | Direct -> /story | XX");
   });
 
   it("says why a signup has no landing page", () => {
@@ -183,13 +182,13 @@ describe("subject", () => {
         t,
       ),
     ).toBe(
-      "New signup: unknown | Direct -> API or script signup, no browser visit | United States",
+      "Pack: unknown via unknown | Direct -> API or script signup, no browser visit | United States",
     );
   });
 
   it("stays readable without any attribution", () => {
     expect(composeConversionSubject(empty, t)).toBe(
-      "New signup: unknown | unknown -> unknown | ??",
+      "Pack: unknown via unknown | unknown -> unknown | ??",
     );
   });
 });
@@ -216,7 +215,7 @@ describe("rendering", () => {
   it("renders full localized language and country names including GLOBAL and unknown codes", async () => {
     const globalCzech: ConversionMailProps = {
       ...conversionMailExample,
-      kind: ConversionKind.SIGNUP,
+      kind: ConversionKind.PACK,
       locale: "en-GLOBAL",
       country: "CZ",
     };
@@ -237,16 +236,16 @@ describe("rendering", () => {
 
   it("renders without attribution (unknown, no broken links)", async () => {
     const body = await html(empty);
-    preview("signup-no-attribution", body);
+    preview("pack-no-attribution", body);
     expect(body).not.toContain("unknown");
     expect(body).not.toContain(">Direct</span>");
     expect(body).not.toContain('href=""');
     expect(body).not.toContain("Prior purchases");
   });
 
-  it("renders the registry examples for signup and pack", async () => {
+  it("renders the registry examples for subscription and pack", async () => {
     for (const [name, template] of [
-      ["signup", signupOpsEmailTemplate],
+      ["subscription", subscriptionOpsEmailTemplate],
       ["credit-pack", creditPackOpsEmailTemplate],
     ] as const) {
       const body = await html(template.exampleProps);
@@ -295,12 +294,11 @@ describe("context formatting", () => {
       sourceShort: source.short,
       landingPath: chatGpt.firstLandingPath,
       landingUrl: landingUrlOf(chatGpt, "https://unbottled.ai"),
-      signupFlow: "Chat",
       country: "US",
       ...describeReferrer(chatGpt),
     };
     expect(composeConversionSubject(props, t)).toBe(
-      "New signup: Chat | chatgpt -> /story | United States",
+      "Pack: unknown via unknown | chatgpt -> /story | United States",
     );
     const body = await html(props);
     expect(body).toContain("none sent (source: utm_source=chatgpt)");
@@ -483,9 +481,6 @@ it("renders only attempt counts for the two ops inboxes", async () => {
   }
   expect(
     await html(riskMail, defaultLocale, "support@example.test"),
-  ).not.toContain("Cardholder attempts");
-  expect(
-    await html({ ...riskMail, kind: ConversionKind.SIGNUP }),
   ).not.toContain("Cardholder attempts");
 });
 

@@ -8,11 +8,6 @@ export const translations: typeof enTranslations = {
   },
   category: "Ops-Benachrichtigungen",
   template: {
-    signup: {
-      name: "Neue Registrierung (Ops)",
-      description:
-        "Ops-Mail zu jedem neuen Konto: Quelle, Einstiegsseite, Registrierungsweg und Risikosignale.",
-    },
     subscription: {
       name: "Neues Abo (Ops)",
       description:
@@ -25,7 +20,6 @@ export const translations: typeof enTranslations = {
     },
   },
   title: {
-    signup: "Neue Registrierung",
     subscriptionNew: "Neues Abo",
     subscriptionReturning: "Wiederkehrender Abonnent",
     subscriptionRenewal: "Abo verlängert",
@@ -36,8 +30,6 @@ export const translations: typeof enTranslations = {
   subject: {
     purchaseCluster:
       "Mögliche Betrugsserie: {{payments}} Zahlungen, {{names}} Namen",
-    signup:
-      "Neue Registrierung: {{flow}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionNew:
       "Neues Abo: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionReturning:
@@ -105,7 +97,6 @@ export const translations: typeof enTranslations = {
     topModel: "{{model}} ({{credits}} Credits)",
     openUser: "Nutzer öffnen",
     openBilling: "Abrechnung",
-    signupVia: "{{flow}}: {{path}}",
   },
   sourceKind: {
     search: "Suche",

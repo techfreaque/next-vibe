@@ -66,7 +66,6 @@ import { type GrowthJourney, growthJourneys } from "../db";
 import { scopedTranslation as growthScopedTranslation } from "../i18n";
 import { referrerSource } from "../referrer-label";
 import {
-  ConversionKind,
   type ConversionKindValue,
   type ConversionMailProps,
 } from "./conversion.email";
@@ -535,7 +534,7 @@ export async function loadConversionContext(
   if (!user) {
     return null;
   }
-  const paid = input.kind !== ConversionKind.SIGNUP && !input.plannedLabel;
+  const paid = !input.plannedLabel;
 
   const { journey, leadId } = await safe(
     "journey",

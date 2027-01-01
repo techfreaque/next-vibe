@@ -1,5 +1,5 @@
 /**
- * Ops conversion mail: one compact table for a signup, a subscription
+ * Ops conversion mail: one compact table for a subscription
  * (new, returning, provider switch, plan change) or a credit pack sale.
  * Props are display-ready strings (built by ./context.ts), so the same
  * component renders live mails, registry previews and test fixtures.
@@ -23,7 +23,6 @@ import type { ConversionMailT, ConversionMailTranslationKey } from "./i18n";
 import { renderConversionLayout } from "./layout";
 
 export const ConversionKind = {
-  SIGNUP: "signup",
   SUBSCRIPTION_NEW: "subscriptionNew",
   SUBSCRIPTION_RETURNING: "subscriptionReturning",
   SUBSCRIPTION_RENEWAL: "subscriptionRenewal",
@@ -36,7 +35,6 @@ export type ConversionKindValue =
   (typeof ConversionKind)[keyof typeof ConversionKind];
 
 const ConversionKindValues = [
-  ConversionKind.SIGNUP,
   ConversionKind.SUBSCRIPTION_NEW,
   ConversionKind.SUBSCRIPTION_RETURNING,
   ConversionKind.SUBSCRIPTION_RENEWAL,
@@ -51,7 +49,7 @@ export const conversionMailPropsSchema = z.object({
   plannedLabel: z.string().optional(),
   userId: z.string(),
   maskedEmail: z.string(),
-  /** Plan or pack ("Starter monthly", "5,000 credits"); "" for a signup */
+  /** Plan or pack ("Starter monthly", "5,000 credits") */
   offer: z.string(),
   /** Formatted amount of this payment ("$8.00") */
   amount: z.string(),
@@ -115,7 +113,6 @@ export const conversionMailPropsSchema = z.object({
 export type ConversionMailProps = z.infer<typeof conversionMailPropsSchema>;
 
 const SUBJECT_KEYS = {
-  signup: "subject.signup",
   subscriptionNew: "subject.subscriptionNew",
   subscriptionReturning: "subject.subscriptionReturning",
   subscriptionRenewal: "subject.subscriptionRenewal",
@@ -146,7 +143,6 @@ export function composeConversionSubject(
   }
   const unknown = t("value.unknown");
   const subject = t(SUBJECT_KEYS[props.kind], {
-    flow: props.signupFlow || unknown,
     offer: props.offer || unknown,
     amount: props.amount,
     provider: props.provider || unknown,

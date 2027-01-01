@@ -162,20 +162,19 @@ test.each(locales)(
   },
 );
 
-test("Slovak ops signup preview names flow, source and landing page", async () => {
-  const template = await getTemplate("admin-signup-notification");
+test("Slovak ops pack preview names source and landing page", async () => {
+  const template = await getTemplate("credits-credit-pack-admin");
   expect(template).toBeDefined();
   if (!template) {
     return;
   }
   const subject = getTemplateSubject(template, "sk-SK", {
     ...template.exampleProps,
-    signupFlow: "Chat",
     sourceShort: "google.com",
     landingPath: "/story",
     country: "SK",
   });
-  expect(subject).toBe("Nová registrácia: Chat | google.com -> /story | Slovensko");
+  expect(subject).toBe("Balík: 5,000 credits $10.00 via Whop | google.com -> /story | Slovensko");
 });
 
 test.each([recipientEmail, "creator@gmail.com"])(

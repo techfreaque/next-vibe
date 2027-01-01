@@ -8,11 +8,6 @@ export const translations: typeof enTranslations = {
   },
   category: "ऑप्स सूचनाएं",
   template: {
-    signup: {
-      name: "नया साइनअप (ऑप्स)",
-      description:
-        "हर नए अकाउंट के लिए ऑप्स मेल: स्रोत, लैंडिंग पेज, साइनअप फ्लो और जोखिम संकेत।",
-    },
     subscription: {
       name: "नई सदस्यता (ऑप्स)",
       description:
@@ -24,7 +19,6 @@ export const translations: typeof enTranslations = {
     },
   },
   title: {
-    signup: "नया साइनअप",
     subscriptionNew: "नई सदस्यता",
     subscriptionReturning: "लौटा हुआ सदस्य",
     subscriptionRenewal: "सदस्यता रिन्यू हुई",
@@ -34,7 +28,6 @@ export const translations: typeof enTranslations = {
   },
   subject: {
     purchaseCluster: "संभावित धोखाधड़ी: {{payments}} भुगतान, {{names}} नाम",
-    signup: "नया साइनअप: {{flow}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionNew:
       "नई सदस्यता: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionReturning:
@@ -102,7 +95,6 @@ export const translations: typeof enTranslations = {
     topModel: "{{model}} ({{credits}} क्रेडिट)",
     openUser: "यूज़र खोलें",
     openBilling: "बिलिंग",
-    signupVia: "{{flow}}: {{path}}",
   },
   sourceKind: {
     search: "सर्च",
