@@ -32,10 +32,8 @@ import type { CountryLanguage } from "../i18n/core/config";
 import { scopedTranslation as sharedScopedTranslation } from "../i18n/shared";
 import type { WidgetData } from "../utils/json";
 import { parseError } from "../utils/parse-error";
-import { repairBlankOptionalFields } from "./blank-optional-repair";
-import { repairEnumShorthands } from "./enum-shorthand-repair";
+import { readLenientRequest } from "./lenient-request";
 import { ErrorResponseTypes, fail, type ResponseType } from "./response.schema";
-import { normalizeToolRequestData } from "./tool-request-normalization";
 import { validateLocale } from "./validate-locale";
 
 /**
@@ -317,38 +315,24 @@ export function validateHandlerRequestData<
       isAgentPlatform(platform) || isCliPlatform(platform);
     let normalizedRequestData: Parameters<TRequestSchema["parse"]>[0] =
       context.requestData;
-    // AI/CLI callers send enum shorthands ("BRAVE" for "enums.provider.BRAVE");
-    // map an unambiguous one to the real value instead of failing the call.
     if (isLenientCaller) {
-      let lenientData = normalizeToolRequestData(
+      const read = readLenientRequest(
         lenientRequestDataSchema.parse(context.requestData),
         endpoint.requestSchema,
       );
-      const enumRepair = repairEnumShorthands(
-        lenientData,
-        endpoint.requestSchema,
-      );
-      if (enumRepair.repaired.length > 0) {
+      if (read.repaired.length > 0) {
         logger.debug("Repaired enum shorthand in request data", {
           endpoint: context.endpointPath,
-          fields: enumRepair.repaired.join(", "),
+          fields: read.repaired.join(", "),
         });
-        lenientData = enumRepair.data;
       }
-      // Models fill unneeded optional fields with "": drop a blank value the
-      // field rejects but would accept as absent (blank-optional-repair.ts).
-      const blankRepair = repairBlankOptionalFields(
-        lenientData,
-        endpoint.requestSchema,
-      );
-      if (blankRepair.removed.length > 0) {
+      if (read.removed.length > 0) {
         logger.debug("Dropped blank optional fields from request data", {
           endpoint: context.endpointPath,
-          fields: blankRepair.removed.join(", "),
+          fields: read.removed.join(", "),
         });
-        lenientData = blankRepair.data;
       }
-      normalizedRequestData = lenientData;
+      normalizedRequestData = read.data;
     }
 
     // Now validate the final merged data

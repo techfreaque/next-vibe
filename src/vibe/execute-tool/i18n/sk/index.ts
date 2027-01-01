@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     searchEndpoints: "Hľadať koncové body…",
     value: "{{value}}",
   },
+  unreadValue: "Nástroj túto hodnotu neprijíma.",
   errors: {
     toolCatalogMiss:
       "Nástroj „{{toolName}}“ sa nenašiel. Použi {{toolHelp}} na vyhľadanie registrovaného názvu nástroja a skús to znova.",

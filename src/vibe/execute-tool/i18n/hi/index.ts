@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     searchEndpoints: "एंडपॉइंट खोजें...",
     value: "{{value}}",
   },
+  unreadValue: "यह टूल इस मान को स्वीकार नहीं करता।",
   errors: {
     toolCatalogMiss:
       "“{{toolName}}” टूल नहीं मिला। पंजीकृत टूल का नाम ढूँढने के लिए {{toolHelp}} का इस्तेमाल करें और फिर से कोशिश करें।",

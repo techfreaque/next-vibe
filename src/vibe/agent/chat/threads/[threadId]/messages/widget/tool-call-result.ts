@@ -1,6 +1,7 @@
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
+import { readCallInput } from "next-vibe/execute-tool/call-input";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import {
   readResourceRecord,
@@ -69,7 +70,7 @@ function fieldNames(schema: z.ZodTypeAny): ReadonlySet<string> {
 }
 
 /**
- * The arguments a tool's own view shows. That view reads arguments and result
+ * The arguments a tool's own view shows, as the tool reads them. That view reads arguments and result
  * from one record, so an argument the model made up under the name of a result
  * field would pass for the result: a refused `videoUrl: "video.mp4"` became a
  * player that asked our page for that file (prod IFGRtzNu7LN9zfCN).
@@ -86,7 +87,7 @@ export function argumentsForDisplay(
   const requestFields = fieldNames(formSchema);
   const pathFields = fieldNames(requestUrlPathParamsSchema);
   return Object.fromEntries(
-    Object.entries(args).filter(
+    Object.entries(readCallInput(formSchema, args).values).filter(
       ([name]) =>
         !resultFields.has(name) ||
         requestFields.has(name) ||

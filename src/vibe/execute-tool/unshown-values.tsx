@@ -1,8 +1,8 @@
 /**
- * The values of a call that the form of its tool has no field for.
+ * The values of a call that the form of its tool does not show: it has no
+ * field for them, or the tool cannot read them and the field stays empty.
  *
- * A person may only approve what they can see, and a form can leave out a
- * value that a model sends.
+ * A person may only approve what they can see.
  */
 
 "use client";
@@ -10,6 +10,7 @@
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
 import { Pre } from "next-vibe/ui/components/pre";
+import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 import { useSyncExternalStore } from "react";
 import type { UseFormReturn } from "react-hook-form";
@@ -21,6 +22,7 @@ import type { WidgetData } from "../core/utils/json";
 import type { JwtPayloadType } from "../identity/auth/types";
 import type { EndpointLogger } from "../logger/types";
 import { extractAllFields } from "../unified-ui/_shared/field-helpers";
+import { scopedTranslation } from "./i18n";
 import { RecordName } from "./record-name";
 
 /** Names of the values no field of the form stands for, also none inside them. */
@@ -34,17 +36,35 @@ export function unshownNames(
     .map(([name]) => name);
 }
 
+/** The unread values nobody has replaced in the form yet. */
+export function stillUnread(
+  unread: readonly string[],
+  initial: Readonly<Record<string, WidgetData>>,
+  current: Readonly<Record<string, WidgetData>>,
+): string[] {
+  return unread.filter(
+    (name) => JSON.stringify(current[name]) === JSON.stringify(initial[name]),
+  );
+}
+
 /** Place it after the form: fields sign up with the form while they render. */
 export function UnshownValues({
   form,
   values,
+  initial,
+  unread,
   endpoint,
   locale,
   user,
   logger,
 }: {
   form: UseFormReturn;
+  /** Everything the call sends. */
   values: Readonly<Record<string, WidgetData>>;
+  /** What the form started with. */
+  initial: Readonly<Record<string, WidgetData>>;
+  /** Names of the values the tool refuses or has no field for. */
+  unread: readonly string[];
   endpoint: CreateApiEndpointAny;
   locale: CountryLanguage;
   user: JwtPayloadType;
@@ -56,13 +76,18 @@ export function UnshownValues({
       const watching = form.watch(() => changed());
       return (): void => watching.unsubscribe();
     },
-    () => JSON.stringify(unshownNames(values, form.control._names.mount)),
+    () => {
+      const refused = stillUnread(unread, initial, form.getValues());
+      const unshown = unshownNames(values, form.control._names.mount);
+      return JSON.stringify([...new Set([...unshown, ...refused])]);
+    },
     () => "[]",
   );
   const names = z.array(z.string()).parse(JSON.parse(listed));
   if (names.length === 0) {
     return null;
   }
+  const { t } = scopedTranslation.scopedT(locale);
   const scoped = endpoint.scopedTranslation.scopedT(locale);
   const fields = new Map(extractAllFields(endpoint.fields));
   return (
@@ -75,7 +100,9 @@ export function UnshownValues({
           <Div key={name} className="flex flex-col gap-2">
             <Label>{typeof label === "string" ? scoped.t(label) : name}</Label>
             <Pre className="rounded-md bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap">
-              {typeof value !== "string" ? (
+              {value instanceof Date ? (
+                value.toISOString()
+              ) : typeof value !== "string" ? (
                 JSON.stringify(value, null, 2)
               ) : field && "listEndpoint" in field && field.listEndpoint ? (
                 <RecordName
@@ -89,6 +116,9 @@ export function UnshownValues({
                 value
               )}
             </Pre>
+            {unread.includes(name) && (
+              <P className="text-sm text-destructive">{t("unreadValue")}</P>
+            )}
           </Div>
         );
       })}

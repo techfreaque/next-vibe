@@ -4,6 +4,7 @@ export const translations = {
     searchEndpoints: "Search endpoints...",
     value: "{{value}}",
   },
+  unreadValue: "The tool does not accept this value.",
   errors: {
     toolCatalogMiss:
       'Tool "{{toolName}}" was not found. Use {{toolHelp}} to find the registered tool name and try again.',

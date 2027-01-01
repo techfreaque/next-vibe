@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     searchEndpoints: "Rechercher des endpoints...",
     value: "{{value}}",
   },
+  unreadValue: "L'outil n'accepte pas cette valeur.",
   errors: {
     toolCatalogMiss:
       "L’outil « {{toolName}} » est introuvable. Utilisez {{toolHelp}} pour trouver le nom enregistré de l’outil, puis réessayez.",

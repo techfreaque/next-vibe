@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     searchEndpoints: "Buscar puntos finales...",
     value: "{{value}}",
   },
+  unreadValue: "La herramienta no acepta este valor.",
   errors: {
     toolCatalogMiss:
       "No se encontró la herramienta «{{toolName}}». Usa {{toolHelp}} para encontrar el nombre registrado de la herramienta y vuelve a intentarlo.",

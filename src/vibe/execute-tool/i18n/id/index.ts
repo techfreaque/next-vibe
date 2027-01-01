@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     searchEndpoints: "Cari endpoint…",
     value: "{{value}}",
   },
+  unreadValue: "Alat ini tidak menerima nilai ini.",
   errors: {
     toolCatalogMiss:
       "Alat “{{toolName}}” tidak ditemukan. Gunakan {{toolHelp}} untuk menemukan nama alat yang terdaftar, lalu coba lagi.",

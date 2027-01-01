@@ -37,6 +37,7 @@ import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { endpoints as cancelCallEndpoints } from "next-vibe/execute-tool/call-control/cancel/definition";
 import { endpoints as detachCallEndpoints } from "next-vibe/execute-tool/call-control/detach/definition";
 import { endpoints as resumeWhenDoneEndpoints } from "next-vibe/execute-tool/call-control/resume-when-done/definition";
+import { readCallInput } from "next-vibe/execute-tool/call-input";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { splitToolTarget } from "next-vibe/execute-tool/tool-target";
 import { UnshownValues } from "next-vibe/execute-tool/unshown-values";
@@ -280,10 +281,15 @@ export function ToolCallRenderer({
   // `values`: a call that is still streaming in gets its arguments later.
   // It is only drawn once its definition is here, which says what fits a field.
   const formDefinition = askedDefinition ?? definition;
+  // It holds what the tool will run, not the words the model wrote for it.
+  const askedInputRead =
+    formDefinition && askedArgs
+      ? readCallInput(formDefinition.formSchema, askedArgs)
+      : undefined;
   const askedValues =
     (formDefinition &&
       readResourceRecord(
-        requestFormValues(formDefinition.formSchema, askedArgs),
+        requestFormValues(formDefinition.formSchema, askedInputRead?.values),
       )) ??
     {};
   const confirmationFormOptions: UseFormProps = {
@@ -314,6 +320,9 @@ export function ToolCallRenderer({
       return;
     }
 
+    const readArgs = toolArgs
+      ? readCallInput(definition.formSchema, toolArgs).values
+      : toolCall.args;
     const schemas = [
       definition.requestSchema,
       toolArgs ? definition.requestUrlPathParamsSchema : undefined,
@@ -323,7 +332,7 @@ export function ToolCallRenderer({
       if (!schema || schema instanceof z.ZodNever) {
         continue;
       }
-      const result = schema.safeParse(toolCall.args);
+      const result = schema.safeParse(readArgs);
       if (!result.success) {
         for (const issue of result.error.issues) {
           if (issue.path.length > 0) {
@@ -1550,7 +1559,7 @@ export function ToolCallRenderer({
                     previewDefinition.method === Methods.GET;
                   const parsedPath = isGetConfirmation
                     ? previewDefinition.requestUrlPathParamsSchema.safeParse(
-                        askedArgs ?? {},
+                        askedInputRead?.values ?? {},
                       )
                     : undefined;
                   const urlPathParams = parsedPath?.success
@@ -1558,7 +1567,20 @@ export function ToolCallRenderer({
                         WidgetDataSchema.safeParse(parsedPath.data).data,
                       )
                     : undefined;
-                  const nestedRequest = readResourceRecord(innerToolRequest);
+                  const nestedRequest =
+                    wrappedVideoDefinition && innerToolRequest
+                      ? argumentsForDisplay(
+                          innerToolRequest,
+                          wrappedVideoDefinition,
+                        )
+                      : undefined;
+                  // These two views keep a form of their own, which cannot say
+                  // what it shows: only what the tool cannot read is added.
+                  const hasOwnForm =
+                    isGetConfirmation ||
+                    Boolean(wrappedVideoDefinition && nestedRequest);
+                  const unread = askedInputRead?.unread ?? [];
+                  const sentValues = askedInputRead?.values ?? {};
 
                   // Build confirm handler from current confirmationForm values
                   const handleConfirmFromForm = (): void => {
@@ -1714,7 +1736,7 @@ export function ToolCallRenderer({
                                     key={asked?.path.join("/")}
                                     endpoint={previewDefinition}
                                     locale={locale}
-                                    data={asked ? askedArgs : mergedData}
+                                    data={asked ? askedValues : mergedData}
                                     logger={logger}
                                     platform={loadPlatform}
                                     disabled={
@@ -1738,16 +1760,29 @@ export function ToolCallRenderer({
                                         : undefined
                                     }
                                   />
-                                  {needsConfirmation && (
-                                    <UnshownValues
-                                      form={confirmationForm}
-                                      values={askedValues}
-                                      endpoint={previewDefinition}
-                                      locale={locale}
-                                      user={user}
-                                      logger={logger}
-                                    />
-                                  )}
+                                </NavigationStackProvider>
+                              )}
+                              {needsConfirmation && (
+                                <NavigationStackProvider>
+                                  <UnshownValues
+                                    form={confirmationForm}
+                                    values={
+                                      hasOwnForm
+                                        ? Object.fromEntries(
+                                            unread.map((name) => [
+                                              name,
+                                              sentValues[name],
+                                            ]),
+                                          )
+                                        : sentValues
+                                    }
+                                    initial={askedValues}
+                                    unread={unread}
+                                    endpoint={previewDefinition}
+                                    locale={locale}
+                                    user={user}
+                                    logger={logger}
+                                  />
                                 </NavigationStackProvider>
                               )}
                             </ApprovalTargetProvider>

@@ -54,6 +54,7 @@ import { useEndpoint } from "../unified-ui/hooks/use-endpoint";
 import { EndpointRenderer } from "../unified-ui/renderers/web/EndpointRenderer";
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { useApprovalDetailsReady, useApprovalTarget } from "./approval-target";
+import { readCallInput } from "./call-input";
 import { EXECUTE_TOOL_ALIAS } from "./constants";
 import type definition from "./definition";
 import { scopedTranslation as executeToolScopedTranslation } from "./i18n";
@@ -138,7 +139,7 @@ export function ExecuteToolWidget(): JSX.Element {
   const toolName = remoteInfo.toolName;
   const isRemoteTool = remoteInfo.instanceId !== undefined;
 
-  const inputData = form.watch("input");
+  const sentInput = form.watch("input");
 
   const [resolvedEndpoint, setResolvedEndpoint] =
     useState<CreateApiEndpointAny | null>(null);
@@ -147,6 +148,14 @@ export function ExecuteToolWidget(): JSX.Element {
   const isSelfTarget = !isRemoteTool && isSelfExecuteToolTarget(toolName);
   const isNestingBlocked =
     isSelfTarget || nestingDepth >= MAX_EXECUTE_TOOL_NESTING_DEPTH;
+
+  const inputData = useMemo(
+    () =>
+      resolvedEndpoint && sentInput
+        ? readCallInput(resolvedEndpoint.formSchema, sentInput).values
+        : sentInput,
+    [resolvedEndpoint, sentInput],
+  );
 
   // Nothing to resolve - drop any previous resolution (adjust state during render)
   const isResolvable = !!toolName && !isRemoteTool && !isNestingBlocked;
