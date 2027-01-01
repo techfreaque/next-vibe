@@ -66,6 +66,8 @@ export const OperationalOutcome = {
   // queue wait, and a tap-to-play control resumes them.
   TTS_AUTOPLAY_BLOCKED:
     "[TTS-PLAY] Autoplay blocked by the browser, tap-to-play offered",
+  // A player with the browser's own controls was stopped before it began.
+  MEDIA_START_CANCELLED: "[media] Player stopped before playback began",
   LOCAL_MEDIA_FORMAT_UNSUPPORTED:
     "[media] Local file codec unsupported by the browser, file row shown",
   // A script on the page sent out `error` events of its own. The browser did
@@ -749,6 +751,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.FOREIGN_SOURCELESS_MEDIA,
   OperationalOutcome.TTS_AUTOPLAY_BLOCKED,
   OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED,
+  OperationalOutcome.MEDIA_START_CANCELLED,
   OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
   OperationalOutcome.CONTEXT_REFUSAL_BUBBLE_SHOWN,
   OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,

@@ -152,6 +152,32 @@ export function recentMediaPlayEvidence(): MediaPlayEvidence[] {
   });
 }
 
+/** WebKit rejects the `play()` in the same turn as it stops the player. */
+const PLAY_REJECTION_LEAD_MS = 100;
+
+/**
+ * The player whose start was cancelled when a bare AbortError arrived (prod
+ * qxYw4tOHpLz7uNsZ): it has the browser's own controls, which our code never
+ * starts, and was stopped in that moment before it played. A player stopped by
+ * a failure is not one.
+ */
+export function cancelledNativeStart(
+  plays: readonly MediaPlayEvidence[] = recentMediaPlayEvidence(),
+): MediaPlayEvidence | null {
+  return (
+    plays.find(
+      (play) =>
+        play.nativeControls &&
+        play.playingAgeMs === null &&
+        play.errorCode === null &&
+        play.interruptionEvent !== null &&
+        play.interruptionEvent !== "error" &&
+        play.interruptionAgeMs !== null &&
+        play.interruptionAgeMs <= PLAY_REJECTION_LEAD_MS,
+    ) ?? null
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Stack overflow: deep page or little stack
 // ---------------------------------------------------------------------------

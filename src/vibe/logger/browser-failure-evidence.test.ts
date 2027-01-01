@@ -8,6 +8,7 @@ import {
   abortFacts,
   applicationScriptRequest,
   applicationScriptsIn,
+  cancelledNativeStart,
   compareScriptCopies,
   nameOwnPromise,
   observeMediaPlays,
@@ -224,4 +225,32 @@ it("reports once, without the comparison when the page leaves first", () => {
   dom.window.dispatchEvent(new dom.window.Event("pagehide"));
   expect(report).toHaveBeenCalledTimes(1);
   expect(report).toHaveBeenCalledWith(null);
+});
+
+it("knows a start the browser's own controls cancelled from a player that failed or played (prod qxYw4tOHpLz7uNsZ)", () => {
+  const stop = observeMediaPlays();
+  const video = dom.window.document.createElement("video");
+  video.controls = true;
+  dom.window.document.body.append(video);
+  const fire = (...events: string[]): void => {
+    for (const event of events) {
+      video.dispatchEvent(new dom.window.Event(event));
+    }
+  };
+  fire("play");
+  expect(cancelledNativeStart()).toBeNull();
+  fire("pause");
+  const [stopped] = recentMediaPlayEvidence();
+  expect(cancelledNativeStart()).toMatchObject({ interruptionEvent: "pause" });
+  expect(
+    cancelledNativeStart(stopped ? [{ ...stopped, interruptionAgeMs: 2400 }] : []),
+  ).toBeNull();
+  fire("play", "error");
+  expect(cancelledNativeStart()).toBeNull();
+  fire("play", "playing", "pause");
+  expect(cancelledNativeStart()).toBeNull();
+  video.controls = false;
+  fire("play", "pause");
+  expect(cancelledNativeStart()).toBeNull();
+  stop();
 });

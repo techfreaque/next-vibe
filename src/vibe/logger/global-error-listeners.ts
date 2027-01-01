@@ -42,6 +42,7 @@ import {
 import {
   abortFacts,
   applicationScriptRequest,
+  cancelledNativeStart,
   isStackOverflow,
   observeMediaPlays,
   ownPromiseName,
@@ -3370,6 +3371,16 @@ function handleUnhandledRejection(
       });
       return;
     }
+  }
+  const cancelledStart =
+    details.reasonName === "AbortError" &&
+    linkedNonErrorAbort === null &&
+    ownPromiseName(event.promise) === null
+      ? cancelledNativeStart()
+      : null;
+  if (cancelledStart) {
+    logger.info(OperationalOutcome.MEDIA_START_CANCELLED, cancelledStart);
+    return;
   }
   const honorAdRequestId = readHonorAdEmptyResponseRequestId(
     details,
