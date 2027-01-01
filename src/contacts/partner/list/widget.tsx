@@ -81,14 +81,7 @@ export function PartnerCollectionControls({
         if (key === "country" && typeof value === "string") {
           return formatCountryDisplayName(value, locale);
         }
-        // The words for "nothing open" would fill the column on every row.
-        return value === t("widget.noOpenBalance") ||
-          value === t("widget.noPayable") ||
-          value === t("widget.noToBill") ? (
-          <Span className="text-muted-foreground" title={value}>
-            {"-"}
-          </Span>
-        ) : undefined;
+        return undefined;
       }}
       customEdit={(row, column) => {
         const companyId = data?.selectedCompanyId;

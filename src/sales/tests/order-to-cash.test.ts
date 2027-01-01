@@ -21,7 +21,6 @@ import taxReportDefinition from "@/chart-of-accounts/reports/tax-report/definiti
 import contactDefinition from "@/contacts/partner/[partnerId]/get/definition";
 import contactsDefinition from "@/contacts/partner/list/definition";
 import { formatPartnerCurrencyAmounts } from "@/contacts/partner/shared/balance";
-import { scopedTranslation as contactsTranslation } from "@/contacts/i18n";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { stockLevels, stockMovements } from "@/inventory/db";
 import { paymentEstimateLines, paymentEstimates, paymentInvoiceLines, paymentInvoices } from "@/payment/db";
@@ -184,10 +183,10 @@ describe("order to cash", () => {
           partnerId: fixture.partnerId,
           openBalance:
             formatPartnerCurrencyAmounts(openByCurrency, defaultLocale) ||
-            contactsTranslation.scopedT(defaultLocale).t("widget.noOpenBalance"),
+            undefined,
           toBill:
             formatPartnerCurrencyAmounts(toBillByCurrency, defaultLocale) ||
-            contactsTranslation.scopedT(defaultLocale).t("widget.noToBill"),
+            undefined,
         }),
       ]) },
     });

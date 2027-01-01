@@ -481,21 +481,21 @@ export class PartnerListRepository {
               ? formatPartnerCurrencyAmounts(
                   openByPartner.get(row.partnerId) ?? [],
                   locale,
-                ) || t("widget.noOpenBalance")
+                ) || undefined
               : undefined,
           toBill:
             row.isCustomer && row.partnerId && !data.recordsOnly
               ? formatPartnerCurrencyAmounts(
                   toBillByPartner.get(row.partnerId)?.amounts ?? [],
                   locale,
-                ) || t("widget.noToBill")
+                ) || undefined
               : undefined,
           payable:
             row.isVendor && row.partnerId && !data.recordsOnly
               ? formatPartnerCurrencyAmounts(
                   owedByPartner.get(row.partnerId) ?? [],
                   locale,
-                ) || t("widget.noPayable")
+                ) || undefined
               : undefined,
           isCustomer: row.isCustomer,
           isVendor: row.isVendor,

@@ -412,10 +412,10 @@ const { GET } = createEndpoint({
         reference: "parentName",
         priority: [
           "role",
-          "phone",
-          "email",
           "openBalance",
           "payable",
+          "phone",
+          "email",
           "toBill",
           "city",
           "kind",
