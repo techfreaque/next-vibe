@@ -7,7 +7,15 @@ import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-
  */
 
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  setSystemTime,
+} from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
@@ -39,6 +47,8 @@ const revenue = crypto.randomUUID();
 const opex = crypto.randomUUID();
 const payable = crypto.randomUUID();
 
+// The bookings of this year are of January 15 and 20 and have to lie in the past.
+setSystemTime(new Date("2026-06-15T12:00:00Z"));
 const thisYear = new Date().getUTCFullYear();
 
 describe("periods and trends, pure", () => {
@@ -170,7 +180,10 @@ beforeAll(async () => {
   }
 });
 
-afterAll(() => pg.close());
+afterAll(() => {
+  setSystemTime();
+  return pg.close();
+});
 
 describe("ratio history report", () => {
   it("compares years from the ledger with an improving margin", async () => {
