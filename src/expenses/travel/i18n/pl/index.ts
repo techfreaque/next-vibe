@@ -199,6 +199,8 @@ export const translations: typeof enTranslations = {
     submit: "Zapisz i poproś o akceptację",
   },
   withdraw: {
+    receiptsStay:
+      "Zapisane paragony zostają jako szkic w twoich wydatkach. Jeśli mimo to coś zapłacisz, wyślij je stamtąd.",
     title: "Wycofaj delegację",
     titleShort: "Wycofaj",
     description: "Wyjazd się nie odbędzie. Na liście zostanie jako wycofany.",
@@ -252,8 +254,7 @@ export const translations: typeof enTranslations = {
     chooseCar: "Wybierz samochód służbowy, aby zobaczyć jego przejazdy.",
   },
   trip: {
-    routeHelp:
-      "Skąd i dokąd, na przykład Warszawa - Kraków - Warszawa.",
+    routeHelp: "Skąd i dokąd, na przykład Warszawa - Kraków - Warszawa.",
     odometerHelp:
       "Wpisany jest najwyższy dotychczasowy stan. Zmień go, jeśli dodajesz starszy przejazd.",
     chooseDate: "Wybierz datę",

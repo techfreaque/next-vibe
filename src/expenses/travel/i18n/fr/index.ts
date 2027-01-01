@@ -201,6 +201,8 @@ export const translations: typeof enTranslations = {
     submit: "Enregistrer et demander la validation",
   },
   withdraw: {
+    receiptsStay:
+      "Les justificatifs enregistrés restent en brouillon dans tes frais. Si tu as quand même payé quelque chose, envoie-les depuis là.",
     title: "Retirer le déplacement",
     titleShort: "Retirer",
     description:
@@ -255,8 +257,7 @@ export const translations: typeof enTranslations = {
     chooseCar: "Choisissez une voiture de société pour voir ses trajets.",
   },
   trip: {
-    routeHelp:
-      "D'où à où, par exemple Paris - Lyon - Paris.",
+    routeHelp: "D'où à où, par exemple Paris - Lyon - Paris.",
     odometerHelp:
       "Le relevé le plus élevé est déjà inscrit. Modifiez-le si vous saisissez un trajet plus ancien.",
     chooseDate: "Choisir une date",

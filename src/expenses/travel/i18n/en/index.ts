@@ -197,6 +197,8 @@ export const translations = {
     submit: "Save and ask for approval",
   },
   withdraw: {
+    receiptsStay:
+      "The saved receipts stay as a draft in your expenses. If you still paid something, send them from there.",
     title: "Withdraw the business trip",
     titleShort: "Withdraw",
     description:
@@ -251,8 +253,7 @@ export const translations = {
     chooseCar: "Choose a company car to see its trips.",
   },
   trip: {
-    routeHelp:
-      "From where to where, for example Berlin - Munich - Berlin.",
+    routeHelp: "From where to where, for example Berlin - Munich - Berlin.",
     odometerHelp:
       "The start is filled in with the highest reading so far. Change it when you enter an older drive.",
     chooseDate: "Choose date",

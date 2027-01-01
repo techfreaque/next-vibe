@@ -269,6 +269,14 @@ export function ExpenseReportCreateWidget({
     form.setValue("sendForApproval", send);
     onSubmit?.();
   };
+  const dateField = (
+    <DateFieldWidget
+      fieldName="expenseDate"
+      utcCalendarDay
+      localizedDate
+      field={withValue(c.expenseDate, undefined, null)}
+    />
+  );
   return (
     <AdminForm
       title={t("create.title")}
@@ -316,6 +324,7 @@ export function ExpenseReportCreateWidget({
         fieldName="title"
         field={withValue(c.title, undefined, null)}
       />
+      {travelOrderId && dateField}
       {!travelOrderId && (!interactive || reportAccess?.canFileForOthers) && (
         <EntityPickerFieldWidget
           fieldName="employeeId"
@@ -354,12 +363,7 @@ export function ExpenseReportCreateWidget({
                 field={withValue(c.companyId, undefined, null)}
               />
             )}
-            <DateFieldWidget
-              fieldName="expenseDate"
-              utcCalendarDay
-              localizedDate
-              field={withValue(c.expenseDate, undefined, null)}
-            />
+            {!travelOrderId && dateField}
             <SelectFieldWidget
               fieldName="paidBy"
               field={withValue(c.paidBy, undefined, null)}

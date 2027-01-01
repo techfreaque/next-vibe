@@ -199,6 +199,8 @@ export const translations: typeof enTranslations = {
     submit: "Uložiť a požiadať o schválenie",
   },
   withdraw: {
+    receiptsStay:
+      "Uložené doklady zostanú ako koncept v tvojich výdavkoch. Ak ti aj tak vznikli náklady, odošli ich odtiaľ.",
     title: "Stiahnuť pracovnú cestu",
     titleShort: "Stiahnuť",
     description: "Cesta sa neuskutoční. V zozname zostane ako stiahnutá.",
@@ -252,8 +254,7 @@ export const translations: typeof enTranslations = {
     chooseCar: "Vyberte firemné auto a uvidíte jeho jazdy.",
   },
   trip: {
-    routeHelp:
-      "Odkiaľ a kam, napríklad Bratislava - Žilina - Bratislava.",
+    routeHelp: "Odkiaľ a kam, napríklad Bratislava - Žilina - Bratislava.",
     odometerHelp:
       "Vyplnený je zatiaľ najvyšší stav. Zmeňte ho, ak dopĺňate staršiu jazdu.",
     chooseDate: "Vyber dátum",

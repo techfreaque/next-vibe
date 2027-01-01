@@ -39,6 +39,9 @@ export function TravelOrderWithdrawWidget(): JSX.Element {
       }
     >
       {order ? <TravelOrderSummary order={order} /> : null}
+      {order?.expenseReportId ? (
+        <ResultBanner variant="info" title={t("withdraw.receiptsStay")} />
+      ) : null}
     </AdminForm>
   );
 }

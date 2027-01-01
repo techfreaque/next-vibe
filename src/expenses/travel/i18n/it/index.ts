@@ -199,6 +199,8 @@ export const translations: typeof enTranslations = {
     submit: "Salva e chiedi l'approvazione",
   },
   withdraw: {
+    receiptsStay:
+      "Le ricevute salvate restano come bozza nelle tue spese. Se hai comunque pagato qualcosa, inviale da lì.",
     title: "Ritira la trasferta",
     titleShort: "Ritira",
     description: "La trasferta non si fa più. Resta nell'elenco come ritirata.",
@@ -252,8 +254,7 @@ export const translations: typeof enTranslations = {
     chooseCar: "Scegli un’auto aziendale per vedere i suoi tragitti.",
   },
   trip: {
-    routeHelp:
-      "Da dove a dove, per esempio Milano - Torino - Milano.",
+    routeHelp: "Da dove a dove, per esempio Milano - Torino - Milano.",
     odometerHelp:
       "È inserita la lettura più alta finora. Cambiala se registri un viaggio precedente.",
     chooseDate: "Scegli una data",

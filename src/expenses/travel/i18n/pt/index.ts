@@ -200,6 +200,8 @@ export const translations: typeof enTranslations = {
     submit: "Salvar e pedir aprovação",
   },
   withdraw: {
+    receiptsStay:
+      "Os recibos salvos ficam como rascunho nas suas despesas. Se você pagou algo mesmo assim, envie por lá.",
     title: "Retirar a viagem a trabalho",
     titleShort: "Retirar",
     description:
@@ -254,8 +256,7 @@ export const translations: typeof enTranslations = {
     chooseCar: "Escolha um carro da empresa para ver as viagens.",
   },
   trip: {
-    routeHelp:
-      "De onde para onde, por exemplo São Paulo - Santos - São Paulo.",
+    routeHelp: "De onde para onde, por exemplo São Paulo - Santos - São Paulo.",
     odometerHelp:
       "Já aparece a maior leitura até agora. Altere se for registrar um trajeto antigo.",
     chooseDate: "Escolher data",

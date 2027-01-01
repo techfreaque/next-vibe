@@ -201,6 +201,8 @@ export const translations: typeof enTranslations = {
     submit: "Guardar y pedir aprobación",
   },
   withdraw: {
+    receiptsStay:
+      "Los recibos guardados quedan como borrador en tus gastos. Si pagaste algo de todos modos, envíalos desde allí.",
     title: "Retirar el viaje de trabajo",
     titleShort: "Retirar",
     description: "El viaje ya no se hace. Queda en la lista como retirado.",
@@ -254,8 +256,7 @@ export const translations: typeof enTranslations = {
     chooseCar: "Elige un coche de empresa para ver sus trayectos.",
   },
   trip: {
-    routeHelp:
-      "De dónde a dónde, por ejemplo Madrid - Valencia - Madrid.",
+    routeHelp: "De dónde a dónde, por ejemplo Madrid - Valencia - Madrid.",
     odometerHelp:
       "Aparece la lectura más alta hasta ahora. Cámbiala si registras un trayecto anterior.",
     chooseDate: "Elegir fecha",

@@ -29,6 +29,8 @@ import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import type { JSX } from "react";
 
+import { currentAccountingDay } from "@/chart-of-accounts/shared/calendar-date";
+
 import { TravelOrderStatus, TravelTransport, TripPurpose } from "../../../enum";
 import { money, wallClock } from "../../../shared/format";
 import type definition from "./definition";
@@ -46,6 +48,13 @@ function driveRoute(trip: TravelOrderGetResponse): string {
   return trip.loggedDistanceKm === null
     ? [companyCity, destination].join(" - ")
     : [destination, companyCity].join(" - ");
+}
+
+/** A receipt is from the trip: its last day, or today while it still runs. */
+function receiptDay(returnAt: string): Date {
+  const today = currentAccountingDay();
+  const lastDay = new Date(returnAt.slice(0, 10));
+  return lastDay < today ? lastDay : today;
 }
 
 const STAGES = [
@@ -134,6 +143,7 @@ export function TravelOrderGetWidget({
           companyId: trip.companyId,
           travelOrderId: trip.id,
           title: t("get.receiptTitle", { destination: trip.destination }),
+          expenseDate: receiptDay(trip.returnAt),
         },
       }),
     );
@@ -186,7 +196,14 @@ export function TravelOrderGetWidget({
         </Button>
       )}
       {reportId && (
-        <Button type="button" size="sm" onClick={() => openReport(reportId)}>
+        <Button
+          type="button"
+          size="sm"
+          variant={
+            trip.status === TravelOrderStatus.SETTLED ? "default" : "outline"
+          }
+          onClick={() => openReport(reportId)}
+        >
           {t("settle.openReport")}
         </Button>
       )}
