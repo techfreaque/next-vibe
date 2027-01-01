@@ -2292,6 +2292,21 @@ describe("renameToolFieldAliases", () => {
     ).toEqual({ path: "/a.md", find: "x", replace: "y" });
   });
 
+  it("unwraps a complete call under arguments without an outer toolName", () => {
+    const call = { toolName: "run_code", input: { code: "print(1)" } };
+    expect(normalizeExecuteToolArgs({ arguments: call })).toEqual(call);
+    expect(
+      normalizeExecuteToolArgs({ arguments: call, callbackMode: "detach" }),
+    ).toEqual({ ...call, callbackMode: "detach" });
+    for (const incomplete of [
+      { arguments: { input: call.input } },
+      { arguments: { toolName: "run_code" } },
+      { arguments: call, note: "x" },
+    ]) {
+      expect(normalizeExecuteToolArgs(incomplete)).toEqual(incomplete);
+    }
+  });
+
   it("sends a tool-help call that filters models to the model list", () => {
     const input = { modelType: "image", inputType: "image" };
     expect(

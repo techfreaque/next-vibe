@@ -972,10 +972,11 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
 
   // An extra dispatcher level used the provider's `arguments` label
   // around one complete local call. The inner tool and input are explicit, and
-  // a callbackMode beside them is the call's (prod 2026-12-27 rNimmhmG).
+  // a callbackMode beside them is the call's (prod 2026-12-27 rNimmhmG). The
+  // outer toolName may be missing (prod 2027-01-01 66Xrw0M_).
   const argumentsEnvelope = out["arguments"];
   if (
-    out["toolName"] === EXECUTE_TOOL_ALIAS &&
+    (out["toolName"] === EXECUTE_TOOL_ALIAS || out["toolName"] === undefined) &&
     Object.keys(out).every(
       (key) =>
         key === "toolName" || key === "arguments" || key === "callbackMode",
@@ -988,7 +989,7 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     isRecord(argumentsEnvelope["input"])
   ) {
     const { arguments: call, ...outer } = out;
-    out = { ...outer, input: call };
+    out = { ...outer, toolName: EXECUTE_TOOL_ALIAS, input: call };
   } else if (
     typeof out["toolName"] === "string" &&
     out["toolName"] !== EXECUTE_TOOL_ALIAS &&
