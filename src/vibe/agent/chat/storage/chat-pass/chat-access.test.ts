@@ -279,6 +279,33 @@ describe("chat kept in the browser", () => {
     }
   });
 
+  it("counts another visitor's file address opened by hand", async () => {
+    const file = await storeGuestFile(await newGuest());
+    const guest = await newGuest();
+    const error = spyOn(logger, "error");
+    try {
+      expect(
+        await ChatFileRepository.getFileSource(
+          { threadId: file.threadId, filename: file.filename },
+          guest,
+          logger,
+          defaultLocale,
+          new NextRequest(`https://example.test${file.url}`, {
+            headers: {
+              "sec-fetch-site": "none",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-dest": "document",
+              "sec-fetch-user": "?1",
+            },
+          }),
+        ),
+      ).toBeNull();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it("counts a Studio link to an account's picture a guest opened, and reports it elsewhere", async () => {
     const threadId = crypto.randomUUID();
     const storage = getStorageAdapter();

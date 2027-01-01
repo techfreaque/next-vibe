@@ -1127,6 +1127,20 @@ export class ChatFileRepository {
             );
             return { source: null, denialCode: "attachment-studio-reference" };
           }
+          // Browsers send "none" without a referrer only for an address a
+          // person or another app opened: not our page asking for a file of
+          // its visitor (prod zXmYOrh3uwB3sn3K 2027-01-01).
+          if (
+            guestFileLeadRelation === "none" &&
+            requestEvidence.fetchSite === "none" &&
+            requestEvidence.destination === "document" &&
+            requestEvidence.refererPage === null
+          ) {
+            logger.info(OperationalOutcome.FOREIGN_FILE_ADDRESS_OPENED, {
+              storage: agentEnv.CHAT_STORAGE_TYPE,
+            });
+            return { source: null, denialCode: "attachment-owner-mismatch" };
+          }
           logger.error("Chat file owner mismatch without a server thread", {
             isPublic: user.isPublic,
             hasFileLeadId: !!fileMetadata.leadId,
