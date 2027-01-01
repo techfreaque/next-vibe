@@ -100,7 +100,12 @@ export function resolveModelProvider(modelId: string | null): string {
   return MODEL_PROVIDER_INDEX.get(modelId) ?? UNATTRIBUTED_PROVIDER;
 }
 
-/** Model IDs to use when an older usage row has no provider stamp. */
+/** Model id -> provider, for usage rows written before the provider stamp. */
+export function legacyModelProviders(): Record<string, string> {
+  return Object.fromEntries(MODEL_PROVIDER_INDEX);
+}
+
+/** Model ids whose older, unstamped rows belong to these providers. */
 export function legacyModelIdsForProviders(
   providers: readonly string[],
 ): string[] {

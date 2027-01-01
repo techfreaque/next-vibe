@@ -13,6 +13,8 @@
  *   purchased pack, subscription, admin grant). Historical rows were
  *   backfilled where exact; the rest is free_unknown / pack_unknown. Rows
  *   without a stamp fall back to the pack join (origin missing when gone).
+ * - Provider = who bills us for the charge (finance/ledger-provider.ts), the
+ *   same rule the finance alerts count by.
  * - Spend USD = credits x CREDIT_VALUE_USD (list value, not cash received).
  * - Upstream cost = metadata.upstreamCostUsd + fallbackCostUsd, only on rows
  *   that recorded it and are paid per use. Runs on a subscription of the owner
@@ -57,6 +59,7 @@ import type { QueryResultRow } from "pg";
 
 import { CREDIT_DECIMAL_PLACES, toLedgerCredits } from "@/credits/precision";
 import { findCostProviderLabel } from "@/finance/cost-providers";
+import { ledgerProvider } from "@/finance/ledger-provider";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import {
@@ -245,11 +248,20 @@ function featureIdSql(feature: SQL): SQL {
   )} ELSE ${feature} END)`;
 }
 
+/** One wallet can pay for several provider keys (speech and transcription). */
+function providerKeys(provider: string): string[] {
+  return provider.split(",").map((key) => key.trim());
+}
+
+const providerLabel = (key: string): string =>
+  findCostProviderLabel(key) ?? key;
+
 export interface CreditUsageFilters {
   actor: CreditUsageReportRequestOutput["actor"];
   creditKind: CreditUsageReportRequestOutput["creditKind"];
   model?: string;
   feature?: string;
+  /** Keys of providers that bill us, separated by commas. */
   provider?: string;
   /** One account, also that of an administrator. */
   person?: string;
@@ -296,7 +308,10 @@ export function creditUsageCte(
     ? sql`AND b.feature = ${filters.feature}`
     : sql``;
   const providerFilter = filters.provider
-    ? sql`AND b.provider = ${filters.provider}`
+    ? sql`AND b.provider IN (${sql.join(
+        providerKeys(filters.provider).map((key) => sql`${key}`),
+        sql`, `,
+      )})`
     : sql``;
   const personFilter = filters.person
     ? sql`AND b.user_id = ${filters.person}::uuid`
@@ -313,7 +328,7 @@ export function creditUsageCte(
         t.model_id AS model,
         COALESCE(NULLIF(${featureIdSql(sql`t.feature`)}, ''), CASE WHEN t.model_id IS NOT NULL THEN 'chat' END) AS feature,
         t.metadata->>'messageId' AS answer_id,
-        NULLIF(t.metadata->>'upstreamProvider', '') AS provider,
+        ${ledgerProvider(sql`t.metadata`, sql`t.model_id`)} AS provider,
         ${hasRecordedCost} AS has_cost,
         ${onSubscription} AS on_plan,
         ${recordedCostUsd} AS cost_usd,
@@ -587,13 +602,15 @@ export class CreditUsageReportRepository {
         featureLabels: {
           ...(await creditFeatureLabels(featureIds, locale)),
           ...Object.fromEntries(
-            [
-              ...report.byProvider.map((row) => row.key),
-              filters.provider,
-            ].flatMap((key) =>
-              key ? [[key, findCostProviderLabel(key) ?? key]] : [],
+            report.byProvider.flatMap(({ key }) =>
+              key ? [[key, providerLabel(key)]] : [],
             ),
           ),
+          ...(filters.provider && {
+            [filters.provider]: [
+              ...new Set(providerKeys(filters.provider).map(providerLabel)),
+            ].join(", "),
+          }),
         },
       });
     } catch (error) {

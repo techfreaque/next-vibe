@@ -38,7 +38,8 @@ export const translations: typeof enTranslations = {
       },
       provider: {
         label: "Penyedia",
-        description: "Hanya pemakaian yang dilayani penyedia ini",
+        description:
+          "Hanya pemakaian yang ditagihkan penyedia ini kepada kita, dengan kuncinya, misalnya openrouter",
       },
       person: {
         label: "Orang",

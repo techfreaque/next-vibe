@@ -215,7 +215,7 @@ async function compose(
     usageDefinition.GET,
     {
       range: AnalyticsRange.LAST_7_DAYS,
-      provider: adapter?.apiProviders[0],
+      provider: adapter?.apiProviders.join(","),
       person: Number.isNaN(share) || share < 50 ? undefined : person,
     },
     context,

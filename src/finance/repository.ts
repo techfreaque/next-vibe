@@ -26,7 +26,6 @@ import {
   isNull,
   lt,
   lte,
-  or,
   sql,
 } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -101,6 +100,7 @@ import {
 import { financeEnv, isFinanceProductionInstance } from "./env";
 import type { FinanceT } from "./i18n";
 import type { FinanceIngestResponseOutput } from "./ingest/definition";
+import { ledgerProvider } from "./ledger-provider";
 import {
   type AlertCandidate,
   AUTO_TOP_UP_THRESHOLDS,
@@ -346,12 +346,12 @@ export const defaultFinanceDeps: FinanceDeps = {
         eq(creditTransactions.type, CreditTransactionType.USAGE),
         lt(creditTransactions.amount, 0),
         notSignupCarryover,
-        or(
-          inArray(stampedProvider, apiProviders),
-          and(
-            isNull(stampedProvider),
-            inArray(sql<string>`${creditTransactions.modelId}`, legacyIds),
+        inArray(
+          ledgerProvider(
+            creditTransactions.metadata,
+            creditTransactions.modelId,
           ),
+          apiProviders,
         ),
         gte(creditTransactions.createdAt, from),
         byWalletDebit

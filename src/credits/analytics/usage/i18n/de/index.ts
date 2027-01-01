@@ -38,7 +38,8 @@ export const translations: typeof enTranslations = {
       },
       provider: {
         label: "Anbieter",
-        description: "Nur Ausgaben, die dieser Upstream-Anbieter bedient hat",
+        description:
+          "Nur Verbrauch, den uns dieser Anbieter berechnet. Kennung eingeben, z. B. openrouter",
       },
       person: {
         label: "Person",

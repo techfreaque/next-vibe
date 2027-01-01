@@ -1,7 +1,7 @@
 /**
  * Credit Usage Report (admin)
  * Credit spend over time: accounts vs guests, free allowance vs pack credits,
- * by model / feature / upstream provider, margin vs provider cost, top spenders.
+ * by model / feature / billing provider, margin vs provider cost, top spenders.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -412,7 +412,7 @@ export const creditReportExamples = {
       ],
       byProvider: [
         {
-          key: "Ionstream",
+          key: "openrouter",
           metrics: {
             credits: 5000,
             usd: 50,

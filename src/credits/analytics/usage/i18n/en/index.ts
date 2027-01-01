@@ -34,7 +34,8 @@ export const translations = {
       },
       provider: {
         label: "Provider",
-        description: "Only spend served by this upstream provider",
+        description:
+          "Only usage this provider bills us for, by its key, like openrouter",
       },
       person: {
         label: "Person",

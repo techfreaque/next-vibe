@@ -37,7 +37,8 @@ export const translations: typeof enTranslations = {
       },
       provider: {
         label: "Dostawca",
-        description: "Tylko wydatki obsłużone przez tego dostawcę",
+        description:
+          "Tylko zużycie, za które ten dostawca wystawia nam rachunek. Podaj jego klucz, np. openrouter",
       },
       person: {
         label: "Osoba",

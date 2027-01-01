@@ -37,7 +37,8 @@ export const translations: typeof enTranslations = {
       },
       provider: {
         label: "प्रोवाइडर",
-        description: "सिर्फ़ इस अपस्ट्रीम प्रोवाइडर से परोसा गया खर्च",
+        description:
+          "सिर्फ़ वह खपत जिसका बिल यह प्रोवाइडर हमें भेजता है. उसकी की लिखें, जैसे openrouter",
       },
       person: {
         label: "व्यक्ति",

@@ -17,6 +17,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 
+import { resolveModelProvider } from "@/finance/cost-providers";
+
 import { creditPacks, creditTransactions, creditWallets } from "../../db";
 import { CreditFundingType, CreditTransactionType } from "../../enum";
 import definitions, { type CreditUsageReportResponseOutput } from "./definition";
@@ -250,6 +252,9 @@ describe("credit usage report", () => {
     expect(all.topSpenders[0]).toMatchObject({ userId: null, leadId: null, costUsd: 8, planValueUsd: 100 });
     expect(all.topSpenders).toHaveLength(3);
 
+    const onPlan = await report({ ...period, provider: ApiProvider.NATIVE_AGENT });
+    expect(onPlan.kpis.creditsSpent.value).toBe(40);
+
     const withoutAdmins = await report({ ...period, includeInternal: false });
     expect(withoutAdmins.kpis.upstreamCostUsd.value).toBe(12);
     const guests = await report({ ...period, actor: UsageActor.GUESTS });
@@ -257,5 +262,49 @@ describe("credit usage report", () => {
     const deleted = await report({ ...period, actor: UsageActor.DELETED });
     expect(deleted.kpis.creditsSpent.value).toBe(70);
     expect(deleted.spendByActor.series.map(({ key }) => key)).toEqual(["deleted"]);
+  }, 30_000);
+
+  it("counts a provider by who bills us, for every kind of charge and person", async () => {
+    const userId = crypto.randomUUID();
+    const walletId = crypto.randomUUID();
+    await ledger.insert(creditWallets).values({ id: walletId, userId });
+    const charge = {
+      walletId,
+      type: CreditTransactionType.USAGE,
+      balanceAfter: 0,
+      createdAt: new Date("2026-04-10T12:00:00Z"),
+    };
+    await ledger.insert(creditTransactions).values([
+      // Media and tools name no host.
+      { ...charge, amount: -30, feature: "video", metadata: { cost: 30, apiProvider: ApiProvider.AIMLAPI } },
+      { ...charge, amount: -5, metadata: { cost: 5, apiProvider: ApiProvider.AIMLAPI } },
+      // A router names the host behind it.
+      {
+        ...charge,
+        amount: -7,
+        modelId: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+        metadata: { cost: 7, apiProvider: ApiProvider.OPENROUTER, upstreamProvider: "Wafer" },
+      },
+      { ...charge, amount: -2, metadata: { cost: 2, apiProvider: ApiProvider.EDEN_AI_TTS } },
+      { ...charge, amount: -3, metadata: { cost: 3, apiProvider: ApiProvider.EDEN_AI_STT } },
+      // Older rows have no stamp: the route of their model decides.
+      { ...charge, amount: -11, modelId: ChatModelId.GLM_5_3_UNCENSORED, metadata: { cost: 11 } },
+      { ...charge, amount: -1, metadata: { cost: 1 } },
+    ]);
+    const period = { range: AnalyticsRange.CUSTOM, from: "2026-04-10", to: "2026-04-10" };
+    const credits = async (provider: string): Promise<number> =>
+      (await report({ ...period, provider, person: userId })).kpis.creditsSpent.value;
+
+    expect(await credits(ApiProvider.AIMLAPI)).toBe(35);
+    expect(await credits(ApiProvider.OPENROUTER)).toBe(7);
+    expect(await credits("Wafer")).toBe(0);
+    const speech = `${ApiProvider.EDEN_AI_TTS},${ApiProvider.EDEN_AI_STT}`;
+    expect(await credits(speech)).toBe(5);
+
+    const all = await report(period);
+    const legacy = resolveModelProvider(ChatModelId.GLM_5_3_UNCENSORED);
+    expect(all.byProvider.find(({ key }) => key === legacy)?.metrics.credits).toBe(11);
+    expect(all.byProvider.find(({ key }) => key === null)?.metrics.credits).toBe(1);
+    expect(sum(all.byProvider.map(({ metrics }) => metrics.credits ?? 0))).toBe(all.kpis.creditsSpent.value);
   }, 30_000);
 });

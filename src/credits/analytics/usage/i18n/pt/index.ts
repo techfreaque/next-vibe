@@ -37,7 +37,8 @@ export const translations: typeof enTranslations = {
       },
       provider: {
         label: "Provedor",
-        description: "Apenas consumo atendido por este provedor externo",
+        description:
+          "Apenas o consumo que este provedor nos cobra, pela chave dele, como openrouter",
       },
       person: {
         label: "Pessoa",

@@ -37,7 +37,8 @@ export const translations: typeof enTranslations = {
       },
       provider: {
         label: "Proveedor",
-        description: "Solo el gasto servido por este proveedor upstream",
+        description:
+          "Solo el consumo que nos factura este proveedor, por su clave, como openrouter",
       },
       person: {
         label: "Persona",

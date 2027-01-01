@@ -37,7 +37,8 @@ export const translations: typeof enTranslations = {
       },
       provider: {
         label: "Poskytovateľ",
-        description: "Iba spotreba spracovaná týmto poskytovateľom",
+        description:
+          "Iba spotreba, ktorú nám tento poskytovateľ účtuje. Zadajte jeho kľúč, napríklad openrouter",
       },
       person: {
         label: "Osoba",
