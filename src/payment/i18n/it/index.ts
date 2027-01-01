@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "Cosa fare",
+    dossier: "Fascicolo",
+    amount: "Importo",
     member: "Secondo abbonamento Whop per lo stesso account ({{amount}})",
     checkoutTwice: "Stesso checkout Whop pagato due volte ({{amount}})",
     sameCheckout:
@@ -29,41 +32,6 @@ export const translations: typeof enTranslations = {
     first: "Primo pagamento",
     second: "Secondo pagamento",
     unknown: "Dato non disponibile",
-  },
-  reviewMail: {
-    methodsSubject: "Rischio elevato per l’account {{id}}",
-    methodsIntro:
-      "Sono stati tentati più metodi di pagamento in {{minutes}} minuti. Controlla i tentativi e lo storico dell’account.",
-    earlierPayments: "Acquisti pagati in precedenza",
-    method: "Metodo di pagamento",
-    action: "Cosa fare",
-    decide:
-      "Apri la verifica e decidi quali pagamenti mantenere e quali rimborsare.",
-    verifyOutcome:
-      "Apri il dossier del pagamento e verifica l’esito registrato.",
-    reviewList: "Pagamenti da verificare",
-    automaticRefunds: "Rimborsi automatici",
-    amount: "Importo",
-    account: "Account",
-    dossier: "Fascicolo",
-    payment: "Pagamento",
-    risk: "Rischio",
-    signals: "Segnali",
-    refund: "Rimborso",
-    clearSubject: "Decisione sul rimborso del pagamento {{id}}",
-    clearIntro:
-      "Una regola antifrode ha segnalato per verifica manuale questo pagamento con carta già incassato. Non è stato emesso alcun rimborso.",
-    issuer: "Emittente della carta",
-    case: "Caso del Centro risoluzioni",
-    flaggedSubject: "{{source}} segnala {{id}}. Pagamenti aperti: {{count}}",
-    flaggedIntro: "{{source}} ha segnalato il pagamento {{id}}.",
-    noReason: "Nessun motivo indicato",
-    started:
-      "È stato avviato un rimborso preventivo per questi pagamenti dello stesso account. Ogni rimborso confermato avrà una notifica separata.",
-    failed:
-      "Non è stato possibile avviare il rimborso preventivo di questi pagamenti dello stesso account. Rimborsali manualmente.",
-    pending: "Questi pagamenti sono in attesa di una decisione sul rimborso.",
-    manual: "Per rimborsare manualmente, esegui un comando per account:",
   },
   // Import sub-domain translations
   checkout: {

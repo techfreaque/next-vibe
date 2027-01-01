@@ -21,6 +21,8 @@ import type {
   PlatformMailResult,
 } from "@/messenger/system-mailbox/platform-send";
 
+import { contactClientRepository } from "@/contact/repository-client";
+
 import { CreditTransactionType } from "../../enum";
 import { scopedTranslation as capScopedTranslation } from "../i18n";
 import * as environment from "./environment";
@@ -47,6 +49,9 @@ void mock.module("@/messenger/system-mailbox/platform-send", () => ({
 let PublicCapAlertRepository: (typeof import("./repository"))["PublicCapAlertRepository"];
 let PublicCapRepository: (typeof import("../repository"))["PublicCapRepository"];
 let tasks: (typeof import("./task"))["tasks"];
+spyOn(contactClientRepository, "getSupportEmail").mockReturnValue(
+  "hi@unbottled.ai",
+);
 const enabled = spyOn(environment, "isTheaQuotaAlertEnabled");
 const now = new Date("2026-12-02T18:25:00.000Z");
 const nextDay = new Date("2026-12-03T00:05:00.000Z");
@@ -62,7 +67,10 @@ beforeAll(async () => {
   const settingsMigrationSql = await readTestMigration(
     "20261216131604_black_starhawk",
   );
-  const alertCasesSql = await readTestMigration("20261231233722_alert_cases");
+  const alertCasesSql = [
+    await readTestMigration("20261231233722_alert_cases"),
+    `ALTER TABLE alert_case_events ADD COLUMN note text;`,
+  ].join("\n");
   ({ PublicCapAlertRepository } = await import("./repository"));
   ({ PublicCapRepository } = await import("../repository"));
   ({ tasks } = await import("./task"));

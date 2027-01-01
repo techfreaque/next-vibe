@@ -1,20 +1,18 @@
 import "server-only";
 
-import type { JsonValue } from "next-vibe/core/utils/json";
-
 import { AlertKind, type AlertKindValue } from "./enum";
-import type { AlertComposer, AlertContext, AlertReport } from "./report";
+import type { AlertComposer } from "./report";
 
 /** Who writes the text of each kind. The owner of the data does. */
 const COMPOSERS: Record<typeof AlertKindValue, () => Promise<AlertComposer>> = {
   [AlertKind.FREE_POOL]: async () =>
     (await import("@/credits/public-cap/alert/report")).freePoolAlert,
+  [AlertKind.PAYMENT]: async () =>
+    (await import("@/payment/risk/alert/report")).paymentAlert,
 };
 
-export async function composeAlert(
+export async function alertComposer(
   kind: typeof AlertKindValue,
-  facts: JsonValue,
-  context: AlertContext,
-): Promise<AlertReport | null> {
-  return (await COMPOSERS[kind]()).compose(facts, context);
+): Promise<AlertComposer> {
+  return await COMPOSERS[kind]();
 }

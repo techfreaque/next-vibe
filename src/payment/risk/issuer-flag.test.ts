@@ -1,4 +1,4 @@
-import { describe, expect, it, spyOn } from "bun:test";
+import { describe, expect, it, mock, spyOn } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
@@ -8,9 +8,13 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
-import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { alertCases } from "@/messenger/alert-cases/db";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-import * as platformSend from "@/messenger/system-mailbox/platform-send";
+import type {
+  PlatformMailInput,
+  PlatformMailResult,
+} from "@/messenger/system-mailbox/platform-send";
 
 import {
   paymentDisputes,
@@ -30,8 +34,9 @@ import {
   WHOP_ISSUER_ALERT_EVENT,
 } from "../providers/whop/events";
 import { disputeStatusFromProvider } from "../refund/dispute-record";
-import { scopedTranslation as refundTranslation } from "../refund/i18n";
-import { reversalOpsMailConfig, sendReversalOpsMail } from "../refund/ops-mail";
+import { sendReversalOpsMail } from "../refund/ops-mail";
+import { RefundTrigger } from "./alert/enum";
+import { scopedTranslation as alertTranslation } from "./alert/i18n";
 import {
   decideIssuerFlag,
   flaggedPaymentAction,
@@ -46,7 +51,7 @@ import {
   protectiveRefundPayments,
 } from "./protective-refund/db";
 import { WHOP_PAYMENT_PREFIX } from "./provider-evidence";
-import { dossierUrl } from "./review-alert";
+import type { RiskReviewAlertInput } from "./review-alert";
 
 const logger = createEndpointLogger(false, "en-US");
 const flagged = {
@@ -325,15 +330,12 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       status: DisputeStatus.NEEDS_RESPONSE,
       reason: "fraudulent",
     });
-    const alerts: string[] = [];
+    const alerts: RiskReviewAlertInput[] = [];
     const refunds: { userId: string; paymentIds: string[] }[] = [];
     let starts = true;
     const deps: IssuerFlagDeps = {
-      alert: async ({ content }) => {
-        alerts.push([
-          ...(content.sections ?? []).flatMap(({ paragraphs }) => paragraphs),
-          ...(content.tables ?? []).flatMap(({ rows }) => rows.map((row) => row.join(": "))),
-        ].join("\n"));
+      alert: async (alert) => {
+        alerts.push(alert);
         return true;
       },
       refund: async (request) => {
@@ -375,9 +377,7 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       review: [],
     });
     expect(refunds).toEqual([{ userId, paymentIds: [open] }]);
-    expect(alerts[0]).toContain("A protective refund was started");
-    expect(alerts[0]).toContain(`${open.slice(0, 8)}: $20.00`);
-    expect(alerts[0]).not.toContain(disputed.slice(0, 8));
+    expect(alerts[0]).toMatchObject({ paymentIds: [], returning: [open] });
     const [marked] = await db
       .select({ metadata: paymentTransactions.metadata })
       .from(paymentTransactions)
@@ -419,7 +419,10 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
     alerts.length = 1;
     starts = false;
     await reviewIssuerFlag(input, logger, deps);
-    expect(alerts[1]).toContain("could not start");
+    expect(alerts[1]).toMatchObject({
+      paymentIds: expect.arrayContaining([open]),
+      returning: [],
+    });
 
     // The flagged payment itself: refunded by us on a warning nobody acted
     // on, left alone once the bank or the provider returns its money.
@@ -515,31 +518,26 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       status: RefundStatus.SUCCEEDED,
       metadata: { source: "protective" },
     });
-    const enabled = spyOn(reversalOpsMailConfig, "enabled").mockReturnValue(
-      true,
-    );
-    const send = spyOn(platformSend, "sendViaPlatformMailer").mockResolvedValue(
-      {
-        ok: true,
+    const realDeps = AlertCasesRepository.deps;
+    const send = mock(
+      async (mail: PlatformMailInput): Promise<PlatformMailResult> => ({
+        ok: mail.subject !== "",
         detail: "sent",
-      },
+      }),
     );
+    AlertCasesRepository.deps = { mails: () => true, send };
     try {
       await sendReversalOpsMail({ kind: "protective", caseId }, "sent", logger);
       await sendReversalOpsMail({ kind: "protective", caseId }, "sent", logger);
       expect(send).toHaveBeenCalledTimes(1);
       const [mail] = send.mock.calls[0] ?? [];
-      const [to, ccEmail] = conversionMailRecipients();
-      expect(mail?.to).toBe(to);
-      expect(mail?.ccEmail).toBe(ccEmail);
-      expect(mail?.text).toContain("Amount: USD\u00a020.00");
-      expect(mail?.text).toContain(
-        `the issuer or the customer in the Resolution Center flagged payment ${flaggedId.slice(0, 8)} from the same buyer`,
-      );
-      expect(mail?.text).toContain(`Dossier: ${dossierUrl(userId)}`);
+      expect(mail?.subject).toContain("$20.00");
+      const { t } = alertTranslation.scopedT(getInternalMailLocale());
+      expect(mail?.text).toContain(t("trigger.flagged"));
+      expect(mail?.text).toContain(userId);
     } finally {
-      enabled.mockRestore();
-      send.mockRestore();
+      AlertCasesRepository.deps = realDeps;
+      await db.delete(alertCases).where(eq(alertCases.caseKey, userId));
     }
   } finally {
     await db
@@ -576,12 +574,7 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
 it("labels an ordinary refund from its own persisted source", async () => {
   await pgliteReady;
   const paymentId = crypto.randomUUID();
-  const enabled = spyOn(reversalOpsMailConfig, "enabled").mockReturnValue(true);
-  const send = spyOn(platformSend, "sendViaPlatformMailer").mockResolvedValue({
-    ok: true,
-    detail: "sent",
-  });
-  const { t } = refundTranslation.scopedT(getInternalMailLocale());
+  const raise = spyOn(AlertCasesRepository, "raise").mockResolvedValue();
   try {
     await db.insert(paymentTransactions).values({
       id: paymentId,
@@ -590,11 +583,10 @@ it("labels an ordinary refund from its own persisted source", async () => {
       currency: "EUR",
       status: PaymentStatus.SUCCEEDED,
     });
-    const ordinary = [
-      { source: "webhook", trigger: t("opsMail.standard") },
-      { source: "admin", trigger: t("opsMail.admin") },
-    ];
-    for (const [index, { source, trigger }] of ordinary.entries()) {
+    for (const { source, trigger } of [
+      { source: "webhook", trigger: RefundTrigger.STANDARD },
+      { source: "admin", trigger: RefundTrigger.ADMIN },
+    ]) {
       const reference = `rf_${paymentId}_${source}`;
       await db.insert(paymentRefunds).values({
         transactionId: paymentId,
@@ -609,12 +601,15 @@ it("labels an ordinary refund from its own persisted source", async () => {
         "sent",
         logger,
       );
-      expect(send.mock.calls[index]?.[0].text).toContain(trigger);
+      expect(raise.mock.lastCall?.[0].facts).toMatchObject({
+        refund: { trigger, total: { amount: "4.00", currency: "EUR" } },
+      });
     }
-    expect(send).toHaveBeenCalledTimes(2);
+    expect(raise).toHaveBeenCalledTimes(2);
   } finally {
-    enabled.mockRestore();
-    send.mockRestore();
-    await db.delete(paymentTransactions).where(eq(paymentTransactions.id, paymentId));
+    raise.mockRestore();
+    await db
+      .delete(paymentTransactions)
+      .where(eq(paymentTransactions.id, paymentId));
   }
 }, 30_000);

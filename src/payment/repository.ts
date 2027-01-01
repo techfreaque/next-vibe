@@ -2399,7 +2399,7 @@ export class PaymentRepository {
               subject: `[unbottled payments] ${mailT("anomalyMail.checkoutTwice", { amount })}`,
               headline: mailT("anomalyMail.packIntro"),
               userId: transactionUserId,
-              figures: [{ label: mailT("reviewMail.amount"), value: amount }],
+              figures: [{ label: mailT("anomalyMail.amount"), value: amount }],
               details: [
                 { label: mailT("anomalyMail.checkout"), value: sessionId },
                 {

@@ -12,6 +12,7 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   requestField,
   responseField,
+  submitButton,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
@@ -28,9 +29,14 @@ import {
 import { scopedTranslation } from "./i18n";
 
 export const ALERT_CASES_ALIAS = "alert-cases" as const;
+const ALERT_CASE_CLOSE_ALIAS = "alert-case-close" as const;
 
 const AlertCasesWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AlertCasesWidget })),
+);
+
+const AlertCaseCloseWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.AlertCaseCloseWidget })),
 );
 
 const figureSchema = z.object({
@@ -69,9 +75,49 @@ const caseSchema = z.object({
       event: z.enum(AlertCaseEventDB),
       at: dateSchema,
       mailedAt: dateSchema.nullable(),
+      note: z.string().nullable(),
     }),
   ),
 });
+
+const errorTypes = {
+  [EndpointErrorTypes.VALIDATION_FAILED]: {
+    title: "errors.validation.title",
+    description: "errors.validation.description",
+  },
+  [EndpointErrorTypes.NETWORK_ERROR]: {
+    title: "errors.network.title",
+    description: "errors.network.description",
+  },
+  [EndpointErrorTypes.UNAUTHORIZED]: {
+    title: "errors.access.title",
+    description: "errors.access.description",
+  },
+  [EndpointErrorTypes.FORBIDDEN]: {
+    title: "errors.access.title",
+    description: "errors.access.description",
+  },
+  [EndpointErrorTypes.NOT_FOUND]: {
+    title: "empty",
+    description: "empty",
+  },
+  [EndpointErrorTypes.SERVER_ERROR]: {
+    title: "errors.server.title",
+    description: "errors.server.description",
+  },
+  [EndpointErrorTypes.UNKNOWN_ERROR]: {
+    title: "errors.server.title",
+    description: "errors.server.description",
+  },
+  [EndpointErrorTypes.UNSAVED_CHANGES]: {
+    title: "errors.server.title",
+    description: "errors.server.description",
+  },
+  [EndpointErrorTypes.CONFLICT]: {
+    title: "errors.server.title",
+    description: "errors.server.description",
+  },
+} as const;
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -128,44 +174,7 @@ const { GET } = createEndpoint({
       }),
     },
   }),
-  errorTypes: {
-    [EndpointErrorTypes.VALIDATION_FAILED]: {
-      title: "errors.validation.title",
-      description: "errors.validation.description",
-    },
-    [EndpointErrorTypes.NETWORK_ERROR]: {
-      title: "errors.network.title",
-      description: "errors.network.description",
-    },
-    [EndpointErrorTypes.UNAUTHORIZED]: {
-      title: "errors.access.title",
-      description: "errors.access.description",
-    },
-    [EndpointErrorTypes.FORBIDDEN]: {
-      title: "errors.access.title",
-      description: "errors.access.description",
-    },
-    [EndpointErrorTypes.NOT_FOUND]: {
-      title: "empty",
-      description: "empty",
-    },
-    [EndpointErrorTypes.SERVER_ERROR]: {
-      title: "errors.server.title",
-      description: "errors.server.description",
-    },
-    [EndpointErrorTypes.UNKNOWN_ERROR]: {
-      title: "errors.server.title",
-      description: "errors.server.description",
-    },
-    [EndpointErrorTypes.UNSAVED_CHANGES]: {
-      title: "errors.server.title",
-      description: "errors.server.description",
-    },
-    [EndpointErrorTypes.CONFLICT]: {
-      title: "errors.server.title",
-      description: "errors.server.description",
-    },
-  },
+  errorTypes,
   successTypes: { title: "title", description: "description" },
   examples: {
     requests: {
@@ -195,6 +204,7 @@ const { GET } = createEndpoint({
                 event: AlertCaseEvent.OPENED,
                 at: "2027-01-01T15:10:00.000Z",
                 mailedAt: "2027-01-01T15:10:02.000Z",
+                note: null,
               },
             ],
           },
@@ -204,9 +214,74 @@ const { GET } = createEndpoint({
   },
 });
 
+const { POST } = createEndpoint({
+  scopedTranslation,
+  method: Methods.POST,
+  path: ["messenger", "alert-cases"],
+  aliases: [ALERT_CASE_CLOSE_ALIAS],
+  title: "close.title",
+  titleShort: "close.title",
+  description: "close.description",
+  category: "devTools",
+  subCategory: "tasksMonitoring",
+  icon: "bell",
+  tags: ["title"],
+  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE],
+  ui: { kind: "action", scope: "platform" },
+  options: { formOptions: { persistForm: false } },
+  fields: customWidgetObject({
+    render: AlertCaseCloseWidget,
+    usage: { request: "data", response: true },
+    children: {
+      id: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "fields.id",
+        schema: z.uuid(),
+      }),
+      note: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXTAREA,
+        label: "close.note",
+        placeholder: "close.notePlaceholder",
+        schema: z.string().trim().min(3).max(500),
+      }),
+      submit: submitButton(scopedTranslation, {
+        label: "close.submit",
+        loadingText: "close.submit",
+        usage: { request: "data" },
+      }),
+      closed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "close.done",
+        schema: z.boolean(),
+      }),
+    },
+  }),
+  errorTypes: {
+    ...errorTypes,
+    [EndpointErrorTypes.NOT_FOUND]: {
+      title: "close.gone",
+      description: "close.gone",
+    },
+  },
+  successTypes: { title: "close.done", description: "close.done" },
+  examples: {
+    requests: {
+      default: {
+        id: "00000000-0000-4000-8000-000000000001",
+        note: "Checked: one real person, keep the payments.",
+      },
+    },
+    responses: { default: { closed: true } },
+  },
+});
+
+export type AlertCaseCloseRequestOutput = typeof POST.types.RequestOutput;
+export type AlertCaseCloseResponseOutput = typeof POST.types.ResponseOutput;
 export type AlertCasesRequestOutput = typeof GET.types.RequestOutput;
 export type AlertCasesResponseOutput = typeof GET.types.ResponseOutput;
 export type AlertCase = AlertCasesResponseOutput["cases"][number];
 
-const definitions = { GET } as const;
+const definitions = { GET, POST } as const;
 export default definitions;

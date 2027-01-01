@@ -263,7 +263,7 @@ function buildReviewDetails(
     (key) => key === params.lastRejectReason,
   );
   return [
-    `${payT("reviewMail.account")}: ${params.email} (${params.accountName}) · ${date.format(params.accountCreatedAt)} · ${params.userId}`,
+    `${payT("anomalyMail.account")}: ${params.email} (${params.accountName}) · ${date.format(params.accountCreatedAt)} · ${params.userId}`,
     ...(params.kind === ApiVerificationKind.APPEAL
       ? [
           `${t("reviewMail.rejectReason")}: ${rejection ? t(rejection) : (params.lastRejectReason ?? "-")}`,

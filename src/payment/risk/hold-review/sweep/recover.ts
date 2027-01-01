@@ -28,7 +28,6 @@ export async function recoverWhopHolds(
       await sweepWhopHolds(
         false,
         logger,
-        locale,
         t,
         new Date(),
         undefined,

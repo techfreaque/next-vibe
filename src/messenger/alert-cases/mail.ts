@@ -3,17 +3,18 @@ import type { JSX } from "react";
 
 import { renderInternalMail } from "../internal-mail";
 import { scopedTranslation } from "./i18n";
-import type { AlertReport } from "./report";
+import type { AlertComposer, AlertReport } from "./report";
 
 /** The one mail layout for every alert. */
 export function renderAlertMail(
-  report: AlertReport,
+  report: AlertReport & { note?: string | null },
   locale: CountryLanguage,
+  tag: AlertComposer["tag"],
   solved: boolean,
 ): { subject: string; text: string; jsx: JSX.Element } {
   const { t } = scopedTranslation.scopedT(locale);
   return {
-    subject: `[unbottled] ${report.subject}`,
+    subject: `[${tag}] ${report.subject}`,
     ...renderInternalMail({
       locale,
       headline: report.summary,
@@ -39,6 +40,7 @@ export function renderAlertMail(
         })),
       },
       closing: [
+        ...(report.note ? [{ title: t("mail.note"), text: report.note }] : []),
         ...(report.ifNothing
           ? [{ title: t("mail.ifNothing"), text: report.ifNothing }]
           : []),
@@ -47,6 +49,7 @@ export function renderAlertMail(
           text: t(solved ? "mail.nextSolved" : "mail.nextOpen"),
         },
       ],
+      tables: report.tables,
       details: report.details.map(({ label, value, normal }) => ({
         label,
         value,

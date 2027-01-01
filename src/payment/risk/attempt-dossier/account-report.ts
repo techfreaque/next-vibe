@@ -2,7 +2,6 @@ import "server-only";
 
 import { and, desc, eq, inArray, like, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
@@ -27,7 +26,7 @@ import {
   type WhopMethodAttempt,
 } from "../whop-attempts";
 import type { AccountAttempt, AccountLink, AttemptReport } from "./evidence";
-import { ATTEMPT_REPORT_WINDOW_HOURS, attemptReportMail } from "./report";
+import { ATTEMPT_REPORT_WINDOW_HOURS } from "./report";
 
 const MAX_ATTEMPTS = 100;
 
@@ -349,19 +348,16 @@ export async function loadAttemptReport(
   return { attempts, links, summary: summarize(attempts, links) };
 }
 
-/** An admin mail goes out without the table rather than not at all. */
-export async function loadAttemptReportMail(
+/** An alert goes out without the attempts rather than not at all. */
+export async function loadAttemptReportForAlert(
   userId: string,
-  locale: CountryLanguage,
   logger: EndpointLogger,
-  current?: WhopMethodAttempt,
-): Promise<ReturnType<typeof attemptReportMail> | null> {
+): Promise<AttemptReport | null> {
   try {
-    const report = await loadAttemptReport(userId, logger, current);
-    return report.attempts.length ? attemptReportMail(report, locale) : null;
+    return await loadAttemptReport(userId, logger);
   } catch (error) {
     // Driver errors can include query parameters. Keep only the error class.
-    logger.error("Attempt report for an admin mail could not load", {
+    logger.error("Attempt report for an alert could not load", {
       userId,
       errorName: parseError(error).name,
     });

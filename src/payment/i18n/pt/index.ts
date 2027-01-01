@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "O que fazer",
+    dossier: "Histórico da conta",
+    amount: "Montante",
     member: "Segunda assinatura Whop na mesma conta ({{amount}})",
     checkoutTwice: "Mesmo checkout da Whop pago duas vezes ({{amount}})",
     sameCheckout:
@@ -29,41 +32,6 @@ export const translations: typeof enTranslations = {
     first: "Primeiro pagamento",
     second: "Segundo pagamento",
     unknown: "Sem informação",
-  },
-  reviewMail: {
-    methodsSubject: "Risco elevado na conta {{id}}",
-    methodsIntro:
-      "Foram tentados vários métodos de pagamento em {{minutes}} minutos. Confira as tentativas e o histórico da conta.",
-    earlierPayments: "Compras pagas anteriores",
-    method: "Forma de pagamento",
-    action: "O que fazer",
-    decide: "Abra a análise e decida que pagamentos manter ou reembolsar.",
-    verifyOutcome:
-      "Abra o dossiê do pagamento e confira o resultado registrado.",
-    reviewList: "Pagamentos a analisar",
-    automaticRefunds: "Reembolsos automáticos",
-    amount: "Montante",
-    account: "Conta",
-    dossier: "Histórico da conta",
-    payment: "Pagamento",
-    risk: "Risco",
-    signals: "Sinais",
-    refund: "Reembolso",
-    clearSubject: "Pagamento {{id}} aguarda decisão de reembolso",
-    clearIntro:
-      "Uma regra antifraude sinalizou este pagamento com cartão já capturado para análise manual. Nenhum reembolso foi emitido.",
-    issuer: "Emissor do cartão",
-    case: "Caso na Central de Resolução",
-    flaggedSubject:
-      "{{source}} sinalizou {{id}}. Pagamentos abertos: {{count}}",
-    flaggedIntro: "{{source}} sinalizou o pagamento {{id}}.",
-    noReason: "Motivo não informado",
-    started:
-      "Foi iniciado um reembolso preventivo para estes pagamentos da mesma conta. Cada confirmação será enviada por e-mail separadamente.",
-    failed:
-      "Não foi possível iniciar o reembolso preventivo destes pagamentos da mesma conta. Faça o reembolso manualmente.",
-    pending: "Estes pagamentos aguardam uma decisão de reembolso.",
-    manual: "Para reembolsar manualmente, execute um comando por conta:",
   },
   // Import sub-domain translations
   checkout: {

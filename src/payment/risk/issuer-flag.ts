@@ -12,12 +12,9 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
-
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 
 import { paymentDisputes, paymentTransactions } from "../db";
 import {
@@ -27,7 +24,7 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
-import { scopedTranslation as mailTranslation } from "../i18n";
+import { FlaggedBy } from "./alert/enum";
 import {
   hydrateAccountCardIdentities,
   resolveRelatedCardPaymentAnchors,
@@ -327,82 +324,23 @@ export async function reviewIssuerFlag(
       await markIssuerFlag(refundIds, flagged.id, input.reason);
       started = await deps.refund({ userId, paymentIds: refundIds }, logger);
     }
-    const locale = getInternalMailLocale();
-    const { t } = mailTranslation.scopedT(locale);
-    const intl = toIntlLocale(locale);
-    const source =
-      input.event.kind === "alert" &&
-      input.event.type === "resolution_center_case"
-        ? t("reviewMail.case")
-        : t("reviewMail.issuer");
-    const describe = (row: IssuerFlagCandidate): string[] => [
-      row.id.slice(0, 8),
-      new Intl.NumberFormat(intl, {
-        style: "currency",
-        currency: row.currency,
-      }).format(Number(row.amount)),
-    ];
-    const number = new Intl.NumberFormat(intl);
-    const reference = flagged.id.slice(0, 8);
+    const reviewIds = decision.review.map(({ id }) => id);
     await deps.alert(
       {
         paymentId: flagged.id,
         userId,
         reason: "issuerFlag",
-        subject: t("reviewMail.flaggedSubject", {
-          source,
-          id: reference,
-          count: number.format(open.length),
-        }),
-        content: {
-          headline: t("reviewMail.flaggedIntro", {
-            source,
-            id: reference,
-          }),
-          figures: [
-            {
-              label: t("reviewMail.reviewList"),
-              value: number.format(decision.review.length),
-            },
-            {
-              label: t("reviewMail.automaticRefunds"),
-              value: number.format(started ? decision.refund.length : 0),
-            },
-          ],
-          tables: [
-            {
-              title: t("reviewMail.reviewList"),
-              columns: [t("reviewMail.payment"), t("reviewMail.amount")],
-              rows: decision.review.map(describe),
-            },
-            {
-              title: t("reviewMail.automaticRefunds"),
-              columns: [t("reviewMail.payment"), t("reviewMail.amount")],
-              rows: decision.refund.map(describe),
-            },
-          ],
-          sections: [
-            {
-              title: t("reviewMail.refund"),
-              paragraphs: [
-                ...(decision.refund.length
-                  ? [started ? t("reviewMail.started") : t("reviewMail.failed")]
-                  : []),
-                ...(decision.review.length ? [t("reviewMail.pending")] : []),
-              ],
-            },
-          ],
-        },
-        ...(decision.review.length || (decision.refund.length && !started)
-          ? { action: t("reviewMail.decide") }
-          : {}),
+        paymentIds: started ? reviewIds : [...refundIds, ...reviewIds],
+        returning: started ? refundIds : [],
+        flaggedBy:
+          input.event.kind === "alert" &&
+          input.event.type === "resolution_center_case"
+            ? FlaggedBy.RESOLUTION_CENTER
+            : FlaggedBy.ISSUER,
       },
       logger,
     );
-    return {
-      refund: refundIds,
-      review: decision.review.map(({ id }) => id),
-    };
+    return { refund: refundIds, review: reviewIds };
   } catch (error) {
     logger.error("Issuer flag review failed", {
       transactionId: input.transactionId,

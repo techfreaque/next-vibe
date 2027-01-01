@@ -38,7 +38,6 @@ import type { ReactElement } from "react";
 import { creditWallets } from "@/credits/db";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
-import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
 import { subscriptions } from "@/subscription/db";
 import {
   BillingInterval,
@@ -50,6 +49,7 @@ import { subscriptionRenewalSessionKey } from "@/subscription/renewal-key";
 
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
+import { RefundTrigger } from "../../risk/alert/enum";
 
 interface SentMail {
   toEmail: string;
@@ -247,11 +247,10 @@ describe("Payment dispute notice", () => {
     );
     expect(ended?.cancellationAlertedAt).not.toBeNull();
 
-    const { sendReversalOpsMail, reversalOpsMailConfig } =
-      await import("../ops-mail");
-    const enabled = spyOn(reversalOpsMailConfig, "enabled").mockReturnValue(
-      true,
-    );
+    const { sendReversalOpsMail } = await import("../ops-mail");
+    const { AlertCasesRepository } =
+      await import("@/messenger/alert-cases/repository");
+    const raise = spyOn(AlertCasesRepository, "raise").mockResolvedValue();
     const receipt = {
       kind: "refund" as const,
       transactionId: transaction.id,
@@ -274,32 +273,24 @@ describe("Payment dispute notice", () => {
         sendReversalOpsMail(receipt, "sent", logger),
       ]);
     } finally {
-      enabled.mockRestore();
       await db
         .delete(paymentWebhooks)
         .where(eq(paymentWebhooks.providerEventId, webhookId));
     }
 
-    const alerts = sent.filter((m) =>
-      m.subject.startsWith("[unbottled refund]"),
-    );
-    expect(alerts).toHaveLength(1);
-    const [support, copy] = conversionMailRecipients();
-    for (const alert of alerts) {
-      expect(alert.toEmail).toBe(support);
-      expect(alert.ccEmail).toBe(copy);
-      expect(alert.subject).toContain("Refund confirmed");
-      expect(alert.subject).not.toContain(`rf_test_alert_${stamp}`);
-      expect(alert.text).toContain("automatic issuer alert refund");
-      expect(alert.text).toContain(
-        "Original processing fees retained: EUR\u00a01.00",
-      );
-      expect(alert.text).toContain("Customer mail: sent");
-    }
+    expect(raise).toHaveBeenCalledTimes(1);
+    expect(raise.mock.calls[0]?.[0].facts).toMatchObject({
+      refund: {
+        trigger: RefundTrigger.ISSUER_ALERT,
+        fee: { amount: "1.00", currency: "EUR" },
+        customerTold: true,
+      },
+    });
+    raise.mockRestore();
 
     // The customer gets the dispute notice only (no cancellation notice).
     const customerMails = sent.filter(
-      (m) => !alerts.includes(m) && !mods.alertInboxes.includes(m.toEmail),
+      (m) => !mods.alertInboxes.includes(m.toEmail),
     );
     expect(customerMails).toHaveLength(1);
     const [mail] = customerMails;

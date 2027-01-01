@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
   enums: {
     kind: {
       freePool: "Gratis-Credits",
+      payment: "Zahlungen und Betrug",
     },
     state: {
       open: "Offen",
@@ -27,6 +28,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mail: {
+    note: "Notiz",
     normal: "normal: {{value}}",
     cause: "Wahrscheinlichste Ursache",
     steps: "Was zu tun ist",
@@ -37,6 +39,23 @@ export const translations: typeof enTranslations = {
     nextOpen:
       "Nur wenn es schlimmer wird, eine neue Ursache dazukommt oder der Fall gelöst ist.",
     nextSolved: "Keine. Der Fall ist abgeschlossen.",
+  },
+  close: {
+    title: "Warnung schließen",
+    description:
+      "Beendet eine offene Warnung, wenn du entschieden hast und nichts mehr zu tun ist. Die Notiz bleibt im Verlauf und steht in der letzten Mail.",
+    note: "Was hast du entschieden?",
+    notePlaceholder: "Geprüft: ein echter Mensch, Zahlungen behalten.",
+    submit: "Warnung schließen",
+    done: "Warnung geschlossen",
+    gone: "Diese Warnung gibt es nicht oder sie ist schon geschlossen.",
+  },
+  check: {
+    title: "Offene Warnungen prüfen",
+    description:
+      "Schließt erledigte Warnungen und verschickt Mails, die nicht rausgehen konnten.",
+    closed: "Geschlossen",
+    waiting: "Wartende Mails",
   },
   widget: {
     history: "Verlauf",

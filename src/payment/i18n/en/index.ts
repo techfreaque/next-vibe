@@ -1,5 +1,8 @@
 export const translations = {
   anomalyMail: {
+    whatToDo: "What to do",
+    dossier: "Dossier",
+    amount: "Amount",
     member: "Second Whop membership for one account ({{amount}})",
     checkoutTwice: "Whop checkout paid twice ({{amount}})",
     sameCheckout:
@@ -27,40 +30,6 @@ export const translations = {
     first: "First payment",
     second: "Second payment",
     unknown: "Unknown",
-  },
-  reviewMail: {
-    methodsSubject: "High risk on account {{id}}",
-    methodsIntro:
-      "Several payment methods were attempted within {{minutes}} minutes. Review the attempts and the account history.",
-    earlierPayments: "Earlier paid purchases",
-    method: "Payment method",
-    action: "What to do",
-    decide:
-      "Open the payment review and decide which payments to keep or refund.",
-    verifyOutcome: "Open the payment dossier to confirm the recorded outcome.",
-    reviewList: "Payments to review",
-    automaticRefunds: "Automatic refunds",
-    amount: "Amount",
-    account: "Account",
-    dossier: "Dossier",
-    payment: "Payment",
-    risk: "Risk",
-    signals: "Signals",
-    refund: "Refund",
-    clearSubject: "Payment {{id}} needs a refund decision",
-    clearIntro:
-      "A fraud rule flagged this captured card payment for manual review. No refund was issued.",
-    issuer: "Card issuer",
-    case: "Resolution Center case",
-    flaggedSubject: "{{source}} flagged {{id}}. Open payments: {{count}}",
-    flaggedIntro: "{{source}} flagged payment {{id}}.",
-    noReason: "No reason given",
-    started:
-      "A protective refund was started for these payments on the same account. Each confirmed refund generates its own email.",
-    failed:
-      "The protective refund could not start for these payments on the same account. Refund them manually.",
-    pending: "These payments are awaiting a refund decision.",
-    manual: "To refund manually, run one command per account:",
   },
   // Import sub-domain translations
   checkout: {

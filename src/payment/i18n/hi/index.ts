@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "क्या करें",
+    dossier: "खाते का विवरण",
+    amount: "राशि",
     member: "एक ही खाते पर दूसरी Whop सदस्यता ({{amount}})",
     checkoutTwice: "एक ही Whop चेकआउट का दो बार भुगतान हुआ ({{amount}})",
     sameCheckout: "उसी Whop चेकआउट का दोबारा भुगतान हुआ और दूसरी सदस्यता शुरू हो गई।",
@@ -27,39 +30,6 @@ export const translations: typeof enTranslations = {
     first: "पहला भुगतान",
     second: "दूसरा भुगतान",
     unknown: "अज्ञात",
-  },
-  reviewMail: {
-    methodsSubject: "खाते {{id}} पर उच्च जोखिम",
-    methodsIntro:
-      "{{minutes}} मिनट में कई भुगतान तरीकों से कोशिश की गई। कोशिशों और खाते के भुगतान इतिहास की जाँच करें।",
-    earlierPayments: "पहले के सफल भुगतान",
-    method: "भुगतान का तरीका",
-    action: "क्या करें",
-    decide: "भुगतान समीक्षा खोलें और तय करें कि कौन से भुगतान रखें और कौन से वापस करें।",
-    verifyOutcome: "पेमेंट का रिकॉर्ड खोलकर उसमें दर्ज नतीजे की पुष्टि करें।",
-    reviewList: "समीक्षा के लिए भुगतान",
-    automaticRefunds: "अपने आप शुरू हुए रिफ़ंड",
-    amount: "राशि",
-    account: "खाता",
-    dossier: "खाते का विवरण",
-    payment: "भुगतान",
-    risk: "जोखिम",
-    signals: "संकेत",
-    refund: "रिफ़ंड",
-    clearSubject: "भुगतान {{id}} के रिफ़ंड पर फ़ैसला चाहिए",
-    clearIntro:
-      "धोखाधड़ी रोकने वाले नियम ने इस वसूले गए कार्ड भुगतान को मैन्युअल समीक्षा के लिए चिह्नित किया है। कोई रिफ़ंड नहीं हुआ है।",
-    issuer: "कार्ड जारीकर्ता",
-    case: "विवाद समाधान केंद्र का मामला",
-    flaggedSubject: "{{source}} ने {{id}} चिह्नित किया। खुले भुगतान: {{count}}",
-    flaggedIntro: "{{source}} ने भुगतान {{id}} चिह्नित किया।",
-    noReason: "कोई कारण नहीं दिया गया",
-    started:
-      "इसी खाते के इन भुगतानों के लिए एहतियाती रिफ़ंड शुरू हुआ है। पुष्टि होने पर हर रिफ़ंड की अलग ईमेल आएगी।",
-    failed:
-      "इसी खाते के इन भुगतानों का एहतियाती रिफ़ंड शुरू नहीं हो सका। इन्हें मैन्युअल रूप से वापस करें।",
-    pending: "इन भुगतानों के रिफ़ंड पर अभी फ़ैसला होना है।",
-    manual: "मैन्युअल रिफ़ंड के लिए हर खाते पर एक कमांड चलाएँ:",
   },
   // Import sub-domain translations
   checkout: {

@@ -9,7 +9,7 @@ import { sweepWhopHolds } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint,
   [Methods.POST]: {
-    handler: async ({ data, logger, locale, t }) =>
-      await sweepWhopHolds(data.dryRun, logger, locale, t),
+    handler: async ({ data, logger, t }) =>
+      await sweepWhopHolds(data.dryRun, logger, t),
   },
 });

@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "Qué hacer",
+    dossier: "Expediente",
+    amount: "Importe",
     member: "Segunda membresía de Whop en la misma cuenta ({{amount}})",
     checkoutTwice: "El mismo checkout de Whop se pagó dos veces ({{amount}})",
     sameCheckout:
@@ -29,41 +32,6 @@ export const translations: typeof enTranslations = {
     first: "Primer pago",
     second: "Segundo pago",
     unknown: "Sin datos",
-  },
-  reviewMail: {
-    methodsSubject: "Riesgo alto en la cuenta {{id}}",
-    methodsIntro:
-      "Se usaron varios métodos de pago en {{minutes}} minutos. Revisa los intentos y el historial de la cuenta.",
-    earlierPayments: "Compras pagadas anteriores",
-    method: "Método de pago",
-    action: "Qué hacer",
-    decide:
-      "Abre la revisión y decide qué pagos conservar y cuáles reembolsar.",
-    verifyOutcome:
-      "Abre el expediente del pago y comprueba el resultado registrado.",
-    reviewList: "Pagos por revisar",
-    automaticRefunds: "Reembolsos automáticos",
-    amount: "Importe",
-    account: "Cuenta",
-    dossier: "Expediente",
-    payment: "Pago",
-    risk: "Riesgo",
-    signals: "Señales",
-    refund: "Reembolso",
-    clearSubject: "Hay que decidir si se reembolsa el pago {{id}}",
-    clearIntro:
-      "Una regla antifraude marcó este cargo con tarjeta para revisión manual. No se ha emitido ningún reembolso.",
-    issuer: "Emisor de la tarjeta",
-    case: "Caso del Centro de resoluciones",
-    flaggedSubject: "{{source}} ha marcado {{id}}. Pagos abiertos: {{count}}",
-    flaggedIntro: "{{source}} ha marcado el pago {{id}}.",
-    noReason: "Sin motivo indicado",
-    started:
-      "Se ha iniciado un reembolso preventivo para estos pagos de la misma cuenta. Cada reembolso confirmado se notificará por separado.",
-    failed:
-      "No se ha podido iniciar el reembolso preventivo de estos pagos de la misma cuenta. Reembólsalos manualmente.",
-    pending: "Estos pagos están pendientes de una decisión de reembolso.",
-    manual: "Para reembolsar manualmente, ejecuta un comando por cuenta:",
   },
   // Import sub-domain translations
   checkout: {

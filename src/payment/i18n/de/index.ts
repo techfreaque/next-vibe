@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "Was zu tun ist",
+    dossier: "Dossier",
+    amount: "Betrag",
     member: "Zweite Whop-Mitgliedschaft für dasselbe Konto ({{amount}})",
     checkoutTwice: "Whop-Checkout doppelt bezahlt ({{amount}})",
     sameCheckout:
@@ -29,42 +32,6 @@ export const translations: typeof enTranslations = {
     first: "Erste Zahlung",
     second: "Zweite Zahlung",
     unknown: "Unbekannt",
-  },
-  reviewMail: {
-    methodsSubject: "Hohes Risiko bei Konto {{id}}",
-    methodsIntro:
-      "Innerhalb von {{minutes}} Minuten wurden mehrere Zahlungsmethoden versucht. Prüfe die Versuche und die bisherigen Zahlungen.",
-    earlierPayments: "Frühere bezahlte Käufe",
-    method: "Zahlungsmethode",
-    action: "Was zu tun ist",
-    decide:
-      "Öffne die Zahlungsprüfung und entscheide, welche Zahlungen bleiben und welche erstattet werden.",
-    verifyOutcome:
-      "Öffne das Zahlungsdossier und prüfe den dokumentierten Ausgang.",
-    reviewList: "Zu prüfende Zahlungen",
-    automaticRefunds: "Automatische Erstattungen",
-    amount: "Betrag",
-    account: "Konto",
-    dossier: "Dossier",
-    payment: "Zahlung",
-    risk: "Risiko",
-    signals: "Signale",
-    refund: "Rückerstattung",
-    clearSubject: "Über die Rückerstattung für Zahlung {{id}} entscheiden",
-    clearIntro:
-      "Eine Betrugsregel hat diese eingezogene Kartenzahlung zur manuellen Prüfung markiert. Es wurde nichts erstattet.",
-    issuer: "Kartenaussteller",
-    case: "Fall im Konfliktlösungscenter",
-    flaggedSubject: "{{source}} meldet {{id}}. Offene Zahlungen: {{count}}",
-    flaggedIntro: "{{source}} hat die Zahlung {{id}} gemeldet.",
-    noReason: "Kein Grund angegeben",
-    started:
-      "Für diese Zahlungen desselben Kontos wurde eine vorsorgliche Rückerstattung eingeleitet. Jede bestätigte Rückerstattung wird separat per E-Mail gemeldet.",
-    failed:
-      "Für diese Zahlungen desselben Kontos konnte die vorsorgliche Rückerstattung nicht eingeleitet werden. Bitte manuell erstatten.",
-    pending:
-      "Für diese Zahlungen steht die Entscheidung über die Rückerstattung aus.",
-    manual: "Für die manuelle Rückerstattung einen Befehl pro Konto ausführen:",
   },
   // Import sub-domain translations
   checkout: {

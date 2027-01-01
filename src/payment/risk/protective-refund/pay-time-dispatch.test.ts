@@ -11,7 +11,6 @@ import {
   buildPreCaptureAttemptSnapshot,
   preCaptureSnapshotSchema,
 } from "../pre-capture-snapshot";
-import { dossierUrl } from "../review-alert";
 import { type PaymentRiskFacts, scorePaymentRisk } from "../rules";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -290,6 +289,7 @@ describe("pre-capture attempt snapshot", () => {
     const attempt = buildPreCaptureAttemptSnapshot(
       {
         id: "pay_test_snapshot",
+        checkout_configuration_id: null,
         risk_score: 28,
         risk_level: "normal",
         three_ds_verified: false,
@@ -331,12 +331,4 @@ describe("pre-capture attempt snapshot", () => {
       failureCode: "do_not_honor",
     });
   });
-});
-
-it("links the review alert to the account's dossier", () => {
-  const url = new URL(dossierUrl("3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47"));
-  expect(url.pathname).toEndWith("/tools/payment-attempt-dossier");
-  expect(url.searchParams.get("arg.userId")).toBe(
-    "3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
-  );
 });

@@ -1,0 +1,2 @@
+ALTER TABLE "public_free_tier_daily_cap" ALTER COLUMN "alerts" SET DEFAULT '{"hourlyAlertEnabled":true,"hourlyDigestHours":3}'::jsonb;--> statement-breakpoint
+ALTER TABLE "alert_case_events" ADD COLUMN "note" text;

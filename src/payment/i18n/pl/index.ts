@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "Co zrobić",
+    dossier: "Historia konta",
+    amount: "Kwota",
     member: "Drugie członkostwo Whop na tym samym koncie ({{amount}})",
     checkoutTwice: "Dwukrotnie opłacono tę samą transakcję Whop ({{amount}})",
     sameCheckout:
@@ -28,40 +31,6 @@ export const translations: typeof enTranslations = {
     first: "Pierwsza płatność",
     second: "Druga płatność",
     unknown: "Brak danych",
-  },
-  reviewMail: {
-    methodsSubject: "Wysokie ryzyko na koncie {{id}}",
-    methodsIntro:
-      "W ciągu {{minutes}} minut próbowano płacić kilkoma metodami. Sprawdź próby i historię konta.",
-    earlierPayments: "Wcześniejsze opłacone zakupy",
-    method: "Metoda płatności",
-    action: "Co zrobić",
-    decide:
-      "Otwórz przegląd płatności i zdecyduj, które płatności zatrzymać, a które zwrócić.",
-    verifyOutcome: "Otwórz dokumentację płatności i sprawdź zapisany wynik.",
-    reviewList: "Płatności do sprawdzenia",
-    automaticRefunds: "Automatyczne zwroty",
-    amount: "Kwota",
-    account: "Konto",
-    dossier: "Historia konta",
-    payment: "Płatność",
-    risk: "Ryzyko",
-    signals: "Sygnały",
-    refund: "Zwrot",
-    clearSubject: "Płatność {{id}} wymaga decyzji o zwrocie",
-    clearIntro:
-      "Reguła wykrywania oszustw skierowała pobraną płatność kartą do ręcznej weryfikacji. Nie dokonano zwrotu.",
-    issuer: "Wydawca karty",
-    case: "Sprawa w centrum rozstrzygania sporów",
-    flaggedSubject: "{{source}} zgłasza {{id}}. Otwarte płatności: {{count}}",
-    flaggedIntro: "{{source}} zgłasza płatność {{id}}.",
-    noReason: "Nie podano powodu",
-    started:
-      "Rozpoczęto zwrot zapobiegawczy tych płatności z tego samego konta. Każdy potwierdzony zwrot zostanie zgłoszony osobno.",
-    failed:
-      "Nie udało się rozpocząć zwrotu zapobiegawczego tych płatności z tego samego konta. Zwróć je ręcznie.",
-    pending: "Te płatności czekają na decyzję o zwrocie.",
-    manual: "Aby wykonać zwrot ręcznie, uruchom jedno polecenie na konto:",
   },
   // Import sub-domain translations
   checkout: {

@@ -92,12 +92,12 @@ export async function buildPaymentAnomalyMail(
     figures: alert.figures,
     details: alert.details,
     action: {
-      title: t("reviewMail.action"),
+      title: t("anomalyMail.whatToDo"),
       text: [alert.risk, t("anomalyMail.action")].filter(Boolean).join(" "),
     },
     buttons: [
       {
-        label: t("reviewMail.dossier"),
+        label: t("anomalyMail.dossier"),
         href: adminToolUrl(appUrl, alert.locale, "payment-attempt-dossier", {
           userId: alert.userId,
         }),
@@ -237,7 +237,7 @@ export async function handleDuplicateWhopMembership(
         headline: t(`anomalyMail.${input.reason}`),
         userId: input.userId,
         figures: [
-          { label: t("reviewMail.amount"), value: amount },
+          { label: t("anomalyMail.amount"), value: amount },
           { label: t("anomalyMail.renewal"), value: renewal },
           {
             label: t("anomalyMail.credits"),

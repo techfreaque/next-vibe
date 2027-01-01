@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
   enums: {
     kind: {
       freePool: "Bezplatné kredity",
+      payment: "Platby a podvody",
     },
     state: {
       open: "Otvorený",
@@ -27,6 +28,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mail: {
+    note: "Poznámka",
     normal: "bežne: {{value}}",
     cause: "Najpravdepodobnejšia príčina",
     steps: "Čo robiť",
@@ -37,6 +39,23 @@ export const translations: typeof enTranslations = {
     nextOpen:
       "Len ak sa to zhorší, pribudne nová príčina alebo sa prípad vyrieši.",
     nextSolved: "Žiadny. Prípad je uzavretý.",
+  },
+  close: {
+    title: "Uzavrieť upozornenie",
+    description:
+      "Ukončí otvorené upozornenie, keď padlo rozhodnutie a nič ďalšie netreba robiť. Poznámka zostane v histórii a pôjde s posledným mailom.",
+    note: "Ako znie rozhodnutie?",
+    notePlaceholder: "Overené: skutočný človek, platby zostávajú.",
+    submit: "Uzavrieť upozornenie",
+    done: "Upozornenie je uzavreté",
+    gone: "Toto upozornenie neexistuje alebo je už uzavreté.",
+  },
+  check: {
+    title: "Skontrolovať otvorené upozornenia",
+    description:
+      "Uzavrie vybavené upozornenia a odošle maily, ktoré nemohli odísť.",
+    closed: "Uzavreté",
+    waiting: "Čakajúce maily",
   },
   widget: {
     history: "Priebeh",

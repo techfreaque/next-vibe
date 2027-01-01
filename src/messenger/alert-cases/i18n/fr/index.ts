@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
   enums: {
     kind: {
       freePool: "Crédits gratuits",
+      payment: "Paiements et fraude",
     },
     state: {
       open: "En cours",
@@ -27,6 +28,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mail: {
+    note: "Note",
     normal: "d’habitude : {{value}}",
     cause: "Cause la plus probable",
     steps: "Que faire",
@@ -37,6 +39,23 @@ export const translations: typeof enTranslations = {
     nextOpen:
       "Seulement si la situation empire, si une nouvelle cause apparaît ou si le cas est résolu.",
     nextSolved: "Aucun. Le cas est clos.",
+  },
+  close: {
+    title: "Clore une alerte",
+    description:
+      "Met fin à une alerte quand tu as tranché et qu’il ne reste rien à faire. La note reste dans l’historique et part avec le dernier mail.",
+    note: "Qu’as-tu décidé ?",
+    notePlaceholder: "Vérifié : une vraie personne, on garde les paiements.",
+    submit: "Clore l’alerte",
+    done: "Alerte close",
+    gone: "Cette alerte n’existe pas ou est déjà close.",
+  },
+  check: {
+    title: "Vérifier les alertes ouvertes",
+    description:
+      "Clôt les alertes réglées et envoie les mails qui n’ont pas pu partir.",
+    closed: "Closes",
+    waiting: "Mails en attente",
   },
   widget: {
     history: "Historique",

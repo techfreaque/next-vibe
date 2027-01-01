@@ -303,6 +303,7 @@ export function renderInternalMail({
                       marginTop: "8px",
                       overflowWrap: "anywhere",
                       padding: "8px 10px",
+                      whiteSpace: "pre-wrap",
                     }}
                   >
                     {command}

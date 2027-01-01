@@ -1,104 +1,225 @@
-import { expect, it, spyOn } from "bun:test";
-import { inArray } from "drizzle-orm";
+import { afterEach, beforeEach, expect, it, mock } from "bun:test";
+import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { createTestUser, deleteTestUser } from "next-vibe/tooling/testing/testing-suite/test-users";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
-import * as platformSend from "@/messenger/system-mailbox/platform-send";
+import { alertCases } from "@/messenger/alert-cases/db";
+import { AlertCaseState, AlertKind } from "@/messenger/alert-cases/enum";
+import { scopedTranslation as casesTranslation } from "@/messenger/alert-cases/i18n";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
+import type {
+  PlatformMailInput,
+  PlatformMailResult,
+} from "@/messenger/system-mailbox/platform-send";
 
-import { paymentTransactions } from "../db";
-import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
-import { type RiskReviewReason, sendRiskReviewAlert } from "./review-alert";
+import { paymentRefunds, paymentTransactions } from "../db";
+import {
+  CheckoutMode,
+  PaymentProvider,
+  PaymentStatus,
+  RefundStatus,
+} from "../enum";
+import { sendReversalOpsMail } from "../refund/ops-mail";
+import { FlaggedBy } from "./alert/enum";
+import { sendRiskReviewAlert } from "./review-alert";
 
 const logger = createEndpointLogger(false, "en-US");
+const { t } = casesTranslation.scopedT("en-US");
+const realDeps = AlertCasesRepository.deps;
+const send = mock(
+  async (mail: PlatformMailInput): Promise<PlatformMailResult> => ({
+    ok: mail.subject !== "",
+    detail: "sent",
+    messageId: "<first@test>",
+  }),
+);
+let userId = "";
 
-it("mails both ops inboxes once per payment, and again after a held mail", async () => {
-  await pgliteReady;
-  const userId = "3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47";
-  const [payment] = await db
+const pay = async (
+  amount: string,
+  status: (typeof paymentTransactions.$inferInsert)["status"],
+): Promise<string> => {
+  const [row] = await db
     .insert(paymentTransactions)
     .values({
+      userId,
       providerSessionId: `ch_${crypto.randomUUID()}`,
-      amount: "20.00",
+      amount,
       currency: "USD",
       provider: PaymentProvider.WHOP,
       mode: CheckoutMode.PAYMENT,
-      status: PaymentStatus.SUCCEEDED,
+      status,
     })
     .returning({ id: paymentTransactions.id });
-  const paymentId = payment?.id ?? "";
-  const send = spyOn(platformSend, "sendViaPlatformMailer");
-  const alert = (reason: RiskReviewReason = "clearScore"): Promise<boolean> =>
-    sendRiskReviewAlert(
-      {
-        paymentId,
-        userId,
-        reason,
-        subject: "review",
-        content: { headline: "No refund was issued." },
-      },
-      logger,
-      true,
-    );
-  try {
-    send.mockResolvedValueOnce({ ok: false, detail: "held", deferred: true });
-    expect(await alert()).toBe(false);
-    send.mockResolvedValue({ ok: true, detail: "sent" });
-    expect(await alert()).toBe(true);
-    expect(await alert()).toBe(false);
-    expect(send).toHaveBeenCalledTimes(2);
-    const [mail] = send.mock.calls[1] ?? [];
-    const [to, ccEmail] = conversionMailRecipients();
-    expect(mail?.to).toBe(to);
-    expect(mail?.ccEmail).toBe(ccEmail);
-    expect(mail?.subject).toBe("[risk review] [clear-score] review");
-    expect(mail?.text).toContain(paymentId);
-    expect(mail?.text).toContain(
-      `/tools/payment-attempt-dossier?arg.userId=${userId}`,
-    );
-    expect(await alert("issuerFlag")).toBe(true);
-    expect(await alert("issuerFlag")).toBe(false);
-    expect(send.mock.calls[2]?.[0].subject).toBe(
-      "[risk review] [issuer-flag] review",
-    );
-  } finally {
-    send.mockRestore();
+  return row?.id ?? "";
+};
+const readCase = async (): Promise<typeof alertCases.$inferSelect | undefined> =>
+  (
     await db
-      .delete(paymentTransactions)
-      .where(inArray(paymentTransactions.id, [paymentId]));
-  }
+      .select()
+      .from(alertCases)
+      .where(
+        and(
+          eq(alertCases.kind, AlertKind.PAYMENT),
+          eq(alertCases.caseKey, userId),
+        ),
+      )
+  )[0];
+
+beforeEach(async () => {
+  await pgliteReady;
+  const created = await createTestUser(
+    `review-${crypto.randomUUID()}@example-test.invalid`,
+  );
+  userId = created.success ? created.data.user.id : "";
+  send.mockClear();
+  AlertCasesRepository.deps = { mails: () => true, send };
+});
+
+afterEach(async () => {
+  AlertCasesRepository.deps = realDeps;
+  await db.delete(alertCases).where(eq(alertCases.caseKey, userId));
+  await db
+    .delete(paymentTransactions)
+    .where(eq(paymentTransactions.userId, userId));
+  await deleteTestUser(userId);
+});
+
+it("asks once for a decision, with the finished refund and keep commands", async () => {
+  const paymentId = await pay("20.00", PaymentStatus.SUCCEEDED);
+  const ask = (): Promise<boolean> =>
+    sendRiskReviewAlert(
+      { paymentId, userId, reason: "clearScore", paymentIds: [paymentId] },
+      logger,
+    );
+  send.mockResolvedValueOnce({ ok: false, detail: "held", deferred: true });
+  expect(await ask()).toBe(true);
+  expect(await ask()).toBe(false);
+  expect(send).toHaveBeenCalledTimes(1);
+  // Held by the send pace: the next check sends it.
+  await AlertCasesRepository.check(logger, t);
+  await AlertCasesRepository.check(logger, t);
+  expect(send).toHaveBeenCalledTimes(2);
+
+  const open = await readCase();
+  const mail = send.mock.calls[1]?.[0];
+  const [to, ccEmail] = conversionMailRecipients();
+  expect(mail).toMatchObject({ to, ccEmail });
+  expect(mail?.subject).toContain("[risk review] Decide on $20.00");
+  expect(mail?.text).toContain(
+    `vibe --hermes --thea protective-refund --paymentIds=${paymentId}`,
+  );
+  expect(mail?.text).toContain(
+    `vibe --hermes --thea alert-case-close --id=${open?.id}`,
+  );
+  expect(mail?.text).toContain(
+    `/tools/payment-attempt-dossier?arg.userId=${userId}`,
+  );
+
+  // The decision to keep the money ends the case in the same thread.
+  const note = "One real person";
+  await AlertCasesRepository.close({ id: open?.id ?? "", note }, logger, t);
+  expect((await readCase())?.state).toBe(AlertCaseState.SOLVED);
+  expect(send.mock.calls[2]?.[0]).toMatchObject({
+    reply: { messageId: "<first@test>" },
+    text: expect.stringContaining(note),
+  });
+  const again = await AlertCasesRepository.close(
+    { id: open?.id ?? "", note },
+    logger,
+    t,
+  );
+  expect(again.success).toBe(false);
 }, 30_000);
 
-it("claims one method review per account across concurrently opened checkouts", async () => {
-  await pgliteReady;
-  const created = await createTestUser(`review-methods-${crypto.randomUUID()}@example-test.invalid`);
-  if (!created.success) {
-    throw new Error("test user setup failed");
-  }
-  const userId = created.data.user.id;
-  const send = spyOn(platformSend, "sendViaPlatformMailer").mockResolvedValue({ ok: true, detail: "sent" });
-  try {
-    const rows = await db.insert(paymentTransactions).values(
-      ["bank", "card"].map((method): typeof paymentTransactions.$inferInsert => ({
-        userId, providerSessionId: `ch_${method}_${crypto.randomUUID()}`,
-        amount: "5.00", currency: "USD", provider: PaymentProvider.WHOP,
-        mode: CheckoutMode.PAYMENT, status: PaymentStatus.PENDING,
-      })),
-    ).returning({ id: paymentTransactions.id });
-    const results = await Promise.all(rows.map(({ id }) =>
-      sendRiskReviewAlert({
-        paymentId: id, userId, reason: "methodVelocity",
-        subject: "review", content: { headline: "Review payment methods" },
-      }, logger, true),
-    ));
-    expect(results.filter(Boolean)).toHaveLength(1);
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0]?.[0].subject).toBe("[risk review] [payment-methods] review");
-    expect(send.mock.calls[0]?.[0].text).toContain(userId);
-  } finally {
-    send.mockRestore();
-    await deleteTestUser(userId);
-  }
+it("says that nothing is left to decide when every flagged payment goes back", async () => {
+  const paymentId = await pay("20.00", PaymentStatus.SUCCEEDED);
+  await sendRiskReviewAlert(
+    {
+      paymentId,
+      userId,
+      reason: "issuerFlag",
+      paymentIds: [],
+      returning: [paymentId],
+      flaggedBy: FlaggedBy.ISSUER,
+    },
+    logger,
+  );
+  expect(send.mock.calls[0]?.[0].subject).toContain("nothing to decide");
+  expect((await readCase())?.state).toBe(AlertCaseState.SOLVED);
+}, 30_000);
+
+it("closes the decision by itself once the money went back", async () => {
+  const paymentId = await pay("20.00", PaymentStatus.SUCCEEDED);
+  await sendRiskReviewAlert(
+    { paymentId, userId, reason: "clearScore", paymentIds: [paymentId] },
+    logger,
+  );
+  await db
+    .update(paymentTransactions)
+    .set({ status: PaymentStatus.REFUNDED })
+    .where(eq(paymentTransactions.id, paymentId));
+  await db.insert(paymentRefunds).values({
+    userId,
+    transactionId: paymentId,
+    providerRefundId: `rf_${paymentId}`,
+    amount: "20.00",
+    currency: "USD",
+    status: RefundStatus.SUCCEEDED,
+    metadata: { source: "admin" },
+  });
+  await sendReversalOpsMail(
+    {
+      kind: "refund",
+      transactionId: paymentId,
+      reference: `rf_${paymentId}`,
+    },
+    "sent",
+    logger,
+  );
+  await AlertCasesRepository.check(logger, t);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls[1]?.[0]).toMatchObject({
+    subject: expect.stringContaining("$20.00 refunded"),
+    reply: { messageId: "<first@test>" },
+  });
+  expect((await readCase())?.state).toBe(AlertCaseState.SOLVED);
+}, 30_000);
+
+it("reports many payment methods once per account, when the attempt is stored", async () => {
+  const ids = [
+    await pay("5.00", PaymentStatus.PENDING),
+    await pay("5.00", PaymentStatus.PENDING),
+  ];
+  const results = await Promise.all(
+    ids.map((paymentId) =>
+      sendRiskReviewAlert(
+        { paymentId, userId, reason: "methodVelocity", paymentIds: [] },
+        logger,
+      ),
+    ),
+  );
+  expect(results.filter(Boolean)).toHaveLength(1);
+  expect(send).toHaveBeenCalledTimes(0);
+  await AlertCasesRepository.check(logger, t);
+  expect(send).toHaveBeenCalledTimes(1);
+  const mail = send.mock.calls[0]?.[0];
+  expect(mail?.subject).toContain("nothing was charged");
+  expect(mail?.text).toContain(
+    `set-card-payments-blocked --userId=${userId} --blocked=true`,
+  );
+  expect(mail?.text).toContain("--blocked=false");
+  // A day without new attempts ends it.
+  await AlertCasesRepository.check(
+    logger,
+    t,
+    new Date(Date.now() + 25 * 3_600_000),
+  );
+  expect((await readCase())?.state).toBe(AlertCaseState.SOLVED);
 }, 30_000);

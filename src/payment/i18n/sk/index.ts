@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "Čo urobiť",
+    dossier: "Prehľad účtu",
+    amount: "Suma",
     member: "Druhé členstvo Whop na rovnakom účte ({{amount}})",
     checkoutTwice: "Rovnaká objednávka Whop bola uhradená dvakrát ({{amount}})",
     sameCheckout:
@@ -28,40 +31,6 @@ export const translations: typeof enTranslations = {
     first: "Prvá platba",
     second: "Druhá platba",
     unknown: "Neznáme",
-  },
-  reviewMail: {
-    methodsSubject: "Vysoké riziko na účte {{id}}",
-    methodsIntro:
-      "Za {{minutes}} minút sa použilo viac spôsobov platby. Skontrolujte pokusy a históriu účtu.",
-    earlierPayments: "Predchádzajúce zaplatené nákupy",
-    method: "Spôsob platby",
-    action: "Čo urobiť",
-    decide:
-      "Otvorte kontrolu platieb a rozhodnite, ktoré platby ponechať a ktoré vrátiť.",
-    verifyOutcome: "Otvor spis platby a over zaznamenaný výsledok.",
-    reviewList: "Platby na kontrolu",
-    automaticRefunds: "Automatické vrátenia",
-    amount: "Suma",
-    account: "Účet",
-    dossier: "Prehľad účtu",
-    payment: "Platba",
-    risk: "Riziko",
-    signals: "Signály",
-    refund: "Vrátenie platby",
-    clearSubject: "O vrátení platby {{id}} treba rozhodnúť",
-    clearIntro:
-      "Pravidlo proti podvodom označilo túto zaúčtovanú platbu kartou na manuálnu kontrolu. Platba zatiaľ nebola vrátená.",
-    issuer: "Vydavateľ karty",
-    case: "Prípad v centre riešenia sporov",
-    flaggedSubject: "{{source}} označil {{id}}. Otvorené platby: {{count}}",
-    flaggedIntro: "{{source}} označil platbu {{id}}.",
-    noReason: "Dôvod neuvedený",
-    started:
-      "Pri týchto platbách z rovnakého účtu sa začalo preventívne vrátenie. O každej potvrdenej platbe príde samostatný e-mail.",
-    failed:
-      "Preventívne vrátenie týchto platieb z rovnakého účtu sa nepodarilo začať. Vráť ich manuálne.",
-    pending: "Tieto platby čakajú na rozhodnutie o vrátení.",
-    manual: "Pri manuálnom vrátení spusti jeden príkaz pre každý účet:",
   },
   // Import sub-domain translations
   checkout: {

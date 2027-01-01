@@ -1,51 +1,6 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  opsMail: {
-    refunded: "Rimborso di {{amount}} confermato.",
-    disputed:
-      "È stata registrata una contestazione di {{amount}} per un pagamento con carta.",
-    action: "Cosa fare",
-    disputeNext: "Controlla la contestazione e il termine per rispondere.",
-    noticeNext: "Verifica se la persona ha ricevuto la notifica.",
-    done: "Il rimborso è registrato. Non servono altre azioni.",
-    trigger: "Causa",
-    provider: "Fornitore",
-    amount: "Importo",
-    fees: "Commissioni di elaborazione originali trattenute",
-    disputeFees: "Commissioni per segnalazione dell’emittente e contestazione",
-    providerReason: "Motivo indicato dal fornitore",
-    risk: "Rischio",
-    signals: "Segnali",
-    hold: "Motivo della decisione di sospensione",
-    customerMail: "Email al cliente",
-    reference: "Riferimento",
-    payment: "Pagamento",
-    case: "Caso",
-    dossier: "Fascicolo",
-    unavailable: "non disponibile",
-    none: "nessuno registrato",
-    issuerDispute: "contestazione dell’emittente della carta",
-    manual: "rimborso cautelativo disposto dall’amministrazione",
-    blockedCard:
-      "rimborso automatico dopo una corrispondenza con un conto associato a una carta bloccata",
-    riskRule: "rimborso automatico secondo la regola di rischio",
-    issuerAlert: "rimborso automatico dopo una segnalazione dell’emittente",
-    automatic: "rimborso automatico del fornitore",
-    admin: "rimborso disposto dall’amministrazione",
-    duplicate:
-      "rimborso automatico di un pagamento duplicato dopo il cambio di carta",
-    standard: "rimborso del fornitore",
-    flagged:
-      "Rimborso automatico: l’emittente o il cliente ha segnalato {{payment}} nel centro risoluzioni",
-    thisPayment: "questo pagamento",
-    otherPayment: "il pagamento {{id}} dello stesso cliente",
-    sent: "inviata",
-    pending: "in attesa",
-    unconfirmed: "non confermata",
-    providerUnknown: "consegna da parte del fornitore sconosciuta",
-    notSent: "non inviata",
-  },
   title: "Verifica un rimborso",
   titleShort: "Rimborso",
   description:

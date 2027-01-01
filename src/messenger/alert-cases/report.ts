@@ -6,7 +6,10 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JsonValue } from "next-vibe/core/utils/json";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import type { z } from "zod";
+
+import type { InternalMailContent } from "../internal-mail";
 
 /** The operator works from the development machine (AGENTS.md, Instances). */
 const PRODUCTION_CLI = "vibe --hermes --thea";
@@ -38,18 +41,18 @@ export interface AlertReport {
   summary: string;
   effects: AlertFigure[];
   cause: { text: string; proof: string[] };
-  /** Best first. */
-  steps:
-    | []
-    | [AlertStep]
-    | [AlertStep, AlertStep]
-    | [AlertStep, AlertStep, AlertStep];
+  /** Best first, three at most. */
+  steps: AlertStep[];
   /** What happens if nobody does anything. */
   ifNothing: string;
   details: AlertFigure[];
+  /** Records for the mail. In the app the first link opens them. */
+  tables?: InternalMailContent["tables"];
 }
 
 export interface AlertContext {
+  caseId: string;
+  logger: EndpointLogger;
   locale: CountryLanguage;
   appUrl: string;
   openedAt: Date;
@@ -57,19 +60,59 @@ export interface AlertContext {
   solvedAt: Date | null;
 }
 
+interface AlertDefinition<TFacts> {
+  schema: z.ZodType<TFacts>;
+  /** The first word of the subject. Inbox rules sort by it. */
+  tag: "unbottled" | "finance" | "risk review";
+  compose: (
+    facts: TFacts,
+    context: AlertContext,
+  ) => AlertReport | Promise<AlertReport>;
+  /** Nothing is left to do. Asked right away and every few minutes. */
+  isOver?: (facts: TFacts) => Promise<boolean>;
+  /** Over when no check has reported it for this long. */
+  quietMinutes?: (facts: TFacts) => number;
+  /** Further people who get the mails. */
+  alsoTo?: (facts: TFacts) => readonly string[];
+}
+
 export interface AlertComposer {
+  tag: AlertDefinition<never>["tag"];
   /** Null when stored facts no longer fit the schema. */
-  compose: (facts: JsonValue, context: AlertContext) => AlertReport | null;
+  compose: (
+    facts: JsonValue,
+    context: AlertContext,
+  ) => Promise<AlertReport | null>;
+  isOver: (facts: JsonValue, seenAt: Date, now: Date) => Promise<boolean>;
+  alsoTo: (facts: JsonValue) => readonly string[];
 }
 
 export function defineAlert<TFacts>(
-  schema: z.ZodType<TFacts>,
-  compose: (facts: TFacts, context: AlertContext) => AlertReport,
+  alert: AlertDefinition<TFacts>,
 ): AlertComposer {
+  const parse = (facts: JsonValue): TFacts | undefined =>
+    alert.schema.safeParse(facts).data;
   return {
-    compose: (facts, context) => {
-      const parsed = schema.safeParse(facts);
-      return parsed.success ? compose(parsed.data, context) : null;
+    tag: alert.tag,
+    compose: async (stored, context) => {
+      const facts = parse(stored);
+      return facts === undefined ? null : await alert.compose(facts, context);
+    },
+    isOver: async (stored, seenAt, now) => {
+      const facts = parse(stored);
+      if (facts === undefined) {
+        return false;
+      }
+      const quiet = alert.quietMinutes?.(facts);
+      return (
+        (quiet !== undefined &&
+          now.getTime() - seenAt.getTime() >= quiet * 60_000) ||
+        ((await alert.isOver?.(facts)) ?? false)
+      );
+    },
+    alsoTo: (stored) => {
+      const facts = parse(stored);
+      return facts === undefined ? [] : (alert.alsoTo?.(facts) ?? []);
     },
   };
 }

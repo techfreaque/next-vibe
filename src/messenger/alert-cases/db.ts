@@ -65,6 +65,8 @@ export const alertCaseEvents = pgTable(
       .references(() => alertCases.id, { onDelete: "cascade" }),
     event: text("event", { enum: AlertCaseEventDB }).notNull(),
     facts: jsonb("facts").$type<AlertFacts>().notNull(),
+    /** What the person who closed it wrote. */
+    note: text("note"),
     at: timestamp("at", { withTimezone: true }).notNull(),
     /** Null until the mail server took the mail. */
     mailedAt: timestamp("mailed_at", { withTimezone: true }),

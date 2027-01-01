@@ -1,7 +1,6 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -12,11 +11,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { AlertSeverity, FinanceAlertType } from "@/finance/enum";
-import { isFinanceProductionInstance } from "@/finance/env";
-import type { AlertCandidate } from "@/finance/logic";
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 
 import { paymentTransactions } from "../../../db";
+import { minorToDecimal } from "../../../money";
 import {
   getWhopAccountId,
   getWhopPayment,
@@ -24,8 +23,8 @@ import {
   isWhopReviewHold,
   listWhopPayments,
 } from "../../../providers/whop/api";
-import { checkoutRiskOfferMetadata } from "../../checkout-prevention";
-import { paymentRiskAssessments } from "../../db";
+import { PaymentAlertEvent } from "../../alert/enum";
+import type { PaymentAlertFacts } from "../../alert/facts";
 import { paymentEvidenceDate } from "../../provider-evidence";
 import { paymentHoldReviews } from "../db";
 import {
@@ -34,18 +33,15 @@ import {
   whopHeldBuyerAmount,
 } from "../decide";
 import { HoldOutcome } from "../enum";
-import { OVERDUE_WHOP_HOLD_ALERT_PREFIX } from "./constants";
+import { REVIEW_AUTO_CAPTURE_MS } from "./constants";
 import type { WhopHoldSweepResponse } from "./definition";
 import type { WhopHoldSweepT } from "./i18n";
 
 const OVERDUE_MS = 5 * 60_000;
-// Whop schedules review-rule capture 48 hours after authorization.
-const REVIEW_AUTO_CAPTURE_MS = 48 * 60 * 60_000;
 
 export async function sweepWhopHolds(
   dryRun: boolean,
   logger: EndpointLogger,
-  locale: CountryLanguage,
   t: WhopHoldSweepT,
   now = new Date(),
   signal?: AbortSignal,
@@ -126,7 +122,6 @@ export async function sweepWhopHolds(
   for (const paymentId of pendingIds) {
     paymentIds.add(paymentId);
   }
-  const alerts: AlertCandidate[] = [];
   for (const paymentId of paymentIds) {
     if (signal?.aborted) {
       break;
@@ -206,94 +201,49 @@ export async function sweepWhopHolds(
       ageMs,
       outcome,
     });
-    if (isFinanceProductionInstance) {
-      const review = await db
-        .select({
-          userId: paymentHoldReviews.userId,
-          score: paymentHoldReviews.score,
-          reason: paymentHoldReviews.reason,
-          signals: paymentRiskAssessments.signals,
-          completedAt: paymentHoldReviews.completedAt,
-          checkoutMetadata: paymentTransactions.metadata,
-        })
-        .from(paymentHoldReviews)
-        .leftJoin(
-          paymentRiskAssessments,
-          eq(
-            paymentRiskAssessments.paymentTransactionId,
-            paymentHoldReviews.paymentTransactionId,
-          ),
-        )
-        .leftJoin(
-          paymentTransactions,
-          eq(paymentTransactions.id, paymentHoldReviews.paymentTransactionId),
-        )
-        .where(eq(paymentHoldReviews.providerPaymentId, paymentId))
-        .limit(1)
-        .then(([row]) => row)
-        .catch((error) => {
-          logger.error(
-            "Could not load the decided Whop hold for its overdue alert",
-            {
-              paymentId,
-              outcome,
-              error: parseError(error),
-            },
-          );
-          return undefined;
-        });
-      const signals = (review?.signals ?? [])
-        .filter(({ points }) => points > 0)
-        .toSorted((left, right) => right.points - left.points)
-        .slice(0, 3);
-      const amount = whopHeldBuyerAmount(payment);
-      const checkout = checkoutRiskOfferMetadata.safeParse(
-        review?.checkoutMetadata,
-      ).data;
-      const upstream = checkoutRiskOfferMetadata.safeParse(
-        payment.metadata,
-      ).data;
-      const planId = checkout?.planId ?? upstream?.planId;
-      const productId = checkout?.productId ?? upstream?.productId;
-      alerts.push({
-        type: FinanceAlertType.CHECKOUT_STALL,
-        severity: AlertSeverity.CRITICAL,
-        subject: "payments",
-        dedupKey: `${OVERDUE_WHOP_HOLD_ALERT_PREFIX}${paymentId}`,
-        message: t("overdueAlert", { minutes: OVERDUE_MS / 60_000 }),
-        metadata: {
-          paymentId,
-          authorizedAt: new Date(authorizedAt).toISOString(),
-          holdOutcome: outcome,
-          holdAgeMs: Math.max(
-            ageMs,
-            (review?.completedAt?.getTime() ?? authorizedAt) - authorizedAt,
-          ),
-          holdUserId: review?.userId ?? null,
-          holdRiskScore: review?.score ?? null,
-          holdReason: review?.reason ?? null,
-          holdPlanId: typeof planId === "string" ? planId : null,
-          holdProductId: typeof productId === "string" ? productId : null,
-          holdAmountMinor: amount?.amountMinor ?? null,
-          holdCurrency: amount?.currency ?? null,
-          holdSignal1: signals[0]?.code ?? null,
-          holdSignal2: signals[1]?.code ?? null,
-          holdSignal3: signals[2]?.code ?? null,
-        },
-      });
+    if (
+      result.success &&
+      outcome !== HoldOutcome.HELD &&
+      outcome !== HoldOutcome.PENDING
+    ) {
+      continue;
     }
-  }
-  if (alerts.length > 0) {
-    const { FinanceRepository } = await import("@/finance/repository");
-    const thresholds = await FinanceRepository.loadThresholds();
-    await FinanceRepository.raiseAlerts(
-      alerts,
-      thresholds,
-      false,
-      now,
-      undefined,
+    const [checkout] = await db
+      .select({
+        id: paymentTransactions.id,
+        userId: paymentTransactions.userId,
+      })
+      .from(paymentHoldReviews)
+      .innerJoin(
+        paymentTransactions,
+        eq(paymentTransactions.id, paymentHoldReviews.paymentTransactionId),
+      )
+      .where(eq(paymentHoldReviews.providerPaymentId, paymentId))
+      .limit(1);
+    const amount = whopHeldBuyerAmount(payment);
+    await AlertCasesRepository.raise(
+      {
+        kind: AlertKind.PAYMENT,
+        key: checkout?.userId ?? paymentId,
+        severity: 2,
+        cause: `hold:${paymentId}`,
+        facts: {
+          event: PaymentAlertEvent.HELD,
+          at: now.toISOString(),
+          userId: checkout?.userId ?? null,
+          paymentIds: checkout ? [checkout.id] : [],
+          hold: {
+            providerPaymentId: paymentId,
+            money: amount && {
+              amount: minorToDecimal(amount.amountMinor),
+              currency: amount.currency,
+            },
+            sinceMinutes: Math.floor(ageMs / 60_000),
+          },
+        } satisfies PaymentAlertFacts,
+      },
       logger,
-      locale,
+      now,
     );
   }
   if (failed) {

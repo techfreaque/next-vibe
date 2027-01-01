@@ -6,6 +6,7 @@
  */
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -19,12 +20,16 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
+import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import type definition from "./definition";
@@ -33,6 +38,14 @@ import { AlertCaseState } from "./enum";
 
 function CaseCard({ alert }: { alert: AlertCase }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const close = async (): Promise<void> => {
+    const { default: definitions } = await import("./definition");
+    navigation.push(definitions.POST, {
+      data: { id: alert.id },
+      popNavigationOnSuccess: 1,
+    });
+  };
   const dateTime = new Intl.DateTimeFormat(toIntlLocale(useWidgetLocale()), {
     dateStyle: "medium",
     timeStyle: "short",
@@ -110,11 +123,24 @@ function CaseCard({ alert }: { alert: AlertCase }): JSX.Element {
           <Span>{alert.ifNothing}</Span>
         </Div>
       )}
+      {alert.state === AlertCaseState.OPEN && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onClick={close}
+        >
+          {t("close.submit")}
+        </Button>
+      )}
       <SectionGroup title={t("widget.history")} collapsible defaultOpen={false}>
         <Div className="flex flex-col gap-1 text-sm">
-          {(alert.history ?? []).map(({ event, at }) => (
+          {(alert.history ?? []).map(({ event, at, note }) => (
             <Span key={`${event}${String(at)}`}>
-              {`${dateTime.format(new Date(at))} · ${t(event)}`}
+              {[dateTime.format(new Date(at)), t(event), note]
+                .filter(Boolean)
+                .join(" · ")}
             </Span>
           ))}
         </Div>
@@ -154,6 +180,33 @@ export function AlertCasesWidget({
       {(data?.cases ?? []).map((alert) => (
         <CaseCard key={alert.id} alert={alert} />
       ))}
+    </WidgetShell>
+  );
+}
+
+export function AlertCaseCloseWidget({
+  field,
+}: {
+  field: typeof definition.POST.fields;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const result = useWidgetValue<typeof definition.POST>();
+  return (
+    <WidgetShell>
+      <WidgetHeader
+        title={t("close.title")}
+        subtitle={t("close.description")}
+      />
+      <FormAlertWidget field={{}} />
+      {result ? (
+        <P>{t("close.done")}</P>
+      ) : (
+        <>
+          <UuidFieldWidget fieldName="id" field={field.children.id} />
+          <TextareaFieldWidget fieldName="note" field={field.children.note} />
+          <SubmitButtonWidget field={field.children.submit} />
+        </>
+      )}
     </WidgetShell>
   );
 }

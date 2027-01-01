@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
   enums: {
     kind: {
       freePool: "Créditos grátis",
+      payment: "Pagamentos e fraude",
     },
     state: {
       open: "Aberto",
@@ -27,6 +28,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mail: {
+    note: "Nota",
     normal: "normal: {{value}}",
     cause: "Causa mais provável",
     steps: "O que fazer",
@@ -36,6 +38,23 @@ export const translations: typeof enTranslations = {
     next: "Próximo e-mail",
     nextOpen: "Só se piorar, surgir outra causa ou o caso for resolvido.",
     nextSolved: "Nenhum. O caso está encerrado.",
+  },
+  close: {
+    title: "Fechar um alerta",
+    description:
+      "Encerra um alerta aberto quando a decisão está tomada e não resta nada a fazer. A nota fica no histórico e segue no último e-mail.",
+    note: "O que você decidiu?",
+    notePlaceholder: "Verificado: pessoa real, os pagamentos ficam.",
+    submit: "Fechar alerta",
+    done: "Alerta fechado",
+    gone: "Este alerta não existe ou já está fechado.",
+  },
+  check: {
+    title: "Verificar alertas abertos",
+    description:
+      "Fecha os alertas resolvidos e envia os e-mails que não puderam sair.",
+    closed: "Fechados",
+    waiting: "E-mails em espera",
   },
   widget: {
     history: "Histórico",

@@ -12,6 +12,7 @@ export const translations = {
   enums: {
     kind: {
       freePool: "Free credits",
+      payment: "Payments and fraud",
     },
     state: {
       open: "Open",
@@ -25,6 +26,7 @@ export const translations = {
     },
   },
   mail: {
+    note: "Note",
     normal: "normal: {{value}}",
     cause: "Most likely cause",
     steps: "What to do",
@@ -34,6 +36,23 @@ export const translations = {
     next: "Next mail",
     nextOpen: "Only when it gets worse, has a new cause or is solved.",
     nextSolved: "None. This case is closed.",
+  },
+  close: {
+    title: "Close an alert",
+    description:
+      "Ends an open alert when you decided and nothing is left to do. The note stays in its history and goes out with the last mail.",
+    note: "What did you decide?",
+    notePlaceholder: "Checked: one real person, keep the payments.",
+    submit: "Close alert",
+    done: "Alert closed",
+    gone: "This alert is closed already or does not exist.",
+  },
+  check: {
+    title: "Check open alerts",
+    description:
+      "Closes alerts that are over and sends the mails that could not leave.",
+    closed: "Closed",
+    waiting: "Mails that waited",
   },
   widget: {
     history: "History",

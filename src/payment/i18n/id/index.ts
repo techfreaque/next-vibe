@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "Yang perlu dilakukan",
+    dossier: "Riwayat akun",
+    amount: "Jumlah",
     member: "Keanggotaan Whop kedua pada akun yang sama ({{amount}})",
     checkoutTwice: "Checkout Whop yang sama dibayar dua kali ({{amount}})",
     sameCheckout:
@@ -29,42 +32,6 @@ export const translations: typeof enTranslations = {
     first: "Pembayaran pertama",
     second: "Pembayaran kedua",
     unknown: "Tidak diketahui",
-  },
-  reviewMail: {
-    methodsSubject: "Risiko tinggi pada akun {{id}}",
-    methodsIntro:
-      "Beberapa metode pembayaran dicoba dalam {{minutes}} menit. Periksa percobaan dan riwayat akun.",
-    earlierPayments: "Pembelian yang sudah dibayar",
-    method: "Metode pembayaran",
-    action: "Yang perlu dilakukan",
-    decide:
-      "Buka peninjauan dan putuskan pembayaran mana yang akan dipertahankan atau dikembalikan.",
-    verifyOutcome:
-      "Buka berkas pembayaran untuk memeriksa hasil yang tercatat.",
-    reviewList: "Pembayaran untuk ditinjau",
-    automaticRefunds: "Pengembalian dana otomatis",
-    amount: "Jumlah",
-    account: "Akun",
-    dossier: "Riwayat akun",
-    payment: "Pembayaran",
-    risk: "Risiko",
-    signals: "Sinyal",
-    refund: "Pengembalian dana",
-    clearSubject: "Pembayaran {{id}} perlu keputusan pengembalian dana",
-    clearIntro:
-      "Aturan pencegahan penipuan menandai pembayaran kartu yang telah ditagih ini untuk ditinjau manual. Belum ada pengembalian dana.",
-    issuer: "Penerbit kartu",
-    case: "Kasus Pusat Resolusi",
-    flaggedSubject: "{{source}} menandai {{id}}. Pembayaran terbuka: {{count}}",
-    flaggedIntro: "{{source}} menandai pembayaran {{id}}.",
-    noReason: "Alasan tidak diberikan",
-    started:
-      "Pengembalian dana preventif telah dimulai untuk pembayaran dari akun yang sama ini. Setiap konfirmasi akan dikirim melalui email terpisah.",
-    failed:
-      "Pengembalian dana preventif untuk pembayaran dari akun yang sama ini gagal dimulai. Kembalikan dananya secara manual.",
-    pending: "Pembayaran ini masih menunggu keputusan pengembalian dana.",
-    manual:
-      "Untuk mengembalikan dana secara manual, jalankan satu perintah per akun:",
   },
   // Import sub-domain translations
   checkout: {

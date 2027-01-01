@@ -918,7 +918,7 @@ describe.skipIf(!secret)("held Whop payments", () => {
       answers.capture = () => Response.json(paid);
       const { t } = sweepTranslation.scopedT("en-US");
       await Promise.all([
-        sweepWhopHolds(false, logger, "en-US", t),
+        sweepWhopHolds(false, logger, t),
         deliver("payment.authorized", held),
       ]);
       expect((await deliver("payment.authorized", held)).success).toBe(true);
@@ -1158,7 +1158,7 @@ describe.skipIf(!secret)("held Whop payments", () => {
       answers.get = (): Response => Response.json(scheduled);
       answers.capture = (): Response => Response.json(paid);
       const { t } = sweepTranslation.scopedT("en-US");
-      expect(await sweepWhopHolds(true, logger, "en-US", t, now)).toMatchObject(
+      expect(await sweepWhopHolds(true, logger, t, now)).toMatchObject(
         {
           success: true,
           data: { matched: 1, handled: 0, overdue: 1 },
@@ -1168,7 +1168,7 @@ describe.skipIf(!secret)("held Whop payments", () => {
       const errors = spyOn(logger, "error");
       try {
         expect(
-          await sweepWhopHolds(false, logger, "en-US", t, now),
+          await sweepWhopHolds(false, logger, t, now),
         ).toMatchObject({
           success: true,
           data: { matched: 1, handled: 1, overdue: 1 },
@@ -1218,7 +1218,7 @@ describe.skipIf(!secret)("held Whop payments", () => {
       answers.get = (): Response =>
         new Response("temporarily unavailable", { status: 502 });
       const { t } = sweepTranslation.scopedT("en-US");
-      expect((await sweepWhopHolds(false, logger, "en-US", t)).success).toBe(
+      expect((await sweepWhopHolds(false, logger, t)).success).toBe(
         false,
       );
       expect(await reviewOf(paymentId)).toMatchObject({
@@ -1228,7 +1228,7 @@ describe.skipIf(!secret)("held Whop payments", () => {
       // The next node sees a terminal payment that a held-only page cannot list.
       answers.get = (): Response =>
         Response.json({ ...held, status: "void", substatus: "canceled" });
-      expect(await sweepWhopHolds(false, logger, "en-US", t)).toMatchObject({
+      expect(await sweepWhopHolds(false, logger, t)).toMatchObject({
         success: true,
         data: { matched: 1, handled: 1, overdue: 0 },
       });
@@ -1239,7 +1239,7 @@ describe.skipIf(!secret)("held Whop payments", () => {
         RiskHoldState.VOIDED,
       );
       expect(await packsFor(checkoutId)).toEqual([]);
-      expect((await sweepWhopHolds(false, logger, "en-US", t)).success).toBe(
+      expect((await sweepWhopHolds(false, logger, t)).success).toBe(
         true,
       );
       expect(calls.filter(({ method }) => method === "POST")).toHaveLength(0);

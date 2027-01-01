@@ -3180,6 +3180,13 @@
       "when": 1798760242540,
       "tag": "20261231233722_alert_cases",
       "breakpoints": true
+    },
+    {
+      "idx": 455,
+      "version": "7",
+      "when": 1798761602611,
+      "tag": "20270101000002_alert_case_notes",
+      "breakpoints": true
     }
   ]
 }

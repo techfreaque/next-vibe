@@ -2,6 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   anomalyMail: {
+    whatToDo: "Que faire",
+    dossier: "Dossier",
+    amount: "Montant",
     member: "Deuxième abonnement Whop sur le même compte ({{amount}})",
     checkoutTwice: "Même commande Whop payée deux fois ({{amount}})",
     sameCheckout:
@@ -29,41 +32,6 @@ export const translations: typeof enTranslations = {
     first: "Premier paiement",
     second: "Deuxième paiement",
     unknown: "Inconnu",
-  },
-  reviewMail: {
-    methodsSubject: "Risque élevé sur le compte {{id}}",
-    methodsIntro:
-      "Plusieurs moyens de paiement ont été essayés en {{minutes}} minutes. Examinez les tentatives et l’historique du compte.",
-    earlierPayments: "Achats payés précédents",
-    method: "Moyen de paiement",
-    action: "Que faire",
-    decide:
-      "Ouvrez la page de vérification et décidez quels paiements conserver ou rembourser.",
-    verifyOutcome:
-      "Ouvrez le dossier du paiement et vérifiez le résultat consigné.",
-    reviewList: "Paiements à vérifier",
-    automaticRefunds: "Remboursements automatiques",
-    amount: "Montant",
-    account: "Compte",
-    dossier: "Dossier",
-    payment: "Paiement",
-    risk: "Risque",
-    signals: "Signaux",
-    refund: "Remboursement",
-    clearSubject: "Décision de remboursement requise pour le paiement {{id}}",
-    clearIntro:
-      "Une règle antifraude a signalé ce paiement par carte encaissé pour examen manuel. Aucun remboursement n’a eu lieu.",
-    issuer: "Émetteur de la carte",
-    case: "Dossier du Gestionnaire de litiges",
-    flaggedSubject: "{{source}} signale {{id}}. Paiements ouverts : {{count}}",
-    flaggedIntro: "{{source}} a signalé le paiement {{id}}.",
-    noReason: "Aucun motif indiqué",
-    started:
-      "Un remboursement préventif a été lancé pour ces paiements du même compte. Chaque confirmation fera l’objet d’un e-mail distinct.",
-    failed:
-      "Le remboursement préventif de ces paiements du même compte n’a pas pu démarrer. Remboursez-les manuellement.",
-    pending: "Ces paiements attendent une décision de remboursement.",
-    manual: "Pour un remboursement manuel, exécutez une commande par compte :",
   },
   checkout: {
     title: "Créer un paiement d'abonnement",

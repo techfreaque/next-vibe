@@ -1,22 +1,13 @@
 import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
-import { coreEnv } from "next-vibe/core/env";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
-import { loadCustomerMedia } from "@/messenger/customer-media/repository";
-import { customerMediaTables } from "@/messenger/customer-media/table";
-import { renderInternalMail } from "@/messenger/internal-mail";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-import {
-  isProductionMailer,
-  sendViaPlatformMailer,
-} from "@/messenger/system-mailbox/platform-send";
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 
 import { paymentAccountingEvidence } from "../accounting/db";
 import {
@@ -26,23 +17,20 @@ import {
   paymentWebhooks,
 } from "../db";
 import { PaymentProvider, RefundStatus } from "../enum";
-import { scopedTranslation as paymentTranslation } from "../i18n";
 import { minorToDecimal } from "../money";
 import { whopMoneySchema, whopMoneyToMinor } from "../providers/whop/api";
-import { loadAttemptReportMail } from "../risk/attempt-dossier/account-report";
-import { paymentRiskAssessments } from "../risk/db";
-import { paymentHoldReviews } from "../risk/hold-review/db";
-import { scopedTranslation as holdTranslation } from "../risk/hold-review/i18n";
-import { scopedTranslation as riskTranslation } from "../risk/i18n";
+import {
+  PaymentAlertEvent,
+  RefundTrigger,
+  type RefundTriggerValue,
+} from "../risk/alert/enum";
+import type { PaymentAlertFacts } from "../risk/alert/facts";
 import {
   protectiveRefundCases,
   protectiveRefundPayments,
 } from "../risk/protective-refund/db";
 import { WHOP_PAYMENT_PREFIX } from "../risk/provider-evidence";
 import { webhookPayload } from "../risk/provider-payload";
-import { dossierUrl } from "../risk/review-alert";
-import { PAYMENT_RISK_SCORE_MAX } from "../risk/rules";
-import { type PaymentRefundTranslationKey, scopedTranslation } from "./i18n";
 import { readRefundMetadata } from "./record";
 
 type Payment = typeof paymentTransactions.$inferSelect;
@@ -77,10 +65,6 @@ const reversalPaymentMetadata = z.object({
     .catch(undefined),
 });
 
-export const reversalOpsMailConfig = {
-  enabled: (): boolean => isProductionMailer() && !coreEnv.IS_PREVIEW_MODE,
-};
-
 type RefundDetails = {
   reference: string;
   amount: string;
@@ -89,26 +73,26 @@ type RefundDetails = {
 };
 
 const protectiveTriggers = {
-  manual: "opsMail.manual",
-  blocked_card: "opsMail.blockedCard",
-  risk_rule: "opsMail.riskRule",
-} satisfies Record<string, PaymentRefundTranslationKey>;
+  manual: RefundTrigger.MANUAL,
+  blocked_card: RefundTrigger.BLOCKED_CARD,
+  risk_rule: RefundTrigger.RISK_RULE,
+} as const;
 
 function providerRefundTrigger(
   meta: ReturnType<typeof readRefundMetadata>,
   admin: boolean,
   cardSwitchDuplicate: boolean,
-): PaymentRefundTranslationKey {
+): typeof RefundTriggerValue {
   if (meta.issuerAlert) {
-    return "opsMail.issuerAlert";
+    return RefundTrigger.ISSUER_ALERT;
   }
   if (meta.providerAutomatic) {
-    return "opsMail.automatic";
+    return RefundTrigger.PROVIDER;
   }
   if (admin) {
-    return "opsMail.admin";
+    return RefundTrigger.ADMIN;
   }
-  return cardSwitchDuplicate ? "opsMail.duplicate" : "opsMail.standard";
+  return cardSwitchDuplicate ? RefundTrigger.DUPLICATE : RefundTrigger.STANDARD;
 }
 
 async function stripeRefundDetails(chargeId: string): Promise<RefundDetails[]> {
@@ -217,35 +201,22 @@ async function whopPostSaleFee(payment: Payment): Promise<number | null> {
   return fees?.reduce((sum, fee) => sum + fee.minor, 0) ?? null;
 }
 
-/** One confirmed reversal notice to support and its ops copy. The row owns
- * the SMTP claim, including when a fallback provider ID is later upgraded. */
+/** Whether the customer knows. Null: the notice goes out by itself later. */
+const customerTold: Record<ReversalCustomerNotice, boolean | null> = {
+  sent: true,
+  pending: null,
+  unconfirmed: false,
+  "provider delivery unknown": false,
+  "not sent": false,
+};
+
+/** One case entry for a confirmed refund or dispute. The refund or dispute row
+ * owns the claim, including when a fallback provider ID is later upgraded. */
 export async function sendReversalOpsMail(
   target: AlertTarget,
   customerNotice: ReversalCustomerNotice | null,
   logger: EndpointLogger,
 ): Promise<void> {
-  if (!reversalOpsMailConfig.enabled()) {
-    return;
-  }
-  const locale = getInternalMailLocale();
-  const { t } = scopedTranslation.scopedT(locale);
-  const number = new Intl.NumberFormat(stableIntlLocale(locale));
-  const money = (amount: string, currency: string): string =>
-    new Intl.NumberFormat(stableIntlLocale(locale), {
-      style: "currency",
-      currency,
-      currencyDisplay: "code",
-    }).format(Number(amount));
-  const { t: riskT } = riskTranslation.scopedT(locale);
-  const { t: paymentT } = paymentTranslation.scopedT(locale);
-  const { t: holdT } = holdTranslation.scopedT(locale);
-  const noticeKeys = {
-    sent: "opsMail.sent",
-    pending: "opsMail.pending",
-    unconfirmed: "opsMail.unconfirmed",
-    "provider delivery unknown": "opsMail.providerUnknown",
-    "not sent": "opsMail.notSent",
-  } satisfies Record<ReversalCustomerNotice, PaymentRefundTranslationKey>;
   try {
     const table = target.kind === "dispute" ? paymentDisputes : paymentRefunds;
     const reference =
@@ -285,13 +256,6 @@ export async function sendReversalOpsMail(
         payment: paymentTransactions,
         caseId: protectiveRefundCases.id,
         trigger: protectiveRefundCases.trigger,
-        assessment: {
-          level: paymentRiskAssessments.level,
-          score: paymentRiskAssessments.score,
-          version: paymentRiskAssessments.rulesVersion,
-          signals: paymentRiskAssessments.signals,
-        },
-        holdReason: paymentHoldReviews.reason,
         savedNotice: sql`${table.metadata}->>'reversalOpsCustomerNotice'`,
       })
       .from(table)
@@ -307,17 +271,6 @@ export async function sendReversalOpsMail(
         protectiveRefundCases,
         eq(protectiveRefundCases.id, protectiveRefundPayments.caseId),
       )
-      .leftJoin(
-        paymentRiskAssessments,
-        eq(paymentRiskAssessments.paymentTransactionId, paymentTransactions.id),
-      )
-      .leftJoin(
-        paymentHoldReviews,
-        eq(
-          paymentHoldReviews.providerPaymentId,
-          paymentTransactions.providerPaymentIntentId,
-        ),
-      )
       .where(
         and(
           reversalMatch,
@@ -330,10 +283,16 @@ export async function sendReversalOpsMail(
         ),
       );
 
-    const [to, ccEmail] = conversionMailRecipients();
-    if (!to) {
-      return;
-    }
+    const now = new Date();
+    const reversals: {
+      payment: Payment;
+      reference: string;
+      amount: number;
+      currency: string;
+      feeMinor: number;
+      trigger: typeof RefundTriggerValue;
+      told: boolean | null;
+    }[] = [];
     for (const row of rows) {
       // The protective case sends after its own buyer-notice decision. A
       // refund webhook can arrive while that decision is still in flight.
@@ -362,7 +321,6 @@ export async function sendReversalOpsMail(
       const paymentMetadata = reversalPaymentMetadata.safeParse(
         row.payment.metadata,
       ).data;
-      const kind = target.kind === "dispute" ? "dispute" : "refund";
       const entries =
         stripeCumulative && row.payment.provider === PaymentProvider.STRIPE
           ? await stripeRefundDetails(row.reference)
@@ -388,108 +346,8 @@ export async function sendReversalOpsMail(
         meta.issuerAlert || target.kind === "dispute"
           ? await whopPostSaleFee(row.payment)
           : null;
-      const media = row.payment.userId
-        ? await loadCustomerMedia(row.payment.userId, logger)
-        : undefined;
-      const report = row.payment.userId
-        ? await loadAttemptReportMail(row.payment.userId, locale, logger)
-        : null;
+      const flagged = paymentMetadata?.issuerFlag !== undefined;
       for (const entry of entries) {
-        const flag = paymentMetadata?.issuerFlag;
-        const trigger =
-          kind === "dispute"
-            ? t("opsMail.issuerDispute")
-            : row.trigger
-              ? row.trigger === "risk_rule" && flag
-                ? t("opsMail.flagged", {
-                    payment:
-                      flag.paymentId === row.payment.id
-                        ? t("opsMail.thisPayment")
-                        : t("opsMail.otherPayment", {
-                            id: flag.paymentId.slice(0, 8),
-                          }),
-                  })
-                : t(protectiveTriggers[row.trigger])
-              : t(
-                  providerRefundTrigger(
-                    meta,
-                    entry.admin,
-                    paymentMetadata?.cardSwitchDuplicate === true,
-                  ),
-                );
-        const amount = money(entry.amount, entry.currency);
-        const headline = t(
-          kind === "dispute" ? "opsMail.disputed" : "opsMail.refunded",
-          { amount },
-        );
-        const subject = `[unbottled ${row.caseId ? "protective refund" : kind}] ${headline}`;
-        const signals = (row.assessment?.signals ?? [])
-          .filter(({ points }) => points > 0)
-          .toSorted((left, right) => right.points - left.points)
-          .slice(0, 3)
-          .map(({ code }) => riskT(code));
-        const feeLabel = (minor: number | null): string =>
-          minor === null
-            ? ""
-            : money(minorToDecimal(minor), row.payment.currency);
-        const mail = renderInternalMail({
-          locale,
-          headline,
-          figures: [
-            ...(report?.figures ?? []),
-            { label: t("opsMail.amount"), value: amount },
-            {
-              label: t("widget.originalAmount"),
-              value: money(row.payment.amount, row.payment.currency),
-            },
-            { label: t("opsMail.fees"), value: feeLabel(fee) },
-            { label: t("opsMail.disputeFees"), value: feeLabel(postSaleFee) },
-            { label: t("opsMail.customerMail"), value: t(noticeKeys[notice]) },
-          ],
-          tables: [
-            ...(report?.tables ?? []),
-            ...customerMediaTables(media, locale),
-          ],
-          sections: [
-            { title: t("opsMail.trigger"), paragraphs: [trigger] },
-            { title: t("opsMail.signals"), paragraphs: signals },
-          ],
-          action: {
-            title: t("opsMail.action"),
-            text:
-              kind === "dispute"
-                ? t("opsMail.disputeNext")
-                : notice === "sent"
-                  ? t("opsMail.done")
-                  : t("opsMail.noticeNext"),
-          },
-          buttons: row.payment.userId
-            ? [
-                {
-                  label: t("opsMail.dossier"),
-                  href: dossierUrl(row.payment.userId, locale),
-                },
-              ]
-            : [],
-          details: [
-            {
-              label: t("opsMail.provider"),
-              value: paymentT(row.payment.provider),
-            },
-            {
-              label: t("opsMail.risk"),
-              value: row.assessment
-                ? `${number.format(row.assessment.score)} / ${number.format(PAYMENT_RISK_SCORE_MAX)}`
-                : "",
-            },
-            {
-              label: t("opsMail.hold"),
-              value: row.holdReason ? holdT(row.holdReason) : "",
-            },
-            { label: t("opsMail.payment"), value: row.payment.id.slice(0, 8) },
-            { label: t("opsMail.case"), value: row.caseId?.slice(0, 8) ?? "" },
-          ],
-        });
         const suffix = stripeCumulative ? `:${entry.reference}` : "";
         const claimKey = `reversalOpsMailClaimedAt${suffix}`;
         const [claimed] = await db
@@ -507,27 +365,71 @@ export async function sendReversalOpsMail(
         if (!claimed) {
           continue;
         }
-        const sent = await sendViaPlatformMailer(
-          { to, ccEmail, subject, ...mail },
-          logger,
-          locale,
-        );
-        if (!sent.ok) {
-          // A provider can accept mail before the SMTP reply is lost. Keep the
-          // claim and expose the unconfirmed delivery for an operator to check.
-          logger.error("Reversal ops mail could not be confirmed", {
-            reversalId: row.rowId,
-            detail: sent.detail,
-          });
-          continue;
-        }
-        await db
-          .update(table)
-          .set({
-            metadata: sql`coalesce(${table.metadata}, '{}'::jsonb) || jsonb_build_object(${`reversalOpsMailSentAt${suffix}`}::text, now(), ${`reversalOpsMailMessageId${suffix}`}::text, ${sent.messageId ?? null}::text)`,
-          })
-          .where(eq(table.id, row.rowId));
+        reversals.push({
+          payment: row.payment,
+          reference: entry.reference,
+          amount: Number(entry.amount),
+          currency: entry.currency,
+          feeMinor: (fee ?? 0) + (postSaleFee ?? 0),
+          trigger: row.trigger
+            ? row.trigger === "risk_rule" && flagged
+              ? RefundTrigger.FLAGGED
+              : protectiveTriggers[row.trigger]
+            : providerRefundTrigger(
+                meta,
+                entry.admin,
+                paymentMetadata?.cardSwitchDuplicate === true,
+              ),
+          told: customerTold[notice],
+        });
       }
+    }
+    // One mail for everything that went back at once, a sum per currency.
+    for (const group of Map.groupBy(
+      reversals,
+      ({ payment, currency }) => `${payment.userId}:${currency}`,
+    ).values()) {
+      const [first] = group;
+      const { userId, id } = first.payment;
+      const feeMinor = group.reduce((sum, row) => sum + row.feeMinor, 0);
+      const paymentIds = [...new Set(group.map(({ payment }) => payment.id))];
+      await AlertCasesRepository.raise(
+        {
+          kind: AlertKind.PAYMENT,
+          key: userId ?? id,
+          severity: target.kind === "dispute" ? 3 : 1,
+          cause: `${target.kind}:${group.map((row) => row.reference).join(",")}`,
+          facts: {
+            at: now.toISOString(),
+            userId,
+            paymentIds,
+            ...(target.kind === "dispute"
+              ? { event: PaymentAlertEvent.DISPUTED }
+              : {
+                  event: PaymentAlertEvent.REFUNDED,
+                  refund: {
+                    total: {
+                      amount: group
+                        .reduce((sum, row) => sum + row.amount, 0)
+                        .toFixed(2),
+                      currency: first.currency,
+                    },
+                    trigger: first.trigger,
+                    fee:
+                      feeMinor > 0
+                        ? {
+                            amount: minorToDecimal(feeMinor),
+                            currency: first.payment.currency,
+                          }
+                        : null,
+                    customerTold: first.told,
+                  },
+                }),
+          } satisfies PaymentAlertFacts,
+        },
+        logger,
+        now,
+      );
     }
   } catch (error) {
     logger.error("Reversal ops mail failed", {

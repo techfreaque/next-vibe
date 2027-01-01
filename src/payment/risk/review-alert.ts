@@ -1,33 +1,20 @@
 import "server-only";
 
 import { and, eq, gte, sql } from "drizzle-orm";
-import { coreEnv } from "next-vibe/core/env";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
-import {
-  type InternalMailContent,
-  renderInternalMail,
-} from "@/messenger/internal-mail";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-import {
-  isProductionMailer,
-  sendViaPlatformMailer,
-} from "@/messenger/system-mailbox/platform-send";
+import { AlertKind } from "@/messenger/alert-cases/enum";
+import { AlertCasesRepository } from "@/messenger/alert-cases/repository";
 
 import { paymentTransactions } from "../db";
-import { scopedTranslation } from "../i18n";
-import { loadAttemptReportMail } from "./attempt-dossier/account-report";
+import { PaymentAlertEvent } from "./alert/enum";
+import type { PaymentAlertFacts } from "./alert/facts";
 import { METHOD_REVIEW_WINDOW_MS } from "./attempt-rules";
-import type { WhopMethodAttempt } from "./whop-attempts";
 
 /** Why a person has to decide on a payment. One alert per payment and reason. */
-export type RiskReviewReason = "clearScore" | "issuerFlag" | "methodVelocity";
+type RiskReviewReason = "clearScore" | "issuerFlag" | "methodVelocity";
 
 const claimKeys: Record<RiskReviewReason, string> = {
   clearScore: "riskReviewAlertedAt",
@@ -35,98 +22,31 @@ const claimKeys: Record<RiskReviewReason, string> = {
   methodVelocity: "methodVelocityAlertedAt",
 };
 
-const reviewSubjectTags: Record<RiskReviewReason, string> = {
-  clearScore: "[clear-score]",
-  issuerFlag: "[issuer-flag]",
-  methodVelocity: "[payment-methods]",
-};
+const reviewEvents = {
+  clearScore: PaymentAlertEvent.FRAUD_RULE,
+  issuerFlag: PaymentAlertEvent.FLAGGED,
+  methodVelocity: PaymentAlertEvent.MANY_METHODS,
+} as const;
 
-/** The account's card attempts, scores, blocks and linked accounts. */
-export function dossierUrl(
-  userId: string,
-  locale: CountryLanguage = getInternalMailLocale(),
-): string {
-  const base = coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  return adminToolUrl(base, locale, "payment-attempt-dossier", { userId });
-}
-
-interface RiskReviewAlertInput {
+export interface RiskReviewAlertInput extends Pick<
+  PaymentAlertFacts,
+  "paymentIds" | "returning" | "flaggedBy"
+> {
+  /** The payment that led to the alert. Its row owns the claim. */
   paymentId: string;
   userId: string;
   reason: RiskReviewReason;
-  subject: string;
-  content: Pick<
-    InternalMailContent,
-    "headline" | "figures" | "tables" | "sections"
-  >;
-  action?: string;
-  /** The delivery being handled, which may not be stored yet. */
-  current?: WhopMethodAttempt;
-}
-
-export function composeRiskReviewAlertMail(
-  input: RiskReviewAlertInput,
-  payment: { amount: string; currency: string },
-  locale: CountryLanguage,
-  report: Awaited<ReturnType<typeof loadAttemptReportMail>> = null,
-): ReturnType<typeof renderInternalMail> & { subject: string } {
-  const { t } = scopedTranslation.scopedT(locale);
-  return {
-    subject: `[risk review] ${reviewSubjectTags[input.reason]} ${input.subject}`,
-    ...renderInternalMail({
-      locale,
-      ...input.content,
-      tables: [...(report?.tables ?? []), ...(input.content.tables ?? [])],
-      figures: [
-        ...(report?.figures ?? []),
-        {
-          label: t("reviewMail.amount"),
-          value: new Intl.NumberFormat(toIntlLocale(locale), {
-            style: "currency",
-            currency: payment.currency,
-          }).format(Number(payment.amount)),
-        },
-        ...(input.content.figures ?? []),
-      ],
-      action: {
-        title: t("reviewMail.action"),
-        text: input.action ?? t("reviewMail.verifyOutcome"),
-      },
-      buttons: [
-        {
-          label: t("reviewMail.dossier"),
-          href: dossierUrl(input.userId, locale),
-        },
-      ],
-      details: [
-        { label: t("reviewMail.payment"), value: input.paymentId },
-        {
-          label: t("reviewMail.account"),
-          value:
-            input.reason === "methodVelocity"
-              ? input.userId
-              : input.userId.slice(0, 8),
-        },
-      ],
-    }),
-  };
 }
 
 /**
- * Ask the ops inboxes to decide on a captured payment that no approved rule
- * refunds on its own. The payment row owns the claim, so webhook redeliveries
- * and later re-scoring send one mail. A mail that did not leave gives the
- * claim back, so the next delivery sends it.
+ * Ask for a decision on a captured payment that no approved rule refunds on
+ * its own. The payment row owns the claim, so webhook redeliveries and later
+ * re-scoring ask once.
  */
 export async function sendRiskReviewAlert(
   input: RiskReviewAlertInput,
   logger: EndpointLogger,
-  enabled: boolean = isProductionMailer() && !coreEnv.IS_PREVIEW_MODE,
 ): Promise<boolean> {
-  const [to, ccEmail] = conversionMailRecipients();
-  if (!enabled || !to) {
-    return false;
-  }
   const key = claimKeys[input.reason];
   const payment = paymentTransactions;
   const claimed = await db.transaction(async (tx) => {
@@ -168,40 +88,32 @@ export async function sendRiskReviewAlert(
             : sql`not (coalesce(${payment.metadata}, '{}'::jsonb) ? ${key}::text)`,
         ),
       )
-      .returning({ amount: payment.amount, currency: payment.currency });
+      .returning({ id: payment.id });
     return row;
   });
   if (!claimed) {
     return false;
   }
-  const locale = getInternalMailLocale();
-  const report = await loadAttemptReportMail(
-    input.userId,
-    locale,
-    logger,
-    input.current,
-  );
-  const sent = await sendViaPlatformMailer(
+  const now = new Date();
+  await AlertCasesRepository.raise(
     {
-      to,
-      ccEmail,
-      ...composeRiskReviewAlertMail(input, claimed, locale, report),
+      kind: AlertKind.PAYMENT,
+      key: input.userId,
+      severity: input.paymentIds.length ? 2 : 1,
+      cause: `${input.reason}:${input.paymentId}`,
+      facts: {
+        event: reviewEvents[input.reason],
+        at: now.toISOString(),
+        userId: input.userId,
+        paymentIds: input.paymentIds,
+        ...(input.returning && { returning: input.returning }),
+        ...(input.flaggedBy && { flaggedBy: input.flaggedBy }),
+      } satisfies PaymentAlertFacts,
     },
     logger,
-    locale,
+    now,
+    // The attempt that led here is stored after its webhook was handled.
+    input.reason === "methodVelocity" ? "next-check" : "now",
   );
-  if (sent.deferred) {
-    await db
-      .update(payment)
-      .set({ metadata: sql`${payment.metadata} - ${key}::text` })
-      .where(eq(payment.id, input.paymentId));
-  }
-  if (!sent.ok) {
-    logger.error("Payment review alert could not be confirmed", {
-      paymentId: input.paymentId,
-      reason: input.reason,
-      detail: sent.detail,
-    });
-  }
-  return sent.ok;
+  return true;
 }

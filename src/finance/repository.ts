@@ -52,8 +52,6 @@ import { paymentAccountingEnv } from "@/payment/accounting/env";
 import { RevenueReportRepository } from "@/payment/analytics/revenue/repository";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
-import { loadAttemptReportMail } from "@/payment/risk/attempt-dossier/account-report";
-import { OVERDUE_WHOP_HOLD_ALERT_PREFIX } from "@/payment/risk/hold-review/sweep/constants";
 import {
   isCustomerExit,
   RecurringRevenue,
@@ -3112,14 +3110,7 @@ export class FinanceRepository {
         : "skipped: no recipient (non-production instance)";
     } else {
       const mailLocale = getInternalMailLocale();
-      const { holdUserId } = c.metadata;
-      const content = composeFinanceAlertMail(
-        c,
-        mailLocale,
-        typeof holdUserId === "string"
-          ? await loadAttemptReportMail(holdUserId, mailLocale, logger)
-          : null,
-      );
+      const content = composeFinanceAlertMail(c, mailLocale);
       const failures: string[] = [];
       for (const [index, to] of recipients.entries()) {
         const label =
@@ -3270,12 +3261,7 @@ export class FinanceRepository {
   ): Promise<AlertReport[]> {
     const out: AlertReport[] = [];
     for (const c of candidates) {
-      // Startup and webhook recovery can find the same Whop hold.
-      const overdueHold =
-        c.type === FinanceAlertType.CHECKOUT_STALL &&
-        c.dedupKey.startsWith(OVERDUE_WHOP_HOLD_ALERT_PREFIX);
       if (
-        overdueHold ||
         c.type === FinanceAlertType.SUPPLIER_BANK_GAP ||
         (c.type === FinanceAlertType.BILLING_GAP &&
           (c.subject === FinanceSource.OPEN_UNCENSORED ||
@@ -3288,15 +3274,6 @@ export class FinanceRepository {
             now,
             userId,
             logger,
-            undefined,
-            overdueHold
-              ? (last): boolean =>
-                  isDuplicateAlert(
-                    last?.createdAt ?? null,
-                    now,
-                    thresholds.alertDedupHours,
-                  )
-              : undefined,
           ),
         );
         continue;

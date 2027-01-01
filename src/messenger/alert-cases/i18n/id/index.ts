@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
   enums: {
     kind: {
       freePool: "Kredit gratis",
+      payment: "Pembayaran dan penipuan",
     },
     state: {
       open: "Terbuka",
@@ -27,6 +28,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mail: {
+    note: "Catatan",
     normal: "biasanya: {{value}}",
     cause: "Penyebab paling mungkin",
     steps: "Yang harus dilakukan",
@@ -36,6 +38,23 @@ export const translations: typeof enTranslations = {
     next: "Email berikutnya",
     nextOpen: "Hanya jika memburuk, ada penyebab baru, atau kasusnya selesai.",
     nextSolved: "Tidak ada. Kasus ini ditutup.",
+  },
+  close: {
+    title: "Tutup peringatan",
+    description:
+      "Menutup peringatan setelah kamu memutuskan dan tidak ada lagi yang perlu dilakukan. Catatannya tersimpan di riwayat dan ikut di email terakhir.",
+    note: "Apa keputusanmu?",
+    notePlaceholder: "Sudah dicek: orang sungguhan, pembayaran tetap.",
+    submit: "Tutup peringatan",
+    done: "Peringatan ditutup",
+    gone: "Peringatan ini tidak ada atau sudah ditutup.",
+  },
+  check: {
+    title: "Periksa peringatan terbuka",
+    description:
+      "Menutup peringatan yang sudah selesai dan mengirim email yang tertahan.",
+    closed: "Ditutup",
+    waiting: "Email yang tertahan",
   },
   widget: {
     history: "Riwayat",

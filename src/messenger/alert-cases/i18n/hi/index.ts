@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
   enums: {
     kind: {
       freePool: "मुफ़्त क्रेडिट",
+      payment: "भुगतान और धोखाधड़ी",
     },
     state: {
       open: "खुला",
@@ -27,6 +28,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mail: {
+    note: "नोट",
     normal: "आम तौर पर: {{value}}",
     cause: "सबसे संभावित वजह",
     steps: "क्या करें",
@@ -36,6 +38,22 @@ export const translations: typeof enTranslations = {
     next: "अगला मेल",
     nextOpen: "सिर्फ़ तब, जब हालत बिगड़े, नई वजह मिले या मामला सुलझ जाए।",
     nextSolved: "कोई नहीं। यह मामला बंद है।",
+  },
+  close: {
+    title: "अलर्ट बंद करें",
+    description:
+      "जब फ़ैसला हो चुका हो और कुछ करना बाकी न हो, तो खुला अलर्ट बंद करता है। नोट इतिहास में रहता है और आखिरी मेल में जाता है।",
+    note: "क्या फ़ैसला हुआ?",
+    notePlaceholder: "जाँच की: असली व्यक्ति है, भुगतान रहने दें।",
+    submit: "अलर्ट बंद करें",
+    done: "अलर्ट बंद हुआ",
+    gone: "यह अलर्ट मौजूद नहीं है या पहले ही बंद है।",
+  },
+  check: {
+    title: "खुले अलर्ट जाँचें",
+    description: "निपट चुके अलर्ट बंद करता है और रुके हुए मेल भेजता है।",
+    closed: "बंद हुए",
+    waiting: "रुके हुए मेल",
   },
   widget: {
     history: "इतिहास",

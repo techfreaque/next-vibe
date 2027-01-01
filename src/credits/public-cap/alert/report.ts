@@ -201,14 +201,7 @@ function compose(facts: FreePoolFacts, context: AlertContext): AlertReport {
     command: lookCall.command,
     link: { label: t("allowance"), href: lookCall.href },
   };
-  const steps: AlertReport["steps"] =
-    raise && waves
-      ? [raise, waves, look]
-      : raise
-        ? [raise, look]
-        : waves
-          ? [waves, look]
-          : [look];
+  const steps = [raise, waves, look].flatMap((step) => (step ? [step] : []));
 
   const solved = context.solvedAt !== null || state === "fine";
   return {
@@ -302,4 +295,8 @@ function compose(facts: FreePoolFacts, context: AlertContext): AlertReport {
   };
 }
 
-export const freePoolAlert = defineAlert(freePoolFactsSchema, compose);
+export const freePoolAlert = defineAlert({
+  schema: freePoolFactsSchema,
+  tag: "unbottled",
+  compose,
+});
