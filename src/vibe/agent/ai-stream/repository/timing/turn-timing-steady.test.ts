@@ -2005,6 +2005,8 @@ it("counts a quiet stretch that ended in flushed tool-call arguments as writing"
         providerWireGapBodyBytes: 4_104,
         providerWireGapCommentFrames: 0,
         providerWireGapControlFrames: 0,
+        providerWireGapKinds: expect.stringMatching(/^(text|reasoning|tool-input)>(text|reasoning|tool-input)$/),
+        providerToolInputEvents: 120,
       }),
     }),
   );

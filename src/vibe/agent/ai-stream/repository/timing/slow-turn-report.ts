@@ -405,6 +405,13 @@ function occurrenceEvidence({
       providerWireGapBodyBytes: wireGap?.bodyBytes,
       providerWireGapCommentFrames: wireGap?.comments,
       providerWireGapControlFrames: wireGap?.controlFrames,
+      providerWireGapKinds: wireGap && `${wireGap.previousKind}>${wireGap.nextKind}`,
+      // Held output beside tool calls: was the end one run of fragments?
+      providerToolInputEvents: wireOutput?.toolInputEvents,
+      providerToolInputTailMs:
+        wireOutput?.toolInputTailAtMs === undefined
+          ? undefined
+          : wireOutput.lastOutputAtMs - wireOutput.toolInputTailAtMs,
       providerQueueMs: responseTiming?.serverTiming?.find(
         ({ metric }) => metric === "queue",
       )?.duration,
