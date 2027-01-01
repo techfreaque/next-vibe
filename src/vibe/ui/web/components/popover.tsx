@@ -84,8 +84,15 @@ interface PopoverHintContextValue {
   contentRef: React.RefObject<HTMLDivElement | null>;
   /** Enter on a box that hover or focus opened steps into it. */
   enter: () => void;
+  toggle: () => void;
   dismiss: () => void;
+  /** This click belongs to the row, button or link around the trigger. */
+  leaveClickToParent: () => void;
 }
+
+/** What a hint trigger may sit in and must not take mouse clicks from. */
+const CLICKABLE_PARENT =
+  "a, button, label, summary, [role=button], [role=link], [role=option], [role=menuitem], [role=radio]";
 
 const PopoverHintContext = React.createContext<PopoverHintContextValue | null>(
   null,
@@ -111,11 +118,14 @@ function HintPopover({
   }, []);
   React.useEffect(() => cancelTimer, [cancelTimer]);
 
+  const clickLeftToParentRef = React.useRef(false);
   const handleOpenChange = React.useCallback(
     (next: boolean): void => {
       cancelTimer();
       openedByHoverRef.current = false;
-      setOpen(next);
+      // Radix toggles on every click of the trigger.
+      setOpen(next && !clickLeftToParentRef.current);
+      clickLeftToParentRef.current = false;
     },
     [cancelTimer],
   );
@@ -178,7 +188,11 @@ function HintPopover({
         openedByHoverRef.current = false;
         contentRef.current?.focus({ preventScroll: true });
       },
+      toggle: () => handleOpenChange(!open),
       dismiss: () => handleOpenChange(false),
+      leaveClickToParent: () => {
+        clickLeftToParentRef.current = true;
+      },
     }),
     [open, triggerId, onHover, onKeyboardFocus, handleOpenChange, cancelTimer],
   );
@@ -225,6 +239,7 @@ export function PopoverTrigger({
   ...props
 }: PopoverTriggerProps): React.JSX.Element {
   const hint = React.useContext(PopoverHintContext);
+  const pressedWithRef = React.useRef<string | null>(null);
   if (hint) {
     const { triggerRef, triggerId, onHover, onKeyboardFocus } = hint;
     return (
@@ -252,6 +267,26 @@ export function PopoverTrigger({
             onKeyboardFocus(false);
           }
         }}
+        onPointerDown={(event) => {
+          pressedWithRef.current = event.pointerType;
+        }}
+        onClick={(event) => {
+          const pressedWith = pressedWithRef.current;
+          pressedWithRef.current = null;
+          // Hover already shows the box, so a mouse click means the parent.
+          // A tap or key press has no hover: it opens the box and only that.
+          if (
+            pressedWith !== null &&
+            pressedWith !== "touch" &&
+            event.currentTarget.parentElement?.closest(CLICKABLE_PARENT)
+          ) {
+            hint.leaveClickToParent();
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          hint.toggle();
+        }}
         onMouseDown={(event) => {
           // Keep the composer focused, or the phone keyboard closes.
           if (isTextEntryFocused()) {
@@ -259,6 +294,7 @@ export function PopoverTrigger({
           }
         }}
         onKeyDown={(event) => {
+          pressedWithRef.current = null;
           if (
             hint.open &&
             hint.openedByHoverRef.current &&
@@ -337,6 +373,10 @@ function HintPopoverContent({
       ref={contentRef}
       aria-labelledby={hint.triggerId}
       className={cn(className, "max-w-[calc(100vw-1rem)]")}
+      onClick={(event) => {
+        // React bubbles through the portal into a clickable parent.
+        event.stopPropagation();
+      }}
       onPointerEnter={(event) => {
         hint.onHover(event, true);
       }}

@@ -359,7 +359,8 @@ function usePricedModel(
 
 /**
  * The price box of a model around any text that names one of its prices. Also
- * works inside a card, a button or a link: opening it chooses nothing.
+ * works inside a card, a button or a link: a mouse click goes to those, a tap
+ * on the price opens the box and chooses nothing.
  */
 export function ModelPriceHint({
   modelId,
@@ -383,68 +384,58 @@ export function ModelPriceHint({
     viewerIsOwner && model ? ownerSubscriptionName(model) : null;
   const figures = model ? priceFigures(model, nextInChat) : null;
   return (
-    <Span
-      role="none"
-      onClick={(event) => {
-        // The box may sit in a button or a link, and its own clicks bubble
-        // through the portal as well.
-        event.preventDefault?.();
-        event.stopPropagation?.();
-      }}
-    >
-      <Popover hint openDelay={250} closeDelay={150}>
-        <PopoverTrigger asChild>
-          <Span className="relative inline-block max-w-full cursor-help rounded-sm outline-none before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] focus-visible:ring-2 focus-visible:ring-ring">
-            {children}
-          </Span>
-        </PopoverTrigger>
-        <PopoverContent
-          className="max-h-[var(--radix-popper-available-height)] w-80 overflow-y-auto"
-          align="start"
-          side="top"
-          sideOffset={8}
-          avoidCollisions
-          collisionPadding={8}
-        >
-          {subscription === null ? (
-            <PriceDetails
-              name={model?.name}
-              figures={figures}
-              state={figures ? "priced" : model ? "free" : "unknown"}
-              varies={
-                model !== undefined &&
-                hasVariableSttPrice(model.id, model.apiProvider)
-              }
-              locale={locale}
-              footer={
-                figures &&
-                sellsCredits && (
-                  <Span className="block">
-                    {t("creditDisplay.creditValue", {
-                      value: formatCreditUnitPrice(locale),
-                    })}
-                  </Span>
-                )
-              }
-            />
-          ) : (
-            <Div className="space-y-2 text-left whitespace-normal">
-              <Span className="block text-sm font-semibold">
-                {t("creditDisplay.subscription.header", { subscription })}
-              </Span>
-              <Span className="block text-xs leading-relaxed text-muted-foreground">
-                {t("creditDisplay.subscription.explanation")}
-              </Span>
-            </Div>
-          )}
-          <MediaRefusalWarning
-            quote={model ? mediaRefusalQuote(model) : undefined}
+    <Popover hint openDelay={250} closeDelay={150}>
+      <PopoverTrigger asChild>
+        <Span className="inline-block max-w-full cursor-help rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {children}
+        </Span>
+      </PopoverTrigger>
+      <PopoverContent
+        className="max-h-[var(--radix-popper-available-height)] w-80 overflow-y-auto"
+        align="start"
+        side="top"
+        sideOffset={8}
+        avoidCollisions
+        collisionPadding={8}
+      >
+        {subscription === null ? (
+          <PriceDetails
+            name={model?.name}
+            figures={figures}
+            state={figures ? "priced" : model ? "free" : "unknown"}
+            varies={
+              model !== undefined &&
+              hasVariableSttPrice(model.id, model.apiProvider)
+            }
             locale={locale}
-            className="mt-2"
+            footer={
+              figures &&
+              sellsCredits && (
+                <Span className="block">
+                  {t("creditDisplay.creditValue", {
+                    value: formatCreditUnitPrice(locale),
+                  })}
+                </Span>
+              )
+            }
           />
-        </PopoverContent>
-      </Popover>
-    </Span>
+        ) : (
+          <Div className="space-y-2 text-left whitespace-normal">
+            <Span className="block text-sm font-semibold">
+              {t("creditDisplay.subscription.header", { subscription })}
+            </Span>
+            <Span className="block text-xs leading-relaxed text-muted-foreground">
+              {t("creditDisplay.subscription.explanation")}
+            </Span>
+          </Div>
+        )}
+        <MediaRefusalWarning
+          quote={model ? mediaRefusalQuote(model) : undefined}
+          locale={locale}
+          className="mt-2"
+        />
+      </PopoverContent>
+    </Popover>
   );
 }
 

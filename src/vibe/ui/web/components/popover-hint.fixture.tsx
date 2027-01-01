@@ -40,6 +40,42 @@ function PinnedTooltip(): React.JSX.Element {
   );
 }
 
+/** A picker row with its price inside, and a link around another price. */
+function PricedRow(): React.JSX.Element {
+  const [chosen, setChosen] = useState(0);
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="row"
+        style={{ display: "block", width: "100%", padding: 12 }}
+        onClick={() => setChosen((times) => times + 1)}
+      >
+        Kimi K3{" "}
+        <Popover hint openDelay={250}>
+          <PopoverTrigger asChild>
+            <span data-testid="row-price">50 credits</span>
+          </PopoverTrigger>
+          <PopoverContent style={{ background: "white" }}>
+            <div data-testid="row-box">Output 2,350</div>
+          </PopoverContent>
+        </Popover>
+      </button>
+      <output data-testid="chosen">{chosen}</output>
+      <a href="#model">
+        <Popover hint openDelay={250}>
+          <PopoverTrigger asChild>
+            <span data-testid="link-price">40 credits</span>
+          </PopoverTrigger>
+          <PopoverContent style={{ background: "white" }}>
+            <div data-testid="link-box">Input 90</div>
+          </PopoverContent>
+        </Popover>
+      </a>
+    </>
+  );
+}
+
 function Page(): React.JSX.Element {
   return (
     <>
@@ -65,6 +101,7 @@ function Page(): React.JSX.Element {
             </PopoverContent>
           </Popover>
         </p>
+        <PricedRow />
         <p data-testid="outside">{FILLER}</p>
       </div>
       <div style={{ height: 160, position: "relative", background: "#ddd" }}>

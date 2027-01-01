@@ -189,3 +189,62 @@ describe("info popover with mouse and keyboard", () => {
     await page.context().close();
   });
 });
+
+describe("info popover inside a row, a button or a link", () => {
+  const chosen = (page: Page): Promise<string> =>
+    page.getByTestId("chosen").innerText();
+
+  it("leaves mouse clicks on the price to the row, before and after the box shows", async () => {
+    const page = await openPage(DESKTOP, false);
+    const price = page.getByTestId("row-price");
+    await price.click();
+    expect(await chosen(page)).toBe("1");
+    await page.waitForTimeout(400);
+    expect(await page.getByTestId("row-box").count()).toBe(0);
+    await page.mouse.move(5, 5);
+    await price.hover();
+    await page.getByTestId("row-box").waitFor();
+    await page.getByTestId("row-box").click();
+    expect(await chosen(page)).toBe("1");
+    await price.click();
+    expect(await chosen(page)).toBe("2");
+    await page.getByTestId("row-box").waitFor({ state: "detached" });
+    await page.getByTestId("link-price").click();
+    expect(new URL(page.url()).hash).toBe("#model");
+    await page.context().close();
+  });
+
+  it("opens the box on a tap on the price, and chooses right beside it", async () => {
+    const page = await openPage(PHONE, true);
+    const price = page.getByTestId("row-price");
+    await price.tap();
+    await page.getByTestId("row-box").waitFor();
+    expect(await chosen(page)).toBe("0");
+    await price.tap();
+    await page.getByTestId("row-box").waitFor({ state: "detached" });
+    const area = await price.boundingBox();
+    if (!area) {
+      expect.unreachable("price has no layout");
+    }
+    // Chromium itself moves a tap up to about 8 px to the nearest target.
+    await page.touchscreen.tap(area.x - 12, area.y + area.height / 2);
+    expect(await chosen(page)).toBe("1");
+    await page.getByTestId("link-price").tap();
+    await page.getByTestId("link-box").waitFor();
+    expect(page.url()).not.toContain("#model");
+    await page.context().close();
+  });
+
+  it("chooses with Enter on the row and opens the box with Enter on the price", async () => {
+    const page = await openPage(DESKTOP, false);
+    await page.getByTestId("row").focus();
+    await page.keyboard.press("Enter");
+    expect(await chosen(page)).toBe("1");
+    await page.keyboard.press("Tab");
+    await page.getByTestId("row-box").waitFor();
+    await page.keyboard.press("Enter");
+    expect(await chosen(page)).toBe("1");
+    expect(await page.getByTestId("row-box").count()).toBe(1);
+    await page.context().close();
+  });
+});
