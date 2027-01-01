@@ -342,7 +342,11 @@ async function compose(
               spend: format(money.daySpend),
               normal: format(money.normalDay),
             })
-          : t(kind === "empty" ? "cause.usedUp" : "cause.normalUse");
+          : t(
+              kind === "empty" || (balance !== null && balance <= 0)
+                ? "cause.usedUp"
+                : "cause.normalUse",
+            );
       case "unreadable":
         return t("cause.unreadable", values);
       case "hosts":

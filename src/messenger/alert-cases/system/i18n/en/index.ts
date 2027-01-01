@@ -34,7 +34,7 @@ export const translations = {
         "Nothing waits while the second server runs the tasks. If that one stops too, mails, bookings, reminders and agents stand still.",
     },
     missed: {
-      subject: "{{count}} scheduled tasks did not run on {{day}}",
+      subject: "Scheduled tasks that did not run on {{day}}: {{count}}",
       summary:
         "These tasks were due and never started, not on the main server and not on the second one.",
       cause: "Neither server has a record of a start at these times.",

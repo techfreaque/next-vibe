@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
   sent: "E-mail envoyé",
   notSent: "Aucun e-mail envoyé",
   subject: "{{accounts}} le {{day}}, {{before}} la veille",
+  subjectAutomated:
+    "{{accounts}} le {{day}}, dont {{automated}} par des programmes, {{before}} la veille",
   accounts: {
     one: "{{count}} nouveau compte",
     many: "{{count}} nouveaux comptes",

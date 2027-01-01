@@ -144,6 +144,8 @@ export const translations: typeof enTranslations = {
     free: "{{freeShare}} tego zużycia to darmowe kredyty, a za nie płacimy my.",
   },
   ifNothing: {
+    bookedMore:
+      "Nikt nie traci pieniędzy. Pokazywana marża jest o tę kwotę niższa niż prawdziwa.",
     stop: "Przestaną odpowiadać modele, których nie ma żaden inny dostawca ({{stopCount}}): {{stopNames}}.",
     noStop:
       "Żaden model nie przestanie działać, bo wszystkie są też u innych dostawców.",

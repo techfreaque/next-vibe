@@ -166,8 +166,9 @@ export class SignupDailyMailRepository {
         before: number.format(before),
         average: number.format(average),
       });
-    const { accounts } = numbers;
-    const subject = t("subject", {
+    const { accounts, automated } = numbers;
+    const subject = t(automated.day > 0 ? "subjectAutomated" : "subject", {
+      automated: number.format(automated.day),
       accounts: t(accounts.day === 1 ? "accounts.one" : "accounts.many", {
         count: number.format(accounts.day),
       }),

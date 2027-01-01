@@ -15,6 +15,8 @@ export const translations = {
   sent: "Mail sent",
   notSent: "No mail sent",
   subject: "{{accounts}} on {{day}}, {{before}} the day before",
+  subjectAutomated:
+    "{{accounts}} on {{day}}, {{automated}} of them by programs, {{before}} the day before",
   accounts: {
     one: "{{count}} new account",
     many: "{{count}} new accounts",

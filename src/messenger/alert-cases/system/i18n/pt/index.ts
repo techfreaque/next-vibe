@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
         "Enquanto o segundo servidor iniciar as tarefas, nada fica esperando. Se ele também parar, param e-mails, lançamentos, lembretes e agentes.",
     },
     missed: {
-      subject: "{{count}} tarefas agendadas não rodaram em {{day}}",
+      subject: "Tarefas agendadas que não rodaram em {{day}}: {{count}}",
       summary:
         "Estas tarefas estavam previstas e nunca começaram, nem no servidor principal nem no segundo.",
       cause: "Nenhum dos servidores tem registro de início nesses horários.",

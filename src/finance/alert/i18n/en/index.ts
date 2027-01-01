@@ -141,6 +141,8 @@ export const translations = {
     free: "{{freeShare}} of it ran on free credits, which we pay for.",
   },
   ifNothing: {
+    bookedMore:
+      "Nobody loses money. The margin we show is lower than the real one by this amount.",
     stop: "Models that stop, because no other provider has them ({{stopCount}}): {{stopNames}}.",
     noStop: "No model stops, because other providers have them all.",
     move: "Models that switch to another provider, which can cost more: {{moveCount}}.",

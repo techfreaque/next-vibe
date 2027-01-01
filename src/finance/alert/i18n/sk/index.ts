@@ -141,6 +141,8 @@ export const translations: typeof enTranslations = {
     free: "{{freeShare}} z toho išlo cez bezplatné kredity a tie platíme my.",
   },
   ifNothing: {
+    bookedMore:
+      "Nikto neprichádza o peniaze. Zobrazená marža je o túto sumu nižšia ako skutočná.",
     stop: "Prestanú odpovedať modely, ktoré nemá žiadny iný poskytovateľ ({{stopCount}}): {{stopNames}}.",
     noStop:
       "Žiadny model neprestane fungovať, iní poskytovatelia ich majú všetky.",

@@ -146,6 +146,8 @@ export const translations: typeof enTranslations = {
     free: "Il {{freeShare}} è passato per crediti gratuiti, e quelli li paghiamo noi.",
   },
   ifNothing: {
+    bookedMore:
+      "Nessuno perde soldi. Il margine che mostriamo è più basso di quello vero di questa cifra.",
     stop: "Modelli che smettono di rispondere perché nessun altro fornitore li ha ({{stopCount}}): {{stopNames}}.",
     noStop: "Nessun modello si ferma, altri fornitori li hanno tutti.",
     move: "Modelli che passano a un altro fornitore, che può costare di più: {{moveCount}}.",

@@ -146,6 +146,8 @@ export const translations: typeof enTranslations = {
     free: "{{freeShare}} di antaranya memakai kredit gratis, dan itu kita yang bayar.",
   },
   ifNothing: {
+    bookedMore:
+      "Tidak ada yang rugi. Margin yang kita tampilkan lebih rendah sebesar ini dari yang sebenarnya.",
     stop: "{{stopCount}} model berhenti menjawab karena tidak ada di penyedia lain: {{stopNames}}.",
     noStop: "Tidak ada model yang berhenti, semuanya ada di penyedia lain.",
     move: "{{moveCount}} model pindah ke penyedia lain, yang bisa lebih mahal.",

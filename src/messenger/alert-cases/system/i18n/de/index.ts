@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
         "Solange der zweite Server die Aufgaben startet, bleibt nichts liegen. Fällt auch er aus, stehen Mails, Buchungen, Erinnerungen und Agenten still.",
     },
     missed: {
-      subject: "{{count}} geplante Aufgaben sind am {{day}} ausgefallen",
+      subject: "Am {{day}} ausgefallene geplante Aufgaben: {{count}}",
       summary:
         "Diese Aufgaben waren fällig und sind nie gestartet, weder auf dem Hauptserver noch auf dem zweiten.",
       cause:

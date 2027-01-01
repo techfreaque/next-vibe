@@ -228,6 +228,23 @@ describe("finance and provider reports", () => {
     expect(report.steps[0]?.command).toBe("vibe update-model-prices");
   });
 
+  it("keeps a single refund in the app, and mails about several", async () => {
+    const { appOnly } = await alertComposer(AlertKind.FINANCE);
+    const day = (refunded: number): JsonValue => {
+      const [{ signal }] = financeSignals([
+        finding(FinanceAlertType.REFUND_SPIKE, "2026-12-04", {
+          day: "2026-12-04",
+          refundRatePct: 50,
+          cohortPaidCount: refunded * 2,
+          cohortRefundedCount: refunded,
+        }),
+      ]);
+      return signal.facts;
+    };
+    expect(appOnly(day(1))).toBe(true);
+    expect(appOnly(day(2))).toBe(false);
+  });
+
   it("puts all models of one provider and one day into one case", async () => {
     const signals = financeSignals([gap("model-a", 0.1), gap("model-b", 0.4)]);
     expect(signals).toHaveLength(1);

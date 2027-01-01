@@ -62,6 +62,8 @@ interface CaseFacts {
   effects: AlertFigure[];
   /** Overrides the fixed cause of the case. */
   cause?: string;
+  /** Overrides the fixed consequence of the case. */
+  ifNothing?: string;
   proof: string[];
   tables?: AlertReport["tables"];
 }
@@ -221,6 +223,8 @@ function findingFacts(
               ? "cause.bookedLess"
               : "cause.bookedMore",
         ),
+        ifNothing:
+          booked > billed ? t("ifNothing.bookedMore") : undefined,
         effects: [
           { label: t("figures.billed"), value: usd.format(billed) },
           { label: t("figures.booked"), value: usd.format(booked) },
@@ -540,7 +544,9 @@ function compose(facts: FinanceAlertFacts, context: AlertContext): AlertReport {
       proof: found?.proof ?? [],
     },
     steps: solved ? [] : caseSteps(kind, facts, context, t),
-    ifNothing: solved ? "" : t(`cases.${kind}.ifNothing`, values),
+    ifNothing: solved
+      ? ""
+      : (found?.ifNothing ?? t(`cases.${kind}.ifNothing`, values)),
     details: [],
     tables: found?.tables,
   };
@@ -554,6 +560,14 @@ export const financeAlert = defineAlert({
   schema: financeAlertFactsSchema,
   tag: "finance",
   compose,
+  /** One refund is a customer, not a spike: on a quiet day it is half the sales. */
+  appOnly: (facts) =>
+    facts.about === "findings" &&
+    facts.items.every(
+      (item) =>
+        item.type === FinanceAlertType.REFUND_SPIKE &&
+        metric(item, "cohortRefundedCount", "customerRefundCount") === 1,
+    ),
   quietMinutes: (facts) => {
     const type = facts.about === "findings" ? facts.items[0]?.type : undefined;
     return type === FinanceAlertType.SUPPLIER_BANK_GAP ||

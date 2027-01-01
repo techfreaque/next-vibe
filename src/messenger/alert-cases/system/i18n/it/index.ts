@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
         "Finché il secondo server avvia le attività, non resta indietro nulla. Se si ferma anche lui, si fermano mail, registrazioni, promemoria e agenti.",
     },
     missed: {
-      subject: "{{count}} attività pianificate non sono partite il {{day}}",
+      subject: "Attività pianificate non partite il {{day}}: {{count}}",
       summary:
         "Queste attività erano previste e non sono mai partite, né sul server principale né sul secondo.",
       cause: "Nessuno dei due server ha registrato un avvio a quegli orari.",

@@ -122,7 +122,7 @@ it("sends one mail for the day that is over, compared with the days before", asy
   expect(send).toHaveBeenCalledTimes(1);
   const mail = send.mock.calls[0]?.[0];
   expect(mail?.subject).toBe(
-    "[unbottled] 4 new accounts on Nov 10, 2026, 1 the day before",
+    "[unbottled] 4 new accounts on Nov 10, 2026, 1 of them by programs, 1 the day before",
   );
   expect(mail?.text).toContain("google.com");
   expect(mail?.text).not.toContain("fixture-mail");

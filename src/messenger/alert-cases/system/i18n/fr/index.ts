@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
         "Tant que le second serveur lance les tâches, rien n'attend. S'il s'arrête aussi, mails, écritures, rappels et agents sont à l'arrêt.",
     },
     missed: {
-      subject: "{{count}} tâches planifiées n'ont pas tourné le {{day}}",
+      subject: "Tâches planifiées qui n'ont pas tourné le {{day}} : {{count}}",
       summary:
         "Ces tâches étaient prévues et n'ont jamais démarré, ni sur le serveur principal ni sur le second.",
       cause: "Aucun des deux serveurs n'a noté de démarrage à ces heures.",
