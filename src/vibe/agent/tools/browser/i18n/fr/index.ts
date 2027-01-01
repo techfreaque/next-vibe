@@ -2270,6 +2270,20 @@ export const translations: typeof enTranslations = {
   category: "Navigateur",
   summary:
     "Accédez aux outils du Chrome DevTools Protocol via MCP pour automatiser le web",
+  "sign-in": {
+    title: "Se connecter à un site",
+    titleShort: "Se connecter à un site",
+    description:
+      "Ouvre la page de connexion d'un site dans une fenêtre du navigateur partagé, pour qu'une personne puisse se connecter. Un nouvel appel avec la même adresse indique si la connexion est faite.",
+    form: {
+      url: {
+        label: "Page de connexion",
+        description: "Adresse de la page de connexion",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Automatisation du navigateur",
     chromeDevTools: "Chrome DevTools",
@@ -2471,6 +2485,18 @@ export const translations: typeof enTranslations = {
     chrome: {
       notInstalled:
         "Ni Chrome ni Chromium ne sont installés sur ce serveur : les outils navigateur ne peuvent pas tourner ici. Utilise-les sur une instance équipée d'un navigateur.",
+      unreadableLogins:
+        "Le navigateur n'a pas démarré, car il supprimerait des connexions enregistrées qu'il ne peut pas lire. Elles ont été enregistrées avec le trousseau du bureau. Règle CHROME_PASSWORD_STORE sur ce trousseau (kwallet6 ou gnome-libsecret) et ouvre une session sur le bureau. Ou déplace le dossier du profil et reconnecte-toi aux sites.",
+    },
+    signIn: {
+      signedIn: "Connecté. La page a mené à : {{title}} ({{address}})",
+      waiting:
+        "Pas encore connecté. La page de connexion est ouverte dans la fenêtre du navigateur : {{title}} ({{address}}). Relance l'appel après la connexion.",
+      notLoaded: "La page de connexion ne s'est pas chargée : {{url}}",
+      noDesktop:
+        "Personne n'a ouvert de session sur le bureau de cet ordinateur, le navigateur ne peut donc pas afficher de fenêtre. Ouvre une session, puis réessaie.",
+      inUse:
+        "Le navigateur tourne sans fenêtre et doit redémarrer pour en afficher une. Ces onglets sont encore ouverts : {{tabs}}. Ferme-les ou attends que leurs agents aient fini, puis réessaie.",
     },
     execute: {
       start: "Démarrage de l'exécution de l'outil navigateur",

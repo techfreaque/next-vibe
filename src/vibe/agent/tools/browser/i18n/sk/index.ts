@@ -2190,6 +2190,20 @@ export const translations: typeof enTranslations = {
   category: "Prehliadač",
   summary:
     "Prístup k nástrojom Chrome DevTools Protocol cez MCP na automatizáciu webu",
+  "sign-in": {
+    title: "Prihlásiť sa na stránku",
+    titleShort: "Prihlásiť sa na stránku",
+    description:
+      "Otvorí prihlasovaciu stránku v okne spoločného prehliadača, aby sa človek mohol prihlásiť. Zavolaj ho znova s rovnakou adresou a uvidíš, či je prihlásenie hotové.",
+    form: {
+      url: {
+        label: "Prihlasovacia stránka",
+        description: "Adresa prihlasovacej stránky",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Automatizácia prehliadača",
     chromeDevTools: "Chrome DevTools",
@@ -2406,6 +2420,18 @@ export const translations: typeof enTranslations = {
     chrome: {
       notInstalled:
         "Na tomto serveri nie je nainštalovaný Chrome ani Chromium, preto tu nástroje prehliadača nefungujú. Použi ich na inštancii s prehliadačom.",
+      unreadableLogins:
+        "Prehliadač sa nespustil, lebo by zmazal uložené prihlásenia, ktoré nevie prečítať. Uložili sa cez úložisko kľúčov pracovnej plochy. Nastav CHROME_PASSWORD_STORE na toto úložisko (kwallet6 alebo gnome-libsecret) a prihlás sa na plochu. Alebo presuň priečinok profilu a prihlás sa na stránky znova.",
+    },
+    signIn: {
+      signedIn: "Prihlásené. Stránka pokračovala na: {{title}} ({{address}})",
+      waiting:
+        "Zatiaľ neprihlásené. Prihlasovacia stránka je otvorená v okne prehliadača: {{title}} ({{address}}). Po prihlásení zavolaj znova.",
+      notLoaded: "Prihlasovacia stránka sa nenačítala: {{url}}",
+      noDesktop:
+        "Na ploche tohto počítača nie je nikto prihlásený, preto prehliadač nemôže ukázať okno. Prihlás sa na plochu a skús to znova.",
+      inUse:
+        "Prehliadač beží bez okna a musí sa reštartovať, aby ho ukázal. Tieto karty sú ešte otvorené: {{tabs}}. Zatvor ich alebo počkaj, kým ich agenti skončia, a skús to znova.",
     },
     execute: {
       start: "Začína sa vykonávanie nástroja prehliadača",

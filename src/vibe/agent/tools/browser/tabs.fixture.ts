@@ -1,5 +1,5 @@
 /**
- * One agent in its own process, for `tabs.e2e.test.ts`. Reads one browser tool
+ * One agent in its own process, for the `*.e2e.test.ts` files here. Reads one browser tool
  * call per line and answers each with one line. End of input = the agent ends.
  */
 
@@ -26,6 +26,23 @@ const logger = createEndpointLogger(false, defaultLocale);
 async function runAgent(): Promise<void> {
   for await (const line of createInterface({ input: process.stdin })) {
     const { tool, args } = callSchema.parse(JSON.parse(line));
+    if (tool === "sign_in") {
+      const result = await BrowserRepository.signIn(
+        { url: z.string().parse(args["url"]) },
+        t,
+        logger,
+        Platform.MCP,
+        undefined,
+      );
+      const answer = result.success
+        ? {
+            ok: true,
+            text: `signedIn=${result.data.signedIn} ${result.data.result[0]?.text}`,
+          }
+        : { ok: false, text: result.message };
+      process.stdout.write(`@answer ${JSON.stringify(answer)}\n`);
+      continue;
+    }
     const result = await BrowserRepository.executeTool(
       { tool, arguments: JSON.stringify(args) },
       t,

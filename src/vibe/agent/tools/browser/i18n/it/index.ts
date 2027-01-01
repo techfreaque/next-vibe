@@ -2311,6 +2311,20 @@ export const translations: typeof enTranslations = {
   category: "Browser",
   summary:
     "Accesso agli strumenti di protocollo DevTools Chrome tramite MCP per l'automazione web",
+  "sign-in": {
+    title: "Accedi a un sito",
+    titleShort: "Accedi a un sito",
+    description:
+      "Apre la pagina di accesso di un sito in una finestra del browser condiviso, così una persona può accedere. Richiamalo con lo stesso indirizzo per sapere se l'accesso è riuscito.",
+    form: {
+      url: {
+        label: "Pagina di accesso",
+        description: "Indirizzo della pagina di accesso",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Automazione del browser",
     chromeDevTools: "Chrome DevTools",
@@ -2533,6 +2547,19 @@ export const translations: typeof enTranslations = {
     chrome: {
       notInstalled:
         "Su questo server non è installato né Chrome né Chromium, quindi gli strumenti del browser qui non funzionano. Usali su un'istanza con un browser.",
+      unreadableLogins:
+        "Il browser non è stato avviato perché cancellerebbe accessi salvati che non riesce a leggere. Sono stati salvati con il portachiavi del desktop. Imposta CHROME_PASSWORD_STORE su quel portachiavi (kwallet6 o gnome-libsecret) e accedi al desktop. Oppure sposta la cartella del profilo e accedi di nuovo ai siti.",
+    },
+    signIn: {
+      signedIn:
+        "Accesso effettuato. La pagina ha portato a: {{title}} ({{address}})",
+      waiting:
+        "Accesso non ancora effettuato. La pagina di accesso è aperta nella finestra del browser: {{title}} ({{address}}). Richiama lo strumento dopo l'accesso.",
+      notLoaded: "La pagina di accesso non si è caricata: {{url}}",
+      noDesktop:
+        "Nessuno ha aperto una sessione sul desktop di questo computer, quindi il browser non può mostrare una finestra. Accedi al desktop e riprova.",
+      inUse:
+        "Il browser gira senza finestra e deve riavviarsi per mostrarne una. Queste schede sono ancora aperte: {{tabs}}. Chiudile o aspetta che i loro agenti finiscano, poi riprova.",
     },
     execute: {
       start: "Avviare l'esecuzione dello strumento del browser",

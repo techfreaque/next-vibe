@@ -99,6 +99,11 @@ function forgetTab(port: number, targetId: string): void {
   }
 }
 
+/** Leave a tab to the person: without a record no agent lists or closes it. */
+export function giveToPerson(port: number, tab: OwnedTab): void {
+  forgetTab(port, tab.targetId);
+}
+
 function readTabs(port: number): OwnedTab[] {
   let files: string[];
   try {
@@ -165,6 +170,16 @@ export async function closeTab(port: number, tab: OwnedTab): Promise<boolean> {
     return false;
   }
   forgetTab(port, tab.targetId);
+  // Chrome answers before the tab is gone, and until then lists it as open.
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const targets = await listTargets(port);
+    if (!targets?.some(({ targetId }) => targetId === tab.targetId)) {
+      break;
+    }
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 50);
+    });
+  }
   await endSessionIfUnused(port, tab.contextId);
   return true;
 }

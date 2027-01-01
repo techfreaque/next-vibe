@@ -64,6 +64,18 @@ export const {
       "Launch Chrome in headless mode (required for servers without a display). Default: false.",
     commented: true,
   },
+  CHROME_PASSWORD_STORE: {
+    schema: z
+      .enum(["basic", "gnome-libsecret", "kwallet", "kwallet5", "kwallet6"])
+      .optional()
+      .default("basic"),
+    example: "kwallet6",
+    comment:
+      "Linux: which key store encrypts the cookies of the shared Chrome. Default basic: every start can read them, " +
+      "also without a desktop, and so can everyone who can read the profile folder. A desktop key store protects " +
+      "them, but Chrome then starts only while that store is reachable.",
+    commented: true,
+  },
   CHROME_MCP_DEBUG: {
     schema: z
       .enum(["true", "false"])

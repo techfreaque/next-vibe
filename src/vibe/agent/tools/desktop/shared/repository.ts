@@ -28,6 +28,7 @@ import { v4 as uuid } from "uuid";
 import { z } from "zod";
 
 import type { DesktopT } from "../i18n";
+import { desktopSessionEnv } from "./session-env";
 
 const execFile = promisify(execFileCb);
 
@@ -36,16 +37,9 @@ const execFile = promisify(execFileCb);
 // ---------------------------------------------------------------------------
 
 function sessionEnv(): NodeJS.ProcessEnv {
-  if (process.platform === "win32") {
-    return { ...process.env };
-  }
-  return {
-    ...process.env,
-    DISPLAY: process.env.DISPLAY ?? ":0",
-    WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY ?? "wayland-0",
-    XDG_RUNTIME_DIR:
-      process.env.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid?.() ?? 1000}`,
-  };
+  return process.platform === "win32"
+    ? { ...process.env }
+    : { DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0", ...desktopSessionEnv() };
 }
 
 // ---------------------------------------------------------------------------

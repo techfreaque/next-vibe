@@ -10,6 +10,11 @@ const COMMAND_TIMEOUT_MS = 5000;
 
 const versionSchema = z.object({ webSocketDebuggerUrl: z.string() });
 
+const windowSchema = z.object({
+  windowId: z.number(),
+  bounds: z.object({ windowState: z.string() }),
+});
+
 const messageSchema = z.object({
   id: z.number().optional(),
   result: z.record(z.string(), z.json()).optional(),
@@ -20,7 +25,12 @@ const messageSchema = z.object({
 
 type CdpParams = Record<
   string,
-  string | number | boolean | undefined | Record<string, string | boolean>[]
+  | string
+  | number
+  | boolean
+  | undefined
+  | Record<string, string | boolean>
+  | Record<string, string | boolean>[]
 >;
 type CdpResult = NonNullable<z.infer<typeof messageSchema>["result"]>;
 
@@ -143,4 +153,18 @@ export async function whileDrawing<T>(
   } finally {
     connection?.close();
   }
+}
+
+/** Show a tab to the person: raise its window, also a minimized one. */
+export async function showTab(port: number, targetId: string): Promise<void> {
+  const found = windowSchema.safeParse(
+    await sendCdp(port, "Browser.getWindowForTarget", { targetId }),
+  );
+  if (found.success && found.data.bounds.windowState === "minimized") {
+    await sendCdp(port, "Browser.setWindowBounds", {
+      windowId: found.data.windowId,
+      bounds: { windowState: "normal" },
+    });
+  }
+  await sendCdp(port, "Target.activateTarget", { targetId });
 }

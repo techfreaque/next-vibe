@@ -2227,6 +2227,20 @@ export const translations: typeof enTranslations = {
   category: "Browser",
   summary:
     "Akses alat Chrome DevTools Protocol lewat MCP untuk mengotomatiskan tugas web",
+  "sign-in": {
+    title: "Masuk ke situs",
+    titleShort: "Masuk ke situs",
+    description:
+      "Membuka halaman masuk sebuah situs di jendela browser bersama supaya seseorang bisa masuk. Panggil lagi dengan alamat yang sama untuk melihat apakah sudah masuk.",
+    form: {
+      url: {
+        label: "Halaman masuk",
+        description: "Alamat halaman masuk situs",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Otomasi browser",
     chromeDevTools: "Chrome DevTools",
@@ -2444,6 +2458,18 @@ export const translations: typeof enTranslations = {
     chrome: {
       notInstalled:
         "Server ini tidak punya Chrome atau Chromium, jadi alat browser tidak bisa jalan di sini. Pakai di instance yang punya browser.",
+      unreadableLogins:
+        "Browser tidak dijalankan karena akan menghapus login tersimpan yang tidak bisa dibacanya. Login itu disimpan dengan penyimpanan kunci desktop. Atur CHROME_PASSWORD_STORE ke penyimpanan itu (kwallet6 atau gnome-libsecret) dan masuk ke desktop. Atau pindahkan folder profil dan masuk lagi ke situs-situsnya.",
+    },
+    signIn: {
+      signedIn: "Sudah masuk. Halaman berlanjut ke: {{title}} ({{address}})",
+      waiting:
+        "Belum masuk. Halaman masuk terbuka di jendela browser: {{title}} ({{address}}). Panggil lagi setelah masuk.",
+      notLoaded: "Halaman masuk tidak termuat: {{url}}",
+      noDesktop:
+        "Belum ada yang masuk ke desktop komputer ini, jadi browser tidak bisa menampilkan jendela. Masuk ke desktop, lalu coba lagi.",
+      inUse:
+        "Browser berjalan tanpa jendela dan harus dimulai ulang untuk menampilkannya. Tab ini masih terbuka: {{tabs}}. Tutup atau tunggu agennya selesai, lalu coba lagi.",
     },
     execute: {
       start: "Mulai menjalankan alat browser",

@@ -2227,6 +2227,20 @@ export const translations: typeof enTranslations = {
   category: "Navegador",
   summary:
     "Use as ferramentas do Chrome DevTools Protocol via MCP para automatizar o navegador",
+  "sign-in": {
+    title: "Entrar em um site",
+    titleShort: "Entrar em um site",
+    description:
+      "Abre a página de login de um site em uma janela do navegador compartilhado, para que uma pessoa possa entrar. Chame de novo com o mesmo endereço para saber se o login foi feito.",
+    form: {
+      url: {
+        label: "Página de login",
+        description: "Endereço da página de login",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Automação do navegador",
     chromeDevTools: "Chrome DevTools",
@@ -2448,6 +2462,18 @@ export const translations: typeof enTranslations = {
     chrome: {
       notInstalled:
         "Este servidor não tem Chrome nem Chromium instalado, então as ferramentas de navegador não rodam aqui. Use-as numa instância com navegador.",
+      unreadableLogins:
+        "O navegador não foi iniciado porque apagaria logins salvos que não consegue ler. Eles foram salvos com o cofre de chaves da área de trabalho. Defina CHROME_PASSWORD_STORE com esse cofre (kwallet6 ou gnome-libsecret) e entre na área de trabalho. Ou mova a pasta do perfil e entre nos sites de novo.",
+    },
+    signIn: {
+      signedIn: "Login feito. A página levou a: {{title}} ({{address}})",
+      waiting:
+        "Login ainda não feito. A página de login está aberta na janela do navegador: {{title}} ({{address}}). Chame de novo depois de entrar.",
+      notLoaded: "A página de login não carregou: {{url}}",
+      noDesktop:
+        "Ninguém entrou na área de trabalho deste computador, então o navegador não consegue mostrar uma janela. Entre na área de trabalho e tente de novo.",
+      inUse:
+        "O navegador está rodando sem janela e precisa reiniciar para mostrar uma. Estas abas ainda estão abertas: {{tabs}}. Feche-as ou espere os agentes terminarem e tente de novo.",
     },
     execute: {
       start: "Iniciando a execução da ferramenta do navegador",

@@ -1,6 +1,6 @@
 # Browser API - Chrome DevTools MCP Wrapper
 
-The Browser subcategory of AI Agent wraps 26 Chrome DevTools MCP tools. Each tool has its own endpoint definition and route handler in `src/vibe/agent/tools/browser/`.
+The Browser subcategory of AI Agent wraps the tools of Chrome DevTools MCP and adds `browser-sign-in`. Each tool has its own endpoint definition and route handler in `src/vibe/agent/tools/browser/`.
 
 ## Architecture
 
@@ -22,7 +22,7 @@ browser/
 ├── drag/
 │   ├── definition.ts
 │   └── route.ts
-... (24 more tools)
+... (one folder per tool)
 └── README.md            # This file
 ```
 
@@ -47,6 +47,10 @@ browser/
 - **new_page** - Create a new page
 - **select_page** - Select a page for future operations
 - **wait_for** - Wait for text to appear on page
+
+### Sign-in (our own)
+
+- **browser-sign-in** - Open a site's sign-in page for a person and tell whether the login is there
 
 ### Emulation (2 tools)
 
@@ -144,6 +148,19 @@ All agents share one Chrome, and a person may use it as well. `tabs.ts` keeps on
 - A window that an agent's page opens belongs to the same agent.
 - When the agent ends, its tabs close. The next browser call closes what a killed agent left.
 - A tab without a record belongs to a person and is never touched.
+
+### One browser, whoever starts it
+
+`chrome.ts` starts Chrome with the first call and leaves it running. An agent, the dev server, a timer and a terminal all get the same one:
+
+- **Same profile:** `~/.cache/chrome-devtools-mcp/chrome-profile`, or `CHROME_USER_DATA_DIR`.
+- **Same key store (Linux):** always `--password-store=basic`. Without it Chrome picks the store from the variables of its caller, and a start that cannot reach the desktop's key store deletes every login saved with it. With `basic`, everyone who can read the profile folder can read its cookies, so keep the folder private (mode 700) and out of backups that others can open. `CHROME_PASSWORD_STORE=kwallet6` or `gnome-libsecret` encrypts them with the desktop's key store. Chrome then starts only where that store can be reached.
+- **Same window:** the desktop is looked up in the user's systemd session, because agents and timers do not inherit it. Without a desktop Chrome runs headless. Once somebody is signed in to the desktop, it restarts with a window at the next call that finds no open tab. `CHROME_HEADLESS=true` keeps it headless.
+- **Protection:** if the profile holds logins this start cannot read, Chrome is not started and the tool says what to do.
+
+### Signing in
+
+Only a person signs in. `browser-sign-in --url=https://github.com/login` opens that page. When it leads on to a page that a guest does not get at the same address, the answer is `signedIn: true`. Otherwise the page stays open in a raised window as the person's own tab, and the same call tells later whether the login is there. A headless Chrome restarts for the window only while no tab is open.
 
 ### Guests, phones and pictures
 

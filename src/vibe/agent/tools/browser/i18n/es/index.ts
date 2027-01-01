@@ -2280,6 +2280,20 @@ export const translations: typeof enTranslations = {
   category: "Navegador",
   summary:
     "Acceso Chrome DevTools Protocolo herramientas a través de MCP para automatización web",
+  "sign-in": {
+    title: "Iniciar sesión en un sitio",
+    titleShort: "Iniciar sesión en un sitio",
+    description:
+      "Abre la página de inicio de sesión de un sitio en una ventana del navegador compartido para que una persona inicie sesión. Llámala otra vez con la misma dirección para saber si la sesión está iniciada.",
+    form: {
+      url: {
+        label: "Página de inicio de sesión",
+        description: "Dirección de la página de inicio de sesión",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Automatización del navegador",
     chromeDevTools: "Chrome DevTools",
@@ -2502,6 +2516,18 @@ export const translations: typeof enTranslations = {
     chrome: {
       notInstalled:
         "Este servidor no tiene Chrome ni Chromium instalado, así que las herramientas del navegador no funcionan aquí. Úsalas en una instancia con navegador.",
+      unreadableLogins:
+        "El navegador no se inició porque borraría sesiones guardadas que no puede leer. Se guardaron con el almacén de claves del escritorio. Pon CHROME_PASSWORD_STORE en ese almacén (kwallet6 o gnome-libsecret) e inicia sesión en el escritorio. O mueve la carpeta del perfil y vuelve a iniciar sesión en los sitios.",
+    },
+    signIn: {
+      signedIn: "Sesión iniciada. La página llevó a: {{title}} ({{address}})",
+      waiting:
+        "Aún no hay sesión. La página de inicio de sesión está abierta en la ventana del navegador: {{title}} ({{address}}). Llama otra vez después de iniciar sesión.",
+      notLoaded: "La página de inicio de sesión no se cargó: {{url}}",
+      noDesktop:
+        "Nadie ha iniciado sesión en el escritorio de este ordenador, así que el navegador no puede mostrar una ventana. Inicia sesión en el escritorio y vuelve a intentarlo.",
+      inUse:
+        "El navegador funciona sin ventana y tiene que reiniciarse para mostrar una. Estas pestañas siguen abiertas: {{tabs}}. Ciérralas o espera a que terminen sus agentes y vuelve a intentarlo.",
     },
     execute: {
       start: "Ejecución de la herramienta del navegador inicial",

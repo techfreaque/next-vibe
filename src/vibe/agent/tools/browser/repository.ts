@@ -17,13 +17,15 @@ import "server-only";
 
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
 
 import { and, eq, inArray } from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { ThreadStreamingState } from "next-vibe/agent/chat/enum";
 import { getStorageAdapter } from "next-vibe/agent/chat/storage/index";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "next-vibe/core/route/response.schema";
 import {
   type ContentBlock,
   type ContentResponse,
@@ -37,16 +39,18 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { codingAgentPid } from "next-vibe/tooling/check/repository/agent-guard";
-import {
-  abortTest,
-  requireTestPreload,
-} from "next-vibe/tooling/testing/production-guard.mjs";
 import { z } from "zod";
 
-import { sendCdp, whileDrawing } from "./cdp";
+import { sendCdp, showTab, whileDrawing } from "./cdp";
+import {
+  type ChromeStatus,
+  ensureChrome,
+  hasWindow,
+  listCDPTargets,
+  showChrome,
+} from "./chrome";
 import { CHROME_REMOTE_DEBUG_PORT, getChromeMCPConfig } from "./config";
 import { BrowserTool, BrowserToolStatus } from "./enum";
-import { browserEnv } from "./env";
 import type { BrowserT } from "./i18n";
 import {
   activeTab,
@@ -54,6 +58,7 @@ import {
   closeTabsOfEndedAgents,
   closeTabsOfThreads,
   findOwnTab,
+  giveToPerson,
   listOwnTabs,
   openTab,
   otherThreadsWithTabs,
@@ -78,6 +83,12 @@ export interface MCPBridgeResponse {
   }>;
   status: string[];
   executionId: string;
+}
+
+interface BrowserSignInResult {
+  success: boolean;
+  signedIn: boolean;
+  result: { type: string; text: string }[];
 }
 
 interface MCPRequest {
@@ -141,15 +152,6 @@ type MCPToolResult = z.infer<typeof mcpToolResultSchema>;
 type MCPPage = NonNullable<
   NonNullable<MCPToolResult["structuredContent"]>["pages"]
 >[number];
-
-const cdpTargetsSchema = z.array(
-  z.object({
-    id: z.string(),
-    url: z.string(),
-    type: z.string(),
-    webSocketDebuggerUrl: z.string(),
-  }),
-);
 
 const parsedArgsSchema = z.record(z.string(), WidgetDataSchema);
 
@@ -395,225 +397,6 @@ async function ensureMCP(logger: EndpointLogger): Promise<MCPProcess | null> {
     });
   }
   return globalThis.__mcpInitMutex;
-}
-
-// ---------------------------------------------------------------------------
-// Chrome management
-// ---------------------------------------------------------------------------
-
-async function isChromeReady(): Promise<boolean> {
-  try {
-    // oxlint-disable-next-line restricted/no-raw-fetch
-    const r = await fetch(
-      `http://127.0.0.1:${CHROME_REMOTE_DEBUG_PORT}/json/version`,
-      {
-        signal: AbortSignal.timeout(1000),
-      },
-    );
-    return r.ok;
-  } catch {
-    return false;
-  }
-}
-
-function findChromeBinary(): string {
-  if (browserEnv.CHROME_EXECUTABLE_PATH) {
-    return browserEnv.CHROME_EXECUTABLE_PATH;
-  }
-  const candidates =
-    process.platform === "darwin"
-      ? [
-          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-          "/Applications/Chromium.app/Contents/MacOS/Chromium",
-        ]
-      : process.platform === "win32"
-        ? ["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"]
-        : [
-            "/usr/bin/google-chrome",
-            "/usr/bin/google-chrome-stable",
-            "/usr/bin/chromium",
-            "/usr/bin/chromium-browser",
-            "/snap/bin/chromium",
-          ];
-  return candidates.find(existsSync) ?? "chromium";
-}
-
-/**
- * Whether Chrome runs (or was launched and came up). "missing" = no Chrome or
- * Chromium binary on this machine: the spawn failed with ENOENT, so waiting
- * and then asking chrome-devtools-mcp for pages can only fail again.
- */
-type ChromeStatus = "ready" | "not-ready" | "missing";
-
-async function ensureChrome(logger: EndpointLogger): Promise<ChromeStatus> {
-  if (requireTestPreload()) {
-    abortTest(
-      "Browser tools use the shared Chromium profile. Launch an isolated browser in tests.",
-    );
-  }
-  if (await isChromeReady()) {
-    return "ready";
-  }
-
-  logger.info("[Browser] Launching Chrome");
-  const isLinux = process.platform === "linux";
-  const waylandDisplay = process.env["WAYLAND_DISPLAY"];
-  const homeDir =
-    process.env["HOME"] ??
-    process.env["USERPROFILE"] ??
-    (process.platform === "win32" ? "C:\\Users\\Default" : "/root");
-  const userDataDir =
-    browserEnv.CHROME_USER_DATA_DIR ??
-    (process.platform === "win32"
-      ? `${process.env["LOCALAPPDATA"] ?? homeDir}\\chrome-devtools-mcp\\chrome-profile`
-      : `${homeDir}/.cache/chrome-devtools-mcp/chrome-profile`);
-
-  // Use headless mode when explicitly requested, or when on Linux without any
-  // display (neither X11 nor Wayland). With a display available, prefer X11
-  // over Wayland because Chrome on Wayland needs a visible window to have a
-  // compositor surface - without one, Puppeteer screenshots return black.
-  const x11Display = process.env["DISPLAY"];
-  const noDisplay = isLinux && !x11Display && !waylandDisplay;
-  const useHeadless = browserEnv.CHROME_HEADLESS || noDisplay;
-
-  const args = [
-    `--remote-debugging-port=${CHROME_REMOTE_DEBUG_PORT}`,
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-background-networking",
-    "--disable-sync",
-    "--disable-extensions",
-    "--disable-dev-shm-usage",
-    ...(browserEnv.CHROME_SANDBOX
-      ? []
-      : [
-          "--no-sandbox",
-          "--disable-setuid-sandbox",
-          "--disable-features=IsolateOrigins,site-per-process",
-        ]),
-    `--user-data-dir=${userDataDir}`,
-    "--no-startup-window",
-    ...(useHeadless ? ["--headless=new"] : []),
-    // Only use Wayland if X11 is not available. Chrome on Wayland without a
-    // visible window cannot capture screenshots (black output).
-    ...(isLinux && waylandDisplay && !x11Display
-      ? ["--enable-features=UseOzonePlatform", "--ozone-platform=wayland"]
-      : []),
-  ];
-
-  const chromeEnv: NodeJS.ProcessEnv = { ...process.env };
-  if (isLinux) {
-    chromeEnv["XDG_RUNTIME_DIR"] =
-      process.env["XDG_RUNTIME_DIR"] ??
-      `/run/user/${process.getuid?.() ?? 1000}`;
-    if (waylandDisplay) {
-      chromeEnv["WAYLAND_DISPLAY"] = waylandDisplay;
-    }
-    if (process.env["DBUS_SESSION_BUS_ADDRESS"]) {
-      chromeEnv["DBUS_SESSION_BUS_ADDRESS"] =
-        process.env["DBUS_SESSION_BUS_ADDRESS"];
-    }
-  }
-
-  const chromeBinary = findChromeBinary();
-  const proc = spawn(chromeBinary, args, {
-    stdio: "ignore",
-    detached: true,
-    env: chromeEnv,
-  });
-  // Keep WHY Chrome never came up (missing binary, sandbox crash in a
-  // container) - without this the only trace was "did not become ready".
-  let chromeSpawnError: string | null = null;
-  let chromeBinaryMissing = false;
-  let chromeExit: { code: number | null; signal: string | null } | null = null;
-  proc.on("error", (spawnErr) => {
-    chromeSpawnError = spawnErr.message;
-    chromeBinaryMissing = "code" in spawnErr && spawnErr.code === "ENOENT";
-  });
-  proc.on("exit", (code, signal) => {
-    chromeExit = { code, signal };
-  });
-  proc.unref();
-
-  for (let i = 0; i < 20; i++) {
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 500);
-    });
-    if (chromeBinaryMissing) {
-      // Prod 12-18 09:31: an AI run on a server image without Chromium
-      // waited 10 s, then chrome-devtools-mcp failed new_page twice per call
-      // (5 rows across 4 groups for one cause). Stop here and say so.
-      logger.error("[Browser] No Chrome or Chromium installed on this server", {
-        chromeBinary,
-        spawnError: chromeSpawnError,
-        chromeExecutablePathSet:
-          browserEnv.CHROME_EXECUTABLE_PATH !== undefined,
-      });
-      return "missing";
-    }
-    if (await isChromeReady()) {
-      logger.info("[Browser] Chrome ready");
-      // Chrome creates an initial blank tab on startup even with --no-startup-window.
-      // Close it now so that the first session tab creation results in exactly 1 tab.
-      // This runs only once: when Chrome was just launched (not when already running).
-      const initialTargets = await listCDPTargets();
-      for (const t of initialTargets) {
-        try {
-          // oxlint-disable-next-line restricted/no-raw-fetch
-          await fetch(
-            `http://127.0.0.1:${CHROME_REMOTE_DEBUG_PORT}/json/close/${t.id}`,
-            {
-              signal: AbortSignal.timeout(2000),
-            },
-          );
-          logger.info("[Browser] Closed initial Chrome tab", {
-            targetId: t.id,
-            url: t.url,
-          });
-        } catch {
-          // Non-fatal — tab may already be gone.
-        }
-      }
-      return "ready";
-    }
-  }
-  logger.warn("[Browser] Chrome did not become ready in time", {
-    chromeBinary,
-    headless: useHeadless,
-    port: CHROME_REMOTE_DEBUG_PORT,
-    spawnError: chromeSpawnError,
-    exitedEarly: chromeExit,
-  });
-  return "not-ready";
-}
-
-// ---------------------------------------------------------------------------
-// CDP target list (stable Chrome-level IDs, survives chrome-devtools-mcp restarts)
-// ---------------------------------------------------------------------------
-
-interface CDPTarget {
-  id: string;
-  url: string;
-  webSocketDebuggerUrl: string;
-}
-
-async function listCDPTargets(): Promise<CDPTarget[]> {
-  try {
-    // oxlint-disable-next-line restricted/no-raw-fetch
-    const resp = await fetch(
-      `http://127.0.0.1:${CHROME_REMOTE_DEBUG_PORT}/json`,
-      {
-        signal: AbortSignal.timeout(3000),
-      },
-    );
-    const parsedTargets = cdpTargetsSchema.safeParse(await resp.json());
-    if (!parsedTargets.success) {
-      return [];
-    }
-    return parsedTargets.data.filter((t) => t.type === "page");
-  } catch {
-    return [];
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -941,6 +724,91 @@ function textResponse(
   return toolResponse(ok, [{ type: "text", text }]);
 }
 
+/** Why no tool can run, or null. "not-ready" shows in the connection itself. */
+function chromeProblem(
+  status: ChromeStatus,
+  t: BrowserT,
+): ErrorResponseType | null {
+  if (status === "missing" || status === "unreadable-logins") {
+    return fail({
+      message: t(
+        status === "missing"
+          ? "repository.chrome.notInstalled"
+          : "repository.chrome.unreadableLogins",
+      ),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Sign-in by a person
+// ---------------------------------------------------------------------------
+
+const signInPageSchema = z.object({
+  address: z.string(),
+  title: z.string(),
+  loaded: z.boolean(),
+  asks: z.boolean(),
+});
+type SignInPage = z.infer<typeof signInPageSchema>;
+const evaluatedSchema = z.object({ result: z.object({ value: z.string() }) });
+
+const READ_SIGN_IN_PAGE = `JSON.stringify({
+  address: location.origin + location.pathname,
+  title: document.title,
+  loaded: document.readyState === "complete",
+  asks: [...document.querySelectorAll(
+    'input[type=password], input[autocomplete~=username], input[name=username], input[name=login]'
+  )].some((field) => field.checkVisibility()),
+})`;
+
+/** The page once it stopped loading and redirecting, or null: no answer. */
+async function settledPage(targetId: string): Promise<SignInPage | null> {
+  let last: SignInPage | null = null;
+  let unchanged = 0;
+  for (let attempt = 0; attempt < 30 && unchanged < 5; attempt++) {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 700);
+    });
+    const reply = evaluatedSchema.safeParse(
+      await sendCdp(
+        CHROME_REMOTE_DEBUG_PORT,
+        "Runtime.evaluate",
+        { expression: READ_SIGN_IN_PAGE },
+        { targetId },
+      ),
+    );
+    if (!reply.success) {
+      continue;
+    }
+    const page = signInPageSchema.parse(JSON.parse(reply.data.result.value));
+    const same =
+      page.loaded && page.address === last?.address && page.asks === last.asks;
+    unchanged = same ? unchanged + 1 : 0;
+    last = page;
+  }
+  return last;
+}
+
+/** What a guest gets at the same address, or null: it did not load. */
+async function guestPage(
+  owner: TabOwner,
+  url: string,
+): Promise<SignInPage | null> {
+  const tab = await openTab(CHROME_REMOTE_DEBUG_PORT, owner, true);
+  if (!tab) {
+    return null;
+  }
+  try {
+    await cdpNavigatePage(tab.targetId, url);
+    return await settledPage(tab.targetId);
+  } finally {
+    await closeTab(CHROME_REMOTE_DEBUG_PORT, tab);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Tool name map
 // ---------------------------------------------------------------------------
@@ -979,6 +847,125 @@ const TOOL_NAME_MAP: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 export class BrowserRepository {
+  /**
+   * Say whether the shared browser is signed in to a site. If not, show its
+   * sign-in page in a window for the person, whose tab it then is.
+   */
+  static async signIn(
+    data: { url: string; instanceId?: string },
+    t: BrowserT,
+    logger: EndpointLogger,
+    platform: Platform,
+    threadId: string | undefined,
+  ): Promise<ResponseType<BrowserSignInResult>> {
+    const port = CHROME_REMOTE_DEBUG_PORT;
+    const problem = chromeProblem(await ensureChrome(logger), t);
+    if (problem) {
+      return problem;
+    }
+    const owner = callerOf(platform, threadId, data.instanceId);
+    const tab = await openTab(port, owner, false);
+    if (!tab) {
+      logger.error("[Browser] Chrome opened no tab", { url: data.url });
+      return fail({
+        message: t("repository.mcp.connect.failedToInitialize"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    let handedOver = false;
+    try {
+      await cdpNavigatePage(tab.targetId, data.url);
+      const page = await settledPage(tab.targetId);
+      if (!page || !/^https?:/.test(page.address)) {
+        logger.error("[Browser] Sign-in page did not load", { url: data.url });
+        return fail({
+          message: t("repository.signIn.notLoaded", { url: data.url }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+      const shown = { address: page.address, title: page.title };
+      // Many sites show a page without a form to everybody, so only a page
+      // that a guest does not get proves the login.
+      const guest = page.asks ? null : await guestPage(owner, data.url);
+      if (guest && (guest.asks || guest.address !== page.address)) {
+        return success({
+          success: true,
+          signedIn: true,
+          result: [
+            { type: "text", text: t("repository.signIn.signedIn", shown) },
+          ],
+        });
+      }
+
+      // A restart for the window needs every tab closed, also this one.
+      if (!(await hasWindow())) {
+        await closeTab(port, tab);
+      }
+      const shownBrowser = await showChrome(logger);
+      if (shownBrowser.state === "failed") {
+        return (
+          chromeProblem(shownBrowser.status, t) ??
+          fail({
+            message: t("repository.mcp.connect.failedToInitialize"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          })
+        );
+      }
+      if (shownBrowser.state === "no-desktop") {
+        return fail({
+          message: t("repository.signIn.noDesktop"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      if (shownBrowser.state === "in-use") {
+        return fail({
+          message: t("repository.signIn.inUse", {
+            tabs: shownBrowser.tabs
+              .map(({ url }) => url.slice(0, 100))
+              .join(", "),
+          }),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+
+      const own = await listOwnTabs(port, owner);
+      // The person may have this page open from an earlier call.
+      const waiting = (await listCDPTargets()).find(
+        ({ id, url }) =>
+          url.startsWith(page.address) &&
+          !own?.some(({ targetId }) => targetId === id),
+      );
+      if (waiting) {
+        await showTab(port, waiting.id);
+      } else {
+        const isOpen = own?.some(({ targetId }) => targetId === tab.targetId);
+        const personTab = isOpen ? tab : await openTab(port, owner, false);
+        if (!personTab) {
+          logger.error("[Browser] Chrome opened no tab", { url: data.url });
+          return fail({
+            message: t("repository.mcp.connect.failedToInitialize"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
+        if (!isOpen) {
+          await cdpNavigatePage(personTab.targetId, data.url);
+        }
+        giveToPerson(port, personTab);
+        handedOver = personTab === tab;
+        await showTab(port, personTab.targetId);
+      }
+      return success({
+        success: true,
+        signedIn: false,
+        result: [{ type: "text", text: t("repository.signIn.waiting", shown) }],
+      });
+    } finally {
+      if (!handedOver) {
+        await closeTab(port, tab);
+      }
+    }
+  }
+
   static async executeTool(
     data: { tool: string; arguments?: string; instanceId?: string },
     t: BrowserT,
@@ -990,11 +977,9 @@ export class BrowserRepository {
     logger.debug("[Browser] Executing tool", { tool: data.tool, ...owner });
 
     try {
-      if ((await ensureChrome(logger)) === "missing") {
-        return fail({
-          message: t("repository.chrome.notInstalled"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
+      const problem = chromeProblem(await ensureChrome(logger), t);
+      if (problem) {
+        return problem;
       }
 
       const mcp = await ensureMCP(logger);

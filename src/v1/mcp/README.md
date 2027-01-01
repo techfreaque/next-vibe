@@ -143,7 +143,7 @@ Know this before you say yes:
 
 - The desktop tools see everything on your screen and type into whichever window has the focus. Screenshots and page contents go to the AI provider your client uses.
 - A web page can contain text that tries to give your assistant orders. Do not let it work unattended in a browser that is signed in to your bank or mail.
-- The browser tools use a Chrome profile of their own in `~/.cache/chrome-devtools-mcp`. Logins in it stay for the next session, and that Chrome keeps running when the server ends.
+- The browser tools use a Chrome profile of their own in `~/.cache/chrome-devtools-mcp`. Logins in it stay for the next session, and that Chrome keeps running when the server ends. On Linux everyone who can read that folder can read the logins, unless you set `CHROME_PASSWORD_STORE`.
 - That Chrome listens on port 9222 of your own computer. Every program you run there can control it. If a Chrome already listens on the port, the tools use that one, with its logins.
 - A desktop tool that misses a system program may open your system's install dialog and ask for your password.
 - When you give a media tool the path of an image, sound or video file, the file (up to 20 MB) is uploaded to unbottled.ai.
@@ -151,14 +151,15 @@ Know this before you say yes:
 
 ## Settings
 
-| Variable                                             | Meaning                                                                 |
-| ---------------------------------------------------- | ----------------------------------------------------------------------- |
-| `UNBOTTLED_API_KEY`                                  | Your key for media and `ai-run`                                         |
-| `UNBOTTLED_ASK_ABOVE_CREDITS`                        | Ask before a media call above this price. Default 25, 0 asks every time |
-| `UNBOTTLED_MCP_ALLOW`                                | `browser`, `desktop` or `browser,desktop`: allowed without a question   |
-| `UNBOTTLED_API_URL`                                  | Your own next-vibe installation instead of unbottled.ai                 |
-| `CHROME_EXECUTABLE_PATH`, `CHROME_REMOTE_DEBUG_PORT` | Another Chrome, another port                                            |
-| `CHROME_USER_DATA_DIR`, `CHROME_HEADLESS`            | Another profile folder, no visible window                               |
+| Variable                                             | Meaning                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| `UNBOTTLED_API_KEY`                                  | Your key for media and `ai-run`                                           |
+| `UNBOTTLED_ASK_ABOVE_CREDITS`                        | Ask before a media call above this price. Default 25, 0 asks every time   |
+| `UNBOTTLED_MCP_ALLOW`                                | `browser`, `desktop` or `browser,desktop`: allowed without a question     |
+| `UNBOTTLED_API_URL`                                  | Your own next-vibe installation instead of unbottled.ai                   |
+| `CHROME_EXECUTABLE_PATH`, `CHROME_REMOTE_DEBUG_PORT` | Another Chrome, another port                                              |
+| `CHROME_USER_DATA_DIR`, `CHROME_HEADLESS`            | Another profile folder, no visible window                                 |
+| `CHROME_PASSWORD_STORE`                              | Linux: `kwallet6` or `gnome-libsecret` encrypts the logins of that Chrome |
 
 ## Systems
 

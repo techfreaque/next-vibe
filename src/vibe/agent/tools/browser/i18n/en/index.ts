@@ -2219,6 +2219,20 @@ export const translations = {
   category: "Browser",
   summary:
     "Access Chrome DevTools Protocol tools through MCP for web automation",
+  "sign-in": {
+    title: "Sign in to a site",
+    titleShort: "Sign in to a site",
+    description:
+      "Opens the sign-in page of a site in a window of the shared browser, so that a person can sign in. Call it again with the same address to see whether the login is there.",
+    form: {
+      url: {
+        label: "Sign-in page",
+        description: "Address of the site's sign-in page",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Browser Automation",
     chromeDevTools: "Chrome DevTools",
@@ -2435,6 +2449,18 @@ export const translations = {
     chrome: {
       notInstalled:
         "No Chrome or Chromium is installed on this server, so browser tools cannot run here. Use them on an instance with a browser.",
+      unreadableLogins:
+        "The browser was not started, because it would delete saved logins it cannot read. They were saved with the key store of the desktop. Set CHROME_PASSWORD_STORE to that store (kwallet6 or gnome-libsecret) and sign in to the desktop. Or move the profile folder away and sign in to the sites again.",
+    },
+    signIn: {
+      signedIn: "Signed in. The page led on to: {{title}} ({{address}})",
+      waiting:
+        "Not signed in yet. The sign-in page is open in the browser window: {{title}} ({{address}}). Call again after the sign-in.",
+      notLoaded: "The sign-in page did not load: {{url}}",
+      noDesktop:
+        "Nobody is signed in to the desktop of this computer, so the browser cannot show a window. Sign in to the desktop, then call again.",
+      inUse:
+        "The browser runs without a window and has to restart to show one. These tabs are still open: {{tabs}}. Close them or wait until their agents are done, then call again.",
     },
     execute: {
       start: "Starting browser tool execution",

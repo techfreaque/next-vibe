@@ -2230,6 +2230,20 @@ export const translations: typeof enTranslations = {
   category: "Core API",
   summary:
     "Dostęp do narzędzi Chrome DevTools Protocol przez MCP dla automatyzacji webowej",
+  "sign-in": {
+    title: "Zaloguj się na stronie",
+    titleShort: "Zaloguj się na stronie",
+    description:
+      "Otwiera stronę logowania w oknie wspólnej przeglądarki, żeby człowiek mógł się zalogować. Wywołaj ponownie z tym samym adresem, a zobaczysz, czy logowanie się udało.",
+    form: {
+      url: {
+        label: "Strona logowania",
+        description: "Adres strony logowania",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Automatyzacja przeglądarki",
     chromeDevTools: "Chrome DevTools",
@@ -2447,6 +2461,18 @@ export const translations: typeof enTranslations = {
     chrome: {
       notInstalled:
         "Na tym serwerze nie ma Chrome ani Chromium, więc narzędzia przeglądarki tu nie działają. Użyj ich na instancji z przeglądarką.",
+      unreadableLogins:
+        "Przeglądarka nie została uruchomiona, bo usunęłaby zapisane logowania, których nie może odczytać. Zapisano je w magazynie kluczy pulpitu. Ustaw CHROME_PASSWORD_STORE na ten magazyn (kwallet6 lub gnome-libsecret) i zaloguj się na pulpicie. Możesz też przenieść folder profilu i zalogować się na stronach od nowa.",
+    },
+    signIn: {
+      signedIn: "Zalogowano. Strona przeszła dalej do: {{title}} ({{address}})",
+      waiting:
+        "Jeszcze nie zalogowano. Strona logowania jest otwarta w oknie przeglądarki: {{title}} ({{address}}). Po zalogowaniu wywołaj ponownie.",
+      notLoaded: "Strona logowania się nie załadowała: {{url}}",
+      noDesktop:
+        "Nikt nie jest zalogowany na pulpicie tego komputera, więc przeglądarka nie może pokazać okna. Zaloguj się na pulpicie i spróbuj ponownie.",
+      inUse:
+        "Przeglądarka działa bez okna i musi uruchomić się ponownie, żeby je pokazać. Te karty są jeszcze otwarte: {{tabs}}. Zamknij je albo poczekaj, aż ich agenci skończą, i spróbuj ponownie.",
     },
     execute: {
       start: "Rozpoczynam wykonywanie narzędzia przeglądarki",

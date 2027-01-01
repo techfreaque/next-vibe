@@ -2332,6 +2332,20 @@ export const translations: typeof enTranslations = {
   category: "Core API",
   summary:
     "Zugriff auf Chrome DevTools Protocol Tools über MCP für Web-Automatisierung",
+  "sign-in": {
+    title: "Bei einer Website anmelden",
+    titleShort: "Bei einer Website anmelden",
+    description:
+      "Öffnet die Anmeldeseite einer Website in einem Fenster des gemeinsamen Browsers, damit sich ein Mensch dort anmelden kann. Ein zweiter Aufruf mit derselben Adresse zeigt, ob die Anmeldung steht.",
+    form: {
+      url: {
+        label: "Anmeldeseite",
+        description: "Adresse der Anmeldeseite",
+        placeholder: "https://github.com/login",
+      },
+    },
+  },
+
   tags: {
     browserAutomation: "Browser-Automatisierung",
     chromeDevTools: "Chrome DevTools",
@@ -2554,6 +2568,19 @@ export const translations: typeof enTranslations = {
     chrome: {
       notInstalled:
         "Auf diesem Server ist weder Chrome noch Chromium installiert, daher laufen hier keine Browser-Tools. Nutze sie auf einer Instanz mit Browser.",
+      unreadableLogins:
+        "Der Browser wurde nicht gestartet, weil er gespeicherte Anmeldungen löschen würde, die er nicht lesen kann. Sie wurden mit dem Schlüsselspeicher des Desktops gesichert. Setze CHROME_PASSWORD_STORE auf diesen Speicher (kwallet6 oder gnome-libsecret) und melde dich am Desktop an. Oder verschiebe den Profilordner und melde dich bei den Websites neu an.",
+    },
+    signIn: {
+      signedIn:
+        "Angemeldet. Die Seite führte weiter zu: {{title}} ({{address}})",
+      waiting:
+        "Noch nicht angemeldet. Die Anmeldeseite ist im Browserfenster offen: {{title}} ({{address}}). Nach der Anmeldung erneut aufrufen.",
+      notLoaded: "Die Anmeldeseite wurde nicht geladen: {{url}}",
+      noDesktop:
+        "Am Desktop dieses Computers ist niemand angemeldet, deshalb kann der Browser kein Fenster zeigen. Melde dich am Desktop an und versuche es erneut.",
+      inUse:
+        "Der Browser läuft ohne Fenster und muss neu starten, um eines zu zeigen. Diese Tabs sind noch offen: {{tabs}}. Schließe sie oder warte, bis ihre Agenten fertig sind, und versuche es erneut.",
     },
     execute: {
       start: "Browser-Tool-Ausführung starten",
