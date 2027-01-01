@@ -118,6 +118,14 @@ const resultGroups = [
   "recent",
 ] as const;
 type ResultGroup = (typeof resultGroups)[number];
+const pageFirstGroups: readonly ResultGroup[] = [
+  "answer",
+  "favorites",
+  "tools",
+  "do",
+  "records",
+  "recent",
+];
 type Group = ResultGroup | "all";
 
 const liveStatus = { "aria-live": "polite", "aria-atomic": true } as const;
@@ -644,15 +652,20 @@ function PaletteContents({
         !favoriteRoutes.has(routeKey(destination.route)),
     ),
   };
+  const firstRanked = ranked[0];
+  // The best hit stands on top: a page found by name comes before actions that
+  // only mention the word.
+  const pageFirst = firstRanked !== undefined && firstRanked.kind !== "action";
   const visibleGroups: readonly ResultGroup[] = target
     ? ["records"]
     : parsed.mode === "actions"
       ? ["favorites", "do"]
       : group !== "all"
         ? [group]
-        : resultGroups;
+        : pageFirst && !showRefunds
+          ? pageFirstGroups
+          : resultGroups;
   const visible = visibleGroups.flatMap((key) => grouped[key]);
-  const firstRanked = ranked[0];
   const rankedId = firstRanked && `tool:${routeKey(firstRanked.route)}`;
   const selected =
     visible.find(({ id }) => id === selection) ??
