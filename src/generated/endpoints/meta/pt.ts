@@ -50020,7 +50020,7 @@ const chunk4: EndpointMeta[] = [
     toolName: "x-connect",
     method: "POST",
     path: ["social", "x", "connect"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiAsksFirst"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
     ui: { kind: "action", scope: "platform" },
     title: "Conectar a conta do X",
@@ -50031,7 +50031,6 @@ const chunk4: EndpointMeta[] = [
     category: "publishing",
     subCategory: "xAccount",
     tags: ["X"],
-    requiresConfirmation: true,
     examples: {
       responses: {
         default: {
