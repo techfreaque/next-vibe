@@ -1253,7 +1253,7 @@ export function ResourceWorkspace({
           </TableCell>
         ))}
         <TableCell className="sticky right-0 w-10 bg-card px-1 py-0">
-          <Div className="flex w-max flex-row items-center justify-end gap-1">
+          <Div className="ml-auto flex w-max flex-row items-center justify-end gap-1">
             {row.actions && (
               <ResourceRowActions
                 actions={row.actions}
@@ -1328,7 +1328,7 @@ export function ResourceWorkspace({
       )
       .slice(0, 2);
   const phoneReference = (row: ResourceRowView): JSX.Element | null => {
-    const summary = row.reference ?? row.summary;
+    const summary = [row.reference, row.summary].filter(Boolean).join(" · ");
     return summary ? (
       <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">
         {summary}

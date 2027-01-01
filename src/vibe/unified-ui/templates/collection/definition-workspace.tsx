@@ -1132,7 +1132,8 @@ export function DefinitionWorkspace({
       key: id,
       title: name ?? panelT("untitled"),
       wrapTitle: view.presentation?.wrapTitle,
-      summary: referenceField ? undefined : detail,
+      // A detail made for the phone joins the reference there.
+      summary: referenceField && !slots.compactRowDetail ? undefined : detail,
       reference:
         referenceField && referenceLabel !== name ? referenceLabel : undefined,
       referenceColumn: referenceField,

@@ -8,6 +8,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
+import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -20,7 +21,7 @@ import {
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import type { JSX, ReactNode } from "react";
 
-import { money, wallClock } from "../../shared/format";
+import { dayRange, money, wallClock } from "../../shared/format";
 import type definition from "./definition";
 
 /** New trip and the way to the logbook beside the shared list. */
@@ -31,6 +32,7 @@ export function TravelOrdersListControls({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const companyId = useWidgetForm<typeof definition.GET>().watch("companyId");
+  const locale = useWidgetLocale();
   const { push } = useWidgetNavigation();
   const openLogbook = (): void => {
     void import("../../logbook/list/definition").then((def) =>
@@ -75,6 +77,20 @@ export function TravelOrdersListControls({
         </Div>
       }
       emptyAction={create}
+      wrapPresetTabs
+      compactRowDetail
+      rowDetail={({ departAt, returnAt }) =>
+        typeof departAt === "string" && typeof returnAt === "string"
+          ? dayRange(departAt, returnAt, locale)
+          : undefined
+      }
+      renderCell={(column, value) =>
+        column === "purpose" && typeof value === "string" ? (
+          <Span data-wrap="" className="line-clamp-2">
+            {value}
+          </Span>
+        ) : undefined
+      }
     >
       {children}
     </CollectionSlots>

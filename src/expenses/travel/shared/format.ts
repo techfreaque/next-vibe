@@ -21,3 +21,15 @@ export function wallClock(iso: string, locale: CountryLanguage): string {
     timeZone: "UTC",
   }).format(new Date(iso));
 }
+
+/** "29 – 30 Dec 2026", the days of a trip on one line. */
+export function dayRange(
+  start: string,
+  end: string,
+  locale: CountryLanguage,
+): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).formatRange(new Date(start), new Date(end));
+}
