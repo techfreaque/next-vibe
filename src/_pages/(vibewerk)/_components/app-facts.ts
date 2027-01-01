@@ -103,3 +103,12 @@ export type AppKey = keyof typeof APP_FACTS;
 export function hasAppFacts(key: string): key is AppKey {
   return Object.hasOwn(APP_FACTS, key);
 }
+
+/** What an owner has on the desk, and the apps that do it. */
+export const JOBS = {
+  money: ["businessDocuments", "bills", "bank", "accounting", "tax"],
+  customers: ["crm", "sales", "contacts", "newsletter"],
+  stock: ["purchasing", "inventory", "products", "contracts"],
+  people: ["hr", "payroll", "expenses"],
+  projects: ["projects", "documents", "aiChat"],
+} as const satisfies Record<string, readonly AppKey[]>;

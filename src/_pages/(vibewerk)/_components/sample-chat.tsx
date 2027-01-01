@@ -6,6 +6,7 @@ import type { CollapseStateStore } from "next-vibe/agent/chat/threads/[threadId]
 import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/grouped-assistant-message";
 import { StaticUserMessageBubble } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/user-message-bubble";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { definitionLoader } from "next-vibe/core/definition/loader";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -32,6 +33,7 @@ import {
 import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
 import deliver from "@/payment/invoice/[invoiceId]/deliver/definition";
+import type { InvoiceListResponseOutput } from "@/payment/invoice/list/definition";
 import invoiceList from "@/payment/invoice/list/definition";
 
 import { scopedTranslation } from "../i18n";
@@ -59,6 +61,10 @@ const toolOpened: CollapseStateStore = {
 /** Where the approval card looks up the invoice and who gets the mail. */
 const INVOICE_LIST: CreateApiEndpointAny = invoiceList.GET;
 const DELIVERY_LOG: CreateApiEndpointAny = deliver.GET;
+
+// The website itself writes no invoices, its server does not know these tools.
+definitionLoader.bring(deliver.POST);
+definitionLoader.bring(invoiceList.GET);
 
 /** The person whose chat the sample shows. Only an admin sees the schedule. */
 const SAMPLE_USER: JwtPayloadType = {
@@ -164,6 +170,141 @@ const SAMPLE_RECIPIENT = "praxis@vogel.example";
 /** Days the customer gets to answer the reminder. */
 const REMINDER_TERM = 7;
 
+/** The late invoice, the letter about it and the call that mails both. */
+function useReminder(locale: CountryLanguage): {
+  customer: string;
+  letter: string;
+  sample: LateInvoice | undefined;
+  call: ReminderCall | undefined;
+  sent: ChatMessage | undefined;
+} {
+  const { t } = scopedTranslation.scopedT(locale);
+  return useMemo(() => {
+    const samples = appSamples(samplesTranslation.scopedT(locale).t, locale);
+    const late = samples.invoices.invoices.find(({ isOverdue }) => isOverdue);
+    if (!late) {
+      return {
+        customer: "",
+        letter: "",
+        sample: undefined,
+        call: undefined,
+        sent: undefined,
+      };
+    }
+    const company = samples.settings;
+    const inWords = new Intl.DateTimeFormat(toIntlLocale(locale), {
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    });
+    const letter = t("talk.reminder", {
+      invoice: late.invoiceNumber ?? "",
+      amount: formatAmount(locale, late.amountDue, late.currency),
+      due: late.dueDate ? inWords.format(late.dueDate) : "",
+      until: inWords.format(new Date(sampleCalendar().day(REMINDER_TERM))),
+      company: company.name,
+    });
+    const call = {
+      threadId: "sample-approval",
+      sequenceId: "sample-approval",
+      toolCallId: "toolu_sample_approval",
+      toolName: "invoice-deliver-email",
+      args: {
+        invoiceId: late.id,
+        recipientEmail: SAMPLE_RECIPIENT,
+        recipientName: late.customerName ?? "",
+        customMessage: letter,
+      },
+    } as const;
+    return {
+      customer: late.customerName ?? "",
+      letter,
+      sample: { late, list: samples.invoices },
+      call,
+      sent: mkDemoToolMsg<typeof deliver.POST>({
+        ...call,
+        id: "approval-done",
+        args: { ...call.args, isResend: false },
+        result: {
+          delivery: {
+            id: late.id,
+            documentType: "invoice",
+            documentId: late.id,
+            documentNumber: late.invoiceNumber ?? "",
+            recipientEmail: SAMPLE_RECIPIENT,
+            senderEmail: company.email ?? "",
+            subject: late.invoiceNumber ?? "",
+            attachmentFilename: `${late.invoiceNumber ?? ""}.pdf`,
+            status: "sent",
+            messageId: null,
+            errorMessage: null,
+            isResend: false,
+            sentAt: `${sampleCalendar().day(0)}T09:00:00.000Z`,
+          },
+        },
+        executionTime: 80,
+      }),
+    };
+  }, [locale, t]);
+}
+
+interface LateInvoice {
+  late: InvoiceListResponseOutput["invoices"][number];
+  list: InvoiceListResponseOutput;
+}
+
+interface ReminderCall {
+  threadId: string;
+  sequenceId: string;
+  toolCallId: string;
+  toolName: "invoice-deliver-email";
+  args: Record<
+    "invoiceId" | "recipientEmail" | "recipientName" | "customMessage",
+    string
+  >;
+}
+
+/** The finished letter in the chat, and one click that sends it. */
+export function ReminderSample({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const [approved, setApproved] = useState(false);
+  const { customer, letter, sent } = useReminder(locale);
+  return (
+    <Div aria-live="polite" className="pb-4">
+      <SampleChat
+        locale={locale}
+        id="sample-letter"
+        request={t("talk.message", { customer })}
+        answer={`${t("day.letter")}\n\n${letter}`}
+        platform={Platform.CLI}
+      />
+      {approved ? (
+        <SampleChat
+          locale={locale}
+          id="sample-sent"
+          request={t("day.approve")}
+          tool={sent}
+          answer={t("talk.confirmed", { customer })}
+          platform={Platform.CLI}
+        />
+      ) : (
+        <Div className="flex justify-end px-4">
+          <Button
+            onClick={() => setApproved(true)}
+            className="h-12 px-6 text-base font-semibold"
+          >
+            {t("day.approve")}
+          </Button>
+        </Div>
+      )}
+    </Div>
+  );
+}
+
 function Approval({
   locale,
   again,
@@ -174,11 +315,7 @@ function Approval({
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useLogger();
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
-  const sample = useMemo(() => {
-    const samples = appSamples(samplesTranslation.scopedT(locale).t, locale);
-    const late = samples.invoices.invoices.find(({ isOverdue }) => isOverdue);
-    return late && { late, list: samples.invoices, company: samples.settings };
-  }, [locale]);
+  const { customer, sample, call, sent } = useReminder(locale);
   // The card looks up the address of the customer and the number of the
   // invoice. A visitor may not ask the server, so the answers lie ready.
   useEffect(() => {
@@ -208,64 +345,11 @@ function Approval({
       );
     }
   }, [sample, logger]);
-  const tool = useMemo(() => {
-    if (!sample) {
-      return undefined;
-    }
-    const { late, company } = sample;
-    const inWords = new Intl.DateTimeFormat(toIntlLocale(locale), {
-      day: "numeric",
-      month: "long",
-      timeZone: "UTC",
-    });
-    const call = {
-      threadId: "sample-approval",
-      sequenceId: "sample-approval",
-      toolCallId: "toolu_sample_approval",
-      toolName: "invoice-deliver-email",
-      args: {
-        invoiceId: late.id,
-        recipientEmail: SAMPLE_RECIPIENT,
-        recipientName: late.customerName ?? "",
-        customMessage: t("talk.reminder", {
-          invoice: late.invoiceNumber ?? "",
-          amount: formatAmount(locale, late.amountDue, late.currency),
-          due: late.dueDate ? inWords.format(late.dueDate) : "",
-          until: inWords.format(new Date(sampleCalendar().day(REMINDER_TERM))),
-          company: company.name,
-        }),
-      },
-    } as const;
-    return confirmed
-      ? mkDemoToolMsg<typeof deliver.POST>({
-          ...call,
-          id: "approval-done",
-          args: { ...call.args, isResend: false },
-          result: {
-            delivery: {
-              id: late.id,
-              documentType: "invoice",
-              documentId: late.id,
-              documentNumber: late.invoiceNumber ?? "",
-              recipientEmail: SAMPLE_RECIPIENT,
-              senderEmail: company.email ?? "",
-              subject: late.invoiceNumber ?? "",
-              attachmentFilename: `${late.invoiceNumber ?? ""}.pdf`,
-              status: "sent",
-              messageId: null,
-              errorMessage: null,
-              isResend: false,
-              sentAt: `${sampleCalendar().day(0)}T09:00:00.000Z`,
-            },
-          },
-          executionTime: 80,
-        })
-      : mkDemoApprovalMsg({
-          ...call,
-          id: "approval-tool",
-        });
-  }, [confirmed, locale, sample, t]);
-  const customer = sample?.late.customerName ?? "";
+  const waiting = useMemo(
+    () => call && mkDemoApprovalMsg({ ...call, id: "approval-tool" }),
+    [call],
+  );
+  const tool = confirmed ? sent : waiting;
   return (
     <>
       <SampleChat

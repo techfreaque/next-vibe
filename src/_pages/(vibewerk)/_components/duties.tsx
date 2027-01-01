@@ -1,5 +1,9 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
+import { Span } from "next-vibe/ui/components/span";
+import { Summary } from "next-vibe/ui/components/summary";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
@@ -11,12 +15,34 @@ import { DUTIES, type Duty } from "./duty-list";
 export function Duties({
   locale,
   duties = DUTIES,
+  folded = false,
 }: {
   locale: CountryLanguage;
   duties?: readonly Duty[];
+  /** Name and state only. The rest opens on a click. */
+  folded?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  return (
+  return folded ? (
+    <Div className="grid items-start gap-x-16 lg:grid-cols-2">
+      {duties.map((duty) => (
+        <Details key={duty} className="group border-t border-border">
+          <Summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 text-lg [&::-webkit-details-marker]:hidden">
+            <Span className="font-semibold">
+              {t(`duties.items.${duty}.title`)}
+            </Span>
+            <Span className="ml-auto text-primary">
+              {t(`duties.items.${duty}.state`)}
+            </Span>
+            <ChevronDown className="size-5 shrink-0 text-muted-foreground group-open:rotate-180" />
+          </Summary>
+          <P className="max-w-[38rem] pb-5 text-lg leading-relaxed text-pretty">
+            {t(`duties.items.${duty}.text`, site)}
+          </P>
+        </Details>
+      ))}
+    </Div>
+  ) : (
     <Div>
       {duties.map((duty) => (
         <Div

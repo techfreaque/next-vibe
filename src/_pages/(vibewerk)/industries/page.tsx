@@ -9,8 +9,6 @@ import { EnquirySection } from "../_components/enquiry-section";
 import { SiteFrame } from "../_components/frame";
 import { IndustryCards } from "../_components/industry-cards";
 import { Band, Headline } from "../_components/section";
-import type { SiteApp } from "../_components/site-app";
-import { readSiteApps } from "../_components/site-apps.server";
 import { YoursStrip } from "../_components/yours-strip";
 import { scopedTranslation } from "../i18n";
 import { INDUSTRIES_PATH } from "../offer";
@@ -26,14 +24,13 @@ interface Props {
 
 interface IndustriesPageData {
   locale: CountryLanguage;
-  apps: SiteApp[];
 }
 
 export async function tanstackLoader({
   params,
 }: Props): Promise<IndustriesPageData> {
   const { locale } = await params;
-  return { locale, apps: await readSiteApps(locale) };
+  return { locale };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -50,10 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export function TanstackPage({
-  locale,
-  apps,
-}: IndustriesPageData): JSX.Element {
+export function TanstackPage({ locale }: IndustriesPageData): JSX.Element {
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   return (
     <SiteFrame locale={locale} contact>
@@ -62,7 +56,7 @@ export function TanstackPage({
           <Headline size="page" first className="mb-12 xl:mb-16">
             {industriesT("title")}
           </Headline>
-          <IndustryCards locale={locale} apps={apps} />
+          <IndustryCards locale={locale} />
         </Band>
         <YoursStrip locale={locale} />
         <EnquirySection locale={locale} />

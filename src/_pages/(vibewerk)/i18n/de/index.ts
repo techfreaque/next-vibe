@@ -15,13 +15,68 @@ export const translations: typeof enTranslations = {
     contact: "Anfragen",
     home: "Zur Startseite",
     toContent: "Zum Inhalt springen",
+    language: "Sprache wählen",
     account: "Ihr Konto",
   },
   hero: {
-    title: "Baustellen haben Sie genug.\nIhre Software?\u00a0Läuft.",
-    text: "{{count}} Apps für alles, was nach der Arbeit noch Arbeit ist. Fehlt Ihnen eine, sagen Sie es in einem Satz. Die KI baut sie dazu.",
-    price:
-      "Netto {{price}} im Monat für den ganzen Betrieb, dazu einmalig {{setup}}",
+    title: "Ein Programm\nfür den ganzen Betrieb.",
+    text: "Rechnungen, Lager, Einkauf und Stunden in einem. Für Handwerk, Büro und Rathaus. Fehlt Ihnen etwas, sagen Sie es, und die KI baut es dazu.",
+    action: "Angebot anfragen",
+    price: "Ein Preis für alle, nicht pro Mitarbeiter",
+  },
+  day: {
+    title: "Das bleibt sonst liegen.",
+    label: "Momente aus einem Arbeitstag",
+    letter: "So kann sie raus:",
+    approve: "Passt, raus damit",
+    moments: {
+      remind: {
+        title: "Praxis Dr. Vogel hat nicht bezahlt.",
+        text: "Die KI schreibt die Erinnerung. Sie lesen kurz drüber und geben sie frei.",
+      },
+      stock: {
+        title: "Das Kabel wird knapp.",
+        text: "Sie sehen, was noch da ist, was reserviert ist und was schon bestellt ist.",
+      },
+      tasks: {
+        title: "Wer fährt zu Monika Berger?",
+        text: "Jede Aufgabe hat einen Namen, einen Termin und die Stunden dazu.",
+      },
+    },
+  },
+  jobs: {
+    title: "Was Sie damit erledigen",
+    names: {
+      money: "Geld",
+      customers: "Kunden",
+      stock: "Lager und Einkauf",
+      people: "Leute",
+      projects: "Projekte",
+    },
+    all: "Alle {{count}} Apps ansehen",
+  },
+  trust: {
+    title: "Darauf können Sie\nsich verlassen.",
+    promises: {
+      data: {
+        title: "Ihre Daten gehören Ihnen.",
+        text: "Jeder Betrieb bekommt sein eigenes System. Auf unserem Server in Deutschland oder auf Ihrem.",
+      },
+      ask: {
+        title: "Das letzte Wort haben Sie.",
+        text: "Wo sie fragen muss, legen Sie fest. Sie sieht nie mehr als der Mensch, für den sie arbeitet.",
+      },
+      leave: {
+        title: "Sie hängen nicht an uns.",
+        text: "Der Quellcode ist offen. Mit Ihrer Datenbank läuft alles auch ohne uns weiter.",
+      },
+    },
+    who: {
+      title: "Wer dahintersteht",
+      text: "{{name}} wird betrieben von {{operator}}. Ihre Anfrage liest auch unsere KI-Assistentin Thea. Die Antwort kommt per E-Mail.",
+      imprint: "Name und Anschrift",
+      source: "Quellcode ansehen",
+    },
   },
   /** The free place in the wall. */
   place: {
@@ -198,12 +253,12 @@ export const translations: typeof enTranslations = {
       eInvoice: {
         title: "E-Rechnung",
         state: "Ja",
-        text: "Ihre Rechnungen gehen als PDF mit ZUGFeRD-Daten raus oder als XRechnung zum Herunterladen. XRechnungen Ihrer Lieferanten lesen Sie im UBL-Format ein. Den Versand über Peppol gibt es noch nicht.",
+        text: "Ihre Rechnungen gehen als ZUGFeRD-PDF raus oder als XRechnung. Rechnungen Ihrer Lieferanten lesen Sie in beiden Formaten ein, auch aus dem Anhang einer E-Mail. Den Versand über Peppol gibt es noch nicht.",
       },
       datev: {
         title: "DATEV",
         state: "Noch nicht",
-        text: "Eine DATEV-Schnittstelle fehlt noch. Ihr Steuerbüro bekommt das Buchungsjournal als CSV-Datei, mit Konten nach SKR03.",
+        text: "Die Konten nach SKR03 oder SKR04 sind da, die DATEV-Schnittstelle fehlt noch. Ihr Steuerbüro bekommt das Buchungsjournal als CSV-Datei.",
       },
       elster: {
         title: "ELSTER",
@@ -222,9 +277,34 @@ export const translations: typeof enTranslations = {
       },
       move: {
         title: "Umzug Ihrer Daten",
-        state: "Zum Teil",
-        text: "Kontostände, Kontoauszüge und Lohnabrechnungen lesen Sie als Datei ein. Den Import für Kunden und Artikel bauen wir in Ihren Einrichtungsstunden.",
+        state: "Ja",
+        text: "Kunden, Lieferanten und Artikel kommen aus lexoffice, sevdesk oder einer Excel-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
       },
+    },
+  },
+  wish: {
+    title: "Fehlt etwas?\nSagen Sie es in einem Satz.",
+    label: "Beispiele aus vier Berufen",
+    builds: "Daraus baut die KI",
+    own: "Ihren Satz schreiben",
+  },
+  cost: {
+    title: "Ein Preis.\nEgal, wie viele Sie\u00a0sind.",
+    monthly: "im Monat, netto, auf unserem Server",
+    setup: "einmalig, netto, für den Start. Dafür bekommen Sie:",
+    includes: {
+      install: "Ihr eigenes System, fertig eingerichtet",
+      access: "Zugänge und Rechte für Ihre Leute",
+      hours:
+        "{{hours}} Stunden für Ihre Wünsche, etwa den Umzug Ihrer Daten oder die erste eigene App",
+    },
+    usage: "Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget.",
+    all: "Alle Preise",
+    compare: {
+      title: "{{people}} Leute, pro Monat",
+      ours: "{{name}}, auf unserem Server",
+      source: "Preisliste",
+      note: "Listenpreise vom {{date}}, netto, bei jährlicher Zahlung, ohne Einrichtung und KI. Odoo kostet im ersten Jahr {{first}}. Beide können manches, was {{name}} nicht kann, und umgekehrt.",
     },
   },
   prices: {
@@ -320,7 +400,6 @@ export const translations: typeof enTranslations = {
     imprint: "Impressum",
     privacy: "Datenschutz",
     source: "Quellcode",
-    language: "Sprache",
   },
   imprint: {
     title: "Impressum",

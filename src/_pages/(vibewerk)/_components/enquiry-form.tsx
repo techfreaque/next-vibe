@@ -19,7 +19,7 @@ import contactDefinitions from "@/contact/definition";
 import { ContactSubject } from "@/contact/enum";
 
 import { scopedTranslation } from "../i18n";
-import { useEnquiryDraft } from "./enquiry-draft";
+import { useEnquiryDraft, useTyped } from "./enquiry-draft";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
 
@@ -45,8 +45,8 @@ export function EnquiryForm({
     logger,
     STORY_DEMO_VISITOR,
   );
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useTyped("name");
+  const [email, setEmail] = useTyped("email");
   const { message, write, delivered } = useEnquiryDraft();
   const arrived = delivered && message.trim() !== "";
   const [checked, setChecked] = useState(false);
@@ -81,7 +81,11 @@ export function EnquiryForm({
       return;
     }
     create.form.reset(request.data);
-    await create.onSubmit();
+    if (await create.onSubmit()) {
+      write("");
+      setName("");
+      setEmail("");
+    }
   };
 
   if (create?.response?.success) {

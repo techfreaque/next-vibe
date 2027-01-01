@@ -1,5 +1,4 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { Link } from "next-vibe/ui/components/link";
@@ -9,41 +8,31 @@ import type { JSX } from "react";
 import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { INDUSTRIES_PATH } from "../offer";
 import { FIELD_FACTS, FIELDS } from "./fields";
-import { Headline } from "./section";
-import type { SiteApp } from "./site-app";
 
-/** One card per field, with the sentence everybody there has said before. */
+/** One card per field: who, what hurts there, and what helps. */
 export function IndustryCards({
   locale,
-  apps,
 }: {
   locale: CountryLanguage;
-  apps: readonly SiteApp[];
 }): JSX.Element {
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   return (
-    <Div className="grid gap-5 md:grid-cols-2 xl:gap-7">
+    <Div className="grid gap-x-12 sm:grid-cols-2 xl:grid-cols-4">
       {FIELDS.map((field) => (
         <Link
           key={field}
           href={`/${locale}/${INDUSTRIES_PATH}/${FIELD_FACTS[field].slug}`}
-          className="group flex min-h-72 flex-col rounded-3xl bg-card p-7 outline-offset-4 sm:p-9 xl:min-h-80"
+          className="group flex flex-col border-t-2 border-foreground py-4 outline-offset-4 xl:pb-0"
         >
-          <Span className="flex items-center justify-between text-lg font-medium">
+          <Span className="flex items-center justify-between text-base font-semibold text-primary">
             {industriesT(`items.${field}.name`)}
-            <ArrowRight className="size-6 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+            <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
           </Span>
-          <Headline
-            size="section"
-            className="mt-5 mb-10 group-hover:underline group-hover:decoration-4 group-hover:underline-offset-8"
-          >
+          <Span className="mt-2 text-2xl leading-tight font-bold text-balance group-hover:underline group-hover:underline-offset-4 xl:text-3xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
             {industriesT(`items.${field}.hook`)}
-          </Headline>
-          <Span className="mt-auto flex flex-wrap gap-2">
-            {FIELD_FACTS[field].apps.flatMap((key) => {
-              const app = apps.find((candidate) => candidate.key === key);
-              return app ? [<AppTile key={key} app={app} />] : [];
-            })}
+          </Span>
+          <Span className="mt-2 text-base leading-relaxed text-pretty sm:text-lg">
+            {industriesT(`items.${field}.help`)}
           </Span>
         </Link>
       ))}

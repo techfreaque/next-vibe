@@ -10,7 +10,7 @@ const DISPLAY =
   "[font-family:'Bricolage_Grotesque_Variable',var(--font-sans)] font-bold whitespace-pre-line text-balance [overflow-wrap:anywhere]";
 
 const SIZES = {
-  hero: "text-[2.6rem] leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-[4.25rem] xl:text-[5.35rem] 2xl:text-[6.5rem]",
+  hero: "text-[2.6rem] leading-[1.02] tracking-[-0.035em] sm:text-6xl xl:text-[4.5rem] 2xl:text-[5.5rem]",
   page: "text-[2.5rem] leading-[1.04] tracking-[-0.03em] sm:text-6xl xl:text-7xl",
   section:
     "text-4xl leading-[1.06] tracking-[-0.025em] sm:text-5xl xl:text-6xl",
@@ -21,6 +21,8 @@ const GROUNDS = {
   plain: "",
   muted: "bg-muted",
   petrol: "bg-[var(--site-ground)] text-white",
+  /** Only for what the visitor says. */
+  yours: "bg-[var(--site-yours)] text-[#191b1c]",
 } as const;
 
 /** A headline in the voice of the site. Line breaks in the text count. */
@@ -78,7 +80,7 @@ export function Band({
 }): JSX.Element {
   return (
     <Section id={id} className={cn("scroll-mt-16", GROUNDS[ground])}>
-      <Div className={cn(CONTAINER, "py-16 md:py-24 xl:py-32", className)}>
+      <Div className={cn(CONTAINER, "py-10 md:py-20 xl:py-28", className)}>
         {children}
       </Div>
     </Section>

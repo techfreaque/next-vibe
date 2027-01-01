@@ -774,6 +774,7 @@ function products(
 function inventory(
   t: SamplesT,
   { day }: SampleCalendar,
+  count?: number,
 ): AppSamples["inventory"] {
   const rows = [
     ["cable", "NYM-3x15", "store", 140, 120, 500, 200, 0.64],
@@ -782,32 +783,34 @@ function inventory(
     ["wallbox", "WB-11", "store", 3, 1, 0, 2, 610],
     ["cable", "NYM-3x15", "van", 60, 12, 0, 25, 0.64],
   ] as const;
-  const stockLevels = rows.map(
-    ([key, sku, place, onHand, reserved, ordered, reorder, cost], index) => {
-      const quantityAvailable = onHand - reserved;
-      const isLowStock = quantityAvailable < reorder;
-      return {
-        warehouseId: id(place === "store" ? 151 : 152),
-        warehouseName: t(`places.${place}`),
-        companyId: company.companyId,
-        currency,
-        updatedAt: noon(day(-1)),
-        id: id(1520 + index),
-        productId: id(1410 + index),
-        productName: t(`products.${key}`),
-        sku,
-        quantityOnHand: onHand,
-        quantityReserved: reserved,
-        quantityOnOrder: ordered,
-        quantityAvailable,
-        reorderPoint: reorder,
-        unitCost: cost,
-        stockValue: onHand * cost,
-        isLowStock,
-        stockStatus: isLowStock ? StockStatus.LOW : StockStatus.IN_STOCK,
-      };
-    },
-  );
+  const stockLevels = rows
+    .slice(0, count)
+    .map(
+      ([key, sku, place, onHand, reserved, ordered, reorder, cost], index) => {
+        const quantityAvailable = onHand - reserved;
+        const isLowStock = quantityAvailable < reorder;
+        return {
+          warehouseId: id(place === "store" ? 151 : 152),
+          warehouseName: t(`places.${place}`),
+          companyId: company.companyId,
+          currency,
+          updatedAt: noon(day(-1)),
+          id: id(1520 + index),
+          productId: id(1410 + index),
+          productName: t(`products.${key}`),
+          sku,
+          quantityOnHand: onHand,
+          quantityReserved: reserved,
+          quantityOnOrder: ordered,
+          quantityAvailable,
+          reorderPoint: reorder,
+          unitCost: cost,
+          stockValue: onHand * cost,
+          isLowStock,
+          stockStatus: isLowStock ? StockStatus.LOW : StockStatus.IN_STOCK,
+        };
+      },
+    );
   return {
     selectedCompanyId: company.companyId,
     valueTotals: [
@@ -964,6 +967,8 @@ export function appSamples(
   t: SamplesT,
   locale: CountryLanguage,
   today?: Date,
+  /** Shows less stock, where the place is short. */
+  rows?: number,
 ): AppSamples {
   const calendar = sampleCalendar(today);
   return {
@@ -983,7 +988,7 @@ export function appSamples(
     expenses: expenseReports(t, calendar),
     tax: tax(calendar),
     products: products(t, calendar),
-    inventory: inventory(t, calendar),
+    inventory: inventory(t, calendar, rows),
     documents: documents(t, calendar),
     notifications: notifications(t, calendar, locale),
     support: support(t, calendar),

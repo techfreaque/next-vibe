@@ -1,6 +1,6 @@
 /** Four fields: why they come, one day, one app the AI built for them. */
 export const translations = {
-  title: "Does this sound familiar?",
+  title: "Where does it get stuck?",
   metaTitle: "{{name}} for your line of work",
   metaDescription:
     "Trades, town hall, office and security team: which apps make the day easier, and what the AI adds to them.",
@@ -14,6 +14,7 @@ export const translations = {
     trade: {
       name: "Trades",
       hook: "The note was in the van.",
+      help: "Your people enter hours and material on the phone. The office sees both at once.",
       text: "Job, material, hours, invoice: all in one place. On the phone too, even with cold fingers.",
       day: {
         first: {
@@ -35,6 +36,7 @@ export const translations = {
       },
       sentence:
         "In the evening my people should enter where they were, for how long and what they fitted.",
+      quote: "“My people should enter where they were and for how long.”",
       question: "Should they also report what is still missing?",
       reply: "Yes, then I can order it right away.",
       tasks: {
@@ -55,6 +57,7 @@ export const translations = {
     townHall: {
       name: "Town hall",
       hook: "So who actually has the key?",
+      help: "Keys, contracts and tasks are in one place, each with a name and a date.",
       text: "Decisions, contracts, keys: in a town hall exactly one person knows. And they are on holiday.",
       day: {
         first: {
@@ -75,6 +78,7 @@ export const translations = {
         },
       },
       sentence: "I want to know who has which key and when it comes back.",
+      quote: "“I want to know who has which key.”",
       question: "Should I record the deposit too?",
       reply: "Yes, in euros.",
       tasks: {
@@ -95,6 +99,7 @@ export const translations = {
     office: {
       name: "Office",
       hook: "It's in the contract. Which one, though?",
+      help: "The contract hangs on the record. You ask, the AI finds it.",
       text: "For law firms, planners and everyone with more files than shelves.",
       day: {
         first: {
@@ -113,6 +118,7 @@ export const translations = {
       },
       sentence:
         "For every new matter I need the client, the other side and the area of law.",
+      quote: "“For every case I need the other side and the limitation date.”",
       question: "Should I also record when the claim expires?",
       reply: "Yes, always.",
       tasks: {
@@ -133,6 +139,7 @@ export const translations = {
     security: {
       name: "Security team",
       hook: "The audit report is in a drawer.",
+      help: "Every finding becomes a task with a date and a name.",
       text: "Every finding gets a deadline and someone to look after it. Next year it is gone.",
       day: {
         first: {
@@ -154,6 +161,7 @@ export const translations = {
       },
       sentence:
         "For every vulnerability: which system, how severe and what exactly.",
+      quote: "“For every weakness: which system, how bad, by when.”",
       question: "Should I add a deadline to each one?",
       reply: "Yes, or nobody gets to it.",
       tasks: {

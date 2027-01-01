@@ -263,12 +263,14 @@ export function TanstackPage({
         <Meta name="referrer" content="strict-origin-when-cross-origin" />
         <LinkTag rel="manifest" href={`/api/${locale}/manifest`} />
         {/* Sync cookie → localStorage before next-themes reads it, preventing theme flash */}
-        <Script
-          id="theme-sync"
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var m=document.cookie.match(/(?:^|;\\s*)theme_v2=(light|dark|system)/);if(m)localStorage.setItem('theme_v2',m[1]);}catch(e){}})();`,
-          }}
-        />
+        {SITE.theme !== "device" && (
+          <Script
+            id="theme-sync"
+            dangerouslySetInnerHTML={{
+              __html: `(function(){try{var m=document.cookie.match(/(?:^|;\\s*)theme_v2=(light|dark|system)/);if(m)localStorage.setItem('theme_v2',m[1]);}catch(e){}})();`,
+            }}
+          />
+        )}
         {sessionCookie && (
           <Script
             id="time-zone"

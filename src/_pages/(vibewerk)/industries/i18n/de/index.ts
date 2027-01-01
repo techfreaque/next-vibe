@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 /** Four fields: why they come, one day, one app the AI built for them. */
 export const translations: typeof enTranslations = {
-  title: "Kommt Ihnen das bekannt vor?",
+  title: "Wo hakt es bei Ihnen?",
   metaTitle: "{{name}} für Ihre Branche",
   metaDescription:
     "Handwerk, Rathaus, Büro und Sicherheitsteam: welche Apps den Tag leichter machen, und was die KI noch dazubaut.",
@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
     trade: {
       name: "Handwerk",
       hook: "Der Zettel lag im Transporter.",
+      help: "Ihre Leute tragen Stunden und Material auf dem Handy ein. Das Büro sieht beides sofort.",
       text: "Auftrag, Material, Stunden, Rechnung: alles an einem Platz. Auch auf dem Handy, auch mit kalten Fingern.",
       day: {
         first: {
@@ -37,6 +38,8 @@ export const translations: typeof enTranslations = {
       },
       sentence:
         "Meine Leute sollen abends eintragen, wo sie waren, wie lange und was sie verbaut haben.",
+      quote:
+        "„Meine Leute sollen abends eintragen, wo sie waren und wie lange.“",
       question: "Sollen sie auch melden, was noch fehlt?",
       reply: "Ja, dann bestelle ich es gleich.",
       tasks: {
@@ -57,6 +60,7 @@ export const translations: typeof enTranslations = {
     townHall: {
       name: "Rathaus",
       hook: "Wer hat eigentlich den Schlüssel?",
+      help: "Schlüssel, Verträge und Aufgaben stehen an einer Stelle, mit Namen und Frist.",
       text: "Beschlüsse, Verträge, Schlüssel: Im Rathaus weiß das immer genau einer. Und der hat gerade Urlaub.",
       day: {
         first: {
@@ -78,6 +82,7 @@ export const translations: typeof enTranslations = {
       },
       sentence:
         "Ich will wissen, wer welchen Schlüssel hat und wann er zurückkommt.",
+      quote: "„Ich will wissen, wer welchen Schlüssel hat.“",
       question: "Soll ich auch das Pfand festhalten?",
       reply: "Ja, in Euro.",
       tasks: {
@@ -98,6 +103,7 @@ export const translations: typeof enTranslations = {
     office: {
       name: "Büro",
       hook: "Steht im Vertrag. Nur in welchem?",
+      help: "Der Vertrag hängt am Vorgang. Sie fragen, die KI sucht ihn heraus.",
       text: "Für Kanzleien, Planungsbüros und alle, die mehr Akten haben als Regal.",
       day: {
         first: {
@@ -119,6 +125,7 @@ export const translations: typeof enTranslations = {
       },
       sentence:
         "Bei jedem neuen Mandat brauche ich Mandant, Gegenseite und Rechtsgebiet.",
+      quote: "„Bei jedem Mandat brauche ich Gegenseite und Verjährung.“",
       question: "Soll ich auch festhalten, wann der Anspruch verjährt?",
       reply: "Ja, unbedingt.",
       tasks: {
@@ -139,6 +146,7 @@ export const translations: typeof enTranslations = {
     security: {
       name: "Sicherheitsteam",
       hook: "Der Prüfbericht liegt in der Schublade.",
+      help: "Aus jedem Befund wird eine Aufgabe mit Frist und Namen.",
       text: "Jeder Befund bekommt eine Frist und jemanden, der sich kümmert. Nächstes Jahr ist er weg.",
       day: {
         first: {
@@ -160,6 +168,7 @@ export const translations: typeof enTranslations = {
       },
       sentence:
         "Zu jeder Schwachstelle: welches System, wie schwer und was genau.",
+      quote: "„Zu jeder Schwachstelle: welches System, wie schwer, bis wann.“",
       question: "Soll ich zu jeder auch eine Frist eintragen?",
       reply: "Ja, sonst bleibt sie liegen.",
       tasks: {

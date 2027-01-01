@@ -22,19 +22,22 @@ export function AppScreen({
   locale,
   app,
   field,
+  rows,
   className,
 }: {
   locale: CountryLanguage;
   app: SiteApp;
   /** Fills the task list with the work of this field. */
   field?: Field;
+  /** Shows fewer invoices or items, where the place is short. */
+  rows?: number;
   className?: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <AppWindow app={app} note={t("sample.note")} className={className}>
       <DeferredVisual placeholderClassName={PLACEHOLDER}>
-        <BareAppScreen locale={locale} app={app} field={field} />
+        <BareAppScreen locale={locale} app={app} field={field} rows={rows} />
       </DeferredVisual>
     </AppWindow>
   );
@@ -45,14 +48,21 @@ export function BareAppScreen({
   locale,
   app,
   field,
+  rows,
 }: {
   locale: CountryLanguage;
   app: SiteApp;
   field?: Field;
+  rows?: number;
 }): JSX.Element {
   return (
     <Suspense fallback={<DeferredPlaceholder />}>
-      <AppScreenContent locale={locale} appKey={app.key} field={field} />
+      <AppScreenContent
+        locale={locale}
+        appKey={app.key}
+        field={field}
+        rows={rows}
+      />
     </Suspense>
   );
 }

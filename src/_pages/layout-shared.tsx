@@ -23,6 +23,10 @@ import { UpdateNotice } from "next-vibe/unified-ui/templates/states/update-notic
 import type { JSX, ReactNode } from "react";
 
 import { WebVitalsProvider } from "@/analytics/web-vitals/reporter-provider";
+import { SITE } from "@/generated/site/pages";
+
+/** Nothing writes here, so the theme of the device always wins. */
+const DEVICE_THEME_KEY = "theme_device";
 
 export function RootProviders({
   locale,
@@ -47,7 +51,9 @@ export function RootProviders({
       <LoggerProvider locale={locale}>
         <ThemeProvider
           attribute="class"
-          defaultTheme={theme ?? "dark"}
+          {...(SITE.theme === "device"
+            ? { defaultTheme: "system", storageKey: DEVICE_THEME_KEY }
+            : { defaultTheme: theme ?? "dark" })}
           enableSystem={true}
         >
           <TranslationProvider currentLocale={locale}>

@@ -19,16 +19,33 @@ export default function AppScreenContent({
   locale,
   appKey,
   field,
+  rows,
 }: {
   locale: CountryLanguage;
   appKey: AppKey;
   field?: Field;
+  rows?: number;
 }): JSX.Element {
   const samples = useMemo(() => {
-    const all = appSamples(samplesTranslation.scopedT(locale).t, locale);
+    const all = appSamples(
+      samplesTranslation.scopedT(locale).t,
+      locale,
+      undefined,
+      rows,
+    );
     const { t: industriesT } = industriesTranslation.scopedT(locale);
-    return field ? { ...all, projects: openJobs(industriesT, field) } : all;
-  }, [locale, field]);
+    return {
+      ...all,
+      ...(field && { projects: openJobs(industriesT, field) }),
+      ...(rows && {
+        invoices: {
+          ...all.invoices,
+          invoices: all.invoices.invoices.slice(0, rows),
+          total: rows,
+        },
+      }),
+    };
+  }, [locale, field, rows]);
   const { sample } = APP_FACTS[appKey];
   return sample === "chat" ? (
     <InvoiceChatSample locale={locale} open />

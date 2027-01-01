@@ -13,12 +13,68 @@ export const translations = {
     contact: "Get a quote",
     home: "Go to the start page",
     toContent: "Skip to content",
+    language: "Choose language",
     account: "Account",
   },
   hero: {
-    title: "You fix things all day.\nJust not your software.",
-    text: "{{count}} apps for the work that comes after work. Missing one? Say so in a sentence, and the AI adds it.",
-    price: "Net {{price}} a month for the whole business, plus {{setup}} once",
+    title: "One program\nfor the whole business.",
+    text: "Invoices, stock, purchasing and hours in one place. For trades, offices and town halls. If something is missing, say so, and the AI adds it.",
+    action: "Ask for a quote",
+    price: "One price for everyone, not per person",
+  },
+  day: {
+    title: "This usually gets left.",
+    label: "Moments from a working day",
+    letter: "Here is the reminder:",
+    approve: "Looks good, send it",
+    moments: {
+      remind: {
+        title: "Dr Vogel's practice hasn't paid.",
+        text: "The AI writes the reminder. You read it over and approve it.",
+      },
+      stock: {
+        title: "The cable is running low.",
+        text: "See what is left, what is reserved and what is already on order.",
+      },
+      tasks: {
+        title: "Who is going to Monika Berger?",
+        text: "Every task has a name, a date and its hours.",
+      },
+    },
+  },
+  jobs: {
+    title: "What you get done with it",
+    names: {
+      money: "Money",
+      customers: "Customers",
+      stock: "Stock and purchasing",
+      people: "People",
+      projects: "Projects",
+    },
+    all: "See all {{count}} apps",
+  },
+  trust: {
+    title: "You can count\non this.",
+    promises: {
+      data: {
+        title: "Your data belongs to you.",
+        text: "Every business gets its own system. On our server in Germany or on yours.",
+      },
+      ask: {
+        title: "You have the last word.",
+        text: "You decide where it has to ask. It never sees more than the person it works for.",
+      },
+      leave: {
+        title: "You are not tied to us.",
+        text: "The source code is open. With your database, everything keeps running without us.",
+      },
+    },
+    who: {
+      title: "Who is behind it",
+      text: "{{name}} is run by {{operator}}. Our AI assistant Thea reads your enquiry too. The answer comes by email.",
+      imprint: "Name and address",
+      source: "View the source code",
+    },
   },
   /** The free place in the wall. */
   place: {
@@ -197,12 +253,12 @@ export const translations = {
       eInvoice: {
         title: "E-invoicing",
         state: "Yes",
-        text: "Your invoices go out as a PDF with ZUGFeRD data, or as an XRechnung file to download. You import XRechnung files from your suppliers in UBL format. Sending through Peppol is not there yet.",
+        text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You read in your suppliers' invoices in both formats, also from an email attachment. Sending through Peppol is not there yet.",
       },
       datev: {
         title: "DATEV",
         state: "Not yet",
-        text: "There is no DATEV interface yet. Your accountant gets the journal as a CSV file, with accounts from the German SKR03 chart.",
+        text: "The SKR03 and SKR04 charts of accounts are in, the DATEV interface is not. Your accountant gets the journal as a CSV file.",
       },
       elster: {
         title: "ELSTER",
@@ -221,9 +277,34 @@ export const translations = {
       },
       move: {
         title: "Moving your data",
-        state: "In part",
-        text: "Account balances, bank statements and payroll runs come in as files. We build the import for customers and items within your setup hours.",
+        state: "Yes",
+        text: "Customers, suppliers and products come in from lexoffice, sevdesk or an Excel list. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
       },
+    },
+  },
+  wish: {
+    title: "Something missing?\nSay it in one sentence.",
+    label: "Examples from four fields",
+    builds: "The AI turns it into",
+    own: "Write your sentence",
+  },
+  cost: {
+    title: "One price.\nHowever many you are.",
+    monthly: "a month, net, on our server",
+    setup: "once, net, to get started. For that you get:",
+    includes: {
+      install: "Your own system, set up and ready",
+      access: "Sign-ins and permissions for your people",
+      hours:
+        "{{hours}} hours for your wishes, such as moving your data or the first app of your own",
+    },
+    usage: "You pay for the AI by what you use, up to the budget you set.",
+    all: "All prices",
+    compare: {
+      title: "{{people}} people, per month",
+      ours: "{{name}}, on our server",
+      source: "Price list",
+      note: "The makers' list prices on {{date}}, net, paid yearly, without setup and AI usage. Odoo costs {{first}} in the first year. The scope is not the same everywhere: both can do things {{name}} can't, and the other way round.",
     },
   },
   prices: {
@@ -316,7 +397,6 @@ export const translations = {
     imprint: "Legal notice",
     privacy: "Privacy",
     source: "Source code",
-    language: "Language",
   },
   imprint: {
     title: "Legal notice",

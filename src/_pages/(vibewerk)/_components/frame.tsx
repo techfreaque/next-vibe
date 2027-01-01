@@ -11,11 +11,10 @@ import type { JSX, ReactNode } from "react";
 
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { SHOW_WHEN_SIGNED_IN } from "@/user/signed-in-classes";
-import { ThemeToggle } from "@/vibe/ui/theme-toggle";
 
 import { scopedTranslation } from "../i18n";
 import { APPS_PATH, INDUSTRIES_PATH, PRICES_PATH } from "../offer";
-import { LanguageLinks } from "./language-links";
+import { LanguageMenu } from "./language-menu";
 import { Wordmark } from "./mark";
 
 const ACCOUNT_LINK =
@@ -93,9 +92,7 @@ export function SiteFrame({
             <MenuLinks locale={locale} className="text-base font-medium" />
           </Nav>
           <Div className="flex items-center gap-2">
-            <Div className="hidden sm:block">
-              <ThemeToggle locale={locale} />
-            </Div>
+            <LanguageMenu locale={locale} />
             <Link
               href={`/${locale}/user/settings`}
               className={cn(ACCOUNT_LINK, SHOW_WHEN_SIGNED_IN)}
@@ -122,37 +119,29 @@ export function SiteFrame({
             "flex flex-col gap-4 py-8 md:flex-row md:items-center md:justify-between",
           )}
         >
-          <Div className="flex items-center justify-between">
-            <Wordmark />
-            <Div className="sm:hidden">
-              <ThemeToggle locale={locale} />
-            </Div>
-          </Div>
-          <Div className="flex flex-col gap-x-8 md:flex-row md:items-center">
-            <Div className="flex flex-wrap gap-x-5">
-              {MENU.map(([item, path]) => (
-                <FooterLink
-                  key={item}
-                  href={`/${locale}/${path}`}
-                  label={t(`nav.${item}`)}
-                />
-              ))}
+          <Wordmark />
+          <Div className="flex flex-wrap gap-x-5">
+            {MENU.map(([item, path]) => (
               <FooterLink
-                href={`/${locale}/imprint`}
-                label={t("footer.imprint")}
+                key={item}
+                href={`/${locale}/${path}`}
+                label={t(`nav.${item}`)}
               />
-              <FooterLink
-                href={`/${locale}/privacy`}
-                label={t("footer.privacy")}
-              />
-              <ExternalLink
-                href={GITHUB_REPO_URL}
-                className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
-              >
-                {t("footer.source")}
-              </ExternalLink>
-            </Div>
-            <LanguageLinks locale={locale} label={t("footer.language")} />
+            ))}
+            <FooterLink
+              href={`/${locale}/imprint`}
+              label={t("footer.imprint")}
+            />
+            <FooterLink
+              href={`/${locale}/privacy`}
+              label={t("footer.privacy")}
+            />
+            <ExternalLink
+              href={GITHUB_REPO_URL}
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+            >
+              {t("footer.source")}
+            </ExternalLink>
           </Div>
         </Div>
       </Div>

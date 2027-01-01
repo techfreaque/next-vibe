@@ -65,9 +65,20 @@ export interface IDefinitionLoader {
 
 export class DefinitionLoader implements IDefinitionLoader {
   private readonly getEndpoint: GetEndpointFn;
+  private readonly brought = new Map<string, CreateApiEndpointAny>();
 
   constructor(getEndpoint: GetEndpointFn = loadRegisteredEndpoint) {
     this.getEndpoint = getEndpoint;
+  }
+
+  /**
+   * For a page that shows a tool this installation does not run: it brings the
+   * definition along, known by its aliases.
+   */
+  bring(endpoint: CreateApiEndpointAny): void {
+    for (const alias of endpoint.aliases ?? []) {
+      this.brought.set(alias, endpoint);
+    }
   }
 
   async load<TEndpoint extends CreateApiEndpointAny = CreateApiEndpointAny>(
@@ -78,7 +89,8 @@ export class DefinitionLoader implements IDefinitionLoader {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
-      const endpoint = await this.getEndpoint(identifier);
+      const endpoint =
+        this.brought.get(identifier) ?? (await this.getEndpoint(identifier));
 
       if (!endpoint) {
         return fail({

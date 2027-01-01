@@ -59,7 +59,7 @@ export function ThemeProvider({
       attribute={attribute}
       {...props}
     >
-      <ThemeCookieSync />
+      {storageKey === THEME_COOKIE_NAME && <ThemeCookieSync />}
       {children}
     </NextThemesProvider>
   );
