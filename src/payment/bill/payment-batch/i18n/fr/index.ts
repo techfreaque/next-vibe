@@ -597,7 +597,10 @@ export const translations: typeof enTranslations = {
       "Vous pouvez quand même enregistrer le lot. Rien n'est encore enregistré.",
     leftOut:
       "Factures échues hors de ce lot : {{count}}. Ce qui leur manque est indiqué plus haut.",
+    accepted: "Confirmé par {{name}} le {{day}}.",
+    acceptedNow: "Noté à votre nom.",
     solve: {
+      accept: "C'est correct",
       day: "Changer le jour",
       payOn: "Payer le {{day}}",
       edit: "Modifier le paiement",

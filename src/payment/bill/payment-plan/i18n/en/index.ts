@@ -64,6 +64,9 @@ export const translations = {
     asOf: "As of {{date}}",
   },
   fields: {
+    acceptWarning: "Warning that is right",
+    acceptWarningHint:
+      "Notes that you checked this warning of the bill and it is right as it is.",
     payingAccount: "Paid from",
     untilDay: "Until {{date}}",
     companyId: "Company",

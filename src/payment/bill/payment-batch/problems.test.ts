@@ -14,6 +14,7 @@ import {
   payDayWarnings,
   paymentProblemText,
   type PaymentWarningFacts,
+  isSettled,
   paymentWarnings,
 } from "./problems";
 
@@ -123,6 +124,27 @@ describe("what a careful bookkeeper says about a payment", () => {
       { kind: "duplicate", otherBillId: "b", otherBill: "R-1" },
       { kind: "sharedConfirmed", names },
     ]);
+  });
+
+  test("a warning somebody called right keeps who and when and is settled", () => {
+    const [part] = paymentWarnings(
+      {
+        ...fine,
+        amountCents: 4_000,
+        accepted: {
+          partOnly: { confirmedBy: "Anna", confirmedOn: "2027-01-10" },
+        },
+      },
+      on("2027-01-15"),
+    );
+    expect(part).toMatchObject({
+      kind: "partOnly",
+      accepted: true,
+      confirmedBy: "Anna",
+      confirmedOn: "2027-01-10",
+    });
+    expect(part && isSettled(part)).toBe(true);
+    expect(isSettled({ kind: "sharedConfirmed", names: ["A"] })).toBe(false);
   });
 
   test("a pay day that is over or on which banks rest", () => {

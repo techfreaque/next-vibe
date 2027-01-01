@@ -59,6 +59,27 @@ export const PAYMENT_WARNINGS = [
 ] as const;
 type PaymentWarningKind = (typeof PAYMENT_WARNINGS)[number];
 
+/**
+ * Warnings that may be fine as they are: somebody says "that is right" and is
+ * noted with the day. The others go once the day or the run is changed.
+ */
+export const ACCEPTABLE_WARNINGS = [
+  "sharedConfirmed",
+  "overdue",
+  "late",
+  "discountMissed",
+  "discountLost",
+  "discountUnused",
+  "partOnly",
+  "duplicate",
+] as const satisfies readonly PaymentWarningKind[];
+export type AcceptableWarning = (typeof ACCEPTABLE_WARNINGS)[number];
+
+export interface WarningAcceptance {
+  confirmedBy?: string;
+  confirmedOn?: string;
+}
+
 export type PaymentProblemKind =
   | (typeof PAYMENT_PROBLEMS)[number]
   | PaymentWarningKind;
@@ -86,11 +107,21 @@ export const paymentProblemSchema = z.object({
   /** Who confirmed that two suppliers share an account; older ones are unknown. */
   confirmedBy: z.string().optional(),
   confirmedOn: z.string().optional(),
+  /** Somebody said this warning is right as it is. */
+  accepted: z.boolean().optional(),
   /** The bill this one may repeat. */
   otherBillId: z.uuid().optional(),
   otherBill: z.string().optional(),
 });
 export type PaymentProblem = z.infer<typeof paymentProblemSchema>;
+
+/** Nothing left to do: confirmed by a named person. */
+export function isSettled(problem: PaymentProblem): boolean {
+  return (
+    problem.accepted === true ||
+    (problem.kind === "sharedConfirmed" && problem.confirmedBy !== undefined)
+  );
+}
 
 /** A reason with the bill it is about. */
 export const billProblemSchema = z.object({
@@ -360,6 +391,8 @@ export interface PaymentWarningFacts {
     confirmedOn?: string;
   } | null;
   duplicate: { otherBillId: string; otherBill: string } | null;
+  /** What somebody already called right for this bill. */
+  accepted?: Partial<Record<AcceptableWarning, WarningAcceptance>>;
 }
 
 /** What somebody should know about one payment that nothing keeps back. */
@@ -421,5 +454,11 @@ export function paymentWarnings(
   if (facts.confirmedShared) {
     found.push({ kind: "sharedConfirmed", ...facts.confirmedShared });
   }
-  return found;
+  return found.map((problem) => {
+    const kind = ACCEPTABLE_WARNINGS.find((known) => known === problem.kind);
+    // The shared account is noted on the company, not on one bill.
+    const acceptance =
+      kind && kind !== "sharedConfirmed" ? facts.accepted?.[kind] : undefined;
+    return acceptance ? { ...problem, ...acceptance, accepted: true } : problem;
+  });
 }

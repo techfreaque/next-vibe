@@ -577,7 +577,10 @@ export const translations = {
     lookAtNote: "You can still save the run. Nothing is saved yet.",
     leftOut:
       "Due bills that are not in this run: {{count}}. What is missing stands above.",
+    accepted: "Confirmed by {{name}} on {{day}}.",
+    acceptedNow: "Noted with your name.",
     solve: {
+      accept: "That is right",
       day: "Change the day",
       payOn: "Pay on {{day}}",
       edit: "Change the payment",

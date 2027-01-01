@@ -559,7 +559,10 @@ export const translations: typeof enTranslations = {
     lookAt: "ध्यान दें: {{count}}",
     lookAtNote: "आप रन को फिर भी सहेज सकते हैं। अभी कुछ सहेजा नहीं गया है।",
     leftOut: "देय बिल जो इस रन में नहीं हैं: {{count}}। क्या कमी है, ऊपर देखें।",
+    accepted: "{{name}} ने {{day}} को पुष्टि की।",
+    acceptedNow: "आपके नाम से दर्ज किया गया।",
     solve: {
+      accept: "यह सही है",
       day: "दिन बदलें",
       payOn: "{{day}} को भुगतान करें",
       edit: "भुगतान बदलें",

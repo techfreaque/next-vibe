@@ -16,6 +16,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { paymentBills } from "@/payment/db";
 
+import { acceptPaymentWarning } from "../../payment-batch/check-payments";
 import { paymentBillSchedules } from "../db";
 import { PlanStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -78,6 +79,16 @@ export class PaymentPlanScheduleRepository {
             message: t("errors.billNotOpen"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
+        }
+        // Saying a warning is right changes no plan, so a run is not in the way.
+        if (data.acceptWarning) {
+          await acceptPaymentWarning(
+            tx,
+            { billId: data.billId, companyId, iban: before.iban },
+            data.acceptWarning,
+            userId,
+          );
+          return success({ row: planRowOut(before) });
         }
         if (before.status === PlanStatus.IN_BATCH) {
           return fail({

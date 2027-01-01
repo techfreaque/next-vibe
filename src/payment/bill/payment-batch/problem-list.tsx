@@ -8,12 +8,19 @@ import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
+  useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { type JSX, useState } from "react";
 
+import scheduleDefinition from "../payment-plan/schedule/definition";
 import { scopedTranslation } from "./i18n";
 import {
+  ACCEPTABLE_WARNINGS,
+  type AcceptableWarning,
+  isSettled,
   PAYMENT_SOLUTION_KEYS,
   PAYMENT_SOLUTIONS,
   type PaymentProblem,
@@ -130,6 +137,21 @@ export function PaymentProblems({
   const interactive = useWidgetIsInteractive();
   const { t } = scopedTranslation.scopedT(locale);
   const solve = useSolveProblem(companyId, onPayOn);
+  const accepting = useApiMutation(
+    scheduleDefinition.POST,
+    useWidgetLogger(),
+    useWidgetUser(),
+  );
+  // Gone at once, also on screens that show the answer of an earlier check.
+  const [accepted, setAccepted] = useState<readonly string[]>([]);
+  const accept = async (kind: AcceptableWarning): Promise<void> => {
+    const result = await accepting.mutateAsync({
+      requestData: { billId: bill.billId, acceptWarning: kind },
+    });
+    if (result.success) {
+      setAccepted((before) => [...before, `${bill.billId}:${kind}`]);
+    }
+  };
   if (bill.problems.length === 0) {
     return null;
   }
@@ -137,15 +159,30 @@ export function PaymentProblems({
     <Div data-wrap="" className="flex min-w-0 flex-col gap-1">
       {bill.problems.map((problem) => {
         const solution = PAYMENT_SOLUTIONS[problem.kind];
+        const acceptable = ACCEPTABLE_WARNINGS.find(
+          (kind) => kind === problem.kind,
+        );
+        const saidNow = accepted.includes(`${bill.billId}:${problem.kind}`);
+        const settled = saidNow || isSettled(problem);
         return (
           <Div
             key={problem.kind}
             className="flex flex-wrap items-center gap-x-2 text-sm"
           >
-            <Span className="text-warning">
+            <Span
+              className={settled ? "text-muted-foreground" : "text-warning"}
+            >
               {paymentProblemText(problem, bill.currency, locale)}
+              {saidNow ? ` ${t("problems.acceptedNow")}` : ""}
+              {problem.accepted && problem.confirmedOn
+                ? ` ${t("problems.accepted", {
+                    name: problem.confirmedBy ?? "",
+                    day: formatDocDate(problem.confirmedOn, locale),
+                  })}`
+                : ""}
             </Span>
             {interactive &&
+            !settled &&
             !hideSolutions.includes(solution) &&
             (solution !== "day" || onPayOn) ? (
               <Button
@@ -163,6 +200,21 @@ export function PaymentProblems({
                       day: formatDocDate(problem.payBy, locale),
                     })
                   : t(PAYMENT_SOLUTION_KEYS[solution])}
+              </Button>
+            ) : null}
+            {interactive && !settled && acceptable ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto min-h-11 p-0 underline @lg:min-h-0"
+                disabled={accepting.isPending}
+                onClick={(event): void => {
+                  event.stopPropagation();
+                  void accept(acceptable);
+                }}
+              >
+                {t("problems.solve.accept")}
               </Button>
             ) : null}
           </Div>
@@ -199,44 +251,51 @@ export function PaymentWarnings({
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const warned = bills.filter(({ problems }) => problems.length > 0);
   const count = warned.reduce(
-    (sum, { problems }) => sum + problems.length,
+    (sum, { problems }) =>
+      sum + problems.filter((problem) => !isSettled(problem)).length,
     day.length,
   );
-  if (count === 0) {
+  if (count === 0 && warned.length === 0) {
     return null;
   }
-  return (
+  const list = (
+    <Div className="flex w-full min-w-0 flex-col gap-3">
+      <PaymentProblems
+        bill={{
+          billId: "",
+          currency,
+          iban: null,
+          bic: null,
+          batchId: null,
+          problems: day,
+        }}
+        companyId={companyId}
+        onPayOn={onPayOn}
+      />
+      {warned.map((bill) => (
+        <Div key={bill.billId} className="min-w-0">
+          <Span className="block text-sm font-medium break-words">
+            {[bill.supplierName, bill.billNumber].filter(Boolean).join(", ")}
+          </Span>
+          <PaymentProblems
+            bill={bill}
+            companyId={companyId}
+            onPayOn={onPayOn}
+          />
+        </Div>
+      ))}
+    </Div>
+  );
+  // Only what somebody already called right: noted, not a warning.
+  return count === 0 ? (
+    list
+  ) : (
     <ResultBanner
       variant="warning"
       title={t("problems.lookAt", { count })}
       message={note}
     >
-      <Div className="flex w-full min-w-0 flex-col gap-3">
-        <PaymentProblems
-          bill={{
-            billId: "",
-            currency,
-            iban: null,
-            bic: null,
-            batchId: null,
-            problems: day,
-          }}
-          companyId={companyId}
-          onPayOn={onPayOn}
-        />
-        {warned.map((bill) => (
-          <Div key={bill.billId} className="min-w-0">
-            <Span className="block text-sm font-medium break-words">
-              {[bill.supplierName, bill.billNumber].filter(Boolean).join(", ")}
-            </Span>
-            <PaymentProblems
-              bill={bill}
-              companyId={companyId}
-              onPayOn={onPayOn}
-            />
-          </Div>
-        ))}
-      </Div>
+      {list}
     </ResultBanner>
   );
 }

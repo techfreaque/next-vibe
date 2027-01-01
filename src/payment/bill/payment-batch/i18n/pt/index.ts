@@ -585,7 +585,10 @@ export const translations: typeof enTranslations = {
     lookAtNote: "Você pode salvar o lote mesmo assim. Nada foi salvo ainda.",
     leftOut:
       "Faturas vencidas fora deste lote: {{count}}. O que falta está logo acima.",
+    accepted: "Confirmado por {{name}} em {{day}}.",
+    acceptedNow: "Registado com o seu nome.",
     solve: {
+      accept: "Está certo",
       day: "Mudar o dia",
       payOn: "Pagar em {{day}}",
       edit: "Alterar o pagamento",

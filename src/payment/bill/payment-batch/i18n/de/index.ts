@@ -600,7 +600,10 @@ export const translations: typeof enTranslations = {
       "Speichern kannst du den Lauf trotzdem. Noch ist nichts gespeichert.",
     leftOut:
       "Fällige Rechnungen, die nicht im Lauf sind: {{count}}. Was ihnen fehlt, steht oben.",
+    accepted: "Bestätigt von {{name}} am {{day}}.",
+    acceptedNow: "Mit deinem Namen notiert.",
     solve: {
+      accept: "Stimmt so",
       day: "Tag ändern",
       payOn: "Am {{day}} zahlen",
       edit: "Zahlung ändern",

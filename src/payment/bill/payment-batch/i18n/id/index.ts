@@ -585,7 +585,10 @@ export const translations: typeof enTranslations = {
     lookAtNote: "Batch tetap bisa disimpan. Belum ada yang disimpan.",
     leftOut:
       "Tagihan jatuh tempo di luar batch ini: {{count}}. Kekurangannya ada di atas.",
+    accepted: "Dikonfirmasi oleh {{name}} pada {{day}}.",
+    acceptedNow: "Dicatat atas nama Anda.",
     solve: {
+      accept: "Sudah benar",
       day: "Ubah tanggal",
       payOn: "Bayar pada {{day}}",
       edit: "Ubah pembayaran",

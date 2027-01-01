@@ -16,6 +16,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { ACCEPTABLE_WARNINGS } from "../../payment-batch/problems";
 import { PlanDateSource, PlanStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import {
@@ -107,6 +108,15 @@ const { POST } = createEndpoint({
         label: "fields.reset" as const,
         description: "fields.resetHint" as const,
         schema: z.boolean().optional(),
+      }),
+
+      acceptWarning: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.acceptWarning" as const,
+        description: "fields.acceptWarningHint" as const,
+        hidden: true,
+        schema: z.enum(ACCEPTABLE_WARNINGS).optional(),
       }),
 
       row: responseField(scopedTranslation, {

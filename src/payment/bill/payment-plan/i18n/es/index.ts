@@ -68,6 +68,9 @@ export const translations: typeof enTranslations = {
     asOf: "A {{date}}",
   },
   fields: {
+    acceptWarning: "Aviso correcto",
+    acceptWarningHint:
+      "Anota que has revisado este aviso de la factura y está bien así.",
     payingAccount: "Se paga desde",
     untilDay: "Hasta el {{date}}",
     companyId: "Empresa",

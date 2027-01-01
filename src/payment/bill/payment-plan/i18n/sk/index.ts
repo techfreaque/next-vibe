@@ -67,6 +67,9 @@ export const translations: typeof enTranslations = {
     asOf: "Stav k {{date}}",
   },
   fields: {
+    acceptWarning: "Upozornenie, ktoré je v poriadku",
+    acceptWarningHint:
+      "Zapíše, že ste toto upozornenie k faktúre skontrolovali a je v poriadku.",
     payingAccount: "Z účtu",
     untilDay: "Do {{date}}",
     companyId: "Firma",

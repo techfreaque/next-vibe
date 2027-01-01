@@ -9,11 +9,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { personNames } from "next-vibe/identity/user/names";
+import { z } from "zod";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { contactPartners } from "@/contacts/db";
 import { findUnreviewedPaymentIbans } from "@/finance/audit-controls/payment-iban";
-import { companyPaymentSettings } from "@/payment/db";
+import { companyPaymentSettings, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
 import type { EarlyDiscount } from "../../payment-terms/early-discount";
@@ -27,6 +28,8 @@ import { isOpenPaymentRun, payingRunTextKey } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { loadBillOpenSnapshots, unpaidRunCents } from "./model";
 import {
+  ACCEPTABLE_WARNINGS,
+  type AcceptableWarning,
   type PaymentDay,
   type PaymentFacts,
   type PaymentProblem,
@@ -280,6 +283,81 @@ async function loadSharedAccounts(
   };
 }
 
+const acceptedSchema = z.looseObject({
+  acceptedWarnings: z
+    .partialRecord(
+      z.enum(ACCEPTABLE_WARNINGS),
+      z.object({ userId: z.string(), at: z.string() }),
+    )
+    .optional(),
+});
+
+/** Who called which warning of these bills right, by bill. */
+async function readAcceptedWarnings(
+  tx: LedgerTransaction,
+  billIds: string[],
+): Promise<
+  Map<
+    string,
+    Partial<Record<AcceptableWarning, { userId: string; at: string }>>
+  >
+> {
+  const rows = await tx
+    .select({ id: paymentBills.id, metadata: paymentBills.metadata })
+    .from(paymentBills)
+    .where(inArray(paymentBills.id, billIds));
+  return new Map(
+    rows.flatMap(({ id, metadata }) => {
+      const found = acceptedSchema.safeParse(metadata).data?.acceptedWarnings;
+      return found ? [[id, found] as const] : [];
+    }),
+  );
+}
+
+/**
+ * Notes that somebody looked at a warning and it is right. A shared account is
+ * noted on the account itself, so no other bill asks again.
+ */
+export async function acceptPaymentWarning(
+  tx: LedgerTransaction,
+  bill: { billId: string; companyId: string; iban: string | null },
+  kind: AcceptableWarning,
+  userId: string,
+): Promise<void> {
+  const at = new Date().toISOString();
+  if (kind === "sharedConfirmed") {
+    const [settings] = await tx
+      .select({ shared: companyPaymentSettings.sharedSupplierAccounts })
+      .from(companyPaymentSettings)
+      .where(eq(companyPaymentSettings.companyId, bill.companyId))
+      .limit(1);
+    await tx
+      .update(companyPaymentSettings)
+      .set({
+        sharedSupplierAccounts: (settings?.shared ?? []).map((entry) =>
+          entry.iban === bill.iban
+            ? { ...entry, confirmedByUserId: userId, confirmedAt: at }
+            : entry,
+        ),
+        updatedByUserId: userId,
+      })
+      .where(eq(companyPaymentSettings.companyId, bill.companyId));
+    return;
+  }
+  const before = (await readAcceptedWarnings(tx, [bill.billId])).get(
+    bill.billId,
+  );
+  const patch = JSON.stringify({
+    acceptedWarnings: { ...before, [kind]: { userId, at } },
+  });
+  await tx
+    .update(paymentBills)
+    .set({
+      metadata: sql`coalesce(${paymentBills.metadata}, '{}'::jsonb) || ${patch}::jsonb`,
+    })
+    .where(eq(paymentBills.id, bill.billId));
+}
+
 export interface PaymentToWarn
   extends
     AccountPayment,
@@ -309,10 +387,16 @@ export async function findPaymentWarnings(
         : [];
     }),
   );
-  const people = await personNames(
+  const accepted = await readAcceptedWarnings(
     tx,
-    [...shared.values()].map(({ confirmed }) => confirmed.userId),
+    payments.map(({ billId }) => billId),
   );
+  const people = await personNames(tx, [
+    ...[...shared.values()].map(({ confirmed }) => confirmed.userId),
+    ...[...accepted.values()].flatMap((kinds) =>
+      Object.values(kinds).map(({ userId }) => userId),
+    ),
+  ]);
   const { pairs } = await readBillDuplicates(tx, {
     companyId,
     billIds: payments.map(({ billId }) => billId),
@@ -332,6 +416,14 @@ export async function findPaymentWarnings(
       const found = paymentWarnings(
         {
           ...payment,
+          accepted: Object.fromEntries(
+            Object.entries(accepted.get(payment.billId) ?? {}).map(
+              ([kind, { userId, at }]) => [
+                kind,
+                { confirmedBy: people.get(userId), confirmedOn: at },
+              ],
+            ),
+          ),
           confirmedShared: account
             ? {
                 names: account.names,

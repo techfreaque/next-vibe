@@ -581,7 +581,10 @@ export const translations: typeof enTranslations = {
     lookAtNote: "Paczkę i tak możesz zapisać. Na razie nic nie zapisano.",
     leftOut:
       "Faktury z minionym terminem poza paczką: {{count}}. Czego im brakuje, widać wyżej.",
+    accepted: "Potwierdził(a): {{name}}, {{day}}.",
+    acceptedNow: "Zapisano z Twoim nazwiskiem.",
     solve: {
+      accept: "Tak ma być",
       day: "Zmień dzień",
       payOn: "Zapłać {{day}}",
       edit: "Zmień płatność",

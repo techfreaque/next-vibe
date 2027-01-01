@@ -67,6 +67,9 @@ export const translations: typeof enTranslations = {
     asOf: "Per {{date}}",
   },
   fields: {
+    acceptWarning: "Peringatan yang sudah benar",
+    acceptWarningHint:
+      "Mencatat bahwa Anda sudah memeriksa peringatan tagihan ini dan memang benar.",
     payingAccount: "Dibayar dari rekening",
     untilDay: "Hingga {{date}}",
     companyId: "Perusahaan",

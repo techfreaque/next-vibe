@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
     asOf: "{{date}} की स्थिति",
   },
   fields: {
+    acceptWarning: "सही चेतावनी",
+    acceptWarningHint: "दर्ज करता है कि आपने बिल की यह चेतावनी जाँची और यह ठीक है।",
     payingAccount: "इस खाते से",
     untilDay: "{{date}} तक",
     companyId: "कंपनी",
