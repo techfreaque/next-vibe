@@ -10,6 +10,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import type { WsConnectionData } from "../core/types";
 import {
   diagnoseWsClose,
+  isKeepaliveDue,
   isAbandonedBrowserHandshake,
   isCleanIdleBrowserSleep,
   isCleanIdleConnectorSleep,
@@ -17,14 +18,12 @@ import {
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
   shouldCloseIdleWs,
-  shouldSendPeriodicWsPing,
   WS_HEARTBEAT_TIMEOUT_CODE,
   WS_HEARTBEAT_TIMEOUT_REASON,
   WS_IDLE_TIMEOUT_SECONDS,
-  WS_MIN_PERIODIC_PING_GAP_MS,
   WS_OPEN_PING_PAYLOAD,
   WS_PERIODIC_PING_PAYLOAD,
-  WS_PING_INTERVAL_MS,
+  WS_KEEPALIVE_TICK_MS,
 } from "./ws-keepalive";
 
 const NOW = 1_000_000_000;
@@ -51,7 +50,7 @@ function socketData(
 describe("WS keepalive", () => {
   it("lets the peer answer a fresh ping when a full server heartbeat tick was missed", () => {
     const data = { lastInboundAt: NOW - 90_000, lastPingAt: NOW - 40_000 };
-    expect(shouldCloseIdleWs(data, NOW, WS_PING_INTERVAL_MS)).toBe(false);
+    expect(shouldCloseIdleWs(data, NOW, WS_KEEPALIVE_TICK_MS)).toBe(false);
     expect(shouldCloseIdleWs(data, NOW, 0)).toBe(true);
     expect(shouldCloseIdleWs({ ...data, lastInboundAt: NOW }, NOW, 0)).toBe(
       false,
@@ -61,11 +60,27 @@ describe("WS keepalive", () => {
     ).toBe(false);
   });
 
-  it("pings well inside a 60 s middlebox idle limit", () => {
-    expect(WS_PING_INTERVAL_MS).toBeLessThan(30_000);
-    expect(WS_IDLE_TIMEOUT_SECONDS * 1000).toBeGreaterThan(
-      3 * WS_PING_INTERVAL_MS,
-    );
+  it("never leaves a connection quiet for the 10 s some networks allow", () => {
+    let lastSentAt = NOW;
+    let longestGapMs = 0;
+    // Every offset between the open of a connection and the shared tick.
+    for (let offset = 0; offset < WS_KEEPALIVE_TICK_MS; offset += 100) {
+      lastSentAt = NOW + offset;
+      for (
+        let tick = NOW + WS_KEEPALIVE_TICK_MS;
+        tick < NOW + 60_000;
+        tick += WS_KEEPALIVE_TICK_MS
+      ) {
+        if (isKeepaliveDue(lastSentAt, tick)) {
+          longestGapMs = Math.max(longestGapMs, tick - lastSentAt);
+          lastSentAt = tick;
+        }
+      }
+    }
+    expect(longestGapMs).toBeGreaterThan(0);
+    // One second stays for the way there and back.
+    expect(longestGapMs).toBeLessThanOrEqual(9_000);
+    expect(WS_IDLE_TIMEOUT_SECONDS * 1000).toBeGreaterThan(3 * longestGapMs);
   });
 
   it("reports Bun's inactivity close as idle-timeout with measurements", () => {
@@ -553,19 +568,8 @@ describe("WS keepalive", () => {
     expect(isOpenProbePong(undefined)).toBe(false);
   });
 
-  it("skips a periodic ping immediately after an open-probe ping", () => {
-    expect(shouldSendPeriodicWsPing({ lastPingAt: undefined }, NOW)).toBe(true);
-    expect(
-      shouldSendPeriodicWsPing(
-        { lastPingAt: NOW - WS_MIN_PERIODIC_PING_GAP_MS + 1 },
-        NOW,
-      ),
-    ).toBe(false);
-    expect(
-      shouldSendPeriodicWsPing(
-        { lastPingAt: NOW - WS_MIN_PERIODIC_PING_GAP_MS },
-        NOW,
-      ),
-    ).toBe(true);
+  it("sends no periodic ping right after the open probe", () => {
+    expect(isKeepaliveDue(undefined, NOW)).toBe(true);
+    expect(isKeepaliveDue(NOW - 100, NOW)).toBe(false);
   });
 });

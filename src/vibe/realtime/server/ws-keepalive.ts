@@ -1,16 +1,21 @@
 /**
  * WebSocket keepalive settings + close diagnostics for the /ws server.
  *
- * Start pings well inside the shortest observed network idle window. Keep
- * the disconnect deadline independent so a single missed pong can recover.
+ * Some networks cut a connection that carried nothing for 10 s (measured
+ * 2027-01-01 at both edges). No connection stays quiet that long: the next
+ * ping is due 7 s after the last one and leaves at most one tick later. The
+ * disconnect deadline stays independent, so a missed pong can recover.
  * Browsers answer protocol pings in the network stack, including hidden tabs.
  */
 
 import { userAgentFamily } from "../../logger/request-diagnostics";
 import type { WsConnectionData } from "../core/types";
 
-export const WS_PING_INTERVAL_MS = 20_000;
-export const WS_MIN_PERIODIC_PING_GAP_MS = WS_PING_INTERVAL_MS / 2;
+export const WS_PING_INTERVAL_MS = 7_000;
+/** How often the hub looks for connections whose ping is due. */
+export const WS_KEEPALIVE_TICK_MS = 2_000;
+/** How often the hub rechecks accounts, sessions and connected peers. */
+export const WS_RECHECK_INTERVAL_MS = 20_000;
 export const WS_IDLE_TIMEOUT_SECONDS = 75;
 export const WS_HEARTBEAT_TIMEOUT_CODE = 4002;
 export const WS_HEARTBEAT_TIMEOUT_REASON = "heartbeat-timeout";
@@ -45,19 +50,12 @@ export function isOpenProbePong(
   return true;
 }
 
-/**
- * Avoid sending a periodic ping immediately after an open-probe ping so a
- * socket opened milliseconds before a shared timer tick does not trigger two
- * back-to-back browser heartbeats.
- */
-export function shouldSendPeriodicWsPing(
-  data: Pick<WsConnectionData, "lastPingAt">,
+/** Event streams count their heartbeat line, sockets their ping. */
+export function isKeepaliveDue(
+  lastSentAt: number | undefined,
   now: number,
 ): boolean {
-  return (
-    data.lastPingAt === undefined ||
-    now - data.lastPingAt >= WS_MIN_PERIODIC_PING_GAP_MS
-  );
+  return lastSentAt === undefined || now - lastSentAt >= WS_PING_INTERVAL_MS;
 }
 
 export function recordWsPingWrite(
@@ -98,7 +96,7 @@ export function shouldCloseIdleWs(
   // After skipping a full tick, send a new ping first. The blocked server
   // may still have inbound frames waiting to be delivered.
   return (
-    heartbeatLagMs < WS_PING_INTERVAL_MS &&
+    heartbeatLagMs < WS_KEEPALIVE_TICK_MS &&
     data.lastPingAt !== undefined &&
     now - data.lastInboundAt >= WS_IDLE_TIMEOUT_SECONDS * 1000
   );
@@ -268,7 +266,7 @@ export function diagnoseWsClose(
 /**
  * A healthy browser socket that previously answered pings and then stopped
  * answering (device slept / lost network without TCP FIN) is normal keepalive
- * reaping whether the TCP close arrives just before the next 20 s heartbeat
+ * reaping whether the TCP close arrives just before the next keepalive
  * tick ("silent-window") or the server reaps it ("heartbeat-timeout").
  * Keep never-answered pings, backpressured writes, server lag, non-browser
  * handshakes and remote connectors at warn.

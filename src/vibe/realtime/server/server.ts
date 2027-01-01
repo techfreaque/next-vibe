@@ -189,16 +189,17 @@ import {
   isAbandonedBrowserHandshake,
   isCleanIdleBrowserSleep,
   isCleanIdleConnectorSleep,
+  isKeepaliveDue,
   isOpenProbePong,
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
   shouldCloseIdleWs,
-  shouldSendPeriodicWsPing,
   WS_HEARTBEAT_TIMEOUT_CODE,
   WS_HEARTBEAT_TIMEOUT_REASON,
+  WS_KEEPALIVE_TICK_MS,
   WS_OPEN_PING_PAYLOAD,
   WS_PERIODIC_PING_PAYLOAD,
-  WS_PING_INTERVAL_MS,
+  WS_RECHECK_INTERVAL_MS,
 } from "./ws-keepalive";
 import { wireText, writeSubscriptionReplay } from "./ws-replay-write";
 
@@ -902,7 +903,7 @@ function unsubscribeFromAll(ws: RealtimePeer, logger: EndpointLogger): void {
  *
  * The account is not looked up per frame. It is checked when the connection
  * opens (session and account) and again for every open connection on each
- * WS_PING_INTERVAL_MS tick, which closes the connections of a banned,
+ * WS_RECHECK_INTERVAL_MS tick, which closes the connections of a banned,
  * deactivated or deleted account and of a session that has ended (a sign-out
  * on any device).
  */
@@ -1567,7 +1568,7 @@ async function openEventStream(
     peer.send(WS_BROWSER_HEARTBEAT_FRAME),
     connectedAt,
   );
-  // The heartbeat every WS_PING_INTERVAL_MS keeps the stream alive; Bun's
+  // The heartbeat on the ping interval keeps the stream alive; Bun's
   // request idle timer must not cut it in between.
   suspendIdleTimeout();
   logger.debug("[WS] Event stream opened", {
@@ -2961,17 +2962,15 @@ export function startWebSocketServer(
   const replayTouchTimer = setInterval(() => {
     getPubSubAdapter().touchReplay([...channels.keys()]);
   }, REPLAY_TOUCH_INTERVAL_MS);
-  let lastHeartbeatAt = performance.now();
-  let heartbeatLagMs = 0;
   let checkingSocketAccounts = false;
-  const heartbeatTimer = setInterval(() => {
+  const recheckTimer = setInterval(() => {
     compaction.heartbeat();
-    const tickAt = performance.now();
-    heartbeatLagMs = Math.max(
-      0,
-      Math.round(tickAt - lastHeartbeatAt - WS_PING_INTERVAL_MS),
+    touchPeerSockets(
+      [...heartbeatSockets]
+        .filter((ws) => ws.data.connectorPresenceId !== undefined)
+        .map((ws) => ws.data),
+      logger,
     );
-    lastHeartbeatAt = tickAt;
     if (!checkingSocketAccounts) {
       checkingSocketAccounts = true;
       const signedSockets = [...wsClients].filter(
@@ -3019,6 +3018,16 @@ export function startWebSocketServer(
         checkingSocketAccounts = false;
       }
     }
+  }, WS_RECHECK_INTERVAL_MS);
+  let lastKeepaliveAt = performance.now();
+  let heartbeatLagMs = 0;
+  const keepaliveTimer = setInterval(() => {
+    const tickAt = performance.now();
+    heartbeatLagMs = Math.max(
+      0,
+      Math.round(tickAt - lastKeepaliveAt - WS_KEEPALIVE_TICK_MS),
+    );
+    lastKeepaliveAt = tickAt;
     const now = Date.now();
     for (const ws of heartbeatSockets) {
       if (shouldCloseIdleWs(ws.data, now, heartbeatLagMs)) {
@@ -3026,33 +3035,29 @@ export function startWebSocketServer(
         ws.close(WS_HEARTBEAT_TIMEOUT_CODE, WS_HEARTBEAT_TIMEOUT_REASON);
         continue;
       }
-      if (!shouldSendPeriodicWsPing(ws.data, now)) {
-        continue;
+      if (isKeepaliveDue(ws.data.lastPingAt, now)) {
+        recordWsPingWrite(ws.data, ws.ping(WS_PERIODIC_PING_PAYLOAD), now);
       }
-      recordWsPingWrite(ws.data, ws.ping(WS_PERIODIC_PING_PAYLOAD), now);
     }
     // Event streams get the browser heartbeat on the ping interval: it is
     // the page's liveness proof and the write that finds a dead stream.
     for (const peer of eventStreams.values()) {
-      recordWsBrowserHeartbeatWrite(
-        peer.data,
-        peer.send(WS_BROWSER_HEARTBEAT_FRAME),
-        now,
-      );
+      if (isKeepaliveDue(peer.data.lastBrowserHeartbeatWriteAt, now)) {
+        recordWsBrowserHeartbeatWrite(
+          peer.data,
+          peer.send(WS_BROWSER_HEARTBEAT_FRAME),
+          now,
+        );
+      }
     }
-    touchPeerSockets(
-      [...heartbeatSockets]
-        .filter((ws) => ws.data.connectorPresenceId !== undefined)
-        .map((ws) => ws.data),
-      logger,
-    );
-  }, WS_PING_INTERVAL_MS);
+  }, WS_KEEPALIVE_TICK_MS);
 
   return {
     stop: (): void => {
       shuttingDown = true;
       clearInterval(replayTouchTimer);
-      clearInterval(heartbeatTimer);
+      clearInterval(recheckTimer);
+      clearInterval(keepaliveTimer);
       compaction.close();
       chatCompaction = undefined;
       unsubscribeCompaction();

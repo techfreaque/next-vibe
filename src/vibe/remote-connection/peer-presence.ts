@@ -11,7 +11,7 @@
  * node: the DB is shared), refreshes it on every heartbeat tick and marks it
  * closed on close. A row is live while it is open and its last inbound frame
  * is inside the window after which the server itself closes a silent socket
- * (ws-keepalive), plus one tick of write lag; a row a crashed node left behind
+ * (ws-keepalive), plus one write interval; a row a crashed node left behind
  * goes stale the same way.
  *
  * A new dispatch can require a socket for an identified peer. An empty
@@ -29,14 +29,14 @@ import type { EndpointLogger } from "../logger/types";
 import type { WsConnectionData } from "../realtime/core/types";
 import {
   WS_IDLE_TIMEOUT_SECONDS,
-  WS_PING_INTERVAL_MS,
+  WS_RECHECK_INTERVAL_MS,
 } from "../realtime/server/ws-keepalive";
 import { remotePeerSockets } from "./db";
 import { type TransportMode } from "./schema";
 
-/** Socket silence after which the server closes it, plus one write tick. */
+/** Socket silence after which the server closes it, plus one presence write. */
 export const PEER_SOCKET_LIVE_WINDOW_MS =
-  WS_IDLE_TIMEOUT_SECONDS * 1000 + WS_PING_INTERVAL_MS;
+  WS_IDLE_TIMEOUT_SECONDS * 1000 + WS_RECHECK_INTERVAL_MS;
 
 export type PeerPresenceState = "live" | "offline" | "unknown";
 

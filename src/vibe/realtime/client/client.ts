@@ -277,20 +277,19 @@ const LIVENESS_TICK_MS = 5_000;
  * apart from a live socket. Shorter trips rely on the resume probe alone.
  */
 const RESUME_RECONCILE_HIDDEN_MS = LIVENESS_TICK_MS;
-/** The hub pings every 20s. Allow three missed replies and scheduling slack. */
+/** Silence after which the page gives a connection up: many missed heartbeats. */
 const BROWSER_HEARTBEAT_DEADLINE_MS = 65_000;
 const BROWSER_HEARTBEAT_STALE_REASON = "browser-heartbeat-silent";
 /**
- * Resume probe: the hub's ping cadence, used as the probe deadline until this
- * socket has shown its own gap between two heartbeats.
+ * How long a working but slow line may take to bring a heartbeat. The hub sends
+ * one every 7 to 9 s (ws-keepalive.ts), so by then at least two are missing.
  */
-const HUB_PING_INTERVAL_MS = 20_000;
+const HEARTBEAT_PATIENCE_MS = 20_000;
 /**
  * An answer runs and nothing arrived for this long: the page asks early. Only
  * the hub's word that the question never reached it replaces the connection
- * then; everything else waits for the overdue heartbeat. A little more than half
- * the hub's cadence: the answer to a question restarts the silence, and at
- * exactly half the next question met the next heartbeat.
+ * then; everything else waits for the overdue heartbeat. Longer than the hub's
+ * longest gap between two heartbeats, so a live line is never asked.
  */
 const EARLY_QUESTION_SILENCE_MS = 10_500;
 /** A live socket answers a resubscribe within a few of its own ack round trips. */
@@ -3114,7 +3113,7 @@ function askWhenHeartbeatOverdue(now: number): void {
     return;
   }
   const silentMs = now - lastInboundAt;
-  const overdue = silentMs >= HUB_PING_INTERVAL_MS + LIVENESS_TICK_MS;
+  const overdue = silentMs >= HEARTBEAT_PATIENCE_MS + LIVENESS_TICK_MS;
   const early =
     !overdue &&
     silentMs >= EARLY_QUESTION_SILENCE_MS &&
@@ -4786,7 +4785,7 @@ export function resumeProbeDeadlineMs(
   slowestAckMs: number | null,
   heartbeatGapMs: number | null,
 ): number {
-  const heartbeatBound = heartbeatGapMs ?? HUB_PING_INTERVAL_MS;
+  const heartbeatBound = heartbeatGapMs ?? HEARTBEAT_PATIENCE_MS;
   const ackBound =
     slowestAckMs === null
       ? heartbeatBound
@@ -4906,14 +4905,14 @@ async function replaceSilentSocket(
   while (
     stillSilent() &&
     !proven &&
-    Date.now() < quietSince + HUB_PING_INTERVAL_MS
+    Date.now() < quietSince + HEARTBEAT_PATIENCE_MS
   ) {
     if (bytesArrived() && !probe.early) {
       // A large message on a slow line: it is alive, look again later.
       await pause(LIVENESS_TICK_MS);
       continue;
     }
-    const remainingMs = quietSince + HUB_PING_INTERVAL_MS - Date.now();
+    const remainingMs = quietSince + HEARTBEAT_PATIENCE_MS - Date.now();
     let settleMs = SILENCE_PROOF_SETTLE_MS;
     if (proofCounts) {
       const { answered, heardMsAgo } = await askHub(
