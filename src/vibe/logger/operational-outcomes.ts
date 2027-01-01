@@ -424,7 +424,7 @@ export const OperationalOutcome = {
     "[DocumentExtractor] PDF upload is password protected",
   // DOCX is an OOXML ZIP archive. An upload without a ZIP End of Central
   // Directory record (renamed .doc/OLE, RTF/plain text, or truncated file)
-  // cannot be parsed by mammoth; the model tells the user it could not be read.
+  // cannot be read as a Word file; the model tells the user it could not be read.
   // Binary data under a text name (.txt on a program). The model tells the
   // person that the file has no text.
   UPLOAD_TEXT_IS_BINARY:

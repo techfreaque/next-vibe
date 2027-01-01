@@ -438,8 +438,7 @@ async function extractDocxText(
   logger: EndpointLogger,
 ): Promise<DocumentText> {
   try {
-    // Mammoth's synchronous XML traversal can hold the renderer's event loop
-    // even though extractRawText returns a promise.
+    // Reading the XML is synchronous and can hold the renderer's event loop.
     const read = documentText(await extractDocxTextInWorker(buffer));
     return read.text === null && read.reason === "empty"
       ? { ...read, holds: docxParts(buffer) }
@@ -461,7 +460,7 @@ async function extractDocxText(
           .equals(OLE_HEADER_SIGNATURE),
       hasEndOfCentralDirectory: hasZipEndOfCentralDirectory(buffer),
     };
-    // DOCX is an OOXML ZIP archive. When mammoth/jszip throws on a buffer
+    // DOCX is an OOXML ZIP archive. When the reader throws on a buffer
     // without a ZIP End of Central Directory record (renamed legacy .doc or
     // password-encrypted OLE file, plain text/RTF, or a truncated upload),
     // there is no ZIP container to read: the upload is broken, the model tells
@@ -515,7 +514,7 @@ async function extractXlsxText(
 
 /** MIME types that can be extracted as documents */
 // Legacy .doc (application/msword, OLE binary) is intentionally ABSENT:
-// mammoth parses only DOCX, so claiming support meant a guaranteed-failing
+// the Word reader knows only DOCX, so claiming support meant a guaranteed-failing
 // extraction. Unsupported formats take the explicit "couldn't read" path.
 const DOCUMENT_MIME_TYPES = new Set([
   "application/pdf",

@@ -1,5 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
 
+import { decodeXmlText } from "../../../ai-stream/repository/attachments/xml-text";
+
 export const POWERPOINT_MIME =
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
@@ -7,13 +9,6 @@ const MAX_EXPANDED_OFFICE_BYTES = 32 * 1024 * 1024;
 const MAX_EXPANDED_SLIDE_BYTES = 4 * 1024 * 1024;
 const SLIDE_XML = /^ppt\/slides\/slide([0-9]+)\.xml$/;
 const TEXT_ELEMENT = /<(?:[\w.-]+:)?t(?:\s[^>]*)?>([^<]*)<\/(?:[\w.-]+:)?t>/g;
-const XML_ENTITIES = new Map([
-  ["amp", "&"],
-  ["lt", "<"],
-  ["gt", ">"],
-  ["apos", "'"],
-  ["quot", '"'],
-]);
 
 /** Read the ZIP directory without inflating the contents. */
 export function withinOfficeArchiveBudget(bytes: Buffer): boolean {
@@ -25,23 +20,6 @@ export function withinOfficeArchiveBudget(bytes: Buffer): boolean {
     },
   });
   return expanded <= MAX_EXPANDED_OFFICE_BYTES;
-}
-
-function decodeXmlText(value: string): string {
-  return value.replace(
-    /&(#x[\da-fA-F]+|#\d+|amp|lt|gt|apos|quot);/g,
-    (entity, name: string) => {
-      if (!name.startsWith("#")) {
-        return XML_ENTITIES.get(name) ?? entity;
-      }
-      const point = name.startsWith("#x")
-        ? Number.parseInt(name.slice(2), 16)
-        : Number.parseInt(name.slice(1), 10);
-      return point > 0 && point <= 0x10ffff
-        ? String.fromCodePoint(point)
-        : entity;
-    },
-  );
 }
 
 /** Slides store their editable text in DrawingML text elements. */
