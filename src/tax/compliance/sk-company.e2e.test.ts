@@ -271,6 +271,10 @@ describe("Slovak company: SK VAT, reverse charge, VAT return", () => {
           `${fixtures.baseUrl}/${locale}/tools/tax-vat-return?arg.companyId=${companyId}&arg.period=${period}`,
           { waitUntil: "domcontentloaded" },
         );
+        // The form lines are folded away until somebody asks for them.
+        await page
+          .getByText(returnT("workflow.detail"), { exact: true })
+          .click({ timeout: 30000 });
         await page
           .getByText(returnT("lines.r04"), { exact: true })
           .first()
