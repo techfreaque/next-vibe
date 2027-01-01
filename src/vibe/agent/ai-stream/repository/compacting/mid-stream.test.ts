@@ -270,6 +270,8 @@ it.each([
           apiProvider: modelConfig.apiProvider,
           providerModel: modelConfig.providerModel,
           toolCallCount: 0,
+          textDeltaChars: 0,
+          summaryRetries: 0,
         }
       : {
           status: "no-finish",

@@ -452,6 +452,8 @@ export class MidStreamCompactingHandler {
           originalContextRetained: true,
           reasoningChars,
           toolCallCount: outcome.toolCallCount,
+          textDeltaChars: outcome.textDeltaChars,
+          summaryRetries: outcome.summaryRetries,
         },
       };
       if (outputTokens > 0) {

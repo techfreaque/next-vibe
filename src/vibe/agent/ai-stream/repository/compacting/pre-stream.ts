@@ -273,6 +273,8 @@ export class CompactingHandler {
             streamFailureEvidence: {
               reasoningChars: outcome.reasoningChars,
               toolCallCount: outcome.toolCallCount,
+              textDeltaChars: outcome.textDeltaChars,
+              summaryRetries: outcome.summaryRetries,
             },
           },
         );

@@ -472,6 +472,8 @@ it.each([
           providerModel: modelConfig.providerModel,
           providerRequestId: "fixture-empty-summary-receipt",
           toolCallCount: 0,
+          textDeltaChars: 0,
+          summaryRetries: 0,
         });
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({

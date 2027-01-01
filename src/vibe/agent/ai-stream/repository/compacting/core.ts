@@ -557,6 +557,10 @@ export type CompactingLLMOutcome =
       providerModel: string;
       providerRequestId?: string;
       toolCallCount: number;
+      /** Text the route sent, blank or inside think tags: did paid output reach us? */
+      textDeltaChars: number;
+      /** Attempts a provider wrapper dropped; their text left the summary. */
+      summaryRetries: number;
     }
   | {
       status: "stream-error";
@@ -1218,6 +1222,7 @@ async function runSummary(
   let reasoningDeltaCount = 0;
   let reasoningChars = 0;
   let toolCallCount = 0;
+  let textDeltaChars = 0;
   const requestStartedAt = Date.now();
   const monotonicStartedAt = performance.now();
   const reasoning = summaryReasoningEffort(modelConfig);
@@ -1698,6 +1703,7 @@ async function runSummary(
         toolCallCount++;
       }
       if (part.type === "text-delta") {
+        textDeltaChars += part.text.length;
         appendSummary(inlineThink.push(part.text));
       } else if (part.type !== "text-start") {
         appendSummary(inlineThink.flush());
@@ -1772,6 +1778,8 @@ async function runSummary(
             providerModel: servingConfig.providerModel,
             providerRequestId: providerTiming.providerRequestId,
             toolCallCount,
+            textDeltaChars,
+            summaryRetries: providerTiming.summaryRetries ?? 0,
           };
         }
 
