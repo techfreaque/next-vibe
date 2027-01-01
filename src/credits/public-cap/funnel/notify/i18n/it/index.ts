@@ -10,7 +10,6 @@ export const translations: typeof enTranslations = {
   mail: {
     subject: "Puoi tornare a chattare gratis su {{appName}}",
     preview: "Le tue chat sono dove le avevi lasciate.",
-    greeting: "Ciao {{name}},",
     body: "L'uso gratuito di {{appName}} è di nuovo disponibile. Puoi riprendere la chat da dove l'avevi lasciata.",
     button: "Continua a chattare gratis",
     plan: "Vuoi decidere tu quando chattare, invece di aspettare la prossima apertura gratuita? Con un abbonamento da {{planPrice}} al mese ricevi {{planCredits}} crediti e chatti senza dipendere dalle attese dell'uso gratuito. I crediti si consumano comunque; quanti dipende dal modello.",

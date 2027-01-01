@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     subject: "Dein {{appName}}-Passwort wurde zurückgesetzt",
     previewText:
       "Dein {{appName}}-Passwort wurde zurückgesetzt. Du kannst dich jetzt anmelden.",
-    greeting: "Hallo {{name}},",
     successMessage:
       "Dein Passwort wurde erfolgreich zurückgesetzt. Du kannst dich ab sofort mit deinem neuen Passwort anmelden.",
     securityTitle: "Du hast dein Passwort nicht selbst zurückgesetzt?",

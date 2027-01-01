@@ -49,8 +49,6 @@ export const translations = {
     codeLabel: "Your confirmation code:",
     validity: "The code and the link are valid for {{minutes}} minutes.",
     ignore: "Didn’t ask to sign up? You can ignore this email.",
-    greeting: "Hello {{name}},",
-    greetingPlain: "Hello,",
     bounce:
       "We couldn’t deliver the confirmation email to {{email}}. Check the address or use a different one.",
     bouncePolicy:
@@ -493,7 +491,6 @@ export const translations = {
     previewText:
       "Hey {{privateName}}, your account is ready. Uncensored models, open source, plus Claude, GPT, Gemini and DeepSeek ({{modelCount}} total). Free, no card.",
     headline: "Your free account is active. No lectures.",
-    greeting: "Hey {{privateName}},",
     intro:
       "Awkward questions, controversial opinions, taboo topics nobody says out loud: on {{appName}} you decide what you talk about. Choose between uncensored models, open source, plus Claude, GPT, Gemini and DeepSeek in one account.",
     models: {

@@ -235,8 +235,6 @@ export const translations: typeof enTranslations = {
     },
     previewText:
       "Faktúra {{invoiceNumber}}: zostávajúca suma {{amount}}, splatnosť {{dueDate}}.",
-    greeting: "Dobrý deň, {{customerName}},",
-    greetingFallback: "Dobrý deň,",
     intro: {
       pre_due:
         "dovoľujeme si Vás priateľsky upozorniť, že faktúra {{invoiceNumber}} od {{companyName}} je splatná dňa {{dueDate}}. Zostávajúca suma na úhradu je {{amount}}.",

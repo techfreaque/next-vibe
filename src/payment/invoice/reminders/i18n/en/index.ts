@@ -235,8 +235,6 @@ export const translations = {
     },
     previewText:
       "Invoice {{invoiceNumber}}: open balance {{amount}}, due {{dueDate}}.",
-    greeting: "Hello {{customerName}},",
-    greetingFallback: "Hello,",
     intro: {
       pre_due:
         "This is a courtesy reminder that invoice {{invoiceNumber}} from {{companyName}} is due on {{dueDate}}. The remaining open balance is {{amount}}.",

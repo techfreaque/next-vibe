@@ -85,8 +85,6 @@ export const translations = {
       next: "The original checkout is incomplete. You can use the credits from your balance. NOWPayments reference {{itemName}}.",
       cta: "View your credits",
     },
-    greeting: "Hi {{privateName}},",
-    greetingNoName: "Hi,",
     processor:
       "{{processorName}} processes our card payments, so your card statement shows the charge from {{processorName}}.",
     help: "Questions? Reply to this mail.",

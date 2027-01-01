@@ -20,7 +20,6 @@ export const translations: typeof enTranslations = {
     subject: "Solicitud para restablecer tu contraseña de {{appName}}",
     previewText:
       "Restablece tu contraseña de {{appName}}. El enlace es válido por {{hours}} horas.",
-    greeting: "Hola, {{name}}:",
     requestInfo:
       "Se ha solicitado restablecer la contraseña de tu cuenta de {{appName}}. Si lo pediste tú, usa el botón de abajo para elegir una contraseña nueva.",
     buttonText: "Restablecer mi contraseña",

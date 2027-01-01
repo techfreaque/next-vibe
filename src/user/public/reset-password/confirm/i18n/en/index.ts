@@ -8,7 +8,6 @@ export const translations = {
     title: "Password Reset Successful",
     subject: "Password Successfully Reset - {{appName}}",
     previewText: "Your {{appName}} password was reset. You can sign in now.",
-    greeting: "Hey {{name}},",
     successMessage:
       "Your password was reset successfully. You can sign in with your new password right away.",
     securityTitle: "Did you not reset your password yourself?",

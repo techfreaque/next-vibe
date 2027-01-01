@@ -52,7 +52,8 @@ export const translations: typeof enTranslations = {
       "Cette requête /v1 exigeait plus de crédits que le compte bloqué n’en avait encore.",
     lockedSince: "Bloqué depuis",
     user: "Compte",
-    unlockCondition: "Un nouveau paiement par carte ouvre un nouveau délai d’attente. Une vérification d’identité approuvée débloque également l’API.",
+    unlockCondition:
+      "Un nouveau paiement par carte ouvre un nouveau délai d’attente. Une vérification d’identité approuvée débloque également l’API.",
     allowance: "Quota restant",
     window: "Quota pendant le délai d’attente",
     unlockAt: "Déblocage automatique",
@@ -60,8 +61,10 @@ export const translations: typeof enTranslations = {
       "Après un refus de vérification d’identité, seul un recours accepté débloque l’API.",
     waiting:
       "Après un remboursement ou une contestation, le prochain paiement par carte ouvre un nouveau délai d’attente.",
-    cause: "Les nouveaux clients par carte ont {{window}} crédits pour l’API jusqu’à la fin du délai. La limite fonctionne comme prévu.",
-    ifNothing: "Rien ne casse. L’API refuse ce compte jusqu’au déblocage, et le chat continue de fonctionner.",
+    cause:
+      "Les nouveaux clients par carte ont {{window}} crédits pour l’API jusqu’à la fin du délai. La limite fonctionne comme prévu.",
+    ifNothing:
+      "Rien ne casse. L’API refuse ce compte jusqu’au déblocage, et le chat continue de fonctionner.",
     step: "Regarder les paiements de ce compte",
     stepEffect: "Utile seulement si la personne nous écrit. Ne change rien.",
     stepLink: "Ouvrir les paiements",
@@ -612,23 +615,19 @@ export const translations: typeof enTranslations = {
   mail: {
     approved: {
       subject: "Votre accès API est débloqué",
-      greeting: "Bonjour {{name}},",
       body: "Votre vérification d’identité est validée. L’API tourne maintenant avec tous vos crédits : les mêmes modèles sans censure que dans le chat, avec votre propre clé.",
     },
     rejected: {
       subject: "Vérification non validée. Votre chat continue.",
-      greeting: "Bonjour {{name}},",
       body: "Nous n’avons pas pu confirmer que la carte est la vôtre, l’API reste donc bloquée pour l’instant. Le chat et vos crédits ne changent pas : vous discutez toujours sans censure.",
       next: "Deux options : faites appel si la carte était la vôtre, ou payez en crypto et l’API s’ouvre aussitôt.",
     },
     appealApproved: {
       subject: "Votre accès API est débloqué",
-      greeting: "Bonjour {{name}},",
       body: "Votre recours a été accepté. Vous pouvez utiliser tous vos crédits via l’API.",
     },
     appealRejected: {
       subject: "Votre demande de réexamen n’a pas abouti",
-      greeting: "Bonjour {{name}},",
       body: "Nous avons examiné votre recours et n’avons pas pu ouvrir votre accès à l’API.",
       next: "À partir du {{date}}, vous pouvez envoyer une nouvelle demande depuis votre page de clés API. Ou payez en crypto et l’API s’ouvre aussitôt. Le chat et vos crédits continuent de fonctionner.",
     },

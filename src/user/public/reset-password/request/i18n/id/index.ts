@@ -20,7 +20,6 @@ export const translations: typeof enTranslations = {
     subject: "Permintaan atur ulang kata sandi untuk {{appName}}",
     previewText:
       "Atur ulang kata sandi {{appName}}. Tautan berlaku selama {{hours}} jam.",
-    greeting: "Halo {{name}},",
     requestInfo:
       "Reset kata sandi diminta untuk akun {{appName}} Anda. Jika Anda sendiri yang memintanya, gunakan tombol di bawah untuk membuat kata sandi baru.",
     buttonText: "Atur ulang kata sandi saya",

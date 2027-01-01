@@ -23,7 +23,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "Deine Kartenbank hat eine Zahlung beanstandet. Das Geld ist zurück, die Credits daraus sind entfernt.",
     headline: "Deine Zahlung ist zurück auf deiner Karte",
-    greeting: "Hallo {{privateName}},",
     returned:
       "Deine Kartenbank hat eine Zahlung an {{appName}} beanstandet. Deshalb ging das Geld zurück auf deine Karte.",
     creditsRemoved:

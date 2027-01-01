@@ -51,7 +51,8 @@ export const translations: typeof enTranslations = {
       "Diese /v1-Anfrage benötigte mehr Credits als dem gesperrten Konto noch zur Verfügung standen.",
     lockedSince: "Gesperrt seit",
     user: "Nutzer",
-    unlockCondition: "Eine neue Kartenzahlung startet eine neue Wartezeit. Eine bestätigte Identitätsprüfung entsperrt die API ebenfalls.",
+    unlockCondition:
+      "Eine neue Kartenzahlung startet eine neue Wartezeit. Eine bestätigte Identitätsprüfung entsperrt die API ebenfalls.",
     allowance: "Verbleibendes Kontingent",
     window: "Kontingent in der Wartezeit",
     unlockAt: "Automatische Entsperrung",
@@ -59,10 +60,13 @@ export const translations: typeof enTranslations = {
       "Nach einer abgelehnten Identitätsprüfung entsperrt nur ein bewilligter Einspruch die API.",
     waiting:
       "Nach einer Erstattung oder Zahlungsanfechtung startet die nächste Kartenzahlung eine neue Wartezeit.",
-    cause: "Neue Kartenkunden bekommen bis zum Ende der Wartezeit {{window}} Credits für die API. Das Limit arbeitet wie geplant.",
-    ifNothing: "Nichts fällt aus. Die API lehnt dieses Konto bis zur Entsperrung ab, der Chat läuft weiter.",
+    cause:
+      "Neue Kartenkunden bekommen bis zum Ende der Wartezeit {{window}} Credits für die API. Das Limit arbeitet wie geplant.",
+    ifNothing:
+      "Nichts fällt aus. Die API lehnt dieses Konto bis zur Entsperrung ab, der Chat läuft weiter.",
     step: "Die Zahlungen dieses Kontos ansehen",
-    stepEffect: "Nur nötig, wenn sich die Person bei uns meldet. Ändert nichts.",
+    stepEffect:
+      "Nur nötig, wenn sich die Person bei uns meldet. Ändert nichts.",
     stepLink: "Zahlungen öffnen",
     over: "Vorbei: {{subject}}",
   },
@@ -610,23 +614,19 @@ export const translations: typeof enTranslations = {
   mail: {
     approved: {
       subject: "Dein API-Zugang ist freigeschaltet",
-      greeting: "Hallo {{name}},",
       body: "Deine Ausweisprüfung ist durch. Die API läuft jetzt mit all deinen Credits: dieselben unzensierten Modelle wie im Chat, mit deinem eigenen Schlüssel.",
     },
     rejected: {
       subject: "Ausweisprüfung nicht bestanden. Dein Chat läuft weiter.",
-      greeting: "Hallo {{name}},",
       body: "Wir konnten nicht bestätigen, dass die Karte dir gehört. Deshalb bleibt die API vorerst gesperrt. Chat und Credits sind davon nicht betroffen: Du chattest unzensiert wie bisher.",
       next: "Du hast zwei Wege: Leg Einspruch ein, wenn die Karte deine war. Oder bezahl mit Krypto, dann ist die API sofort offen.",
     },
     appealApproved: {
       subject: "Dein API-Zugang ist freigeschaltet",
-      greeting: "Hallo {{name}},",
       body: "Dein Einspruch war erfolgreich. Du kannst jetzt alle deine Credits über die API nutzen.",
     },
     appealRejected: {
       subject: "Dein Überprüfungsantrag wurde abgelehnt",
-      greeting: "Hallo {{name}},",
       body: "Wir haben deinen Einspruch geprüft und konnten deinen API-Zugang nicht freigeben.",
       next: "Ab dem {{date}} kannst du auf deiner Seite mit den API-Schlüsseln einen neuen Antrag senden. Oder du bezahlst mit Krypto, dann ist die API sofort offen. Chat und Credits laufen weiter.",
     },

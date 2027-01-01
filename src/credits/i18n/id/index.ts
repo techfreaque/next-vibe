@@ -30,7 +30,8 @@ export const translations: typeof enTranslations = {
     lead: "Pengunjung tanpa login ({{id}})",
     none: "Tidak ada",
     why: {
-      amount: "Dengan ini orang tersebut menerima {{total}} dalam 24 jam. Biasanya paling banyak {{usual}}.",
+      amount:
+        "Dengan ini orang tersebut menerima {{total}} dalam 24 jam. Biasanya paling banyak {{usual}}.",
       outsider: "Akun ini bukan bagian dari tim kita.",
       newWay: "Akun ini belum pernah memberikan kredit lewat cara ini.",
     },
@@ -841,7 +842,6 @@ export const translations: typeof enTranslations = {
         subject: "{{credits}} kredit Anda sudah masuk!",
         title: "Kredit sudah masuk ke akun Anda",
         previewText: "{{credits}} kredit sudah masuk ke akun Anda",
-        greeting: "Halo {{privateName}},",
         body: "{{credits}} kredit Anda sudah ditambahkan ke akun. Bisa langsung dipakai. Tidak ada tanggal kedaluwarsa.",
         noExpiry: "Tanpa tanggal kedaluwarsa",
         cta: "Gunakan kredit",

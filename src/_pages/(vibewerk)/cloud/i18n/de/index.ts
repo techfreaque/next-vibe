@@ -285,7 +285,6 @@ export const translations: typeof enTranslations = {
     },
   },
   mail: {
-    greeting: "Guten Tag {{name}},",
     regards: "Freundliche Grüße\n{{name}}",
     requested: {
       subject: "Ihre Bestellung für {{address}}",

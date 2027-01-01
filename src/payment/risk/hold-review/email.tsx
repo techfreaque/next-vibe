@@ -7,6 +7,7 @@ import type { UserRole } from "next-vibe/identity/roles/enum";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
@@ -57,6 +58,9 @@ export function HoldVoidedEmail({
       recipientEmail={recipientEmail}
       tracking={tracking}
     >
+      <Text>
+        <MailGreeting locale={locale} tone="hi" />
+      </Text>
       <Text>
         {t(highRiskOffer ? "email.declined" : "email.cancelled", {
           amount: formatProtectiveRefundAmount(amount, locale),

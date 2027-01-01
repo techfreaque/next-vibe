@@ -17,6 +17,7 @@ import { z } from "zod";
 
 import { RESET_TOKEN_EXPIRY } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import {
   createTrackingContext,
@@ -72,7 +73,7 @@ function UserInviteEmail({
       showFeedback={false}
     >
       <Text style={paragraph}>
-        {t("invite.greeting", { name: props.name })}
+        <MailGreeting locale={locale} tone="hello" name={props.name} />
       </Text>
       <Text style={paragraph}>
         {t("invite.body", { appName, email: recipientEmail })}

@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Našiel som niečo, o čo sa chcem podeliť",
     previewText: "Neviem, prečo ti to vlastne píšem, ale skúsim to",
-    greeting: "Ahoj,",
     opening:
       "Takéto e-maily bežne neposielam. Aj mňa zvyknú otravovať. Pred pár týždňami som však našiel nástroj, ktorý stále niekomu odporúčam. Tak som sa rozhodol napísať o ňom.",
     discovery:
@@ -21,7 +20,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "Na čo som ho naozaj použil",
     previewText: "Konkrétne príklady z praxe",
-    greeting: "Ahoj znova,",
     recap:
       "Pred pár týždňami som ti písal o unbottled.ai. Ak ťa ešte zaujíma, tu je niekoľko vecí, ktoré som s ním odvtedy spravil:",
     useCases:
@@ -35,7 +33,7 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "Čo mi prekážalo na ChatGPT",
     previewText: "A ako mi s tým pomohol unbottled.ai",
-    greeting: "Sľubujem, že toto je odo mňa k tejto téme posledný e-mail.",
+    opening: "Sľubujem, že toto je odo mňa k tejto téme posledný e-mail.",
     specificExample:
       "Potreboval som napísať text pre značku výživových doplnkov, ktorá používa výrazné tvrdenia. Bežné nástroje AI ich stále zjemňovali alebo zadanie odmietli. Asi 45 minút som sa točil v kruhu. Po prechode na unbottled.ai som mal návrh za osem minút. Klient ho schválil v ten istý deň.",
     comparison:
@@ -47,7 +45,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "Týmto e-mailom končím",
     previewText: "Odkaz pre prípad, že sa ti zíde",
-    greeting: "Ahoj,",
     lastPitch:
       "Poslal som ti pár e-mailov o unbottled.ai. Po tomto už túto tému nechám tak. Ak sa nástroj na tvoju prácu nehodí, rozumiem.",
     honesty:
@@ -58,7 +55,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Pribudlo niečo, čo stojí za zmienku",
     previewText: "Malá novinka v unbottled.ai",
-    greeting: "Ahoj,",
     newFeature:
       "Len stručne. Unbottled.ai nedávno pridal nové modely. Niektoré vynikajú pri práci s dlhými textami. Ak často píšeš články, správy alebo scenáre, rozdiel oproti starším verziám je citeľný.",
     stillRelevant:
@@ -69,7 +65,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Ešte raz sa ozývam",
     previewText: "Od môjho prvého odporúčania sa veľa zmenilo",
-    greeting: "Ahoj,",
     checkIn:
       "Od poslednej správy o unbottled.ai uplynul nejaký čas. Stále ho používam a vidím pokrok: odpovedá rýchlejšie, má širší výber modelov a opravili niekoľko nedostatkov.",
     update:

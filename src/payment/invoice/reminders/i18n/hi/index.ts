@@ -231,8 +231,6 @@ export const translations: typeof enTranslations = {
     },
     previewText:
       "इनवॉइस {{invoiceNumber}}: शेष राशि {{amount}}, देय तिथि {{dueDate}}।",
-    greeting: "नमस्ते {{customerName}},",
-    greetingFallback: "नमस्ते,",
     intro: {
       pre_due:
         "यह एक सौजन्य अनुस्मारक है कि {{companyName}} का इनवॉइस {{invoiceNumber}} दिनांक {{dueDate}} को देय है। शेष राशि {{amount}} है।",

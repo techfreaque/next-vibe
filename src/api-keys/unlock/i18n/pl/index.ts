@@ -49,7 +49,8 @@ export const translations: typeof enTranslations = {
       "To żądanie /v1 wymagało więcej kredytów niż pozostało na zablokowanym koncie.",
     lockedSince: "Blokada od",
     user: "Użytkownik",
-    unlockCondition: "Nowa płatność kartą rozpoczyna nowy okres oczekiwania. Pozytywna weryfikacja tożsamości również odblokowuje API.",
+    unlockCondition:
+      "Nowa płatność kartą rozpoczyna nowy okres oczekiwania. Pozytywna weryfikacja tożsamości również odblokowuje API.",
     allowance: "Pozostały limit",
     window: "Limit na okres oczekiwania",
     unlockAt: "Automatyczne odblokowanie",
@@ -57,10 +58,13 @@ export const translations: typeof enTranslations = {
       "Po odrzuceniu weryfikacji tożsamości tylko uznane odwołanie odblokowuje API.",
     waiting:
       "Po zwrocie lub sporze następna płatność kartą rozpoczyna nowy okres oczekiwania.",
-    cause: "Nowi klienci płacący kartą mają {{window}} kredytów na API do końca okresu oczekiwania. Limit działa zgodnie z planem.",
-    ifNothing: "Nic się nie psuje. API odrzuca to konto do czasu odblokowania, a czat działa dalej.",
+    cause:
+      "Nowi klienci płacący kartą mają {{window}} kredytów na API do końca okresu oczekiwania. Limit działa zgodnie z planem.",
+    ifNothing:
+      "Nic się nie psuje. API odrzuca to konto do czasu odblokowania, a czat działa dalej.",
     step: "Zobacz płatności tego konta",
-    stepEffect: "Potrzebne tylko, gdy ta osoba do nas napisze. Niczego nie zmienia.",
+    stepEffect:
+      "Potrzebne tylko, gdy ta osoba do nas napisze. Niczego nie zmienia.",
     stepLink: "Otwórz płatności",
     over: "Koniec: {{subject}}",
   },
@@ -601,23 +605,19 @@ export const translations: typeof enTranslations = {
   mail: {
     approved: {
       subject: "Twój dostęp do API jest odblokowany",
-      greeting: "Cześć {{name}},",
       body: "Weryfikacja dowodu zakończona. API działa teraz na wszystkich Twoich kredytach: te same niecenzurowane modele co w czacie, z Twoim własnym kluczem.",
     },
     rejected: {
       subject: "Weryfikacja dowodu nie przeszła. Czat działa dalej.",
-      greeting: "Cześć {{name}},",
       body: "Nie mogliśmy potwierdzić, że karta należy do Ciebie, więc API zostaje na razie zablokowane. Czat i kredyty bez zmian: nadal rozmawiasz bez cenzury.",
       next: "Masz dwie drogi: złóż odwołanie, jeśli karta była Twoja, albo zapłać kryptowalutą, a API otworzy się od razu.",
     },
     appealApproved: {
       subject: "Twój dostęp do API jest odblokowany",
-      greeting: "Cześć {{name}},",
       body: "Uznaliśmy Twoje odwołanie. Możesz już korzystać ze wszystkich kredytów przez API.",
     },
     appealRejected: {
       subject: "Twoja prośba o ponowne sprawdzenie nie przeszła",
-      greeting: "Cześć {{name}},",
       body: "Rozpatrzyliśmy Twoje odwołanie, ale nie mogliśmy odblokować dostępu do API.",
       next: "Od {{date}} możesz wysłać nowy wniosek na stronie kluczy API. Albo zapłać kryptowalutą, a API otworzy się od razu. Czat i kredyty działają dalej.",
     },

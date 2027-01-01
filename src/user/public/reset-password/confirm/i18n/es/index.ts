@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     subject: "Contraseña restablecida en {{appName}}",
     previewText:
       "Tu contraseña de {{appName}} se ha restablecido. Ya puedes iniciar sesión.",
-    greeting: "Hola, {{name}}:",
     successMessage:
       "Tu contraseña se ha restablecido correctamente. Ya puedes iniciar sesión con la nueva.",
     securityTitle: "¿No restableciste tú la contraseña?",

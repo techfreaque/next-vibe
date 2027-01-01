@@ -21,6 +21,7 @@ import { z } from "zod";
 
 import { RESET_TOKEN_EXPIRY } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import {
   createTrackingContext,
@@ -96,7 +97,7 @@ function PasswordResetRequestEmail({
           marginBottom: "8px",
         }}
       >
-        {t("email.greeting", { name: props.publicName })}
+        <MailGreeting locale={locale} tone="hi" name={props.publicName} />
       </Text>
 
       <Text

@@ -24,6 +24,7 @@ import type { ReactElement } from "react";
 import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
@@ -73,7 +74,7 @@ function EmailChangeConfirm({
       showFeedback={false}
     >
       <Text style={textStyle}>
-        {t("emailChange.greeting", { name: props.name })}
+        <MailGreeting locale={locale} tone="hi" name={props.name} />
       </Text>
       <Text style={{ ...textStyle, marginBottom: "28px" }}>
         {t("emailChange.body", { appName })}

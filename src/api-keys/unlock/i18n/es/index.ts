@@ -50,7 +50,8 @@ export const translations: typeof enTranslations = {
       "Esta solicitud /v1 requería más créditos de los que quedaban en la cuenta bloqueada.",
     lockedSince: "Bloqueada desde",
     user: "Usuario",
-    unlockCondition: "Un nuevo pago con tarjeta inicia otro periodo de espera. Aprobar la verificación de identidad también desbloquea la API.",
+    unlockCondition:
+      "Un nuevo pago con tarjeta inicia otro periodo de espera. Aprobar la verificación de identidad también desbloquea la API.",
     allowance: "Cupo restante",
     window: "Cupo durante el periodo de espera",
     unlockAt: "Desbloqueo automático",
@@ -58,8 +59,10 @@ export const translations: typeof enTranslations = {
       "Tras rechazarse la verificación de identidad, solo un recurso aprobado desbloquea la API.",
     waiting:
       "Tras un reembolso o una disputa, el siguiente pago con tarjeta inicia otro periodo de espera.",
-    cause: "Los clientes nuevos con tarjeta tienen {{window}} créditos para la API hasta que termina la espera. El límite funciona como debe.",
-    ifNothing: "No se rompe nada. La API rechaza esta cuenta hasta que se desbloquee y el chat sigue funcionando.",
+    cause:
+      "Los clientes nuevos con tarjeta tienen {{window}} créditos para la API hasta que termina la espera. El límite funciona como debe.",
+    ifNothing:
+      "No se rompe nada. La API rechaza esta cuenta hasta que se desbloquee y el chat sigue funcionando.",
     step: "Mira los pagos de esta cuenta",
     stepEffect: "Solo hace falta si la persona nos escribe. No cambia nada.",
     stepLink: "Abrir los pagos",
@@ -601,23 +604,19 @@ export const translations: typeof enTranslations = {
   mail: {
     approved: {
       subject: "Tu acceso a la API está desbloqueado",
-      greeting: "Hola, {{name}}:",
       body: "Tu verificación de identidad está aprobada. La API ya funciona con todos tus créditos: los mismos modelos sin censura que en el chat, con tu propia clave.",
     },
     rejected: {
       subject: "Verificación no superada. Tu chat sigue funcionando.",
-      greeting: "Hola, {{name}}:",
       body: "No pudimos confirmar que la tarjeta sea tuya, así que la API sigue bloqueada por ahora. El chat y tus créditos no cambian: sigues chateando sin censura como siempre.",
       next: "Tienes dos caminos: presenta una apelación si la tarjeta era tuya, o paga con cripto y la API se abre al instante.",
     },
     appealApproved: {
       subject: "Tu acceso a la API está desbloqueado",
-      greeting: "Hola, {{name}}:",
       body: "Aprobamos tu solicitud de revisión. Ya puedes usar todos tus créditos en la API.",
     },
     appealRejected: {
       subject: "Tu solicitud de revisión no salió adelante",
-      greeting: "Hola, {{name}}:",
       body: "Revisamos tu solicitud y no pudimos habilitar tu acceso a la API.",
       next: "Desde el {{date}} puedes enviar una nueva solicitud en tu página de claves API. O paga con cripto y la API se abre al instante. El chat y tus créditos siguen funcionando.",
     },

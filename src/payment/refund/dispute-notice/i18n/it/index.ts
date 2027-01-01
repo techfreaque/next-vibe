@@ -23,7 +23,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "La banca della tua carta ha contestato un pagamento. I soldi sono tornati, i crediti di quel pagamento sono stati rimossi.",
     headline: "Il tuo pagamento è tornato sulla tua carta",
-    greeting: "Ciao {{privateName}},",
     returned:
       "La banca della tua carta ha contestato un pagamento a {{appName}}, quindi i soldi sono tornati sulla tua carta.",
     creditsRemoved:

@@ -21,6 +21,7 @@ import type { ReactElement } from "react";
 import { contactClientRepository } from "@/contact/repository-client";
 import { maskGrantEmail } from "@/credits/admin-add/grant-actor";
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -51,7 +52,9 @@ export function EmailChangedNotice({
       tracking={createTrackingContext(locale)}
       showFeedback={false}
     >
-      <Text style={textStyle}>{t("changedNotice.greeting", { name })}</Text>
+      <Text style={textStyle}>
+        <MailGreeting locale={locale} tone="hi" name={name} />
+      </Text>
       <Text style={{ ...textStyle, marginBottom: "28px" }}>
         {t("changedNotice.body", {
           appName,

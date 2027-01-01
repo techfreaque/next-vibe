@@ -7,6 +7,7 @@ import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { JSX } from "react";
 
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
@@ -126,7 +127,9 @@ function AnswerEmail({
       tracking={createTrackingContext(locale, undefined, id)}
       showFeedback={false}
     >
-      <Text>{t("mail.greeting", { name: name })}</Text>
+      <Text>
+        <MailGreeting locale={locale} tone="hello" name={name} />
+      </Text>
       <Text>{body}</Text>
       {note && (
         <Section

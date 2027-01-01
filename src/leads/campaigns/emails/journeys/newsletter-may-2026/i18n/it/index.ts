@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
       "La tua IA ha appena guadagnato cervello, coscienza ed etica del lavoro",
     previewText:
       "Cortex, Dreamer e Autopilot: il tuo compagno IA che migliora davvero nel tempo. In più, {{credits}} crediti per un feedback sincero.",
-    greeting: "Ciao,",
     honestIntro:
       "Grande aggiornamento. Nelle ultime settimane abbiamo rilasciato moltissimo, e questa novità cambia alla radice come funziona la tua IA: non solo cosa sa fare, ma quanto bene ti conosce.",
     honestAdmission:

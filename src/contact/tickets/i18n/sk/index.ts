@@ -545,7 +545,6 @@ export const translations: typeof enTranslations = {
       title: "Odpoveď na vašu požiadavku na podporu ({{ticketRef}})",
       notice: "Podpora odpovedala na vašu požiadavku.",
       previewText: "Nová odpoveď k: {{title}}",
-      greeting: "Dobrý deň, {{name}},",
       cta: "Zobraziť odpoveď podpory",
       credited:
         "Odmena za spätnú väzbu k {{ticketRef}}: +{{amount}} kreditov, pripísané na váš účet {{date}}.",

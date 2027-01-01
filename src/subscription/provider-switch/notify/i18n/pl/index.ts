@@ -142,7 +142,6 @@ export const translations: typeof enTranslations = {
     previewTextPastDue:
       "Zapłać u nowego operatora, a plan {{planName}} od razu znów zadziała.",
     headline: "Zmień operatora płatności i zachowaj plan",
-    greeting: "Cześć {{privateName}},",
     intro:
       "Nasz operator płatności kartą nie obsługuje już płatności dla {{appName}}. Aby zachować plan {{planName}}, przejdź do nowego operatora do {{deadline}}. Do tego czasu opłacony okres biegnie normalnie. Bez zmiany plan kończy się {{deadline}}. Kredyty zostają na Twoim koncie.",
     introPastDue:

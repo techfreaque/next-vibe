@@ -388,7 +388,6 @@ export const translations: typeof enTranslations = {
   email: {
     // Legacy keys for existing email template compatibility
     partner: {
-      greeting: "Halo",
       thankYou: "Terima kasih sudah menghubungi kami!",
       message: "Pesan",
       additionalInfo:
@@ -408,7 +407,6 @@ export const translations: typeof enTranslations = {
       title: "Permintaan Anda sudah kami terima",
       subject: "{{tag}}Permintaan dukungan Anda sudah kami terima",
       previewText: "Begitu ada jawaban, kami kabari lewat email.",
-      greeting: "Halo {{name}},",
       thankYou: "Terima kasih sudah menghubungi {{appName}}!",
       confirmation:
         "Begitu ada jawaban, kami kabari lewat email ke alamat ini. Untuk menambah detail, balas saja email ini.",

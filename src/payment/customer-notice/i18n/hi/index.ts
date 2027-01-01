@@ -87,8 +87,6 @@ export const translations: typeof enTranslations = {
       next: "मूल खरीदारी अभी अधूरी है। आप अपने बैलेंस में मौजूद क्रेडिट इस्तेमाल कर सकते हैं। NOWPayments संदर्भ {{itemName}}।",
       cta: "अपने क्रेडिट देखें",
     },
-    greeting: "नमस्ते {{privateName}},",
-    greetingNoName: "नमस्ते,",
     processor:
       "हमारे कार्ड भुगतान {{processorName}} प्रोसेस करता है, इसलिए आपके कार्ड स्टेटमेंट में यह चार्ज {{processorName}} के नाम से दिखेगा।",
     help: "कोई सवाल? बस इस ईमेल का जवाब दें।",

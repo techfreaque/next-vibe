@@ -643,7 +643,6 @@ export const translations: typeof enTranslations = {
       previewText:
         "Tudo pronto, {{privateName}}. São {{subscriptionCredits}} créditos por mês, {{modelCount}} modelos de chat e zero restrições.",
       activeBadge: "Ativa",
-      greeting: "Oi, {{privateName}},",
       intro:
         "Sua assinatura do {{appName}} está ativa. Desde já, todos os {{modelCount}} modelos de chat estão à sua disposição.",
       models: {

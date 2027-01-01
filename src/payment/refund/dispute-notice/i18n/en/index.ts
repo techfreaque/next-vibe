@@ -21,7 +21,6 @@ export const translations = {
     previewText:
       "Your card issuer disputed a payment. The money went back, the credits from it are removed.",
     headline: "Your payment went back to your card",
-    greeting: "Hi {{privateName}},",
     returned:
       "Your card issuer raised a dispute about a payment to {{appName}}, so the money went back to your card.",
     creditsRemoved:

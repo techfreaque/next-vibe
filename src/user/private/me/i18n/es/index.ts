@@ -1148,7 +1148,6 @@ export const translations: typeof enTranslations = {
     subject: "Confirma tu nueva dirección de correo para {{appName}}",
     title: "Confirma tu nueva dirección de correo",
     previewText: "Con un clic, {{appName}} empieza a usar esta dirección.",
-    greeting: "Hola, {{name}}:",
     body: "Has pedido cambiar la dirección de correo de tu cuenta de {{appName}}. Confirma tu nueva dirección para completar el cambio. Hasta que lo hagas, tu dirección actual sigue vinculada a tu cuenta.",
     button: "Confirmar nueva dirección",
     expiry:

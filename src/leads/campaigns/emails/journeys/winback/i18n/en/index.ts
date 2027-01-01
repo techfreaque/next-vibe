@@ -2,7 +2,6 @@ export const translations = {
   initial: {
     subject: "we noticed you left",
     previewText: "no hard feelings - just wanted to check in",
-    greeting: "Hey,",
     noticed:
       "We noticed your subscription ended. No hard sell here - we just wanted to reach out once and see if there's anything we could have done better.",
     whatChanged:
@@ -14,7 +13,6 @@ export const translations = {
   followup1: {
     subject: "here's what's changed since you left",
     previewText: "a few things worth knowing",
-    greeting: "Hey,",
     improvements:
       "Since you canceled, we've shipped several significant improvements that may address what wasn't working for you.",
     specificChange:
@@ -26,7 +24,6 @@ export const translations = {
   followup2: {
     subject: "returning subscriber offer",
     previewText: "30% off your first month back",
-    greeting: "Hey,",
     specialOffer:
       "We want to make it easy to come back and try what we've built. For the next 7 days, we're offering 30% off your first month for returning subscribers.",
     offerDetails:
@@ -36,7 +33,6 @@ export const translations = {
   followup3: {
     subject: "last message from us",
     previewText: "we'll leave you alone after this",
-    greeting: "Hey,",
     lastAttempt:
       "This is the last email we'll send about coming back to unbottled.ai. We don't want to be annoying about it.",
     honesty:
@@ -46,7 +42,6 @@ export const translations = {
   nurture: {
     subject: "major update from unbottled.ai",
     previewText: "we've come a long way",
-    greeting: "Hey,",
     majorUpdate:
       "It's been a while since you were a subscriber. We've made major improvements: new models, faster performance, redesigned interface, and API access for power users.",
     gentleInvite:
@@ -56,7 +51,6 @@ export const translations = {
   reactivation: {
     subject: "still here if you need us",
     previewText: "one last note",
-    greeting: "Hey,",
     longTime:
       "It's been a long time since you were subscribed to unbottled.ai. We're still building the same thing: an AI platform that respects your intelligence and your time.",
     finalOffer:

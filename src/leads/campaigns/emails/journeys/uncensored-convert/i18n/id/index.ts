@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Ada temuan yang ingin saya bagikan",
     previewText: "Awalnya ragu mau cerita, tapi begini",
-    greeting: "Halo,",
     opening:
       "Saya jarang kirim email ke orang yang belum saya kenal. Tapi beberapa minggu lalu saya menemukan AI tanpa sensor yang ingin saya ceritakan. Biasanya saya sendiri agak risih menerima email seperti ini. Karena sudah beberapa kali merekomendasikannya dalam obrolan, sekalian saja saya tulis di sini.",
     discovery:
@@ -21,7 +20,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "Ini yang saya kerjakan dengan unbottled.ai",
     previewText: "Contoh langsung dari pekerjaan saya",
-    greeting: "Halo lagi,",
     recap:
       "Beberapa minggu lalu saya sempat cerita soal unbottled.ai. Kalau masih penasaran, ini beberapa pekerjaan yang saya selesaikan dengan AI tanpa sensor itu sejak saat itu.",
     useCases:
@@ -36,7 +34,7 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "Ini yang bikin saya kesal saat pakai ChatGPT",
     previewText: "Begini cara unbottled.ai membantu saya",
-    greeting: "Satu cerita terakhir soal ini, janji.",
+    opening: "Satu cerita terakhir soal ini, janji.",
     specificExample:
       "Saya perlu menulis materi promosi untuk merek suplemen dengan klaim yang berani. AI populer selalu menghaluskan klaimnya atau langsung menolak. Sekitar 45 menit habis tanpa hasil. Saya beralih ke unbottled.ai, AI tanpa sensor, dan drafnya jadi dalam 8 menit. Klien menyetujuinya hari itu juga.",
     comparison:
@@ -49,7 +47,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "Oke, cukup sampai di sini",
     previewText: "Saya titip tautannya di sini",
-    greeting: "Halo,",
     lastPitch:
       "Saya sudah beberapa kali mengirim email soal unbottled.ai, AI tanpa sensor. Ini yang terakhir. Kalau memang kurang cocok dengan pekerjaan Anda, wajar saja.",
     honesty:
@@ -60,7 +57,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Ada yang baru di unbottled.ai",
     previewText: "Kabar singkat dari unbottled.ai",
-    greeting: "Halo,",
     newFeature:
       "Kabar singkat. unbottled.ai, AI tanpa sensor, baru menambah beberapa pilihan model. Sebagian cocok untuk tulisan panjang. Kalau sering membuat artikel, laporan, atau naskah, peningkatannya terasa.",
     stillRelevant:
@@ -71,7 +67,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Saya mau cerita lagi soal unbottled.ai",
     previewText: "Banyak yang berubah sejak terakhir saya cerita",
-    greeting: "Halo,",
     checkIn:
       "Sudah agak lama sejak saya cerita soal unbottled.ai, AI tanpa sensor. Saya masih memakainya, dan perbaikannya terasa. Respons lebih cepat, pilihan model bertambah, dan beberapa bagian yang dulu bikin seret sudah dibenahi.",
     update:

@@ -386,7 +386,6 @@ export const translations: typeof enTranslations = {
     subject: "Votre compte sur {{appName}}",
     preview: "Choisissez votre mot de passe et connectez-vous",
     title: "Votre compte est prêt",
-    greeting: "Bonjour {{name}},",
     body: "Un administrateur a créé un compte pour vous sur {{appName}}. Vous vous connectez avec cette adresse e-mail : {{email}}. Choisissez d'abord votre mot de passe.",
     button: "Choisir le mot de passe",
     expiry:

@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
       "Sou afiliado dessa ferramenta. E vou te dizer por que vale a pena.",
     previewText:
       "Jogo limpo desde o começo: ganho comissão se você criar conta",
-    greeting: "Oi,",
     opening:
       "Antes de qualquer coisa, quero ser transparente: sou afiliado da unbottled.ai, o que significa que ganho comissão se você criar conta pelo meu link. Conto isso porque só indico o que uso de verdade, e acho que essa diferença importa.",
     myStory:
@@ -23,7 +22,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "O que eu fiz com ela esta semana (trabalho real)",
     previewText: "Casos reais de uso, sem exagero",
-    greeting: "Oi,",
     thisWeek:
       "Atualização rápida. Esta semana usei a unbottled.ai para escrever os e-mails de boas-vindas de um cliente de SaaS. Seis e-mails, duas versões de cada e opções de assunto. No meu processo antigo, isso levaria quase o dia inteiro. Fiz em uns 90 minutos.",
     clientWork:
@@ -37,7 +35,6 @@ export const translations: typeof enTranslations = {
     subject: "A parte de afiliados também é bem interessante",
     previewText:
       "Como funciona na prática a renda recorrente de uma ferramenta que você usa",
-    greeting: "Oi,",
     anotherUseCase:
       "Mais uma semana, mais um uso real: usei a unbottled.ai para escrever os e-mails de prospecção que estou enviando agora, incluindo este aqui. Meio circular, mas prova o ponto.",
     passiveIncome:
@@ -52,7 +49,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "Último e-mail sobre isso, prometo",
     previewText: "Um número que me fez pensar",
-    greeting: "Oi,",
     monthlyEarnings:
       "Vou direto ao ponto. No mês passado, ganhei €147 em comissões de afiliado na unbottled.ai só citando a ferramenta de passagem em conversas. Não chega a ser um negócio inteiro, mas é um ótimo bônus por indicar algo que eu já uso.",
     noHardSell:
@@ -63,7 +59,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Um truque simples de prompt que me poupa tempo",
     previewText: "Funciona muito bem na unbottled.ai",
-    greeting: "Oi,",
     tip: 'Dica rápida que tenho usado: quando preciso escrever no tom de voz de uma marca específica, colo 3 exemplos de textos prontos e digo "escreva neste estilo" antes do pedido. A unbottled.ai pega o tom muito bem porque não fica suavizando o texto nem enchendo de ressalvas.',
     freeValue:
       "Sem papo de afiliado desta vez, só uma técnica que funciona. Se você ainda não testou a unbottled.ai e quiser experimentar, o link continua aqui.",
@@ -73,7 +68,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Eles fizeram mudanças que vale a pena conhecer",
     previewText: "Novidades da unbottled.ai + meu link de afiliado de sempre",
-    greeting: "Oi,",
     update:
       "Já se passaram alguns meses. A unbottled.ai ficou bem mais rápida e ganhou novas faixas de modelos. O modelo que mais uso agora segura muito melhor documentos longos sem sair do assunto.",
     newOpportunity:

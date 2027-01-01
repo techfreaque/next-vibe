@@ -2,7 +2,6 @@ export const translations = {
   initial: {
     subject: "I'm an affiliate for this. Here's why I think it matters.",
     previewText: "transparent from the start - I get a cut if you sign up",
-    greeting: "Hey,",
     opening:
       "I want to be upfront about something before I say anything else: I'm an affiliate for unbottled.ai, which means I earn a commission if you sign up through my link. I tell you this because I only affiliate with things I actually use, and I think that distinction matters.",
     myStory:
@@ -18,7 +17,6 @@ export const translations = {
   followup1: {
     subject: "what I did with it this week (actual work stuff)",
     previewText: "concrete use cases, not hype",
-    greeting: "Hey,",
     thisWeek:
       "Quick update. This week I used unbottled.ai to write onboarding emails for a SaaS client's new user flow. Six emails, two variations each, complete with subject line options. That would have taken me most of a day with my old process. It took about 90 minutes.",
     clientWork:
@@ -31,7 +29,6 @@ export const translations = {
   followup2: {
     subject: "the affiliate part is also kind of interesting actually",
     previewText: "how passive income from a tool you use actually works",
-    greeting: "Hey,",
     anotherUseCase:
       "Another week, another real use case: I used unbottled.ai to write the cold outreach emails I'm sending right now - including this one, which is a bit circular but also kind of proves the point.",
     passiveIncome:
@@ -46,7 +43,6 @@ export const translations = {
   followup3: {
     subject: "last email from me on this, I promise",
     previewText: "one number that made me think",
-    greeting: "Hey,",
     monthlyEarnings:
       "I'll keep this short. Last month I earned €147 in affiliate commissions from unbottled.ai just from people I'd mentioned it to in passing. That's not a business but it's a nice bonus for recommending something I use anyway.",
     noHardSell:
@@ -57,7 +53,6 @@ export const translations = {
   nurture: {
     subject: "a small prompt trick that's been saving me time",
     previewText: "works especially well with unbottled.ai",
-    greeting: "Hey,",
     tip: "Quick tip I've been using: when I need to write something in a specific brand voice, I paste 3 examples of existing content and say \"write in this style\" before the actual request. unbottled.ai is particularly good at picking this up because it doesn't add its own hedging or softening on top.",
     freeValue:
       "No affiliate push this time - just a thing that works. If you haven't tried unbottled.ai yet and want to, the link is still there.",
@@ -67,7 +62,6 @@ export const translations = {
   reactivation: {
     subject: "they made some changes worth knowing about",
     previewText: "unbottled.ai update + still my affiliate link",
-    greeting: "Hey,",
     update:
       "It's been a few months. unbottled.ai has gotten noticeably faster and they've added new model tiers. The one I use most now is better at maintaining long documents without drifting off-topic.",
     newOpportunity:

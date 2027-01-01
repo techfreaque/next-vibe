@@ -143,7 +143,6 @@ export const translations: typeof enTranslations = {
     previewTextPastDue:
       "Paga con el nuevo proveedor y recupera tu plan {{planName}} al momento.",
     headline: "Cambia de proveedor de pago y conserva tu plan",
-    greeting: "Hola, {{privateName}}:",
     intro:
       "Nuestro proveedor de pagos con tarjeta ya no procesa pagos de {{appName}}. Para conservar tu plan {{planName}}, cambia al nuevo proveedor antes del {{deadline}}. Hasta entonces, el periodo que ya pagaste sigue normal. Sin el cambio, el plan termina el {{deadline}}. Tus créditos se quedan en tu cuenta.",
     introPastDue:

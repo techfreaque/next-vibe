@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "सब्सक्राइब करने के लिए शुक्रिया: आप अच्छी संगत में हैं",
     previewText: "टीम की तरफ़ से एक छोटा नोट",
-    greeting: "नमस्ते,",
     thankYou:
       "unbottled.ai को सब्सक्राइब करने के लिए शुक्रिया। आपका सपोर्ट सीधे डेवलपमेंट को फ़ंड करता है और हमें स्वतंत्र रखता है।",
     valueSummary:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "एक नया फ़ीचर जो शायद आपसे छूट गया",
     previewText: "पिछले हफ़्ते ही जोड़ा गया",
-    greeting: "नमस्ते,",
     newFeature:
       "हमने अभी वह फ़ीचर शिप किया है जिस पर हम काफ़ी समय से काम कर रहे थे: मॉडल कंपैरिज़न मोड। एक ही प्रॉम्प्ट कई मॉडल पर एक साथ चलाएँ और आउटपुट की तुलना करें।",
     howToUse:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "आप इससे ज़्यादातर यूज़र्स से ज़्यादा पा रहे हैं",
     previewText: "आगे बढ़ने के लिए एक छोटी टिप",
-    greeting: "नमस्ते,",
     milestone:
       "आप जैसे सब्सक्राइबर फ़्री यूज़र्स से काफ़ी ज़्यादा unbottled.ai इस्तेमाल करते हैं। इससे पता चलता है कि आपको इसमें असली क़ीमत मिली है।",
     insiderTip:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "आगे हमें क्या बनाना चाहिए?",
     previewText: "हम सच में इन्हें पढ़ते हैं",
-    greeting: "नमस्ते,",
     roadmap:
       "हम अगली तिमाही के डेवलपमेंट की योजना बना रहे हैं और जानना चाहते हैं कि सब्सक्राइबर्स के लिए सबसे ज़्यादा क्या मायने रखता है। कौन सा फ़ीचर unbottled.ai को आपके लिए 10 गुना ज़्यादा काम का बना देगा?",
     feedback:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "एक साल बिना भाषण के",
     previewText: "साथ बने रहने के लिए शुक्रिया",
-    greeting: "नमस्ते,",
     appreciation:
       "unbottled.ai के साथ बने रहने के लिए हम आपके आभारी हैं। टिके रहने वाला हर सब्सक्राइबर हमें बताता है कि हम कुछ ऐसा बना रहे हैं जो बनाने लायक़ है।",
     exclusiveContent:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "एक बड़ा अपडेट जो जानना ज़रूरी है",
     previewText: "हम व्यस्त रहे हैं",
-    greeting: "नमस्ते,",
     loyalty:
       "आप काफ़ी समय से हमारे साथ हैं और हम चाहते हैं कि आपको पता हो कि हमने हाल में क्या शिप किया है।",
     bigUpdate:

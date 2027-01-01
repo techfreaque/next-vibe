@@ -223,8 +223,6 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Na pior das hipóteses, o modelo diz algo de que você discorda. Isso se chama conversa.",
     },
     signoffFounder: "Max",
-    greeting: "Oi,",
-    greetingNamed: "Oi, {{name}},",
     signoff: "Equipe unbottled.ai",
     senderName: "unbottled.ai",
     unsubscribeText: "Cancelar recebimento:",

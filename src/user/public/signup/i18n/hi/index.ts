@@ -49,8 +49,6 @@ export const translations: typeof enTranslations = {
     codeLabel: "आपका कन्फ़र्मेशन कोड:",
     validity: "कोड और लिंक {{minutes}} मिनट तक मान्य हैं।",
     ignore: "आपने साइन अप नहीं किया? तो इस ईमेल को अनदेखा कर सकते हैं।",
-    greeting: "नमस्ते {{name}},",
-    greetingPlain: "नमस्ते,",
     bounce:
       "हम {{email}} पर कन्फ़र्मेशन ईमेल नहीं पहुँचा पाए। पता जाँचें या कोई दूसरा पता इस्तेमाल करें।",
     bouncePolicy:
@@ -486,7 +484,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "नमस्ते {{privateName}}, आपका अकाउंट तैयार है। बिना सेंसर वाले मॉडल, ओपन सोर्स, साथ में Claude, GPT, Gemini और DeepSeek (कुल {{modelCount}})। मुफ़्त, बिना कार्ड।",
     headline: "आपका फ़्री अकाउंट चालू है। कोई उपदेश नहीं।",
-    greeting: "नमस्ते {{privateName}},",
     intro:
       "असुविधाजनक सवाल, विवादित राय, वे टैबू विषय जिन पर सबके सामने कोई बात नहीं करता: {{appName}} पर आप तय करते हैं कि किस बारे में बात करनी है। बिना सेंसर वाले मॉडल, ओपन सोर्स, साथ में Claude, GPT, Gemini और DeepSeek, सब एक ही अकाउंट में।",
     models: {

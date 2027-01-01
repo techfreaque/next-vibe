@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     title: "अपना {{appName}} पासवर्ड रीसेट करें",
     subject: "पासवर्ड रीसेट रिक्वेस्ट - {{appName}}",
     previewText: "अपना {{appName}} पासवर्ड रीसेट करें। लिंक {{hours}} घंटे तक वैलिड है।",
-    greeting: "नमस्ते {{name}},",
     requestInfo:
       "आपके {{appName}} अकाउंट का पासवर्ड रीसेट करने का अनुरोध किया गया है। अगर यह आपने किया है, तो नीचे दिए बटन से नया पासवर्ड सेट करें।",
     buttonText: "मेरा पासवर्ड रीसेट करें",

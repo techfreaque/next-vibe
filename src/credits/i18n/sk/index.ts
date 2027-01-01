@@ -30,7 +30,8 @@ export const translations: typeof enTranslations = {
     lead: "Neprihlásený návštevník ({{id}})",
     none: "Žiadne",
     why: {
-      amount: "Tento človek tak za 24 hodín dostal {{total}}. Bežne je to najviac {{usual}}.",
+      amount:
+        "Tento človek tak za 24 hodín dostal {{total}}. Bežne je to najviac {{usual}}.",
       outsider: "Tento účet nepatrí nášmu tímu.",
       newWay: "Tento účet touto cestou ešte nikdy neprideľoval kredity.",
     },
@@ -844,7 +845,6 @@ export const translations: typeof enTranslations = {
         subject: "Tvojich {{credits}} kreditov je tu!",
         title: "Kredity sú na tvojom účte",
         previewText: "Kredity máš na účte. Pripísali sme ti {{credits}}.",
-        greeting: "Ahoj, {{privateName}},",
         body: "Tvojich {{credits}} kreditov bolo pripísaných na účet. Môžeš ich hneď používať. Nemajú dátum platnosti.",
         noExpiry: "Bez dátumu platnosti",
         cta: "Začať používať kredity",

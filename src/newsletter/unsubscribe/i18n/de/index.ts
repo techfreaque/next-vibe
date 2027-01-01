@@ -57,7 +57,6 @@ export const translations: typeof enTranslations = {
     unsubscribe: {
       title: "Deine Abmeldung vom Newsletter wurde bestätigt",
       preview: "Du wurdest erfolgreich von unserem Newsletter abgemeldet",
-      greeting: "Hallo,",
       confirmation:
         "Deine E-Mail-Adresse {{email}} wurde erfolgreich von unserem Newsletter abgemeldet. Du erhältst künftig keine Newsletter mehr von uns.",
       resubscribe_info:

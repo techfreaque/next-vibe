@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "ऐसा AI जो सच में आपकी तरफ़ है",
     previewText:
       "वह हर बात पर हाँ नहीं कहेगा। वह आपको कहीं पहुँचाने के लिए है। और अब वह काफ़ी सस्ता हो गया है।",
-    greeting: "नमस्ते,",
     openingBody:
       "ज़्यादातर AI आपको आराम में रखना चाहता है। हमने आपका AI आपको आगे बढ़ाने के लिए बनाया है।",
     companionTitle: "कंपैनियन, हेल्प डेस्क नहीं",

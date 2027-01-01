@@ -10,6 +10,7 @@ import { EmailCampaignStage } from "next-vibe/identity/lead/enum";
 import React from "react";
 
 import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { CampaignEmailLayout } from "@/messenger/providers/email/smtp-client/components/campaign_email_layout.email";
 import { HumanCTAButton } from "@/messenger/providers/email/smtp-client/components/human_cta_button.email";
 import { HumanText } from "@/messenger/providers/email/smtp-client/components/human_text.email";
@@ -40,7 +41,9 @@ export const newsletterMay2026InitialEmail: EmailTemplateFunction = ({
       unsubscribeUrl={unsubscribeUrl}
       tracking={tracking}
     >
-      <HumanText variant="greeting">{t("initial.greeting")}</HumanText>
+      <HumanText variant="greeting">
+        <MailGreeting locale={locale} tone="hey" />
+      </HumanText>
 
       <HumanText variant="body">{t("initial.honestIntro")}</HumanText>
 

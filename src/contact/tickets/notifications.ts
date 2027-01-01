@@ -22,6 +22,8 @@ import type {
 } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { mailGreeting } from "@/messenger/greeting/greeting";
+import { bodyOpensWithGreeting } from "@/messenger/greeting/salutation";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type { ComposeInput } from "@/messenger/system-mailbox/compose";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
@@ -43,7 +45,6 @@ import {
   ticketReplyEmailTemplate,
   ticketUserMessageEmailTemplate,
 } from "./email";
-import { bodyOpensWithGreeting } from "./greeting";
 import { scopedTranslation, type SupportTicketsT } from "./i18n";
 import { readTicketStaffMailFacts } from "./staff-mail-facts";
 
@@ -86,7 +87,7 @@ export function ticketReplyMailboxMarkdown(
   return [
     ...(bodyOpensWithGreeting(input.body)
       ? []
-      : [t("email.reply.greeting", { name: input.name })]),
+      : [mailGreeting(input.linkLocale, "hello", input.name)]),
     input.body,
     "---",
     `[${t("email.reply.cta")}](${ticketPageUrl(input.ticketNumber, input.linkLocale, input.accessToken)})`,

@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Vitaj na unbottled.ai. Takto môžeš začať.",
     previewText: "Prvé kroky po registrácii",
-    greeting: "Ahoj,",
     welcome:
       "Vitaj. Účet na unbottled.ai máš vytvorený. Tu je tip, ako platformu využiť hneď od začiatku.",
     firstSteps:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "Tri veci, ktoré sa oplatí preskúmať",
     previewText: "Rýchle tipy od našich najaktívnejších používateľov",
-    greeting: "Ahoj,",
     checkIn:
       "Dúfame, že si už platformu stihol vyskúšať. Tu sú tri veci, ktoré naši najaktívnejší používatelia robia počas prvého týždňa:",
     exploreModels:
@@ -27,7 +25,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "Koľko cenzúry chceš",
     previewText: "Ty rozhoduješ, na ktoré témy má AI odpovedať",
-    greeting: "Ahoj,",
     preferences:
       "Na platforme si môžeš zvoliť úroveň cenzúry. Sám si vyberieš, do ktorých tém sa má AI púšťať.",
     filterControl:
@@ -37,7 +34,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "Ako sa ti zatiaľ pracuje s unbottled.ai?",
     previewText: "Radi si vypočujeme tvoj názor",
-    greeting: "Ahoj,",
     community:
       "Zaujíma nás, čo si zatiaľ myslíš. Čo funguje dobre a čo by sme mali zlepšiť? Stačí odpovedať na tento e-mail.",
     upgrade:
@@ -47,7 +43,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Pribudli nové modely",
     previewText: "Vyskúšaj ich pri písaní alebo programovaní",
-    greeting: "Ahoj,",
     newModels:
       "Od tvojej registrácie sme pridali viacero modelov. Niektoré vynikajú pri písaní dlhších textov a programovaní.",
     advancedTip:
@@ -57,7 +52,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Sme tu, keď nás budeš potrebovať",
     previewText: "Čo sa zmenilo od tvojej poslednej návštevy",
-    greeting: "Ahoj,",
     stillHere:
       "Na unbottled.ai si už chvíľu nebol. Keď budeš potrebovať schopnú AI bez obmedzení, stále sme tu.",
     whatChanged:

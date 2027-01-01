@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Por onde começar no unbottled.ai",
     previewText: "Sua conta está pronta. Faça o primeiro teste.",
-    greeting: "Oi!",
     welcome:
       "Sua conta no unbottled.ai está pronta. Já dá para trabalhar com IA sem censura.",
     firstSteps:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "3 coisas para testar no unbottled.ai",
     previewText: "Dicas rápidas de quem mais usa a plataforma",
-    greeting: "Oi!",
     checkIn:
       "Já deu para explorar um pouco? Aqui vão 3 coisas que nossos usuários mais ativos fazem na primeira semana:",
     exploreModels:
@@ -27,7 +25,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "Quanta censura você aceita",
     previewText: "Você decide com quais assuntos a IA pode lidar",
-    greeting: "Oi!",
     preferences:
       "Você pode ajustar os controles de censura. É você quem decide quais conteúdos a IA pode abordar.",
     filterControl:
@@ -37,7 +34,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "O que você achou até agora?",
     previewText: "Queremos saber como foi usar a plataforma",
-    greeting: "Oi!",
     community:
       "O que funcionou para você? O que faltou? É só responder a este e-mail.",
     upgrade:
@@ -47,7 +43,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Tem modelos novos para testar",
     previewText: "Veja o que chegou desde que você criou a conta",
-    greeting: "Oi!",
     newModels:
       "Desde que você criou a conta, adicionamos vários modelos. Alguns se destacam em textos longos e tarefas de programação.",
     advancedTip:
@@ -57,7 +52,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Quando precisar, estamos por aqui",
     previewText: "Veja o que mudou desde sua última visita",
-    greeting: "Oi!",
     stillHere:
       "Faz um tempo que você não passa pelo unbottled.ai. Quando precisar de IA sem censura, estamos por aqui.",
     whatChanged:

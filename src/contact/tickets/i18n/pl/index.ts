@@ -549,7 +549,6 @@ export const translations: typeof enTranslations = {
       title: "Odpowiedź na Twoje zgłoszenie do supportu ({{ticketRef}})",
       notice: "Zespół pomocy odpowiedział na Twoje zgłoszenie.",
       previewText: "Nowa odpowiedź: {{title}}",
-      greeting: "Cześć {{name}},",
       cta: "Zobacz odpowiedź supportu",
       credited:
         "Nagroda za zgłoszenie {{ticketRef}}: +{{amount}} kredytów, data dodania do konta: {{date}}.",

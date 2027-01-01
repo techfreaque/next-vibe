@@ -224,8 +224,6 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Schlimmstenfalls sagt das Modell etwas, das dir nicht passt. Nennt sich Diskussion.",
     },
     signoffFounder: "Max",
-    greeting: "Hallo,",
-    greetingNamed: "Hallo {{name}},",
     signoff: "Dein unbottled.ai-Team",
     senderName: "unbottled.ai",
     unsubscribeText: "Abmelden:",

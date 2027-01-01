@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "Tvoja AI si pamätá, premýšľa a pomáha aj na pozadí",
     previewText:
       "Vďaka funkciám Cortex, Dreamer a Autopilot ti tvoj spoločník časom pomáha čoraz lepšie. Za úprimnú spätnú väzbu dostaneš {{credits}} kreditov.",
-    greeting: "Ahoj,",
     honestIntro:
       "V uplynulých týždňoch sme veľa vecí pridali. Táto aktualizácia mení, čo všetko tvoja AI dokáže aj ako dobre ťa pozná.",
     honestAdmission:

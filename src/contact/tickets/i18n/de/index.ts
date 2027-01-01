@@ -558,7 +558,6 @@ export const translations: typeof enTranslations = {
       title: "Antwort auf deine Support-Anfrage ({{ticketRef}})",
       notice: "Der Support hat auf deine Anfrage geantwortet.",
       previewText: "Neue Antwort zu: {{title}}",
-      greeting: "Hallo {{name}},",
       cta: "Support-Antwort ansehen",
       credited:
         "Prämie für dein Feedback zu {{ticketRef}}: +{{amount}} Credits, gebucht am {{date}}.",

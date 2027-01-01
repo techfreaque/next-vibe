@@ -1140,7 +1140,6 @@ export const translations: typeof enTranslations = {
     subject: "Bestätige deine neue E-Mail-Adresse für {{appName}}",
     title: "Neue E-Mail-Adresse bestätigen",
     previewText: "Ein Klick und {{appName}} nutzt diese Adresse.",
-    greeting: "Hallo {{name}},",
     body: "Du hast eine Änderung der E-Mail-Adresse für dein {{appName}}-Konto angefordert. Bitte bestätige deine neue E-Mail-Adresse, um die Änderung abzuschließen. Bis zur Bestätigung bleibt deine bisherige E-Mail-Adresse mit deinem Konto verknüpft.",
     button: "Neue E-Mail-Adresse bestätigen",
     expiry:

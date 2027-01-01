@@ -376,7 +376,6 @@ export const translations = {
   email: {
     // Legacy keys for existing email template compatibility
     partner: {
-      greeting: "Hello",
       thankYou: "Thank you for contacting us!",
       message: "Message",
       additionalInfo: "We've received your inquiry and will respond soon.",
@@ -395,7 +394,6 @@ export const translations = {
       title: "We received your request",
       subject: "{{tag}}We received your support request",
       previewText: "The answer comes by mail as soon as it is ready.",
-      greeting: "Hi {{name}},",
       thankYou: "Thank you for reaching out to {{appName}}!",
       confirmation:
         "We will email you at this address as soon as there is an answer. To add details, just reply to this mail.",

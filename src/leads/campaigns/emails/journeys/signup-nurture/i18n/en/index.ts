@@ -2,7 +2,6 @@ export const translations = {
   initial: {
     subject: "Welcome to unbottled.ai - here's how to get started",
     previewText: "you're in, let's make the most of it",
-    greeting: "Hey,",
     welcome:
       "Welcome aboard. You've signed up for unbottled.ai, and we want to make sure you get the most out of it from day one.",
     firstSteps:
@@ -14,7 +13,6 @@ export const translations = {
   followup1: {
     subject: "3 things worth exploring in unbottled.ai",
     previewText: "quick tips from our most active users",
-    greeting: "Hey,",
     checkIn:
       "Just checking in. Hope you've had a chance to explore. Here are 3 things our most active users do in their first week:",
     exploreModels:
@@ -25,7 +23,6 @@ export const translations = {
   followup2: {
     subject: "how uncensored you want it",
     previewText: "you control what the AI can and can't do",
-    greeting: "Hey,",
     preferences:
       "One feature we want to make sure you know about: censorship controls. You decide what the AI will and won't engage with.",
     filterControl:
@@ -35,7 +32,6 @@ export const translations = {
   followup3: {
     subject: "how are you finding it so far?",
     previewText: "genuinely curious",
-    greeting: "Hey,",
     community:
       "We'd love to know what you think so far. What's working? What isn't? You can reply directly to this email.",
     upgrade:
@@ -45,7 +41,6 @@ export const translations = {
   nurture: {
     subject: "new models available",
     previewText: "we added some worth trying",
-    greeting: "Hey,",
     newModels:
       "We've added several new models since you signed up, including options that are particularly strong for long-form writing and coding tasks.",
     advancedTip:
@@ -55,7 +50,6 @@ export const translations = {
   reactivation: {
     subject: "still here if you need us",
     previewText: "checking in",
-    greeting: "Hey,",
     stillHere:
       "It's been a while since you've been active on unbottled.ai. We're still here whenever you need a capable AI that works without restrictions.",
     whatChanged:

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "Deine KI hat jetzt ein Gedächtnis, ein Gewissen und Arbeitsmoral",
     previewText:
       "Cortex, Dreamer, Autopilot — dein KI-Begleiter, der mit der Zeit wirklich besser wird. Plus {{credits}} Credits für ehrliches Feedback.",
-    greeting: "Hey,",
     honestIntro:
       "Großes Update. Wir haben in den letzten Wochen viel gebaut, und diese Änderung betrifft nicht nur, was deine KI kann — sondern wie gut sie dich kennt.",
     honestAdmission:

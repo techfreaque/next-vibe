@@ -17,6 +17,7 @@ import type { ReactElement } from "react";
 import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { EmailTemplate } from "../../../messenger/providers/email/smtp-client/components/template.email";
@@ -67,7 +68,9 @@ function DisputeNoticeEmail({
       recipientEmail={recipientEmail}
       tracking={tracking}
     >
-      <Span style={text}>{t("email.greeting", params)}</Span>
+      <Span style={text}>
+        <MailGreeting locale={locale} tone="hi" name={props.privateName} />
+      </Span>
       <Span style={text}>{t("email.returned", params)}</Span>
       <Span style={text}>
         {t("email.creditsRemoved")}

@@ -238,8 +238,6 @@ export const translations: typeof enTranslations = {
     },
     previewText:
       "Faktur {{invoiceNumber}}: sisa tagihan {{amount}}, jatuh tempo {{dueDate}}.",
-    greeting: "Halo {{customerName}},",
-    greetingFallback: "Halo,",
     intro: {
       pre_due:
         "Ini adalah pengingat bahwa faktur {{invoiceNumber}} dari {{companyName}} jatuh tempo pada {{dueDate}}. Sisa tagihan adalah {{amount}}.",

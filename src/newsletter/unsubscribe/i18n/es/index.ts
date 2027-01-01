@@ -57,7 +57,6 @@ export const translations: typeof enTranslations = {
     unsubscribe: {
       title: "Tu baja del boletín está confirmada",
       preview: "Cancelaste tu suscripción a nuestro boletín",
-      greeting: "Hola.",
       confirmation:
         "Tu dirección de correo {{email}} se ha dado de baja de nuestro boletín. No recibirás más boletines de nuestra parte.",
       resubscribe_info:

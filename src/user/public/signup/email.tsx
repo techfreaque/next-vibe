@@ -30,6 +30,7 @@ import { z } from "zod";
 
 import { signedUpInWave } from "@/credits/anti-farming/signup-waves/members";
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import type {
   EmailRenderSkip,
   EmailResolvedData,
@@ -165,9 +166,7 @@ function SignupWelcomeEmail({
           marginBottom: "6px",
         }}
       >
-        {t("email.greeting", {
-          privateName: props.privateName,
-        })}
+        <MailGreeting locale={locale} tone="hi" name={props.privateName} />
       </Text>
 
       <Text

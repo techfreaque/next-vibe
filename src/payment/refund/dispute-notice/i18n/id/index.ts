@@ -23,7 +23,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "Bank kartumu menyengketakan sebuah pembayaran. Uangnya sudah kembali dan kredit dari pembayaran itu dihapus.",
     headline: "Pembayaranmu sudah kembali ke kartumu",
-    greeting: "Hai {{privateName}},",
     returned:
       "Bank kartumu mengajukan sengketa atas pembayaran ke {{appName}}, jadi uangnya dikembalikan ke kartumu.",
     creditsRemoved: "Kredit dari pembayaran ini sudah kami hapus dari akunmu.",

@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     subject: "Password ripristinata su {{appName}}",
     previewText:
       "La password di {{appName}} è stata reimpostata. Ora puoi accedere.",
-    greeting: "Ciao {{name}},",
     successMessage:
       "La tua password è stata reimpostata. Puoi accedere subito con la nuova password.",
     securityTitle: "Non hai reimpostato tu la password?",

@@ -178,7 +178,6 @@ export const translations: typeof enTranslations = {
     approvedSubjectMonth: "अब आपके पास हर महीने {{amount}} क्रेडिट हैं",
     approvedNone: "अब आप पर कोई लिमिट नहीं है",
     declinedSubject: "आपकी लिमिट वही रहेगी",
-    greeting: "नमस्ते {{name}},",
     approvedBody: "आपकी नई लिमिट अभी से लागू है।",
     declinedBody: "एडमिन ने आपका अनुरोध नामंज़ूर कर दिया।",
     noteTitle: "उनका जवाब:",

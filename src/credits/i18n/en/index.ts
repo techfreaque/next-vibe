@@ -28,7 +28,8 @@ export const translations = {
     lead: "Signed-out visitor ({{id}})",
     none: "None",
     why: {
-      amount: "That makes {{total}} for this person in 24 hours. Up to {{usual}} is normal.",
+      amount:
+        "That makes {{total}} for this person in 24 hours. Up to {{usual}} is normal.",
       outsider: "This account is not on our team.",
       newWay: "This account has never granted credits this way before.",
     },
@@ -834,7 +835,6 @@ export const translations = {
         subject: "Your {{credits}} credits are here!",
         title: "Credits added to your account",
         previewText: "{{credits}} credits have been added to your account",
-        greeting: "Hi {{privateName}},",
         body: "Your {{credits}} credits were added to your account. You can use them right away. They have no expiry date.",
         noExpiry: "No expiry date",
         cta: "Start using your credits",

@@ -219,8 +219,6 @@ export const translations = {
       ps: "P.S. Worst case, it says something you disagree with. That's called a conversation.",
     },
     signoffFounder: "Max",
-    greeting: "Hi,",
-    greetingNamed: "Hi {{name}},",
     signoff: "The unbottled.ai team",
     senderName: "unbottled.ai",
     unsubscribeText: "Unsubscribe:",

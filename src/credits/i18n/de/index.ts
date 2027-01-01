@@ -26,7 +26,8 @@ export const translations: typeof enTranslations = {
     lead: "Nicht angemeldeter Besucher ({{id}})",
     none: "Keine",
     why: {
-      amount: "Damit hat diese Person in 24 Stunden {{total}} bekommen. Normal sind höchstens {{usual}}.",
+      amount:
+        "Damit hat diese Person in 24 Stunden {{total}} bekommen. Normal sind höchstens {{usual}}.",
       outsider: "Dieses Konto gehört nicht zu unserem Team.",
       newWay: "Auf diesem Weg hat dieses Konto noch nie Credits vergeben.",
     },
@@ -841,7 +842,6 @@ export const translations: typeof enTranslations = {
         subject: "Deine {{credits}} Credits sind da!",
         title: "Deine Credits sind da",
         previewText: "{{credits}} Credits sind jetzt auf deinem Konto",
-        greeting: "Hallo {{privateName}},",
         body: "Deine {{credits}} Credits wurden deinem Konto gutgeschrieben. Du kannst sie sofort nutzen. Sie haben kein Ablaufdatum.",
         noExpiry: "Kein Ablaufdatum",
         cta: "Credits jetzt nutzen",

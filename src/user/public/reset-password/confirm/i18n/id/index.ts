@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     subject: "Kata sandi {{appName}} berhasil diatur ulang",
     previewText:
       "Kata sandi {{appName}} Anda sudah direset. Anda bisa masuk sekarang.",
-    greeting: "Halo {{name}},",
     successMessage:
       "Kata sandi Anda berhasil direset. Anda bisa langsung masuk dengan kata sandi baru.",
     securityTitle: "Bukan Anda yang mereset kata sandi?",

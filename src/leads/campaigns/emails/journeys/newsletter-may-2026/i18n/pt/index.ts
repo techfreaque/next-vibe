@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "Sua IA agora tem memória, reflete e põe a mão na massa",
     previewText:
       "Com Cortex, Dreamer e Autopilot, sua IA melhora com o tempo. Conte o que achou e ganhe {{credits}} créditos.",
-    greeting: "Oi,",
     honestIntro:
       "Tem novidade grande. Nas últimas semanas, lançamos vários recursos que mudam como sua IA trabalha e ajudam a IA a conhecer você melhor.",
     honestAdmission:

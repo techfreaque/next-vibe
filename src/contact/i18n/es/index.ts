@@ -390,7 +390,6 @@ export const translations: typeof enTranslations = {
   email: {
     // Legacy keys for existing email template compatibility
     partner: {
-      greeting: "Hola.",
       thankYou: "¡Gracias por contactarnos!",
       message: "Mensaje",
       additionalInfo: "Hemos recibido su consulta y responderemos pronto.",
@@ -409,7 +408,6 @@ export const translations: typeof enTranslations = {
       title: "Hemos recibido tu solicitud",
       subject: "{{tag}}Hemos recibido tu solicitud de soporte",
       previewText: "Cuando haya respuesta, te avisamos por correo.",
-      greeting: "Hola, {{name}}:",
       thankYou: "¡Gracias por escribir a {{appName}}!",
       confirmation:
         "En cuanto haya una respuesta, te avisamos por correo a esta dirección. Si quieres añadir algo, responde a este correo.",

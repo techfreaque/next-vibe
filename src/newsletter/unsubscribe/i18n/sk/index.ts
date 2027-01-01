@@ -55,7 +55,6 @@ export const translations: typeof enTranslations = {
     unsubscribe: {
       title: "Tvoje odhlásenie z newslettra je potvrdené",
       preview: "Odber nášho newslettera je zrušený",
-      greeting: "Ahoj",
       confirmation:
         "Tvoja e-mailová adresa {{email}} bola odhlásená z nášho newslettra. Odteraz od nás nedostaneš žiadne newslettre.",
       resubscribe_info:

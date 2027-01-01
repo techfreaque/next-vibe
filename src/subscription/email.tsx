@@ -23,6 +23,7 @@ import type { ReactElement } from "react";
 import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { EmailTemplate } from "../messenger/providers/email/smtp-client/components/template.email";
@@ -164,9 +165,7 @@ function SubscriptionSuccessEmail({
           display: "block",
         }}
       >
-        {t("email.success.greeting", {
-          privateName: props.privateName,
-        })}
+        <MailGreeting locale={locale} tone="hi" name={props.privateName} />
       </Span>
 
       <Span

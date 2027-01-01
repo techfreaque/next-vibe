@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     subject: "पासवर्ड रीसेट हो गया - {{appName}}",
     previewText:
       "आपका {{appName}} पासवर्ड रीसेट हो गया है। अब आप साइन इन कर सकते हैं।",
-    greeting: "नमस्ते {{name}},",
     successMessage:
       "आपका पासवर्ड सफलतापूर्वक रीसेट हो गया है। आप अभी नए पासवर्ड से साइन इन कर सकते हैं।",
     securityTitle: "क्या पासवर्ड आपने खुद रीसेट नहीं किया?",

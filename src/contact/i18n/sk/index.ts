@@ -389,7 +389,6 @@ export const translations: typeof enTranslations = {
   email: {
     // Legacy keys for existing email template compatibility
     partner: {
-      greeting: "Dobrý deň",
       thankYou: "Ďakujeme, že ste nám napísali",
       message: "Správa",
       additionalInfo: "Vašu otázku sme dostali a čoskoro odpovieme.",
@@ -408,7 +407,6 @@ export const translations: typeof enTranslations = {
       title: "Vašu požiadavku sme prijali",
       subject: "{{tag}}Vašu požiadavku na podporu sme prijali",
       previewText: "Keď bude odpoveď hotová, pošleme ju e-mailom.",
-      greeting: "Dobrý deň, {{name}},",
       thankYou: "ďakujeme, že ste napísali tímu {{appName}}.",
       confirmation:
         "Hneď ako bude odpoveď hotová, dáme vám vedieť e-mailom na túto adresu. Ak chcete niečo doplniť, odpovedzte na tento e-mail.",

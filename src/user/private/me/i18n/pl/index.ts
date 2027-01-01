@@ -1122,7 +1122,6 @@ export const translations: typeof enTranslations = {
     subject: "Potwierdź nowy adres e-mail w {{appName}}",
     title: "Potwierdź nowy adres e-mail",
     previewText: "Jedno kliknięcie i {{appName}} używa tego adresu.",
-    greeting: "Cześć {{name}},",
     body: "Poprosiłeś o zmianę adresu e-mail konta {{appName}}. Potwierdź nowy adres, aby zakończyć zmianę. Do tego czasu z kontem pozostaje powiązany dotychczasowy adres.",
     button: "Potwierdź nowy adres e-mail",
     expiry:

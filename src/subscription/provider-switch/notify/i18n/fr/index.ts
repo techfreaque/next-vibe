@@ -144,7 +144,6 @@ export const translations: typeof enTranslations = {
     previewTextPastDue:
       "Réglez avec le nouveau prestataire et votre forfait {{planName}} reprend aussitôt.",
     headline: "Changez de prestataire de paiement et gardez votre forfait",
-    greeting: "Bonjour {{privateName}},",
     intro:
       "Notre prestataire de paiement par carte ne traite plus les paiements pour {{appName}}. Pour garder votre forfait {{planName}}, passez au nouveau prestataire avant le {{deadline}}. Jusque-là, la période déjà payée continue normalement. Sans changement, le forfait prend fin le {{deadline}}. Vos crédits restent sur votre compte.",
     introPastDue:

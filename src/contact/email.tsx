@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode } from "react";
 import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
@@ -164,7 +165,9 @@ function ContactConfirmationEmail({
       tracking={tracking}
       showFeedback={false}
     >
-      <Text>{t("email.user_confirmation.greeting", { name: props.name })}</Text>
+      <Text>
+        <MailGreeting locale={locale} tone="hello" name={props.name} />
+      </Text>
       <Text>{t("email.user_confirmation.confirmation")}</Text>
       <ContactMessage
         heading={t("email.user_confirmation.overviewTitle")}

@@ -89,8 +89,6 @@ export const translations: typeof enTranslations = {
       next: "L’achat initial reste incomplet. Les crédits sont disponibles sur votre compte. Référence NOWPayments {{itemName}}.",
       cta: "Voir vos crédits",
     },
-    greeting: "Bonjour {{privateName}},",
-    greetingNoName: "Bonjour,",
     processor:
       "Nos paiements par carte passent par {{processorName}} : votre relevé affiche donc le débit au nom de {{processorName}}.",
     help: "Une question ? Répondez simplement à cet e-mail.",

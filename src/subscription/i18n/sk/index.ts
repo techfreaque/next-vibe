@@ -639,7 +639,6 @@ export const translations: typeof enTranslations = {
       previewText:
         "{{privateName}}, predplatné je aktívne. Mesačné kredity: {{subscriptionCredits}}. Počet četových modelov: {{modelCount}}. Prístup bez obmedzení.",
       activeBadge: "Aktívne",
-      greeting: "Ahoj, {{privateName}},",
       intro:
         "Tvoje predplatné {{appName}} je aktívne. Odteraz máš k dispozícii všetkých {{modelCount}} četových modelov.",
       models: {

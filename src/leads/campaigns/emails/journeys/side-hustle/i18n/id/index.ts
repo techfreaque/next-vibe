@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Saya afiliasi layanan ini. Ini alasan mengapa layak dicoba.",
     previewText: "terbuka sejak awal: saya dapat komisi jika Anda mendaftar",
-    greeting: "Halo,",
     opening:
       "Saya ingin jujur sejak awal: saya adalah afiliasi untuk unbottled.ai, artinya saya mendapat komisi jika Anda mendaftar lewat tautan saya. Saya sampaikan ini karena saya hanya merekomendasikan alat yang benar-benar saya pakai, dan perbedaan itu penting.",
     myStory:
@@ -21,7 +20,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "yang saya kerjakan dengannya minggu ini (pekerjaan nyata)",
     previewText: "contoh nyata di lapangan, bukan janji manis",
-    greeting: "Halo,",
     thisWeek:
       "Kabar singkat. Minggu ini saya memakai unbottled.ai untuk menulis rangkaian email orientasi pengguna baru bagi klien SaaS. Enam email, masing-masing dua variasi, lengkap dengan pilihan subjek. Dengan cara lama saya, pekerjaan ini makan hampir seharian. Kali ini selesai sekitar 90 menit.",
     clientWork:
@@ -35,7 +33,6 @@ export const translations: typeof enTranslations = {
     subject: "sisi afiliasinya ternyata cukup menarik juga",
     previewText:
       "cara kerja penghasilan pasif dari alat yang memang Anda pakai",
-    greeting: "Halo,",
     anotherUseCase:
       "Minggu baru, contoh nyata baru: saya memakai unbottled.ai untuk menyusun email penawaran yang sedang saya kirim sekarang, termasuk email ini. Memang terdengar melingkar, tetapi justru itu buktinya.",
     passiveIncome:
@@ -50,7 +47,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "email terakhir dari saya soal ini, sungguh",
     previewText: "satu angka yang membuat saya berpikir",
-    greeting: "Halo,",
     monthlyEarnings:
       "Saya buat singkat saja. Bulan lalu saya mendapat komisi afiliasi €147 dari unbottled.ai, hanya dari orang-orang yang sempat saya beri tahu sambil lalu. Memang bukan bisnis utama, tetapi bonus yang lumayan untuk merekomendasikan alat yang memang saya pakai.",
     noHardSell:
@@ -61,7 +57,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "trik prompt kecil yang menghemat banyak waktu saya",
     previewText: "bekerja sangat baik di unbottled.ai",
-    greeting: "Halo,",
     tip: 'Trik singkat yang sering saya pakai: saat perlu menulis dengan gaya bahasa merek tertentu, saya tempel 3 contoh konten yang sudah ada lalu tulis "tulis dengan gaya ini" sebelum permintaan utamanya. unbottled.ai sangat luwes menangkap gaya tersebut karena tidak menambahkan kalimat basa-basi atau memperhalus nada secara sepihak.',
     freeValue:
       "Tidak ada promosi afiliasi kali ini, sekadar trik yang terbukti manjur. Jika Anda belum mencoba unbottled.ai dan penasaran, tautannya masih tersedia.",
@@ -71,7 +66,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "ada beberapa pembaruan yang layak Anda tahu",
     previewText: "pembaruan unbottled.ai + masih dengan tautan afiliasi saya",
-    greeting: "Halo,",
     update:
       "Sudah beberapa bulan berlalu. unbottled.ai kini terasa jauh lebih cepat dan sudah menambah tingkat model baru. Model yang paling sering saya pakai sekarang lebih konsisten menjaga alur dokumen panjang tanpa melenceng dari topik.",
     newOpportunity:

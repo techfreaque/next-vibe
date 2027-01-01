@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "dziękujemy za subskrypcję - jesteś w dobrym towarzystwie",
     previewText: "krótka notatka od zespołu",
-    greeting: "Hej,",
     thankYou:
       "Dziękujemy za subskrypcję unbottled.ai. Twoje wsparcie bezpośrednio finansuje rozwój i utrzymuje naszą niezależność.",
     valueSummary:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "nowa funkcja, którą mogłeś przeoczyć",
     previewText: "dodana w zeszłym tygodniu",
-    greeting: "Hej,",
     newFeature:
       "Właśnie wypuściliśmy funkcję, nad którą pracowaliśmy od jakiegoś czasu: tryb porównywania modeli. Uruchom ten sam prompt na wielu modelach jednocześnie i porównaj wyniki.",
     howToUse:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "wyciągasz z tego więcej niż większość użytkowników",
     previewText: "szybka wskazówka, żeby pójść jeszcze dalej",
-    greeting: "Hej,",
     milestone:
       "Subskrybenci tacy jak ty korzystają z unbottled.ai znacznie intensywniej niż użytkownicy darmowi. To mówi nam, że znalazłeś w tym prawdziwą wartość.",
     insiderTip:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "co powinniśmy zbudować jako następne?",
     previewText: "naprawdę czytamy te odpowiedzi",
-    greeting: "Hej,",
     roadmap:
       "Planujemy kolejny kwartał rozwoju i chcemy wiedzieć, co jest najważniejsze dla subskrybentów. Jaka funkcja sprawiłaby, że unbottled.ai byłoby dla ciebie 10x bardziej użyteczne?",
     feedback:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "rok bez moralizowania",
     previewText: "dziękujemy, że zostałeś",
-    greeting: "Hej,",
     appreciation:
       "Doceniamy, że zostajesz z unbottled.ai. Każdy subskrybent, który zostaje, mówi nam, że budujemy coś wartego budowania.",
     exclusiveContent:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "duże aktualizacje, o których warto wiedzieć",
     previewText: "byliśmy zajęci",
-    greeting: "Hej,",
     loyalty:
       "Jesteś z nami już od jakiegoś czasu i chcemy się upewnić, że wiesz o tym, co ostatnio dostarczyliśmy.",
     bigUpdate:

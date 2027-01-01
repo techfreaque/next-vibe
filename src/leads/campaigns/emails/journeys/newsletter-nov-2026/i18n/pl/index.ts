@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "SI, która naprawdę jest po Twojej stronie",
     previewText:
       "Nie przytakuje Ci na wszystko. Jest po to, żeby Cię pchnąć dalej. A do tego właśnie mocno staniała.",
-    greeting: "Cześć,",
     openingBody:
       "Większość SI chce, żebyś czuł się komfortowo. Twoją zbudowaliśmy po to, żeby ruszyć Cię z miejsca.",
     companionTitle: "Towarzysz, nie infolinia",

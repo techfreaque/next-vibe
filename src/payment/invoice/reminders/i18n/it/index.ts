@@ -235,8 +235,6 @@ export const translations: typeof enTranslations = {
     },
     previewText:
       "Fattura {{invoiceNumber}}: saldo aperto {{amount}}, scadenza {{dueDate}}.",
-    greeting: "Gentile {{customerName}},",
-    greetingFallback: "Gentile cliente,",
     intro: {
       pre_due:
         "Le ricordiamo che la fattura {{invoiceNumber}} di {{companyName}} scade il {{dueDate}}. Il saldo residuo è {{amount}}.",

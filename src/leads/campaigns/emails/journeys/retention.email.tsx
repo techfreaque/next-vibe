@@ -10,6 +10,7 @@ import { EmailCampaignStage } from "next-vibe/identity/lead/enum";
 import React from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { CampaignEmailLayout } from "@/messenger/providers/email/smtp-client/components/campaign_email_layout.email";
 import { HumanCTAButton } from "@/messenger/providers/email/smtp-client/components/human_cta_button.email";
 import { HumanText } from "@/messenger/providers/email/smtp-client/components/human_text.email";
@@ -39,7 +40,9 @@ export const retentionInitialEmail: EmailTemplateFunction = async ({
       unsubscribeUrl={unsubscribeUrl}
       tracking={tracking}
     >
-      <HumanText variant="greeting">{t("initial.greeting")}</HumanText>
+      <HumanText variant="greeting">
+        <MailGreeting locale={locale} tone="hey" />
+      </HumanText>
 
       <HumanText variant="body">{t("initial.thankYou")}</HumanText>
 
@@ -90,7 +93,9 @@ export const retentionFollowup1Email: EmailTemplateFunction = ({
       unsubscribeUrl={unsubscribeUrl}
       tracking={tracking}
     >
-      <HumanText variant="greeting">{t("followup1.greeting")}</HumanText>
+      <HumanText variant="greeting">
+        <MailGreeting locale={locale} tone="hey" />
+      </HumanText>
 
       <HumanText variant="body">{t("followup1.newFeature")}</HumanText>
 
@@ -135,7 +140,9 @@ export const retentionFollowup2Email: EmailTemplateFunction = ({
       unsubscribeUrl={unsubscribeUrl}
       tracking={tracking}
     >
-      <HumanText variant="greeting">{t("followup2.greeting")}</HumanText>
+      <HumanText variant="greeting">
+        <MailGreeting locale={locale} tone="hey" />
+      </HumanText>
 
       <HumanText variant="body">{t("followup2.milestone")}</HumanText>
 
@@ -178,7 +185,9 @@ export const retentionFollowup3Email: EmailTemplateFunction = ({
       unsubscribeUrl={unsubscribeUrl}
       tracking={tracking}
     >
-      <HumanText variant="greeting">{t("followup3.greeting")}</HumanText>
+      <HumanText variant="greeting">
+        <MailGreeting locale={locale} tone="hey" />
+      </HumanText>
 
       <HumanText variant="body">{t("followup3.roadmap")}</HumanText>
 
@@ -221,7 +230,9 @@ export const retentionNurtureEmail: EmailTemplateFunction = ({
       unsubscribeUrl={unsubscribeUrl}
       tracking={tracking}
     >
-      <HumanText variant="greeting">{t("nurture.greeting")}</HumanText>
+      <HumanText variant="greeting">
+        <MailGreeting locale={locale} tone="hey" />
+      </HumanText>
 
       <HumanText variant="body">{t("nurture.appreciation")}</HumanText>
 
@@ -264,7 +275,9 @@ export const retentionReactivationEmail: EmailTemplateFunction = ({
       unsubscribeUrl={unsubscribeUrl}
       tracking={tracking}
     >
-      <HumanText variant="greeting">{t("reactivation.greeting")}</HumanText>
+      <HumanText variant="greeting">
+        <MailGreeting locale={locale} tone="hey" />
+      </HumanText>
 
       <HumanText variant="body">{t("reactivation.loyalty")}</HumanText>
 

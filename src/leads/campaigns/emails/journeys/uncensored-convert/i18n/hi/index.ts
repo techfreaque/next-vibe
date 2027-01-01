@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "कुछ मिला है जो आपसे शेयर करना ज़रूरी था",
     previewText: "पता नहीं आपको यह क्यों बता रहा हूँ, पर सुनिए",
-    greeting: "नमस्ते,",
     opening:
       "वैसे मैं आमतौर पर कोल्ड ईमेल नहीं भेजता। सच कहूँ तो मुझे वे थोड़े चिढ़ाने वाले लगते हैं। पर कुछ हफ़्ते पहले मुझे ऐसी चीज़ मिली जिसके बारे में मैं लोगों को बताता रहता हूँ, तो सोचा लिखकर ही भेज दूँ।",
     discovery:
@@ -20,7 +19,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "मैं इसे असल में किस काम में इस्तेमाल करता हूँ",
     previewText: "ठोस चीज़ें, हवा-हवाई वादे नहीं",
-    greeting: "नमस्ते,",
     recap:
       "कुछ हफ़्ते पहले मैंने आपको unbottled.ai के बारे में लिखा था। अगर अब भी दिलचस्पी है, तो तब से मैंने इससे जो असल काम किए हैं वे ये हैं:",
     useCases:
@@ -34,7 +32,7 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "ChatGPT की वह ख़ास बात जिसने मुझे परेशान किया",
     previewText: "और unbottled.ai ने उसे कैसे ठीक किया",
-    greeting: "इस बारे में मेरी तरफ़ से यह आख़िरी मेल है, वादा।",
+    opening: "इस बारे में मेरी तरफ़ से यह आख़िरी मेल है, वादा।",
     specificExample:
       "मुझे एक सप्लीमेंट ब्रांड की कॉपी लिखनी थी जो बड़े दावे करता है। हर मेनस्ट्रीम AI या तो उन्हें हल्का कर देता था या सीधा मना कर देता था। मैंने क़रीब 45 मिनट गोल-गोल घूमकर बर्बाद किए। unbottled.ai पर आया तो 8 मिनट में कॉपी तैयार थी। क्लाइंट ने उसी दिन मंज़ूर कर दी।",
     comparison:
@@ -47,7 +45,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "ठीक है, इसके बाद रुक जाऊँगा",
     previewText: "बस यहाँ छोड़ रहा हूँ",
-    greeting: "नमस्ते,",
     lastPitch:
       "मैं unbottled.ai के बारे में कुछ ईमेल भेज चुका हूँ और इसके बाद चुप हो जाऊँगा। अगर यह आपके काम का नहीं है, तो बिल्कुल ठीक है।",
     honesty:
@@ -58,7 +55,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "कुछ नया जुड़ा है, बताना बनता है",
     previewText: "unbottled.ai पर छोटा सा अपडेट",
-    greeting: "नमस्ते,",
     newFeature:
       "बस छोटा सा मेल। unbottled.ai ने हाल में कुछ नए मॉडल जोड़े हैं, जिनमें कुछ लंबे कंटेंट के लिए ख़ास अच्छे हैं। अगर आप लेख, रिपोर्ट या स्क्रिप्ट ज़्यादा लिखते हैं, तो पहले से काफ़ी बेहतर है।",
     stillRelevant:
@@ -69,7 +65,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "एक बार फिर लौटकर",
     previewText: "जब मैंने पहली बार बताया था, तब से काफ़ी कुछ बदल गया है",
-    greeting: "नमस्ते,",
     checkIn:
       "मुझे पता है कि unbottled.ai का ज़िक्र किए काफ़ी समय हो गया। मैं इसे इस्तेमाल करता रहा और यह सच में बेहतर हुआ है: तेज़ जवाब, ज़्यादा मॉडल और कुछ खुरदुरे हिस्से ठीक हो गए।",
     update:

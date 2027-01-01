@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Jestem afiliantem dla tego. Oto dlaczego to ma znaczenie.",
     previewText: "transparentny od początku - zarabiam jeśli się zapiszesz",
-    greeting: "Hej,",
     opening:
       "Chcę być szczery przed powiedzeniem czegokolwiek innego: jestem afiliantem unbottled.ai, co oznacza, że zarabiam prowizję jeśli zapiszesz się przez mój link. Mówię ci to, bo współpracuję afiliacyjnie tylko z rzeczami, których faktycznie używam - i myślę, że ta różnica ma znaczenie.",
     myStory:
@@ -21,7 +20,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "co zrobiłem z tym w tym tygodniu (prawdziwa praca)",
     previewText: "konkretne przypadki użycia, nie hype",
-    greeting: "Hej,",
     thisWeek:
       "Krótka aktualizacja. W tym tygodniu użyłem unbottled.ai do napisania maili onboardingowych dla nowego przepływu użytkownika klienta SaaS. Sześć maili, dwa warianty każdego, kompletnie z opcjami tematów. Moim starym procesem zajęłoby to prawie cały dzień. Zajęło około 90 minut.",
     clientWork:
@@ -35,7 +33,6 @@ export const translations: typeof enTranslations = {
     subject: "część afiliacyjna jest też właściwie ciekawa",
     previewText:
       "jak pasywny dochód z narzędzia, którego używasz, faktycznie działa",
-    greeting: "Hej,",
     anotherUseCase:
       "Kolejny tydzień, kolejny prawdziwy przypadek użycia: użyłem unbottled.ai do napisania maili akwizycyjnych, które teraz wysyłam - w tym tego, co jest trochę okrężne, ale też trochę dowodzi sensu.",
     passiveIncome:
@@ -50,7 +47,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "ostatni mail ode mnie w tej sprawie, obiecuję",
     previewText: "jedna liczba, która mnie zastanowiła",
-    greeting: "Hej,",
     monthlyEarnings:
       "Będę krótki. W zeszłym miesiącu zarobiłem 147€ prowizji afiliacyjnej z unbottled.ai tylko od ludzi, którym o tym wspomniałem mimochodem. To nie jest biznes, ale to miły bonus za polecanie czegoś, z czego i tak korzystam.",
     noHardSell:
@@ -61,7 +57,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "mały trik promptowy, który oszczędza mi czas",
     previewText: "działa szczególnie dobrze z unbottled.ai",
-    greeting: "Hej,",
     tip: 'Szybki trik, którego używam: kiedy muszę napisać coś w konkretnym głosie marki, wklejam 3 przykłady istniejących treści i piszę "napisz w tym stylu" przed właściwą prośbą. unbottled.ai jest szczególnie dobry w uchwyceniu tego, bo nie dodaje własnego owijania w bawełnę czy łagodzenia na wierzchu.',
     freeValue:
       "Tym razem bez pchania afiliacyjnego - po prostu coś, co działa. Jeśli jeszcze nie próbowałeś unbottled.ai i chcesz, link nadal jest tu.",
@@ -71,7 +66,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "wprowadzili kilka zmian wartych poznania",
     previewText: "aktualizacja unbottled.ai + nadal mój link afiliacyjny",
-    greeting: "Hej,",
     update:
       "Minęło kilka miesięcy. unbottled.ai stał się zauważalnie szybszy i dodali nowe poziomy modeli. Ten, którego teraz używam najczęściej, jest lepszy w utrzymaniu długich dokumentów bez zbaczania z tematu.",
     newOpportunity:

@@ -88,8 +88,6 @@ export const translations: typeof enTranslations = {
       next: "Pôvodný nákup zostáva nedokončený. Kredity môžete použiť zo svojho zostatku. Referenčné číslo NOWPayments {{itemName}}.",
       cta: "Zobraziť kredity",
     },
-    greeting: "Ahoj {{privateName}},",
-    greetingNoName: "Ahoj,",
     processor:
       "Platby kartou pre nás spracúva {{processorName}}, preto na výpise z karty uvidíš platbu od {{processorName}}.",
     help: "Otázky? Stačí odpovedať na tento e-mail.",

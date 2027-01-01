@@ -23,7 +23,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "Bank Twojej karty zakwestionował płatność. Pieniądze wróciły, kredyty z niej zostały usunięte.",
     headline: "Twoja płatność wróciła na kartę",
-    greeting: "Cześć {{privateName}},",
     returned:
       "Bank Twojej karty zakwestionował płatność dla {{appName}}, więc pieniądze wróciły na Twoją kartę.",
     creditsRemoved: "Kredyty z tej płatności usunęliśmy z Twojego konta.",

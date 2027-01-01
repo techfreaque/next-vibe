@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "AI Anda kini bisa mengingat, merenung, dan bekerja",
     previewText:
       "Cortex, Dreamer, dan Autopilot membantu AI Anda makin memahami Anda. Beri masukan jujur dan dapatkan {{credits}} kredit.",
-    greeting: "Halo,",
     honestIntro:
       "Ada kabar besar. Dalam beberapa minggu terakhir, kami merilis banyak pembaruan. Kali ini, yang berubah adalah cara AI bekerja dan seberapa baik ia mengenal Anda.",
     honestAdmission:

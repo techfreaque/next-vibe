@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "gracias por suscribirte, estás en buena compañía",
     previewText: "una nota breve del equipo",
-    greeting: "Hola,",
     thankYou:
       "Gracias por suscribirte a unbottled.ai. Tu apoyo financia directamente el desarrollo y nos mantiene independientes.",
     valueSummary:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "una función nueva que quizá no has visto",
     previewText: "la lanzamos la semana pasada",
-    greeting: "Hola,",
     newFeature:
       "Acabamos de lanzar una función en la que llevábamos tiempo trabajando: el modo de comparación de modelos. Lanza el mismo prompt a varios modelos a la vez y compara las respuestas.",
     howToUse:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "le estás sacando más partido que la mayoría",
     previewText: "un truco rápido para ir más allá",
-    greeting: "Hola,",
     milestone:
       "Los suscriptores como tú usan unbottled.ai bastante más que los usuarios gratuitos. Eso nos dice que le estás sacando valor real.",
     insiderTip:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "¿qué deberíamos construir ahora?",
     previewText: "de verdad leemos esto",
-    greeting: "Hola,",
     roadmap:
       "Estamos planificando el próximo trimestre de desarrollo y queremos saber qué es lo más importante para los suscriptores. ¿Qué función haría que unbottled.ai fuera 10 veces más útil para ti?",
     feedback:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "un año sin sermones",
     previewText: "gracias por seguir aquí",
-    greeting: "Hola,",
     appreciation:
       "Gracias por seguir con unbottled.ai. Cada suscriptor que se queda nos confirma que estamos construyendo algo que vale la pena.",
     exclusiveContent:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "una gran actualización que merece la pena ver",
     previewText: "no hemos parado",
-    greeting: "Hola,",
     loyalty:
       "Llevas tiempo con nosotros y queremos asegurarnos de que conoces todo lo que hemos lanzado últimamente.",
     bigUpdate:

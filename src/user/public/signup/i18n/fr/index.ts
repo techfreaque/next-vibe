@@ -54,8 +54,6 @@ export const translations: typeof enTranslations = {
     validity: "Le code et le lien sont valables {{minutes}} minutes.",
     ignore:
       "Vous n’avez pas demandé d’inscription ? Vous pouvez ignorer cet e-mail.",
-    greeting: "Bonjour {{name}},",
-    greetingPlain: "Bonjour,",
     bounce:
       "Le message envoyé à {{email}} nous est revenu. Corrigez votre adresse pour recevoir un nouveau code.",
     invalid:
@@ -512,7 +510,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "Salut {{privateName}}, ton compte est prêt. Modèles non censurés, open source, plus Claude, GPT, Gemini et DeepSeek ({{modelCount}} au total). Gratuit, sans carte.",
     headline: "Votre compte gratuit est actif. Sans sermon.",
-    greeting: "Salut {{privateName}},",
     intro:
       "Questions gênantes, opinions controversées, sujets tabous qu’on n’ose pas aborder en public : sur {{appName}}, c’est vous qui décidez de quoi parler. Choisissez entre modèles sans censure, open source, plus Claude, GPT, Gemini et DeepSeek dans un seul compte.",
     models: {

@@ -10,7 +10,6 @@ export const translations: typeof enTranslations = {
     title: "Senha redefinida",
     subject: "Sua senha do {{appName}} foi redefinida",
     previewText: "A senha do {{appName}} foi redefinida. Você já pode entrar.",
-    greeting: "Oi, {{name}}!",
     successMessage:
       "Sua senha foi redefinida. Você já pode entrar com a nova senha.",
     securityTitle: "Não foi você quem redefiniu a senha?",

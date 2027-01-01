@@ -1140,7 +1140,6 @@ export const translations: typeof enTranslations = {
     subject: "Konfirmasi alamat email baru Anda untuk {{appName}}",
     title: "Konfirmasi alamat email baru",
     previewText: "Satu klik dan {{appName}} akan memakai alamat ini.",
-    greeting: "Halo {{name}},",
     body: "Anda meminta penggantian alamat email akun {{appName}} Anda. Konfirmasi alamat email baru Anda untuk menyelesaikan perubahan. Sampai Anda mengonfirmasi, alamat email lama Anda tetap terhubung dengan akun.",
     button: "Konfirmasi alamat email baru",
     expiry:

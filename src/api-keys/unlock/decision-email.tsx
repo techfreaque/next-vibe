@@ -3,6 +3,7 @@ import { Text } from "@react-email/text";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ReactElement } from "react";
 
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 
@@ -26,6 +27,7 @@ export function ApiDecisionEmail({
   tracking,
   recipientEmail,
   subject,
+  name,
   lines,
   buttons,
   notes,
@@ -34,6 +36,7 @@ export function ApiDecisionEmail({
   tracking: TrackingContext;
   recipientEmail: string;
   subject: string;
+  name: string;
   /** The decision and what the reader can do next. */
   lines: string[];
   buttons: DecisionMailButton[];
@@ -44,10 +47,13 @@ export function ApiDecisionEmail({
     <EmailTemplate
       locale={locale}
       title={subject}
-      previewText={lines[1] ?? subject}
+      previewText={lines[0] ?? subject}
       recipientEmail={recipientEmail}
       tracking={tracking}
     >
+      <Text>
+        <MailGreeting locale={locale} tone="hello" name={name} />
+      </Text>
       {lines.map((line) => (
         <Text key={line}>{line}</Text>
       ))}

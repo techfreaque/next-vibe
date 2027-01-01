@@ -20,7 +20,6 @@ export const translations: typeof enTranslations = {
     subject: "Pedido de redefinição de senha da {{appName}}",
     previewText:
       "Redefina sua senha da {{appName}}. O link vale por {{hours}} horas.",
-    greeting: "Oi, {{name}}!",
     requestInfo:
       "Foi solicitada a redefinição da senha da sua conta {{appName}}. Se foi você, use o botão abaixo para definir uma nova senha.",
     buttonText: "Redefinir minha senha",

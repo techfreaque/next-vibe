@@ -18,7 +18,6 @@ export const translations = {
     subject: "Password Reset Request - {{appName}}",
     previewText:
       "Reset your {{appName}} password - link valid for {{hours}} hours.",
-    greeting: "Hey {{name}},",
     requestInfo:
       "A password reset was requested for your {{appName}} account. If you requested it yourself, use the button below to set a new password.",
     buttonText: "Reset My Password",

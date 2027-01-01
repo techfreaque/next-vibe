@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Ďakujeme za predplatné",
     previewText: "Krátka správa od tímu",
-    greeting: "Ahoj,",
     thankYou:
       "Ďakujeme za predplatné unbottled.ai. Tvoja podpora priamo financuje vývoj a pomáha nám zostať nezávislí.",
     valueSummary:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "Nová funkcia, ktorá ti možno unikla",
     previewText: "Pridali sme ju minulý týždeň",
-    greeting: "Ahoj,",
     newFeature:
       "Pridali sme režim porovnávania modelov. Pošli rovnaký prompt viacerým modelom naraz a porovnaj odpovede.",
     howToUse:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "Platformu využívaš viac než väčšina používateľov",
     previewText: "Tip, ako pri opakovaných úlohách ušetriť čas",
-    greeting: "Ahoj,",
     milestone:
       "Predplatitelia využívajú unbottled.ai výrazne viac než používatelia bezplatnej verzie. Teší nás, že ti platforma pomáha pri skutočných úlohách.",
     insiderTip:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "Čo by sme mali pridať?",
     previewText: "Každú odpoveď čítame",
-    greeting: "Ahoj,",
     roadmap:
       "Plánujeme vývoj na ďalší štvrťrok a chceme vedieť, na čom predplatiteľom najviac záleží. Ktorá funkcia by pre teba urobila unbottled.ai desaťkrát užitočnejším?",
     feedback:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Rok bez poučovania",
     previewText: "Ďakujeme, že zostávaš",
-    greeting: "Ahoj,",
     appreciation:
       "Vážime si, že zostávaš s unbottled.ai. Každý predplatiteľ, ktorý pri službe zostáva, nám ukazuje, že má zmysel pokračovať.",
     exclusiveContent:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Veľká aktualizácia, ktorú sa oplatí pozrieť",
     previewText: "Čo pribudlo v poslednom čase",
-    greeting: "Ahoj,",
     loyalty:
       "Si s nami už nejaký čas, preto ti chceme ukázať, čo sme nedávno pridali.",
     bigUpdate:

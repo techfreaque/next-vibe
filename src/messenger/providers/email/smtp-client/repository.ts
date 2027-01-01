@@ -34,6 +34,7 @@ import type { SendMailOptions, Transporter } from "nodemailer";
 import { createTransport } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 
+import { greetRecipient } from "@/messenger/greeting/recipient-name";
 import {
   hasNeverContactRecipient,
   neverContactMessage,
@@ -349,6 +350,8 @@ export class SmtpRepository {
     logger: EndpointLogger,
     observe?: SubmissionObserver,
   ): Promise<ResponseType<SmtpSendResult>> {
+    // Every app mail passes here: the one place that knows who reads it.
+    data = await greetRecipient(data, logger);
     if (data.validUntil && data.templateId) {
       await dropReplacedMails(data.to, data.templateId, logger).catch(
         (error: Error) => {

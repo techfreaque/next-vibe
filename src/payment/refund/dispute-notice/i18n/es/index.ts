@@ -23,7 +23,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "El banco de tu tarjeta disputó un pago. El dinero ha vuelto y los créditos de ese pago se han retirado.",
     headline: "Tu pago ha vuelto a tu tarjeta",
-    greeting: "Hola {{privateName}}:",
     returned:
       "El banco de tu tarjeta abrió una disputa sobre un pago a {{appName}}, así que el dinero ha vuelto a tu tarjeta.",
     creditsRemoved: "Hemos retirado de tu cuenta los créditos de este pago.",

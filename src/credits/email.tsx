@@ -25,6 +25,7 @@ import type { ReactElement } from "react";
 import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import {
   createTrackingContext,
@@ -97,9 +98,7 @@ function CreditPackUserEmail({
           display: "block",
         }}
       >
-        {t("email.creditPack.user.greeting", {
-          privateName: props.privateName,
-        })}
+        <MailGreeting locale={locale} tone="hi" name={props.privateName} />
       </Span>
 
       <Span
@@ -214,7 +213,7 @@ export const creditPackUserEmailTemplate: EmailTemplateDefinition<
     previewFields: {
       privateName: {
         type: "text",
-        label: "email.creditPack.user.greeting",
+        label: "email.creditPack.admin.labelUser",
         defaultValue: "Max",
         required: true,
       },

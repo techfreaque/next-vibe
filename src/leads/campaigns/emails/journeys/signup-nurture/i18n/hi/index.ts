@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "unbottled.ai में स्वागत है: ऐसे शुरू करें",
     previewText: "आप अंदर हैं, अब इसका पूरा फ़ायदा उठाएँ",
-    greeting: "नमस्ते,",
     welcome:
       "स्वागत है। आपने unbottled.ai पर साइन अप किया है, और हम चाहते हैं कि पहले दिन से आपको इसका पूरा फ़ायदा मिले।",
     firstSteps:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "unbottled.ai में आज़माने लायक 3 चीज़ें",
     previewText: "हमारे सबसे सक्रिय यूज़र की छोटी टिप्स",
-    greeting: "नमस्ते,",
     checkIn:
       "बस हालचाल पूछ रहे हैं। उम्मीद है आपको खोजबीन का मौका मिला। हमारे सबसे सक्रिय यूज़र पहले हफ़्ते में ये 3 काम करते हैं:",
     exploreModels:
@@ -27,7 +25,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "आपको कितनी सेंसरशिप चाहिए",
     previewText: "AI क्या कर सकता है और क्या नहीं, यह आप तय करते हैं",
-    greeting: "नमस्ते,",
     preferences:
       "एक फ़ीचर जिसकी आपको जानकारी होनी चाहिए: सेंसरशिप कंट्रोल। AI किस पर बात करेगा और किस पर नहीं, यह आप तय करते हैं।",
     filterControl:
@@ -37,7 +34,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "अब तक कैसा लग रहा है?",
     previewText: "सचमुच जानना चाहते हैं",
-    greeting: "नमस्ते,",
     community:
       "हम जानना चाहते हैं कि आपको अब तक कैसा लगा। क्या चल रहा है? क्या नहीं? इस ईमेल का सीधे जवाब दे सकते हैं।",
     upgrade:
@@ -47,7 +43,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "नए मॉडल आ गए हैं",
     previewText: "कुछ आज़माने लायक जोड़े हैं",
-    greeting: "नमस्ते,",
     newModels:
       "आपके साइन अप के बाद हमने कई नए मॉडल जोड़े हैं, जिनमें लंबे लेखन और कोडिंग के लिए खास तौर पर मज़बूत विकल्प भी हैं।",
     advancedTip:
@@ -57,7 +52,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "ज़रूरत पड़े तो हम यहीं हैं",
     previewText: "हालचाल पूछने आए हैं",
-    greeting: "नमस्ते,",
     stillHere:
       "आपको unbottled.ai पर सक्रिय हुए काफ़ी समय हो गया। जब भी बिना पाबंदी वाला काबिल AI चाहिए, हम यहीं हैं।",
     whatChanged:

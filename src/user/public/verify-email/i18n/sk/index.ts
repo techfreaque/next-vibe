@@ -61,7 +61,6 @@ export const translations: typeof enTranslations = {
     subject: "Potvrď e-mailovú adresu pre {{appName}}",
     title: "Potvrď e-mail",
     previewText: "Potvrď e-mailovú adresu a dokonči vytvorenie účtu.",
-    greeting: "Ahoj, {{name}},",
     body: "Po potvrdení môžeš s účtom využiť až {{credits}} bezplatných kreditov mesačne. Platobnú kartu nepotrebuješ.",
     newsletter:
       "Tento odkaz potvrdí aj odber noviniek. Po prihlásení si môžeš overiť, či tvoj účet dostal bonus.",
@@ -79,7 +78,6 @@ export const translations: typeof enTranslations = {
     subject: "E-mailová adresa tvojho účtu {{appName}} sa zmenila",
     title: "Tvoja e-mailová adresa sa zmenila",
     previewText: "Tvoj účet {{appName}} už túto adresu nepoužíva.",
-    greeting: "Ahoj, {{name}},",
     body: "tvoj účet {{appName}} odteraz používa adresu {{email}}. Adresou {{oldEmail}} sa už neprihlásiš a e-maily k účtu ti budú chodiť na novú adresu.",
     notYouTitle: "Nebol si to ty?",
     notYou:

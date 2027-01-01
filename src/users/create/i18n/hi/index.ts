@@ -370,7 +370,6 @@ export const translations: typeof enTranslations = {
     subject: "{{appName}} पर आपका अकाउंट",
     preview: "अपना पासवर्ड सेट करें और साइन इन करें",
     title: "आपका अकाउंट तैयार है",
-    greeting: "नमस्ते {{name}},",
     body: "एडमिन ने {{appName}} पर आपके लिए अकाउंट बनाया है। आप इस ईमेल पते से साइन इन करेंगे: {{email}}. पहले अपना पासवर्ड सेट करें।",
     button: "पासवर्ड सेट करें",
     expiry:

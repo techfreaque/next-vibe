@@ -372,7 +372,6 @@ export const translations: typeof enTranslations = {
     subject: "Váš účet v {{appName}}",
     preview: "Nastavte si heslo a prihláste sa",
     title: "Váš účet je pripravený",
-    greeting: "Dobrý deň, {{name}},",
     body: "správca vám vytvoril účet v {{appName}}. Prihlasujete sa touto e-mailovou adresou: {{email}}. Najprv si nastavte heslo.",
     button: "Nastaviť heslo",
     expiry:

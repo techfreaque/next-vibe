@@ -3,7 +3,6 @@ export const translations = {
     subject: "An AI that's actually on your side",
     previewText:
       "It won't just agree with everything. It's here to help you get somewhere. And it just got a lot cheaper.",
-    greeting: "Hey,",
     openingBody:
       "Most AI wants to keep you comfortable. We built yours to keep you moving.",
     companionTitle: "A companion, not a help desk",

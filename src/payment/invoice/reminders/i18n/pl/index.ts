@@ -237,8 +237,6 @@ export const translations: typeof enTranslations = {
     },
     previewText:
       "Faktura {{invoiceNumber}}: pozostała kwota {{amount}}, termin {{dueDate}}.",
-    greeting: "Dzień dobry {{customerName}},",
-    greetingFallback: "Dzień dobry,",
     intro: {
       pre_due:
         "Przypominamy uprzejmie, że termin płatności faktury {{invoiceNumber}} od {{companyName}} upływa {{dueDate}}. Pozostała kwota do zapłaty to {{amount}}.",

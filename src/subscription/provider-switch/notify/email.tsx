@@ -21,6 +21,7 @@ import type { ReactElement } from "react";
 import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 import { getPricingParams } from "@/products/repository-client";
 
@@ -128,7 +129,9 @@ function PlanMoveNoticeEmail({
       tracking={tracking}
       showFeedback={false}
     >
-      <Span style={text}>{t("email.greeting", params)}</Span>
+      <Span style={text}>
+        <MailGreeting locale={locale} tone="hi" name={props.privateName} />
+      </Span>
       <Span style={{ ...text, fontWeight: "700", color: "#111827" }}>
         {t(planMoveNoticeIntroKey(props), params)}
       </Span>

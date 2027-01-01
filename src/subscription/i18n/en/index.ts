@@ -633,7 +633,6 @@ export const translations = {
       previewText:
         "{{privateName}}, you're live. {{subscriptionCredits}} credits/month, {{modelCount}} chat models, zero restrictions.",
       activeBadge: "Active",
-      greeting: "Hey {{privateName}},",
       intro:
         "Your {{appName}} subscription is active. All {{modelCount}} chat models are yours from now on.",
       models: {

@@ -381,7 +381,6 @@ export const translations: typeof enTranslations = {
     subject: "Twoje konto w {{appName}}",
     preview: "Ustaw hasło i zaloguj się",
     title: "Twoje konto jest gotowe",
-    greeting: "Cześć {{name}},",
     body: "administrator założył dla ciebie konto w {{appName}}. Logujesz się tym adresem e-mail: {{email}}. Najpierw ustaw hasło.",
     button: "Ustaw hasło",
     expiry:

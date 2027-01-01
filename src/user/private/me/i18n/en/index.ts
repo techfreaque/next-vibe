@@ -1109,7 +1109,6 @@ export const translations = {
     subject: "Confirm your new email address for {{appName}}",
     title: "Confirm your new email address",
     previewText: "One click and {{appName}} uses this address.",
-    greeting: "Hi {{name}},",
     body: "You asked to change the email address of your {{appName}} account. Please confirm your new email address to finish the change. Until you confirm, your current email address stays linked to your account.",
     button: "Confirm new email address",
     expiry:

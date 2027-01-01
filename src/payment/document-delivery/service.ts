@@ -46,6 +46,7 @@ import {
 } from "@/finance/pdf/payment-qr";
 import { buildCiiInvoice } from "@/finance/pdf/zugferd-cii";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { mailGreeting } from "@/messenger/greeting/greeting";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import { systemMailboxEnv } from "@/messenger/system-mailbox/env";
 import { readProviderIssued } from "@/payment/accounting/provider-document";
@@ -905,6 +906,11 @@ export class DocumentDeliveryService {
             });
 
     const lines: string[] = [
+      mailGreeting(
+        mailLocale,
+        "formal",
+        params.recipientName ?? doc.defaultRecipientName,
+      ),
       mailT("deliver.bodyIntro", { document: doc.documentNumber }),
     ];
     if (params.customMessage?.trim()) {

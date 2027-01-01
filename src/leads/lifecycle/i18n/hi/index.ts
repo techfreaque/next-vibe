@@ -221,8 +221,6 @@ export const translations: typeof enTranslations = {
       ps: "P.S. ज़्यादा से ज़्यादा मॉडल कुछ ऐसा कहेगा जिससे आप सहमत न हों। इसे बहस कहते हैं।",
     },
     signoffFounder: "Max",
-    greeting: "नमस्ते,",
-    greetingNamed: "नमस्ते {{name}},",
     signoff: "unbottled.ai टीम",
     senderName: "unbottled.ai",
     unsubscribeText: "अनसब्सक्राइब करें:",

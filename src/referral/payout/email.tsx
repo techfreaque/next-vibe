@@ -22,6 +22,7 @@ import { z } from "zod";
 
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
@@ -93,6 +94,9 @@ function PayoutUserEmail({
           : tracking
       }
     >
+      <Span style={{ display: "block", fontSize: "16px", color: "#374151" }}>
+        <MailGreeting locale={locale} tone="hi" />
+      </Span>
       <Span style={{ fontSize: "16px", lineHeight: "1.6", color: "#374151" }}>
         {isCrypto
           ? t("payout.email.user.bodyCrypto", {

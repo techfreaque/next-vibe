@@ -138,7 +138,6 @@ export const translations = {
     previewTextPastDue:
       "Pay once with the new provider and your {{planName}} plan is back right away.",
     headline: "Switch payment provider and keep your plan",
-    greeting: "Hi {{privateName}},",
     intro:
       "Our card payment provider no longer processes payments for {{appName}}. To keep your {{planName}} plan, switch to the new payment provider by {{deadline}}. Your paid time runs as normal until then. Without the switch, your plan ends on {{deadline}}. Your credits stay on your account.",
     introPastDue:

@@ -178,8 +178,6 @@ export const translations = {
       subject: "You're on the list. New uncensored AI models first.",
       confirm_subject: "Confirm your newsletter subscription",
       preview: "New models, comparisons and news on features.",
-      greeting_with_name: "Hi {{name}},",
-      greeting: "Hi,",
       message:
         "Which new AI models are out? How do they differ? Which ones also answer controversial questions? The {{appName}} newsletter tells you what changes on the platform and what it means for you.",
       what_to_expect: "What you get:",

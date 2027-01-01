@@ -552,7 +552,6 @@ export const translations: typeof enTranslations = {
       title: "Jawaban atas permintaan dukungan Anda ({{ticketRef}})",
       notice: "Tim dukungan sudah membalas tiketmu.",
       previewText: "Balasan baru untuk: {{title}}",
-      greeting: "Halo {{name}},",
       cta: "Lihat jawaban dukungan",
       credited:
         "Hadiah masukan Anda untuk {{ticketRef}}: +{{amount}} kredit, masuk ke akun Anda pada {{date}}.",

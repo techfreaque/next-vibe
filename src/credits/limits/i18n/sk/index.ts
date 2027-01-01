@@ -179,7 +179,6 @@ export const translations: typeof enTranslations = {
     approvedSubjectMonth: "Odteraz máš {{amount}} kreditov na mesiac",
     approvedNone: "Už nemáš žiadny limit",
     declinedSubject: "Tvoj limit ostáva bez zmeny",
-    greeting: "Ahoj {{name}},",
     approvedBody: "tvoj nový limit platí hneď.",
     declinedBody: "správca zamietol tvoju žiadosť.",
     noteTitle: "Odpoveď:",

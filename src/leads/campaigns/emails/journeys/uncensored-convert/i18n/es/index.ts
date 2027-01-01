@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "encontré algo que tenía que compartir contigo",
     previewText: "ni siquiera sé por qué te cuento esto, pero allá va",
-    greeting: "Hola,",
     opening:
       "Vale, normalmente no mando correos en frío. De hecho, me suelen resultar un poco pesados. Pero hace unas semanas encontré algo que no dejo de recomendar a todo el mundo y pensé en dejarlo por escrito.",
     discovery:
@@ -21,7 +20,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "para qué la he estado usando de verdad",
     previewText: "cosas concretas, no promesas vagas",
-    greeting: "Hola de nuevo,",
     recap:
       "Hace unas semanas te escribí sobre unbottled.ai. Por si sigues teniendo curiosidad, aquí tienes algunas cosas reales que he hecho con ella desde entonces:",
     useCases:
@@ -36,7 +34,7 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "lo que más me sacaba de quicio de ChatGPT",
     previewText: "y por qué unbottled.ai me lo solucionó",
-    greeting: "Último correo mío sobre esto, lo prometo.",
+    opening: "Último correo mío sobre esto, lo prometo.",
     specificExample:
       "Quería escribir los textos para una marca de suplementos con mensajes contundentes. Todas las IA convencionales los aguaban o los rechazaban de plano. Me tiré unos 45 minutos dando vueltas en círculo. Cambié a unbottled.ai y en 8 minutos tenía el texto listo. El cliente lo aprobó ese mismo día.",
     comparison:
@@ -49,7 +47,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "vale, después de este paro",
     previewText: "solo te dejo esto por aquí",
-    greeting: "Hola,",
     lastPitch:
       "Ya te he mandado un par de correos sobre unbottled.ai y lo dejo aquí después de este. Si no encaja con lo que haces, totalmente comprensible.",
     honesty:
@@ -60,7 +57,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "han añadido algo que merece la pena mencionar",
     previewText: "pequeña novedad en unbottled.ai",
-    greeting: "Hola,",
     newFeature:
       "Solo una nota corta. unbottled.ai lanzó hace poco nuevos modelos, incluidos algunos especialmente buenos para textos largos. Si escribes muchos artículos, informes o guiones, se nota un salto claro respecto a antes.",
     stillRelevant:
@@ -71,7 +67,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "paso a saludar una última vez",
     previewText: "han cambiado muchas cosas desde que te hablé de esto",
-    greeting: "Hola,",
     checkIn:
       "Sé que ha pasado tiempo desde la última vez que mencioné unbottled.ai. He seguido usándolo y ha mejorado de verdad: respuestas más rápidas, más modelos donde elegir y han pulido varios detalles.",
     update:

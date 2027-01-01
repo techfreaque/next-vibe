@@ -374,7 +374,6 @@ export const translations: typeof enTranslations = {
     subject: "Akun Anda di {{appName}}",
     preview: "Buat kata sandi lalu masuk",
     title: "Akun Anda sudah siap",
-    greeting: "Halo {{name}},",
     body: "Admin sudah membuat akun untuk Anda di {{appName}}. Anda masuk dengan alamat email ini: {{email}}. Buat kata sandi dulu.",
     button: "Buat kata sandi",
     expiry:

@@ -182,7 +182,6 @@ export const translations = {
     approvedSubjectMonth: "You can now use {{amount}} credits per month",
     approvedNone: "Your limit has been removed",
     declinedSubject: "Your limit stays as it is",
-    greeting: "Hello {{name}},",
     approvedBody: "your new limit applies right away.",
     declinedBody: "an administrator has declined your request.",
     noteTitle: "Their answer:",

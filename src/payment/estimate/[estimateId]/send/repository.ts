@@ -24,6 +24,7 @@ import { companies } from "@/companies/db";
 import { moveDealWithQuote } from "@/crm/opportunity/shared/quote";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { mailGreeting } from "@/messenger/greeting/greeting";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
 import { paymentEstimates } from "../../../db";
@@ -131,11 +132,10 @@ export class EstimateSendRepository {
             number: estimate.estimateNumber,
             company,
           }),
-          text: t("email.text", {
-            number: estimate.estimateNumber,
-            company,
-            url: viewUrl,
-          }),
+          text: `${mailGreeting(locale, "formal", estimate.customerName)}\n\n${t(
+            "email.text",
+            { number: estimate.estimateNumber, company, url: viewUrl },
+          )}`,
         }).catch(() => false);
         if (delivered) {
           emailedTo = emailTo;

@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "zauważyliśmy, że odszedłeś",
     previewText: "bez urazy - chcieliśmy tylko sprawdzić",
-    greeting: "Hej,",
     noticed:
       "Zauważyliśmy, że twoja subskrypcja wygasła. Żadnego twardego sprzedawania - po prostu chcieliśmy się odzwać raz i sprawdzić, czy mogliśmy coś zrobić lepiej.",
     whatChanged:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "oto co się zmieniło od kiedy odszedłeś",
     previewText: "kilka rzeczy wartych wiedzenia",
-    greeting: "Hej,",
     improvements:
       "Od czasu anulowania dostarczyliśmy kilka znaczących ulepszeń, które mogą odnosić się do tego, co nie działało dla ciebie.",
     specificChange:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "oferta dla powracającego subskrybenta",
     previewText: "30% zniżki na pierwszy miesiąc po powrocie",
-    greeting: "Hej,",
     specialOffer:
       "Chcemy ułatwić powrót i wypróbowanie tego, co zbudowaliśmy. Przez najbliższe 7 dni oferujemy powracającym subskrybentom 30% zniżki na pierwszy miesiąc.",
     offerDetails:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "ostatnia wiadomość od nas",
     previewText: "po tym zostawiamy cię w spokoju",
-    greeting: "Hej,",
     lastAttempt:
       "To jest ostatni mail, który wyślemy o powrocie do unbottled.ai. Nie chcemy być irytujący.",
     honesty:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "duża aktualizacja od unbottled.ai",
     previewText: "przeszliśmy długą drogę",
-    greeting: "Hej,",
     majorUpdate:
       "Minęło trochę czasu od kiedy byłeś subskrybentem. Wprowadziliśmy duże ulepszenia: nowe modele, szybsza wydajność, przeprojektowany interfejs i dostęp do API dla zaawansowanych użytkowników.",
     gentleInvite:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "nadal tu jesteśmy, jeśli nas potrzebujesz",
     previewText: "jedna ostatnia notatka",
-    greeting: "Hej,",
     longTime:
       "Minęło dużo czasu odkąd byłeś subskrybentem unbottled.ai. Nadal budujemy to samo: platformę AI, która szanuje twój intelekt i twój czas.",
     finalOffer:

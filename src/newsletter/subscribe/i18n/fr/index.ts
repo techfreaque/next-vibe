@@ -187,8 +187,6 @@ export const translations: typeof enTranslations = {
       subject: "Tu es sur la liste : nouveaux modèles non censurés en premier",
       confirm_subject: "Confirmez votre inscription à la newsletter",
       preview: "Nouveaux modèles, comparatifs et nouveautés sur les fonctions.",
-      greeting_with_name: "Salut {{name}},",
-      greeting: "Salut,",
       message:
         "Quels nouveaux modèles d’IA sont disponibles ? Où sont les différences ? Lesquels répondent aussi aux questions controversées ? La newsletter {{appName}} vous dit ce qui change sur la plateforme et ce que cela vous apporte.",
       what_to_expect: "Ce que tu reçois :",

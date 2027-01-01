@@ -20,7 +20,6 @@ export const translations: typeof enTranslations = {
     subject: "Richiesta di ripristino della password di {{appName}}",
     previewText:
       "Ripristina la tua password di {{appName}}. Il link è valido per {{hours}} ore.",
-    greeting: "Ciao {{name}},",
     requestInfo:
       "È stato richiesto il ripristino della password del tuo account {{appName}}. Se l'hai richiesto tu, usa il pulsante qui sotto per impostare una nuova password.",
     buttonText: "Ripristina la mia password",

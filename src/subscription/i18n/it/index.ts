@@ -644,7 +644,6 @@ export const translations: typeof enTranslations = {
       previewText:
         "{{privateName}}, ci sei. {{subscriptionCredits}} crediti al mese, {{modelCount}} modelli di chat, zero restrizioni.",
       activeBadge: "Attivo",
-      greeting: "Ciao {{privateName}},",
       intro:
         "Il tuo abbonamento a {{appName}} è attivo. Da subito hai a disposizione tutti i {{modelCount}} modelli di chat.",
       models: {

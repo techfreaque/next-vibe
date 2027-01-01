@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "znalazłem coś, czym musiałem się podzielić",
     previewText: "sam nie wiem dlaczego ci to piszę, ale tu jesteśmy",
-    greeting: "Hej,",
     opening:
       "Normalnie nie piszę zimnych maili. Szczerze mówiąc uważam je za irytujące. Ale kilka tygodni temu znalazłem coś, o czym ciągle mówię i pomyślałem, że po prostu to zapiszę.",
     discovery:
@@ -21,7 +20,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "do czego właściwie tego używam",
     previewText: "konkretne rzeczy, nie mgliste obietnice",
-    greeting: "Hej znowu,",
     recap:
       "Kilka tygodni temu wysłałem ci coś o unbottled.ai. Na wypadek gdybyś nadal był ciekaw, oto kilka rzeczy, które od tamtej pory z nim zrobiłem:",
     useCases:
@@ -36,7 +34,7 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "konkretna rzecz, która mnie irytowała w ChatGPT",
     previewText: "i dlaczego unbottled.ai to dla mnie rozwiązało",
-    greeting: "Ostatni mail ode mnie w tej sprawie, obiecuję.",
+    opening: "Ostatni mail ode mnie w tej sprawie, obiecuję.",
     specificExample:
       "Chciałem napisać copy dla marki suplementów, która robi odważne twierdzenia. Każde główne AI albo je rozmywało, albo po prostu odmawiało. Spędziłem może 45 minut kręcąc się w kółko. Przeszedłem na unbottled.ai, miałem copy w 8 minut. Klient zatwierdził go tego samego dnia.",
     comparison:
@@ -49,7 +47,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "dobra, po tym przestaję",
     previewText: "po prostu to tu zostawiam",
-    greeting: "Hej,",
     lastPitch:
       "Wysłałem kilka maili o unbottled.ai i po tym dam spokój. Jeśli to nie jest istotne dla tego co robisz, totalnie rozumiem.",
     honesty:
@@ -60,7 +57,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "dodali coś wartego wspomnienia",
     previewText: "małe update o unbottled.ai",
-    greeting: "Hej,",
     newFeature:
       "Krótko. unbottled.ai ostatnio wprowadził nowe opcje modeli, w tym takie, które są szczególnie dobre do długich treści. Jeśli piszesz dużo artykułów, raportów lub skryptów, jest zauważalnie lepszy niż był.",
     stillRelevant:
@@ -71,7 +67,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "wracam do tematu jeszcze raz",
     previewText: "dużo się zmieniło od kiedy pierwsza o tym wspomniałem",
-    greeting: "Hej,",
     checkIn:
       "Wiem, że minęło trochę czasu od kiedy ostatnio wspominałem o unbottled.ai. Nadal go używam i naprawdę stał się lepszy - szybsze odpowiedzi, więcej opcji modeli, i naprawili kilka chropowatych miejsc.",
     update:

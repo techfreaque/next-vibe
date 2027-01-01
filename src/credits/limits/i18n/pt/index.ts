@@ -181,7 +181,6 @@ export const translations: typeof enTranslations = {
     approvedSubjectMonth: "Agora você tem {{amount}} créditos por mês",
     approvedNone: "Você não tem mais limite",
     declinedSubject: "Seu limite continua o mesmo",
-    greeting: "Olá, {{name}}!",
     approvedBody: "Seu novo limite já está valendo.",
     declinedBody: "Um administrador recusou seu pedido.",
     noteTitle: "A resposta:",

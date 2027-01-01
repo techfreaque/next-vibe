@@ -16,6 +16,8 @@ import type { ReactElement } from "react";
 import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
+import { bodyOpensWithGreeting } from "@/messenger/greeting/salutation";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
@@ -28,7 +30,6 @@ import { scopedTranslation as contactTranslation } from "../i18n";
 import { contactClientRepository } from "../repository-client";
 import { formatTicketRef, ticketPagePath } from "./constants";
 import type { ticketAdminRoles, ticketOwnerRoles } from "./fields";
-import { bodyOpensWithGreeting } from "./greeting";
 import { scopedTranslation, type SupportTicketsT } from "./i18n";
 
 export interface BookedTicketReward {
@@ -167,7 +168,9 @@ function TicketReplyEmail({
       showFeedback={false}
     >
       {bodyOpensWithGreeting(props.body) ? null : (
-        <Text>{t("email.reply.greeting", { name: props.name })}</Text>
+        <Text>
+          <MailGreeting locale={locale} tone="hello" name={props.name} />
+        </Text>
       )}
       <MessageBlock body={props.body} />
       <TicketButton href={props.ticketUrl} label={t("email.reply.cta")} />

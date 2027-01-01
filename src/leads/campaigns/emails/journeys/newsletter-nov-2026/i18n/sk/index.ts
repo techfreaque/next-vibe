@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "AI, ktorá stojí na tvojej strane",
     previewText:
       "Pomôže ti pohnúť sa ďalej, aj keď s tebou vo všetkom nesúhlasí. A teraz stojí podstatne menej.",
-    greeting: "Ahoj,",
     openingBody:
       "Tvoju AI sme navrhli tak, aby ti pomáhala robiť pokroky, aj keď sa treba rozprávať o nepríjemných veciach.",
     companionTitle: "Spoločník na rozhovor",

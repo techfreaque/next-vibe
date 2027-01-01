@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "un outil à connaître",
     previewText: "repéré sur un forum, testé pendant 3 semaines",
-    greeting: "Bonjour,",
     howIFoundIt:
       "Quelqu'un sur un forum de développeurs a cité unbottled.ai comme alternative à ChatGPT pour les tâches qui butent sans cesse sur les filtres de contenu. Je l'ai testé environ 3 semaines avant de décider qu'il valait la peine de vous en parler.",
     whatItDoesDifferently:
@@ -17,7 +16,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "ce que j'en ai vraiment fait",
     previewText: "trois semaines d'usage réel, pas un argumentaire de vente",
-    greeting: "Bonjour,",
     specificThing:
       "En trois semaines de test d'unbottled.ai : j'ai rédigé un brief de contenu pour un client qui voulait un positionnement affirmé (parfait). J'ai préparé un document de politique à la frontière du juridique que deux autres outils d'IA avaient carrément refusé. J'ai fait de la veille concurrentielle en lui demandant de jouer l'avocat du diable sur mon modèle économique.",
     builtWith:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "comparaison honnête avec ChatGPT",
     previewText: "là où chacun est meilleur",
-    greeting: "Bonjour,",
     comparison:
       "Là où ChatGPT est meilleur : culture générale, code, raisonnement en plusieurs étapes, tout ce qui est « sans risque ». Là où unbottled.ai est meilleur : les tâches qui demandent de la franchise, le travail sur des sujets sensibles, tout ce que vous avez dû reformuler plusieurs fois pour éviter un refus.",
     honestTake:
@@ -39,7 +36,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "dernier message",
     previewText: "je ne vous relancerai plus à ce sujet",
-    greeting: "Bonjour,",
     lastOne:
       "Dernier e-mail de ma part sur unbottled.ai. C'est un outil solide pour les cas précis où les IA grand public refusent de coopérer. Lien d'affiliation ci-dessous si vous êtes curieux.",
     stayInTouch: "Si ça ne concerne pas votre travail, aucun souci.",
@@ -49,7 +45,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "petite nouveauté chez unbottled.ai",
     previewText: "bon à savoir si vous cherchez un outil",
-    greeting: "Bonjour,",
     update:
       "unbottled.ai a récemment ajouté de nouveaux modèles. Si vous l'aviez regardé et que la qualité n'était pas au rendez-vous, ça vaut un nouvel essai : les modèles récents sont un cran au-dessus. Le lien d'affiliation est toujours actif si vous voulez vous inscrire.",
     ctaText: "Voir les nouveautés",
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "des nouvelles",
     previewText: "petit mot",
-    greeting: "Bonjour,",
     checkIn:
       "Ça fait un moment. Je prends simplement des nouvelles : si vous avez essayé unbottled.ai, je serais curieux de savoir ce que vous en avez pensé. Sinon, l'outil est toujours là, encore amélioré, et l'essai gratuit est toujours disponible.",
     whatChanged:

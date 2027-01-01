@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "Som partner unbottled.ai. Prečo ho odporúčam?",
     previewText:
       "Na rovinu: ak sa zaregistruješ cez môj odkaz, dostanem províziu",
-    greeting: "Ahoj,",
     opening:
       "Najprv otvorene: som partner unbottled.ai a dostanem províziu, ak sa zaregistruješ cez môj odkaz. Odporúčam tak iba veci, ktoré sám používam.",
     myStory:
@@ -22,7 +21,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "Na čom som s nástrojom robil tento týždeň",
     previewText: "Konkrétne príklady z praxe",
-    greeting: "Ahoj,",
     thisWeek:
       "Tento týždeň som s unbottled.ai pripravoval úvodné e-maily pre nových používateľov služby jedného klienta. Šesť e-mailov, ku každému dva varianty a návrhy predmetov. Predtým by mi to zabralo väčšinu dňa. Teraz približne 90 minút.",
     clientWork:
@@ -35,7 +33,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "Ako funguje provízia za odporúčanie",
     previewText: "Pravidelný príjem z nástroja, ktorý používaš",
-    greeting: "Ahoj,",
     anotherUseCase:
       "Ďalší príklad z praxe. S unbottled.ai som napísal oslovovacie e-maily, ktoré práve posielam. Aj tento. Trochu sa točíme v kruhu, ale aspoň máš ukážku.",
     passiveIncome:
@@ -50,7 +47,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "Sľubujem, že toto je môj posledný e-mail k tejto téme",
     previewText: "Číslo, ktoré ma prekvapilo",
-    greeting: "Ahoj,",
     monthlyEarnings:
       "Stručne: minulý mesiac som na províziách z unbottled.ai zarobil 147 € iba za odporúčania ľuďom, ktorým som ho spomenul mimochodom. Ako odmena za odporúčanie nástroja, ktorý aj tak používam, je to príjemný bonus.",
     noHardSell:
@@ -61,7 +57,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Drobný trik s promptom, ktorý mi šetrí čas",
     previewText: "S unbottled.ai mi funguje obzvlášť dobre",
-    greeting: "Ahoj,",
     tip: "Keď potrebujem písať v štýle konkrétnej značky, pred samotné zadanie vložím tri ukážky jej textov a pripíšem „píš v tomto štýle“. Unbottled.ai sa ho drží dobre, pretože nepridáva vlastné zjemňovanie ani zbytočné výhrady.",
     freeValue:
       "Dnes sa chcem podeliť len o tip, ktorý mi pri práci funguje. Ak chceš unbottled.ai vyskúšať, odkaz je stále tu.",
@@ -71,7 +66,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Zmeny, ktoré stoja za pozornosť",
     previewText: "Čo je nové v unbottled.ai. Odkaz je stále partnerský.",
-    greeting: "Ahoj,",
     update:
       "Prešlo pár mesiacov. Unbottled.ai je citeľne rýchlejší a pribudli nové kategórie modelov. Model, ktorý teraz používam najčastejšie, lepšie drží tému aj pri práci s dlhými dokumentmi.",
     newOpportunity:

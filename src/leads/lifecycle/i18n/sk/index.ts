@@ -222,8 +222,6 @@ export const translations: typeof enTranslations = {
       ps: "P.S. V najhoršom prípade model povie niečo, s čím nesúhlasíš. Volá sa to diskusia.",
     },
     signoffFounder: "Max",
-    greeting: "Ahoj!",
-    greetingNamed: "Ahoj, {{name}}!",
     signoff: "Tím unbottled.ai",
     senderName: "unbottled.ai",
     unsubscribeText: "Zrušiť odber:",

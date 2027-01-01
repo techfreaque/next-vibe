@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Sua assinatura terminou",
     previewText: "Queremos saber o que poderíamos ter feito melhor",
-    greeting: "Oi!",
     noticed:
       "Vimos que sua assinatura terminou. Sem papo de venda. Queremos saber se ficou faltando alguma coisa.",
     whatChanged:
@@ -17,7 +16,6 @@ export const translations: typeof enTranslations = {
     subject: "O que mudou desde que você saiu",
     previewText:
       "Respostas mais rápidas, novos modelos e uma interface refeita",
-    greeting: "Oi!",
     improvements:
       "Mudamos várias coisas desde o seu cancelamento. Talvez alguma delas resolva o que não funcionava para você.",
     specificChange:
@@ -29,7 +27,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "Uma oferta para voltar a assinar",
     previewText: "30% de desconto no primeiro mês da volta",
-    greeting: "Oi!",
     specialOffer:
       "Se quiser voltar para testar as novidades, você tem 7 dias para aproveitar 30% de desconto no primeiro mês da nova assinatura.",
     offerDetails:
@@ -39,7 +36,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "Nosso último e-mail sobre sua volta",
     previewText: "Depois deste, paramos por aqui",
-    greeting: "Oi!",
     lastAttempt:
       "Este é nosso último e-mail sobre voltar ao unbottled.ai. Sabemos a hora de parar.",
     honesty:
@@ -49,7 +45,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Novidades no unbottled.ai",
     previewText: "Novos modelos, respostas mais rápidas e acesso à API",
-    greeting: "Oi!",
     majorUpdate:
       "Faz tempo desde a sua assinatura. Temos novos modelos, respostas mais rápidas, uma interface refeita e acesso à API para quem precisa ir além do chat.",
     gentleInvite:
@@ -59,7 +54,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Quando precisar, estamos por aqui",
     previewText: "Só mais um recado",
-    greeting: "Oi!",
     longTime:
       "Faz tempo que sua assinatura do unbottled.ai terminou. Continuamos construindo uma plataforma de IA que respeita sua inteligência e seu tempo.",
     finalOffer:

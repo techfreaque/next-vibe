@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "achei uma coisa que precisava te mostrar",
     previewText: "nem sei por que tô te contando isso, mas vamos lá",
-    greeting: "Oi,",
     opening:
       "Eu quase nunca mando e-mail pra quem não conheço. Na verdade, acho meio chato. Mas descobri uma coisa há algumas semanas e já falei dela pra tanta gente que resolvi escrever.",
     discovery:
@@ -21,7 +20,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "o que já fiz com essa IA",
     previewText: "exemplos do que fiz na prática",
-    greeting: "Oi de novo,",
     recap:
       "Faz umas semanas que te mandei um e-mail sobre a unbottled.ai. Se você ficou com curiosidade, aqui vai o que fiz com ela desde então:",
     useCases:
@@ -36,7 +34,7 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "o que me tirou do sério no ChatGPT",
     previewText: "e como a unbottled.ai resolveu isso pra mim",
-    greeting: "Prometo que encerro o assunto depois desta.",
+    opening: "Prometo que encerro o assunto depois desta.",
     specificExample:
       "Eu queria escrever pra uma marca de suplementos que faz afirmações ousadas. As IAs mais conhecidas suavizavam o texto ou se recusavam de cara. Passei uns 45 minutos dando voltas. Na unbottled.ai, o texto saiu em 8 minutos. O cliente aprovou no mesmo dia.",
     comparison:
@@ -49,7 +47,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "tá bom, depois desta eu paro",
     previewText: "só vou deixar o link aqui",
-    greeting: "Oi,",
     lastPitch:
       "Já te mandei alguns e-mails sobre a unbottled.ai. Vou deixar o assunto por aqui. Se ela não serve pro seu trabalho, tudo bem.",
     honesty:
@@ -60,7 +57,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "saiu uma novidade que vale contar",
     previewText: "novidades da unbottled.ai em poucas linhas",
-    greeting: "Oi,",
     newFeature:
       "Rapidinho. A unbottled.ai lançou novos modelos, entre eles alguns que se saem bem com textos longos. Se você escreve muitos artigos, relatórios ou roteiros, dá pra perceber a melhora.",
     stillRelevant:
@@ -71,7 +67,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "voltei ao assunto mais uma vez",
     previewText: "mudou bastante coisa desde a primeira vez que te contei",
-    greeting: "Oi,",
     checkIn:
       "Faz tempo que não falo da unbottled.ai. Continuei usando e vi a diferença: as respostas saem mais rápido, tem mais modelos pra escolher e corrigiram alguns problemas.",
     update:

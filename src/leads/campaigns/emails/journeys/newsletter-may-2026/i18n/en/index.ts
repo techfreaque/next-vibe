@@ -3,7 +3,6 @@ export const translations = {
     subject: "Your AI just got a brain, a conscience, and a work ethic",
     previewText:
       "Cortex, Dreamer, Autopilot — your AI companion that actually improves over time. Plus {{credits}} credits for honest feedback.",
-    greeting: "Hey,",
     honestIntro:
       "Big update. We shipped a lot in the last weeks, and this one changes how your AI works fundamentally — not just what it can do, but how well it knows you.",
     honestAdmission:

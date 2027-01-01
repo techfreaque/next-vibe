@@ -182,8 +182,6 @@ export const translations: typeof enTranslations = {
       subject: "Jesteś na liście: nowe modele AI bez cenzury jako pierwszy",
       confirm_subject: "Potwierdź subskrypcję newslettera",
       preview: "Nowe modele, porównania i nowości o funkcjach.",
-      greeting_with_name: "Cześć {{name}},",
-      greeting: "Cześć,",
       message:
         "Jakie nowe modele AI są dostępne? Czym się różnią? Które odpowiadają także na kontrowersyjne pytania? Newsletter {{appName}} mówi, co zmienia się na platformie i co z tego masz.",
       what_to_expect: "Co od nas dostajesz:",

@@ -539,7 +539,6 @@ export const translations = {
       title: "Answer to your support request ({{ticketRef}})",
       notice: "Support replied to your ticket.",
       previewText: "New reply on: {{title}}",
-      greeting: "Hi {{name}},",
       cta: "View the support answer",
       credited:
         "Feedback reward for {{ticketRef}}: +{{amount}} credits, booked to your account on {{date}}.",

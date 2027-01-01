@@ -31,6 +31,7 @@ import { users } from "next-vibe/identity/user/db";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { growthJourneys } from "@/leads/growth/db";
+import { firstName } from "@/messenger/greeting/person-name";
 import { emails as sentEmails } from "@/messenger/messages/db";
 import { MessageType } from "@/messenger/messages/enum";
 import {
@@ -620,7 +621,7 @@ export async function loadSnapshots(
         leadId: primaryLead?.id ?? newsletter?.leadId ?? null,
         locale,
         signupLocale: user?.signupLocale,
-        name: user ? greetingName(user.privateName) : null,
+        name: user ? firstName(user.privateName) : null,
         user: user
           ? {
               emailVerified: user.emailVerified,
@@ -906,13 +907,4 @@ async function loadPoolCredits(
     });
   }
   return out;
-}
-
-/** First word of the private name, if it looks like a name (not an email/handle). */
-function greetingName(privateName: string): string | null {
-  const first = privateName.trim().split(/\s+/)[0] ?? "";
-  if (first.length < 2 || first.length > 30 || /[@\d_]/.test(first)) {
-    return null;
-  }
-  return first;
 }

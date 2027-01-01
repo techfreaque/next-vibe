@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "nous avons remarqué votre départ",
     previewText: "sans rancune, nous voulions juste prendre des nouvelles",
-    greeting: "Bonjour,",
     noticed:
       "Nous avons remarqué que votre abonnement a pris fin. Pas de forcing ici : nous voulions vous écrire une fois pour savoir si nous aurions pu faire mieux.",
     whatChanged:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "ce qui a changé depuis votre départ",
     previewText: "quelques nouveautés à connaître",
-    greeting: "Bonjour,",
     improvements:
       "Depuis votre résiliation, nous avons livré plusieurs améliorations importantes qui répondent peut-être à ce qui ne vous convenait pas.",
     specificChange:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "offre spéciale de retour",
     previewText: "30 % de réduction sur votre premier mois",
-    greeting: "Bonjour,",
     specialOffer:
       "Nous voulons vous faciliter le retour pour découvrir ce que nous avons construit. Pendant les 7 prochains jours, les anciens abonnés bénéficient de 30 % de réduction sur leur premier mois.",
     offerDetails:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "notre dernier message",
     previewText: "nous vous laisserons tranquille après celui-ci",
-    greeting: "Bonjour,",
     lastAttempt:
       "C'est le dernier e-mail que nous vous envoyons pour vous proposer de revenir sur unbottled.ai. Nous ne voulons pas être pénibles.",
     honesty:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "grosse mise à jour chez unbottled.ai",
     previewText: "nous avons fait du chemin",
-    greeting: "Bonjour,",
     majorUpdate:
       "Cela fait un moment que vous n'êtes plus abonné. Nous avons beaucoup progressé : nouveaux modèles, meilleures performances, interface repensée et accès API pour les utilisateurs avancés.",
     gentleInvite:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "toujours là si vous avez besoin de nous",
     previewText: "un dernier mot",
-    greeting: "Bonjour,",
     longTime:
       "Cela fait longtemps que vous n'êtes plus abonné à unbottled.ai. Nous construisons toujours la même chose : une plateforme d'IA qui respecte votre intelligence et votre temps.",
     finalOffer:

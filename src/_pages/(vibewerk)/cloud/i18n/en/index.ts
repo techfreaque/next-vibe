@@ -266,7 +266,6 @@ export const translations = {
     success: { title: "Checked", description: "Orders are up to date." },
   },
   mail: {
-    greeting: "Hello {{name}},",
     regards: "Best regards\n{{name}}",
     requested: {
       subject: "Your order for {{address}}",

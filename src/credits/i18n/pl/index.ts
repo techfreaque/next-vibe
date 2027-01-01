@@ -26,7 +26,8 @@ export const translations: typeof enTranslations = {
     lead: "Niezalogowany gość ({{id}})",
     none: "Brak",
     why: {
-      amount: "Razem ta osoba dostała w ciągu 24 godzin {{total}}. Zwykle jest to najwyżej {{usual}}.",
+      amount:
+        "Razem ta osoba dostała w ciągu 24 godzin {{total}}. Zwykle jest to najwyżej {{usual}}.",
       outsider: "To konto nie należy do naszego zespołu.",
       newWay: "To konto jeszcze nigdy nie przyznało kredytów tą drogą.",
     },
@@ -841,7 +842,6 @@ export const translations: typeof enTranslations = {
         subject: "Twoje {{credits}} kredytów już są!",
         title: "Kredyty zostały dodane do Twojego konta",
         previewText: "{{credits}} kredytów zostało dodanych do Twojego konta",
-        greeting: "Cześć {{privateName}},",
         body: "Twoje {{credits}} kredytów trafiło na konto. Możesz ich od razu używać. Nie mają daty ważności.",
         noExpiry: "Bez daty ważności",
         cta: "Zacznij używać kredytów",

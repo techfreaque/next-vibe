@@ -238,8 +238,6 @@ export const translations: typeof enTranslations = {
     },
     previewText:
       "Rechnung {{invoiceNumber}}: offener Betrag {{amount}}, fällig am {{dueDate}}.",
-    greeting: "Hallo {{customerName}},",
-    greetingFallback: "Guten Tag,",
     intro: {
       pre_due:
         "dies ist eine freundliche Erinnerung, dass die Rechnung {{invoiceNumber}} von {{companyName}} am {{dueDate}} fällig ist. Der verbleibende offene Betrag beträgt {{amount}}.",

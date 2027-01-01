@@ -143,7 +143,6 @@ export const translations: typeof enTranslations = {
     previewTextPastDue:
       "Pague pela nova processadora e seu plano {{planName}} volta na hora.",
     headline: "Troque a processadora de pagamentos e mantenha seu plano",
-    greeting: "Oi, {{privateName}},",
     intro:
       "Nossa processadora de pagamentos por cartão não processa mais pagamentos do {{appName}}. Para manter seu plano {{planName}}, passe para a nova processadora até {{deadline}}. Até lá, o período já pago segue normalmente. Sem a troca, o plano termina em {{deadline}}. Seus créditos ficam na conta.",
     introPastDue:

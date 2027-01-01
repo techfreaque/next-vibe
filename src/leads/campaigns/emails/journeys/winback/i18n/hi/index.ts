@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "हमने देखा आप चले गए",
     previewText: "कोई शिकवा नहीं, बस हाल-चाल पूछना था",
-    greeting: "नमस्ते,",
     noticed:
       "हमने देखा आपका सब्सक्रिप्शन खत्म हो गया। कोई ज़बरदस्ती नहीं, बस एक बार पूछना था कि हम कुछ बेहतर कर सकते थे क्या।",
     whatChanged:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "आपके जाने के बाद यह बदला है",
     previewText: "जानने लायक कुछ बातें",
-    greeting: "नमस्ते,",
     improvements:
       "आपके रद्द करने के बाद हमने कई बड़े सुधार शिप किए हैं, जो शायद उस चीज़ को ठीक करें जो आपके लिए काम नहीं कर रही थी।",
     specificChange:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "लौटने वाले सब्सक्राइबर का ऑफ़र",
     previewText: "वापसी के पहले महीने पर 30% की छूट",
-    greeting: "नमस्ते,",
     specialOffer:
       "हम चाहते हैं कि लौटकर हमारा बनाया आज़माना आसान हो। अगले 7 दिन लौटने वाले सब्सक्राइबर को पहले महीने पर 30% छूट दे रहे हैं।",
     offerDetails:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "हमारा आख़िरी मैसेज",
     previewText: "इसके बाद हम आपको परेशान नहीं करेंगे",
-    greeting: "नमस्ते,",
     lastAttempt:
       "unbottled.ai पर लौटने के बारे में यह हमारा आख़िरी ईमेल है। हम इसे लेकर परेशान नहीं करना चाहते।",
     honesty:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "unbottled.ai का बड़ा अपडेट",
     previewText: "हम काफ़ी आगे आ गए हैं",
-    greeting: "नमस्ते,",
     majorUpdate:
       "आपको सब्सक्राइबर रहे काफ़ी समय हो गया। हमने बड़े सुधार किए हैं: नए मॉडल, तेज़ परफ़ॉर्मेंस, नया इंटरफ़ेस, और पावर यूज़र के लिए API एक्सेस।",
     gentleInvite:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "ज़रूरत हो तो हम यहीं हैं",
     previewText: "एक आख़िरी बात",
-    greeting: "नमस्ते,",
     longTime:
       "आपको unbottled.ai का सब्सक्राइबर रहे बहुत समय हो गया। हम आज भी वही बना रहे हैं: ऐसा AI प्लेटफ़ॉर्म जो आपकी समझ और आपके समय की कद्र करता है।",
     finalOffer:

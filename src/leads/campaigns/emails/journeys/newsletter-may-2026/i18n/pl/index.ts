@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "Twoja AI właśnie dostała pamięć, sumienie i etykę pracy",
     previewText:
       "Cortex, Dreamer, Autopilot — Twój towarzysz AI, który naprawdę się poprawia z czasem. Plus {{credits}} kredytów za szczerą opinię.",
-    greeting: "Hej,",
     honestIntro:
       "Duży update. W ostatnich tygodniach sporo się zmieniło, i ta zmiana nie dotyczy tylko tego, co Twoja AI potrafi — ale tego, jak dobrze Cię zna.",
     honestAdmission:

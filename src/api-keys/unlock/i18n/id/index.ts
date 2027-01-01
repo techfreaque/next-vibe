@@ -49,7 +49,8 @@ export const translations: typeof enTranslations = {
       "Permintaan /v1 ini membutuhkan lebih banyak kredit daripada sisa kredit akun yang dikunci.",
     lockedSince: "Dikunci sejak",
     user: "Pengguna",
-    unlockCondition: "Pembayaran kartu baru memulai masa tunggu baru. Verifikasi identitas yang disetujui juga membuka akses API.",
+    unlockCondition:
+      "Pembayaran kartu baru memulai masa tunggu baru. Verifikasi identitas yang disetujui juga membuka akses API.",
     allowance: "Sisa kuota",
     window: "Kuota selama masa tunggu",
     unlockAt: "Pembukaan otomatis",
@@ -57,10 +58,13 @@ export const translations: typeof enTranslations = {
       "Setelah pemeriksaan identitas ditolak, akses API hanya bisa dibuka lewat banding yang disetujui.",
     waiting:
       "Setelah pengembalian dana atau sengketa, pembayaran kartu berikutnya memulai masa tunggu baru.",
-    cause: "Pelanggan kartu baru mendapat {{window}} kredit untuk API sampai masa tunggu selesai. Batasnya bekerja sesuai rencana.",
-    ifNothing: "Tidak ada yang rusak. API menolak akun ini sampai terbuka, dan chat tetap berjalan.",
+    cause:
+      "Pelanggan kartu baru mendapat {{window}} kredit untuk API sampai masa tunggu selesai. Batasnya bekerja sesuai rencana.",
+    ifNothing:
+      "Tidak ada yang rusak. API menolak akun ini sampai terbuka, dan chat tetap berjalan.",
     step: "Lihat pembayaran akun ini",
-    stepEffect: "Hanya perlu jika orangnya menghubungi kita. Tidak mengubah apa pun.",
+    stepEffect:
+      "Hanya perlu jika orangnya menghubungi kita. Tidak mengubah apa pun.",
     stepLink: "Buka pembayaran",
     over: "Selesai: {{subject}}",
   },
@@ -597,23 +601,19 @@ export const translations: typeof enTranslations = {
   mail: {
     approved: {
       subject: "Akses API Anda sudah terbuka",
-      greeting: "Halo {{name}},",
       body: "Verifikasi identitas Anda lolos. API kini berjalan dengan semua kredit Anda: model tanpa sensor yang sama seperti di chat, dengan kunci Anda sendiri.",
     },
     rejected: {
       subject: "Verifikasi identitas tidak lolos. Chat Anda tetap jalan.",
-      greeting: "Halo {{name}},",
       body: "Kami tidak bisa memastikan bahwa kartu itu milik Anda, jadi API tetap terkunci untuk sementara. Chat dan kredit tidak terpengaruh: Anda tetap chat tanpa sensor seperti biasa.",
       next: "Ada dua jalan: ajukan banding jika kartu itu milik Anda, atau bayar dengan kripto dan API langsung terbuka.",
     },
     appealApproved: {
       subject: "Akses API-mu sudah terbuka",
-      greeting: "Halo {{name}},",
       body: "Banding Anda disetujui. Sekarang Anda bisa memakai seluruh kredit melalui API.",
     },
     appealRejected: {
       subject: "Permintaan peninjauanmu tidak disetujui",
-      greeting: "Halo {{name}},",
       body: "Kami sudah meninjau banding Anda dan belum bisa membuka akses API.",
       next: "Mulai {{date}} Anda bisa mengirim permintaan baru di halaman kunci API. Atau bayar dengan kripto dan API langsung terbuka. Chat dan kredit tetap berjalan.",
     },

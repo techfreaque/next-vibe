@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "vale conhecer esta ferramenta",
     previewText: "achei num fórum e testei por 3 semanas",
-    greeting: "Oi,",
     howIFoundIt:
       "Num fórum de devs, alguém indicou o unbottled.ai como alternativa ao ChatGPT para tarefas que vivem esbarrando nos filtros de conteúdo. Usei por umas 3 semanas e achei que valia a indicação.",
     whatItDoesDifferently:
@@ -17,7 +16,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "o que eu consegui fazer com ela",
     previewText: "três semanas de uso no trabalho",
-    greeting: "Oi,",
     specificThing:
       "Nas três semanas de teste com o unbottled.ai, fiz um briefing de conteúdo para um cliente que precisava de um posicionamento mais firme. Deu certo. Rascunhei um documento de política interna com questões jurídicas que duas outras IAs tinham se recusado a escrever. Também analisei a concorrência pedindo à IA que apontasse os pontos fracos do meu modelo de negócio.",
     builtWith:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "uma comparação sincera com o ChatGPT",
     previewText: "em que cada um se sai melhor",
-    greeting: "Oi,",
     comparison:
       "O ChatGPT vai melhor em conhecimentos gerais, programação, raciocínio em várias etapas e assuntos que os filtros aceitam sem problema. O unbottled.ai vai melhor quando você precisa de respostas diretas, trabalha com temas sensíveis ou já precisou reescrever o mesmo pedido várias vezes para a IA aceitar.",
     honestTake:
@@ -39,7 +36,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "só mais este",
     previewText: "é meu último e-mail sobre o assunto",
-    greeting: "Oi,",
     lastOne:
       "Este é meu último e-mail sobre o unbottled.ai. A ferramenta é boa naqueles casos em que as IAs mais usadas se recusam a ajudar. Se bater a curiosidade, deixo meu link de afiliado abaixo.",
     stayInTouch: "Se a ferramenta não servir para o seu trabalho, tudo bem.",
@@ -49,7 +45,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "novidade rápida do unbottled.ai",
     previewText: "se você está procurando uma IA, vale ver",
-    greeting: "Oi,",
     update:
       "O unbottled.ai adicionou novos modelos. Se você já testou e as respostas ficaram aquém do que precisava, vale dar outra chance. Os modelos novos respondem melhor. Meu link de afiliado ainda vale se você quiser criar uma conta.",
     ctaText: "Ver o que mudou",
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "passando para saber como foi",
     previewText: "um recado rápido",
-    greeting: "Oi,",
     checkIn:
       "Faz tempo que não escrevo. Chegou a experimentar o unbottled.ai? Fiquei com curiosidade de saber o que achou. Se ainda não testou, ele continua no ar, melhorou e ainda tem teste grátis.",
     whatChanged:

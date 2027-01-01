@@ -606,7 +606,6 @@ export const translations: typeof enTranslations = {
       previewText:
         "{{privateName}}, आप लाइव हैं। {{subscriptionCredits}} क्रेडिट/माह, {{modelCount}} चैट मॉडल, कोई पाबंदी नहीं।",
       activeBadge: "एक्टिव",
-      greeting: "हैलो {{privateName}},",
       intro:
         "आपकी {{appName}} सदस्यता चालू है। अब से सभी {{modelCount}} चैट मॉडल आपके लिए उपलब्ध हैं।",
       models: {

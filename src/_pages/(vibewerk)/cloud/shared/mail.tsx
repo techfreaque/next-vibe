@@ -20,6 +20,7 @@ import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import type { JSX } from "react";
 
 import { CampaignType } from "@/messenger/accounts/enum";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
 import { prices } from "../../offer";
@@ -40,12 +41,14 @@ const paragraph = { fontSize: "16px", lineHeight: "1.6", margin: "0 0 16px" };
 function CustomerMailView({
   locale,
   heading,
+  greeting,
   paragraphs,
   button,
   after = [],
 }: {
   locale: CountryLanguage;
   heading: string;
+  greeting: JSX.Element;
   paragraphs: readonly string[];
   button?: { label: string; href: string; address: string };
   after?: readonly string[];
@@ -83,6 +86,7 @@ function CustomerMailView({
           >
             {site.name}
           </Text>
+          <Text style={paragraph}>{greeting}</Text>
           {paragraphs.map((text) => (
             <Text key={text} style={paragraph}>
               {text}
@@ -130,14 +134,17 @@ export function renderCustomerMail(
 ): { subject: string; jsx: JSX.Element } {
   const { locale } = order;
   const { t } = scopedTranslation.scopedT(locale);
-  const greeting = t("mail.greeting", { name: customerName });
+  const greeting = (
+    <MailGreeting locale={locale} tone="hello" name={customerName} />
+  );
   if (mail.kind === "ready") {
     const subject = t("mail.ready.subject", { address: mail.domain });
     const jsx = (
       <CustomerMailView
         locale={locale}
         heading={subject}
-        paragraphs={[greeting, t("mail.ready.text")]}
+        greeting={greeting}
+        paragraphs={[t("mail.ready.text")]}
         button={{
           label: t("mail.ready.button"),
           href: instanceUrl(mail.domain),
@@ -160,15 +167,15 @@ export function renderCustomerMail(
     <CustomerMailView
       locale={locale}
       heading={subject}
+      greeting={greeting}
       paragraphs={
         mail.kind === "paid"
           ? [
-              greeting,
               t("mail.paid.text", { address }),
               t("mail.paid.next"),
               t("mail.paid.question"),
             ]
-          : [greeting, t("mail.requested.text")]
+          : [t("mail.requested.text")]
       }
     />
   );

@@ -1141,7 +1141,6 @@ export const translations: typeof enTranslations = {
     subject: "Potvrď svoju novú e-mailovú adresu pre {{appName}}",
     title: "Potvrď novú e-mailovú adresu",
     previewText: "Jediným kliknutím začneš v {{appName}} používať túto adresu.",
-    greeting: "Ahoj, {{name}},",
     body: "Požiadal si o zmenu e-mailovej adresy svojho účtu {{appName}}. Potvrď novú adresu, aby sa zmena dokončila. Dovtedy zostáva s účtom prepojená tvoja doterajšia adresa.",
     button: "Potvrdiť novú adresu",
     expiry:

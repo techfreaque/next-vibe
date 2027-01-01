@@ -11,6 +11,8 @@ import type { ReactElement } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { mailGreeting } from "@/messenger/greeting/greeting";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -42,7 +44,7 @@ export function buildCapacityBackMail(recipient: {
     reader: locale,
   });
   const subject = t("mail.subject", { appName });
-  const greeting = t("mail.greeting", { name: recipient.privateName });
+  const greeting = mailGreeting(locale, "hi", recipient.privateName);
   const body = t("mail.body", { appName });
   const plan = t("mail.plan", {
     planPrice: cheapestTier.priceLabel,
@@ -68,7 +70,9 @@ export function buildCapacityBackMail(recipient: {
       )}
       recipientEmail={recipient.email}
     >
-      <Text>{greeting}</Text>
+      <Text>
+        <MailGreeting locale={locale} tone="hi" name={recipient.privateName} />
+      </Text>
       <Text>{body}</Text>
       <Button
         href={url}

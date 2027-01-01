@@ -382,7 +382,6 @@ export const translations: typeof enTranslations = {
     subject: "Dein Konto bei {{appName}}",
     preview: "Lege dein Passwort fest und melde dich an",
     title: "Dein Konto ist bereit",
-    greeting: "Hallo {{name}},",
     body: "ein Administrator hat für dich ein Konto bei {{appName}} angelegt. Du meldest dich mit dieser E-Mail-Adresse an: {{email}}. Lege zuerst dein Passwort fest.",
     button: "Passwort festlegen",
     expiry:

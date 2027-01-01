@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     subject: "Hasło pomyślnie zresetowane - {{appName}}",
     previewText:
       "Hasło do {{appName}} zostało zresetowane. Możesz się teraz zalogować.",
-    greeting: "Hej {{name}},",
     successMessage:
       "Twoje hasło zostało zresetowane. Możesz od razu zalogować się nowym hasłem.",
     securityTitle: "To nie Ty zresetowałeś hasło?",

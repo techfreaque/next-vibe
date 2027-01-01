@@ -52,8 +52,6 @@ export const translations: typeof enTranslations = {
     codeLabel: "Tvoj potvrdzovací kód:",
     validity: "Kód aj odkaz platia {{minutes}} minút.",
     ignore: "Nežiadal si o registráciu? Tento e-mail môžeš ignorovať.",
-    greeting: "Ahoj {{name}},",
-    greetingPlain: "Ahoj,",
     bounce:
       "Potvrdzovací e-mail sa nepodarilo doručiť na {{email}}. Skontroluj adresu alebo použi inú.",
     bouncePolicy:
@@ -498,7 +496,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "Ahoj {{privateName}}, tvoj účet je pripravený. Modely bez cenzúry, open source aj Claude, GPT, Gemini a DeepSeek ({{modelCount}} spolu). Zadarmo, bez karty.",
     headline: "Tvoj bezplatný účet je aktívny. Bez kázní.",
-    greeting: "Ahoj {{privateName}},",
     intro:
       "Nepríjemné otázky, kontroverzné názory, tabuizované témy, o ktorých sa verejne nehovorí: na {{appName}} rozhoduješ ty, o čom sa bude rozprávať. Vyber si medzi modelmi bez cenzúry, open source a Claude, GPT, Gemini a DeepSeek v jednom účte.",
     models: {

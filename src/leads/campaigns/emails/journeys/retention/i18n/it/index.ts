@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "grazie per esserti abbonato, sei in ottima compagnia",
     previewText: "una breve nota dal team",
-    greeting: "Ciao,",
     thankYou:
       "Grazie per esserti abbonato a unbottled.ai. Il tuo supporto finanzia direttamente lo sviluppo e ci permette di restare indipendenti.",
     valueSummary:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "una nuova funzione che forse ti sei perso",
     previewText: "aggiunta la settimana scorsa",
-    greeting: "Ciao,",
     newFeature:
       "Abbiamo appena rilasciato una funzione su cui lavoravamo da tempo: la modalità di confronto dei modelli. Invia lo stesso prompt a più modelli contemporaneamente e confronta le risposte.",
     howToUse:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "ne stai tirando fuori più della maggior parte degli utenti",
     previewText: "un consiglio veloce per fare ancora di più",
-    greeting: "Ciao,",
     milestone:
       "Gli abbonati come te usano unbottled.ai molto più degli utenti gratuiti. Questo ci dice che ci hai trovato un valore concreto.",
     insiderTip:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "cosa dovremmo costruire adesso?",
     previewText: "le leggiamo davvero tutte",
-    greeting: "Ciao,",
     roadmap:
       "Stiamo pianificando il prossimo trimestre di sviluppo e vogliamo sapere cosa conta di più per chi è abbonato. Quale funzione renderebbe unbottled.ai 10 volte più utile per te?",
     feedback:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "un anno senza prediche",
     previewText: "grazie per essere rimasto con noi",
-    greeting: "Ciao,",
     appreciation:
       "Apprezziamo davvero che tu sia rimasto con unbottled.ai. Ogni abbonato che continua a sceglierci ci conferma che stiamo costruendo qualcosa che vale la pena costruire.",
     exclusiveContent:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "un grande aggiornamento che vale la pena vedere",
     previewText: "non siamo stati fermi",
-    greeting: "Ciao,",
     loyalty:
       "Sei con noi da un po' e vogliamo assicurarci che tu conosca le novità che abbiamo rilasciato di recente.",
     bigUpdate:

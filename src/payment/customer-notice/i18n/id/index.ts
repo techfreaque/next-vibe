@@ -88,8 +88,6 @@ export const translations: typeof enTranslations = {
       next: "Pembelian awal masih belum selesai. Kredit tersebut dapat digunakan dari saldo Anda. Referensi NOWPayments {{itemName}}.",
       cta: "Lihat kredit Anda",
     },
-    greeting: "Hai {{privateName}},",
-    greetingNoName: "Hai,",
     processor:
       "Pembayaran kartu kami diproses oleh {{processorName}}, jadi di tagihan kartumu tertulis {{processorName}}.",
     help: "Ada pertanyaan? Balas saja email ini.",

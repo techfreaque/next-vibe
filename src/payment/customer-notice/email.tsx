@@ -25,6 +25,7 @@ import type { ReactElement } from "react";
 import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 import { scopedTranslation as answerTranslation } from "@/subscription/cancel/answer/i18n";
 
@@ -212,9 +213,7 @@ function CustomerNoticeEmail({
       showFeedback={false}
     >
       <Span style={text}>
-        {props.privateName
-          ? t("email.greeting", params)
-          : t("email.greetingNoName")}
+        <MailGreeting locale={locale} tone="hi" name={props.privateName} />
       </Span>
       {props.partialCrypto ? (
         <>

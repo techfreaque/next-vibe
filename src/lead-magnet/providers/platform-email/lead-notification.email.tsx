@@ -10,6 +10,7 @@ import { Text } from "@react-email/text";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JSX } from "react";
 
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { InternalMailRequesterLocale } from "@/messenger/providers/email/smtp-client/components/internal-mail-requester-locale.email";
 
 import { scopedTranslation } from "./i18n";
@@ -45,7 +46,11 @@ export function LeadNotificationEmail({
         <Container style={containerStyle}>
           <Heading style={headingStyle}>{t("heading")}</Heading>
           <Text style={textStyle}>
-            {t("hiPrefix")} {toName},
+            {requesterLocale ? (
+              `${t("hiPrefix")} ${toName},`
+            ) : (
+              <MailGreeting locale={locale} tone="hi" name={toName} />
+            )}
           </Text>
           <Text style={textStyle}>{t("body")}</Text>
           <Section style={cardStyle}>

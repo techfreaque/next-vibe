@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Witaj w unbottled.ai - oto jak zacząć",
     previewText: "jesteś w środku, zróbmy z tego coś wartościowego",
-    greeting: "Hej,",
     welcome:
       "Witaj na pokładzie. Zapisałeś się do unbottled.ai i chcemy mieć pewność, że od pierwszego dnia wyciągniesz z tego jak najwięcej.",
     firstSteps:
@@ -17,7 +16,6 @@ export const translations: typeof enTranslations = {
     subject: "3 rzeczy warte odkrycia w unbottled.ai",
     previewText:
       "szybkie wskazówki od naszych najbardziej aktywnych użytkowników",
-    greeting: "Hej,",
     checkIn:
       "Tylko sprawdzam. Mam nadzieję, że miałeś szansę się rozejrzeć. Oto 3 rzeczy, które nasi najbardziej aktywni użytkownicy robią w pierwszym tygodniu:",
     exploreModels:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "jak bardzo bez cenzury chcesz",
     previewText: "ty decydujesz co AI może, a czego nie może robić",
-    greeting: "Hej,",
     preferences:
       "Jedna funkcja, o której chcemy się upewnić, że wiesz: kontrola cenzury. Ty decydujesz, z czym AI będzie się angażować, a z czym nie.",
     filterControl:
@@ -38,7 +35,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "jak ci się podoba do tej pory?",
     previewText: "szczerze ciekawi nas twoja opinia",
-    greeting: "Hej,",
     community:
       "Chętnie dowiemy się, co myślisz do tej pory. Co działa? Co nie? Możesz odpowiedzieć bezpośrednio na tego maila.",
     upgrade:
@@ -48,7 +44,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "nowe modele dostępne",
     previewText: "dodaliśmy kilka wartych wypróbowania",
-    greeting: "Hej,",
     newModels:
       "Od czasu twojej rejestracji dodaliśmy kilka nowych modeli, w tym opcje szczególnie mocne w długich formach pisania i zadaniach związanych z kodowaniem.",
     advancedTip:
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "nadal tu jesteśmy, jeśli nas potrzebujesz",
     previewText: "sprawdzamy co słychać",
-    greeting: "Hej,",
     stillHere:
       "Minęło trochę czasu odkąd byłeś aktywny na unbottled.ai. Jesteśmy tu zawsze, kiedy będziesz potrzebować zdolnego AI działającego bez ograniczeń.",
     whatChanged:

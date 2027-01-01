@@ -59,7 +59,6 @@ export const translations = {
     subject: "Confirm your email for {{appName}}",
     title: "Confirm your email",
     previewText: "Confirm your email to finish setting up your account.",
-    greeting: "Hi {{name}},",
     body: "After you confirm this address, your account can use up to {{credits}} free credits per month. No card needed.",
     newsletter:
       "This link also confirms your newsletter signup. Once signed in, you can check whether your account received the bonus.",
@@ -77,7 +76,6 @@ export const translations = {
     subject: "Your {{appName}} email address was changed",
     title: "Your email address was changed",
     previewText: "Your {{appName}} account no longer uses this address.",
-    greeting: "Hi {{name}},",
     body: "Your {{appName}} account now uses {{email}}. You can no longer log in with {{oldEmail}}, and emails about your account go to the new address.",
     notYouTitle: "Wasn’t you?",
     notYou:

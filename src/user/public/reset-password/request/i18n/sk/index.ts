@@ -19,7 +19,6 @@ export const translations: typeof enTranslations = {
     subject: "Žiadosť o obnovu hesla k účtu {{appName}}",
     previewText:
       "Obnov si heslo k účtu {{appName}}. Platnosť odkazu v hodinách: {{hours}}.",
-    greeting: "Ahoj, {{name}},",
     requestInfo:
       "Pre tvoj účet {{appName}} bol vyžiadaný reset hesla. Ak si ho vyžiadal ty, nastav nové heslo tlačidlom nižšie.",
     buttonText: "Obnoviť moje heslo",

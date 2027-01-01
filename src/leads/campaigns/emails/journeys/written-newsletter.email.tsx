@@ -1,6 +1,8 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { CSSProperties, JSX } from "react";
 
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
+import { withoutBareSalutation } from "@/messenger/greeting/salutation";
 import { CampaignEmailLayout } from "@/messenger/providers/email/smtp-client/components/campaign_email_layout.email";
 import { HumanCTAButton } from "@/messenger/providers/email/smtp-client/components/human_cta_button.email";
 import { HumanText } from "@/messenger/providers/email/smtp-client/components/human_text.email";
@@ -94,9 +96,14 @@ export function renderWrittenNewsletter({
       tracking={tracking}
       unsubscribeUrl={unsubscribeUrl}
     >
-      {readMailBlocks(version.text).map((block, index) => (
-        <Block key={index} block={block} tracking={tracking} />
-      ))}
+      <HumanText>
+        <MailGreeting locale={locale} tone="hi" />
+      </HumanText>
+      {readMailBlocks(withoutBareSalutation(version.text)).map(
+        (block, index) => (
+          <Block key={index} block={block} tracking={tracking} />
+        ),
+      )}
     </CampaignEmailLayout>
   );
   return { subject: version.subject, to, jsx };

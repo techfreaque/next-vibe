@@ -141,7 +141,6 @@ export const translations: typeof enTranslations = {
     previewTextPastDue:
       "Zaplať cez nového poskytovateľa a plán {{planName}} ti hneď zase pobeží.",
     headline: "Zmeň poskytovateľa platieb a nechaj si plán",
-    greeting: "Ahoj {{privateName}},",
     intro:
       "Náš poskytovateľ platieb kartou už nespracúva platby pre {{appName}}. Aby si si plán {{planName}} nechal, prejdi k novému poskytovateľovi do {{deadline}}. Dovtedy beží už zaplatené obdobie normálne. Bez zmeny plán skončí {{deadline}}. Kredity ti zostanú na účte.",
     introPastDue:

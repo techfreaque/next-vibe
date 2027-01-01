@@ -180,8 +180,6 @@ export const translations: typeof enTranslations = {
       subject: "Kamu sudah terdaftar: model AI tanpa sensor baru paling awal",
       confirm_subject: "Konfirmasi langganan buletinmu",
       preview: "Model baru, perbandingan, dan kabar tentang fitur.",
-      greeting_with_name: "Halo {{name}},",
-      greeting: "Halo,",
       message:
         "Model AI baru apa yang tersedia? Apa bedanya? Mana yang juga menjawab pertanyaan kontroversial? Newsletter {{appName}} memberi tahu apa yang berubah di platform dan apa manfaatnya bagi Anda.",
       what_to_expect: "Yang kamu dapat:",

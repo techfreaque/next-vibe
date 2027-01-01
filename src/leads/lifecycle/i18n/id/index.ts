@@ -223,8 +223,6 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Paling buruk, modelnya bilang sesuatu yang tidak kamu setujui. Itu namanya diskusi.",
     },
     signoffFounder: "Max",
-    greeting: "Halo,",
-    greetingNamed: "Halo {{name}},",
     signoff: "Tim unbottled.ai",
     senderName: "unbottled.ai",
     unsubscribeText: "Berhenti berlangganan:",

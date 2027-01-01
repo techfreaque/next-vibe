@@ -8,6 +8,8 @@ import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { mailGreeting } from "@/messenger/greeting/greeting";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -146,9 +148,7 @@ async function deliverChallenge(
   const newsletterNotice = pending.subscribeToNewsletter
     ? t("confirmation.newsletter")
     : null;
-  const greeting = pending.privateName
-    ? t("confirmation.greeting", { name: pending.privateName })
-    : t("confirmation.greetingPlain");
+  const greeting = mailGreeting(locale, "hi", pending.privateName);
   const codeLabel = t("confirmation.codeLabel");
   const text = [
     greeting,
@@ -170,7 +170,9 @@ async function deliverChallenge(
       recipientEmail={pending.email}
       showFeedback={false}
     >
-      <Text>{greeting}</Text>
+      <Text>
+        <MailGreeting locale={locale} tone="hi" name={pending.privateName} />
+      </Text>
       <Text>{hint}</Text>
       <Text style={{ fontWeight: 700, marginBottom: "0" }}>{codeLabel}</Text>
       <Text

@@ -10,7 +10,6 @@ export const translations: typeof enTranslations = {
   mail: {
     subject: "Na {{appName}} môžeš znova chatovať zadarmo",
     preview: "Tvoje chaty na teba čakajú tam, kde si skončil.",
-    greeting: "Ahoj {{name}},",
     body: "Bezplatné používanie {{appName}} je opäť dostupné. Svoj chat môžeš dokončiť tam, kde si skončil.",
     button: "Chatovať ďalej zadarmo",
     plan: "Chceš sám rozhodovať, kedy budeš chatovať, namiesto čakania na ďalšie bezplatné okno? S predplatným za {{planPrice}} mesačne dostaneš {{planCredits}} kreditov a chatuješ nezávisle od čakania pri bezplatnom používaní. Kredity sa stále míňajú, koľko, závisí od modelu.",

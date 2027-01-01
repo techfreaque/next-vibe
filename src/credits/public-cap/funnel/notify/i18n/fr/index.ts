@@ -10,7 +10,6 @@ export const translations: typeof enTranslations = {
   mail: {
     subject: "Vous pouvez de nouveau discuter gratuitement sur {{appName}}",
     preview: "Vos chats vous attendent là où vous les avez laissés.",
-    greeting: "Bonjour {{name}},",
     body: "L'usage gratuit de {{appName}} est de nouveau disponible. Vous pouvez reprendre votre chat là où vous l'avez laissé.",
     button: "Continuer à discuter gratuitement",
     plan: "Vous préférez choisir vous-même quand discuter, sans attendre la prochaine ouverture gratuite ? Avec un abonnement à {{planPrice}} par mois, vous recevez {{planCredits}} crédits et discutez sans dépendre des attentes de l'usage gratuit. Vous continuez à consommer des crédits, selon le modèle choisi.",

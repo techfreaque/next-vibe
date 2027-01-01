@@ -57,7 +57,6 @@ export const translations: typeof enTranslations = {
     unsubscribe: {
       title: "Wypisanie z newslettera zostało potwierdzone",
       preview: "Pomyślnie wypisałeś się z naszego newslettera",
-      greeting: "Cześć",
       confirmation:
         "Twój adres e-mail {{email}} został wypisany z naszego newslettera. Nie dostaniesz od nas więcej newsletterów.",
       resubscribe_info:

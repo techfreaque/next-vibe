@@ -22,6 +22,7 @@ import { z } from "zod";
 import { scopedTranslation as contactTranslation } from "@/contact/i18n";
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import type {
@@ -103,11 +104,7 @@ function NewsletterWelcomeEmail({
           marginBottom: "16px",
         }}
       >
-        {props.name
-          ? t("emailTemplate.welcome.greeting_with_name", {
-              name: props.name,
-            })
-          : t("emailTemplate.welcome.greeting")}
+        <MailGreeting locale={locale} tone="hi" name={props.name} />
       </div>
 
       {/* Welcome message */}

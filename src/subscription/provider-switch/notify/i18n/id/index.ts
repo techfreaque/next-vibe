@@ -141,7 +141,6 @@ export const translations: typeof enTranslations = {
     previewTextPastDue:
       "Bayar lewat penyedia baru dan paket {{planName}} Anda langsung aktif lagi.",
     headline: "Ganti penyedia pembayaran dan pertahankan paket Anda",
-    greeting: "Hai {{privateName}},",
     intro:
       "Penyedia pembayaran kartu kami tidak lagi memproses pembayaran untuk {{appName}}. Agar paket {{planName}} tetap berjalan, pindah ke penyedia pembayaran baru sebelum {{deadline}}. Sampai saat itu, periode yang sudah Anda bayar berjalan seperti biasa. Tanpa pergantian, paket berakhir pada {{deadline}}. Kredit Anda tetap ada di akun.",
     introPastDue:

@@ -54,7 +54,6 @@ export const translations: typeof enTranslations = {
     unsubscribe: {
       title: "न्यूज़लेटर से आपका अनसब्सक्राइब कन्फ़र्म हो गया है",
       preview: "आप हमारे न्यूज़लेटर से अनसब्सक्राइब हो गए हैं",
-      greeting: "नमस्ते",
       confirmation:
         "आपका ईमेल पता {{email}} हमारे न्यूज़लेटर से हटा दिया गया है। अब आपको हमसे कोई न्यूज़लेटर नहीं मिलेगा।",
       resubscribe_info:

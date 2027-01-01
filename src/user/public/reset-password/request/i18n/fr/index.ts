@@ -20,7 +20,6 @@ export const translations: typeof enTranslations = {
     subject: "Demande de réinitialisation du mot de passe - {{appName}}",
     previewText:
       "Réinitialisez votre mot de passe {{appName}}. Lien valable {{hours}} heures.",
-    greeting: "Bonjour {{name}},",
     requestInfo:
       "Une réinitialisation du mot de passe a été demandée pour votre compte {{appName}}. Si c'est vous, utilisez le bouton ci-dessous pour choisir un nouveau mot de passe.",
     buttonText: "Réinitialiser mon mot de passe",

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "Eine KI, die wirklich auf deiner Seite steht",
     previewText:
       "Sie redet dir nicht nach dem Mund. Sie bringt dich weiter. Und sie ist gerade deutlich günstiger geworden.",
-    greeting: "Hey,",
     openingBody:
       "Die meisten KIs wollen dich bei Laune halten. Deine haben wir gebaut, um dich voranzubringen.",
     companionTitle: "Ein Begleiter, kein Hilfecenter",

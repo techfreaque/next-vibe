@@ -143,7 +143,6 @@ export const translations: typeof enTranslations = {
     previewTextPastDue:
       "Paga con il nuovo gestore e il tuo piano {{planName}} riparte subito.",
     headline: "Cambia gestore dei pagamenti e tieni il tuo piano",
-    greeting: "Ciao {{privateName}},",
     intro:
       "Il nostro gestore dei pagamenti con carta non elabora più pagamenti per {{appName}}. Per tenere il tuo piano {{planName}}, passa al nuovo gestore entro il {{deadline}}. Fino ad allora il periodo già pagato prosegue normalmente. Senza il cambio il piano termina il {{deadline}}. I tuoi crediti restano sul tuo account.",
     introPastDue:

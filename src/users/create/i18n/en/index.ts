@@ -371,7 +371,6 @@ export const translations = {
     subject: "Your account on {{appName}}",
     preview: "Set your password and sign in",
     title: "Your account is ready",
-    greeting: "Hello {{name}},",
     body: "An administrator created an account on {{appName}} for you. You sign in with this email address: {{email}}. Set your password first.",
     button: "Set password",
     expiry:

@@ -62,7 +62,6 @@ export const translations: typeof enTranslations = {
     subject: "Konfirmasi emailmu untuk {{appName}}",
     title: "Konfirmasi email Anda",
     previewText: "Konfirmasi alamat email untuk menyelesaikan pembuatan akun.",
-    greeting: "Halo {{name}},",
     body: "Setelah mengonfirmasi email, akunmu bisa memakai hingga {{credits}} kredit gratis per bulan. Tidak perlu kartu.",
     newsletter:
       "Tautan ini juga mengonfirmasi langganan buletinmu. Setelah masuk, kamu bisa mengecek apakah bonus sudah masuk ke akunmu.",
@@ -80,7 +79,6 @@ export const translations: typeof enTranslations = {
     subject: "Alamat email akun {{appName}} Anda telah diganti",
     title: "Alamat email Anda telah diganti",
     previewText: "Akun {{appName}} Anda tidak lagi memakai alamat ini.",
-    greeting: "Halo {{name}},",
     body: "Akun {{appName}} Anda sekarang memakai {{email}}. Anda tidak bisa lagi masuk dengan {{oldEmail}}, dan email seputar akun akan dikirim ke alamat yang baru.",
     notYouTitle: "Bukan Anda yang menggantinya?",
     notYou:

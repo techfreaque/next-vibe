@@ -63,7 +63,6 @@ export const translations: typeof enTranslations = {
     title: "Confirma tu correo",
     previewText:
       "Confirma tu correo para completar la configuración de tu cuenta.",
-    greeting: "Hola, {{name}}:",
     body: "Después de confirmar tu correo, tu cuenta puede usar hasta {{credits}} créditos gratuitos al mes. No hace falta tarjeta.",
     newsletter:
       "Este enlace también confirma tu suscripción al boletín. Cuando inicies sesión, podrás comprobar si tu cuenta recibió el bono.",
@@ -81,7 +80,6 @@ export const translations: typeof enTranslations = {
     subject: "Ha cambiado la dirección de correo de tu cuenta de {{appName}}",
     title: "Tu dirección de correo ha cambiado",
     previewText: "Tu cuenta de {{appName}} ya no usa esta dirección.",
-    greeting: "Hola, {{name}}:",
     body: "Tu cuenta de {{appName}} usa ahora {{email}}. Ya no puedes iniciar sesión con {{oldEmail}}, y los correos sobre tu cuenta llegarán a la nueva dirección.",
     notYouTitle: "¿No has sido tú?",
     notYou:

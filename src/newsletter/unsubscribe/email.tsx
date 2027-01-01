@@ -22,6 +22,7 @@ import { z } from "zod";
 import { scopedTranslation as contactTranslation } from "@/contact/i18n";
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
@@ -85,7 +86,7 @@ function NewsletterUnsubscribeEmail({
           marginBottom: "16px",
         }}
       >
-        {t("email.unsubscribe.greeting")}
+        <MailGreeting locale={locale} tone="hello" />
       </div>
 
       <div

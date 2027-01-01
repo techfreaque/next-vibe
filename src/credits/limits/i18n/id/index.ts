@@ -182,7 +182,6 @@ export const translations: typeof enTranslations = {
     approvedSubjectMonth: "Sekarang kamu punya {{amount}} kredit per bulan",
     approvedNone: "Batasmu sudah dihapus",
     declinedSubject: "Batasmu tetap sama",
-    greeting: "Halo {{name}},",
     approvedBody: "batas barumu langsung berlaku.",
     declinedBody: "administrator menolak permintaanmu.",
     noteTitle: "Jawabannya:",

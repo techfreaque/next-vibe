@@ -63,7 +63,6 @@ export const translations: typeof enTranslations = {
     title: "Confirmez votre e-mail",
     previewText:
       "Confirmez votre adresse e-mail pour terminer la création de votre compte.",
-    greeting: "Bonjour {{name}},",
     body: "Après confirmation, vous pourrez utiliser jusqu’à {{credits}} crédits gratuits par mois. Aucune carte bancaire requise.",
     newsletter:
       "Ce lien confirme aussi votre inscription à la newsletter. Une fois connecté, vous pourrez vérifier si le bonus a été ajouté à votre compte.",
@@ -81,7 +80,6 @@ export const translations: typeof enTranslations = {
     subject: "L’adresse e-mail de votre compte {{appName}} a été modifiée",
     title: "Votre adresse e-mail a été modifiée",
     previewText: "Votre compte {{appName}} n’utilise plus cette adresse.",
-    greeting: "Bonjour {{name}},",
     body: "Votre compte {{appName}} utilise désormais {{email}}. Vous ne pouvez plus vous connecter avec {{oldEmail}}, et les e-mails liés à votre compte arriveront à la nouvelle adresse.",
     notYouTitle: "Ce n’était pas vous ?",
     notYou:

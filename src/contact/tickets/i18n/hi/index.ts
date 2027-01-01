@@ -539,7 +539,6 @@ export const translations: typeof enTranslations = {
       title: "आपके सपोर्ट अनुरोध का जवाब ({{ticketRef}})",
       notice: "सहायता टीम ने आपके अनुरोध का जवाब दिया है।",
       previewText: "नया जवाब: {{title}}",
-      greeting: "नमस्ते {{name}},",
       cta: "सपोर्ट का जवाब देखें",
       credited:
         "{{ticketRef}} पर आपके फ़ीडबैक का इनाम: +{{amount}} क्रेडिट, {{date}} को आपके खाते में जमा।",

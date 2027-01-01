@@ -182,7 +182,6 @@ export const translations: typeof enTranslations = {
     approvedSubjectMonth: "Masz teraz {{amount}} kredytów miesięcznie",
     approvedNone: "Nie masz już limitu",
     declinedSubject: "Twój limit zostaje bez zmian",
-    greeting: "Cześć {{name}},",
     approvedBody: "Twój nowy limit działa od razu.",
     declinedBody: "administrator odrzucił Twoją prośbę.",
     noteTitle: "Odpowiedź:",

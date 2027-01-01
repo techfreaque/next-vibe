@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Selamat datang di unbottled.ai. Mulai dari sini",
     previewText: "Coba AI tanpa sensor untuk tugas pertama Anda",
-    greeting: "Halo,",
     welcome:
       "Selamat datang di unbottled.ai! Akun Anda sudah siap. Sekarang saatnya mencoba AI tanpa sensor.",
     firstSteps:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "3 hal yang patut dicoba di unbottled.ai",
     previewText: "Tips singkat dari pengguna kami yang paling aktif",
-    greeting: "Halo,",
     checkIn:
       "Sudah sempat mencoba? Ini 3 hal yang dilakukan pengguna kami yang paling aktif pada minggu pertama.",
     exploreModels:
@@ -27,7 +25,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "Atur sendiri batasan konten AI",
     previewText: "Anda yang menentukan topik mana yang boleh ditanggapi AI",
-    greeting: "Halo,",
     preferences:
       "Anda bisa mengatur sensor sendiri. Pilih topik yang boleh atau tidak boleh ditanggapi AI.",
     filterControl:
@@ -37,7 +34,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "Bagaimana pengalaman Anda sejauh ini?",
     previewText: "Kami ingin mendengar pendapat Anda",
-    greeting: "Halo,",
     community:
       "Apa yang berjalan baik? Apa yang masih kurang? Ceritakan saja dengan membalas email ini.",
     upgrade:
@@ -47,7 +43,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "Ada model baru untuk dicoba",
     previewText: "Coba pilihan baru untuk tulisan panjang dan kode",
-    greeting: "Halo,",
     newModels:
       "Sejak Anda mendaftar, kami menambahkan beberapa model baru, termasuk model yang unggul untuk menulis teks panjang dan membuat kode.",
     advancedTip:
@@ -57,7 +52,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "Kami masih di sini kalau Anda butuh",
     previewText: "Bagaimana kabarnya?",
-    greeting: "Halo,",
     stillHere:
       "Sudah lama Anda tidak memakai unbottled.ai. Kapan pun butuh AI yang andal dan tanpa sensor, kami masih di sini.",
     whatChanged:

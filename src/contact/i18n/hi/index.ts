@@ -374,7 +374,6 @@ export const translations: typeof enTranslations = {
   email: {
     // Legacy keys for existing email template compatibility
     partner: {
-      greeting: "नमस्ते",
       thankYou: "संपर्क करने के लिए शुक्रिया!",
       message: "मैसेज",
       additionalInfo: "आपकी पूछताछ हमें मिल गई है, हम जल्द जवाब देंगे।",
@@ -393,7 +392,6 @@ export const translations: typeof enTranslations = {
       title: "हमें आपका अनुरोध मिल गया",
       subject: "{{tag}}हमें आपका सपोर्ट अनुरोध मिल गया",
       previewText: "जवाब तैयार होते ही ईमेल से बताएँगे।",
-      greeting: "नमस्ते {{name}},",
       thankYou: "{{appName}} से संपर्क करने के लिए शुक्रिया!",
       confirmation:
         "जवाब तैयार होते ही हम इसी पते पर ईमेल से बता देंगे। कुछ जोड़ना हो तो इसी ईमेल का जवाब दें।",

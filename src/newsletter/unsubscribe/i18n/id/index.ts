@@ -57,7 +57,6 @@ export const translations: typeof enTranslations = {
     unsubscribe: {
       title: "Berhenti berlangganan newsletter Anda sudah dikonfirmasi",
       preview: "Anda sudah berhenti berlangganan buletin kami",
-      greeting: "Halo",
       confirmation:
         "Alamat email Anda {{email}} sudah dihapus dari newsletter kami. Anda tidak akan menerima newsletter dari kami lagi.",
       resubscribe_info:

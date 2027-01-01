@@ -48,7 +48,8 @@ export const translations = {
       "This /v1 request needed more credits than the locked account had left.",
     lockedSince: "Locked since",
     user: "User",
-    unlockCondition: "A new card payment starts a new waiting period. An approved ID check also unlocks the API.",
+    unlockCondition:
+      "A new card payment starts a new waiting period. An approved ID check also unlocks the API.",
     allowance: "Allowance remaining",
     window: "Waiting-period allowance",
     unlockAt: "Automatic unlock",
@@ -56,8 +57,10 @@ export const translations = {
       "Only an approved appeal unlocks the API after a rejected ID check.",
     waiting:
       "A new card payment starts a new waiting period after a refund or dispute.",
-    cause: "New card customers get {{window}} credits for the API until the waiting period is over. The limit works as planned.",
-    ifNothing: "Nothing breaks. The API refuses this account until it unlocks, and the chat keeps working.",
+    cause:
+      "New card customers get {{window}} credits for the API until the waiting period is over. The limit works as planned.",
+    ifNothing:
+      "Nothing breaks. The API refuses this account until it unlocks, and the chat keeps working.",
     step: "Look at the payments of this account",
     stepEffect: "Only needed if the person writes to us. Changes nothing.",
     stepLink: "Open the payments",
@@ -591,23 +594,19 @@ export const translations = {
   mail: {
     approved: {
       subject: "Your API access is unlocked",
-      greeting: "Hi {{name}},",
       body: "Your ID check passed. The API now runs on all your credits: the same uncensored models as in the chat, with your own key.",
     },
     rejected: {
       subject: "ID check not passed. Your chat keeps running.",
-      greeting: "Hi {{name}},",
       body: "We couldn’t confirm that the card is yours, so the API stays locked for now. Chat and credits are not affected: you keep chatting uncensored as before.",
       next: "Two ways forward: appeal the decision if the card was yours, or pay with crypto and the API opens right away.",
     },
     appealApproved: {
       subject: "Your API access is unlocked",
-      greeting: "Hi {{name}},",
       body: "We approved your appeal. You can now use all your credits through the API.",
     },
     appealRejected: {
       subject: "Your review request did not go through",
-      greeting: "Hi {{name}},",
       body: "We reviewed your appeal and couldn’t unlock your API access.",
       next: "You can send another request from {{date}} on your API keys page. Or pay with crypto and the API opens right away. Chat and credits keep working.",
     },

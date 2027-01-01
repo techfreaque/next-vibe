@@ -13,7 +13,6 @@ const checkInput =
   "Bitte prüfen Sie Ihre Angaben und versuchen Sie es noch einmal.";
 const unsaved = "Ihre Änderungen sind nicht gespeichert.";
 const notAllowed = "Sie haben keine Berechtigung für diese Aktion.";
-const greeting = "Guten Tag {{name}},";
 const resetDone = "Ihr Passwort ist zurückgesetzt.";
 const chooseNew = "Legen Sie hier Ihr neues Passwort fest.";
 const chooseStrong =
@@ -45,6 +44,14 @@ export const translations = {
         },
       },
     },
+  },
+  "messenger/greeting": {
+    hey: "Guten Tag,",
+    heyNamed: "Guten Tag {{fullName}},",
+    hi: "Guten Tag,",
+    hiNamed: "Guten Tag {{fullName}},",
+    hello: "Guten Tag,",
+    helloNamed: "Guten Tag {{fullName}},",
   },
   "user/public/login": {
     title: "Anmelden",
@@ -148,8 +155,6 @@ export const translations = {
       microsoftDelay:
         "Outlook und Hotmail stellen unsere E-Mails gerade verspätet zu. Bitte sehen Sie im Spam-Ordner nach oder nehmen Sie eine andere Adresse. Ein neuer Code macht den alten ungültig.",
       subject: "{{code}} ist Ihr {{appName}}-Code",
-      greeting,
-      greetingPlain: "Guten Tag,",
       hint: "Bitte bestätigen Sie Ihre E-Mail-Adresse, um Ihr Konto fertig anzulegen. Geben Sie dazu diesen Code auf der Anmeldeseite ein oder nutzen Sie den Button.",
       codeLabel: "Ihr Bestätigungscode:",
       ignore:
@@ -256,7 +261,6 @@ export const translations = {
       subject: "Bitte bestätigen Sie Ihre E-Mail-Adresse für {{appName}}",
       previewText:
         "Bestätigen Sie Ihre E-Mail-Adresse, dann ist Ihr Konto fertig eingerichtet.",
-      greeting,
       body: "Bitte bestätigen Sie diese Adresse. Dorthin schicken wir Ihre Rechnungen und Neues zu Ihrer Installation.",
       newsletter: "Dieser Link bestätigt auch Ihre Anmeldung zum Newsletter.",
       reminder: {
@@ -272,7 +276,6 @@ export const translations = {
       subject: "Die E-Mail-Adresse Ihres {{appName}}-Kontos wurde geändert",
       title: "Ihre E-Mail-Adresse wurde geändert",
       previewText: "Ihr {{appName}}-Konto läuft nicht mehr über diese Adresse.",
-      greeting,
       body: "Ihr {{appName}}-Konto läuft jetzt über {{email}}. Mit {{oldEmail}} können Sie sich nicht mehr anmelden, und E-Mails zu Ihrem Konto gehen ab sofort an die neue Adresse.",
       notYouTitle: "Das waren Sie nicht?",
       notYou:
@@ -364,7 +367,6 @@ export const translations = {
       subject: "Ihr neues Passwort für {{appName}}",
       previewText:
         "Legen Sie ein neues Passwort für {{appName}} fest. Der Link ist {{hours}} Stunden gültig.",
-      greeting,
       requestInfo:
         "für Ihr {{appName}}-Konto wurde ein neues Passwort angefordert. Wenn Sie das waren, legen Sie es über den Button fest.",
       buttonText: "Neues Passwort festlegen",
@@ -402,7 +404,6 @@ export const translations = {
       subject: "Ihr {{appName}}-Passwort wurde geändert",
       previewText:
         "Ihr {{appName}}-Passwort wurde geändert. Sie können sich jetzt anmelden.",
-      greeting,
       successMessage:
         "Ihr Passwort wurde geändert. Sie können sich ab sofort mit dem neuen Passwort anmelden.",
       securityTitle: "Sie haben Ihr Passwort nicht selbst geändert?",
@@ -454,7 +455,6 @@ export const translations = {
       subject: "Ihr Konto bei {{appName}}",
       preview: "Legen Sie Ihr Passwort fest und melden Sie sich an",
       title: "Ihr Konto ist bereit",
-      greeting,
       body: "wir haben für Sie ein Konto bei {{appName}} angelegt. Sie melden sich mit dieser E-Mail-Adresse an: {{email}}. Bitte legen Sie zuerst Ihr Passwort fest.",
       expiry:
         "Der Link gilt {{hours}} Stunden. Danach öffnen Sie {{loginUrl}} und wählen „Passwort vergessen?“. Dann bekommen Sie einen neuen Link.",
@@ -500,7 +500,6 @@ export const translations = {
         title: "Wir haben Ihre Anfrage erhalten",
         subject: "{{tag}}Wir haben Ihre Anfrage erhalten",
         previewText: "Die Antwort bekommen Sie per E-Mail.",
-        greeting,
         thankYou: "vielen Dank für Ihre Nachricht an {{appName}}.",
         confirmation:
           "Unsere Antwort schicken wir an diese Adresse. Wenn Sie etwas ergänzen möchten, antworten Sie einfach auf diese E-Mail.",

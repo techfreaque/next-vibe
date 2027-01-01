@@ -2,7 +2,6 @@ export const translations = {
   initial: {
     subject: "thanks for subscribing - you're in good company",
     previewText: "a quick note from the team",
-    greeting: "Hey,",
     thankYou:
       "Thank you for subscribing to unbottled.ai. Your support directly funds development and keeps us independent.",
     valueSummary:
@@ -14,7 +13,6 @@ export const translations = {
   followup1: {
     subject: "new feature you might have missed",
     previewText: "just added last week",
-    greeting: "Hey,",
     newFeature:
       "We just shipped a feature we've been working on for a while: model comparison mode. Run the same prompt on multiple models simultaneously and compare outputs.",
     howToUse:
@@ -26,7 +24,6 @@ export const translations = {
   followup2: {
     subject: "you're getting more out of this than most users",
     previewText: "quick tip to go further",
-    greeting: "Hey,",
     milestone:
       "Subscribers like you use unbottled.ai significantly more than free users. That tells us you've found real value in it.",
     insiderTip:
@@ -36,7 +33,6 @@ export const translations = {
   followup3: {
     subject: "what should we build next?",
     previewText: "we actually read these",
-    greeting: "Hey,",
     roadmap:
       "We're planning our next quarter of development and want to know what matters most to subscribers. What feature would make unbottled.ai 10x more useful for you?",
     feedback:
@@ -46,7 +42,6 @@ export const translations = {
   nurture: {
     subject: "a year of no lectures",
     previewText: "thank you for sticking around",
-    greeting: "Hey,",
     appreciation:
       "We appreciate you staying with unbottled.ai. Every subscriber who sticks around tells us we're building something worth building.",
     exclusiveContent:
@@ -56,7 +51,6 @@ export const translations = {
   reactivation: {
     subject: "big update worth knowing about",
     previewText: "we've been busy",
-    greeting: "Hey,",
     loyalty:
       "You've been with us for a while and we want to make sure you know about what we've shipped recently.",
     bigUpdate:

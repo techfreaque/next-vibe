@@ -53,8 +53,6 @@ export const translations: typeof enTranslations = {
     codeLabel: "Kode konfirmasi Anda:",
     validity: "Kode dan tautan berlaku selama {{minutes}} menit.",
     ignore: "Tidak merasa mendaftar? Abaikan saja email ini.",
-    greeting: "Halo {{name}},",
-    greetingPlain: "Halo,",
     bounce:
       "Email konfirmasi ke {{email}} tidak bisa dikirim. Periksa lagi alamatnya atau pakai alamat lain.",
     bouncePolicy:
@@ -504,7 +502,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "Halo {{privateName}}, akunmu siap. Model tanpa sensor, open source, plus Claude, GPT, Gemini, dan DeepSeek (total {{modelCount}}). Gratis, tanpa kartu.",
     headline: "Akun gratis Anda sudah aktif. Tanpa ceramah.",
-    greeting: "Halo {{privateName}},",
     intro:
       "Pertanyaan yang canggung, opini kontroversial, topik tabu yang tak diucapkan di depan umum: di {{appName}} Anda sendiri yang menentukan apa yang dibicarakan. Pilih antara model tanpa sensor, open source, plus Claude, GPT, Gemini, dan DeepSeek dalam satu akun.",
     models: {

@@ -17,6 +17,8 @@ import type { UserRole } from "next-vibe/identity/roles/enum";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
+import { mailGreeting } from "@/messenger/greeting/greeting";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import {
   createTrackingContext,
@@ -175,9 +177,7 @@ function InvoiceReminderEmail({
       showFeedback={false}
     >
       <Text style={bodyTextStyle}>
-        {props.customerName.trim().length > 0
-          ? t("email.greeting", params)
-          : t("email.greetingFallback")}
+        <MailGreeting locale={locale} tone="formal" name={props.customerName} />
       </Text>
 
       <Text style={bodyTextStyle}>{t(introKey(props.stage), params)}</Text>
@@ -287,9 +287,7 @@ export function buildInvoiceReminderEmail(
 
   const subject = t(subjectKey(props.stage), params);
   const textLines: string[] = [
-    props.customerName.trim().length > 0
-      ? t("email.greeting", params)
-      : t("email.greetingFallback"),
+    mailGreeting(locale, "formal", props.customerName),
     "",
     t(introKey(props.stage), params),
   ];

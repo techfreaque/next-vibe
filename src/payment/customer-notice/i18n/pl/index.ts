@@ -88,8 +88,6 @@ export const translations: typeof enTranslations = {
       next: "Pierwotny zakup jest nadal nieukończony. Możesz korzystać z kredytów na swoim koncie. Numer referencyjny NOWPayments {{itemName}}.",
       cta: "Zobacz kredyty",
     },
-    greeting: "Cześć {{privateName}},",
-    greetingNoName: "Cześć,",
     processor:
       "Płatności kartą obsługuje dla nas {{processorName}}, dlatego na wyciągu z karty zobaczysz obciążenie od {{processorName}}.",
     help: "Masz pytania? Po prostu odpowiedz na tego maila.",

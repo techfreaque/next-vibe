@@ -2,7 +2,6 @@ export const translations = {
   initial: {
     subject: "found something I had to share with you",
     previewText: "not sure why I'm even telling you this but here we go",
-    greeting: "Hey,",
     opening:
       "Ok so I don't usually send cold emails. I actually find them kind of annoying. But I found something a few weeks ago that I keep telling people about and I figured I'd just put it in writing.",
     discovery:
@@ -19,7 +18,6 @@ export const translations = {
   followup1: {
     subject: "what I've actually been using it for",
     previewText: "concrete stuff, not vague promises",
-    greeting: "Hey again,",
     recap:
       "I sent you something a few weeks back about unbottled.ai. In case you're still curious, here are some actual things I've done with it since:",
     useCases:
@@ -34,7 +32,7 @@ export const translations = {
   followup2: {
     subject: "the specific thing that annoyed me about ChatGPT",
     previewText: "and why unbottled.ai fixed it for me",
-    greeting: "Last one from me on this, I promise.",
+    opening: "Last one from me on this, I promise.",
     specificExample:
       "I wanted to write copy for a supplement brand that makes bold claims. Every mainstream AI would either water them down or flat out refuse. I spent maybe 45 minutes going in circles. Switched to unbottled.ai, had copy in 8 minutes. The client approved it same day.",
     comparison:
@@ -47,7 +45,6 @@ export const translations = {
   followup3: {
     subject: "okay I'll stop after this one",
     previewText: "just leaving this here",
-    greeting: "Hey,",
     lastPitch:
       "I've sent a couple of emails about unbottled.ai and I'll leave it alone after this. If it's not relevant to what you do, totally fair.",
     honesty:
@@ -58,7 +55,6 @@ export const translations = {
   nurture: {
     subject: "they added something worth mentioning",
     previewText: "small update on unbottled.ai",
-    greeting: "Hey,",
     newFeature:
       "Just a short one. unbottled.ai rolled out some new model options recently including some that are specifically good at long-form content. If you write a lot of articles, reports, or scripts it's notably better than it was.",
     stillRelevant:
@@ -69,7 +65,6 @@ export const translations = {
   reactivation: {
     subject: "circling back one more time",
     previewText: "a lot has changed since I first mentioned this",
-    greeting: "Hey,",
     checkIn:
       "I know it's been a while since I last brought up unbottled.ai. I kept using it and it's genuinely gotten better - faster responses, more model choices, and they fixed some of the rough edges.",
     update:

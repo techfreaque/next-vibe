@@ -13,6 +13,7 @@ import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import {
   createTrackingContext,
@@ -58,6 +59,9 @@ function ManualPayoutEmail({
       recipientEmail={recipientEmail}
       tracking={tracking}
     >
+      <Text>
+        <MailGreeting locale={locale} tone="hi" />
+      </Text>
       <Text>
         {t("admin.payouts.manual.emailBody", {
           amount: formatMoney(props.amountCents / 100, "USD", locale),

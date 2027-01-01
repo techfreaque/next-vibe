@@ -12,7 +12,6 @@ export const translations: typeof enTranslations = {
     subject: "Votre mot de passe a été réinitialisé - {{appName}}",
     previewText:
       "Votre mot de passe {{appName}} a été réinitialisé. Vous pouvez vous connecter.",
-    greeting: "Bonjour {{name}},",
     successMessage:
       "Votre mot de passe a bien été réinitialisé. Vous pouvez vous connecter dès maintenant avec le nouveau.",
     securityTitle:

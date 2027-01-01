@@ -41,6 +41,8 @@ import React from "react";
 import { TicketImpact, ticketImpactCredits } from "@/contact/tickets/enum";
 import { configScopedTranslation } from "@/env/i18n";
 import { MODEL_CHANGELOG_EVENTS } from "@/generated/model-changelog";
+import { mailGreeting } from "@/messenger/greeting/greeting";
+import { MailGreeting } from "@/messenger/greeting/mail-greeting.email";
 import { HumanCTAButton } from "@/messenger/providers/email/smtp-client/components/human_cta_button.email";
 import { HumanText } from "@/messenger/providers/email/smtp-client/components/human_text.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
@@ -973,7 +975,7 @@ export function LifecycleEmail({
       }}
     >
       <HumanText variant="greeting">
-        {name ? t("emails.greetingNamed", { name }) : t("emails.greeting")}
+        <MailGreeting locale={locale} tone="hi" name={name} />
       </HumanText>
       <HumanText variant="body">{copy.intro}</HumanText>
       {copy.items.map((item) => (
@@ -1138,9 +1140,7 @@ async function renderWithCatalog(
     />,
   );
 
-  const greeting = input.name
-    ? t("emails.greetingNamed", { name: input.name })
-    : t("emails.greeting");
+  const greeting = mailGreeting(input.locale, "hi", input.name);
   const text = [
     greeting,
     copy.intro,

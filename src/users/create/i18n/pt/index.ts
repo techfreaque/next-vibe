@@ -378,7 +378,6 @@ export const translations: typeof enTranslations = {
     subject: "Sua conta em {{appName}}",
     preview: "Crie sua senha e entre",
     title: "Sua conta está pronta",
-    greeting: "Oi, {{name}}!",
     body: "Um administrador criou uma conta para você em {{appName}}. Você entra com este e-mail: {{email}}. Crie sua senha primeiro.",
     button: "Criar senha",
     expiry:

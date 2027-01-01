@@ -53,8 +53,6 @@ export const translations: typeof enTranslations = {
     codeLabel: "Tu código de confirmación:",
     validity: "El código y el enlace son válidos durante {{minutes}} minutos.",
     ignore: "¿No has pedido registrarte? Entonces puedes ignorar este correo.",
-    greeting: "Hola {{name}}:",
-    greetingPlain: "Hola:",
     bounce:
       "No pudimos entregar el correo de confirmación a {{email}}. Revisa la dirección o usa otra.",
     bouncePolicy:
@@ -507,7 +505,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "Hola {{privateName}}, tu cuenta está lista. Modelos sin censura, código abierto y además Claude, GPT, Gemini y DeepSeek ({{modelCount}} en total). Gratis, sin tarjeta.",
     headline: "Tu cuenta gratuita está activa. Sin sermones.",
-    greeting: "Hola {{privateName}},",
     intro:
       "Preguntas incómodas, opiniones polémicas, temas tabú que nadie dice en voz alta: en {{appName}} decides tú de qué hablas. Elige entre modelos sin censura, código abierto, además de Claude, GPT, Gemini y DeepSeek en una sola cuenta.",
     models: {

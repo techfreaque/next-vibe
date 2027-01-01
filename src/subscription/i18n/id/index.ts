@@ -639,7 +639,6 @@ export const translations: typeof enTranslations = {
       previewText:
         "{{privateName}}, langganan sudah aktif. {{subscriptionCredits}} kredit per bulan, {{modelCount}} model chat, tanpa batasan.",
       activeBadge: "Aktif",
-      greeting: "Halo, {{privateName}}!",
       intro:
         "Langganan {{appName}} Anda sudah aktif. Mulai sekarang semua {{modelCount}} model chat bisa Anda pakai.",
       models: {

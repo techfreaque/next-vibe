@@ -55,7 +55,6 @@ export const translations = {
     unsubscribe: {
       title: "Your newsletter unsubscribe is confirmed",
       preview: "You have successfully unsubscribed from our newsletter",
-      greeting: "Hello",
       confirmation:
         "Your email address {{email}} has been unsubscribed from our newsletter. You will not receive any more newsletters from us.",
       resubscribe_info:

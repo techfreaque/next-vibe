@@ -11,7 +11,6 @@ const email = {
 const passwordMissing = "Please enter your password.";
 const checkInput = "Please check your details and try again.";
 const unsaved = "Your changes are not saved.";
-const greeting = "Hello {{name}},";
 
 export const translations = {
   env: {
@@ -29,6 +28,14 @@ export const translations = {
         },
       },
     },
+  },
+  "messenger/greeting": {
+    hey: "Hello,",
+    heyNamed: "Hello {{fullName}},",
+    hi: "Hello,",
+    hiNamed: "Hello {{fullName}},",
+    hello: "Hello,",
+    helloNamed: "Hello {{fullName}},",
   },
   "user/public/login": {
     title: "Sign in",
@@ -134,11 +141,5 @@ export const translations = {
         body: "Please confirm the address of your {{appName}} account with the link below.",
       },
     },
-  },
-  "user/public/reset-password/request": {
-    email: { greeting },
-  },
-  "user/public/reset-password/confirm": {
-    email: { greeting },
   },
 } satisfies OwnScopeTexts<SharedScopes>;

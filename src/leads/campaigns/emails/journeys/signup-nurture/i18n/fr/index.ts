@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "Bienvenue sur unbottled.ai : voici comment démarrer",
     previewText: "vous y êtes, profitez-en à fond",
-    greeting: "Bonjour,",
     welcome:
       "Bienvenue à bord. Vous êtes inscrit sur unbottled.ai, et nous voulons que vous en tiriez le meilleur dès le premier jour.",
     firstSteps:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "3 choses à explorer sur unbottled.ai",
     previewText: "les astuces de nos utilisateurs les plus actifs",
-    greeting: "Bonjour,",
     checkIn:
       "Petit point d'étape. J'espère que vous avez eu le temps d'explorer. Voici 3 choses que font nos utilisateurs les plus actifs pendant leur première semaine :",
     exploreModels:
@@ -27,7 +25,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "le niveau de censure que vous acceptez",
     previewText: "vous décidez de ce que l'IA peut faire ou non",
-    greeting: "Bonjour,",
     preferences:
       "Une fonctionnalité que nous tenons à vous présenter : les contrôles de censure. C'est vous qui décidez de ce que l'IA accepte ou non de traiter.",
     filterControl:
@@ -37,7 +34,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "alors, qu'en pensez-vous ?",
     previewText: "nous sommes vraiment curieux",
-    greeting: "Bonjour,",
     community:
       "Nous aimerions savoir ce que vous en pensez jusqu'ici. Qu'est-ce qui marche ? Qu'est-ce qui ne marche pas ? Vous pouvez répondre directement à cet e-mail.",
     upgrade:
@@ -47,7 +43,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "de nouveaux modèles disponibles",
     previewText: "nous en avons ajouté qui valent le détour",
-    greeting: "Bonjour,",
     newModels:
       "Nous avons ajouté plusieurs nouveaux modèles depuis votre inscription, dont certains particulièrement solides pour les textes longs et le code.",
     advancedTip:
@@ -57,7 +52,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "toujours là si vous avez besoin de nous",
     previewText: "un petit mot",
-    greeting: "Bonjour,",
     stillHere:
       "Cela fait un moment que vous n'êtes pas venu sur unbottled.ai. Nous sommes toujours là dès que vous avez besoin d'une IA performante qui fonctionne sans restrictions.",
     whatChanged:

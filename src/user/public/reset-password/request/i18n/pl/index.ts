@@ -20,7 +20,6 @@ export const translations: typeof enTranslations = {
     subject: "Żądanie resetowania hasła - {{appName}}",
     previewText:
       "Zresetuj hasło {{appName}} - link ważny przez {{hours}} godziny.",
-    greeting: "Hej {{name}},",
     requestInfo:
       "Dla Twojego konta {{appName}} poproszono o reset hasła. Jeśli zrobiłeś to Ty, użyj przycisku poniżej, aby ustawić nowe hasło.",
     buttonText: "Zresetuj moje hasło",

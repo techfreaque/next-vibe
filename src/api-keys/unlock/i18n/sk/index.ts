@@ -48,7 +48,8 @@ export const translations: typeof enTranslations = {
       "Táto požiadavka /v1 potrebovala viac kreditov, než zostalo na zablokovanom účte.",
     lockedSince: "Zablokované od",
     user: "Používateľ",
-    unlockCondition: "Nová platba kartou spustí nové obdobie čakania. Schválené overenie totožnosti tiež odblokuje API.",
+    unlockCondition:
+      "Nová platba kartou spustí nové obdobie čakania. Schválené overenie totožnosti tiež odblokuje API.",
     allowance: "Zvyšný limit",
     window: "Limit počas čakania",
     unlockAt: "Automatické odblokovanie",
@@ -56,8 +57,10 @@ export const translations: typeof enTranslations = {
       "Po zamietnutí overenia totožnosti odblokuje API len schválené odvolanie.",
     waiting:
       "Po vrátení platby alebo spore začne ďalšou platbou kartou nové obdobie čakania.",
-    cause: "Noví zákazníci s kartou majú do konca čakania {{window}} kreditov na API. Limit funguje podľa plánu.",
-    ifNothing: "Nič sa nepokazí. API tento účet odmieta, kým sa neodblokuje, a chat funguje ďalej.",
+    cause:
+      "Noví zákazníci s kartou majú do konca čakania {{window}} kreditov na API. Limit funguje podľa plánu.",
+    ifNothing:
+      "Nič sa nepokazí. API tento účet odmieta, kým sa neodblokuje, a chat funguje ďalej.",
     step: "Pozrieť platby tohto účtu",
     stepEffect: "Treba len vtedy, keď nám ten človek napíše. Nič nemení.",
     stepLink: "Otvoriť platby",
@@ -593,23 +596,19 @@ export const translations: typeof enTranslations = {
   mail: {
     approved: {
       subject: "Prístup k API máš odomknutý",
-      greeting: "Ahoj {{name}},",
       body: "Overenie totožnosti prebehlo. API teraz funguje so všetkými vašimi kreditmi: tie isté necenzurované modely ako v chate, s vaším vlastným kľúčom.",
     },
     rejected: {
       subject: "Overenie totožnosti neprešlo. Váš chat funguje ďalej.",
-      greeting: "Ahoj {{name}},",
       body: "Nepodarilo sa nám potvrdiť, že karta je vaša, preto zostáva API zatiaľ zablokované. Chat a kredity sa nemenia: chatujete bez cenzúry ako doteraz.",
       next: "Máte dve cesty: podajte odvolanie, ak bola karta vaša, alebo zaplaťte kryptomenou a API sa otvorí hneď.",
     },
     appealApproved: {
       subject: "Tvoj prístup k API je odomknutý",
-      greeting: "Ahoj {{name}},",
       body: "Tvoje odvolanie sme schválili. Cez API môžeš používať všetky svoje kredity.",
     },
     appealRejected: {
       subject: "Tvoja žiadosť o preskúmanie neprešla",
-      greeting: "Ahoj {{name}},",
       body: "Tvoje odvolanie sme preskúmali, ale prístup k API sme nemohli odomknúť.",
       next: "Od {{date}} môžete poslať novú žiadosť na stránke API kľúčov. Alebo zaplaťte kryptomenou a API sa otvorí hneď. Chat a kredity fungujú ďalej.",
     },

@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "terima kasih sudah berlangganan, pilihan yang tepat",
     previewText: "sapaan singkat dari tim kami",
-    greeting: "Halo,",
     thankYou:
       "Terima kasih sudah berlangganan unbottled.ai. Dukungan Anda langsung mendanai pengembangan dan menjaga kami tetap independen.",
     valueSummary:
@@ -16,7 +15,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "fitur baru yang mungkin terlewat",
     previewText: "baru dirilis minggu lalu",
-    greeting: "Halo,",
     newFeature:
       "Kami baru merilis fitur yang sudah lama kami kerjakan: mode perbandingan model. Jalankan prompt yang sama di beberapa model sekaligus lalu bandingkan hasilnya.",
     howToUse:
@@ -29,7 +27,6 @@ export const translations: typeof enTranslations = {
     subject:
       "Anda memanfaatkannya jauh lebih maksimal dari kebanyakan pengguna",
     previewText: "tips singkat agar makin optimal",
-    greeting: "Halo,",
     milestone:
       "Pelanggan seperti Anda memakai unbottled.ai jauh lebih aktif daripada pengguna gratis. Artinya Anda benar-benar merasakan manfaatnya.",
     insiderTip:
@@ -39,7 +36,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "apa yang sebaiknya kami bangun berikutnya?",
     previewText: "kami benar-benar membaca balasan Anda",
-    greeting: "Halo,",
     roadmap:
       "Kami sedang menyusun rencana pengembangan kuartal berikutnya dan ingin tahu apa yang paling penting bagi pelanggan. Fitur apa yang akan membuat unbottled.ai 10x lebih berguna untuk Anda?",
     feedback:
@@ -49,7 +45,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "setahun penuh tanpa ceramah",
     previewText: "terima kasih sudah tetap bersama kami",
-    greeting: "Halo,",
     appreciation:
       "Kami menghargai keputusan Anda untuk tetap bersama unbottled.ai. Setiap pelanggan yang bertahan meyakinkan kami bahwa yang kami bangun memang layak diperjuangkan.",
     exclusiveContent:
@@ -59,7 +54,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "pembaruan besar yang sayang dilewatkan",
     previewText: "banyak hal baru yang sudah kami rilis",
-    greeting: "Halo,",
     loyalty:
       "Anda sudah cukup lama bersama kami, dan kami ingin memastikan Anda tahu pembaruan yang baru kami rilis.",
     bigUpdate:

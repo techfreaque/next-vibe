@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   initial: {
     subject: "जानने लायक टूल",
     previewText: "एक फ़ोरम पर मिला, 3 हफ़्ते टेस्ट किया",
-    greeting: "नमस्ते,",
     howIFoundIt:
       "किसी डेवलपर फ़ोरम पर किसी ने unbottled.ai का ज़िक्र ChatGPT के विकल्प के रूप में किया था, उन कामों के लिए जो बार-बार कंटेंट फ़िल्टर में अटक जाते हैं। आगे बताने लायक लगा या नहीं, ये तय करने से पहले मैंने इसे लगभग 3 हफ़्ते टेस्ट किया।",
     whatItDoesDifferently:
@@ -17,7 +16,6 @@ export const translations: typeof enTranslations = {
   followup1: {
     subject: "मैंने इससे असल में क्या बनाया",
     previewText: "तीन हफ़्ते का असली इस्तेमाल, सेल्स पिच नहीं",
-    greeting: "नमस्ते,",
     specificThing:
       "unbottled.ai के साथ अपने तीन हफ़्तों में: एक क्लाइंट के लिए कंटेंट ब्रीफ़ लिखा जिसे दमदार पोज़िशनिंग चाहिए थी (बढ़िया रहा)। लीगल से जुड़ा एक पॉलिसी दस्तावेज़ ड्राफ़्ट किया जिसे दो दूसरे AI टूल ने साफ़ मना कर दिया था। अपने बिज़नेस मॉडल पर डेविल्स एडवोकेट बनवाकर कॉम्पिटिटिव रिसर्च की।",
     builtWith:
@@ -28,7 +26,6 @@ export const translations: typeof enTranslations = {
   followup2: {
     subject: "ChatGPT से ईमानदार तुलना",
     previewText: "कौन कहाँ बेहतर है",
-    greeting: "नमस्ते,",
     comparison:
       'ChatGPT कहाँ बेहतर है: सामान्य ज्ञान, कोडिंग, मल्टी-स्टेप रीज़निंग, हर "सुरक्षित" चीज़। unbottled.ai कहाँ बेहतर है: जहाँ सीधापन चाहिए, संवेदनशील श्रेणियों का काम, और वो हर काम जहाँ मना होने से बचने के लिए आपको बार-बार शब्द बदलने पड़े हों।',
     honestTake:
@@ -39,7 +36,6 @@ export const translations: typeof enTranslations = {
   followup3: {
     subject: "आख़िरी ईमेल",
     previewText: "इस बारे में दोबारा ईमेल नहीं करूँगा",
-    greeting: "नमस्ते,",
     lastOne:
       "unbottled.ai के बारे में मेरी तरफ़ से ये आख़िरी ईमेल है। जिन ख़ास मामलों में आम AI टूल साथ नहीं देते, उनके लिए ये मज़बूत टूल है। उत्सुकता हो तो नीचे एफ़िलिएट लिंक है।",
     stayInTouch: "आपके काम से इसका संबंध न हो तो कोई बात नहीं।",
@@ -49,7 +45,6 @@ export const translations: typeof enTranslations = {
   nurture: {
     subject: "unbottled.ai की तरफ़ से छोटा अपडेट",
     previewText: "मार्केट में हैं तो जानने लायक",
-    greeting: "नमस्ते,",
     update:
       "unbottled.ai ने हाल में कुछ नए मॉडल विकल्प जोड़े हैं। पहले देखा था और आउटपुट की क्वालिटी जमी नहीं थी, तो एक बार और आज़माइए: नए मॉडल एक कदम आगे हैं। साइन अप करना चाहें तो एफ़िलिएट लिंक अब भी चालू है।",
     ctaText: "क्या नया है देखें",
@@ -58,7 +53,6 @@ export const translations: typeof enTranslations = {
   reactivation: {
     subject: "हाल-चाल",
     previewText: "छोटा सा नोट",
-    greeting: "नमस्ते,",
     checkIn:
       "काफ़ी समय हो गया। बस हाल पूछ रहा हूँ: कभी unbottled.ai आज़माया हो तो आपकी राय जानना चाहूँगा। न आज़माया हो तो वो अब भी है, पहले से बेहतर है, फ़्री ट्रायल अब भी उपलब्ध है।",
     whatChanged:

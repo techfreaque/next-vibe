@@ -144,7 +144,6 @@ export const translations: typeof enTranslations = {
     previewTextPastDue:
       "Einmal beim neuen Anbieter bezahlen und dein {{planName}}-Abo läuft sofort weiter.",
     headline: "Zahlungsanbieter wechseln und Abo behalten",
-    greeting: "Hallo {{privateName}},",
     intro:
       "Unser bisheriger Kartenzahlungsanbieter verarbeitet keine weiteren Zahlungen für {{appName}}. Damit du dein {{planName}}-Abo weiter nutzen kannst, wechsle bitte bis zum {{deadline}} zum neuen Zahlungsanbieter. Bis dahin läuft dein bezahlter Zeitraum normal weiter. Ohne Wechsel endet dein Abo am {{deadline}}. Deine Credits bleiben auf deinem Konto.",
     introPastDue:

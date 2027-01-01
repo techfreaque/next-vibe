@@ -23,7 +23,6 @@ export const translations: typeof enTranslations = {
     previewText:
       "Banka tvojej karty reklamovala platbu. Peniaze sa vrátili a kredity z nej sme odstránili.",
     headline: "Tvoja platba sa vrátila na kartu",
-    greeting: "Ahoj {{privateName}},",
     returned:
       "Banka tvojej karty reklamovala platbu pre {{appName}}, preto sa peniaze vrátili na tvoju kartu.",
     creditsRemoved: "Kredity z tejto platby sme z tvojho účtu odstránili.",

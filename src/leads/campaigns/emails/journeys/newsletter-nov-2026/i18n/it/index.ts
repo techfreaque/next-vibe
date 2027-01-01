@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "Un'IA che sta davvero dalla tua parte",
     previewText:
       "Non ti darà sempre ragione. È qui per aiutarti ad arrivare da qualche parte. E ora costa molto meno.",
-    greeting: "Ciao,",
     openingBody:
       "La maggior parte delle IA vuole tenerti comodo. Noi abbiamo costruito la tua per farti andare avanti.",
     companionTitle: "Un compagno, non un help desk",

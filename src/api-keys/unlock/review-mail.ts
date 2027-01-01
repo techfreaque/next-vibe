@@ -25,6 +25,7 @@ import { db } from "next-vibe/database";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { mailGreeting } from "@/messenger/greeting/greeting";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
@@ -584,25 +585,14 @@ export async function sendDecisionMail(
         ];
   const resultLines = appeal
     ? approved
-      ? [
-          t("mail.appealApproved.greeting", { name: params.name }),
-          t("mail.appealApproved.body"),
-        ]
+      ? [t("mail.appealApproved.body")]
       : [
-          t("mail.appealRejected.greeting", { name: params.name }),
           t("mail.appealRejected.body"),
           t("mail.appealRejected.next", { date: params.nextAppealAt ?? "" }),
         ]
     : approved
-      ? [
-          t("mail.approved.greeting", { name: params.name }),
-          t("mail.approved.body"),
-        ]
-      : [
-          t("mail.rejected.greeting", { name: params.name }),
-          t("mail.rejected.body"),
-          t("mail.rejected.next"),
-        ];
+      ? [t("mail.approved.body")]
+      : [t("mail.rejected.body"), t("mail.rejected.next")];
   const notes = [
     appeal
       ? t("mail.appealReview")
@@ -643,11 +633,13 @@ export async function sendDecisionMail(
         tracking: createTrackingContext(params.locale),
         recipientEmail: params.email,
         subject,
+        name: params.name,
         lines: resultLines,
         buttons,
         notes,
       }),
       text: [
+        mailGreeting(params.locale, "hello", params.name),
         ...resultLines,
         ...buttons.map((button) => `${button.label}: ${button.href}`),
         ...notes,

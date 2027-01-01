@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     subject: "AI yang benar-benar di pihak Anda",
     previewText:
       "Bukan sekadar mengiyakan semuanya. Hadir untuk membantu Anda melangkah lebih jauh, kini jauh lebih hemat.",
-    greeting: "Halo,",
     openingBody:
       "Kebanyakan AI hanya membuat Anda merasa nyaman. AI kami dirancang untuk membantu Anda terus melangkah maju.",
     companionTitle: "Rekan bicara, bukan meja bantuan",

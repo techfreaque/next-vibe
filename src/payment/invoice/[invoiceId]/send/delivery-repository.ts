@@ -22,6 +22,7 @@ import {
 } from "@/chart-of-accounts/shared/ledger-write";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { mailGreeting } from "@/messenger/greeting/greeting";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
@@ -225,11 +226,16 @@ export class InvoiceDeliveryRepository {
           invoiceId,
           to: recipient,
           subject: t("delivery.emailSubject", { number }),
-          text: t("delivery.emailText", {
+          text: `${mailGreeting(
+            locale,
+            "formal",
+            z.object({ customerName: z.string() }).safeParse(invoice.metadata)
+              .data?.customerName,
+          )}\n\n${t("delivery.emailText", {
             number,
             company: companyName,
             url: buildInvoiceViewUrl(invoice.id),
-          }),
+          })}`,
           actorId,
         };
         const next = {

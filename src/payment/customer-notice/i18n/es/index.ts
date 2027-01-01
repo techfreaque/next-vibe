@@ -88,8 +88,6 @@ export const translations: typeof enTranslations = {
       next: "La compra original sigue incompleta. Puedes usar los créditos de tu saldo. Referencia de NOWPayments {{itemName}}.",
       cta: "Ver tus créditos",
     },
-    greeting: "Hola, {{privateName}}:",
-    greetingNoName: "Hola:",
     processor:
       "{{processorName}} procesa nuestros pagos con tarjeta, así que en tu extracto verás el cargo a nombre de {{processorName}}.",
     help: "¿Dudas? Responde a este correo.",

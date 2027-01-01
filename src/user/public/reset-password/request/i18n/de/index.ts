@@ -20,7 +20,6 @@ export const translations: typeof enTranslations = {
     subject: "Setze dein {{appName}}-Passwort zurück",
     previewText:
       "Setze dein {{appName}}-Passwort zurück. Der Link ist {{hours}} Stunden gültig.",
-    greeting: "Hallo {{name}},",
     requestInfo:
       "Für dein {{appName}}-Konto wurde eine Passwortzurücksetzung angefordert. Wenn du diese selbst veranlasst hast, kannst du über den folgenden Button ein neues Passwort festlegen.",
     buttonText: "Mein Passwort zurücksetzen",

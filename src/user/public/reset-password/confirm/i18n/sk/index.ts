@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     subject: "Heslo k účtu {{appName}} bolo obnovené",
     previewText:
       "Heslo do {{appName}} bolo obnovené. Teraz sa môžeš prihlásiť.",
-    greeting: "Ahoj, {{name}},",
     successMessage:
       "Tvoje heslo bolo úspešne obnovené. Hneď sa môžeš prihlásiť novým heslom.",
     securityTitle: "Heslo si neobnovil ty?",

@@ -181,8 +181,6 @@ export const translations: typeof enTranslations = {
       subject: "Si na zozname: nové modely AI bez cenzúry ako prvý",
       confirm_subject: "Potvrď odber noviniek",
       preview: "Nové modely, porovnania a novinky o funkciách.",
-      greeting_with_name: "Ahoj {{name}},",
-      greeting: "Ahoj,",
       message:
         "Aké nové AI modely sú dostupné? Čím sa líšia? Ktoré odpovedajú aj na kontroverzné otázky? Newsletter {{appName}} ti povie, čo sa na platforme mení a čo ti to prináša.",
       what_to_expect: "Čo dostaneš:",

@@ -187,8 +187,6 @@ export const translations: typeof enTranslations = {
       subject: "Du bist dabei: Neue unzensierte KI-Modelle zuerst",
       confirm_subject: "Bestätige dein Newsletter-Abo",
       preview: "Neue Modelle, Vergleiche und Neuigkeiten zu Funktionen.",
-      greeting_with_name: "Hallo {{name}},",
-      greeting: "Hallo,",
       message:
         "Welche neuen KI-Modelle sind verfügbar? Wo liegen ihre Unterschiede? Welche beantworten auch kontroverse Fragen? Im {{appName}}-Newsletter erfährst du, was sich auf der Plattform ändert und welchen Vorteil du davon hast.",
       what_to_expect: "Das bekommst du von uns:",
