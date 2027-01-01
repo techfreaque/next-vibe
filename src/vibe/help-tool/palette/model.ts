@@ -214,7 +214,7 @@ export function matchesTerms(query: string, terms: string): boolean {
 /** A substitution, insertion, deletion or adjacent transposition. */
 function oneEditAway(left: string, right: string): boolean {
   if (
-    // In a three-letter word one letter makes another word: "logo" is no "log".
+    // One letter makes a short word another word: "logo" is no "log".
     Math.min(left.length, right.length) < 4 ||
     Math.abs(left.length - right.length) > 1
   ) {
@@ -230,7 +230,9 @@ function oneEditAway(left: string, right: string): boolean {
     return shorter.slice(index) === longer.slice(index + 1);
   }
   return (
-    shorter.slice(index + 1) === longer.slice(index + 1) ||
+    // Nor is it "logs".
+    (shorter.length > 4 &&
+      shorter.slice(index + 1) === longer.slice(index + 1)) ||
     (shorter[index] === longer[index + 1] &&
       shorter[index + 1] === longer[index] &&
       shorter.slice(index + 2) === longer.slice(index + 2))
