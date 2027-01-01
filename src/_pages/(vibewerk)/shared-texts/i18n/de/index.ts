@@ -598,4 +598,35 @@ export const translations = {
   "payment/document-delivery": {
     deliver: { bodyIntro: "Im Anhang finden Sie {{document}} als PDF." },
   },
+  inventory: {
+    stockList: {
+      get: {
+        description: "Was liegt wo, und was wird knapp.",
+        response: { warehouseName: "Lagerort" },
+        widget: {
+          defaultLowStockRule: "Mindestbestand: {{threshold}}",
+          reorderPointRule: "Mindestbestand: {{threshold}}",
+          valueMissing:
+            "Tragen Sie ein, was Sie pro Stück bezahlt haben. Dann steht hier der Wert Ihres Bestands.",
+          emptyHint:
+            "Buchen Sie den Wareneingang, dann steht hier Ihr Bestand.",
+        },
+      },
+    },
+  },
+  "vibe/agent/chat/threads/[threadId]/messages": {
+    widget: {
+      steps: {
+        usedTools_one: "{{count}} Werkzeug genutzt",
+        usedTools_other: "{{count}} Werkzeuge genutzt",
+      },
+    },
+  },
+  "vibe/unified-ui/hooks": {
+    formErrors: {
+      email: email.invalid,
+      confirm: "Bitte setzen Sie hier ein Häkchen.",
+      date: "Dieses Datum gibt es nicht oder es ist unvollständig. Bitte so schreiben: {{example}}.",
+    },
+  },
 } satisfies OwnScopeTexts<SharedScopes>;

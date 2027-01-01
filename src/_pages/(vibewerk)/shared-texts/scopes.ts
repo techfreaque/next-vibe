@@ -1,9 +1,11 @@
+import type { translations as chartOfAccounts } from "@/chart-of-accounts/i18n/en";
 import type { translations as contact } from "@/contact/i18n/en";
 import type { translations as tickets } from "@/contact/tickets/i18n/en";
 import type { translations as contacts } from "@/contacts/i18n/en";
 import type { translations as env } from "@/env/i18n/en";
 import type { translations as expenses } from "@/expenses/i18n/en";
 import type { translations as payroll } from "@/finance/payroll-import/i18n/en";
+import type { translations as inventory } from "@/inventory/i18n/en";
 import type { translations as greeting } from "@/messenger/greeting/i18n/en";
 import type { translations as mailFrame } from "@/messenger/providers/email/smtp-client/i18n/en";
 import type { translations as notifications } from "@/notifications/i18n/en";
@@ -20,15 +22,19 @@ import type { translations as resetRequest } from "@/user/public/reset-password/
 import type { translations as signup } from "@/user/public/signup/i18n/en";
 import type { translations as verifyEmail } from "@/user/public/verify-email/i18n/en";
 import type { translations as createUser } from "@/users/create/i18n/en";
+import type { translations as chatMessages } from "@/vibe/agent/chat/threads/[threadId]/messages/i18n/en";
+import type { translations as formErrors } from "@/vibe/unified-ui/hooks/i18n/en";
 
 /** The shared texts this site may replace, by the name of their scope. */
 export interface SharedScopes {
   env: typeof env;
+  "chart-of-accounts": typeof chartOfAccounts;
   contact: typeof contact;
   "contact/tickets": typeof tickets;
   contacts: typeof contacts;
   expenses: typeof expenses;
   "finance/payroll-import": typeof payroll;
+  inventory: typeof inventory;
   "messenger/greeting": typeof greeting;
   "messenger/providers/email/smtp-client": typeof mailFrame;
   notifications: typeof notifications;
@@ -45,4 +51,6 @@ export interface SharedScopes {
   "user/public/signup": typeof signup;
   "user/public/verify-email": typeof verifyEmail;
   "users/create": typeof createUser;
+  "vibe/agent/chat/threads/[threadId]/messages": typeof chatMessages;
+  "vibe/unified-ui/hooks": typeof formErrors;
 }

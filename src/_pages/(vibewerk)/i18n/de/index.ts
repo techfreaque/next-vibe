@@ -18,11 +18,10 @@ export const translations: typeof enTranslations = {
     account: "Ihr Konto",
   },
   hero: {
-    title:
-      "Baustellen haben Sie genug.\nIhre Software sollte\u00a0keine\u00a0sein.",
+    title: "Baustellen haben Sie genug.\nIhre Software?\u00a0Läuft.",
     text: "{{count}} Apps für alles, was nach der Arbeit noch Arbeit ist. Fehlt Ihnen eine, sagen Sie es in einem Satz. Die KI baut sie dazu.",
     price:
-      "{{price}} im Monat für den ganzen Betrieb, dazu einmalig {{setup}} zum Start. Beides netto.",
+      "Netto {{price}} im Monat für den ganzen Betrieb, dazu einmalig {{setup}}",
   },
   /** The free place in the wall. */
   place: {
@@ -359,7 +358,7 @@ export const translations: typeof enTranslations = {
     },
     storage: {
       title: "Wie lange wir speichern",
-      text: "Fehlerprotokolle löschen wir nach 180 Tagen. Für Besuchereinträge und Anfragen gibt es noch keine automatische Löschung. Schreiben Sie uns, dann löschen wir Ihre.",
+      text: "Fehlerprotokolle löschen wir nach 180 Tagen. Besuchereinträge löschen wir, wenn zwölf Monate lang kein Besuch mehr kam. Ihre Anfrage löschen wir, sobald Sie uns darum bitten.",
     },
     rights: {
       title: "Ihre Rechte",

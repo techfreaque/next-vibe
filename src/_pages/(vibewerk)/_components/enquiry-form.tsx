@@ -108,7 +108,7 @@ export function EnquiryForm({
     cn(checked && invalid.has(field) && "border-destructive");
 
   return (
-    <FormElement onSubmit={send} className="flex flex-col gap-5">
+    <FormElement onSubmit={send} noValidate className="flex flex-col gap-5">
       <Div>
         <Div aria-live="polite">
           {arrived && (

@@ -160,8 +160,9 @@ export function InventoryStockListWidget(): JSX.Element {
       }),
     );
   };
+  const hasActions = interactive && !onPick;
   const actions = (row: StockRow): JSX.Element | null =>
-    interactive && !onPick ? (
+    hasActions ? (
       <Div className="flex flex-wrap gap-1">
         <Button
           type="button"
@@ -321,7 +322,14 @@ export function InventoryStockListWidget(): JSX.Element {
                   numeric: true,
                 },
                 { id: "status", label: t("stockList.get.widget.stockStatus") },
-                { id: "actions", label: t("stockList.get.widget.actions") },
+                ...(hasActions
+                  ? [
+                      {
+                        id: "actions",
+                        label: t("stockList.get.widget.actions"),
+                      },
+                    ]
+                  : []),
               ]}
               rows={visible.map((row) => {
                 const product = onPick ? (

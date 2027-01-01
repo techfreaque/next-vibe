@@ -18,8 +18,7 @@ export const translations = {
   hero: {
     title: "You fix things all day.\nJust not your software.",
     text: "{{count}} apps for the work that comes after work. Missing one? Say so in a sentence, and the AI adds it.",
-    price:
-      "{{price}} a month for the whole business, plus {{setup}} once to get started. Both net.",
+    price: "Net {{price}} a month for the whole business, plus {{setup}} once",
   },
   /** The free place in the wall. */
   place: {
@@ -355,7 +354,7 @@ export const translations = {
     },
     storage: {
       title: "How long we keep it",
-      text: "We delete error logs after 180 days. Visitor records and enquiries have no automatic deletion yet. Write to us and we delete yours.",
+      text: "We delete error logs after 180 days. We delete visitor records after twelve months without a visit, and your enquiry as soon as you ask us to.",
     },
     rights: {
       title: "Your rights",

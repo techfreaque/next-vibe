@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   pageTitle: "{{name}} für {{field}}",
   apps: "Diese Apps haben Sie jeden Tag offen",
   day: "Ein Tag damit",
-  built: "Und das fehlte noch",
+  built: "Aus einem Satz wird Ihre App",
   duties: "Und was sagt das Steuerbüro?",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
   items: {

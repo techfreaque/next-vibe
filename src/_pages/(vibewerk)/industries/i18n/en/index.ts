@@ -7,7 +7,7 @@ export const translations = {
   pageTitle: "{{name}} for {{field}}",
   apps: "The apps you have open every day",
   day: "A day with it",
-  built: "And this was still missing",
+  built: "One sentence becomes your app",
   duties: "And what will the accountant say?",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
   items: {

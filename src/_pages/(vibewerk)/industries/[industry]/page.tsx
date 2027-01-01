@@ -103,14 +103,13 @@ export function TanstackPage({
               <Link href={`#${CONTACT_ID}`}>{t("nav.contact")}</Link>
             </Button>
           </Div>
-          {main && (
-            <AppScreen
-              locale={locale}
-              app={main}
-              field={field}
-              className="mt-10 xl:mt-14"
-            />
-          )}
+        </Band>
+
+        <Band ground="petrol">
+          <Headline size="section" className="mb-10 xl:mb-14">
+            {industriesT("built")}
+          </Headline>
+          <SentenceToApp locale={locale} field={field} still />
         </Band>
 
         <Band ground="muted">
@@ -144,15 +143,16 @@ export function TanstackPage({
           </Div>
         </Band>
 
-        <Band ground="petrol">
-          <Headline size="section" className="mb-10 xl:mb-14">
-            {industriesT("built")}
-          </Headline>
-          <SentenceToApp locale={locale} field={field} />
-        </Band>
-
         <Band>
           <Headline size="section">{industriesT("apps")}</Headline>
+          {main && (
+            <AppScreen
+              locale={locale}
+              app={main}
+              field={field}
+              className="mt-10 xl:mt-14"
+            />
+          )}
           <Div className="mt-10 grid gap-x-8 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
             {daily.map((app) => (
               <Link
