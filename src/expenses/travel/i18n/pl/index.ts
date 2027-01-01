@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
       "Każdy przejazd samochodu służbowego ze stanem licznika. Wybierz auto, dodaj przejazd albo otwórz go, aby poprawić.",
     success: "Ewidencja wczytana",
     show: "Pokaż ewidencję",
+    emptyCar: "Dla tego samochodu nie ma jeszcze żadnego przejazdu.",
     empty: "Brak przejazdów tego auta w tym okresie.",
     noFindings: "Stany licznika się zgadzają.",
     chooseCar: "Wybierz samochód",

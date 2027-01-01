@@ -262,6 +262,7 @@ export const translations: typeof enTranslations = {
       "Jede Fahrt eines Firmenwagens mit ihren Kilometerständen. Wähle einen Wagen, trag eine Fahrt ein oder öffne eine, um sie zu korrigieren.",
     success: "Fahrtenbuch geladen",
     show: "Fahrtenbuch anzeigen",
+    emptyCar: "Für diesen Wagen ist noch keine Fahrt eingetragen.",
     empty: "Für diesen Wagen gibt es in diesem Zeitraum keine Fahrten.",
     noFindings: "Die Kilometerstände sind lückenlos.",
     chooseCar: "Wähle einen Wagen",

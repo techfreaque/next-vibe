@@ -115,6 +115,7 @@ export function VehicleLogbookWidget({
 
   const openAdd = (): void => {
     markJustSaved(undefined);
+    setSearch("");
     void import("../add/definition").then(({ default: def }) =>
       push(def.POST, {
         data: { companyId, vehicleAssetId },
@@ -325,8 +326,13 @@ export function VehicleLogbookWidget({
           <RecordTable
             label={t("fields.trips")}
             empty={{
-              title: t(wanted ? "logbook.nothingFound" : "logbook.empty"),
-              message: wanted ? undefined : t("trip.description"),
+              title: t(
+                wanted
+                  ? "logbook.nothingFound"
+                  : from || to
+                    ? "logbook.empty"
+                    : "logbook.emptyCar",
+              ),
               action:
                 interactive && !wanted
                   ? { label: t("trip.titleShort"), onClick: openAdd }

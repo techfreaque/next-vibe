@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
       "Každá jazda služobného auta so stavom tachometra. Vyber auto, zapíš jazdu alebo ju otvor a oprav.",
     success: "Kniha jázd načítaná",
     show: "Zobraziť knihu jázd",
+    emptyCar: "Toto auto zatiaľ nemá zadanú žiadnu jazdu.",
     empty: "Toto auto nemá v tomto období žiadne jazdy.",
     noFindings: "Stavy tachometra na seba nadväzujú.",
     chooseCar: "Vyber auto",

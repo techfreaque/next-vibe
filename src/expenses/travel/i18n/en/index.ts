@@ -257,6 +257,7 @@ export const translations = {
       "Every drive of a company car with its odometer readings. Choose a car, enter a drive or open one to correct it.",
     success: "Logbook loaded",
     show: "Show logbook",
+    emptyCar: "No drives entered for this car yet.",
     empty: "No drives for this car in this period.",
     noFindings: "Odometer readings line up.",
     chooseCar: "Choose a car",

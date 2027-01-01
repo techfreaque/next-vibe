@@ -260,6 +260,7 @@ export const translations: typeof enTranslations = {
       "Cada trajeto de um carro da empresa com as leituras. Escolha um carro, registre um trajeto ou abra um para corrigir.",
     success: "Diário de bordo carregado",
     show: "Ver diário de bordo",
+    emptyCar: "Ainda não há trajetos deste carro.",
     empty: "Não há trajetos deste carro neste período.",
     noFindings: "As leituras do hodômetro batem.",
     chooseCar: "Escolha um carro",

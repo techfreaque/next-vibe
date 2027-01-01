@@ -261,6 +261,7 @@ export const translations: typeof enTranslations = {
       "Setiap perjalanan mobil dinas dengan angka odometernya. Pilih mobil, catat perjalanan, atau buka untuk mengoreksinya.",
     success: "Buku perjalanan dimuat",
     show: "Tampilkan buku perjalanan",
+    emptyCar: "Belum ada perjalanan untuk mobil ini.",
     empty: "Belum ada perjalanan mobil ini pada periode ini.",
     noFindings: "Angka odometer sudah sesuai.",
     chooseCar: "Pilih mobil",

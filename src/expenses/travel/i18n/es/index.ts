@@ -261,6 +261,7 @@ export const translations: typeof enTranslations = {
       "Cada trayecto de un coche de empresa con sus lecturas. Elige un coche, registra un trayecto o abre uno para corregirlo.",
     success: "Libro de ruta cargado",
     show: "Ver libro de ruta",
+    emptyCar: "Aún no hay ningún trayecto de este coche.",
     empty: "No hay trayectos de este coche en este periodo.",
     noFindings: "Las lecturas del cuentakilómetros cuadran.",
     chooseCar: "Elige un coche",

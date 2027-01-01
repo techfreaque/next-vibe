@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
       "Ogni viaggio di un'auto aziendale con i suoi km. Scegli un'auto, registra un viaggio o aprine uno per correggerlo.",
     success: "Libro di bordo caricato",
     show: "Mostra libro di bordo",
+    emptyCar: "Per quest'auto non c'è ancora nessun viaggio.",
     empty: "Nessun viaggio di quest'auto in questo periodo.",
     noFindings: "Le letture del contachilometri tornano.",
     chooseCar: "Scegli un'auto",

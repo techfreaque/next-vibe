@@ -262,6 +262,7 @@ export const translations: typeof enTranslations = {
       "Chaque trajet d'une voiture de société avec ses relevés. Choisis une voiture, saisis un trajet ou ouvres-en un pour le corriger.",
     success: "Carnet de bord chargé",
     show: "Afficher le carnet de bord",
+    emptyCar: "Aucun trajet saisi pour cette voiture.",
     empty: "Aucun trajet de cette voiture sur cette période.",
     noFindings: "Les relevés du compteur se suivent sans écart.",
     chooseCar: "Choisis une voiture",
