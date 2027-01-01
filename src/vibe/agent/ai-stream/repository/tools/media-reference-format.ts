@@ -9,6 +9,7 @@ import {
   normalizeChatMediaLink,
 } from "next-vibe/platforms/ai/chat-arguments";
 
+import { isChatMediaName } from "../../../chat/storage/chat-media-names";
 import {
   isStorageUrl,
   mediaUrlSchema,
@@ -92,7 +93,8 @@ export function mediaReferenceFormat(
     return "relative-path";
   }
   if (/^[^/\\\s]+\.[a-z0-9]{2,5}$/i.test(trimmed)) {
-    return "bare-filename";
+    // A short name of ours that no file here has, or a name from elsewhere.
+    return isChatMediaName(trimmed) ? "chat-media-name" : "bare-filename";
   }
   return URL.canParse(trimmed) ? "absolute-url" : "other-text";
 }

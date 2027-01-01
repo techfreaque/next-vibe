@@ -1351,19 +1351,21 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
       isRecord(repeatedInput) &&
       (Object.keys(repeatedInput).length === 0 ||
         targetInput["description"] === repeatedInput["description"]);
-    const nestedRenameEndLoop =
-      targetTool === THREAD_RENAME_ALIAS &&
+    const repeatedMode = targetInput["callbackMode"];
+    const nestedSynchronousMode =
+      !targetTool.includes("__") &&
       repeatedFields === 3 &&
-      targetInput["callbackMode"] === CallbackMode.END_LOOP &&
+      (repeatedMode === CallbackMode.WAIT ||
+        repeatedMode === CallbackMode.END_LOOP) &&
       (out["callbackMode"] === undefined ||
-        out["callbackMode"] === CallbackMode.END_LOOP) &&
+        out["callbackMode"] === repeatedMode) &&
       isRecord(repeatedInput) &&
       !Object.hasOwn(repeatedInput, "callbackMode");
     // OpenRouter repeated the entire target envelope (cortex-write,
     // describe_image, tool-help), glm-5.3 on OpenUncensored did it for
     // rename-thread (prod 2026-12-02..04, 18 rejected calls) and DeepSeek on
     // NanoGPT for run-code (prod 2026-12-20 kETb7xlG). Qwen also included the
-    // rename's endLoop in the repeated envelope. Any local target qualifies:
+    // call's own mode in the repeated envelope. Any local target qualifies:
     // no local tool takes an object named input (the v1 routes take text or
     // a list, see the second-input unwrap above), so an object there can only
     // be the target's own fields. A per-tool list missed every new target.
@@ -1371,7 +1373,7 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     const hasRepeatedEnvelope =
       out["instanceId"] === undefined &&
       (repeatedFields === 2 ||
-        nestedRenameEndLoop ||
+        nestedSynchronousMode ||
         repeatedRenameDescription) &&
       isRecord(repeatedInput);
     // A local tool-help lookup can describe tool-help itself. Only a full
@@ -1383,8 +1385,8 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     ) {
       out = {
         ...out,
-        ...(hasRepeatedEnvelope && nestedRenameEndLoop
-          ? { callbackMode: CallbackMode.END_LOOP }
+        ...(hasRepeatedEnvelope && nestedSynchronousMode
+          ? { callbackMode: repeatedMode }
           : {}),
         input: hasRepeatedEnvelope
           ? repeatedRenameDescription
@@ -2232,6 +2234,23 @@ export function renameToolFieldAliases(
     // ai-run and coding-agent name their run with it. It is a label only and
     // says nothing about the picture, clip or song (prod efLshwn8).
     result = without(result, "taskTitle");
+  }
+  const remarked = [IMAGE_GEN_ALIAS, VIDEO_GEN_ALIAS, MUSIC_GEN_ALIAS].some(
+    (alias) => toolName === alias || toolName.endsWith(`__${alias}`),
+  )
+    ? Object.keys(result).filter((key) => {
+        const field = /^(.+?)_?note$/i.exec(key)?.[1];
+        return (
+          field !== undefined &&
+          Object.hasOwn(result, field) &&
+          !schemaFields?.includes(key)
+        );
+      })
+    : [];
+  for (const key of remarked) {
+    // A remark on a field that is filled in itself, like the one on a rename
+    // (aspectRatio_note: prod 2026-12-31 efLshwn8).
+    result = without(result, key);
   }
   const musicSeconds = result["duration"];
   if (

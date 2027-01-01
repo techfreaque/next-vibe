@@ -357,8 +357,17 @@ function fileNamed(
   const exact = files.find(
     (file) => file.name === wanted || isMediaNameOfPath(wanted, file.path),
   );
-  if (exact || isChatMediaName(wanted)) {
-    return exact?.path;
+  if (exact) {
+    return exact.path;
+  }
+  // The two words and eight digits say which file it is: a model that slips in
+  // the 24 digits or writes another ending still means it (prod ZjgyP7YV).
+  const start = /^[a-z]+-[a-z]+-[0-9a-f]{8}/.exec(wanted)?.[0];
+  const sameStart = start
+    ? files.filter((file) => file.name.startsWith(start))
+    : [];
+  if (sameStart.length === 1 || isChatMediaName(wanted)) {
+    return sameStart.length === 1 ? sameStart[0]?.path : undefined;
   }
   // The attachment label uses JSON quoting for original filenames.
   const quotedName = reference.startsWith('"')

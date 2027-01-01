@@ -61,6 +61,25 @@ describe("buildModelsLabVideoRequest", () => {
     expect(missing).toEqual([]);
   });
 
+  test("every resolution offered for a ModelsLab route reaches the request", () => {
+    // Grok I2V offered "HD", which the adapter did not know: 720p was refused
+    // and HD was accepted but never sent (prod 2027-01-01 enr4bxW7).
+    const dropped = Object.values(videoGenModelDefinitions).flatMap((def) =>
+      def.providers.flatMap((provider) =>
+        provider.apiProvider === ApiProvider.MODELSLAB &&
+        "supportedResolutions" in provider
+          ? (provider.supportedResolutions ?? []).flatMap((resolution) => {
+              const spec = MODELSLAB_VIDEO_MODELS[provider.providerModel];
+              return spec?.resolutions && !spec.resolutions[resolution]
+                ? [`${provider.providerModel} ${resolution}`]
+                : [];
+            })
+          : [],
+      ),
+    );
+    expect(dropped).toEqual([]);
+  });
+
   test("Kling V2.5 Turbo T2V sends seconds + aspect ratio on v7 text-to-video", () => {
     const request = buildModelsLabVideoRequest({
       providerModel: "kling-v2-5-turbo-t2v",

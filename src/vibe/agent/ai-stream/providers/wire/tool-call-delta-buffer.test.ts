@@ -371,6 +371,26 @@ describe("repairToolArguments", () => {
     expect(repairToolArguments(`${call}} and more`).repair).toBe("unparsable");
   });
 
+  it("reads one call sent twice in a call list", () => {
+    const call = '{"toolName":"web-search","input":{"query":"a"}}';
+    expect(
+      repairToolArguments(`${call}]{"toolName":"execute-tool","input":${call}}]`),
+    ).toEqual({
+      text: `{"toolName":"execute-tool","input":${call}}`,
+      repair: "repeated-object",
+    });
+  });
+
+  it("quotes a field name that lacks a quote, never text inside a string", () => {
+    expect(
+      repairToolArguments('{"query": "a, b\\": c", maxResults": 5, news: true}'),
+    ).toEqual({
+      text: '{"query": "a, b\\": c", "maxResults": 5, "news": true}',
+      repair: "unquoted-key",
+    });
+    expect(repairToolArguments('{"query": a, b}').repair).toBe("unparsable");
+  });
+
   it("drops a comma before a closing bracket, never one inside a string", () => {
     expect(repairToolArguments('{"a":[1,2,],"b":"x,}", }')).toEqual({
       text: '{"a":[1,2],"b":"x,}" }',

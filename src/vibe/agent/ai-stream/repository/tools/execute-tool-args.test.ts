@@ -2445,6 +2445,29 @@ describe("renameToolFieldAliases", () => {
     );
   });
 
+  it("unwraps a repeated call with its own mode, and keeps a conflicting one", () => {
+    const input = { url: "https://example.com" };
+    const repeated = { toolName: "fetch-url", input, callbackMode: "wait" };
+    expect(
+      normalizeExecuteToolArgs({ toolName: "fetch-url", input: repeated }),
+    ).toEqual(repeated);
+    const conflict = { toolName: "fetch-url", input: repeated, callbackMode: "endLoop" };
+    expect(normalizeExecuteToolArgs(conflict)).not.toEqual(repeated);
+  });
+
+  it("drops a remark on a filled field of a media call", () => {
+    const fields = ["prompt", "model", "aspectRatio", "inputMediaUrl"];
+    expect(
+      renameToolFieldAliases("generate_image", fields, {
+        prompt: "a fox",
+        aspectRatio: "1:1",
+        aspectRatio_note: "square as asked",
+      }),
+    ).toEqual({ prompt: "a fox", aspectRatio: "1:1" });
+    const alone = { prompt: "a fox", aspectRatio_note: "square" };
+    expect(renameToolFieldAliases("generate_image", fields, alone)).toBe(alone);
+  });
+
   it("reads seconds as the nearest music length", () => {
     // prod 2027-01-01 yTC83Lgl: generate_music { prompt, duration: 5 }.
     const fields = ["prompt", "model", "duration", "inputMediaUrl"];

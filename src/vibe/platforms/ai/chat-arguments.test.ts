@@ -131,6 +131,25 @@ describe("media a tool call left out or misnamed", () => {
     expect(issues).toEqual([]);
   });
 
+  it("knows a file by the start of its short name when the rest was miscopied", async () => {
+    const image = { ...cat, name: "hazel-boar-19b5bcbe77fc55b8d2105716.png" };
+    const resolved = async (
+      name: string,
+    ): Promise<Awaited<ReturnType<typeof resolveChatMedia>>> =>
+      await resolveChatMedia("upscale_image", { inputMediaUrl: name }, lists(image, dog));
+    for (const slip of [
+      "hazel-boar-19b5bcbe77fc55b8d210716.png",
+      "hazel-boar-19b5bcbe77fc55b8d2105717.png",
+      "hazel-boar-19b5bcbe77fc55b8d2105716.jpeg",
+    ]) {
+      expect(await resolved(slip)).toEqual({
+        input: { inputMediaUrl: image.path },
+        issues: [],
+      });
+    }
+    expect((await resolved("hazel-boar-20b5bcbe77fc55b8d2105716.png")).issues).toHaveLength(1);
+  });
+
   it("resolves a quoted original media filename only when it names one file", async () => {
     const reference = { ...dog, originalName: 'Dog in "snow".png' };
     const audio = { ...song, originalName: "Chapter one.mp3" };

@@ -1359,7 +1359,7 @@ export const videoGenModelDefinitions: Record<
         minDurationSeconds: 1, // updated: 2026-04-04 from modelslab.com
         maxDurationSeconds: 15, // updated: 2026-04-04 from modelslab.com
         supportedDurations: ["1", "15"], // updated: 2026-07-10 from modelslab.com
-        supportedResolutions: ["HD"], // updated: 2026-07-10 from modelslab.com
+        supportedResolutions: ["720p"], // updated: 2027-01-01, the adapter sends it as "HD"
         defaultDurationSeconds: 5,
       },
       {
@@ -1371,7 +1371,7 @@ export const videoGenModelDefinitions: Record<
         minDurationSeconds: 1,
         maxDurationSeconds: 15,
         supportedDurations: ["1", "15"],
-        supportedResolutions: ["HD"],
+        supportedResolutions: ["720p"],
       },
     ],
     // LEGACY 2026-11-13: superseded by Grok Imagine Video 1.5 Lite (newer, cheaper per second).

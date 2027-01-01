@@ -17,6 +17,7 @@ export type ToolArgsRepair =
   | "repeated-object"
   | "surplus-close"
   | "trailing-comma"
+  | "unquoted-key"
   | "unparsable"
   | "empty";
 
@@ -117,6 +118,19 @@ function withoutTrailingCommas(text: string): string | null {
 }
 
 /**
+ * `{"query": "...", maxResults": 5}`: a field name without its opening quote or
+ * both (glm-5.4, prod 2027-01-01 8iUbp1fJ). Text inside strings stays.
+ */
+function withQuotedKeys(text: string): string | null {
+  const quoted = text.replaceAll(
+    /"(?:[^"\\]|\\[\s\S])*"|([{,]\s*)([A-Za-z_]\w*)"?(?=\s*:)/g,
+    (part, before: string | undefined, key: string | undefined) =>
+      before && key ? `${before}"${key}"` : part,
+  );
+  return quoted !== text && parsesAsJson(quoted) ? quoted : null;
+}
+
+/**
  * `{"toolName":"x","input":{"prompt":"..."}`: the values are whole and the
  * last closing brackets are missing (uncensored-lm, prod 2026-12-30 35b4mJKB).
  * A text that stops inside a value or after a comma is not touched.
@@ -140,12 +154,12 @@ function withMissingClosers(text: string): string | null {
 }
 
 /**
- * Repair arguments that are not one JSON value. Only five shapes are touched,
+ * Repair arguments that are not one JSON value. Only six shapes are touched,
  * all seen from hosts: an object closed too early whose remaining members
  * follow (`{"a":1}, "b":{...}}`), a complete object followed by another
  * complete object (the call sent twice), a complete object followed by
- * surplus closing brackets or tags, a comma before a closing bracket, and
- * missing closing brackets. The last one needs `endedByModel`: after a cut
+ * surplus closing brackets or tags, a comma before a closing bracket, a field
+ * name without quotes, and missing closing brackets. The last one needs `endedByModel`: after a cut
  * the fields that are not there yet would be lost.
  * Anything else is returned unchanged and reported as unparsable.
  */
@@ -171,6 +185,10 @@ export function repairToolArguments(
   if (uncommaed !== null) {
     return { text: uncommaed, repair: "trailing-comma" };
   }
+  const quoted = withQuotedKeys(trimmed);
+  if (quoted !== null) {
+    return { text: quoted, repair: "unquoted-key" };
+  }
   const completed = endedByModel ? withMissingClosers(trimmed) : null;
   if (completed !== null) {
     return { text: completed, repair: "missing-close" };
@@ -189,7 +207,8 @@ export function repairToolArguments(
     if (!head.startsWith("{") || !parsesAsJson(head)) {
       continue;
     }
-    const rest = trimmed.slice(at + 1).trimStart();
+    // A call list closes its bracket after each of them (prod 35b4mJKB).
+    const rest = trimmed.slice(at + 1).replace(/^[\s\]]+/, "");
     if (rest.startsWith(",")) {
       const joined = `${trimmed.slice(0, at)}${rest}`;
       if (parsesAsJson(joined)) {
@@ -198,7 +217,7 @@ export function repairToolArguments(
     }
     if (rest.startsWith("{")) {
       const tail = repairToolArguments(rest);
-      if (tail.repair === "none" || tail.repair === "repeated-object") {
+      if (["none", "repeated-object", "surplus-close"].includes(tail.repair)) {
         const best =
           topLevelKeyCount(tail.text) >= topLevelKeyCount(head)
             ? tail.text
