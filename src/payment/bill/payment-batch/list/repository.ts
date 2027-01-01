@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -24,7 +24,7 @@ import {
 } from "@/finance/document-company-scope";
 import { documentPage } from "@/finance/document-list";
 
-import { paymentBatches } from "../db";
+import { paymentBatches, paymentBatchItems } from "../db";
 import { scopedTranslation } from "../i18n";
 import type {
   PaymentBatchListRequestOutput,
@@ -110,6 +110,12 @@ export class PaymentBatchListRepository {
           currency: paymentBatches.currency,
           debtorName: paymentBatches.debtorName,
           debtorIban: paymentBatches.debtorIban,
+          suppliers: sql<string>`coalesce((${db
+            .select({
+              names: sql`string_agg(DISTINCT ${paymentBatchItems.supplierName}, ', ')`,
+            })
+            .from(paymentBatchItems)
+            .where(eq(paymentBatchItems.batchId, paymentBatches.id))}), '')`,
           requestedExecutionDate: paymentBatches.requestedExecutionDate,
           itemCount: paymentBatches.itemCount,
           controlSum: paymentBatches.controlSum,

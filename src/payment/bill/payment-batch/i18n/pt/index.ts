@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "Cancelar lote",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "Arquivo bancário para transferências (SEPA XML)",
       csv: "Resumo de pagamentos CSV",
       json: "Resumo de pagamentos JSON",
     },
@@ -81,6 +81,8 @@ export const translations: typeof enTranslations = {
       description: "Tem alterações por guardar.",
     },
     emptyItems: "Escolha pelo menos uma fatura.",
+    nothingToPay:
+      "Nenhuma fatura aprovada em {{currency}} está planejada até {{date}}.",
     duplicateBillInRequest:
       "A fatura {{billId}} surge mais de uma vez neste lote.",
     billNotFound: "A fatura {{billId}} não foi encontrada nesta empresa.",
@@ -153,6 +155,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "Fornecedores",
       totalCount: "Total de lotes",
       batches: "Lotes de pagamentos",
       batchNumber: "Lote de pagamento",
@@ -170,7 +173,7 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Ainda não há lotes de pagamento",
       emptyMessage:
         "Escolha as faturas aprovadas que quer pagar e receba um arquivo para o banco.",
-      itemsCount: "{{count}} faturas",
+      itemsCount: "Faturas: {{count}}",
       executionDate: "Pagamento em {{date}}",
     },
   },
@@ -209,10 +212,18 @@ export const translations: typeof enTranslations = {
         description: "Código SWIFT/BIC opcional do banco pagador",
         placeholder: "Dos dados da sua empresa",
       },
+      selectedBillIds: {
+        description:
+          "Só estas faturas, seja qual for a data de pagamento. Vazio pega tudo que está planejado até a data escolhida.",
+      },
       billIds: {
         label: "IDs de faturas aprovadas",
         description:
           "Lista opcional de IDs de faturas aprovadas que utilizam dados bancários guardados",
+      },
+      paymentCurrency: {
+        label: "Moeda",
+        description: "Um lote por moeda. Vazio usa a moeda da empresa.",
       },
       items: {
         label: "Instruções de pagamento",
@@ -235,6 +246,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Ficaram de fora",
       id: "ID do lote",
       batchNumber: "Número do lote",
       status: "Estado",
@@ -246,23 +258,26 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "Lote existente devolvido",
     },
     widget: {
+      nextPayable:
+        "Hoje não há nada para pagar. A próxima fatura está prevista para {{date}}, por isso esse dia já está preenchido.",
+      summary: "Faturas: {{count}} · {{amount}}",
+      accountsMissing:
+        "Ainda falta a conta bancária destas faturas. Marque uma e digite o IBAN.",
+      payNext: "Pagar a próxima em {{date}}",
+      plannedLater: "Previstas para mais tarde: {{count}}",
+      enterAccount:
+        "{{supplier}} não tem uma conta bancária salva. Digite o IBAN aqui para este pagamento ou salve-o no fornecedor.",
+      bankDetails: "Dados bancários e referência",
+      moreOptions: "Outra conta, rascunho ou só verificar",
+      noOpenBills: "Você não tem faturas de fornecedores em aberto.",
       back: "Voltar",
-      debtorSection: "Pagar de outra conta",
       billsSection: "Quais faturas você quer pagar?",
       selectCompanyFirst: "Escolha uma empresa para ver as faturas aprovadas.",
-      noApprovedBills:
-        "Nenhuma fatura aprovada para pagar. Aprove primeiro uma fatura de fornecedor.",
-      dueDate: "Vence em {{date}}",
       noDueDate: "Sem data de vencimento registrada",
       assignedRun: "Já está no lote de pagamentos {{batchNumber}}",
-      selectBill: "Incluir",
       creditorIban: "IBAN do fornecedor",
       creditorBic: "BIC do fornecedor",
       remittanceInfo: "Referência do pagamento",
-      amount: "Montante a pagar",
-      selectedCount: "Faturas",
-      controlSum: "A pagar",
-      currencyLabel: "Moeda do lote",
       submitButton: "Criar lote",
       dryRunTitle: "Está tudo certo",
       dryRunMessage:
@@ -270,10 +285,6 @@ export const translations: typeof enTranslations = {
       idempotentReplay:
         "Foi devolvido o lote existente para esta chave de idempotência.",
       viewBatch: "Abrir lote",
-      prepareAnother: "Preparar outro lote",
-      billTotalLabel: "Total da fatura: {{amount}}",
-      noGlMutationNotice:
-        "Preparar um lote de pagamentos nunca altera saldos de contas a pagar nem lançamentos contabilísticos.",
       savedAccount: "Salvo no fornecedor",
       missingAccount: "Falta, digite aqui",
     },

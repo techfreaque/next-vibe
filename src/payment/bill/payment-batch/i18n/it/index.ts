@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "Annulla lotto",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "File bancario per bonifici (SEPA XML)",
       csv: "Riepilogo pagamenti CSV",
       json: "Riepilogo pagamenti JSON",
     },
@@ -80,6 +80,8 @@ export const translations: typeof enTranslations = {
       description: "Hai modifiche non salvate.",
     },
     emptyItems: "Scegli almeno una fattura.",
+    nothingToPay:
+      "Nessuna fattura approvata in {{currency}} è pianificata fino al {{date}}.",
     duplicateBillInRequest:
       "La fattura {{billId}} è indicata più volte in questa distinta.",
     billNotFound:
@@ -153,6 +155,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "Fornitori",
       totalCount: "Totale distinte",
       batches: "Distinte di pagamento",
       batchNumber: "Lotto di pagamento",
@@ -170,7 +173,7 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Ancora nessun lotto di pagamento",
       emptyMessage:
         "Scegli le fatture approvate da pagare e scarica il file per la tua banca.",
-      itemsCount: "{{count}} fatture",
+      itemsCount: "Fatture: {{count}}",
       executionDate: "Pagamento il {{date}}",
     },
   },
@@ -210,10 +213,19 @@ export const translations: typeof enTranslations = {
         description: "Codice SWIFT/BIC facoltativo della banca ordinante",
         placeholder: "Dai dati della sua azienda",
       },
+      selectedBillIds: {
+        description:
+          "Solo queste fatture, qualunque sia la data di pagamento. Vuoto prende tutto ciò che è pianificato fino alla data scelta.",
+      },
       billIds: {
         label: "ID fatture approvate",
         description:
           "Elenco facoltativo di ID fatture approvate con coordinate bancarie salvate",
+      },
+      paymentCurrency: {
+        label: "Valuta",
+        description:
+          "Un lotto per valuta. Vuoto significa la valuta dell'azienda.",
       },
       items: {
         label: "Istruzioni di pagamento",
@@ -237,6 +249,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Escluse",
       id: "ID distinta",
       batchNumber: "Numero distinta",
       status: "Stato",
@@ -248,24 +261,27 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "Distinta esistente restituita",
     },
     widget: {
+      nextPayable:
+        "Oggi non c'è nulla da pagare. La prossima fattura è prevista per il {{date}}, quindi trovi già questo giorno.",
+      summary: "Fatture: {{count}} · {{amount}}",
+      accountsMissing:
+        "A queste fatture manca ancora il conto bancario. Selezionane una e inserisci l'IBAN.",
+      payNext: "Paga invece la prossima il {{date}}",
+      plannedLater: "Previste più avanti: {{count}}",
+      enterAccount:
+        "{{supplier}} non ha un conto bancario salvato. Inserisci qui l'IBAN per questo pagamento oppure salvalo nel fornitore.",
+      bankDetails: "Dati bancari e causale",
+      moreOptions: "Altro conto, bozza o solo verifica",
+      noOpenBills: "Non hai fatture fornitori da pagare.",
       back: "Indietro",
-      debtorSection: "Paga da un altro conto",
       billsSection: "Quali fatture vuoi pagare?",
       selectCompanyFirst:
         "Scegli un'azienda per vedere le sue fatture approvate.",
-      noApprovedBills:
-        "Nessuna fattura approvata da pagare. Approvi prima una fattura fornitore.",
-      dueDate: "Scade il {{date}}",
       noDueDate: "Nessuna scadenza registrata",
       assignedRun: "Già incluso nel lotto di pagamenti {{batchNumber}}",
-      selectBill: "Includi",
       creditorIban: "IBAN del fornitore",
       creditorBic: "BIC del fornitore",
       remittanceInfo: "Causale",
-      amount: "Importo da pagare",
-      selectedCount: "Fatture",
-      controlSum: "Da pagare",
-      currencyLabel: "Valuta distinta",
       submitButton: "Crea lotto",
       dryRunTitle: "Tutto a posto",
       dryRunMessage:
@@ -273,10 +289,6 @@ export const translations: typeof enTranslations = {
       idempotentReplay:
         "Restituita la distinta esistente per questa chiave di idempotenza.",
       viewBatch: "Apri lotto",
-      prepareAnother: "Prepara un'altra distinta",
-      billTotalLabel: "Totale fattura: {{amount}}",
-      noGlMutationNotice:
-        "La preparazione di una distinta non modifica mai i saldi fornitori né le scritture in contabilità generale.",
       savedAccount: "Salvato con il fornitore",
       missingAccount: "Manca, inseriscilo qui",
     },

@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       dueDate: "Jatuh tempo",
       currency: "Mata uang",
       billTotal: "Total awal tagihan",
-      actualCost: "Biaya sebenarnya",
+      actualCost: "Biaya setelah nota kredit",
       openAmount: "Belum dibayar",
       openShort: "{{amount}} terbuka",
       status: "Status",

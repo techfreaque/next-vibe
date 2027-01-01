@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
@@ -16,7 +16,10 @@ import {
   ACTIVE_PAYMENT_BATCH_STATUSES,
   type PaymentBatchStatusValue,
 } from "../../payment-batch/enum";
-import { loadBillOpenSnapshots } from "../../payment-batch/model";
+import {
+  loadBillOpenSnapshots,
+  resolveCompanyDebtorBank,
+} from "../../payment-batch/model";
 import { overdueBill } from "../../shared/overdue";
 import { paymentBillSchedules } from "../db";
 import type { PlanDateSourceValue, PlanStatusValue } from "../enum";
@@ -61,6 +64,8 @@ export interface PlanRow {
   batchId: string | null;
   batchNumber: string | null;
   hasIban: boolean;
+  isOwnAccount: boolean;
+  accountSharedWith: string | null;
 }
 
 /**
@@ -96,6 +101,28 @@ export async function loadPaymentPlan(
   }
   const billIds = bills.map((bill) => bill.id);
   const snapshots = await loadBillOpenSnapshots(tx, companyId, billIds);
+
+  const ownIban = (await resolveCompanyDebtorBank(tx, companyId))?.debtorIban;
+  const ibans = [...snapshots.values()].flatMap(
+    ({ bankDetails }) => bankDetails.iban ?? [],
+  );
+  const contactIban = sql<string>`upper(regexp_replace(${contactPartners.iban}, '\\s', '', 'g'))`;
+  const sameAccount =
+    ibans.length > 0
+      ? await tx
+          .select({
+            id: contactPartners.id,
+            name: contactPartners.name,
+            iban: contactIban,
+          })
+          .from(contactPartners)
+          .where(
+            and(
+              eq(contactPartners.companyId, companyId),
+              inArray(contactIban, [...new Set(ibans)]),
+            ),
+          )
+      : [];
 
   const schedules = await tx
     .select()
@@ -170,6 +197,7 @@ export async function loadPaymentPlan(
     if (!snapshot || snapshot.openCents <= 0) {
       continue;
     }
+    const { iban } = snapshot.bankDetails;
     const schedule = scheduleByBill.get(bill.id);
     const date = choosePlanDate({
       billDate: bill.billDate,
@@ -222,7 +250,15 @@ export async function loadPaymentPlan(
       manualAmount: manualCents !== null,
       batchId: batch?.batchId ?? null,
       batchNumber: batch?.batchNumber ?? null,
-      hasIban: Boolean(snapshot.bankDetails.iban),
+      hasIban: Boolean(iban),
+      isOwnAccount: iban !== null && iban === ownIban,
+      accountSharedWith:
+        sameAccount
+          .filter(
+            (contact) => contact.iban === iban && contact.id !== bill.vendorId,
+          )
+          .map((contact) => contact.name)
+          .join(", ") || null,
     });
   }
   return rows.toSorted(
@@ -233,8 +269,11 @@ export async function loadPaymentPlan(
 }
 
 /** The currency a payment run uses unless someone picks another one. */
-export async function loadCompanyCurrency(companyId: string): Promise<string> {
-  const [company] = await db
+export async function loadCompanyCurrency(
+  companyId: string,
+  tx?: LedgerTransaction,
+): Promise<string> {
+  const [company] = await (tx ?? db)
     .select({ currency: companies.currency })
     .from(companies)
     .where(eq(companies.id, companyId))
@@ -275,5 +314,7 @@ export function planRowOut(row: PlanRow): PlanRowOut {
     batchId: row.batchId,
     batchNumber: row.batchNumber,
     hasIban: row.hasIban,
+    isOwnAccount: row.isOwnAccount,
+    accountSharedWith: row.accountSharedWith,
   };
 }

@@ -41,3 +41,13 @@ export function planBlockers(
       })[blocker],
   );
 }
+
+/** A bill the form can pay: a missing bank account can be entered there. */
+export function canGoIntoRun(
+  row: Pick<PlanRowOut, "status" | "approved" | "hasIban">,
+): boolean {
+  return (
+    row.status !== PlanStatus.IN_BATCH &&
+    planBlockers(row).every((blocker) => blocker === "noIban")
+  );
+}

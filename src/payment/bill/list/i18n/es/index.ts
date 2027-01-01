@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       dueDate: "Vencimiento",
       currency: "Moneda",
       billTotal: "Importe original de la factura",
-      actualCost: "Coste real",
+      actualCost: "Coste tras los abonos",
       openAmount: "Pendiente",
       openShort: "{{amount}} pendiente",
       status: "Estado",

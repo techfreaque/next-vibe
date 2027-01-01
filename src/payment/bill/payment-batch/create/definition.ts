@@ -1,6 +1,8 @@
 /**
  * Payment Batch Create Endpoint Definition
- * POST — prepare a company-scoped AP mass payment batch from approved supplier bills
+ * POST: put supplier bills into one payment run. With `items` or `billIds` it
+ * pays exactly those; without them it pays what the payment plan has due by the
+ * execution date (or the `selectedBillIds`) and names what it leaves out.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -22,6 +24,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { PLAN_BLOCKERS } from "../../payment-plan/shared/blockers";
 import { PaymentBatchStatusDB } from "../enum";
 import { scopedTranslation } from "../i18n";
 
@@ -38,11 +41,18 @@ const paymentBatchItemInputSchema = z.object({
   endToEndId: z.string().trim().max(35).optional(),
 });
 
+const skippedBillSchema = z.object({
+  billId: z.uuid(),
+  billNumber: z.string().nullable(),
+  supplierName: z.string(),
+  reason: z.enum(PLAN_BLOCKERS),
+});
+
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["payment", "bill", "payment-batch", "create"],
-  aliases: ["payment-batch-create"],
+  aliases: ["payment-batch-create", "payment-plan-release"],
   title: "create.title" as const,
   titleShort: "create.titleShort" as const,
   description: "create.description" as const,
@@ -67,6 +77,14 @@ const { POST } = createEndpoint({
     recordOf: "payment-batch",
     job: "pay-bills",
     scope: "company",
+  },
+
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async ({ logger }) =>
+        (await import("../[batchId]/shared/refresh")).refreshPaymentRun(logger),
+    },
   },
 
   fields: customWidgetObject({
@@ -124,8 +142,21 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.JSON,
         label: "create.titleShort",
+        description: "create.fields.selectedBillIds.description" as const,
         hidden: true,
-        schema: z.array(z.uuid()).min(1).max(100).optional(),
+        schema: z.array(z.uuid()).min(1).max(500).optional(),
+      }),
+      paymentCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.CURRENCY_SELECT,
+        label: "create.fields.paymentCurrency.label" as const,
+        description: "create.fields.paymentCurrency.description" as const,
+        schema: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z]{3}$/)
+          .transform((value) => value.toUpperCase())
+          .optional(),
       }),
       billIds: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -228,6 +259,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "create.response.idempotentReplay" as const,
         schema: z.boolean(),
+      }),
+      skipped: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "create.response.skipped" as const,
+        schema: z.array(skippedBillSchema),
       }),
       preparedItems: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
@@ -369,6 +405,7 @@ const { POST } = createEndpoint({
         revision: 1,
         dryRunResult: false,
         idempotentReplay: false,
+        skipped: [],
         preparedItems: [
           {
             billId: "456e7890-e89b-12d3-a456-426614174000",

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "Zahlungslauf abbrechen",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "Bankdatei für Überweisungen (SEPA-XML)",
       csv: "CSV-Zahlungsübersicht",
       json: "JSON-Zahlungsübersicht",
     },
@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
       description: "Du hast deine Änderungen noch nicht gespeichert.",
     },
     emptyItems: "Wähle mindestens eine Rechnung.",
+    nothingToPay:
+      "Bis {{date}} sind keine freigegebenen Rechnungen in {{currency}} geplant.",
     duplicateBillInRequest:
       "Rechnung {{billId}} ist in diesem Stapel mehrfach aufgeführt.",
     billNotFound:
@@ -155,6 +157,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "Lieferanten",
       totalCount: "Gesamtanzahl Stapel",
       batches: "Zahlungsstapel",
       batchNumber: "Zahlungslauf",
@@ -172,7 +175,7 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Noch keine Zahlungsläufe",
       emptyMessage:
         "Wähle freigegebene Rechnungen aus und erstelle eine Datei für deine Bank.",
-      itemsCount: "{{count}} Rechnungen",
+      itemsCount: "Rechnungen: {{count}}",
       executionDate: "Zahlung am {{date}}",
     },
   },
@@ -212,10 +215,19 @@ export const translations: typeof enTranslations = {
         description: "Optionaler SWIFT/BIC-Code der zahlenden Bank",
         placeholder: "Aus deinen Unternehmensdaten",
       },
+      selectedBillIds: {
+        description:
+          "Nur diese Rechnungen, egal wann sie geplant sind. Leer nimmt alles, was bis zum Zahltag geplant ist.",
+      },
       billIds: {
         label: "Freigegebene Rechnungs-IDs",
         description:
           "Optionale Liste freigegebener Rechnungs-IDs mit gespeicherten Bankdaten",
+      },
+      paymentCurrency: {
+        label: "Währung",
+        description:
+          "Ein Zahlungslauf je Währung. Leer heißt Unternehmenswährung.",
       },
       items: {
         label: "Zahlungsanweisungen",
@@ -239,6 +251,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Nicht aufgenommen",
       id: "Stapel-ID",
       batchNumber: "Stapelnummer",
       status: "Status",
@@ -250,24 +263,27 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "Bestehender Stapel zurückgegeben",
     },
     widget: {
+      nextPayable:
+        "Heute ist keine Rechnung dran. Die nächste ist für den {{date}} geplant, deshalb steht dieser Tag schon drin.",
+      summary: "Rechnungen: {{count}} · {{amount}}",
+      accountsMissing:
+        "Bei diesen Rechnungen fehlt noch das Bankkonto. Hake eine an und trag die IBAN ein.",
+      payNext: "Stattdessen die nächste am {{date}} bezahlen",
+      plannedLater: "Erst später geplant: {{count}}",
+      enterAccount:
+        "Für {{supplier}} ist kein Bankkonto hinterlegt. Trag die IBAN hier für diesen Lauf ein oder speichere sie beim Lieferanten.",
+      bankDetails: "Bankdaten und Verwendungszweck",
+      moreOptions: "Anderes Konto, Entwurf oder nur prüfen",
+      noOpenBills: "Du hast keine offenen Lieferantenrechnungen.",
       back: "Zurück",
-      debtorSection: "Von einem anderen Konto bezahlen",
       billsSection: "Welche Rechnungen willst du bezahlen?",
       selectCompanyFirst:
         "Wähle ein Unternehmen, um seine freigegebenen Rechnungen zu sehen.",
-      noApprovedBills:
-        "Es gibt keine freigegebenen Rechnungen. Gib zuerst eine Lieferantenrechnung frei.",
-      dueDate: "Fällig am {{date}}",
       noDueDate: "Keine Fälligkeit hinterlegt",
       assignedRun: "Schon in Zahlungslauf {{batchNumber}}",
-      selectBill: "Aufnehmen",
       creditorIban: "IBAN des Lieferanten",
       creditorBic: "BIC des Lieferanten",
       remittanceInfo: "Verwendungszweck",
-      amount: "Zahlbetrag",
-      selectedCount: "Rechnungen",
-      controlSum: "Zu zahlen",
-      currencyLabel: "Stapelwährung",
       submitButton: "Zahlungslauf erstellen",
       dryRunTitle: "Alles in Ordnung",
       dryRunMessage:
@@ -275,10 +291,6 @@ export const translations: typeof enTranslations = {
       idempotentReplay:
         "Bestehender Stapel für diesen Idempotenzschlüssel zurückgegeben.",
       viewBatch: "Zahlungslauf öffnen",
-      prepareAnother: "Weiteren Stapel vorbereiten",
-      billTotalLabel: "Rechnungssumme: {{amount}}",
-      noGlMutationNotice:
-        "Die Vorbereitung eines Zahlungsstapels verändert weder Kreditorensalden noch Hauptbuchbuchungen.",
       savedAccount: "Beim Lieferanten hinterlegt",
       missingAccount: "Fehlt, hier eintragen",
     },

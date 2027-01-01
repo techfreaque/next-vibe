@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    actualCost: "Skutočné náklady",
+    actualCost: "Náklady po dobropisoch",
     creditNext:
       "Platba je zaznamenaná. Ak ti dodávateľ poslal dobropis, zadaj ho tu.",
     costBreakdown:

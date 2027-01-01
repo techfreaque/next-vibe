@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "Anuluj paczkę",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "Plik do banku z przelewami (SEPA XML)",
       csv: "Zestawienie płatności CSV",
       json: "Zestawienie płatności JSON",
     },
@@ -80,6 +80,8 @@ export const translations: typeof enTranslations = {
       description: "Masz niezapisane zmiany.",
     },
     emptyItems: "Wybierz co najmniej jedną fakturę.",
+    nothingToPay:
+      "Do {{date}} nie zaplanowano żadnych zaakceptowanych rachunków w {{currency}}.",
     duplicateBillInRequest:
       "Faktura {{billId}} występuje w tej paczce więcej niż raz.",
     billNotFound: "Faktura {{billId}} nie została znaleziona w tej firmie.",
@@ -150,6 +152,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "Dostawcy",
       totalCount: "Łączna liczba paczek",
       batches: "Paczki przelewów",
       batchNumber: "Paczka przelewów",
@@ -167,7 +170,7 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Brak paczek przelewów",
       emptyMessage:
         "Wybierz zatwierdzone faktury do zapłaty i pobierz jeden plik dla banku.",
-      itemsCount: "{{count}} faktur",
+      itemsCount: "Faktury: {{count}}",
       executionDate: "Płatność {{date}}",
     },
   },
@@ -206,10 +209,18 @@ export const translations: typeof enTranslations = {
         description: "Opcjonalny kod SWIFT/BIC banku płatnika",
         placeholder: "Z danych Twojej firmy",
       },
+      selectedBillIds: {
+        description:
+          "Tylko te rachunki, bez względu na dzień zapłaty. Puste bierze wszystko zaplanowane do wybranego dnia.",
+      },
       billIds: {
         label: "ID zatwierdzonych faktur",
         description:
           "Opcjonalna lista ID zatwierdzonych faktur korzystających z zapisanych danych bankowych",
+      },
+      paymentCurrency: {
+        label: "Waluta",
+        description: "Jedna paczka na walutę. Puste oznacza walutę firmy.",
       },
       items: {
         label: "Dyspozycje płatności",
@@ -232,6 +243,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Pominięte",
       id: "ID paczki",
       batchNumber: "Numer paczki",
       status: "Status",
@@ -243,23 +255,26 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "Zwrócono istniejącą paczkę",
     },
     widget: {
+      nextPayable:
+        "Dziś nie ma nic do zapłaty. Następna faktura jest zaplanowana na {{date}}, więc ten dzień jest już wpisany.",
+      summary: "Rachunki: {{count}} · {{amount}}",
+      accountsMissing:
+        "Te faktury nie mają jeszcze konta bankowego. Zaznacz jedną i wpisz IBAN.",
+      payNext: "Zapłać zamiast tego następną {{date}}",
+      plannedLater: "Zaplanowane na później: {{count}}",
+      enterAccount:
+        "{{supplier}} nie ma zapisanego konta bankowego. Wpisz IBAN tutaj dla tego przelewu albo zapisz go u dostawcy.",
+      bankDetails: "Dane bankowe i tytuł przelewu",
+      moreOptions: "Inne konto, wersja robocza albo samo sprawdzenie",
+      noOpenBills: "Nie masz otwartych faktur od dostawców.",
       back: "Wstecz",
-      debtorSection: "Zapłać z innego konta",
       billsSection: "Które faktury chcesz zapłacić?",
       selectCompanyFirst: "Wybierz firmę, aby zobaczyć zatwierdzone faktury.",
-      noApprovedBills:
-        "Brak zatwierdzonych faktur. Najpierw zatwierdź fakturę dostawcy.",
-      dueDate: "Termin płatności {{date}}",
       noDueDate: "Brak terminu płatności",
       assignedRun: "Już w paczce przelewów {{batchNumber}}",
-      selectBill: "Uwzględnij",
       creditorIban: "IBAN dostawcy",
       creditorBic: "BIC dostawcy",
       remittanceInfo: "Tytuł przelewu",
-      amount: "Kwota płatności",
-      selectedCount: "Faktury",
-      controlSum: "Do zapłaty",
-      currencyLabel: "Waluta paczki",
       submitButton: "Utwórz paczkę",
       dryRunTitle: "Wszystko się zgadza",
       dryRunMessage:
@@ -267,10 +282,6 @@ export const translations: typeof enTranslations = {
       idempotentReplay:
         "Zwrócono istniejącą paczkę dla tego klucza idempotentności.",
       viewBatch: "Otwórz paczkę",
-      prepareAnother: "Przygotuj kolejną paczkę",
-      billTotalLabel: "Kwota faktury: {{amount}}",
-      noGlMutationNotice:
-        "Przygotowanie paczki przelewów nigdy nie zmienia sald faktur AP ani zapisów w księdze głównej.",
       savedAccount: "Zapisany u dostawcy",
       missingAccount: "Brak, wpisz tutaj",
     },

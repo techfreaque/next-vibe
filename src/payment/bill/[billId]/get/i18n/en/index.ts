@@ -83,7 +83,7 @@ export const translations = {
     },
   },
   widget: {
-    actualCost: "Actual cost",
+    actualCost: "Cost after credit notes",
     creditNext:
       "Your payment is recorded. If the supplier sent a credit note, enter it here.",
     costBreakdown: "Bill {{original}} · Paid {{paid}} · Refunded {{refunded}}",

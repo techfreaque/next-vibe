@@ -475,6 +475,15 @@ describe("payment plan", () => {
     ]);
     // The account printed on a bill still wins over the contact.
     expect(await ibans()).toEqual([DEBTOR_IBAN_DE, CREDITOR_IBAN_AT]);
+    // A supplier with the company's own account is named before money moves.
+    const { loadPaymentPlan } = await import("./shared/load-plan");
+    const planned = await db.transaction((tx) =>
+      loadPaymentPlan(tx, companyId, day(0)),
+    );
+    expect(planned.find((row) => row.billId === plain)?.isOwnAccount).toBe(true);
+    expect(
+      planned.find((row) => row.billId === skontoBill)?.isOwnAccount,
+    ).toBe(false);
     await pg.query("UPDATE contact_partners SET iban = NULL WHERE id = $1", [
       vendorId,
     ]);
@@ -620,13 +629,23 @@ describe("payment plan", () => {
     const { today, totals, days, planTotals, planDays } = figures.data;
     const { t } = scopedTranslation.scopedT(locale);
     expect(planTotals?.rows.map(({ cells }) => cells)).toMatchObject(
-      totals.map(({ currency, due, overdue, discounts }) => ({
+      totals.map(({ currency, open: all, due }) => ({
         currency,
+        "sum.open": all,
         "sum.due": due,
-        "sum.overdue": overdue,
-        "sum.discounts": discounts,
       })),
     );
+    for (const total of totals) {
+      const parts = [
+        total.due,
+        total.inBatch,
+        total.held,
+        total.awaitingBank,
+        total.later,
+        total.discounts,
+      ].reduce((sum, part) => sum + Math.round(Number(part) * 100), 0);
+      expect(parts).toBe(Math.round(Number(total.open) * 100));
+    }
     expect(planDays?.rows.map(({ cells }) => cells)).toEqual(
       days.map(({ date, currency, amount, bills }) => ({
         date:
@@ -655,7 +674,7 @@ describe("payment plan", () => {
       return;
     }
     const plan = loaded.data;
-    const total = { due: "10.00", overdue: "0.00", discounts: "0.00", inBatch: "0.00",
+    const total = { open: "10.00", later: "0.00", due: "10.00", overdue: "0.00", discounts: "0.00", inBatch: "0.00",
       held: "0.00",
       awaitingBank: "0.00",
     };
@@ -684,11 +703,11 @@ describe("payment plan", () => {
   });
 
   it("releases only the chosen bills, whatever their pay date", async () => {
-    const { PaymentPlanReleaseRepository } =
-      await import("./release/repository");
-    const chosen = await PaymentPlanReleaseRepository.release(
-      { companyId, payDate: day(1), billIds: [laterBill, receivedBill] },
+    const { PaymentBatchCreateRepository } =
+      await import("../payment-batch/create/repository");
+    const chosen = await PaymentBatchCreateRepository.createBatch(
       accountantId,
+      { companyId, requestedExecutionDate: day(1), selectedBillIds: [laterBill, receivedBill] },
       logger,
       locale,
     );
@@ -703,23 +722,23 @@ describe("payment plan", () => {
   });
 
   it("releases approved planned bills into one payment batch", async () => {
-    const { PaymentPlanReleaseRepository } =
-      await import("./release/repository");
+    const { PaymentBatchCreateRepository } =
+      await import("../payment-batch/create/repository");
     const { PaymentPlanScheduleRepository } =
       await import("./schedule/repository");
     const { PaymentPlanRepository } = await import("./repository");
 
-    const empty = await PaymentPlanReleaseRepository.release(
-      { companyId, payDate: day(-10) },
+    const empty = await PaymentBatchCreateRepository.createBatch(
       accountantId,
+      { companyId, requestedExecutionDate: day(-10) },
       logger,
       locale,
     );
     expect(empty.success).toBe(false);
 
-    const released = await PaymentPlanReleaseRepository.release(
-      { companyId, payDate: day(10) },
+    const released = await PaymentBatchCreateRepository.createBatch(
       accountantId,
+      { companyId, requestedExecutionDate: day(10) },
       logger,
       locale,
     );
@@ -730,7 +749,7 @@ describe("payment plan", () => {
     // Skonto bill (980.00) + moved part payment (120.00).
     expect(released.data.itemCount).toBe(2);
     expect(released.data.controlSum).toBe("1100.00");
-    expect(released.data.executionDate).toBe(day(10));
+    expect(released.data.requestedExecutionDateResponse).toBe(day(10));
     const reasons = new Map(
       released.data.skipped.map((bill) => [bill.billNumber, bill.reason]),
     );
@@ -739,7 +758,7 @@ describe("payment plan", () => {
 
     const items = await pg.query<{ bill_id: string; amount: string }>(
       "SELECT bill_id, amount FROM payment_batch_items WHERE batch_id = $1 ORDER BY amount",
-      [released.data.batchId],
+      [released.data.id],
     );
     expect(items.rows).toEqual([
       { bill_id: overdueBill, amount: "120.00" },
@@ -769,9 +788,9 @@ describe("payment plan", () => {
     }
 
     // A second release finds nothing new to pay.
-    const again = await PaymentPlanReleaseRepository.release(
-      { companyId, payDate: day(10) },
+    const again = await PaymentBatchCreateRepository.createBatch(
       accountantId,
+      { companyId, requestedExecutionDate: day(10) },
       logger,
       locale,
     );

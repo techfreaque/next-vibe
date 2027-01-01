@@ -18,11 +18,21 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  type LedgerTransaction,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { BillStatus } from "@/payment/enum";
 
+import { PlanStatus } from "../../payment-plan/enum";
+import { planBlockers } from "../../payment-plan/shared/blockers";
+import {
+  loadCompanyCurrency,
+  loadPaymentPlan,
+  todayIso,
+} from "../../payment-plan/shared/load-plan";
 import { announcePaymentRun } from "../[batchId]/shared/approvers";
 import {
   ACTIVE_PAYMENT_BATCH_STATUSES,
@@ -72,6 +82,41 @@ interface ValidatedBatchItem {
   currency: string;
 }
 
+type SkippedBill = PaymentBatchCreateResponseOutput["skipped"][number];
+
+/** The bills the payment plan pays by the execution date, and what stays out. */
+async function plannedItems(
+  tx: LedgerTransaction,
+  data: PaymentBatchCreateRequestOutput,
+  currency: string,
+): Promise<{ items: NormalizedRequestItem[]; skipped: SkippedBill[] }> {
+  const chosen = data.selectedBillIds ? new Set(data.selectedBillIds) : null;
+  const due = (await loadPaymentPlan(tx, data.companyId, todayIso())).filter(
+    (row) =>
+      row.currency === currency &&
+      row.status !== PlanStatus.IN_BATCH &&
+      (chosen
+        ? chosen.has(row.billId)
+        : row.plannedDate <= data.requestedExecutionDate),
+  );
+  const items: NormalizedRequestItem[] = [];
+  const skipped: SkippedBill[] = [];
+  for (const row of due) {
+    const [reason] = planBlockers(row);
+    if (reason) {
+      skipped.push({
+        billId: row.billId,
+        billNumber: row.billNumber,
+        supplierName: row.supplierName,
+        reason,
+      });
+    } else {
+      items.push({ billId: row.billId, amount: row.plannedCents / 100 });
+    }
+  }
+  return { items, skipped };
+}
+
 function normalizeRequestedItems(
   data: PaymentBatchCreateRequestOutput,
 ): NormalizedRequestItem[] {
@@ -117,8 +162,11 @@ export class PaymentBatchCreateRepository {
         });
       }
 
-      const requestedItems = normalizeRequestedItems(data);
-      if (requestedItems.length === 0) {
+      // An empty choice is a mistake; no choice at all means what the plan has due.
+      const fromPlan = data.items === undefined && data.billIds === undefined;
+      let requestedItems = normalizeRequestedItems(data);
+      let skipped: SkippedBill[] = [];
+      if (requestedItems.length === 0 && !fromPlan) {
         return fail({
           message: t("errors.emptyItems"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -203,6 +251,7 @@ export class PaymentBatchCreateRepository {
               revision: existing.revision,
               dryRunResult: false,
               idempotentReplay: true,
+              skipped: [],
               preparedItems: existingItems.map((item) => ({
                 billId: item.billId,
                 supplierName: item.supplierName,
@@ -219,6 +268,29 @@ export class PaymentBatchCreateRepository {
               })),
             });
           }
+        }
+
+        let executionDate = data.requestedExecutionDate;
+        if (fromPlan) {
+          const currency =
+            data.paymentCurrency ??
+            (await loadCompanyCurrency(data.companyId, tx));
+          ({ items: requestedItems, skipped } = await plannedItems(
+            tx,
+            data,
+            currency,
+          ));
+          if (requestedItems.length === 0) {
+            return fail({
+              message: t("errors.nothingToPay", {
+                date: executionDate,
+                currency,
+              }),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+          const today = todayIso();
+          executionDate = executionDate < today ? today : executionDate;
         }
 
         const companyBank = await resolveCompanyDebtorBank(tx, data.companyId);
@@ -448,12 +520,13 @@ export class PaymentBatchCreateRepository {
             debtorNameResponse: debtorName,
             debtorIbanResponse: debtorIban,
             debtorBicResponse: debtorBic,
-            requestedExecutionDateResponse: data.requestedExecutionDate,
+            requestedExecutionDateResponse: executionDate,
             itemCount: validatedItems.length,
             controlSum,
             revision: 1,
             dryRunResult: true,
             idempotentReplay: false,
+            skipped,
             preparedItems: validatedItems.map((item, idx) => ({
               billId: item.billId,
               supplierName: item.supplierName,
@@ -488,7 +561,7 @@ export class PaymentBatchCreateRepository {
             debtorName,
             debtorIban,
             debtorBic,
-            requestedExecutionDate: data.requestedExecutionDate,
+            requestedExecutionDate: executionDate,
             itemCount: validatedItems.length,
             controlSum,
             idempotencyKey,
@@ -550,6 +623,7 @@ export class PaymentBatchCreateRepository {
           revision: createdBatch.revision,
           dryRunResult: false,
           idempotentReplay: false,
+          skipped,
           preparedItems: itemValues.map((item) => ({
             billId: item.billId,
             supplierName: item.supplierName,

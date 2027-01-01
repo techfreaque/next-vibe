@@ -47,6 +47,18 @@ function isBlocked(row: PlanRow): boolean {
   );
 }
 
+/** Cents per currency; the parts of `open` and, beside them, what is overdue. */
+const NO_TOTALS = {
+  open: 0,
+  due: 0,
+  later: 0,
+  overdue: 0,
+  held: 0,
+  inBatch: 0,
+  awaitingBank: 0,
+  discounts: 0,
+};
+
 export class PaymentPlanRepository {
   /** The plan under its numbers, or as their source the numbers of one read. */
   static async open(
@@ -140,30 +152,23 @@ export class PaymentPlanRepository {
           (!data.overdue || row.overdue) &&
           (!data.blocked || isBlocked(row)),
       );
-      const totals = new Map<
-        string,
-        {
-          due: number;
-          overdue: number;
-          held: number;
-          inBatch: number;
-          awaitingBank: number;
-          discounts: number;
-        }
-      >();
+      const totals = new Map<string, typeof NO_TOTALS>();
       const days = new Map<
         string,
         { date: string; currency: string; cents: number; bills: number }
       >();
-      for (const row of rows) {
-        const total = totals.get(row.currency) ?? {
-          due: 0,
-          overdue: 0,
-          held: 0,
-          inBatch: 0,
-          awaitingBank: 0,
-          discounts: 0,
-        };
+      const inHorizon = new Set(rows);
+      for (const row of all) {
+        const total = totals.get(row.currency) ?? { ...NO_TOTALS };
+        totals.set(row.currency, total);
+        total.open += row.openCents;
+        if (!inHorizon.has(row)) {
+          total.later += row.openCents;
+          continue;
+        }
+        // What a planned payment leaves open: a discount, or the rest of a part payment.
+        total[row.manualAmount ? "later" : "discounts"] +=
+          row.openCents - row.plannedCents;
         // Every overdue bill, also held or in a run, as the bill list adds them up.
         total.overdue += row.overdue ? row.openCents : 0;
         switch (row.status) {
@@ -178,9 +183,7 @@ export class PaymentPlanRepository {
             break;
           default:
             total.due += row.plannedCents;
-            total.discounts += row.discountCents ?? 0;
         }
-        totals.set(row.currency, total);
       }
 
       for (const row of shown) {
@@ -216,6 +219,8 @@ export class PaymentPlanRepository {
           .toSorted(([left], [right]) => left.localeCompare(right))
           .map(([currency, total]) => ({
             currency,
+            open: centsToAmount(total.open),
+            later: centsToAmount(total.later),
             due: centsToAmount(total.due),
             overdue: centsToAmount(total.overdue),
             held: centsToAmount(total.held),

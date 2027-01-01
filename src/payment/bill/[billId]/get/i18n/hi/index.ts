@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    actualCost: "वास्तविक लागत",
+    actualCost: "क्रेडिट नोट के बाद लागत",
     creditNext:
       "भुगतान दर्ज हो गया है। आपूर्तिकर्ता ने क्रेडिट नोट भेजा है, तो उसे यहाँ दर्ज करें।",
     costBreakdown: "बिल {{original}} · चुकाया {{paid}} · वापस मिला {{refunded}}",

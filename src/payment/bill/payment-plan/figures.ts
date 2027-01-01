@@ -8,7 +8,6 @@ import {
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
 import type { PaymentPlanResponse } from "./definition";
-import { PlanStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { PAYMENT_PLAN_ALIAS } from "./layout";
 
@@ -24,21 +23,29 @@ export function paymentPlanFigures(
     data: { companyId: scopeCompanyId, until: untilOut },
   };
   const labels = {
-    due: t("plan.dueBy", { date: formatDocDate(untilOut, locale) }),
-    overdue: t("fields.overdue"),
-    discounts: t("fields.discounts"),
-    inBatch: t("fields.leftOut", { reason: t(PlanStatus.IN_BATCH) }),
-    held: t("fields.leftOut", { reason: t(PlanStatus.HELD) }),
-    awaitingBank: t("fields.leftOut", { reason: t(PlanStatus.AWAITING_BANK) }),
+    open: t("sums.open"),
+    due: t("sums.due", { date: formatDocDate(untilOut, locale) }),
+    inBatch: t("sums.inBatch"),
+    held: t("sums.held"),
+    awaitingBank: t("sums.awaitingBank"),
+    later: t("sums.later"),
+    discounts: t("sums.discounts"),
+    overdue: t("sums.overdue"),
   };
-  // What the amount to pay leaves out is named only when there is some.
+  // The parts add up to the open amount; a part without money is not named.
   const kinds = [
+    "open" as const,
     "due" as const,
-    "overdue" as const,
-    "discounts" as const,
-    ...(["inBatch", "held", "awaitingBank"] as const).filter((kind) =>
-      totals.some((total) => Number(total[kind]) > 0),
-    ),
+    ...(
+      [
+        "inBatch",
+        "held",
+        "awaitingBank",
+        "later",
+        "discounts",
+        "overdue",
+      ] as const
+    ).filter((kind) => totals.some((total) => Number(total[kind]) > 0)),
   ];
   return {
     planTotals: {

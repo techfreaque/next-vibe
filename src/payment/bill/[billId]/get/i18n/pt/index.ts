@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    actualCost: "Custo real",
+    actualCost: "Custo após notas de crédito",
     creditNext:
       "O pagamento está registado. Se o fornecedor enviou uma nota de crédito, regista-a aqui.",
     costBreakdown:

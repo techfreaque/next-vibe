@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "Annuler le lot",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "Fichier bancaire pour virements (SEPA XML)",
       csv: "Récapitulatif de paiement CSV",
       json: "Récapitulatif de paiement JSON",
     },
@@ -81,6 +81,8 @@ export const translations: typeof enTranslations = {
       description: "Vous avez des modifications non enregistrées.",
     },
     emptyItems: "Choisissez au moins une facture.",
+    nothingToPay:
+      "Aucune facture validée en {{currency}} n'est prévue jusqu'au {{date}}.",
     duplicateBillInRequest:
       "La facture {{billId}} apparaît plus d'une fois dans ce lot.",
     billNotFound:
@@ -154,6 +156,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "Fournisseurs",
       totalCount: "Total des lots",
       batches: "Lots de paiement",
       batchNumber: "Lot de paiement",
@@ -171,7 +174,7 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Aucun lot de paiement",
       emptyMessage:
         "Choisissez les factures approuvées à payer et obtenez un fichier pour votre banque.",
-      itemsCount: "{{count}} factures",
+      itemsCount: "Factures : {{count}}",
       executionDate: "Paiement le {{date}}",
     },
   },
@@ -211,10 +214,19 @@ export const translations: typeof enTranslations = {
         description: "Code SWIFT/BIC facultatif de la banque émettrice",
         placeholder: "Selon les données de votre entreprise",
       },
+      selectedBillIds: {
+        description:
+          "Seulement ces factures, quelle que soit leur date de paiement. Vide prend tout ce qui est prévu jusqu’à la date choisie.",
+      },
       billIds: {
         label: "IDs de factures approuvées",
         description:
           "Liste facultative d'IDs de factures approuvées utilisant les coordonnées bancaires enregistrées",
+      },
+      paymentCurrency: {
+        label: "Devise",
+        description:
+          "Un lot par devise. Vide signifie la devise de l'entreprise.",
       },
       items: {
         label: "Instructions de paiement",
@@ -238,6 +250,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Écartées",
       id: "ID du lot",
       batchNumber: "Numéro de lot",
       status: "Statut",
@@ -249,34 +262,33 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "Lot existant renvoyé",
     },
     widget: {
+      nextPayable:
+        "Aucune facture n'est à payer aujourd'hui. La prochaine est prévue le {{date}}, ce jour est donc déjà indiqué.",
+      summary: "Factures : {{count}} · {{amount}}",
+      accountsMissing:
+        "Il manque le compte bancaire de ces factures. Cochez-en une et saisissez l'IBAN.",
+      payNext: "Payer plutôt la prochaine le {{date}}",
+      plannedLater: "Prévues plus tard : {{count}}",
+      enterAccount:
+        "Aucun compte bancaire n'est enregistré pour {{supplier}}. Saisissez l'IBAN ici pour ce paiement ou enregistrez-le chez le fournisseur.",
+      bankDetails: "Coordonnées bancaires et référence",
+      moreOptions: "Autre compte, brouillon ou simple vérification",
+      noOpenBills: "Vous n'avez aucune facture fournisseur en attente.",
       back: "Retour",
-      debtorSection: "Payer depuis un autre compte",
       billsSection: "Quelles factures voulez-vous payer ?",
       selectCompanyFirst:
         "Choisissez une entreprise pour voir ses factures approuvées.",
-      noApprovedBills:
-        "Aucune facture approuvée à payer. Approuvez d'abord une facture fournisseur.",
-      dueDate: "À payer le {{date}}",
       noDueDate: "Aucune échéance renseignée",
       assignedRun: "Déjà dans le lot de paiements {{batchNumber}}",
-      selectBill: "Inclure",
       creditorIban: "IBAN du fournisseur",
       creditorBic: "BIC du fournisseur",
       remittanceInfo: "Référence du paiement",
-      amount: "Montant à payer",
-      selectedCount: "Factures",
-      controlSum: "À payer",
-      currencyLabel: "Devise du lot",
       submitButton: "Créer le lot",
       dryRunTitle: "Tout est correct",
       dryRunMessage:
         "Factures : {{count}}, total {{total}}. Rien n'est encore enregistré. Créez le lot ci-dessous.",
       idempotentReplay: "Lot existant renvoyé pour cette clé d'idempotence.",
       viewBatch: "Ouvrir le lot",
-      prepareAnother: "Préparer un autre lot",
-      billTotalLabel: "Total facture : {{amount}}",
-      noGlMutationNotice:
-        "La préparation d'un lot de paiement ne modifie jamais les soldes fournisseurs ni le grand livre.",
       savedAccount: "Enregistré chez le fournisseur",
       missingAccount: "Manquant, à saisir ici",
     },

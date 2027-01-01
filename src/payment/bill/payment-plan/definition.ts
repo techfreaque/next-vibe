@@ -223,7 +223,7 @@ const fields = customWidgetObject({
           }),
           discountAmount: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "fields.discounts" as const,
+            label: "sums.discounts" as const,
             schema: planRowSchema.shape.discountAmount,
           }),
           discountUntil: responseField(scopedTranslation, {
@@ -293,6 +293,16 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             hidden: true,
             schema: planRowSchema.shape.hasIban,
+          }),
+          isOwnAccount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: planRowSchema.shape.isOwnAccount,
+          }),
+          accountSharedWith: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: planRowSchema.shape.accountSharedWith,
           }),
           canChange: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -421,6 +431,8 @@ const { GET } = createEndpoint({
         totals: [
           {
             currency: "EUR",
+            open: "1200.00",
+            later: "0.00",
             due: "1176.00",
             overdue: "0.00",
             held: "0.00",
@@ -455,6 +467,8 @@ const { GET } = createEndpoint({
             batchId: null,
             batchNumber: null,
             hasIban: true,
+            isOwnAccount: false,
+            accountSharedWith: null,
             canChange: true,
           },
         ],

@@ -34,7 +34,6 @@ export const translations: typeof enTranslations = {
     empty: "कोई पेमेंट बाकी नहीं",
     emptyMessage: "कोई भी मिला हुआ या मंज़ूर सप्लायर बिल खुला नहीं है।",
     addIban: "बैंक खाता जोड़ें",
-    dueBy: "{{date}} तक चुकाना है",
   },
   schedule: {
     title: "पेमेंट बदलें",
@@ -51,16 +50,10 @@ export const translations: typeof enTranslations = {
     noPayingAccountHint: "IBAN एक बार डालें। फिर हर पेमेंट रन इसी से होगा।",
     noPayingAccount: "आपकी कंपनी का कोई बैंक खाता दर्ज नहीं है",
     paidEarly: "{{date}} के लिए तय, इस रन में पहले चला जाएगा",
+    ownAccount: "{{supplier}} में आपका अपना बैंक खाता सेव है",
+    sharedAccount: "यही बैंक खाता {{names}} में भी सेव है। क्या यह सही है?",
+    checkAccount: "बैंक खाता जाँचें",
     plannedFor: "{{date}} के लिए तय",
-    title: "पेमेंट रन बनाएँ",
-    titleShort: "पेमेंट रन",
-    description:
-      "टिक किए गए बिल एक पेमेंट रन में जाते हैं। मंज़ूरी के बाद आप बैंक फ़ाइल एक्सपोर्ट कर सकते हैं।",
-    success: "पेमेंट रन बन गया",
-    submit: "पेमेंट रन बनाएँ",
-    created:
-      "बिल: {{count}} · {{amount}}, भुगतान की तारीख़ {{date}}। अब यह मंज़ूरी का इंतज़ार कर रहा है।",
-    openBatch: "पेमेंट रन खोलें",
     reasons: {
       alreadyPaid: "रसीद के अनुसार पहले ही चुकाया गया",
       held: "रोका गया",
@@ -70,11 +63,21 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "बिल खोलें",
     },
-    summary: "बिल: {{count}} · {{amount}}",
     nothing: "इस दिन तक कोई बिल नहीं चुकाया जा सकता",
     nothingHint:
       "बिल मंज़ूर हो और इस दिन तक प्लान में हो, और सप्लायर का बैंक खाता जुड़ा हो।",
     leftOut: "छोड़े गए: {{count}}",
+  },
+  sums: {
+    open: "सप्लायर के सभी बकाया बिल",
+    due: "इनमें से {{date}} तक चुकाने हैं",
+    inBatch: "इनमें से पहले ही भुगतान रन में",
+    held: "इनमें से रोके गए",
+    awaitingBank: "इनमें से रसीद के अनुसार चुकाए गए, बैंक एंट्री बाकी",
+    later: "इनमें से बाद के लिए तय",
+    discounts: "छूट से आपकी बचत",
+    overdue: "समय सीमा पार (ऊपर गिने जा चुके)",
+    openShort: "बकाया बिल: {{amount}}",
   },
   fields: {
     payingAccount: "इस खाते से",
@@ -97,21 +100,13 @@ export const translations: typeof enTranslations = {
     note: "नोट",
     reset: "फिर से ऑटोमैटिक",
     resetHint: "आपके बदलाव हटाता है; प्लान फिर से ड्यू डेट या डिस्काउंट की तारीख़ लेता है।",
-    payDate: "पेमेंट की तारीख़",
-    payDateHint:
-      "जिस दिन बैंक पैसा भेजता है। इस दिन तक प्लान किए गए सभी बिल दिखाता है।",
     currency: "मुद्रा",
-    currencyHint: "हर मुद्रा का अलग पेमेंट रन। खाली छोड़ें तो कंपनी की मुद्रा।",
     batchNumber: "पेमेंट रन",
     billCount: "बिल",
     executionDate: "भुगतान की तारीख़",
-    skipped: "छोड़े गए",
-    overdue: "बकाया, पेमेंट रन सहित",
     isOverdue: "बकाया",
     isOverdueHint:
       "हर खुला बिल जिसकी नियत तारीख निकल चुकी है, पेमेंट रन में या रोका गया हो तब भी।",
-    leftOut: "शामिल नहीं: {{reason}}",
-    discounts: "अभी मिल सकने वाला डिस्काउंट",
     amount: "रकम",
     supplier: "सप्लायर",
     billNumber: "बिल नंबर",
@@ -121,8 +116,6 @@ export const translations: typeof enTranslations = {
     status: "स्थिति",
     blocked: "अभी नहीं चुकाया जा सकता",
     blockedHint: "रोके गए, नामंज़ूर या बिना बैंक खाते वाले बिल।",
-    billIdsHint:
-      "सिर्फ़ ये बिल, पेमेंट की तारीख़ चाहे जो हो। खाली छोड़ें तो चुनी तारीख़ तक का सब कुछ।",
   },
   errors: {
     validation: {
@@ -171,6 +164,5 @@ export const translations: typeof enTranslations = {
       "यह बिल पहले से पेमेंट रन {{batchNumber}} में है। बदलने के लिए रन रद्द करें।",
     dateInPast: "पेमेंट की तारीख़ बीत चुकी है।",
     amountAboveOpen: "रकम बकाया से ज़्यादा है ({{open}})।",
-    nothingToPay: "{{date}} तक {{currency}} में कोई मंज़ूर बिल प्लान नहीं है।",
   },
 };

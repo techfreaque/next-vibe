@@ -35,7 +35,6 @@ export const translations: typeof enTranslations = {
     emptyMessage:
       "Nie ma otwartych przyjętych ani zaakceptowanych rachunków dostawców.",
     addIban: "Dodaj konto bankowe",
-    dueBy: "Do zapłaty do {{date}}",
   },
   schedule: {
     title: "Zmień płatność",
@@ -52,16 +51,10 @@ export const translations: typeof enTranslations = {
     noPayingAccountHint: "Wpisz IBAN raz. Każda paczka go użyje.",
     noPayingAccount: "Twoja firma nie ma rachunku do przelewów",
     paidEarly: "Zaplanowano na {{date}}, w tej paczce wyjdzie wcześniej",
+    ownAccount: "Przy {{supplier}} zapisano Twoje własne konto bankowe",
+    sharedAccount: "To samo konto bankowe ma też {{names}}. Czy to się zgadza?",
+    checkAccount: "Sprawdź konto",
     plannedFor: "Zaplanowano na {{date}}",
-    title: "Utwórz paczkę przelewów",
-    titleShort: "Paczka przelewów",
-    description:
-      "Zaznaczone rachunki trafiają do jednej paczki. Po jej zatwierdzeniu wyeksportujesz plik do banku.",
-    success: "Paczka przelewów utworzona",
-    submit: "Utwórz paczkę",
-    created:
-      "Rachunki: {{count}} · {{amount}}, data realizacji {{date}}. Paczka czeka teraz na akceptację.",
-    openBatch: "Otwórz paczkę",
     reasons: {
       alreadyPaid: "według potwierdzenia już zapłacony",
       held: "wstrzymany",
@@ -71,11 +64,21 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Otwórz fakturę",
     },
-    summary: "Rachunki: {{count}} · {{amount}}",
     nothing: "Do tego dnia nie można zapłacić żadnego rachunku",
     nothingHint:
       "Rachunek musi być zaakceptowany i zaplanowany do tego dnia, a dostawca musi mieć konto bankowe.",
     leftOut: "Pominięte: {{count}}",
+  },
+  sums: {
+    open: "Wszystkie otwarte faktury od dostawców",
+    due: "Z tego do zapłaty do {{date}}",
+    inBatch: "Z tego już w paczce przelewów",
+    held: "Z tego wstrzymane",
+    awaitingBank: "Z tego zapłacone według dowodu, brakuje operacji bankowej",
+    later: "Z tego zaplanowane na później",
+    discounts: "Skonto, które oszczędzasz",
+    overdue: "Po terminie (już wliczone powyżej)",
+    openShort: "Otwarte faktury: {{amount}}",
   },
   fields: {
     payingAccount: "Z rachunku",
@@ -102,21 +105,13 @@ export const translations: typeof enTranslations = {
     reset: "Wróć do automatu",
     resetHint:
       "Usuwa Twoje zmiany; plan znów bierze termin płatności albo termin skonta.",
-    payDate: "Zapłać dnia",
-    payDateHint:
-      "Dzień, w którym bank wysyła pieniądze. Pokazuje wszystkie rachunki zaplanowane do tego dnia.",
     currency: "Waluta",
-    currencyHint: "Jedna paczka na walutę. Puste oznacza walutę firmy.",
     batchNumber: "Paczka przelewów",
     billCount: "Rachunki",
     executionDate: "Data realizacji",
-    skipped: "Pominięte",
-    overdue: "Po terminie, także w paczkach",
     isOverdue: "Po terminie",
     isOverdueHint:
       "Każdy otwarty rachunek po terminie, także w przelewach zbiorczych lub wstrzymany.",
-    leftOut: "Nie wliczono: {{reason}}",
-    discounts: "Skonto do wykorzystania",
     amount: "Kwota",
     supplier: "Dostawca",
     billNumber: "Numer rachunku",
@@ -127,8 +122,6 @@ export const translations: typeof enTranslations = {
     blocked: "Nie można jeszcze zapłacić",
     blockedHint:
       "Rachunki wstrzymane, niezaakceptowane albo bez konta bankowego.",
-    billIdsHint:
-      "Tylko te rachunki, bez względu na dzień zapłaty. Puste bierze wszystko zaplanowane do wybranego dnia.",
   },
   errors: {
     validation: {
@@ -178,7 +171,5 @@ export const translations: typeof enTranslations = {
     dateInPast: "Dzień zapłaty jest w przeszłości.",
     amountAboveOpen:
       "Kwota jest wyższa niż to, co zostało do zapłaty ({{open}}).",
-    nothingToPay:
-      "Do {{date}} nie zaplanowano żadnych zaakceptowanych rachunków w {{currency}}.",
   },
 };

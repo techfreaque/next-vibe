@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "पेमेंट रन रद्द करें",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "ट्रांसफ़र के लिए बैंक फ़ाइल (SEPA XML)",
       csv: "CSV भुगतान सारांश",
       json: "JSON भुगतान सारांश",
     },
@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
       description: "आपके पास असहेजे गए परिवर्तन हैं।",
     },
     emptyItems: "कम से कम एक बिल चुनें।",
+    nothingToPay: "{{date}} तक {{currency}} में कोई मंज़ूर बिल प्लान नहीं है।",
     duplicateBillInRequest: "बिल {{billId}} इस बैच में एक से अधिक बार सूचीबद्ध है।",
     billNotFound: "बिल {{billId}} इस कंपनी में नहीं मिला।",
     billNotApproved:
@@ -144,6 +145,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "सप्लायर",
       totalCount: "कुल बैच",
       batches: "भुगतान बैच",
       batchNumber: "पेमेंट रन",
@@ -160,7 +162,7 @@ export const translations: typeof enTranslations = {
       prepareBatch: "नया पेमेंट रन",
       emptyTitle: "अभी कोई पेमेंट रन नहीं",
       emptyMessage: "मंज़ूर किए गए बिल चुनें और अपने बैंक के लिए एक फ़ाइल पाएँ।",
-      itemsCount: "{{count}} बिल",
+      itemsCount: "बिल: {{count}}",
       executionDate: "भुगतान {{date}} को",
     },
   },
@@ -198,9 +200,17 @@ export const translations: typeof enTranslations = {
         description: "वैकल्पिक SWIFT/BIC कोड",
         placeholder: "आपकी कंपनी की जानकारी से",
       },
+      selectedBillIds: {
+        description:
+          "सिर्फ़ ये बिल, पेमेंट की तारीख़ चाहे जो हो। खाली छोड़ें तो चुनी तारीख़ तक का सब कुछ।",
+      },
       billIds: {
         label: "स्वीकृत बिल ID",
         description: "संग्रहीत बैंक विवरण का उपयोग करने वाले स्वीकृत बिल IDs",
+      },
+      paymentCurrency: {
+        label: "मुद्रा",
+        description: "हर मुद्रा का अलग पेमेंट रन। खाली छोड़ें तो कंपनी की मुद्रा।",
       },
       items: {
         label: "भुगतान निर्देश",
@@ -221,6 +231,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "छोड़े गए",
       id: "बैच ID",
       batchNumber: "बैच संख्या",
       status: "स्थिति",
@@ -232,32 +243,32 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "मौजूदा बैच लौटाया गया",
     },
     widget: {
+      nextPayable:
+        "आज कोई बिल नहीं चुकाना है। अगला बिल {{date}} के लिए तय है, इसलिए वही तारीख पहले से भरी है।",
+      summary: "बिल: {{count}} · {{amount}}",
+      accountsMissing:
+        "इन बिलों का बैंक खाता अभी नहीं है। किसी एक पर निशान लगाएँ और IBAN लिखें।",
+      payNext: "इसके बजाय अगला बिल {{date}} को चुकाएँ",
+      plannedLater: "बाद के लिए तय: {{count}}",
+      enterAccount:
+        "{{supplier}} का कोई बैंक खाता सेव नहीं है। इस भुगतान के लिए IBAN यहाँ लिखें या सप्लायर में सेव करें।",
+      bankDetails: "बैंक विवरण और भुगतान संदर्भ",
+      moreOptions: "दूसरे खाते से भुगतान, ड्राफ़्ट या सिर्फ़ जाँच",
+      noOpenBills: "सप्लायर का कोई बिल बकाया नहीं है।",
       back: "वापस",
-      debtorSection: "किसी दूसरे खाते से भुगतान करें",
       billsSection: "आप कौन से बिल चुकाना चाहते हैं?",
       selectCompanyFirst: "मंज़ूर बिल देखने के लिए कंपनी चुनें।",
-      noApprovedBills: "चुकाने के लिए कोई मंज़ूर बिल नहीं। पहले कोई सप्लायर बिल मंज़ूर करें।",
-      dueDate: "भुगतान की अंतिम तारीख {{date}}",
       noDueDate: "भुगतान की अंतिम तारीख दर्ज नहीं है",
       assignedRun: "भुगतान समूह {{batchNumber}} में पहले से शामिल है",
-      selectBill: "शामिल करें",
       creditorIban: "सप्लायर का IBAN",
       creditorBic: "सप्लायर का BIC",
       remittanceInfo: "भुगतान संदर्भ",
-      amount: "भुगतान राशि",
-      selectedCount: "बिल",
-      controlSum: "चुकाना है",
-      currencyLabel: "बैच मुद्रा",
       submitButton: "पेमेंट रन बनाएँ",
       dryRunTitle: "सब ठीक है",
       dryRunMessage:
         "बिल: {{count}}, कुल {{total}}। अभी कुछ सहेजा नहीं गया। नीचे से पेमेंट रन बनाएँ।",
       idempotentReplay: "इस आइडेंपोटेंसी कुंजी के लिए मौजूदा बैच लौटाया गया।",
       viewBatch: "पेमेंट रन खोलें",
-      prepareAnother: "एक और बैच तैयार करें",
-      billTotalLabel: "बिल कुल: {{amount}}",
-      noGlMutationNotice:
-        "भुगतान बैच तैयार करने से AP बिल शेष या बहीखाता प्रविष्टियां कभी नहीं बदलतीं।",
       savedAccount: "सप्लायर के साथ सहेजा हुआ",
       missingAccount: "नहीं है, यहाँ लिखें",
     },

@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    actualCost: "Rzeczywisty koszt",
+    actualCost: "Koszt po korektach",
     creditNext:
       "Płatność jest zapisana. Jeśli dostawca przysłał korektę, wpisz ją tutaj.",
     costBreakdown:

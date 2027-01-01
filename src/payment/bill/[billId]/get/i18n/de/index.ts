@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    actualCost: "Tatsächliche Kosten",
+    actualCost: "Kosten nach Gutschriften",
     creditNext:
       "Deine Zahlung ist erfasst. Wenn dir der Lieferant eine Gutschrift geschickt hat, erfasse sie hier.",
     costBreakdown:

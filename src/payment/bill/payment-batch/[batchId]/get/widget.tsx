@@ -140,6 +140,9 @@ export function PaymentBatchGetWidget({
       ? [{ ...item, open: Number(item.currentOpenAmount) }]
       : [],
   );
+  // Nobody can approve such a run, so asking for approval would mislead.
+  const paysTooMuch = awaitingApproval && overpaid.length > 0;
+  const canApprove = data.canApprove && !paysTooMuch;
   const savedAmount = overpaid.reduce(
     (sum, bill) => sum + Number(bill.amount),
     0,
@@ -147,6 +150,12 @@ export function PaymentBatchGetWidget({
   const openAmount = overpaid.reduce((sum, bill) => sum + bill.open, 0);
   const money = (amount: number): string =>
     formatMoney(amount, data.currency, locale);
+
+  // The bank names its own number for a transfer only once the file is out.
+  const reference = (item: (typeof data.items)[number]): string =>
+    data.status === "EXPORTED"
+      ? `${item.remittanceInfo} · ${item.endToEndId}`
+      : item.remittanceInfo;
 
   const amountComparison = (
     item: (typeof data.items)[number],
@@ -195,7 +204,7 @@ export function PaymentBatchGetWidget({
           {t("get.widget.createAgain")}
         </Button>
       ) : null}
-      {data.canApprove ? (
+      {canApprove ? (
         <Button
           type="button"
           size="sm"
@@ -209,7 +218,7 @@ export function PaymentBatchGetWidget({
           {t("get.widget.exportFile")}
         </Button>
       ) : null}
-      {data.canCancel ? (
+      {data.canCancel && !paysTooMuch ? (
         <Button
           type="button"
           size="sm"
@@ -228,7 +237,7 @@ export function PaymentBatchGetWidget({
         actions={
           {
             APPROVED:
-              interactive && data.canApprove
+              interactive && canApprove
                 ? (): void => openDecision("approve")
                 : undefined,
             EXPORTED: interactive && data.canExport ? openExport : undefined,
@@ -249,7 +258,29 @@ export function PaymentBatchGetWidget({
         }
       />
       <FormAlertWidget field={{}} />
-      {data.isMakerSelfApprovalBlocked ? (
+      {paysTooMuch ? (
+        <ResultBanner
+          variant="warning"
+          title={t("get.widget.balanceWarning")}
+          message={t("get.widget.balanceDifference", {
+            bills: overpaid.map((bill) => bill.billNumber).join(", "),
+            saved: money(savedAmount),
+            open: money(openAmount),
+            difference: money(savedAmount - openAmount),
+          })}
+        >
+          {interactive && data.canCancel ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={(): void => openDecision("cancel")}
+            >
+              {t("approve.widget.submitCancel")}
+            </Button>
+          ) : null}
+        </ResultBanner>
+      ) : null}
+      {data.isMakerSelfApprovalBlocked && !paysTooMuch ? (
         <ResultBanner
           variant="info"
           title={t("get.widget.selfApprovalNoticeTitle")}
@@ -300,18 +331,6 @@ export function PaymentBatchGetWidget({
           ) : null}
         </ResultBanner>
       ) : null}
-      {awaitingApproval && overpaid.length > 0 ? (
-        <ResultBanner
-          variant="warning"
-          title={t("get.widget.balanceWarning")}
-          message={t("get.widget.balanceDifference", {
-            bills: overpaid.map((bill) => bill.billNumber).join(", "),
-            saved: money(savedAmount),
-            open: money(openAmount),
-            difference: money(savedAmount - openAmount),
-          })}
-        />
-      ) : null}
       {data.canExport ? (
         <ResultBanner variant="info" title={t("disclaimer")} />
       ) : null}
@@ -334,7 +353,7 @@ export function PaymentBatchGetWidget({
                   <Span>{item.billNumber}</Span>
                   <Span>{groupedIban(item.creditorIban)}</Span>
                   {item.creditorBic ? <Span>{item.creditorBic}</Span> : null}
-                  <Span>{`${item.remittanceInfo} · ${item.endToEndId}`}</Span>
+                  <Span>{reference(item)}</Span>
                   {amountComparison(item)}
                 </>
               }
@@ -365,7 +384,7 @@ export function PaymentBatchGetWidget({
                 account: [groupedIban(item.creditorIban), item.creditorBic]
                   .filter(Boolean)
                   .join(" · "),
-                reference: `${item.remittanceInfo} · ${item.endToEndId}`,
+                reference: reference(item),
                 amount: formatMoney(item.amount, item.currency, locale),
               },
             };

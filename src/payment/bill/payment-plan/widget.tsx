@@ -3,9 +3,11 @@
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   formatDocDate,
   formatMoney,
@@ -19,12 +21,16 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
 import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import batchGet from "../payment-batch/[batchId]/get/definition";
 import type definition from "./definition";
 import { PlanDateSource, PlanStatus, type PlanStatusValue } from "./enum";
-import { PLAN_BLOCKER_KEYS, planBlockers } from "./shared/blockers";
+import {
+  canGoIntoRun,
+  PLAN_BLOCKER_KEYS,
+  planBlockers,
+} from "./shared/blockers";
 import type { PlanRowOut } from "./shared/endpoint-basics";
 
 const STATUS_VARIANTS = {
@@ -55,15 +61,21 @@ function usePlanWords(): {
         : t(row.dateSource),
     // The pill already says "on hold": the reason someone gave says more.
     obstacles: (row) =>
-      planBlockers(row)
-        .map((blocker) =>
+      [
+        row.isOwnAccount
+          ? t("release.ownAccount", { supplier: row.supplierName })
+          : row.accountSharedWith
+            ? t("release.sharedAccount", { names: row.accountSharedWith })
+            : null,
+        ...planBlockers(row).map((blocker) =>
           blocker === "held"
             ? row.holdReason
             : // The pill says it already.
               blocker === "alreadyPaid"
               ? null
               : t(PLAN_BLOCKER_KEYS[blocker]),
-        )
+        ),
+      ]
         .filter(Boolean)
         .join(" · "),
     status: (row) =>
@@ -80,18 +92,48 @@ function usePlanWords(): {
 /** What leaves the account and when, as blocks people can arrange. */
 function PlanNumbers(): JSX.Element | null {
   const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
   const data = useWidgetValue<typeof definition.GET>();
+  const [open, setOpen] = useState(false);
   if (!data?.view) {
     return null;
   }
   return (
-    <Div className="flex min-w-0 flex-col gap-3">
-      <SenseDashboardWidget inline filters={<></>} />
-      {data.totals.some((total) => Number(total.inBatch) > 0) ? (
-        <P className="text-xs text-muted-foreground">
-          {t("plan.batchAmountHint")}
-        </P>
-      ) : null}
+    <Div className="@container flex min-w-0 flex-col gap-3">
+      {/* On a phone the bills come first: one line stands for the figures. */}
+      <Button
+        type="button"
+        variant="outline"
+        className="h-auto min-h-11 w-full justify-between whitespace-normal text-left @2xl:hidden"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Span>
+          {t("sums.openShort", {
+            amount:
+              data.totals
+                .map((total) => formatMoney(total.open, total.currency, locale))
+                .join(" + ") || formatMoney(0, data.companyCurrency, locale),
+          })}
+        </Span>
+        <ChevronDown
+          className={cn("size-4 shrink-0", open && "rotate-180")}
+          aria-hidden="true"
+        />
+      </Button>
+      <Div
+        className={cn(
+          "min-w-0 flex-col gap-3 @2xl:flex",
+          open ? "flex" : "hidden",
+        )}
+      >
+        <SenseDashboardWidget inline filters={<></>} />
+        {data.totals.some((total) => Number(total.inBatch) > 0) ? (
+          <P className="text-xs text-muted-foreground">
+            {t("plan.batchAmountHint")}
+          </P>
+        ) : null}
+      </Div>
     </Div>
   );
 }
@@ -109,27 +151,14 @@ export function PaymentPlanControls({
   const rows = new Map((data?.rows ?? []).map((row) => [row.billId, row]));
 
   const createRun = (billIds?: string[]): void => {
-    // The first day a bill of this run is planned for, so none is late.
-    const [firstDay] = (billIds ?? [])
-      .flatMap((billId) => {
-        const row = rows.get(billId);
-        return row && planBlockers(row).length === 0 ? row.plannedDate : [];
-      })
-      .toSorted();
-    void import("./release/definition").then(({ default: release }) =>
-      push(release.POST, {
-        data: {
-          companyId: form.getValues("companyId"),
-          payDate:
-            data && firstDay && firstDay > data.today ? firstDay : data?.today,
-          currency: rows.get(billIds?.[0] ?? "")?.currency,
-          billIds,
-        },
-        replaceOnSuccess: {
-          endpoint: batchGet.GET,
-          getUrlPathParams: ({ batchId }) => ({ batchId }),
-        },
-      }),
+    void import("../payment-batch/create/definition").then(
+      ({ default: create }) =>
+        push(create.POST, {
+          data: {
+            companyId: form.getValues("companyId"),
+            selectedBillIds: billIds,
+          },
+        }),
     );
   };
   return (
@@ -161,11 +190,7 @@ export function PaymentPlanControls({
               {
                 id: "pay-selected",
                 label: t("plan.release"),
-                disabled: !chosen.some(
-                  (row) =>
-                    row.status !== PlanStatus.IN_BATCH &&
-                    planBlockers(row).length === 0,
-                ),
+                disabled: !chosen.some(canGoIntoRun),
                 run: () => createRun([...keys]),
               },
             ]

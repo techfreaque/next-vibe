@@ -91,7 +91,7 @@ export const translations = {
       dueDate: "Due date",
       currency: "Currency",
       billTotal: "Original bill total",
-      actualCost: "Actual cost",
+      actualCost: "Cost after credit notes",
       openAmount: "Still open",
       openShort: "{{amount}} open",
       status: "Status",

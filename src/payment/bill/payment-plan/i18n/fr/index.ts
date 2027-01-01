@@ -34,7 +34,6 @@ export const translations: typeof enTranslations = {
     empty: "Rien à payer",
     emptyMessage: "Aucune facture fournisseur reçue ou validée n'est ouverte.",
     addIban: "Ajouter le compte bancaire",
-    dueBy: "À payer jusqu’au {{date}}",
   },
   schedule: {
     title: "Modifier le paiement",
@@ -52,16 +51,11 @@ export const translations: typeof enTranslations = {
       "Ajoutez l’IBAN une fois. Tous les lots l’utiliseront.",
     noPayingAccount: "Votre entreprise n’a pas de compte bancaire pour payer",
     paidEarly: "Prévu le {{date}}, part plus tôt avec ce lot",
+    ownAccount: "Votre propre compte bancaire est enregistré pour {{supplier}}",
+    sharedAccount:
+      "Le même compte bancaire est enregistré pour {{names}}. Est-ce exact ?",
+    checkAccount: "Vérifier le compte",
     plannedFor: "Prévu le {{date}}",
-    title: "Créer un lot de paiement",
-    titleShort: "Lot de paiement",
-    description:
-      "Les factures cochées partent dans un seul lot. Une fois validé, vous pouvez exporter le fichier bancaire.",
-    success: "Lot de paiement créé",
-    submit: "Créer le lot",
-    created:
-      "Factures : {{count}} · {{amount}}, exécution le {{date}}. Le lot attend maintenant la validation.",
-    openBatch: "Ouvrir le lot",
     reasons: {
       alreadyPaid: "déjà payée d'après le reçu",
       held: "suspendue",
@@ -71,11 +65,21 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Ouvrir la facture",
     },
-    summary: "Factures : {{count}} · {{amount}}",
     nothing: "Aucune facture ne peut être payée d’ici ce jour",
     nothingHint:
       "La facture doit être validée et prévue d’ici ce jour, et le fournisseur doit avoir un compte bancaire.",
     leftOut: "Écartées : {{count}}",
+  },
+  sums: {
+    open: "Toutes les factures fournisseurs en attente",
+    due: "Dont à payer d'ici le {{date}}",
+    inBatch: "Dont déjà dans un ordre de paiement",
+    held: "Dont mises en attente",
+    awaitingBank: "Dont payées selon le reçu, écriture bancaire manquante",
+    later: "Dont prévues plus tard",
+    discounts: "Escompte économisé",
+    overdue: "En retard (déjà compté ci-dessus)",
+    openShort: "Factures en attente : {{amount}}",
   },
   fields: {
     payingAccount: "Payé depuis le compte",
@@ -101,21 +105,13 @@ export const translations: typeof enTranslations = {
     reset: "Revenir à l'automatique",
     resetHint:
       "Annule vos changements ; le plan reprend l'échéance ou la date d'escompte.",
-    payDate: "Payer le",
-    payDateHint:
-      "Jour où la banque envoie l’argent. Affiche toutes les factures prévues jusqu’à ce jour.",
     currency: "Devise",
-    currencyHint: "Un lot par devise. Vide signifie la devise de l'entreprise.",
     batchNumber: "Lot de paiement",
     billCount: "Factures",
     executionDate: "Date d'exécution",
-    skipped: "Écartées",
-    overdue: "En retard, lots compris",
     isOverdue: "En retard",
     isOverdueHint:
       "Toute facture ouverte dont l'échéance est passée, même dans un lot ou suspendue.",
-    leftOut: "Non compris : {{reason}}",
-    discounts: "Escomptes encore possibles",
     amount: "Montant",
     supplier: "Fournisseur",
     billNumber: "N° de facture",
@@ -125,8 +121,6 @@ export const translations: typeof enTranslations = {
     status: "Statut",
     blocked: "Pas encore payable",
     blockedHint: "Factures suspendues, non validées ou sans compte bancaire.",
-    billIdsHint:
-      "Seulement ces factures, quelle que soit leur date de paiement. Vide prend tout ce qui est prévu jusqu’à la date choisie.",
   },
   errors: {
     validation: {
@@ -175,7 +169,5 @@ export const translations: typeof enTranslations = {
       "Cette facture est déjà dans le lot {{batchNumber}}. Annulez le lot pour la modifier.",
     dateInPast: "La date de paiement est dans le passé.",
     amountAboveOpen: "Le montant dépasse le reste à payer ({{open}}).",
-    nothingToPay:
-      "Aucune facture validée en {{currency}} n'est prévue jusqu'au {{date}}.",
   },
 };

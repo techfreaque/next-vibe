@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    actualCost: "Coût réel",
+    actualCost: "Coût après avoirs",
     creditNext:
       "Ton paiement est enregistré. Si le fournisseur t’a envoyé un avoir, saisis-le ici.",
     costBreakdown:

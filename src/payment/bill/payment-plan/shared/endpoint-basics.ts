@@ -81,6 +81,10 @@ export const planRowSchema = z.object({
   batchId: z.uuid().nullable(),
   batchNumber: z.string().nullable(),
   hasIban: z.boolean(),
+  /** The supplier's account is the company's own one. */
+  isOwnAccount: z.boolean(),
+  /** Other contacts with the same account, by name. */
+  accountSharedWith: z.string().nullable(),
 });
 export type PlanRowOut = z.infer<typeof planRowSchema>;
 
@@ -93,7 +97,11 @@ export const planDaySchema = z.object({
 
 export const planTotalSchema = z.object({
   currency: z.string(),
+  /** Every open bill, whatever its day or state. */
+  open: z.string(),
   due: z.string(),
+  /** Planned after the last day the plan shows. */
+  later: z.string(),
   overdue: z.string(),
   held: z.string(),
   inBatch: z.string(),

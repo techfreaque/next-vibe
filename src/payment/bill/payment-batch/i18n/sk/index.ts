@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "Zrušiť dávku",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "Bankový súbor na prevody (SEPA XML)",
       csv: "CSV prehľad platieb",
       json: "JSON prehľad platieb",
     },
@@ -79,6 +79,8 @@ export const translations: typeof enTranslations = {
       description: "Máte neuložené zmeny.",
     },
     emptyItems: "Vyberte aspoň jednu faktúru.",
+    nothingToPay:
+      "Do {{date}} nie sú naplánované žiadne schválené faktúry v {{currency}}.",
     duplicateBillInRequest:
       "Faktúra {{billId}} je v tomto balíku uvedená viackrát.",
     billNotFound: "Faktúra {{billId}} sa v tejto spoločnosti nenašla.",
@@ -148,6 +150,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "Dodávatelia",
       totalCount: "Celkom balíkov",
       batches: "Platobné balíky",
       batchNumber: "Platobná dávka",
@@ -165,7 +168,7 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Zatiaľ žiadne platobné dávky",
       emptyMessage:
         "Vyberte schválené faktúry na úhradu a získajte jeden súbor pre banku.",
-      itemsCount: "{{count}} faktúr",
+      itemsCount: "Faktúry: {{count}}",
       executionDate: "Úhrada {{date}}",
     },
   },
@@ -203,10 +206,18 @@ export const translations: typeof enTranslations = {
         description: "Voliteľný SWIFT/BIC kód platobnej banky",
         placeholder: "Z údajov vašej firmy",
       },
+      selectedBillIds: {
+        description:
+          "Len tieto faktúry bez ohľadu na deň úhrady. Prázdne vezme všetko naplánované do zvoleného dňa.",
+      },
       billIds: {
         label: "ID schválených faktúr",
         description:
           "Voliteľný zoznam ID schválených faktúr s uloženými bankovými údajmi",
+      },
+      paymentCurrency: {
+        label: "Mena",
+        description: "Jedna dávka na menu. Prázdne znamená menu firmy.",
       },
       items: {
         label: "Platobné inštrukcie",
@@ -229,6 +240,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Vynechané",
       id: "ID balíka",
       batchNumber: "Číslo balíka",
       status: "Stav",
@@ -240,23 +252,26 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "Vrátený existujúci balík",
     },
     widget: {
+      nextPayable:
+        "Dnes netreba nič zaplatiť. Ďalšia faktúra je naplánovaná na {{date}}, preto je tento deň už vyplnený.",
+      summary: "Faktúry: {{count}} · {{amount}}",
+      accountsMissing:
+        "Pri týchto faktúrach ešte chýba bankový účet. Označ jednu a zadaj IBAN.",
+      payNext: "Zaplatiť radšej ďalšiu {{date}}",
+      plannedLater: "Naplánované na neskôr: {{count}}",
+      enterAccount:
+        "{{supplier}} nemá uložený bankový účet. Zadaj IBAN sem pre túto platbu alebo ho ulož pri dodávateľovi.",
+      bankDetails: "Bankové údaje a správa pre príjemcu",
+      moreOptions: "Iný účet, koncept alebo iba kontrola",
+      noOpenBills: "Nemáš žiadne otvorené faktúry od dodávateľov.",
       back: "Späť",
-      debtorSection: "Uhradiť z iného účtu",
       billsSection: "Ktoré faktúry chcete uhradiť?",
       selectCompanyFirst: "Vyberte firmu a zobrazia sa jej schválené faktúry.",
-      noApprovedBills:
-        "Žiadne schválené faktúry. Najprv schváľte dodávateľskú faktúru.",
-      dueDate: "Splatnosť {{date}}",
       noDueDate: "Dátum splatnosti nie je zadaný",
       assignedRun: "Už v dávke platieb {{batchNumber}}",
-      selectBill: "Zaradiť",
       creditorIban: "IBAN dodávateľa",
       creditorBic: "BIC dodávateľa",
       remittanceInfo: "Správa pre prijímateľa",
-      amount: "Suma platby",
-      selectedCount: "Faktúry",
-      controlSum: "Na úhradu",
-      currencyLabel: "Mena balíka",
       submitButton: "Vytvoriť dávku",
       dryRunTitle: "Všetko je v poriadku",
       dryRunMessage:
@@ -264,10 +279,6 @@ export const translations: typeof enTranslations = {
       idempotentReplay:
         "Bol vrátený existujúci balík pre tento kľúč idempotencie.",
       viewBatch: "Otvoriť dávku",
-      prepareAnother: "Pripraviť ďalší balík",
-      billTotalLabel: "Celkom faktúra: {{amount}}",
-      noGlMutationNotice:
-        "Príprava platobného balíka nikdy nemení zostatky dodávateľských faktúr ani zápisy v hlavnej knihe.",
       savedAccount: "Uložené pri dodávateľovi",
       missingAccount: "Chýba, zadaj ho sem",
     },

@@ -35,7 +35,6 @@ export const translations: typeof enTranslations = {
     emptyMessage:
       "Non ci sono fatture fornitori ricevute o approvate ancora aperte.",
     addIban: "Aggiungi conto bancario",
-    dueBy: "Da pagare entro il {{date}}",
   },
   schedule: {
     title: "Modifica pagamento",
@@ -52,16 +51,11 @@ export const translations: typeof enTranslations = {
     noPayingAccountHint: "Inserisca l’IBAN una volta. Ogni lotto lo userà.",
     noPayingAccount: "La sua azienda non ha un conto da cui pagare",
     paidEarly: "Previsto per il {{date}}, con questo lotto parte prima",
+    ownAccount: "Per {{supplier}} è salvato il tuo conto bancario",
+    sharedAccount:
+      "Lo stesso conto bancario è salvato anche per {{names}}. È corretto?",
+    checkAccount: "Controlla il conto",
     plannedFor: "Previsto per il {{date}}",
-    title: "Crea lotto di pagamento",
-    titleShort: "Lotto di pagamento",
-    description:
-      "Le fatture spuntate vanno in un unico lotto. Dopo l’approvazione può esportare il file per la banca.",
-    success: "Lotto di pagamento creato",
-    submit: "Crea lotto",
-    created:
-      "Fatture: {{count}} · {{amount}}, esecuzione il {{date}}. Ora attende l’approvazione.",
-    openBatch: "Apri lotto",
     reasons: {
       alreadyPaid: "già pagata secondo la ricevuta",
       held: "sospesa",
@@ -71,11 +65,22 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Apri la fattura",
     },
-    summary: "Fatture: {{count}} · {{amount}}",
     nothing: "Entro questo giorno non si può pagare nessuna fattura",
     nothingHint:
       "La fattura deve essere approvata e pianificata entro questo giorno, e il fornitore deve avere un conto bancario.",
     leftOut: "Escluse: {{count}}",
+  },
+  sums: {
+    open: "Tutte le fatture fornitori aperte",
+    due: "Di cui da pagare entro il {{date}}",
+    inBatch: "Di cui già in un pagamento cumulativo",
+    held: "Di cui sospese",
+    awaitingBank:
+      "Di cui pagate secondo la ricevuta, manca il movimento bancario",
+    later: "Di cui previste più avanti",
+    discounts: "Sconto che risparmi",
+    overdue: "Scadute (già contate sopra)",
+    openShort: "Fatture aperte: {{amount}}",
   },
   fields: {
     payingAccount: "Pagato dal conto",
@@ -102,22 +107,13 @@ export const translations: typeof enTranslations = {
     reset: "Torna automatico",
     resetHint:
       "Annulla le tue modifiche; il piano torna alla scadenza o al termine dello sconto.",
-    payDate: "Paga il",
-    payDateHint:
-      "Giorno in cui la banca invia il denaro. Mostra tutte le fatture pianificate fino a quel giorno.",
     currency: "Valuta",
-    currencyHint:
-      "Un lotto per valuta. Vuoto significa la valuta dell'azienda.",
     batchNumber: "Lotto di pagamento",
     billCount: "Fatture",
     executionDate: "Data di esecuzione",
-    skipped: "Escluse",
-    overdue: "Scaduto, anche nei lotti",
     isOverdue: "Scaduto",
     isOverdueHint:
       "Ogni fattura aperta oltre la scadenza, anche in un lotto o sospesa.",
-    leftOut: "Non incluso: {{reason}}",
-    discounts: "Sconti ancora possibili",
     amount: "Importo",
     supplier: "Fornitore",
     billNumber: "N. fattura",
@@ -127,8 +123,6 @@ export const translations: typeof enTranslations = {
     status: "Stato",
     blocked: "Non ancora pagabile",
     blockedHint: "Fatture sospese, non approvate o senza conto bancario.",
-    billIdsHint:
-      "Solo queste fatture, qualunque sia la data di pagamento. Vuoto prende tutto ciò che è pianificato fino alla data scelta.",
   },
   errors: {
     validation: {
@@ -177,7 +171,5 @@ export const translations: typeof enTranslations = {
       "Questa fattura è già nel lotto {{batchNumber}}. Annulla il lotto per modificarla.",
     dateInPast: "La data di pagamento è nel passato.",
     amountAboveOpen: "L'importo supera quanto resta da pagare ({{open}}).",
-    nothingToPay:
-      "Nessuna fattura approvata in {{currency}} è pianificata fino al {{date}}.",
   },
 };

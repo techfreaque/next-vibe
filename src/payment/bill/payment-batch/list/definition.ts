@@ -175,6 +175,11 @@ const fields = customWidgetObject({
             label: "list.response.debtorIban" as const,
             schema: z.string(),
           }),
+          suppliers: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.suppliers" as const,
+            schema: z.string(),
+          }),
           requestedExecutionDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "list.response.requestedExecutionDate" as const,
@@ -260,10 +265,16 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "batchNumber",
       presentation: {
-        priority: ["requestedExecutionDate", "status", "controlSum"],
+        priority: [
+          "suppliers",
+          "requestedExecutionDate",
+          "status",
+          "controlSum",
+        ],
       },
       columns: [
         "batchNumber",
+        "suppliers",
         "requestedExecutionDate",
         "itemCount",
         "controlSum",
@@ -387,6 +398,7 @@ const { GET } = createEndpoint({
             status: "PENDING_APPROVAL" as const,
             currency: "EUR",
             debtorName: "Acme GmbH",
+            suppliers: "Danube Parts s.r.o.",
             debtorIban: "DE89370400440532013000",
             requestedExecutionDate: "2026-12-10",
             itemCount: 2,

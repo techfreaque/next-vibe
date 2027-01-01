@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "Batalkan batch",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "Berkas bank untuk transfer (SEPA XML)",
       csv: "Ringkasan pembayaran CSV",
       json: "Ringkasan pembayaran JSON",
     },
@@ -80,6 +80,8 @@ export const translations: typeof enTranslations = {
       description: "Anda memiliki perubahan yang belum disimpan.",
     },
     emptyItems: "Pilih setidaknya satu tagihan.",
+    nothingToPay:
+      "Tidak ada tagihan disetujui dalam {{currency}} yang dijadwalkan sampai {{date}}.",
     duplicateBillInRequest:
       "Tagihan {{billId}} tercantum lebih dari sekali dalam batch ini.",
     billNotFound: "Tagihan {{billId}} tidak ditemukan di perusahaan ini.",
@@ -149,6 +151,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "Pemasok",
       totalCount: "Total batch",
       batches: "Batch pembayaran",
       batchNumber: "Batch pembayaran",
@@ -166,7 +169,7 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Belum ada batch pembayaran",
       emptyMessage:
         "Pilih tagihan yang sudah disetujui dan dapatkan satu file untuk bank Anda.",
-      itemsCount: "{{count}} tagihan",
+      itemsCount: "Tagihan: {{count}}",
       executionDate: "Dibayar {{date}}",
     },
   },
@@ -205,10 +208,19 @@ export const translations: typeof enTranslations = {
         description: "Kode SWIFT/BIC opsional bank pembayar",
         placeholder: "Dari data perusahaan Anda",
       },
+      selectedBillIds: {
+        description:
+          "Hanya tagihan ini, kapan pun jadwal bayarnya. Kosong mengambil semua yang dijadwalkan sampai tanggal pilihan.",
+      },
       billIds: {
         label: "ID tagihan disetujui",
         description:
           "Daftar opsional ID tagihan disetujui yang menggunakan detail bank tersimpan",
+      },
+      paymentCurrency: {
+        label: "Mata uang",
+        description:
+          "Satu batch per mata uang. Kosong berarti mata uang perusahaan.",
       },
       items: {
         label: "Instruksi pembayaran",
@@ -232,6 +244,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Tidak dimasukkan",
       id: "ID batch",
       batchNumber: "Nomor batch",
       status: "Status",
@@ -243,24 +256,27 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "Batch yang ada dikembalikan",
     },
     widget: {
+      nextPayable:
+        "Hari ini tidak ada tagihan yang harus dibayar. Tagihan berikutnya dijadwalkan {{date}}, jadi tanggal itu sudah terisi.",
+      summary: "Tagihan: {{count}} · {{amount}}",
+      accountsMissing:
+        "Tagihan ini belum punya rekening bank. Centang satu lalu isi IBAN.",
+      payNext: "Bayar tagihan berikutnya pada {{date}} saja",
+      plannedLater: "Dijadwalkan nanti: {{count}}",
+      enterAccount:
+        "{{supplier}} belum punya rekening bank tersimpan. Isi IBAN di sini untuk pembayaran ini atau simpan di data pemasok.",
+      bankDetails: "Data bank dan berita transfer",
+      moreOptions: "Rekening lain, simpan draf, atau periksa saja",
+      noOpenBills: "Tidak ada tagihan pemasok yang belum dibayar.",
       back: "Kembali",
-      debtorSection: "Bayar dari rekening lain",
       billsSection: "Tagihan mana yang ingin Anda bayar?",
       selectCompanyFirst:
         "Pilih perusahaan untuk melihat tagihan yang disetujui.",
-      noApprovedBills:
-        "Tidak ada tagihan yang disetujui. Setujui tagihan pemasok dulu.",
-      dueDate: "Jatuh tempo {{date}}",
       noDueDate: "Tanggal jatuh tempo belum dicatat",
       assignedRun: "Sudah masuk kelompok pembayaran {{batchNumber}}",
-      selectBill: "Sertakan",
       creditorIban: "IBAN pemasok",
       creditorBic: "BIC pemasok",
       remittanceInfo: "Berita transfer",
-      amount: "Jumlah pembayaran",
-      selectedCount: "Tagihan",
-      controlSum: "Yang dibayar",
-      currencyLabel: "Mata uang batch",
       submitButton: "Buat batch pembayaran",
       dryRunTitle: "Semuanya benar",
       dryRunMessage:
@@ -268,10 +284,6 @@ export const translations: typeof enTranslations = {
       idempotentReplay:
         "Mengembalikan batch yang sudah ada untuk kunci idempotensi ini.",
       viewBatch: "Buka batch",
-      prepareAnother: "Siapkan batch lain",
-      billTotalLabel: "Total tagihan: {{amount}}",
-      noGlMutationNotice:
-        "Menyiapkan batch pembayaran tidak pernah mengubah saldo tagihan AP atau jurnal buku besar.",
       savedAccount: "Tersimpan di data pemasok",
       missingAccount: "Belum ada, isi di sini",
     },

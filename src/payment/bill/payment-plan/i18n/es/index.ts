@@ -35,7 +35,6 @@ export const translations: typeof enTranslations = {
     emptyMessage:
       "No hay facturas de proveedores recibidas o aprobadas pendientes.",
     addIban: "Añadir cuenta bancaria",
-    dueBy: "A pagar hasta el {{date}}",
   },
   schedule: {
     title: "Cambiar pago",
@@ -52,16 +51,10 @@ export const translations: typeof enTranslations = {
     noPayingAccountHint: "Añade el IBAN una vez. Todas las remesas lo usarán.",
     noPayingAccount: "Tu empresa no tiene cuenta bancaria para pagar",
     paidEarly: "Previsto para el {{date}}, con esta remesa sale antes",
+    ownAccount: "{{supplier}} tiene guardada tu propia cuenta bancaria",
+    sharedAccount: "{{names}} tiene la misma cuenta bancaria. ¿Es correcto?",
+    checkAccount: "Revisar la cuenta",
     plannedFor: "Previsto para el {{date}}",
-    title: "Crear remesa de pagos",
-    titleShort: "Remesa",
-    description:
-      "Las facturas marcadas van en una sola remesa. Cuando esté aprobada, puedes exportar el archivo para el banco.",
-    success: "Remesa creada",
-    submit: "Crear remesa",
-    created:
-      "Facturas: {{count}} · {{amount}}, ejecución el {{date}}. Ahora espera la aprobación.",
-    openBatch: "Abrir remesa",
     reasons: {
       alreadyPaid: "ya pagada según el recibo",
       held: "retenida",
@@ -71,11 +64,22 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Abrir factura",
     },
-    summary: "Facturas: {{count}} · {{amount}}",
     nothing: "No se puede pagar ninguna factura hasta este día",
     nothingHint:
       "La factura debe estar aprobada y prevista hasta ese día, y el proveedor necesita una cuenta bancaria.",
     leftOut: "Fuera de la remesa: {{count}}",
+  },
+  sums: {
+    open: "Todas las facturas de proveedores pendientes",
+    due: "De ellas, a pagar hasta el {{date}}",
+    inBatch: "De ellas, ya en una remesa",
+    held: "De ellas, retenidas",
+    awaitingBank:
+      "De ellas, pagadas según el recibo, falta el movimiento bancario",
+    later: "De ellas, previstas para más adelante",
+    discounts: "Descuento que ahorras",
+    overdue: "Vencidas (ya contadas arriba)",
+    openShort: "Facturas pendientes: {{amount}}",
   },
   fields: {
     payingAccount: "Se paga desde",
@@ -101,21 +105,13 @@ export const translations: typeof enTranslations = {
     reset: "Volver a automático",
     resetHint:
       "Quita tus cambios; el plan vuelve al vencimiento o a la fecha del descuento.",
-    payDate: "Pagar el",
-    payDateHint:
-      "Día en que el banco envía el dinero. Muestra todas las facturas previstas hasta ese día.",
     currency: "Moneda",
-    currencyHint: "Una remesa por moneda. Vacío es la moneda de la empresa.",
     batchNumber: "Remesa",
     billCount: "Facturas",
     executionDate: "Fecha de ejecución",
-    skipped: "Fuera de la remesa",
-    overdue: "Vencido, también en remesas",
     isOverdue: "Vencido",
     isOverdueHint:
       "Cada factura abierta con el vencimiento pasado, también en una remesa o retenida.",
-    leftOut: "No incluido: {{reason}}",
-    discounts: "Descuentos aún posibles",
     amount: "Importe",
     supplier: "Proveedor",
     billNumber: "N.º de factura",
@@ -125,8 +121,6 @@ export const translations: typeof enTranslations = {
     status: "Estado",
     blocked: "Aún no se puede pagar",
     blockedHint: "Facturas retenidas, sin aprobar o sin cuenta bancaria.",
-    billIdsHint:
-      "Solo estas facturas, sea cual sea su fecha de pago. Vacío incluye todo lo previsto hasta la fecha elegida.",
   },
   errors: {
     validation: {
@@ -175,7 +169,5 @@ export const translations: typeof enTranslations = {
       "Esta factura ya está en la remesa {{batchNumber}}. Cancela la remesa para cambiarla.",
     dateInPast: "La fecha de pago está en el pasado.",
     amountAboveOpen: "El importe supera lo pendiente ({{open}}).",
-    nothingToPay:
-      "No hay facturas aprobadas en {{currency}} previstas hasta el {{date}}.",
   },
 };

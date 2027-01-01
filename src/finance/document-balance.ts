@@ -27,7 +27,7 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
-import { paymentInvoices } from "@/payment/db";
+import { paymentBills, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import {
   vendorCreditAllocations,
@@ -470,4 +470,24 @@ export function vendorCreditRemaining(
 /** Live credit is calculated the same way on a bill and on the credit itself. */
 export function remainingVendorCreditFromUsed(used: SQL): SQL<string> {
   return sql<string>`greatest(0, round(${vendorCreditNotes.total} - coalesce(${used}, 0), 2))`;
+}
+
+/** What is still to pay on a supplier bill: join `payments`, then read `openAmount`. */
+export function getBillOpenBalanceParts(
+  client: Pick<typeof db, "select">,
+  companyId: string,
+): {
+  payments: BillPaymentsSubquery;
+  paymentJoin: SQL | undefined;
+  openAmount: SQL<string>;
+} {
+  const payments = getBillPaymentsSubquery(client, companyId);
+  return {
+    payments,
+    paymentJoin: and(
+      sql`${payments.billId}::text = ${paymentBills.id}::text`,
+      eq(payments.currency, paymentBills.currency),
+    ),
+    openAmount: sql<string>`case when ${paymentBills.paidAt} is null then greatest(0, ${paymentBills.total} - coalesce(${payments.paid}, 0)) else 0 end`,
+  };
 }

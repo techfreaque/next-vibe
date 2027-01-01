@@ -32,7 +32,6 @@ export const translations = {
     empty: "Nothing to pay",
     emptyMessage: "No received or approved supplier bills are open.",
     addIban: "Add bank account",
-    dueBy: "To pay by {{date}}",
   },
   schedule: {
     title: "Change payment",
@@ -49,16 +48,10 @@ export const translations = {
     noPayingAccountHint: "Add its IBAN once. Every payment run then uses it.",
     noPayingAccount: "Your company has no bank account to pay from",
     paidEarly: "Planned for {{date}}, goes out early in this run",
+    ownAccount: "Your own bank account is saved for {{supplier}}",
+    sharedAccount: "{{names}} has the same bank account. Is that right?",
+    checkAccount: "Check bank account",
     plannedFor: "Planned for {{date}}",
-    title: "Create payment run",
-    titleShort: "Payment run",
-    description:
-      "The ticked bills go into one payment run. Once it is approved, you can export the bank file.",
-    success: "Payment run created",
-    submit: "Create payment run",
-    created:
-      "Bills: {{count}} · {{amount}}, execution date {{date}}. It now waits for approval.",
-    openBatch: "Open payment run",
     reasons: {
       alreadyPaid: "already paid according to the receipt",
       held: "on hold",
@@ -68,11 +61,21 @@ export const translations = {
     solve: {
       notApproved: "Open bill",
     },
-    summary: "Bills: {{count}} · {{amount}}",
     nothing: "No bill can be paid by this day",
     nothingHint:
       "A bill must be approved and planned by this day, and its supplier needs a bank account.",
     leftOut: "Left out: {{count}}",
+  },
+  sums: {
+    open: "All open supplier bills",
+    due: "To pay by {{date}}",
+    inBatch: "Already in a payment run",
+    held: "On hold",
+    awaitingBank: "Paid according to the receipt, bank entry still missing",
+    later: "Planned for later",
+    discounts: "Discount you save",
+    overdue: "Overdue (already counted above)",
+    openShort: "Open bills: {{amount}}",
   },
   fields: {
     payingAccount: "Paid from",
@@ -97,22 +100,13 @@ export const translations = {
     reset: "Back to automatic",
     resetHint:
       "Removes your changes; the plan uses the due date or discount date again.",
-    payDate: "Pay on",
-    payDateHint:
-      "Day the bank sends the money. Lists every bill planned up to this day.",
     currency: "Currency",
-    currencyHint:
-      "One payment run per currency. Empty means the company currency.",
     batchNumber: "Payment run",
     billCount: "Bills",
     executionDate: "Execution date",
-    skipped: "Left out",
-    overdue: "Overdue, runs included",
     isOverdue: "Overdue",
     isOverdueHint:
       "Every open bill past its due date, also in a payment run or on hold.",
-    leftOut: "Not included: {{reason}}",
-    discounts: "Discounts still available",
     amount: "Amount",
     supplier: "Supplier",
     billNumber: "Bill number",
@@ -123,8 +117,6 @@ export const translations = {
     blocked: "Cannot be paid yet",
     blockedHint:
       "Bills that are on hold, not approved or without a bank account.",
-    billIdsHint:
-      "Only these bills, whatever their pay date. Empty takes everything planned up to the pay date.",
   },
   errors: {
     validation: {
@@ -173,7 +165,5 @@ export const translations = {
       "This bill is already in payment run {{batchNumber}}. Cancel the run to change it.",
     dateInPast: "The pay date is in the past.",
     amountAboveOpen: "The amount is higher than what is still open ({{open}}).",
-    nothingToPay:
-      "No approved bills in {{currency}} are planned up to {{date}}.",
   },
 };

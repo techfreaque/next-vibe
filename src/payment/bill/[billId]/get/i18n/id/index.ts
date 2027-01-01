@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    actualCost: "Biaya sebenarnya",
+    actualCost: "Biaya setelah nota kredit",
     creditNext:
       "Pembayaran sudah dicatat. Jika pemasok mengirim nota kredit, masukkan di sini.",
     costBreakdown:

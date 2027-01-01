@@ -12,7 +12,6 @@ import {
   eq,
   gte,
   inArray,
-  isNull,
   lt,
   type SQL,
   sql,
@@ -47,7 +46,7 @@ import { companies } from "@/companies/db";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import {
-  getBillPaymentsSubquery,
+  getBillOpenBalanceParts,
   getInvoiceOpenBalanceParts,
 } from "@/finance/document-balance";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
@@ -297,17 +296,23 @@ async function readUnpaidBills({
   currency,
   t,
 }: Scope): Promise<PaymentFiguresResponseOutput["unpaidBills"]> {
+  const { payments, paymentJoin, openAmount } = getBillOpenBalanceParts(
+    db,
+    companyId,
+  );
   const rows = await db
     .select({
       currency: paymentBills.currency,
       count: count(),
-      amount: sql`coalesce(sum(${paymentBills.total}), 0)`.mapWith(Number),
+      amount: sql`coalesce(sum(${openAmount}), 0)`.mapWith(Number),
     })
     .from(paymentBills)
+    .leftJoin(payments, paymentJoin)
     .where(
       and(
         eq(paymentBills.companyId, companyId),
         inArray(paymentBills.status, UNPAID_BILL),
+        sql`${openAmount} > 0`,
       ),
     )
     .groupBy(paymentBills.currency);
@@ -368,28 +373,23 @@ async function readBillsToPay({
   currency,
   t,
 }: Scope): Promise<PaymentFiguresResponseOutput["billsToPay"]> {
-  const payments = getBillPaymentsSubquery(db, companyId);
-  const open = sql`greatest(0, ${paymentBills.total} - coalesce(${payments.paid}, 0))`;
+  const { payments, paymentJoin, openAmount } = getBillOpenBalanceParts(
+    db,
+    companyId,
+  );
   const rows = await db
     .select({
       currency: paymentBills.currency,
       count: count(),
-      amount: sql`coalesce(sum(${open}), 0)`.mapWith(Number),
+      amount: sql`coalesce(sum(${openAmount}), 0)`.mapWith(Number),
     })
     .from(paymentBills)
-    .leftJoin(
-      payments,
-      and(
-        sql`${payments.billId}::text = ${paymentBills.id}::text`,
-        eq(payments.currency, paymentBills.currency),
-      ),
-    )
+    .leftJoin(payments, paymentJoin)
     .where(
       and(
         eq(paymentBills.companyId, companyId),
         eq(paymentBills.status, BillStatus.APPROVED),
-        isNull(paymentBills.paidAt),
-        sql`${open} > 0`,
+        sql`${openAmount} > 0`,
       ),
     )
     .groupBy(paymentBills.currency);

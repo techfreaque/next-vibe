@@ -1,11 +1,10 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Checkbox } from "next-vibe/ui/components/checkbox";
+import { DetailField } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Input } from "next-vibe/ui/components/input";
-import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -21,41 +20,38 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useState } from "react";
+import { type JSX, useEffect, useEffectEvent, useState } from "react";
 
-import billListDefinition from "@/payment/bill/list/definition";
-import { useOpenBills } from "@/payment/bill/payment-plan/shared/use-open-bills";
-import { BillStatus } from "@/payment/enum";
-
+import { scopedTranslation as planTranslation } from "../../payment-plan/i18n";
+import { PLAN_BLOCKER_KEYS } from "../../payment-plan/shared/blockers";
+import type { PlanRowOut } from "../../payment-plan/shared/endpoint-basics";
+import { useOpenBills } from "../../payment-plan/shared/use-open-bills";
+import { groupedIban } from "../grouped-iban";
+import { RunBillRow } from "./bill-row";
 import type definition from "./definition";
+import { LeftOutBills } from "./left-out";
+import {
+  firstPayDay,
+  type PaymentDetails,
+  runBills,
+  runCurrencies,
+  runItems,
+} from "./run-bills";
 
-interface BillSelectionDraft {
-  selected: boolean;
-  creditorIban: string;
-  creditorBic: string;
-  remittanceInfo: string;
-}
-
-function defaultExecutionDate(): string {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() + 1);
-  return date.toISOString().slice(0, 10);
-}
-
+/** Puts supplier bills into one payment run: what is due comes ticked. */
 export function PaymentBatchCreateWidget({
   field,
 }: {
@@ -63,118 +59,57 @@ export function PaymentBatchCreateWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  const { canGoBack, pop, push } = useWidgetNavigation();
+  const { canGoBack, pop, push, replace } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
+  const { t: planT } = planTranslation.scopedT(locale);
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
 
-  const companyId = form.watch("companyId");
-  const executionDate = form.watch("requestedExecutionDate");
-  const scopedBillIds = form.watch("selectedBillIds");
-  const [drafts, setDrafts] = useState<Record<string, BillSelectionDraft>>({});
+  const [companyId, payDate, chosenCurrency, selectedBillIds] = form.watch([
+    "companyId",
+    "requestedExecutionDate",
+    "paymentCurrency",
+    "selectedBillIds",
+  ]);
+  const plan = useOpenBills(companyId, interactive && !data?.id);
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [details, setDetails] = useState<Record<string, PaymentDetails>>({});
 
+  // Bills somebody ticked elsewhere count only for the company they belong to.
+  const preselected = plan?.rows.some((bill) =>
+    selectedBillIds?.includes(bill.billId),
+  )
+    ? selectedBillIds
+    : undefined;
+  const { currencies, preferred } = plan
+    ? runCurrencies(plan, preselected)
+    : { currencies: [], preferred: "EUR" };
+  const currency = chosenCurrency || preferred;
+  const firstDay = plan ? firstPayDay(plan, currency, preselected) : undefined;
   useEffect(() => {
-    if (interactive && !executionDate) {
-      form.setValue("requestedExecutionDate", defaultExecutionDate());
+    if (interactive && firstDay && !form.getValues("requestedExecutionDate")) {
+      form.setValue("requestedExecutionDate", firstDay);
     }
-  }, [executionDate, form, interactive]);
+  }, [firstDay, form, interactive]);
 
-  const billQueryOptions = useMemo(
-    () => ({
-      read: {
-        initialState: {
-          companyId: companyId ?? undefined,
-          status: BillStatus.APPROVED,
-          billIds: scopedBillIds,
-          page: 1,
-          pageSize: 100,
-        },
-        queryOptions: {
-          enabled: interactive && Boolean(companyId) && !data?.id,
-        },
-      },
-    }),
-    [companyId, data?.id, interactive, scopedBillIds],
-  );
-
-  const billsRead = useEndpoint(
-    billListDefinition,
-    billQueryOptions,
-    logger,
-    user,
-  ).read;
-
-  const approvedBills = useMemo(
-    () =>
-      (billsRead?.data?.bills ?? []).filter(
-        (bill) => bill.companyId === companyId,
-      ),
-    [billsRead?.data?.bills, companyId],
-  );
-  const plan = useOpenBills(
-    companyId,
-    interactive && !data?.id && approvedBills.length > 0,
-  );
-  const planByBill = new Map(plan?.rows.map((row) => [row.billId, row]));
-
-  const syncFormItems = (
-    nextDrafts: Record<string, BillSelectionDraft>,
-  ): void => {
-    const selectedItems = approvedBills
-      .filter(
-        (bill) =>
-          nextDrafts[bill.id]?.selected ?? scopedBillIds?.includes(bill.id),
-      )
-      .map((bill) => {
-        const entry = nextDrafts[bill.id];
-        return {
-          billId: bill.id,
-          creditorIban: entry?.creditorIban.trim() || undefined,
-          creditorBic: entry?.creditorBic.trim() || undefined,
-          remittanceInfo: entry?.remittanceInfo.trim() || undefined,
-        };
-      });
-    form.setValue("items", selectedItems, { shouldDirty: true });
-  };
-
-  const updateBillDraft = (
-    billId: string,
-    billNumber: string | null,
-    patch: Partial<BillSelectionDraft>,
-  ): void => {
-    const current = drafts[billId] ?? {
-      selected: scopedBillIds?.includes(billId) ?? false,
-      creditorIban: "",
-      creditorBic: "",
-      remittanceInfo: billNumber ?? "",
-    };
-    const updated = { ...drafts, [billId]: { ...current, ...patch } };
-    setDrafts(updated);
-    syncFormItems(updated);
-  };
-
-  const selectedBills = approvedBills.filter(
-    (bill) => drafts[bill.id]?.selected ?? scopedBillIds?.includes(bill.id),
-  );
-  const currencyTotals = Map.groupBy(selectedBills, (bill) => bill.currency);
+  const { due, later, left, chosen } = runBills({
+    rows: plan?.rows ?? [],
+    currency,
+    payDate: payDate ?? "",
+    preselected,
+    picked,
+  });
+  // The plan lists bills by day, so the first one with an account is the next.
+  const nextReady = later.find((bill) => bill.hasIban);
+  const items = runItems(chosen, details);
+  const choice = interactive && plan ? JSON.stringify(items) : undefined;
+  const applyItems = useEffectEvent(() => form.setValue("items", items));
   useEffect(() => {
-    if (
-      !interactive ||
-      !scopedBillIds?.length ||
-      form.getValues("items") !== undefined ||
-      !approvedBills.length
-    ) {
-      return;
+    if (choice) {
+      applyItems();
     }
-    form.setValue(
-      "items",
-      approvedBills.map((bill) => ({ billId: bill.id })),
-      { shouldDirty: false },
-    );
-  }, [approvedBills, form, interactive, scopedBillIds]);
+  }, [choice]);
 
   // The check counts for exactly what was checked: then the next click saves
   // the run. After any change its result goes and the check is on again.
@@ -203,12 +138,12 @@ export function PaymentBatchCreateWidget({
     }
   }, [checkIsCurrent, form, hasCheck]);
 
-  const openBatchDetail = (batchId: string): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../[batchId]/get/definition");
-      push(def.default.GET, { urlPathParams: { batchId } });
-    })();
+  const openRun = (batchId: string, go: typeof push | typeof replace): void => {
+    void import("../[batchId]/get/definition").then(({ default: batch }) =>
+      go(batch.GET, { urlPathParams: { batchId } }),
+    );
   };
+  useOpenSaved(data?.id, (batchId) => openRun(batchId, replace));
 
   const backButton = canGoBack ? (
     <Button
@@ -259,7 +194,7 @@ export function PaymentBatchCreateWidget({
                 size="sm"
                 onClick={() => {
                   if (data.id) {
-                    openBatchDetail(data.id);
+                    openRun(data.id, push);
                   }
                 }}
               >
@@ -268,9 +203,41 @@ export function PaymentBatchCreateWidget({
             )}
           </Div>
         </ResultBanner>
+        {data.skipped.length > 0 ? (
+          <ResultBanner
+            variant="warning"
+            title={planT("release.leftOut", { count: data.skipped.length })}
+            message={data.skipped
+              .map(
+                (bill) =>
+                  `${bill.supplierName} ${bill.billNumber ?? ""}: ${planT(PLAN_BLOCKER_KEYS[bill.reason])}`,
+              )
+              .join("; ")}
+          />
+        ) : null}
       </WidgetShell>
     );
   }
+
+  const rows = (bills: PlanRowOut[]): JSX.Element => (
+    <Div className="divide-y rounded-lg border @lg:col-span-2">
+      {bills.map((bill) => (
+        <RunBillRow
+          key={bill.billId}
+          bill={bill}
+          payDate={payDate ?? ""}
+          checked={chosen.includes(bill)}
+          details={details[bill.billId]}
+          onCheck={(checked) =>
+            setPicked({ ...picked, [bill.billId]: checked })
+          }
+          onDetails={(typed) =>
+            setDetails({ ...details, [bill.billId]: typed })
+          }
+        />
+      ))}
+    </Div>
+  );
 
   return (
     <AdminForm
@@ -278,26 +245,24 @@ export function PaymentBatchCreateWidget({
       description={t("create.description")}
       backButton={backButton}
       selection={
-        selectedBills.length > 0
-          ? `${t("create.widget.selectedCount")}: ${selectedBills.length} · ${t("create.widget.controlSum")}: ${[
-              ...currencyTotals,
-            ]
-              .map(([currency, group]) =>
-                formatMoney(
-                  group.reduce(
-                    (sum, bill) => sum + (bill.openAmount ?? bill.billTotal),
-                    0,
-                  ),
-                  currency,
-                  locale,
-                ),
-              )
-              .join(" + ")}`
+        chosen.length > 0
+          ? t("create.widget.summary", {
+              count: chosen.length,
+              amount: formatMoney(
+                chosen.reduce(
+                  (cents, bill) =>
+                    cents + Math.round(Number(bill.plannedAmount) * 100),
+                  0,
+                ) / 100,
+                currency,
+                locale,
+              ),
+            })
           : undefined
       }
       stickyPrimaryAction
       primaryAction={
-        interactive ? (
+        interactive && chosen.length > 0 ? (
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "create.widget.submitButton" as const }}
           />
@@ -314,149 +279,123 @@ export function PaymentBatchCreateWidget({
           })}
         />
       )}
+      {plan?.canManage && !plan.payingIban ? (
+        <ResultBanner
+          variant="warning"
+          title={planT("release.noPayingAccount")}
+          message={planT("release.noPayingAccountHint")}
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={(): void => {
+              void import("@/payment/company-settings/definition").then(
+                ({ default: settings }) =>
+                  push(settings.POST, { data: { companyId } }),
+              );
+            }}
+          >
+            {planT("plan.addIban")}
+          </Button>
+        </ResultBanner>
+      ) : null}
 
-      <EntityPickerFieldWidget
-        fieldName="companyId"
-        field={field.children.companyId}
-      />
+      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
+        <EntityPickerFieldWidget
+          fieldName="companyId"
+          field={field.children.companyId}
+        />
+        <TextFieldWidget
+          fieldName="requestedExecutionDate"
+          field={field.children.requestedExecutionDate}
+        />
+        {currencies.length > 1 ? (
+          <CurrencySelectFieldWidget
+            emptyIsCompanyCurrency
+            fieldName="paymentCurrency"
+            field={field.children.paymentCurrency}
+          />
+        ) : null}
+        {plan?.payingIban ? (
+          <DetailField
+            label={planT("fields.payingAccount")}
+            value={groupedIban(plan.payingIban)}
+          />
+        ) : null}
+      </Div>
+      {plan && !preselected && firstDay === payDate && payDate > plan.today ? (
+        <P className="text-sm">
+          {t("create.widget.nextPayable", {
+            date: formatDocDate(payDate, locale),
+          })}
+        </P>
+      ) : null}
+
+      {due.length > 0 &&
+      chosen.length === 0 &&
+      due.every((bill) => !bill.hasIban) ? (
+        <ResultBanner
+          variant="warning"
+          title={t("create.widget.accountsMissing")}
+        >
+          {nextReady ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                form.setValue("requestedExecutionDate", nextReady.plannedDate)
+              }
+            >
+              {t("create.widget.payNext", {
+                date: formatDocDate(nextReady.plannedDate, locale),
+              })}
+            </Button>
+          ) : null}
+        </ResultBanner>
+      ) : null}
 
       <SectionGroup title={t("create.widget.billsSection")}>
         {!companyId ? (
           <P className="text-sm text-muted-foreground">
             {t("create.widget.selectCompanyFirst")}
           </P>
-        ) : interactive && !billsRead?.response ? (
-          <LoadingBlock size="sm" />
-        ) : approvedBills.length === 0 ? (
-          <P className="text-sm text-muted-foreground">
-            {t("create.widget.noApprovedBills")}
-          </P>
+        ) : !plan ? (
+          interactive ? (
+            <LoadingBlock size="sm" />
+          ) : null
+        ) : due.length > 0 ? (
+          rows(due)
         ) : (
-          <Div className="flex flex-col gap-3">
-            {approvedBills.map((bill) => {
-              const entry = drafts[bill.id] ?? {
-                selected: scopedBillIds?.includes(bill.id) ?? false,
-                creditorIban: "",
-                creditorBic: "",
-                remittanceInfo: bill.billNumber ?? "",
-              };
-              const checkboxId = `batch-bill-${bill.id}`;
-              const planRow = planByBill.get(bill.id);
-              const dueDate = planRow?.dueDate ?? bill.dueDate;
-              const batchNumber = planRow?.batchNumber;
-              return (
-                <Div
-                  key={bill.id}
-                  className="flex flex-col gap-2 rounded-lg border p-3"
-                >
-                  <Div className="flex items-start justify-between gap-2">
-                    <Div className="flex min-w-0 items-start gap-2">
-                      <Checkbox
-                        id={checkboxId}
-                        checked={entry.selected}
-                        onCheckedChange={(selected) =>
-                          updateBillDraft(bill.id, bill.billNumber, {
-                            selected,
-                          })
-                        }
-                      />
-                      <Label htmlFor={checkboxId} className="font-medium">
-                        <Span>
-                          {`${bill.supplierName} · ${bill.billNumber ?? bill.id.slice(0, 8)}`}
-                        </Span>
-                        <Span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground">
-                          <Span>
-                            {dueDate
-                              ? t("create.widget.dueDate", {
-                                  date: formatDocDate(dueDate, locale),
-                                })
-                              : t("create.widget.noDueDate")}
-                          </Span>
-                          {batchNumber ? (
-                            <Span className="font-medium">
-                              {t("create.widget.assignedRun", { batchNumber })}
-                            </Span>
-                          ) : null}
-                        </Span>
-                      </Label>
-                    </Div>
-                    <Span className="shrink-0 text-sm font-semibold">
-                      {formatMoney(
-                        bill.openAmount ?? bill.billTotal,
-                        bill.currency,
-                        locale,
-                      )}
-                    </Span>
-                  </Div>
-                  {entry.selected && (
-                    <Div className="grid grid-cols-1 gap-2 pt-2 @sm:grid-cols-3">
-                      <Div className="flex flex-col gap-1">
-                        <Label className="text-xs">
-                          {t("create.widget.creditorIban")}
-                        </Label>
-                        <Input
-                          value={entry.creditorIban}
-                          placeholder={t(
-                            planRow?.hasIban === false
-                              ? "create.widget.missingAccount"
-                              : "create.widget.savedAccount",
-                          )}
-                          onChange={(e) =>
-                            updateBillDraft(bill.id, bill.billNumber, {
-                              creditorIban: e.target.value,
-                            })
-                          }
-                        />
-                      </Div>
-                      <Div className="flex flex-col gap-1">
-                        <Label className="text-xs">
-                          {t("create.widget.creditorBic")}
-                        </Label>
-                        <Input
-                          value={entry.creditorBic}
-                          placeholder={
-                            planRow?.hasIban === false
-                              ? undefined
-                              : t("create.widget.savedAccount")
-                          }
-                          onChange={(e) =>
-                            updateBillDraft(bill.id, bill.billNumber, {
-                              creditorBic: e.target.value,
-                            })
-                          }
-                        />
-                      </Div>
-                      <Div className="flex flex-col gap-1">
-                        <Label className="text-xs">
-                          {t("create.widget.remittanceInfo")}
-                        </Label>
-                        <Input
-                          value={entry.remittanceInfo}
-                          onChange={(e) =>
-                            updateBillDraft(bill.id, bill.billNumber, {
-                              remittanceInfo: e.target.value,
-                            })
-                          }
-                        />
-                      </Div>
-                    </Div>
-                  )}
-                </Div>
-              );
-            })}
-          </Div>
+          <EmptyBlock
+            title={
+              plan.rows.length > 0
+                ? planT("release.nothing")
+                : t("create.widget.noOpenBills")
+            }
+            message={planT("release.nothingHint")}
+          />
         )}
+        {later.length > 0 ? (
+          <AdminFormMore
+            title={t("create.widget.plannedLater", { count: later.length })}
+            expanded={due.length === 0}
+          >
+            {rows(later)}
+          </AdminFormMore>
+        ) : null}
+        <LeftOutBills
+          bills={left}
+          expanded={
+            due.length + later.length === 0 ||
+            left.some((bill) => preselected?.includes(bill.billId))
+          }
+        />
       </SectionGroup>
 
-      <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
-        <TextFieldWidget
-          fieldName="requestedExecutionDate"
-          field={field.children.requestedExecutionDate}
-        />
-      </Div>
-
       <AdminFormMore
-        title={t("create.widget.debtorSection")}
+        title={t("create.widget.moreOptions")}
         expanded={form.formState.isSubmitted}
       >
         <TextFieldWidget
@@ -471,15 +410,17 @@ export function PaymentBatchCreateWidget({
           fieldName="debtorBic"
           field={field.children.debtorBic}
         />
+        <Div className="flex flex-col gap-4">
+          <BooleanFieldWidget
+            fieldName="saveAsDraft"
+            field={field.children.saveAsDraft}
+          />
+          <BooleanFieldWidget
+            fieldName="dryRun"
+            field={field.children.dryRun}
+          />
+        </Div>
       </AdminFormMore>
-
-      <Div className="flex flex-wrap gap-4">
-        <BooleanFieldWidget
-          fieldName="saveAsDraft"
-          field={field.children.saveAsDraft}
-        />
-        <BooleanFieldWidget fieldName="dryRun" field={field.children.dryRun} />
-      </Div>
     </AdminForm>
   );
 }

@@ -20,7 +20,11 @@ import {
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import type { JSX, ReactNode } from "react";
 
-import { paymentBatchStatusLabelKey, paymentBatchStatusVariant } from "../enum";
+import {
+  PaymentBatchStatusDB,
+  paymentBatchStatusLabelKey,
+  paymentBatchStatusVariant,
+} from "../enum";
 import type definition from "./definition";
 
 /** New payment run, for those who may prepare one. */
@@ -51,6 +55,16 @@ export function PaymentBatchListControls({
       wrapPresetTabs
       buttons={create ?? <Div />}
       emptyAction={create}
+      renderCell={(column, value) => {
+        const status = PaymentBatchStatusDB.find((known) => known === value);
+        return column === "status" && status ? (
+          <StatusPill
+            status={status}
+            label={t(paymentBatchStatusLabelKey(status))}
+            variant={paymentBatchStatusVariant(status)}
+          />
+        ) : undefined;
+      }}
     >
       {children}
     </CollectionSlots>
@@ -81,6 +95,7 @@ export function PaymentBatchListWidget(): JSX.Element {
               key={batch.id}
               title={batch.batchNumber}
               subtitle={[
+                batch.suppliers,
                 t("list.widget.itemsCount", { count: batch.itemCount }),
                 t("list.widget.executionDate", {
                   date: formatDocDate(batch.requestedExecutionDate, locale),

@@ -32,7 +32,7 @@ export const translations = {
       cancel: "Cancel payment run",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "Bank file for transfers (SEPA XML)",
       csv: "CSV payment summary",
       json: "JSON payment summary",
     },
@@ -77,6 +77,8 @@ export const translations = {
       description: "You have unsaved changes.",
     },
     emptyItems: "Choose at least one bill.",
+    nothingToPay:
+      "No approved bills in {{currency}} are planned up to {{date}}.",
     duplicateBillInRequest:
       "Bill {{billId}} is listed more than once in this batch.",
     billNotFound: "Bill {{billId}} was not found in this company.",
@@ -146,6 +148,7 @@ export const translations = {
       },
     },
     response: {
+      suppliers: "Suppliers",
       totalCount: "Total batches",
       batches: "Payment batches",
       batchNumber: "Payment run",
@@ -163,7 +166,7 @@ export const translations = {
       emptyTitle: "No payment runs yet",
       emptyMessage:
         "Choose the approved bills you want to pay and get one file for your bank.",
-      itemsCount: "{{count}} bills",
+      itemsCount: "Bills: {{count}}",
       executionDate: "Pays on {{date}}",
     },
   },
@@ -201,10 +204,19 @@ export const translations = {
         description: "Optional paying bank SWIFT/BIC code",
         placeholder: "From your company details",
       },
+      selectedBillIds: {
+        description:
+          "Only these bills, whatever their pay date. Empty takes everything planned up to the pay date.",
+      },
       billIds: {
         label: "Approved bill IDs",
         description:
           "Optional list of approved bill IDs using stored bank details",
+      },
+      paymentCurrency: {
+        label: "Currency",
+        description:
+          "One payment run per currency. Empty means the company currency.",
       },
       items: {
         label: "Payment instructions",
@@ -228,6 +240,7 @@ export const translations = {
       },
     },
     response: {
+      skipped: "Left out",
       id: "Batch ID",
       batchNumber: "Batch number",
       status: "Status",
@@ -239,33 +252,32 @@ export const translations = {
       idempotentReplay: "Existing batch returned",
     },
     widget: {
+      nextPayable:
+        "No bill is due today. The next one is planned for {{date}}, so that day is already filled in.",
+      summary: "Bills: {{count}} · {{amount}}",
+      accountsMissing:
+        "These bills have no bank account yet. Tick one and enter the IBAN.",
+      payNext: "Pay the next one on {{date}} instead",
+      plannedLater: "Planned for later: {{count}}",
+      enterAccount:
+        "{{supplier}} has no bank account saved. Enter the IBAN here for this run, or save it with the supplier.",
+      bankDetails: "Bank details and reference",
+      moreOptions: "Pay from another account, save as draft or only check",
+      noOpenBills: "You have no open supplier bills.",
       back: "Back",
-      debtorSection: "Pay from another account",
       billsSection: "Which bills do you want to pay?",
       selectCompanyFirst: "Choose a company to see its approved bills.",
-      noApprovedBills:
-        "No approved bills to pay. Approve a supplier bill first.",
-      dueDate: "Due on {{date}}",
       noDueDate: "No due date recorded",
       assignedRun: "Already in payment run {{batchNumber}}",
-      selectBill: "Include",
       creditorIban: "Supplier's IBAN",
       creditorBic: "Supplier's BIC",
       remittanceInfo: "Payment reference",
-      amount: "Payment amount",
-      selectedCount: "Bills",
-      controlSum: "To pay",
-      currencyLabel: "Batch currency",
       submitButton: "Create payment run",
       dryRunTitle: "Everything is fine",
       dryRunMessage:
         "Bills: {{count}}, total {{total}}. Nothing is saved yet. Create the payment run below.",
       idempotentReplay: "Returned existing batch for this idempotency key.",
       viewBatch: "Open payment run",
-      prepareAnother: "Prepare another batch",
-      billTotalLabel: "Bill total: {{amount}}",
-      noGlMutationNotice:
-        "Preparing a payment batch never alters AP bill balances or general ledger entries.",
       savedAccount: "Saved with the supplier",
       missingAccount: "Missing, enter it here",
     },

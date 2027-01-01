@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       cancel: "Cancelar remesa",
     },
     exportFormat: {
-      sepa_pain001: "SEPA pain.001.001.03 XML",
+      sepa_pain001: "Archivo bancario para transferencias (SEPA XML)",
       csv: "Resumen de pagos CSV",
       json: "Resumen de pagos JSON",
     },
@@ -80,6 +80,8 @@ export const translations: typeof enTranslations = {
       description: "Tiene cambios sin guardar.",
     },
     emptyItems: "Elige al menos una factura.",
+    nothingToPay:
+      "No hay facturas aprobadas en {{currency}} previstas hasta el {{date}}.",
     duplicateBillInRequest:
       "La factura {{billId}} aparece más de una vez en este lote.",
     billNotFound: "No se encontró la factura {{billId}} en esta empresa.",
@@ -153,6 +155,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      suppliers: "Proveedores",
       totalCount: "Total de lotes",
       batches: "Lotes de pagos",
       batchNumber: "Remesa",
@@ -170,7 +173,7 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Aún no hay remesas",
       emptyMessage:
         "Elige las facturas aprobadas que quieres pagar y descarga un archivo para tu banco.",
-      itemsCount: "{{count}} facturas",
+      itemsCount: "Facturas: {{count}}",
       executionDate: "Se paga el {{date}}",
     },
   },
@@ -211,10 +214,18 @@ export const translations: typeof enTranslations = {
         description: "Código SWIFT/BIC opcional del banco pagador",
         placeholder: "De los datos de tu empresa",
       },
+      selectedBillIds: {
+        description:
+          "Solo estas facturas, sea cual sea su fecha de pago. Vacío incluye todo lo previsto hasta la fecha elegida.",
+      },
       billIds: {
         label: "IDs de facturas aprobadas",
         description:
           "Lista opcional de IDs de facturas aprobadas con datos bancarios guardados",
+      },
+      paymentCurrency: {
+        label: "Moneda",
+        description: "Una remesa por moneda. Vacío es la moneda de la empresa.",
       },
       items: {
         label: "Instrucciones de pago",
@@ -237,6 +248,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Fuera de la remesa",
       id: "ID del lote",
       batchNumber: "Número de lote",
       status: "Estado",
@@ -248,24 +260,28 @@ export const translations: typeof enTranslations = {
       idempotentReplay: "Lote existente devuelto",
     },
     widget: {
+      nextPayable:
+        "Hoy no toca pagar nada. La próxima factura está prevista para el {{date}}, por eso ya aparece ese día.",
+      summary: "Facturas: {{count}} · {{amount}}",
+      accountsMissing:
+        "A estas facturas les falta la cuenta bancaria. Marca una y escribe el IBAN.",
+      payNext: "Pagar en su lugar la siguiente el {{date}}",
+      plannedLater: "Previstas para más adelante: {{count}}",
+      enterAccount:
+        "{{supplier}} no tiene una cuenta bancaria guardada. Escribe aquí el IBAN para esta remesa o guárdalo en el proveedor.",
+      bankDetails: "Datos bancarios y concepto",
+      moreOptions:
+        "Pagar desde otra cuenta, guardar como borrador o solo comprobar",
+      noOpenBills: "No tienes facturas de proveedores pendientes.",
       back: "Volver",
-      debtorSection: "Pagar desde otra cuenta",
       billsSection: "¿Qué facturas quieres pagar?",
       selectCompanyFirst:
         "Elige una empresa para ver las facturas que tiene aprobadas.",
-      noApprovedBills:
-        "No hay facturas aprobadas por pagar. Aprueba primero una factura de proveedor.",
-      dueDate: "Vence el {{date}}",
       noDueDate: "Sin fecha de vencimiento registrada",
       assignedRun: "Ya incluida en el lote de pagos {{batchNumber}}",
-      selectBill: "Incluir",
       creditorIban: "IBAN del proveedor",
       creditorBic: "BIC del proveedor",
       remittanceInfo: "Concepto",
-      amount: "Importe a pagar",
-      selectedCount: "Facturas",
-      controlSum: "A pagar",
-      currencyLabel: "Moneda del lote",
       submitButton: "Crear remesa",
       dryRunTitle: "Todo correcto",
       dryRunMessage:
@@ -273,10 +289,6 @@ export const translations: typeof enTranslations = {
       idempotentReplay:
         "Se devolvió el lote existente para esta clave de idempotencia.",
       viewBatch: "Abrir remesa",
-      prepareAnother: "Preparar otro lote",
-      billTotalLabel: "Total factura: {{amount}}",
-      noGlMutationNotice:
-        "Preparar un lote de pagos nunca modifica los saldos de facturas ni los asientos del libro mayor.",
       savedAccount: "Guardado con el proveedor",
       missingAccount: "Falta, escríbelo aquí",
     },

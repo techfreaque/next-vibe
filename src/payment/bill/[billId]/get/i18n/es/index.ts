@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    actualCost: "Coste real",
+    actualCost: "Coste tras los abonos",
     creditNext:
       "El pago está registrado. Si el proveedor te envió un abono, regístralo aquí.",
     costBreakdown:

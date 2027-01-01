@@ -35,7 +35,6 @@ export const translations: typeof enTranslations = {
     emptyMessage:
       "Nie sú otvorené žiadne prijaté ani schválené dodávateľské faktúry.",
     addIban: "Pridať bankový účet",
-    dueBy: "Na úhradu do {{date}}",
   },
   schedule: {
     title: "Zmeniť úhradu",
@@ -52,16 +51,10 @@ export const translations: typeof enTranslations = {
     noPayingAccountHint: "Zadajte IBAN raz. Použije ho každá dávka.",
     noPayingAccount: "Vaša firma nemá účet, z ktorého by platila",
     paidEarly: "Naplánované na {{date}}, v tejto dávke odíde skôr",
+    ownAccount: "Pri {{supplier}} je uložený tvoj vlastný bankový účet",
+    sharedAccount: "Rovnaký bankový účet má aj {{names}}. Je to správne?",
+    checkAccount: "Skontrolovať účet",
     plannedFor: "Naplánované na {{date}}",
-    title: "Vytvoriť platobnú dávku",
-    titleShort: "Platobná dávka",
-    description:
-      "Označené faktúry pôjdu do jednej dávky. Po jej schválení môžete exportovať súbor pre banku.",
-    success: "Platobná dávka vytvorená",
-    submit: "Vytvoriť dávku",
-    created:
-      "Faktúry: {{count}} · {{amount}}, vykonanie {{date}}. Dávka teraz čaká na schválenie.",
-    openBatch: "Otvoriť dávku",
     reasons: {
       alreadyPaid: "podľa dokladu už zaplatená",
       held: "pozdržaná",
@@ -71,11 +64,21 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Otvoriť faktúru",
     },
-    summary: "Faktúry: {{count}} · {{amount}}",
     nothing: "Do tohto dňa sa nedá uhradiť žiadna faktúra",
     nothingHint:
       "Faktúra musí byť schválená a naplánovaná do tohto dňa a dodávateľ musí mať bankový účet.",
     leftOut: "Vynechané: {{count}}",
+  },
+  sums: {
+    open: "Všetky otvorené faktúry od dodávateľov",
+    due: "Z toho zaplatiť do {{date}}",
+    inBatch: "Z toho už v hromadnej platbe",
+    held: "Z toho pozastavené",
+    awaitingBank: "Z toho zaplatené podľa dokladu, chýba pohyb v banke",
+    later: "Z toho naplánované na neskôr",
+    discounts: "Skonto, ktoré ušetríš",
+    overdue: "Po splatnosti (už započítané vyššie)",
+    openShort: "Otvorené faktúry: {{amount}}",
   },
   fields: {
     payingAccount: "Z účtu",
@@ -101,21 +104,13 @@ export const translations: typeof enTranslations = {
     reset: "Späť na automatiku",
     resetHint:
       "Zruší vaše zmeny; plán znova vezme splatnosť alebo lehotu skonta.",
-    payDate: "Uhradiť dňa",
-    payDateHint:
-      "Deň, keď banka odošle peniaze. Zobrazí všetky faktúry naplánované do tohto dňa.",
     currency: "Mena",
-    currencyHint: "Jedna dávka na menu. Prázdne znamená menu firmy.",
     batchNumber: "Platobná dávka",
     billCount: "Faktúry",
     executionDate: "Dátum vykonania",
-    skipped: "Vynechané",
-    overdue: "Po splatnosti, aj v dávkach",
     isOverdue: "Po splatnosti",
     isOverdueHint:
       "Každá otvorená faktúra po splatnosti, aj v platobnej dávke alebo pozdržaná.",
-    leftOut: "Nezapočítané: {{reason}}",
-    discounts: "Skonto, ktoré ešte stihnete",
     amount: "Suma",
     supplier: "Dodávateľ",
     billNumber: "Číslo faktúry",
@@ -126,8 +121,6 @@ export const translations: typeof enTranslations = {
     blocked: "Zatiaľ sa nedá uhradiť",
     blockedHint:
       "Faktúry, ktoré sú pozdržané, neschválené alebo bez bankového účtu.",
-    billIdsHint:
-      "Len tieto faktúry bez ohľadu na deň úhrady. Prázdne vezme všetko naplánované do zvoleného dňa.",
   },
   errors: {
     validation: {
@@ -176,7 +169,5 @@ export const translations: typeof enTranslations = {
       "Táto faktúra už je v dávke {{batchNumber}}. Ak ju chcete zmeniť, zrušte dávku.",
     dateInPast: "Deň úhrady je v minulosti.",
     amountAboveOpen: "Suma je vyššia ako zostatok na úhradu ({{open}}).",
-    nothingToPay:
-      "Do {{date}} nie sú naplánované žiadne schválené faktúry v {{currency}}.",
   },
 };

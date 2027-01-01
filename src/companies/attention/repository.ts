@@ -37,7 +37,10 @@ import { needsReplyCondition } from "@/contact/tickets/queue-predicate";
 import { expenseReports } from "@/expenses/db";
 import { ExpenseReportScope, ExpenseReportStatus } from "@/expenses/enum";
 import { bankStatementLines } from "@/finance/bank/db";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getBillOpenBalanceParts,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import {
   canManageCompanyDocuments,
   getDocumentCompanies,
@@ -149,6 +152,7 @@ export async function companyCandidates({
   const company = { companyId };
   const { payments, credits, paymentJoin, creditJoin, openAmount } =
     getInvoiceOpenBalanceParts(db, companyId);
+  const bill = getBillOpenBalanceParts(db, companyId);
   const reviewer = alias(hrEmployees, "attention_reviewer");
   const canManage = canManageCompanyDocuments(role);
   const expensesAdmin =
@@ -189,9 +193,10 @@ export async function companyCandidates({
         status: paymentBills.status,
         currency: paymentBills.currency,
         count: count(),
-        amount: sql<string>`coalesce(sum(${paymentBills.total}), 0)`,
+        amount: sql<string>`coalesce(sum(${bill.openAmount}), 0)`,
       })
       .from(paymentBills)
+      .leftJoin(bill.payments, bill.paymentJoin)
       .where(
         and(
           eq(paymentBills.companyId, companyId),
@@ -199,7 +204,7 @@ export async function companyCandidates({
             eq(paymentBills.status, BillStatus.RECEIVED),
             and(
               eq(paymentBills.status, BillStatus.APPROVED),
-              isNull(paymentBills.paidAt),
+              sql`${bill.openAmount} > 0`,
             ),
           ),
         ),

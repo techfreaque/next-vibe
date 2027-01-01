@@ -149,6 +149,8 @@ const { POST } = createEndpoint({
           batchId: null,
           batchNumber: null,
           hasIban: true,
+          isOwnAccount: false,
+          accountSharedWith: null,
         },
       },
     },

@@ -35,7 +35,6 @@ export const translations: typeof enTranslations = {
     emptyMessage:
       "Tidak ada tagihan pemasok yang diterima atau disetujui yang masih terbuka.",
     addIban: "Tambah rekening bank",
-    dueBy: "Harus dibayar sampai {{date}}",
   },
   schedule: {
     title: "Ubah pembayaran",
@@ -52,16 +51,11 @@ export const translations: typeof enTranslations = {
     noPayingAccountHint: "Isi IBAN sekali. Setiap batch akan memakainya.",
     noPayingAccount: "Perusahaan Anda belum punya rekening untuk membayar",
     paidEarly: "Direncanakan {{date}}, dengan batch ini keluar lebih awal",
+    ownAccount: "Rekening bank kamu sendiri tersimpan untuk {{supplier}}",
+    sharedAccount:
+      "Rekening bank yang sama juga dipakai {{names}}. Apakah benar?",
+    checkAccount: "Periksa rekening",
     plannedFor: "Direncanakan {{date}}",
-    title: "Buat batch pembayaran",
-    titleShort: "Batch pembayaran",
-    description:
-      "Tagihan yang dicentang masuk ke satu batch. Setelah disetujui, Anda bisa mengekspor file bank.",
-    success: "Batch pembayaran dibuat",
-    submit: "Buat batch",
-    created:
-      "Tagihan: {{count}} · {{amount}}, tanggal eksekusi {{date}}. Sekarang menunggu persetujuan.",
-    openBatch: "Buka batch",
     reasons: {
       alreadyPaid: "sudah dibayar menurut bukti",
       held: "ditahan",
@@ -71,11 +65,21 @@ export const translations: typeof enTranslations = {
     solve: {
       notApproved: "Buka tagihan",
     },
-    summary: "Tagihan: {{count}} · {{amount}}",
     nothing: "Tidak ada tagihan yang bisa dibayar sampai hari ini",
     nothingHint:
       "Tagihan harus sudah disetujui dan dijadwalkan sampai hari ini, dan pemasoknya punya rekening bank.",
     leftOut: "Tidak dimasukkan: {{count}}",
+  },
+  sums: {
+    open: "Semua tagihan pemasok yang belum dibayar",
+    due: "Di antaranya dibayar sampai {{date}}",
+    inBatch: "Di antaranya sudah masuk pembayaran massal",
+    held: "Di antaranya ditahan",
+    awaitingBank: "Di antaranya lunas menurut bukti, mutasi bank belum ada",
+    later: "Di antaranya dijadwalkan nanti",
+    discounts: "Diskon yang kamu hemat",
+    overdue: "Lewat jatuh tempo (sudah dihitung di atas)",
+    openShort: "Tagihan belum dibayar: {{amount}}",
   },
   fields: {
     payingAccount: "Dibayar dari rekening",
@@ -102,22 +106,13 @@ export const translations: typeof enTranslations = {
     reset: "Kembali otomatis",
     resetHint:
       "Menghapus perubahan Anda; rencana kembali memakai jatuh tempo atau batas diskon.",
-    payDate: "Bayar pada",
-    payDateHint:
-      "Hari bank mengirim uangnya. Menampilkan semua tagihan yang dijadwalkan sampai hari ini.",
     currency: "Mata uang",
-    currencyHint:
-      "Satu batch per mata uang. Kosong berarti mata uang perusahaan.",
     batchNumber: "Batch pembayaran",
     billCount: "Tagihan",
     executionDate: "Tanggal eksekusi",
-    skipped: "Tidak dimasukkan",
-    overdue: "Lewat jatuh tempo, termasuk dalam batch",
     isOverdue: "Lewat jatuh tempo",
     isOverdueHint:
       "Semua tagihan terbuka yang lewat jatuh tempo, juga yang ada di batch atau ditahan.",
-    leftOut: "Tidak termasuk: {{reason}}",
-    discounts: "Diskon yang masih bisa didapat",
     amount: "Jumlah",
     supplier: "Pemasok",
     billNumber: "Nomor tagihan",
@@ -128,8 +123,6 @@ export const translations: typeof enTranslations = {
     blocked: "Belum bisa dibayar",
     blockedHint:
       "Tagihan yang ditahan, belum disetujui, atau tanpa rekening bank.",
-    billIdsHint:
-      "Hanya tagihan ini, kapan pun jadwal bayarnya. Kosong mengambil semua yang dijadwalkan sampai tanggal pilihan.",
   },
   errors: {
     validation: {
@@ -178,7 +171,5 @@ export const translations: typeof enTranslations = {
       "Tagihan ini sudah ada di batch {{batchNumber}}. Batalkan batch untuk mengubahnya.",
     dateInPast: "Tanggal bayar sudah lewat.",
     amountAboveOpen: "Jumlahnya lebih besar dari sisa terbuka ({{open}}).",
-    nothingToPay:
-      "Tidak ada tagihan disetujui dalam {{currency}} yang dijadwalkan sampai {{date}}.",
   },
 };
