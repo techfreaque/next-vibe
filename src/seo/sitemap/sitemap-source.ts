@@ -22,6 +22,7 @@ import { SkillsRepository } from "next-vibe/agent/skills/repository";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { SITE_SITEMAP_PAGES } from "@/generated/site/sitemap-pages";
 import { refusedSeoLocales } from "@/seo/refused-pages";
 
 import type {
@@ -88,6 +89,16 @@ export async function loadSitemapInputs(logger: EndpointLogger): Promise<{
   availability: AgentEnvAvailability;
   storedPages: SitemapStoredPage[];
 }> {
+  if (SITE_SITEMAP_PAGES !== null) {
+    const [availability, paths] = await Promise.all([
+      getEnvAvailability(),
+      SITE_SITEMAP_PAGES(),
+    ]);
+    return {
+      availability,
+      storedPages: paths.map((path) => ({ path, lastmod: null })),
+    };
+  }
   const [availability, skillPages, questionPages] = await Promise.all([
     getEnvAvailability(),
     listSkillPages(logger),

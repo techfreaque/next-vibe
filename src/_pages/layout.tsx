@@ -52,6 +52,7 @@ import {
   LEAD_ID_COOKIE_NAME,
   SESSION_HINT_COOKIE_NAME,
 } from "@/env/constants";
+import { SITE } from "@/generated/site/pages";
 import { scopedTranslation } from "@/seo/i18n";
 import { buildSiteStructuredData } from "@/seo/page-structured-data";
 import { HintedSessionNotice } from "@/user/public/verify-email/hinted-session-notice";
@@ -97,7 +98,7 @@ export async function generateMetadata({
     description: t("meta.description", {
       modelCount: getAvailableChatModelCount(false, await getEnvAvailability()),
     }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/og-image.jpg`,
+    image: `${envClient.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}${SITE.images.share}`,
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords")],
     // No canonical/hreflang at layout level: a page without its own metadata
@@ -107,13 +108,12 @@ export async function generateMetadata({
       alternates: null,
       robots: null,
       icons: {
-        // White lamp on a solid brand-blue tile: visible on light and dark
-        // tabs. SVG first, multi-size ICO fallback, opaque apple-touch icon.
+        // SVG first, multi-size ICO fallback, opaque apple-touch icon.
         icon: [
-          { url: "/favicon.svg", type: "image/svg+xml" },
-          { url: "/favicon.ico", sizes: "any" },
+          { url: SITE.images.icon, type: "image/svg+xml" },
+          { url: SITE.images.iconFallback, sizes: "any" },
         ],
-        apple: { url: "/images/apple-icon.png", sizes: "180x180" },
+        apple: { url: SITE.images.touchIcon, sizes: "180x180" },
       },
       // Search Console / Bing Webmaster tokens, rendered on every page.
       // Read inline: the client build strips generateMetadata, but a helper

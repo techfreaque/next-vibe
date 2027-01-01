@@ -10,11 +10,13 @@ import {
   LanguagesArr,
 } from "next-vibe/core/i18n/core/config";
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
+import { hasPage } from "next-vibe/core/site/has-page";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
 import { scopedTranslation as subscriptionPageTranslation } from "@/_pages/(shop)/subscription/i18n";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { SITE } from "@/generated/site/pages";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
@@ -46,7 +48,7 @@ export const VERIFIED_PROFILE_URLS: readonly string[] = [
   "https://aiagentsdirectory.com/agent/unbottledai",
   "https://agentlocker.ai/agent/unbottled-ai",
 ];
-const SITE_LANGUAGES = [...LanguagesArr];
+const SITE_LANGUAGES = [...(SITE.languages ?? LanguagesArr)];
 /** SoftwareApplication featureList, in the order the key facts use. */
 const APP_FEATURE_KEYS = [
   "models",
@@ -56,6 +58,11 @@ const APP_FEATURE_KEYS = [
   "openSource",
   "privacy",
 ] as const;
+
+/** The profiles, the plans and the chat app belong to the site that tells its story. */
+function isChatSite(): boolean {
+  return hasPage("/story");
+}
 
 function siteSameAs(locale: CountryLanguage): string[] {
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -83,11 +90,11 @@ export function websiteId(locale: CountryLanguage): string {
   return `${siteBase(locale)}/#website`;
 }
 
-/** Default share image (public/og-image.jpg), real size 1200x630. */
+/** Default share image of the site, real size 1200x630. */
 export function defaultImage(locale: CountryLanguage): JsonLdNode {
   return {
     "@type": "ImageObject",
-    url: `${siteBase(locale)}/og-image.jpg`,
+    url: `${siteBase(locale)}${SITE.images.share}`,
     width: 1200,
     height: 630,
   };
@@ -108,7 +115,7 @@ export function organizationNode(locale: CountryLanguage): JsonLdNode {
     url: base,
     logo: {
       "@type": "ImageObject",
-      url: `${base}/logo.png`,
+      url: `${base}${SITE.images.mark}`,
       width: 512,
       height: 512,
     },
@@ -124,20 +131,20 @@ function buildOrganization(locale: CountryLanguage): JsonLdNode {
     "@id": organizationId(locale),
     name: configT("group.name"),
     url: base,
-    foundingDate: String(FOUNDED_YEAR),
+    ...(isChatSite() && { foundingDate: String(FOUNDED_YEAR) }),
     logo: {
       "@type": "ImageObject",
-      url: `${base}/logo.png`,
+      url: `${base}${SITE.images.mark}`,
       width: 512,
       height: 512,
     },
     email: configT("emails.support"),
-    sameAs: siteSameAs(locale),
+    ...(isChatSite() && { sameAs: siteSameAs(locale) }),
     contactPoint: {
       "@type": "ContactPoint",
       email: configT("emails.support"),
       contactType: t("structuredData.organization.contactPoint.contactType"),
-      availableLanguage: LanguagesArr.map((language) =>
+      availableLanguage: SITE_LANGUAGES.map((language) =>
         configT(`languages.${language}`),
       ),
     },
@@ -270,10 +277,9 @@ export function buildSiteStructuredData({
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const base = siteBase(locale);
   const appName = configT("appName");
-  const description = t("structuredData.app.description", {
-    modelCount,
-    providerCount,
-  });
+  const description = isChatSite()
+    ? t("structuredData.app.description", { modelCount, providerCount })
+    : configT("appDescription", { modelCount });
   return {
     "@context": SCHEMA_CONTEXT,
     "@graph": [
@@ -287,26 +293,30 @@ export function buildSiteStructuredData({
         inLanguage: SITE_LANGUAGES,
         publisher: { "@id": organizationId(locale) },
       },
-      {
-        "@type": "SoftwareApplication",
-        "@id": `${base}/#app`,
-        name: appName,
-        url: pageUrl(canonicalSeoLocale(locale), "/story"),
-        description,
-        applicationCategory: "CommunicationApplication",
-        operatingSystem: "Web, Linux, macOS, Windows",
-        isAccessibleForFree: true,
-        availableLanguage: SITE_LANGUAGES,
-        image: defaultImage(locale),
-        author: { "@id": organizationId(locale) },
-        publisher: { "@id": organizationId(locale) },
-        sameAs: siteSameAs(locale),
-        license: LICENSE_URLS,
-        featureList: APP_FEATURE_KEYS.map((key) =>
-          t(`structuredData.app.features.${key}`),
-        ),
-        offers: buildPlanOffers(locale, modelCount),
-      },
+      ...(isChatSite()
+        ? [
+            {
+              "@type": "SoftwareApplication",
+              "@id": `${base}/#app`,
+              name: appName,
+              url: pageUrl(canonicalSeoLocale(locale), "/story"),
+              description,
+              applicationCategory: "CommunicationApplication",
+              operatingSystem: "Web, Linux, macOS, Windows",
+              isAccessibleForFree: true,
+              availableLanguage: SITE_LANGUAGES,
+              image: defaultImage(locale),
+              author: { "@id": organizationId(locale) },
+              publisher: { "@id": organizationId(locale) },
+              sameAs: siteSameAs(locale),
+              license: LICENSE_URLS,
+              featureList: APP_FEATURE_KEYS.map((key) =>
+                t(`structuredData.app.features.${key}`),
+              ),
+              offers: buildPlanOffers(locale, modelCount),
+            },
+          ]
+        : []),
       {
         "@type": "SoftwareSourceCode",
         "@id": `${base}/#source`,

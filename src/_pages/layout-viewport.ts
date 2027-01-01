@@ -1,7 +1,9 @@
 import type { Viewport } from "next";
 
+import { SITE } from "@/generated/site/pages";
+
 export const rootViewport: Viewport = {
-  themeColor: "#0EA5E9",
+  themeColor: SITE.color,
   width: "device-width",
   initialScale: 1,
 };

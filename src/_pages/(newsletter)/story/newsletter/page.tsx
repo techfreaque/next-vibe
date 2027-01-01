@@ -12,6 +12,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { SITE } from "@/generated/site/pages";
 import { scopedTranslation as meScopedTranslation } from "@/user/private/me/i18n";
 import { UserProfileRepository } from "@/user/private/me/repository";
 
@@ -38,7 +39,7 @@ export async function generateMetadata({
     title,
     category: t("page.eyebrow", { appName }),
     description: t("page.description", { appName }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/og-image.jpg`,
+    image: `${envClient.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}${SITE.images.share}`,
     imageAlt: title,
     keywords: [t("page.eyebrow", { appName })],
   });

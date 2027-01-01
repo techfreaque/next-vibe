@@ -12,12 +12,12 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { SITE } from "@/generated/site/pages";
 
 // Constants for manifest values (non-translatable)
 const MANIFEST_CONSTANTS = {
   DISPLAY: "standalone" as const,
   BACKGROUND_COLOR: "#d1dff5",
-  THEME_COLOR: "#0EA5E9",
   ORIENTATION: "portrait-primary" as const,
   CATEGORIES: ["social", "productivity", "business"] as const,
   ICON_SIZES: {
@@ -57,32 +57,32 @@ export async function GET(
     start_url: `/${locale}/`,
     display: MANIFEST_CONSTANTS.DISPLAY,
     background_color: MANIFEST_CONSTANTS.BACKGROUND_COLOR,
-    theme_color: MANIFEST_CONSTANTS.THEME_COLOR,
+    theme_color: SITE.color,
     orientation: MANIFEST_CONSTANTS.ORIENTATION,
     scope: `/${locale}/`,
     lang: manifestLang,
     categories: [...MANIFEST_CONSTANTS.CATEGORIES],
     icons: [
       {
-        src: "/images/icon-192.png",
+        src: SITE.images.app192,
         sizes: MANIFEST_CONSTANTS.ICON_SIZES.SMALL,
         type: MANIFEST_CONSTANTS.ICON_TYPE,
         purpose: MANIFEST_CONSTANTS.ICON_PURPOSE,
       },
       {
-        src: "/images/icon-512.png",
+        src: SITE.images.app512,
         sizes: MANIFEST_CONSTANTS.ICON_SIZES.LARGE,
         type: MANIFEST_CONSTANTS.ICON_TYPE,
         purpose: MANIFEST_CONSTANTS.ICON_PURPOSE,
       },
       {
-        src: "/images/icon-maskable-192.png",
+        src: SITE.images.maskable192,
         sizes: MANIFEST_CONSTANTS.ICON_SIZES.SMALL,
         type: MANIFEST_CONSTANTS.ICON_TYPE,
         purpose: MANIFEST_CONSTANTS.ICON_PURPOSE_MASKABLE,
       },
       {
-        src: "/images/icon-maskable-512.png",
+        src: SITE.images.maskable512,
         sizes: MANIFEST_CONSTANTS.ICON_SIZES.LARGE,
         type: MANIFEST_CONSTANTS.ICON_TYPE,
         purpose: MANIFEST_CONSTANTS.ICON_PURPOSE_MASKABLE,

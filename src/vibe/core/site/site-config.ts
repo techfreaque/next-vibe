@@ -75,11 +75,18 @@ export function siteTextsFile(): string | undefined {
   return existsSync(file) ? file : undefined;
 }
 
-/** Project-relative files of the logo. */
-export function siteLogoFiles(): string[] {
-  return Object.values(activeSiteConfig()?.logo ?? {}).map((src) =>
-    join("public", src),
-  );
+/** Project-relative files of the logo and of every other picture of the site. */
+export function siteImageFiles(): string[] {
+  const config = activeSiteConfig();
+  return [config?.logo, config?.images]
+    .flatMap((images) => Object.values(images ?? {}))
+    .map((src) => join("public", src));
+}
+
+/** The site's own list of pages for search engines, undefined without one. */
+export function siteSitemapFile(): string | undefined {
+  const file = join(getUiDir(), `(${getSiteId()})`, "sitemap-pages.ts");
+  return existsSync(file) ? file : undefined;
 }
 
 /** Whether the build has this module. */
@@ -110,11 +117,14 @@ export function siteConfigProblem(): string | undefined {
   if (!isPublicMail(config.mail)) {
     return `${file} needs \`mail\`, an address visitors can write to. Found: ${config.mail ?? "nothing"}`;
   }
-  const noLogo = siteLogoFiles().filter(
-    (logo) => !existsSync(join(getProjectRoot(), logo)),
+  if (config.images === undefined || config.color === undefined) {
+    return `${file} needs \`images\` and \`color\`, or its links and tabs look like another website`;
+  }
+  const noImage = siteImageFiles().filter(
+    (image) => !existsSync(join(getProjectRoot(), image)),
   );
-  if (noLogo.length > 0) {
-    return `${file} names a logo that does not exist: ${noLogo.join(", ")}`;
+  if (noImage.length > 0) {
+    return `${file} names a picture that does not exist: ${noImage.join(", ")}`;
   }
   const unknown = config.api.filter(
     (module) => !isInstallationModuleId(module),

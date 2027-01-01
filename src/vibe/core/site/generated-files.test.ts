@@ -71,13 +71,14 @@ function generate(site: string, side: boolean): z.infer<typeof reportSchema> {
 
 beforeAll(() => {
   project = mkdtempSync(join(tmpdir(), "vibe-two-sites-"));
+  write("public/mark.svg", "<svg/>");
   for (const [id, page] of [
     ["one", "first"],
     ["two", "second"],
   ]) {
     write(
       `src/env/sites/${id}.ts`,
-      `export const site = ${JSON.stringify({ name: id, domain: `${id}.example`, mail: `hi@${id}.dev`, pages: [`(${id})`], api: ["ai", "website"] })};\n`,
+      `export const site = ${JSON.stringify({ name: id, domain: `${id}.example`, mail: `hi@${id}.dev`, color: "#123456", images: { share: "/mark.svg" }, pages: [`(${id})`], api: ["ai", "website"] })};\n`,
     );
     for (const path of ["", `/${page}`]) {
       write(

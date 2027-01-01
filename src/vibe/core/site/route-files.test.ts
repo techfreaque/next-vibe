@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import { SITE_ENV_KEY } from "../../env/site";
+import type { SiteImages } from "./define-site";
 import { siteIdentity } from "./generator";
 import { appImportPath, siteRouteFiles } from "./route-files";
 import { siteConfigProblem } from "./site-config";
@@ -12,6 +13,19 @@ import { siteConfigProblem } from "./site-config";
 const cwd = process.cwd();
 const activeSite = process.env[SITE_ENV_KEY];
 let project = "";
+
+const images = {
+  share: "/mark.svg",
+  mark: "/mark.svg",
+  icon: "/mark.svg",
+  iconFallback: "/mark.svg",
+  touchIcon: "/mark.svg",
+  app192: "/mark.svg",
+  app512: "/mark.svg",
+  maskable192: "/mark.svg",
+  maskable512: "/mark.svg",
+} satisfies SiteImages;
+const look = { images, color: "#123456" } as const;
 
 function write(path: string, source: string): void {
   const file = join(project, path);
@@ -27,7 +41,7 @@ function configure(
 ): void {
   write(
     `src/env/sites/${id}.ts`,
-    `export const site = ${JSON.stringify({ name: id, domain: id, mail, pages, api })};\n`,
+    `export const site = ${JSON.stringify({ name: id, domain: id, mail, ...look, pages, api })};\n`,
   );
 }
 
@@ -42,6 +56,7 @@ beforeEach(() => {
   project = mkdtempSync(join(tmpdir(), "vibe-site-"));
   process.chdir(project);
   process.env[SITE_ENV_KEY] = "one";
+  write("public/mark.svg", "<svg/>");
   page("(one)");
   page("(one)/help");
   page("(two)");
@@ -115,6 +130,20 @@ test("a config without an address people can write to is refused", () => {
   expect(siteConfigProblem()).toContain("Found: nothing");
 });
 
+test("a site shows its own pictures and languages, never those of another", () => {
+  write(
+    "src/env/sites/one.ts",
+    'export const site = { name: "one", domain: "one", mail: "hi@one.dev", pages: ["(one)"], api: [] };\n',
+  );
+  expect(siteConfigProblem()).toContain("needs `images` and `color`");
+  write(
+    "src/env/sites/one.ts",
+    `export const site = ${JSON.stringify({ name: "one", domain: "one", mail: "hi@one.dev", color: look.color, images: { ...images, share: "/gone.jpg" }, languages: ["de"], pages: ["(one)"], api: [] })};\n`,
+  );
+  expect(siteConfigProblem()).toContain("public/gone.jpg");
+  expect(siteIdentity()?.languages).toEqual(["de"]);
+});
+
 test("a site has the pages of the folders it lists, and its own one wins", () => {
   page("(shop)/plans");
   page("(shop)/user/(account)/orders");
@@ -148,7 +177,7 @@ test("one address in two module folders names both files", () => {
 test("a logo must exist, and its files feed the generator", () => {
   write(
     "src/env/sites/one.ts",
-    `export const site = ${JSON.stringify({ name: "One", domain: "one", mail: "hi@one.dev", logo: { light: "/a.svg", dark: "/b.svg" }, pages: ["(one)"], api: [] })};\n`,
+    `export const site = ${JSON.stringify({ name: "One", domain: "one", mail: "hi@one.dev", ...look, logo: { light: "/a.svg", dark: "/b.svg" }, pages: ["(one)"], api: [] })};\n`,
   );
   write("public/a.svg", "<svg/>");
   expect(siteConfigProblem()).toContain("public/b.svg");
@@ -158,13 +187,14 @@ test("a logo must exist, and its files feed the generator", () => {
     id: "one",
     name: "One",
     domain: "one",
+    ...look,
     logo: {
       light: { src: "/a.svg", inline: "data:image/svg+xml;base64,PHN2Zy8+" },
       dark: { src: "/b.svg", inline: "data:image/svg+xml;base64,PHN2Zy8+" },
     },
   });
   process.env[SITE_ENV_KEY] = "two";
-  expect(siteIdentity()).toEqual({ id: "two", name: "two", domain: "two" });
+  expect(siteIdentity()).toEqual({ id: "two", name: "two", domain: "two", ...look });
 });
 
 test("only the site that sells it offers our cloud", async () => {

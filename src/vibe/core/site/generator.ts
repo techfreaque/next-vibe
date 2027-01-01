@@ -26,13 +26,15 @@ import { activeConfigFile, routeAddress, siteRouteFiles } from "./route-files";
 import {
   activeSiteConfig,
   siteConfigProblem,
-  siteLogoFiles,
+  siteImageFiles,
+  siteSitemapFile,
   siteTextsFile,
 } from "./site-config";
 
 const OUTPUT_DIR = `${getSiteGeneratedDir()}/site`;
 const OUTPUT_FILE = `${OUTPUT_DIR}/pages.ts`;
 const TEXTS_FILE = `${OUTPUT_DIR}/texts.ts`;
+const SITEMAP_FILE = `${OUTPUT_DIR}/sitemap-pages.ts`;
 const EMAIL_LOGO_FILE = `${OUTPUT_DIR}/email-logo.ts`;
 
 /** Address patterns of the site's pages. Route groups are no part of them. */
@@ -59,6 +61,9 @@ export function siteIdentity(): SiteIdentity | undefined {
       id: getSiteId(),
       name: config.name,
       domain: config.domain,
+      images: config.images,
+      color: config.color,
+      languages: config.languages,
       ...(config.logo && {
         logo: {
           light: logoImage(config.logo.light),
@@ -80,6 +85,19 @@ function textsSource(): string[] {
       ]
     : [
         `export { siteTexts as SITE_TEXTS } from "@/_pages/(${getSiteId()})/shared-texts/i18n";`,
+      ];
+}
+
+/** Apart from the pages: only the sitemap reads what a site puts in its own. */
+function sitemapSource(): string[] {
+  return siteSitemapFile() === undefined
+    ? [
+        'import type { SitemapPages } from "next-vibe/core/site/sitemap-pages";',
+        "",
+        "export const SITE_SITEMAP_PAGES: SitemapPages | null = null;",
+      ]
+    : [
+        `export { sitemapPages as SITE_SITEMAP_PAGES } from "@/_pages/(${getSiteId()})/sitemap-pages";`,
       ];
 }
 
@@ -112,13 +130,15 @@ export const generator: GeneratorDefinition = {
   needs: {},
   cacheKey: "site",
   perSite: true,
-  output: [OUTPUT_FILE, TEXTS_FILE, EMAIL_LOGO_FILE],
+  output: [OUTPUT_FILE, TEXTS_FILE, SITEMAP_FILE, EMAIL_LOGO_FILE],
   findInputs() {
     return [
       import.meta.path,
       activeConfigFile(),
-      ...siteLogoFiles(),
-      ...[siteTextsFile()].filter((file) => file !== undefined),
+      ...siteImageFiles(),
+      ...[siteTextsFile(), siteSitemapFile()].filter(
+        (file) => file !== undefined,
+      ),
       ...siteRouteFiles("page.tsx").files.map(({ file }) => file),
     ];
   },
@@ -158,6 +178,7 @@ export const generator: GeneratorDefinition = {
     );
     for (const [file, title, source] of [
       [TEXTS_FILE, "Site Texts", textsSource()],
+      [SITEMAP_FILE, "Site Sitemap Pages", sitemapSource()],
       [EMAIL_LOGO_FILE, "Site Email Logo", emailLogoSource()],
     ] as const) {
       await writeGeneratedFile(

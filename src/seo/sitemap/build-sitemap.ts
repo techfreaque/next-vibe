@@ -47,6 +47,7 @@ import { FAQ_UPDATED_DATE } from "@/_pages/(unbottled)/story/uncensored-ai-faq/f
 import { listDiaryEntries } from "@/diary/entries";
 import { DIARY_PATH, diaryEntryPath } from "@/diary/paths";
 import { configScopedTranslation } from "@/env/i18n";
+import { SITE_SITEMAP_PAGES } from "@/generated/site/sitemap-pages";
 import { BLOG_POSTS, blogPostSeoLocales } from "@/seo/blog-posts";
 import { AI_SERVICE_PAGES, aiServicePath } from "@/status/ai/services";
 
@@ -124,6 +125,12 @@ export function collectSitemapEntries(
   storedPages: readonly SitemapStoredPage[] = [],
   onSite: (path: string) => boolean = hasPage,
 ): SitemapEntry[] {
+  if (SITE_SITEMAP_PAGES !== null) {
+    // The site brings its own list: nothing of the shared one belongs to it.
+    return storedPages.flatMap((page) =>
+      "path" in page && onSite(page.path) ? [page] : [],
+    );
+  }
   const entries: SitemapEntry[] = SITEMAP_STATIC_PATHS.map((path) => ({
     path,
     lastmod:

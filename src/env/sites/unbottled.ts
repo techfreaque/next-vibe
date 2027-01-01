@@ -9,6 +9,18 @@ export const site = defineSite({
     dark: "/images/unbottled-logo-dark.webp",
     email: "/images/unbottled-email-logo.png",
   },
+  images: {
+    share: "/og-image.jpg",
+    mark: "/logo.png",
+    icon: "/favicon.svg",
+    iconFallback: "/favicon.ico",
+    touchIcon: "/images/apple-icon.png",
+    app192: "/images/icon-192.png",
+    app512: "/images/icon-512.png",
+    maskable192: "/images/icon-maskable-192.png",
+    maskable512: "/images/icon-maskable-512.png",
+  },
+  color: "#0EA5E9",
   pages: [
     "(unbottled)",
     "(ai)",

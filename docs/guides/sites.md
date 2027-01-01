@@ -22,6 +22,11 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
      mail: "hello@your-domain.com",
      // Optional, small files in public/. Without them only the name shows.
      logo: { light: "/images/logo.webp", dark: "/images/logo-dark.webp" },
+     // Files in public/, all required: see `SiteImages` in define-site.ts.
+     images: { share: "/images/share.jpg", mark: "/images/mark.png" /* ... */ },
+     color: "#0b4350",
+     // Optional. Search engines hear only of these languages.
+     languages: ["en"],
      pages: ["(example)", "(account)", "(tools)"],
      api: ["website", "support"],
    });
@@ -34,6 +39,10 @@ One checkout can hold several websites. Each has a config, `src/env/sites/<id>.t
 5. Run `vibe gen`. It names every module or page folder the config still needs. Then run `vibe check 'src/_pages/(<id>)'` (shells need the quotes) and open every page.
 
 In a fork, add what you do not use to the ignore list in `check.config.ts`, for example `src/_pages/(vibewerk)/**`. Lint and types follow that list. A file that a checked file imports is still read for its types.
+
+## Tell search engines about the pages
+
+The sitemap lists the shared pages the site has. A site with other pages writes `src/_pages/(<id>)/sitemap-pages.ts` with `sitemapPages`, a function that returns their paths. Its list takes the place of the shared one. `src/_pages/(vibewerk)/sitemap-pages.ts` is an example.
 
 ## Say shared texts in the words of a site
 

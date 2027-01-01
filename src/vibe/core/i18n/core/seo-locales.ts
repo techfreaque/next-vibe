@@ -7,6 +7,8 @@
  * this module so they can never disagree.
  */
 
+import { SITE } from "@/generated/site/pages";
+
 import type { CountryLanguage } from "./config";
 
 /**
@@ -20,8 +22,10 @@ import type { CountryLanguage } from "./config";
  * price, credit and context number, India defaults, sibling of hi-IN), and
  * hreflang lets Google serve it to Indian searchers while en-GLOBAL keeps the
  * rest of the English signals. en-GB has its own GBP pricing.
+ *
+ * A site written in fewer languages leaves out the others.
  */
-export const SEO_LOCALES: readonly CountryLanguage[] = [
+const ALL_SEO_LOCALES: readonly CountryLanguage[] = [
   "de-DE",
   "pl-PL",
   "fr-FR",
@@ -35,6 +39,12 @@ export const SEO_LOCALES: readonly CountryLanguage[] = [
   "pt-BR",
   "id-ID",
 ];
+
+export const SEO_LOCALES: readonly CountryLanguage[] = ALL_SEO_LOCALES.filter(
+  (locale) =>
+    SITE.languages?.some((language) => locale.startsWith(`${language}-`)) ??
+    true,
+);
 
 /** hreflang="x-default" target. */
 export const SEO_DEFAULT_LOCALE: CountryLanguage = "en-GLOBAL";

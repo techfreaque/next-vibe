@@ -1,6 +1,25 @@
+import type { Languages } from "../i18n/core/config";
 import type { InstallationModuleId } from "../installation-modules/catalog";
 
 type LogoTheme = "light" | "dark";
+
+/** Addresses of files in `public/`, each starting with a slash. */
+export interface SiteImages {
+  /** What a shared link shows, 1200 x 630 pixels. */
+  share: string;
+  /** The square mark for search engines, 512 x 512 pixels. */
+  mark: string;
+  /** In the browser tab: an SVG, and an ICO for browsers that cannot show it. */
+  icon: string;
+  iconFallback: string;
+  /** On the home screen of a phone: 180 pixels, then 192 and 512. */
+  touchIcon: string;
+  app192: string;
+  app512: string;
+  /** The same with room around the mark: Android cuts them into a shape. */
+  maskable192: string;
+  maskable512: string;
+}
 
 export interface SiteConfig {
   name: string;
@@ -16,6 +35,15 @@ export interface SiteConfig {
    * name shows. `email` is a PNG of 56 x 56 pixels for the head of mails.
    */
   logo?: Readonly<Record<LogoTheme, string> & { email?: string }>;
+  /** Without them a shared link or a tab would show another website. */
+  images: SiteImages;
+  /** Colour of the browser bar on phones. */
+  color: `#${string}`;
+  /**
+   * Languages the public pages are written in. Search engines hear of no other.
+   * Without it: every language of the framework.
+   */
+  languages?: readonly Languages[];
   /**
    * Folders in `src/_pages` whose pages get an address. The folder named after
    * the site wins where a module folder has the same address.
@@ -29,7 +57,10 @@ export interface SiteConfig {
 }
 
 /** What shared code may know about the active site. */
-export interface SiteIdentity extends Pick<SiteConfig, "name" | "domain"> {
+export interface SiteIdentity extends Pick<
+  SiteConfig,
+  "name" | "domain" | "images" | "color" | "languages"
+> {
   id: string;
   /** `inline` keeps the mark visible when the browser loses its connection. */
   logo?: Readonly<Record<LogoTheme, { src: string; inline: string }>>;

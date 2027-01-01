@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { SITE } from "@/generated/site/pages";
 
 import type { CountryLanguage } from "./config";
 import type { TranslatedKeyType } from "./scoped-translation";
@@ -32,7 +33,7 @@ interface GenerateMetadataOptions {
   category: TranslatedKeyType;
   /** Localized copy or the actual description from user-authored content. */
   description: string;
-  /** Absolute 1200x630 share image. Defaults to the site's /og-image.jpg. */
+  /** Absolute 1200x630 share image. Defaults to the one of the site. */
   image?: string;
   imageAlt: TranslatedKeyType;
   keywords: TranslatedKeyType[];
@@ -62,7 +63,8 @@ export function metadataGenerator(
   const groupName = configT("group.name");
   const baseUrl = configT("websiteUrl");
   // The width/height below are only true for 1200x630 images.
-  const image = options.image ?? `${baseUrl.replace(/\/+$/, "")}/og-image.jpg`;
+  const image =
+    options.image ?? `${baseUrl.replace(/\/+$/, "")}${SITE.images.share}`;
 
   const {
     path,
