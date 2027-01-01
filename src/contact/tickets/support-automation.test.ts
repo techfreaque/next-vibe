@@ -456,7 +456,7 @@ describe("quoted history", () => {
       { length: 4000 },
       (_, i) => `> line ${String(i)} https://example.com/p/${String(i)}`,
     ).join("\n");
-    const started = performance.now();
+    const before = process.cpuUsage();
     const parsed = await parseCustomerMail(
       rawMail({
         from: "jane@example.com",
@@ -466,8 +466,9 @@ describe("quoted history", () => {
       }),
     );
     expect(parsed.body).toBe("Still broken.");
-    // ~5 ms without textAsHtml, ~750 ms with it.
-    expect(performance.now() - started).toBeLessThan(250);
+    // ~5 ms of processor time without textAsHtml, ~750 ms with it.
+    const { user, system } = process.cpuUsage(before);
+    expect((user + system) / 1000).toBeLessThan(350);
   });
 });
 
