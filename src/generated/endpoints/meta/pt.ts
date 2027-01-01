@@ -1001,7 +1001,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Atualizar empresa",
     titleShort: "Atualizar empresa",
     description:
-      "Edite os dados da empresa. Você precisa ter o perfil de administrador ou proprietário.",
+      "Nome, morada, números fiscais e logótipo da sua empresa. Podem alterá-los proprietários e administradores.",
     tags: ["Empresas", "Atualizar"],
   },
   "workspace-attention": {

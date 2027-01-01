@@ -8107,7 +8107,8 @@ const chunk0: EndpointMeta[] = [
     aliases: [],
     title: "Update company",
     titleShort: "Update company",
-    description: "Edit company details. Requires Admin or Owner role.",
+    description:
+      "Name, address, tax numbers and logo of your company. Owners and admins can change them.",
     icon: "building",
     category: "companies",
     subCategory: "Company Management",

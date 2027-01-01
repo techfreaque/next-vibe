@@ -1004,9 +1004,9 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   },
   companies_companyId_update_PATCH: {
     title: "Unternehmen bearbeiten",
-    titleShort: "Bearbeiten",
+    titleShort: "Unternehmen bearbeiten",
     description:
-      "Unternehmensdetails bearbeiten. Administrator- oder Inhaberrolle erforderlich.",
+      "Name, Adresse, Steuernummern und Logo deines Unternehmens. Ändern dürfen sie Inhaber und Admins.",
     tags: ["Unternehmen", "Bearbeiten"],
   },
   "workspace-attention": {

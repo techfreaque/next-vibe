@@ -986,7 +986,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   companies_companyId_update_PATCH: {
     title: "कंपनी अपडेट करें",
     titleShort: "कंपनी अपडेट करें",
-    description: "कंपनी का ब्योरा एडिट करें। एडमिन या मालिक रोल ज़रूरी है।",
+    description:
+      "आपकी कंपनी का नाम, पता, टैक्स नंबर और लोगो। इन्हें मालिक और एडमिन बदल सकते हैं।",
     tags: ["कंपनियाँ", "अपडेट"],
   },
   "workspace-attention": {

@@ -993,7 +993,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Edytuj firmę",
     titleShort: "Edytuj firmę",
     description:
-      "Edytuj dane firmy. Wymagana rola Administratora lub Właściciela.",
+      "Nazwa, adres, numery podatkowe i logo Twojej firmy. Zmieniać je mogą właściciele i administratorzy.",
     tags: ["Firmy", "Edytuj"],
   },
   "workspace-attention": {

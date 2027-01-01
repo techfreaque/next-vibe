@@ -999,7 +999,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Aktualizovať spoločnosť",
     titleShort: "Aktualizovať spoločnosť",
     description:
-      "Upraviť údaje o firme. Vyžaduje rolu správcu alebo vlastníka.",
+      "Názov, adresa, daňové čísla a logo vašej firmy. Meniť ich môžu vlastníci a administrátori.",
     tags: ["Firmy", "Aktualizovať"],
   },
   "workspace-attention": {

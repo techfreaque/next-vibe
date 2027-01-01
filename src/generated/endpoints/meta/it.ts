@@ -1001,7 +1001,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Modifica azienda",
     titleShort: "Modifica azienda",
     description:
-      "Modifica i dati aziendali. Devi essere proprietario o amministratore.",
+      "Nome, indirizzo, numeri fiscali e logo della tua azienda. Possono modificarli proprietari e amministratori.",
     tags: ["Aziende", "Aggiornamento"],
   },
   "workspace-attention": {
