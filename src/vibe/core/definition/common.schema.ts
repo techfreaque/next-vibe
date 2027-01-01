@@ -92,18 +92,33 @@ export function isStringQueryField(
   return isStringAtPath(schema, field.replace(/\[(\d+)\]/g, ".$1").split("."));
 }
 
+/** A value that names no moment is refused, never kept as an Invalid Date. */
 export const dateSchema = z
   .union([z.string(), z.date(), z.coerce.number()])
-  .transform((val): Date => {
+  .transform((val, context): Date => {
     if (val instanceof Date) {
       return val;
     }
     // Tolerate a JSON-quoted ISO string ("\"2026-01-05T00:00:00.000Z\"") from
     // older clients that JSON.stringify'd Dates into GET query params.
-    if (typeof val === "string" && val.length > 1 && val.startsWith('"')) {
-      return new Date(val.replaceAll('"', ""));
+    const text =
+      typeof val === "string" && val.length > 1 && val.startsWith('"')
+        ? val.replaceAll('"', "")
+        : val;
+    const moment = new Date(text);
+    // "2027-02-31" would silently become a day in March.
+    const day =
+      typeof text === "string"
+        ? /^\d{4}-\d{2}-(\d{2})$/.exec(text)?.[1]
+        : undefined;
+    if (
+      Number.isNaN(moment.getTime()) ||
+      (day !== undefined && moment.getUTCDate() !== Number(day))
+    ) {
+      context.addIssue({ code: "invalid_type", expected: "date", input: val });
+      return z.NEVER;
     }
-    return new Date(val);
+    return moment;
   });
 
 // Runtime: accepts any string (emoji, IconKey), Type: IconKey

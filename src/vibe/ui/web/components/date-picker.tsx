@@ -156,9 +156,9 @@ export function DatePicker({
     (refused || unreadable !== undefined) && !inputProps["aria-invalid"];
 
   return (
-    <div className={cn("flex min-w-0 flex-wrap", className)} style={style}>
+    <div className={cn("flex min-w-0 flex-col", className)} style={style}>
       {/* Date input */}
-      <div className="relative min-w-0 flex-1">
+      <div className="relative min-w-0">
         <Input
           type="text"
           {...inputProps}
@@ -207,7 +207,7 @@ export function DatePicker({
       </div>
 
       {showRefusal && (
-        <p role="alert" className="w-full pt-1 text-sm text-destructive">
+        <p role="alert" className="pt-1 text-sm text-destructive">
           {t("formErrors.date", {
             example: (formatter ?? new Intl.DateTimeFormat("sv")).format(
               new Date(exampleYear, 11, 31),
