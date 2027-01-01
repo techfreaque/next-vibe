@@ -546,9 +546,14 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
       for (const task of await readdir("/proc/self/task")) {
         const pids = await readFile(`/proc/self/task/${task}/children`, "utf8");
         for (const pid of pids.split(" ").filter(Boolean)) {
-          const command = await readFile(`/proc/${pid}/cmdline`, "utf8");
-          if (command.includes("pyodide")) {
-            found.push(getPriority(Number(pid)));
+          // Another child may end between the list and this line.
+          try {
+            const command = await readFile(`/proc/${pid}/cmdline`, "utf8");
+            if (command.includes("pyodide")) {
+              found.push(getPriority(Number(pid)));
+            }
+          } catch {
+            continue;
           }
         }
       }
