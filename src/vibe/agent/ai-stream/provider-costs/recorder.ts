@@ -85,7 +85,7 @@ type AttemptRow = NewProviderGenerationAttempt & { id: string };
 
 async function upsertAttempt(
   row: AttemptRow,
-  /** A kept row never overwrites one whose end was already written. */
+  /** A kept row never overwrites one whose end or id was already written. */
   keptEarlier = false,
 ): Promise<void> {
   const nanoGptProvider: string = ApiProvider.NANO_GPT;
@@ -152,7 +152,12 @@ async function upsertAttempt(
         endedAt: row.endedAt,
       },
       setWhere: keptEarlier
-        ? isNull(providerGenerationAttempts.endedAt)
+        ? and(
+            isNull(providerGenerationAttempts.endedAt),
+            row.generationId
+              ? undefined
+              : isNull(providerGenerationAttempts.generationId),
+          )
         : undefined,
     });
 }

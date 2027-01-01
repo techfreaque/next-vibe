@@ -20,8 +20,8 @@
  * the JSON body (`generation_id`, `id`), the cost from the body's
  * `usage.cost`. A video job is submitted, then polled: its attempt stays open
  * until a poll (GET /api/v1/videos/<job>) reports a terminal status with the
- * id and cost. A job whose poll never ends keeps no cost here and gets the
- * deferred lookup like a cut-off chat stream.
+ * cost. Its id is stored when the job is accepted, because another worker can
+ * finish it: such a job gets the deferred lookup like a cut-off chat stream.
  *
  * The turn also reads from here:
  * - `latestGenerationIdSince`: the in-flight request's id for a cut-off
@@ -99,7 +99,10 @@ export interface GenerationAttemptRecord {
 
 /** Persists attempts. Never rejects (failures are the recorder's to log). */
 export interface GenerationAttemptRecorder {
-  /** Response headers arrived (the attempt is billed from here on). */
+  /**
+   * Response headers arrived (the attempt is billed from here on). Called
+   * again for an accepted video job, once its body named the id.
+   */
   started(record: Readonly<GenerationAttemptRecord>): Promise<void>;
   /** The body ended, was cancelled or failed. */
   ended(record: Readonly<GenerationAttemptRecord>): Promise<void>;
@@ -663,8 +666,16 @@ export class OpenRouterGenerationAttempts {
           !VIDEO_TERMINAL.has(status) &&
           attempt.reportedCostUsd === null
         ) {
-          // Video job accepted: id and cost arrive with its terminal poll.
+          // Video job accepted: the cost arrives with its terminal poll, which
+          // a chat's hand-over, a stop or a restart can move out of this process.
           this.videoJobs.set(jobId, attempt);
+          if (!attempt.generationId) {
+            attempt.receiptUnavailableReason = `HTTP ${response.status} accepted without a generation id`;
+          }
+          const accepted = snapshot(attempt);
+          attempt.persisted = attempt.persisted.then(() =>
+            this.options.recorder.started(accepted),
+          );
           return;
         }
         this.finish(attempt, "body");

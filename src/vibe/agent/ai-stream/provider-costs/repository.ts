@@ -350,6 +350,7 @@ export class ProviderCostsRepository {
       let failed = 0;
       let ledgered = 0;
       let absorbedCostUsd = 0;
+      const absorbedRequests: string[] = [];
       let nanoLookups = 0;
       let nextNanoGptCallAt = 0;
       const failedAttempts: {
@@ -493,6 +494,12 @@ export class ProviderCostsRepository {
           !(isEstimate && row.endedBy === "cancelled")
         ) {
           absorbedCostUsd += cost;
+          if (cost > 0) {
+            // "open": nobody here saw it end (handed over, stopped, restart).
+            absorbedRequests.push(
+              `${row.generationId ?? row.id}:${row.modelId ?? "-"}:$${cost}:${row.absorptionReason ?? row.endedBy ?? "open"}`,
+            );
+          }
         }
       }
 
@@ -501,6 +508,7 @@ export class ProviderCostsRepository {
           "[ProviderCosts] Provider requests billed outside the ledger",
           {
             absorbedCostUsd: Math.round(absorbedCostUsd * 1e6) / 1e6,
+            requests: absorbedRequests.slice(0, 20).join(", "),
             rows: rows.length,
             ledgered,
             notFound,

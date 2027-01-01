@@ -19,6 +19,7 @@ import {
   createDbGenerationAttemptRecorder,
   scheduleUnchargedProviderReceipt,
   settleRefusedJobSoon,
+  trackOpenRouterFetch,
 } from "./recorder";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -97,6 +98,47 @@ describe("settleRefusedJobSoon", () => {
     const row = await readRow(refused.id);
     expect(row?.ledgered).toBe(false);
     expect(row?.lookupState).toBe("pending");
+    expect(row?.nextLookupAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("finds an accepted job again that another worker finishes", async () => {
+    // The chat hands the job over after submit, so no poll reaches this tracker.
+    const jobId = `gen-vid-${stamp}-HandedOver`;
+    const submit = trackOpenRouterFetch(
+      Object.assign(
+        () =>
+          Promise.resolve(
+            Response.json({ id: jobId, status: "pending" }, { status: 202 }),
+          ),
+        { preconnect: fetch.preconnect },
+      ),
+      { logger, modelId: "grok-imagine-video-1.5-lite" },
+    );
+    await submit("https://openrouter.ai/api/v1/videos", {
+      method: "POST",
+      body: JSON.stringify({ model: "x-ai/grok-imagine-video-1.5-lite" }),
+    });
+    const find = async (): Promise<string | undefined> =>
+      (
+        await db
+          .select({ id: providerGenerationAttempts.id })
+          .from(providerGenerationAttempts)
+          .where(eq(providerGenerationAttempts.generationId, jobId))
+      )[0]?.id;
+    let stored = await find();
+    for (let i = 0; i < 100 && !stored; i++) {
+      await Bun.sleep(10);
+      stored = await find();
+    }
+    if (!stored) {
+      expect.unreachable("The accepted job's id was not stored");
+    }
+    rowIds.push(stored);
+    expect((await readRow(stored))?.lookupState).toBe("pending");
+
+    await settleRefusedJobSoon(jobId, logger);
+    const row = await readRow(stored);
+    expect(row?.ledgered).toBe(false);
     expect(row?.nextLookupAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
