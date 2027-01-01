@@ -42,7 +42,13 @@ const content: DatasetContent = {
 };
 
 /** A dataset repository in memory that speaks the three calls we use. */
-const hub = { files: new Map<string, string>(), head: 0, commits: 0, reject: false };
+const hub = {
+  files: new Map<string, string>(),
+  head: 0,
+  commits: 0,
+  reject: false,
+  silent: false,
+};
 const server = Bun.serve({
   port: 0,
   async fetch(request) {
@@ -71,6 +77,9 @@ const server = Bun.serve({
       }
       hub.head += 1;
       hub.commits += 1;
+      if (hub.silent) {
+        await Bun.sleep(400);
+      }
       return Response.json({ commitOid: `sha${String(hub.head)}` });
     }
     const path = pathname.split(`/resolve/sha${String(hub.head)}/`)[1];
@@ -98,6 +107,7 @@ beforeEach(() => {
   hub.head = 0;
   hub.commits = 0;
   hub.reject = false;
+  hub.silent = false;
 });
 
 describe("files", () => {
@@ -229,6 +239,20 @@ describe("release", () => {
       { today: "2026-12-30", dryRun: false },
     );
     expect(wrongToken).toMatchObject({ ok: false, httpStatus: 401 });
+  });
+
+  test("a commit that lands without an answer counts as published", async () => {
+    hub.silent = true;
+    const release = await releaseDataset(
+      { ...target, commitTimeoutMs: 100 },
+      content,
+      { today: "2026-12-30", dryRun: false },
+    );
+    expect(release).toMatchObject({
+      ok: true,
+      value: { changed: true, commit: "sha1", lostAnswer: expect.any(String) },
+    });
+    expect(hub.commits).toBe(1);
   });
 
   test("card and manifest name the same version", async () => {

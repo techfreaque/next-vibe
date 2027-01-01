@@ -5,7 +5,11 @@ import "server-only";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { z } from "zod";
 
-import { HUB_REQUEST_TIMEOUT_MS, HUB_URL } from "./constants";
+import {
+  HUB_COMMIT_TIMEOUT_MS,
+  HUB_REQUEST_TIMEOUT_MS,
+  HUB_URL,
+} from "./constants";
 
 export type HubResult<T> =
   | { ok: true; value: T }
@@ -16,6 +20,8 @@ export interface HubTarget {
   token: string;
   /** Tests point this at their own server. */
   hubUrl?: string;
+  /** Tests shorten it. */
+  commitTimeoutMs?: number;
 }
 
 const headSchema = z.object({ sha: z.string().min(1) });
@@ -36,7 +42,11 @@ async function call(
         ...(init ? { "Content-Type": "application/x-ndjson" } : {}),
       },
       body: init?.body,
-      signal: AbortSignal.timeout(HUB_REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(
+        init
+          ? (target.commitTimeoutMs ?? HUB_COMMIT_TIMEOUT_MS)
+          : HUB_REQUEST_TIMEOUT_MS,
+      ),
     });
     const text = await response.text();
     if (!response.ok) {

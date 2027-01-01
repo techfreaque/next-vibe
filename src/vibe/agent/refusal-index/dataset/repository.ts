@@ -253,7 +253,14 @@ export class RefusalDatasetRepository {
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
-      const { changed, stamp, commit, files, changes } = release.value;
+      const { changed, stamp, commit, files, changes, lostAnswer } =
+        release.value;
+      if (lostAnswer !== undefined) {
+        logger.warn(
+          "[RefusalDataset] Hugging Face took the release but never answered",
+          { repo, version: stamp.version, detail: lostAnswer },
+        );
+      }
       const datasetUrl = `${HUB_URL}/datasets/${repo}`;
       if (commit !== null) {
         await writePublication({

@@ -35,6 +35,8 @@ export interface ReleaseOutcome {
   commit: string | null;
   files: DatasetFile[];
   changes: string[];
+  /** Why the commit call failed although Hugging Face holds the release. */
+  lostAnswer?: string;
 }
 
 function parseManifest(
@@ -58,6 +60,27 @@ function parseManifest(
     // A broken manifest is replaced by the next release.
     return null;
   }
+}
+
+/**
+ * The commit that holds `upload` although the commit call failed without a
+ * refusal: Hugging Face can finish a commit whose answer never arrives.
+ */
+async function findUnansweredCommit(
+  target: HubTarget,
+  parent: string,
+  upload: readonly { path: string; content: string }[],
+  failure: { httpStatus: number | null },
+): Promise<string | null> {
+  if (failure.httpStatus !== null && failure.httpStatus < 500) {
+    return null;
+  }
+  const head = await readHead(target);
+  if (!head.ok || head.value === parent) {
+    return null;
+  }
+  const differing = await differingPaths(target, head.value, upload);
+  return differing.ok && differing.value.length === 0 ? head.value : null;
 }
 
 /** Paths whose content on Hugging Face differs from ours. */
@@ -156,7 +179,25 @@ export async function releaseDataset(
     ),
   );
   if (!commit.ok) {
-    return commit;
+    const landed = await findUnansweredCommit(
+      target,
+      head.value,
+      upload,
+      commit,
+    );
+    return landed === null
+      ? commit
+      : {
+          ok: true,
+          value: {
+            changed: true,
+            stamp,
+            commit: landed,
+            files,
+            changes,
+            lostAnswer: commit.detail,
+          },
+        };
   }
   const unlike = await differingPaths(target, commit.value, upload);
   if (!unlike.ok) {

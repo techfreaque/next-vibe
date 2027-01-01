@@ -10,6 +10,8 @@ export const DATASET_LICENSE_URL =
 
 export const HUB_URL = "https://huggingface.co";
 export const HUB_REQUEST_TIMEOUT_MS = 30_000;
+/** Hugging Face works up to 60 s on a commit (docs/hub/storage-limits). */
+export const HUB_COMMIT_TIMEOUT_MS = 90_000;
 
 /** platform_kv row with the last release that was read back byte by byte. */
 export const PUBLICATION_KV_KEY = "refusal-index:dataset-publication" as const;
