@@ -14,12 +14,12 @@ export const translations: typeof enTranslations = {
     now: "Pengguna gratis saat ini lebih banyak daripada yang bisa kami layani.",
     day: "Hari ini pengunjung lebih banyak daripada yang bisa kami layani gratis.",
     sameForAll: "Ini berlaku untuk semua orang.",
-    sameForReturning: "Semua yang pernah ke sini juga menunggu.",
-    sameForOthers: "Bukan karena Anda: yang lain juga menunggu.",
+    sameForReturning: "Ini berlaku untuk semua orang.",
+    sameForOthers: "Ini berlaku untuk semua orang.",
     modelsChat: "Obrolan gratis dengan model besar dijeda untuk semua orang.",
     modelsAny: "Pemakaian gratis model besar dijeda untuk semua orang.",
     shareWhy:
-      "Pemakaian gratis punya jatah per hari, supaya cukup untuk banyak orang.",
+      "Pengunjung sedang ramai, jadi hari ini semua orang mendapat jatah gratis lebih kecil.",
     deviceWhy:
       "Obrolan gratis punya jatah harian untuk tiap perangkat dan jaringan.",
     runningWhy:

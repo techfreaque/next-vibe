@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     now: "Il y a en ce moment plus d'utilisateurs gratuits que nous ne pouvons en servir.",
     day: "Il y a aujourd'hui plus de monde que nous ne pouvons en servir gratuitement.",
     sameForAll: "C'est pareil pour tous.",
-    sameForReturning: "Tous ceux qui ont déjà chatté attendent.",
-    sameForOthers: "D'autres que vous attendent aussi.",
+    sameForReturning: "C'est pareil pour tous.",
+    sameForOthers: "C'est pareil pour tous.",
     modelsChat:
       "Le chat gratuit avec les grands modèles est en pause pour tous.",
     modelsAny: "L'usage gratuit des grands modèles est en pause pour tous.",
     shareWhy:
-      "L'usage gratuit est réparti en une part par jour, pour que beaucoup en profitent.",
+      "Il y a beaucoup de trafic : aujourd'hui, chacun reçoit une part gratuite plus petite.",
     deviceWhy:
       "Le chat gratuit prévoit une part par jour pour chaque appareil et chaque réseau.",
     runningWhy:

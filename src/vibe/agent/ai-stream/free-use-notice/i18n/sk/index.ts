@@ -14,12 +14,13 @@ export const translations: typeof enTranslations = {
     now: "Zadarmo nás teraz používa viac ľudí, než stíhame obslúžiť.",
     day: "Dnes prišlo viac ľudí, než stíhame obslúžiť zadarmo.",
     sameForAll: "Platí to pre všetkých.",
-    sameForReturning: "Čakajú všetci, ktorí tu už četovali.",
-    sameForOthers: "Nie je to tebou: čakajú aj iní.",
+    sameForReturning: "Platí to pre všetkých.",
+    sameForOthers: "Platí to pre všetkých.",
     modelsChat: "Bezplatný čet s väčšími modelmi je pozastavený pre všetkých.",
     modelsAny:
       "Bezplatné používanie väčších modelov je pozastavené pre všetkých.",
-    shareWhy: "Zadarmo je na každý deň podiel, aby sa ušlo mnohým.",
+    shareWhy:
+      "Návštevnosť je veľká, preto dnes každý dostáva menší bezplatný podiel.",
     deviceWhy: "Bezplatný čet má denný podiel pre každé zariadenie a sieť.",
     runningWhy:
       "Táto odpoveď míňa zvyšok tvojich bezplatných kreditov. Keď skončí, môžeš odoslať túto správu.",
