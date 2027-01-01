@@ -39,6 +39,9 @@ export const CODING_AGENT_CHILD_ENV: Readonly<Record<string, string>> = {
   [CODING_AGENT_PID_ENV]: String(process.pid),
 };
 
+/** Folder of the `rm` stand-in Claude Code puts on the PATH of its commands. */
+const CLAUDE_RM_CHECK = join(".claude", "rm-guard");
+
 type Env = Readonly<Record<string, string | undefined>>;
 
 /** The agent this process works for. Claude Code names itself in CLAUDE_PID. */
@@ -56,10 +59,14 @@ export function codingAgentChildEnv<E extends Env>(env: E, cwd: string): E {
       const path = (env.PATH ?? "")
         .split(delimiter)
         .filter((entry) => entry !== guard);
+      // Claude Code's own rm check runs the next rm after its LAST entry on
+      // PATH: a copy inherited from the parent would skip ours if it stayed behind.
+      const first = path.filter((entry) => entry.includes(CLAUDE_RM_CHECK));
+      const rest = path.filter((entry) => !first.includes(entry));
       return {
         ...env,
         ...CODING_AGENT_CHILD_ENV,
-        PATH: [guard, ...path].join(delimiter),
+        PATH: [...first, guard, ...rest].join(delimiter),
       };
     }
     const parent = dirname(directory);

@@ -269,7 +269,10 @@ void describe("spawning Codex", () => {
       relativeEntry,
       install,
       dirname(process.execPath),
-      env.PATH ?? "",
+      // A Claude Code shell's own rm check goes in front of the guard, by design.
+      ...(env.PATH ?? "")
+        .split(delimiter)
+        .filter((entry) => !entry.includes("rm-guard")),
     ].join(delimiter);
     env.PATHEXT = ".CMD;.EXE";
     env.COMSPEC = join(project, "cmd.exe");
