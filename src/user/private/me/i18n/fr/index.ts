@@ -347,8 +347,6 @@ export const translations: typeof enTranslations = {
           "Saisissez votre mot de passe actuel pour changer d’adresse e-mail.",
         currentPasswordIncorrect:
           "Ce mot de passe est incorrect. Votre adresse e-mail n’a pas été modifiée.",
-        disposableEmail:
-          "Les adresses jetables ne sont pas acceptées. Utilisez une adresse e-mail permanente.",
       },
       unauthorized: {
         title: "Non autorisé",

@@ -342,8 +342,6 @@ export const translations: typeof enTranslations = {
           "Ak chceš zmeniť e-mailovú adresu, zadaj aktuálne heslo.",
         currentPasswordIncorrect:
           "Heslo nie je správne. Tvoja e-mailová adresa zostáva rovnaká.",
-        disposableEmail:
-          "Použi trvalú e-mailovú adresu. Jednorazové schránky nepodporujeme.",
       },
       unauthorized: {
         title: "Vyžaduje sa prihlásenie",

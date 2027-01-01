@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Farming geblockt",
     title: "Gratis-Credit-Farming geblockt",
     description:
-      "Abgewehrte Versuche, Gratis-Credits abzugreifen, pro Bucket: Subnetz-Kontingent voll (Konten oder Gäste), doppelte E-Mail, Wegwerf-E-Mail. Ein Ausschlag heißt: Hier farmt jemand.",
+      "Abgewehrte Versuche, Gratis-Credits abzugreifen, pro Bucket: Subnetz-Kontingent voll (Konten oder Gäste). Ein Ausschlag heißt: Hier farmt jemand.",
     fields: {
       resolution: { label: "Auflösung", description: "Berechnungszeitrahmen" },
       range: { label: "Bereich", description: "Abzufragender Zeitraum" },

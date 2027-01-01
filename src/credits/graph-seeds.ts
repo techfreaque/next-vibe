@@ -523,7 +523,7 @@ export const graphSeeds: GraphSeedEntry[] = [
     slug: "free-credit-farming",
     name: "Free Credit Farming",
     description:
-      "Blocked free-credit farming attempts per day (subnet budget full, duplicate or disposable email) with a 7-day EMA. Alerts when more than 25 attempts are blocked in a day.",
+      "Blocked free-credit farming attempts per day (subnet budget full) with a 7-day EMA. Alerts when more than 25 attempts are blocked in a day.",
     config: freeCreditFarmingConfig,
   },
 ];

@@ -2,7 +2,7 @@
  * Credits Farming Blocked - Repository
  * Server-only. DB access.
  * Count of blocked free-credit farming attempts (anti_farming_events, enforced rules)
- * per resolution bucket: subnet budget hits, duplicate and disposable emails.
+ * per resolution bucket, such as subnet budget hits.
  */
 
 import "server-only";

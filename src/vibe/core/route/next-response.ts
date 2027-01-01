@@ -474,7 +474,7 @@ export function wrapErrorResponse(
   } else if (errorCode >= 500) {
     logger.error(`API Error: ${logChain.join("\n")}`, logMeta);
   } else {
-    // Any other refusal (wrong code, taken email, throwaway inbox, invalid
+    // Any other refusal (wrong code, taken email, invalid
     // login, CSRF, validation). Same shape as the 402 row: the translated
     // chain carried the locale and per-person values (an email address, a
     // code age), one row per language and sentence. HTTP rows group by caller and

@@ -324,11 +324,6 @@ export const translations: typeof enTranslations = {
       description: "Akun dengan email ini sudah ada",
       detail: "Akun dengan email ini sudah terdaftar. Langsung masuk saja.",
     },
-    disposableEmail: {
-      title: "Perlu email permanen",
-      detail:
-        "Email sekali pakai tidak bisa digunakan untuk mendaftar. Pakai alamat email permanen.",
-    },
     userNotFound: "Akun untuk {{email}} tidak ditemukan",
     forbidden: {
       title: "Akses ditolak",

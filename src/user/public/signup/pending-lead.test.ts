@@ -1306,6 +1306,41 @@ it("limits the codes of all unused forwarding domains together, and nobody else'
   }
 });
 
+it("sends a code to everybody on a throwaway mail service, whatever the number", async () => {
+  const { issueSignupChallenge, MAX_MAIL_NETWORK_SENDS } =
+    await import("./pending");
+  const { setMxResolverForTests } = await import("./disposable-mx");
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const deliver = mock(async () => "fixture-msg-id");
+  setMxResolverForTests(async () => ["mx.smtp.is"]);
+  try {
+    for (let i = 0; i < MAX_MAIL_NETWORK_SENDS + 4; i++) {
+      const leadId = randomUUID();
+      await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+      const sent = await issueSignupChallenge(
+        {
+          leadId,
+          email: `${leadId}@rotating-${i % 2}.example`,
+          passwordHash: "fixture",
+          privateName: "Fixture",
+          publicName: "Fixture",
+          subscribeToNewsletter: false,
+          locale: defaultLocale,
+        },
+        null,
+        `192.0.2.${100 + i}`,
+        createEndpointLogger(false, defaultLocale),
+        t,
+        deliver,
+      );
+      expect(sent.success).toBe(true);
+    }
+    expect(deliver).toHaveBeenCalledTimes(MAX_MAIL_NETWORK_SENDS + 4);
+  } finally {
+    setMxResolverForTests(null);
+  }
+});
+
 it("throttles OTP sends per shared catch-all mail network across rotating domains, leads and IPs without affecting real users", async () => {
   // Prod 2026-12-20 04:00Z: 403 OTP mails to rotating .biz.id/.my.id/.web.id
   // domains over Cloudflare Email Routing filled hi@'s Mailcow outbound

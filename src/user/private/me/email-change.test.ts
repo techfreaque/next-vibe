@@ -333,6 +333,15 @@ describe("email change via confirm link", () => {
     }
   }, 90_000);
 
+  it("moves the account to a throwaway inbox like to any other", async () => {
+    const user = await signup(address("throwaway-old"));
+    const wanted = `test-${tag()}@mailinator.com`;
+    const asked = await requestChange(user, wanted);
+    expect(asked.success, asked.message).toBe(true);
+    expect((await confirm(mailedToken(wanted))).success).toBe(true);
+    expect((await row(user.id)).email).toBe(wanted);
+  }, 90_000);
+
   it("needs the current password, and changes nothing without it", async () => {
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const current = address("pw");

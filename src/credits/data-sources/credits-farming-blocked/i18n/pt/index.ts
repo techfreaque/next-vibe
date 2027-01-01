@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Abusos bloqueados",
     title: "Bloqueios de abuso de créditos gratuitos",
     description:
-      "Tentativas bloqueadas de abuso de créditos gratuitos por intervalo: cota da sub-rede esgotada (contas ou visitantes), e-mail duplicado ou e-mail descartável. Um pico indica que alguém está tentando burlar o limite gratuito.",
+      "Tentativas bloqueadas de abuso de créditos gratuitos por intervalo: cota da sub-rede esgotada (contas ou visitantes). Um pico indica que alguém está tentando burlar o limite gratuito.",
     fields: {
       resolution: { label: "Resolução", description: "Período de cálculo" },
       range: {

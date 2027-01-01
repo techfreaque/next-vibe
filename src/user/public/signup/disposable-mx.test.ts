@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   hasDisposableMx,
+  isUndeliverableEmail,
   mailNetworkKey,
-  screenEmailAddress,
   setMxResolverForTests,
   signupDomainStatus,
   type UndeliverableDomainReason,
@@ -143,11 +143,12 @@ describe("domains that cannot receive mail", () => {
     expect(await signupDomainStatus("flaky.example")).toBe("ok");
   });
 
-  it("screens an address the same way for signup and address changes", async () => {
-    perDomainMx({ "mail.own.example": [OWN_IP] });
-    expect(await screenEmailAddress("a@own.example")).toBe("ok");
+  it("accepts a throwaway address and refuses one that cannot receive mail", async () => {
+    setMxResolverForTests(async () => ["mx.smtp.is"]);
+    expect(await isUndeliverableEmail("a@rotating.example")).toBe(false);
+    expect(await isUndeliverableEmail("a@mailinator.com")).toBe(false);
     setMxResolverForTests(async () => []);
-    expect(await screenEmailAddress("a@parked.example")).toBe("undeliverable");
-    expect(await screenEmailAddress("no-domain")).toBe("undeliverable");
+    expect(await isUndeliverableEmail("a@parked.example")).toBe(true);
+    expect(await isUndeliverableEmail("no-domain")).toBe(true);
   });
 });

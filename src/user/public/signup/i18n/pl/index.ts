@@ -320,10 +320,6 @@ export const translations: typeof enTranslations = {
       description: "Konto z tym adresem e-mail już istnieje",
       detail: "Konto z tym adresem e-mail już istnieje. Po prostu się zaloguj.",
     },
-    disposableEmail: {
-      title: "Wymagany stały adres e-mail",
-      detail: "Tymczasowe skrzynki odpadają. Podaj stały adres e-mail.",
-    },
     userNotFound: "Nie znaleziono konta dla {{email}}",
     forbidden: {
       title: "Dostęp Zabroniony",

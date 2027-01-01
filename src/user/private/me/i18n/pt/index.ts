@@ -342,8 +342,6 @@ export const translations: typeof enTranslations = {
         currentPasswordRequired: "Digite sua senha atual para trocar o e-mail.",
         currentPasswordIncorrect:
           "Senha incorreta. Seu e-mail continua o mesmo.",
-        disposableEmail:
-          "Use um endereço de e-mail permanente. Endereços descartáveis não são aceitos.",
       },
       unauthorized: {
         title: "Acesso restrito",

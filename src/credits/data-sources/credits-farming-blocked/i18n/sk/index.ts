@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Zablokované pokusy o zneužitie",
     title: "Zablokované pokusy o zneužitie bezplatných kreditov",
     description:
-      "Počet zablokovaných pokusov o hromadné získavanie bezplatných kreditov za interval. Dôvody zahŕňajú vyčerpaný limit podsiete pre účty alebo hostí, opakované použitie tej istej adresy a dočasný e-mail. Prudký nárast naznačuje zneužitie.",
+      "Počet zablokovaných pokusov o hromadné získavanie bezplatných kreditov za interval. Dôvodom je vyčerpaný limit podsiete pre účty alebo hostí. Prudký nárast naznačuje zneužitie.",
     fields: {
       resolution: {
         label: "Časový krok",

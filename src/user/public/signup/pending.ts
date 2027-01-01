@@ -82,10 +82,10 @@ export const CONFIRMATION_TTL = 30 * MINUTE;
 export const REMINDER_CONFIRMATION_TTL = 24 * HOUR;
 const MAX_SENDS = 5;
 /**
- * Hourly OTP cap per shared mail network (self-hosted farm MX IP or
- * catch-all forwarding MX on an evidenced throwaway TLD family such as
- * .my.id / .biz.id / .web.id). Keeps a rotating-IP farm from exhausting the
- * outbound SMTP quota for real users while still allowing signups to proceed.
+ * Hourly OTP cap per shared mail network (self-hosted MX IP or catch-all
+ * forwarding MX on a farmed TLD family such as .my.id / .biz.id / .web.id).
+ * Keeps a rotating-IP farm from exhausting the outbound SMTP quota for real
+ * users. Known throwaway services have none: many strangers share one.
  */
 export const MAX_MAIL_NETWORK_SENDS = 6;
 const ADDRESS_SEND_WINDOW = 4 * HOUR;
@@ -254,7 +254,10 @@ export async function issueSignupChallenge(
   const domain = emailDomain(input.email);
   const mailNetwork =
     !deferDelivery && domain ? await mailNetworkKey(domain) : null;
-  const mailNetworkScope = mailNetwork ? `mailnet:${mailNetwork}` : null;
+  const mailNetworkScope =
+    mailNetwork && !mailNetwork.startsWith("mx-disposable:")
+      ? `mailnet:${mailNetwork}`
+      : null;
   const budgets = new Map<string, number>([
     [`lead:${input.leadId}`, MAX_SENDS],
     [addressKey, MAX_ADDRESS_SENDS],

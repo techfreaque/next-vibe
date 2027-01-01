@@ -343,8 +343,6 @@ export const translations: typeof enTranslations = {
           "Masukkan kata sandi saat ini untuk mengganti alamat email.",
         currentPasswordIncorrect:
           "Kata sandi salah. Alamat email Anda tidak berubah.",
-        disposableEmail:
-          "Gunakan alamat email tetap. Alamat email sekali pakai tidak bisa digunakan.",
       },
       unauthorized: {
         title: "Perlu masuk",

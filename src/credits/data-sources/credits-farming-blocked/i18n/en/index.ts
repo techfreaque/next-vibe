@@ -4,7 +4,7 @@ export const translations = {
     titleShort: "Farming Blocked",
     title: "Free Credit Farming Blocked",
     description:
-      "Blocked free-credit farming attempts per bucket: subnet budget full (accounts or guests), duplicate email, disposable email. A spike means someone is farming.",
+      "Blocked free-credit farming attempts per bucket: subnet budget full (accounts or guests). A spike means someone is farming.",
     fields: {
       resolution: { label: "Resolution", description: "Computation timeframe" },
       range: { label: "Range", description: "Time range to query" },

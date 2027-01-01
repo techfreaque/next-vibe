@@ -343,8 +343,6 @@ export const translations: typeof enTranslations = {
           "Gib dein aktuelles Passwort ein, um die E-Mail-Adresse zu ändern.",
         currentPasswordIncorrect:
           "Das Passwort stimmt nicht. Deine E-Mail-Adresse bleibt unverändert.",
-        disposableEmail:
-          "Wegwerf-Postfächer sind ausgeschlossen. Nutzen Sie eine dauerhafte E-Mail-Adresse.",
       },
       unauthorized: {
         title: "Nicht autorisiert",

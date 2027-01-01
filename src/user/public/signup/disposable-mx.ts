@@ -9,7 +9,6 @@ import { DISPOSABLE_MX_HOSTS, DISPOSABLE_MX_IPS } from "./disposable-mx-hosts";
 import {
   disposableEmailDomain,
   emailDomain,
-  isDisposableEmail,
   isDisposableMxHost,
   isMajorMxHost,
 } from "./email-identity";
@@ -353,26 +352,8 @@ export async function signupDomainStatus(
   }
 }
 
-/** MX check for a full email address (false when it has no domain) */
-export async function isDisposableEmailByMx(email: string): Promise<boolean> {
+/** Whether no mail can reach the address. Throwaway inboxes are welcome. */
+export async function isUndeliverableEmail(email: string): Promise<boolean> {
   const domain = emailDomain(email);
-  return domain ? hasDisposableMx(domain) : false;
-}
-
-/**
- * The one address screen for signup and every address change: a listed or
- * temp-mail domain is "disposable", a domain that cannot receive mail
- * (null MX, no MX) is "undeliverable". Nothing is mailed before it passes.
- */
-export async function screenEmailAddress(
-  email: string,
-  reportUndeliverable?: (reason: UndeliverableDomainReason) => void,
-): Promise<"ok" | "disposable" | "undeliverable"> {
-  if (isDisposableEmail(email)) {
-    return "disposable";
-  }
-  const domain = emailDomain(email);
-  return domain
-    ? signupDomainStatus(domain, undefined, reportUndeliverable)
-    : "undeliverable";
+  return !domain || (await signupDomainStatus(domain)) === "undeliverable";
 }

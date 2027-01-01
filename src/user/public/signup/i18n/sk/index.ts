@@ -318,11 +318,6 @@ export const translations: typeof enTranslations = {
       description: "Účet s týmto e-mailom už existuje",
       detail: "Účet s týmto e-mailom už existuje. Prihlás sa.",
     },
-    disposableEmail: {
-      title: "Vyžaduje sa trvalá e-mailová adresa",
-      detail:
-        "Pri registrácii použi trvalú e-mailovú adresu. Jednorazové schránky nepodporujeme.",
-    },
     userNotFound: "K adrese {{email}} sa nenašiel žiadny účet",
     forbidden: {
       title: "Prístup zamietnutý",

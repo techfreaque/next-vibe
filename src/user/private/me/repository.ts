@@ -50,7 +50,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 
 import { contacts } from "../../../contact/db";
-import { recordAntiFarmingEvent } from "../../../credits/anti-farming/events";
 import { growthJourneys } from "../../../leads/growth/db";
 import { csvImportJobs, importBatches } from "../../../leads/import/db";
 import { messengerAccounts } from "../../../messenger/accounts/db";
@@ -67,8 +66,7 @@ import {
 import { SubscriptionRepository } from "../../../subscription/repository";
 import { withTransaction } from "../../../vibe/database/utils/repository-helpers";
 import { passwordResets } from "../../public/reset-password/db";
-import { screenEmailAddress } from "../../public/signup/disposable-mx";
-import { emailDomain } from "../../public/signup/email-identity";
+import { isUndeliverableEmail } from "../../public/signup/disposable-mx";
 import { scopedTranslation as signupScopedTranslation } from "../../public/signup/i18n";
 import { isSignupVerificationDeferred } from "../../public/signup/verification-deferred";
 import type {
@@ -406,31 +404,14 @@ export class UserProfileRepository {
       // can only move to an inbox it really controls.
       let requestedEmail: string | null = null;
       if (data.basicInfo?.email && data.basicInfo.email !== currentUser.email) {
-        // The same address screen as signup: throwaway inboxes (listed
-        // domain or temp-mail MX) and domains that cannot receive mail.
         const newEmail = data.basicInfo.email;
-        const screen = await screenEmailAddress(newEmail);
-        if (screen === "undeliverable") {
+        if (await isUndeliverableEmail(newEmail)) {
           return fail({
             message: signupScopedTranslation
               .scopedT(locale)
               .t("confirmation.domain"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
             expected: true,
-          });
-        }
-        if (screen === "disposable") {
-          logger.info("Email change blocked: disposable email", {
-            userId,
-            emailDomain: emailDomain(newEmail),
-          });
-          await recordAntiFarmingEvent(
-            { kind: "disposable_email", emailDomain: emailDomain(newEmail) },
-            logger,
-          );
-          return fail({
-            message: t("update.errors.validation.disposableEmail"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
         // Whoever controls the address controls the account (password reset),

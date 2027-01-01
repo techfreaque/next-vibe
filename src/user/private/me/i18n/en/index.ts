@@ -336,8 +336,6 @@ export const translations = {
           "Enter your current password to change your email address.",
         currentPasswordIncorrect:
           "That is not your current password. Your email address was not changed.",
-        disposableEmail:
-          "Throwaway inboxes are not allowed. Use a permanent email address.",
       },
       unauthorized: {
         title: "Unauthorized",

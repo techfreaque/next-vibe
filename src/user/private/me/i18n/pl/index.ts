@@ -340,8 +340,6 @@ export const translations: typeof enTranslations = {
           "Podaj obecne hasło, aby zmienić adres e-mail.",
         currentPasswordIncorrect:
           "To hasło jest nieprawidłowe. Adres e-mail się nie zmienił.",
-        disposableEmail:
-          "Tymczasowe skrzynki odpadają. Podaj stały adres e-mail.",
       },
       unauthorized: {
         title: "Brak autoryzacji",

@@ -329,11 +329,6 @@ export const translations: typeof enTranslations = {
       detail:
         "Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt.",
     },
-    disposableEmail: {
-      title: "Adresse e-mail permanente requise",
-      detail:
-        "Les adresses jetables ne permettent pas de s'inscrire. Utilisez une adresse e-mail permanente.",
-    },
     userNotFound: "Aucun compte trouvé pour {{email}}",
     forbidden: {
       title: "Accès interdit",

@@ -322,11 +322,6 @@ export const translations: typeof enTranslations = {
       description: "Esiste già un account con questa email",
       detail: "Esiste già un account con questa email. Accedi.",
     },
-    disposableEmail: {
-      title: "Serve un indirizzo email permanente",
-      detail:
-        "Non puoi registrarti con un indirizzo temporaneo. Usa un indirizzo email permanente.",
-    },
     userNotFound: "Nessun account trovato per {{email}}",
     forbidden: {
       title: "Accesso negato",

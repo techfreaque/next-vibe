@@ -210,10 +210,6 @@ export const translations = {
         detail:
           "Zu dieser E-Mail-Adresse gibt es schon ein Konto. Bitte melden Sie sich an.",
       },
-      disposableEmail: {
-        detail:
-          "Wegwerf-Adressen können wir nicht annehmen. Bitte nehmen Sie eine dauerhafte E-Mail-Adresse.",
-      },
       unsaved: { description: unsaved },
       autoLoginFailed:
         "Ihr Konto ist angelegt, aber die Anmeldung hat nicht geklappt. Bitte melden Sie sich mit Ihrem neuen Passwort an.",

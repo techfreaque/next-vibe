@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Farming bloqué",
     title: "Farming de crédits gratuits bloqué",
     description:
-      "Tentatives de farming de crédits gratuits bloquées par intervalle : budget du sous-réseau épuisé (comptes ou invités), e-mail en double, e-mail jetable. Un pic signifie que quelqu'un farme.",
+      "Tentatives de farming de crédits gratuits bloquées par intervalle : budget du sous-réseau épuisé (comptes ou invités). Un pic signifie que quelqu'un farme.",
     fields: {
       resolution: {
         label: "Résolution",

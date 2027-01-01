@@ -343,8 +343,6 @@ export const translations: typeof enTranslations = {
           "Inserisci la password attuale per cambiare l’indirizzo email.",
         currentPasswordIncorrect:
           "La password non è corretta. Il tuo indirizzo email non è cambiato.",
-        disposableEmail:
-          "Le caselle di posta non sono autorizzate. Utilizzare un indirizzo e-mail permanente.",
       },
       unauthorized: {
         title: "Autenticazione richiesta",

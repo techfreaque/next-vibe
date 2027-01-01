@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Farming diblokir",
     title: "Upaya farming kredit gratis diblokir",
     description:
-      "Upaya farming kredit gratis yang diblokir per interval: kuota subnet penuh (akun atau tamu), email duplikat, atau email sekali pakai. Lonjakan menandakan adanya aktivitas farming.",
+      "Upaya farming kredit gratis yang diblokir per interval: kuota subnet penuh (akun atau tamu). Lonjakan menandakan adanya aktivitas farming.",
     fields: {
       resolution: {
         label: "Resolusi",

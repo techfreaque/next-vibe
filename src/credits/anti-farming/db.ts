@@ -48,7 +48,7 @@ export const shadowEventKinds = [
   "shadow_model",
   /** Until 2027-01: a random plus-tag on a big mail provider. */
   "shadow_random_alias",
-  /** Deliverable temporary inbox observed on signup; signup stays available. */
+  /** A sign-up on a throwaway inbox: allowed, its free credits are shared (person.ts) */
   "shadow_disposable_email",
   /** Until 2027-01: same name and browser from several networks in a day. */
   "shadow_signup_cluster",
@@ -64,6 +64,7 @@ export const shadowEventKinds = [
 export const limitEventKinds = [
   "subnet_account_limit",
   "subnet_guest_limit",
+  /** Until 2027-01: a throwaway address was refused. */
   "disposable_email",
   "subnet_signup_limit",
   /** hosting/VPN ASN used up its daily account pools */

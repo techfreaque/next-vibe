@@ -120,7 +120,7 @@ export class AntiFarmingReportRepository {
             count(*) FILTER (WHERE kind = 'subnet_account_limit') AS subnet_account_limit,
             count(*) FILTER (WHERE kind = 'subnet_guest_limit') AS subnet_guest_limit,
             count(*) FILTER (WHERE kind = 'duplicate_email') AS duplicate_email,
-            count(*) FILTER (WHERE kind = 'disposable_email') AS disposable_email,
+            count(*) FILTER (WHERE kind IN ('disposable_email', 'shadow_disposable_email')) AS disposable_email,
             count(*) FILTER (WHERE kind = 'subnet_signup_limit') AS subnet_signup_limit
           FROM anti_farming_events
           WHERE created_at >= ${since} AND created_at < ${until}
@@ -313,12 +313,12 @@ export class AntiFarmingReportRepository {
           SELECT
             email_domain AS domain,
             count(*) FILTER (WHERE kind = 'duplicate_email') AS duplicate,
-            count(*) FILTER (WHERE kind = 'disposable_email') AS disposable,
+            count(*) FILTER (WHERE kind IN ('disposable_email', 'shadow_disposable_email')) AS disposable,
             count(*) AS total,
             max(created_at) AT TIME ZONE 'UTC' AS last_seen
           FROM anti_farming_events
           WHERE email_domain IS NOT NULL
-            AND kind IN ('duplicate_email', 'disposable_email')
+            AND kind IN ('duplicate_email', 'disposable_email', 'shadow_disposable_email')
             AND created_at >= ${since} AND created_at < ${until}
           GROUP BY email_domain
           ORDER BY total DESC, last_seen DESC

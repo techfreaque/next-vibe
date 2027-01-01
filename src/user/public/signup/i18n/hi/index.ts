@@ -307,11 +307,6 @@ export const translations: typeof enTranslations = {
       description: "इस ईमेल से एक अकाउंट पहले से मौजूद है",
       detail: "इस ईमेल से एक अकाउंट पहले से मौजूद है। लॉग इन करें।",
     },
-    disposableEmail: {
-      title: "स्थायी ईमेल ज़रूरी है",
-      detail:
-        "टेम्पररी इनबॉक्स से साइन अप नहीं हो सकता। कोई स्थायी ईमेल पता इस्तेमाल करें।",
-    },
     userNotFound: "{{email}} के लिए कोई अकाउंट नहीं मिला",
     forbidden: {
       title: "एक्सेस नहीं है",

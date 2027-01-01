@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Agricoltura bloccata",
     title: "Free Credit Farming Bloccato",
     description:
-      "Bloccato tentativi di free-credit per secchio: budget subnet pieno (conti o ospiti), e-mail duplicata, e-mail usa e getta. Un picco significa che qualcuno è l'agricoltura.",
+      "Bloccato tentativi di free-credit per secchio: budget subnet pieno (conti o ospiti). Un picco significa che qualcuno è l'agricoltura.",
     fields: {
       resolution: { label: "Risoluzione", description: "Tempo di calcolo" },
       range: {

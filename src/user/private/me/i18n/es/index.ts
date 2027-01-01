@@ -343,8 +343,6 @@ export const translations: typeof enTranslations = {
           "Escribe tu contraseña actual para cambiar el correo.",
         currentPasswordIncorrect:
           "Esa no es tu contraseña actual. Tu correo no ha cambiado.",
-        disposableEmail:
-          "Las cajas de desecho no están permitidas. Utilice una dirección de correo electrónico permanente.",
       },
       unauthorized: {
         title: "Se requiere autenticación",

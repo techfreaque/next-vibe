@@ -326,11 +326,6 @@ export const translations: typeof enTranslations = {
       detail:
         "Für diese E-Mail-Adresse gibt es schon ein Konto. Melde dich einfach an.",
     },
-    disposableEmail: {
-      title: "Dauerhafte E-Mail erforderlich",
-      detail:
-        "Wegwerf-Postfächer gehen nicht. Nutz eine E-Mail-Adresse, die bleibt.",
-    },
     userNotFound: "Kein Konto für {{email}} gefunden",
     forbidden: {
       title: "Zugriff verweigert",

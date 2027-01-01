@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Zablokowany farming",
     title: "Zablokowany farming darmowych kredytów",
     description:
-      "Zablokowane próby wyłudzenia darmowych kredytów w każdym przedziale: limit podsieci wyczerpany (konta lub goście), powtórzony e-mail, jednorazowy e-mail. Skok oznacza, że ktoś farmi.",
+      "Zablokowane próby wyłudzenia darmowych kredytów w każdym przedziale: limit podsieci wyczerpany (konta lub goście). Skok oznacza, że ktoś farmi.",
     fields: {
       resolution: {
         label: "Rozdzielczość",

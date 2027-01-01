@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Farming Blocked",
     title: "Crédito libre Farming Blocked",
     description:
-      "Bloqueo de los intentos de cultivo de crédito libre por cubo: presupuesto de subred completo (cuentas o invitados), correo electrónico duplicado, correo electrónico desechable. Un pico significa que alguien está cultivando.",
+      "Bloqueo de los intentos de cultivo de crédito libre por cubo: presupuesto de subred completo (cuentas o invitados). Un pico significa que alguien está cultivando.",
     fields: {
       resolution: { label: "Resolución", description: "Plazo de cálculo" },
       range: {

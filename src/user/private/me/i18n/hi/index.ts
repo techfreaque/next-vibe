@@ -336,8 +336,6 @@ export const translations: typeof enTranslations = {
         currentPasswordRequired: "ईमेल पता बदलने के लिए अपना मौजूदा पासवर्ड लिखें।",
         currentPasswordIncorrect:
           "यह पासवर्ड सही नहीं है। आपका ईमेल पता नहीं बदला गया।",
-        disposableEmail:
-          "अस्थायी इनबॉक्स की अनुमति नहीं है। स्थायी ईमेल एड्रेस इस्तेमाल करें।",
       },
       unauthorized: {
         title: "अनधिकृत",
