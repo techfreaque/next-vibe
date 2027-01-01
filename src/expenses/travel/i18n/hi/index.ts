@@ -46,8 +46,6 @@ export const translations: typeof enTranslations = {
       rented: "किराये पर",
       private: "निजी",
     },
-    distanceKmBoth: "आने-जाने के किलोमीटर",
-    distanceKmOneWay: "एक तरफ़ के किलोमीटर",
     distanceWay: {
       both: "पूरी यात्रा के",
       oneWay: "जाने के, लौटते समय उतने ही और",
@@ -66,6 +64,8 @@ export const translations: typeof enTranslations = {
     returnAt: "वापसी",
     transport: "यात्रा का साधन",
     vehicleId: "कार",
+    distanceKmBoth: "आने-जाने के किलोमीटर",
+    distanceKmOneWay: "एक तरफ़ के किलोमीटर",
     distanceKm: "किलोमीटर",
     breakfasts: "दिया गया नाश्ता",
     lunches: "दिया गया दोपहर का भोजन",

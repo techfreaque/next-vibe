@@ -274,11 +274,7 @@ export function VehicleLogbookWidget({
 
   return (
     <AdminReport
-      title={
-        book?.car
-          ? `${t("logbook.title")} · ${carName(book.car)}`
-          : t("logbook.title")
-      }
+      title={t("logbook.title")}
       description={vehicleId ? undefined : t("logbook.description")}
       runFor={
         companyId

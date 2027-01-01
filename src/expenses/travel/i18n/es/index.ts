@@ -46,8 +46,6 @@ export const translations: typeof enTranslations = {
       rented: "Alquilado",
       private: "Particular",
     },
-    distanceKmBoth: "Kilómetros ida y vuelta",
-    distanceKmOneWay: "Kilómetros solo ida",
     distanceWay: {
       both: "De todo el viaje",
       oneWay: "De la ida, y otros tantos a la vuelta",
@@ -66,6 +64,8 @@ export const translations: typeof enTranslations = {
     returnAt: "Regreso",
     transport: "Medio de transporte",
     vehicleId: "Coche",
+    distanceKmBoth: "Kilómetros ida y vuelta",
+    distanceKmOneWay: "Kilómetros solo ida",
     distanceKm: "Kilómetros",
     breakfasts: "Desayunos incluidos",
     lunches: "Comidas incluidas",

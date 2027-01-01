@@ -46,8 +46,6 @@ export const translations: typeof enTranslations = {
       rented: "Prenajaté",
       private: "Súkromné",
     },
-    distanceKmBoth: "Kilometre tam a späť",
-    distanceKmOneWay: "Kilometre len tam",
     distanceWay: {
       both: "Za celú cestu",
       oneWay: "Za cestu tam, späť ešte raz toľko",
@@ -66,6 +64,8 @@ export const translations: typeof enTranslations = {
     returnAt: "Návrat",
     transport: "Dopravný prostriedok",
     vehicleId: "Auto",
+    distanceKmBoth: "Kilometre tam a späť",
+    distanceKmOneWay: "Kilometre len tam",
     distanceKm: "Kilometre",
     breakfasts: "Poskytnuté raňajky",
     lunches: "Poskytnuté obedy",

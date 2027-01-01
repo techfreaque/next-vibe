@@ -46,8 +46,6 @@ export const translations: typeof enTranslations = {
       rented: "Disewa",
       private: "Pribadi",
     },
-    distanceKmBoth: "Kilometer pulang-pergi",
-    distanceKmOneWay: "Kilometer sekali jalan",
     distanceWay: {
       both: "Untuk seluruh perjalanan",
       oneWay: "Untuk berangkat, pulangnya sama jauh",
@@ -66,6 +64,8 @@ export const translations: typeof enTranslations = {
     returnAt: "Kembali",
     transport: "Transportasi",
     vehicleId: "Mobil",
+    distanceKmBoth: "Kilometer pulang-pergi",
+    distanceKmOneWay: "Kilometer sekali jalan",
     distanceKm: "Kilometer",
     breakfasts: "Sarapan yang disediakan",
     lunches: "Makan siang yang disediakan",

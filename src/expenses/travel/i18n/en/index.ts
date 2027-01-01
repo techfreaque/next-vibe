@@ -44,8 +44,6 @@ export const translations = {
       rented: "Rented",
       private: "Private",
     },
-    distanceKmBoth: "Kilometres there and back",
-    distanceKmOneWay: "Kilometres one way",
     distanceWay: {
       both: "For the whole trip",
       oneWay: "For the way there, the same again back",
@@ -64,6 +62,8 @@ export const translations = {
     returnAt: "Return",
     transport: "Travelling by",
     vehicleId: "Car",
+    distanceKmBoth: "Kilometres there and back",
+    distanceKmOneWay: "Kilometres one way",
     distanceKm: "Kilometres",
     breakfasts: "Breakfasts provided",
     lunches: "Lunches provided",
