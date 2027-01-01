@@ -8,7 +8,7 @@
  * SHA-256 (Pyodide lock file, or the PyPI pins below).
  */
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -131,6 +131,28 @@ export function pyodideDirectory(root: string): string {
 
 export function packageDirectory(root: string, version: string): string {
   return join(root, PYODIDE_PACKAGES_DIR, version);
+}
+
+let distributionImports: ReadonlySet<string> | undefined;
+
+/**
+ * Whether the Pyodide distribution indexes a package with this import name,
+ * baked into the sandbox or not. These are public names.
+ */
+export function isDistributionImport(root: string, name: string): boolean {
+  distributionImports ??= new Set(
+    Object.values(
+      lockFileSchema.parse(
+        JSON.parse(
+          readFileSync(
+            join(pyodideDirectory(root), "pyodide-lock.json"),
+            "utf8",
+          ),
+        ),
+      ).packages,
+    ).flatMap((entry) => entry.imports),
+  );
+  return distributionImports.has(name);
 }
 
 function sha256(bytes: Uint8Array): string {

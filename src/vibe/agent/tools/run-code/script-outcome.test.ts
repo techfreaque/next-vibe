@@ -63,6 +63,16 @@ describe("run_code script outcome", () => {
       });
   });
 
+  it("names a package Pyodide indexes although the sandbox does not hold it", () => {
+    expect(
+      sandboxGap(trace("ModuleNotFoundError: No module named 'shapely'")),
+    ).toEqual({
+      kind: "module",
+      knownMissingModule: "shapely",
+      missingImportScope: "root",
+    });
+  });
+
   it("reads a missing module above the help Pyodide adds", () => {
     const error = trace(
       [
