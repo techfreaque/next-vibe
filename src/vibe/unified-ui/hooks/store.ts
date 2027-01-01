@@ -630,19 +630,37 @@ export const apiClient = {
     await queryClient.invalidateQueries({ predicate: inScope });
   },
 
-  /** Refresh each cached request for an endpoint after changing its records. */
-  refetchEndpointVariants: async (
-    endpoint: CreateApiEndpointAny,
+  /**
+   * Refresh each cached request for an endpoint after changing its records.
+   * `isGone` names the answers about a record this change took away: its screen
+   * is still open, and to read it again would only get a 404.
+   */
+  refetchEndpointVariants: async <TEndpoint extends CreateApiEndpointAny>(
+    endpoint: TEndpoint,
     logger: EndpointLogger,
     refetchType: "active" | "all" = "active",
+    isGone?: (answer: TEndpoint["types"]["ResponseOutput"]) => boolean,
   ): Promise<void> => {
     const key = buildKey("query", endpoint, undefined, logger, undefined);
+    const inScope = ({ queryKey: [candidate] }: Query): boolean =>
+      typeof candidate === "string" &&
+      (matchesCollectionQueryScope(candidate, key) ||
+        candidate.startsWith(`${key}-`));
     await queryClient.invalidateQueries({
-      refetchType,
-      predicate: ({ queryKey: [candidate] }) =>
-        typeof candidate === "string" &&
-        (matchesCollectionQueryScope(candidate, key) ||
-          candidate.startsWith(`${key}-`)),
+      refetchType: "none",
+      predicate: inScope,
+    });
+    await queryClient.refetchQueries({
+      type: refetchType,
+      predicate: (query) => {
+        if (!inScope(query)) {
+          return false;
+        }
+        const answer = queryClient.getQueryData<
+          ResponseType<TEndpoint["types"]["ResponseOutput"]>
+        >(query.queryKey);
+        return !(answer?.success && isGone?.(answer.data));
+      },
     });
   },
 

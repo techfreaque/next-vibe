@@ -35,7 +35,12 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { createElement, useCallback, useMemo, useRef, useState } from "react";
 
 import { entryName } from "./entry/entry-name";
-import { type CortexEntry, folderOf, isDirEntry } from "./workspace-types";
+import {
+  type CortexEntry,
+  folderOf,
+  isDirEntry,
+  isInside,
+} from "./workspace-types";
 
 export interface Move {
   from: string;
@@ -77,7 +82,8 @@ export interface FileActions {
   ) => void;
   /** Take the last "done, undo" away before the next question. */
   quiet: () => void;
-  refresh: () => Promise<void>;
+  /** `gone` is what was just deleted or moved away and may still be open. */
+  refresh: (gone?: readonly string[]) => Promise<void>;
 }
 
 /**
@@ -103,18 +109,26 @@ export function useFileActions({
   const arrived = useRef(true);
   const { t } = scopedTranslation.scopedT(locale);
 
-  const refresh = useCallback(async (): Promise<void> => {
-    await Promise.all(
-      [
-        listDefinitions.GET,
-        overviewDefinitions.GET,
-        readDefinitions.GET,
-        changesDefinitions.GET,
-        trashDefinitions.GET,
-        rulesDefinitions.GET,
-      ].map((endpoint) => apiClient.refetchEndpointVariants(endpoint, logger)),
-    );
-  }, [logger]);
+  const refresh = useCallback(
+    async (gone: readonly string[] = []): Promise<void> => {
+      const isGone = ({ responsePath }: { responsePath: string }): boolean =>
+        gone.some((path) => isInside(responsePath, path));
+      await Promise.all([
+        ...[listDefinitions.GET, readDefinitions.GET].map((endpoint) =>
+          apiClient.refetchEndpointVariants(endpoint, logger, "active", isGone),
+        ),
+        ...[
+          overviewDefinitions.GET,
+          changesDefinitions.GET,
+          trashDefinitions.GET,
+          rulesDefinitions.GET,
+        ].map((endpoint) =>
+          apiClient.refetchEndpointVariants(endpoint, logger),
+        ),
+      ]);
+    },
+    [logger],
+  );
 
   return useMemo(() => {
     const failed = (message: string): void => {
@@ -124,22 +138,26 @@ export function useFileActions({
       arrived.current = problem.noHttpResponse !== true;
       failed(arrived.current ? problem.message : t("needsConnection"));
     };
-    /** `nothing` is the answer when there is no connection. */
+    /**
+     * `nothing` is the answer when there is no connection. The work adds to
+     * `gone` what it deleted or moved away.
+     */
     const run = <T>(
       nothing: T,
-      work: (signal: AbortSignal) => Promise<T>,
+      work: (signal: AbortSignal, gone: string[]) => Promise<T>,
     ): Promise<T> =>
       whileConnected(
         async (signal) => {
           setRunning((count) => count + 1);
           arrived.current = true;
+          const gone: string[] = [];
           try {
-            return await work(signal);
+            return await work(signal, gone);
           } finally {
             // What did not arrive changed nothing. To ask again would only
             // take away what is loaded.
             if (!signal.aborted && arrived.current) {
-              await refresh();
+              await refresh(gone);
             }
             setRunning((count) => count - 1);
           }
@@ -405,7 +423,7 @@ export function useFileActions({
           return result.data.responsePath;
         }),
       move: (moves, onMoved) =>
-        run(undefined, async (signal) => {
+        run(undefined, async (signal, gone) => {
           const changeId = crypto.randomUUID();
           const done = await each(signal, moves, ({ from, to }) =>
             apiClient.mutate(
@@ -418,6 +436,7 @@ export function useFileActions({
             ),
           );
           const moved = moves.slice(0, done);
+          gone.push(...moved.map(({ from }) => from));
           const [first] = moved;
           if (first) {
             onMoved(moved);
@@ -472,7 +491,7 @@ export function useFileActions({
           return done === files.length ? target : null;
         }),
       remove: (entries) =>
-        run([], async (signal) => {
+        run([], async (signal, gone) => {
           const changeId = crypto.randomUUID();
           const done = await each(signal, entries, (entry) =>
             apiClient.mutate(
@@ -488,17 +507,19 @@ export function useFileActions({
               locale,
             ),
           );
-          const [first] = entries;
-          if (done > 0 && first) {
+          const removed = entries.slice(0, done);
+          gone.push(...removed.map(({ entryPath }) => entryPath));
+          const [first] = removed;
+          if (first) {
             sayWithUndo(
               done === 1
                 ? t("done.deleted", { name: entryName(first, locale) })
                 : t("done.deletedMany", { count: done }),
               changeId,
-              entries.slice(0, done).map((entry) => entryName(entry, locale)),
+              removed.map((entry) => entryName(entry, locale)),
             );
           }
-          return entries.slice(0, done);
+          return removed;
         }),
       upload: (folder, files) =>
         run([], async (signal) => {
