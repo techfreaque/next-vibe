@@ -117,6 +117,25 @@ export class TaskExecuteRepository {
       });
     }
 
+    // A node of an older build does not know every stored route. It must not
+    // mark a task as failed that the other node can run.
+    const path = getFullPath(task.routeId);
+    const handler = path
+      ? await import("@/generated/routes/handlers").then((m) =>
+          m.getRouteHandler(path),
+        )
+      : null;
+    if (!path || !handler) {
+      logger.error("TaskExecute: no route for the task in this build", {
+        taskId: task.id,
+        routeId: task.routeId,
+      });
+      return fail({
+        message: t("errors.executeTask"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+
     // 4. Atomically claim the task
     const claimed = await db.transaction(async (tx) => {
       const [row] = await tx
@@ -206,31 +225,6 @@ export class TaskExecuteRepository {
 
     const { user: execUser, locale: execLocale } = taskUserContext;
     const { t: tTask } = tasksScopedTranslation.scopedT(execLocale);
-
-    // 6. Resolve routeId → handler
-    const path = getFullPath(task.routeId);
-    const handler = path
-      ? await import("@/generated/routes/handlers").then((m) =>
-          m.getRouteHandler(path),
-        )
-      : null;
-
-    if (!path || !handler) {
-      await db
-        .update(cronTasks)
-        .set({
-          lastExecutionStatus: CronTaskStatus.FAILED,
-          runStartedAt: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(cronTasks.id, task.id));
-      publishTaskListChanges([task], logger);
-
-      return fail({
-        message: t("errors.executeTask"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
 
     const startedAt = new Date();
     const timeoutMs = task.timeout ?? 300000;

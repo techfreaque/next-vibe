@@ -64,7 +64,8 @@ describe("task runners startup index and pulse warmup", () => {
 
 describe("pulse timing", () => {
   it("fires mid-minute, away from the minute-mark steal bursts", async () => {
-    const { msUntilNextPulse, PULSE_SECOND_OFFSET_MS } =
+    const { PULSE_SECOND_OFFSET_MS } = await import("./timing");
+    const { msUntilNextPulse } =
       await import("./task-runner");
     const minute = Date.UTC(2026, 11, 18, 15, 0, 0);
     const firesAt = (now: number, interval: number): number =>

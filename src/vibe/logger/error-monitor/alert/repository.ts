@@ -20,6 +20,10 @@ import { databaseFailureDiagnostics } from "../../../database/error-diagnostics"
 import { cronTaskExecutions, cronTasks } from "../../../tasks/cron/db";
 import { STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
 import {
+  mainPulseIntervalMs,
+  standbyOverdueMs,
+} from "../../../tasks/pulse/timing";
+import {
   activePhases,
   finishedRuns,
 } from "../../../tasks/watchdog/phase-tracker";
@@ -386,7 +390,9 @@ let lastTaskSilenceReadFailure: Date | undefined;
  * It runs on a timer of the serving process on every node: a check
  * that stops together with the tasks cannot report them. The stored claim
  * writes one error row per silence and hour, whichever node notices it first.
- * Runs the standby node took over do not count: the main node is still silent.
+ * Runs the standby node took over late do not count: the main node is silent.
+ * Runs it started on time do: it only does that while the main node drains for
+ * a release, and then the schedule is in its hands.
  */
 export async function checkScheduledTaskSilence(
   logger: EndpointLogger,
@@ -425,6 +431,10 @@ export async function checkScheduledTaskSilence(
         .select({
           trigger: cronTaskExecutions.triggeredBy,
           lastStart: max(cronTaskExecutions.startedAt),
+          lastOnTime:
+            sql<Date | null>`max(${cronTaskExecutions.startedAt}) filter (where ${cronTaskExecutions.startedAt} - ${cronTaskExecutions.scheduledAt} < make_interval(secs => ${standbyOverdueMs(mainPulseIntervalMs()) / 1000}))`.mapWith(
+              cronTaskExecutions.startedAt,
+            ),
         })
         .from(cronTaskExecutions)
         .where(
@@ -439,9 +449,10 @@ export async function checkScheduledTaskSilence(
     const mainStart = executions.find(
       ({ trigger }) => trigger === "pulse",
     )?.lastStart;
-    const standbyStart = executions.find(
+    const standby = executions.find(
       ({ trigger }) => trigger === STANDBY_TRIGGER,
-    )?.lastStart;
+    );
+    const standbyStart = standby?.lastStart;
     scheduleReadComplete = true;
     if (
       pendingReadFailure !== undefined &&
@@ -456,7 +467,7 @@ export async function checkScheduledTaskSilence(
         latestMainHistoryStart: mainStart?.toISOString() ?? null,
       });
     }
-    const lastStart = [task?.lastStart, mainStart]
+    const lastStart = [task?.lastStart, mainStart, standby?.lastOnTime]
       .filter((start) => start instanceof Date)
       .toSorted((a, b) => b.getTime() - a.getTime())[0];
     if (!lastStart) {

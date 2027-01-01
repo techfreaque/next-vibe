@@ -103,7 +103,7 @@ beforeAll(async () => {
     );
     CREATE TABLE cron_tasks (enabled boolean, last_executed_at timestamp, id text);
     CREATE TABLE cron_task_executions (
-      id text, task_id text, triggered_by text, started_at timestamp
+      id text, task_id text, triggered_by text, started_at timestamp, scheduled_at timestamp
     );
     CREATE TABLE error_log_alert_state (
       id text PRIMARY KEY,
@@ -429,8 +429,8 @@ it("reports a silent main node while the standby node runs its tasks", async () 
       stamp(4),
     ]);
     await pg.query(
-      "INSERT INTO cron_task_executions VALUES ('main', 'covered', 'pulse', $1), ('cover', 'covered', 'standby', $2)",
-      [stamp(0), stamp(4)],
+      "INSERT INTO cron_task_executions VALUES ('main', 'covered', 'pulse', $1, $1), ('cover', 'covered', 'standby', $2, $3)",
+      [stamp(0), stamp(4), stamp(2)],
     );
     await checkScheduledTaskSilence(logger, at(4.5));
     expect(errors).not.toHaveBeenCalled();
@@ -468,6 +468,33 @@ it("reports a silent main node while the standby node runs its tasks", async () 
     errors.mockRestore();
     await pg.exec(
       "DELETE FROM cron_tasks; DELETE FROM cron_task_executions; DELETE FROM error_log_alert_state",
+    );
+  }
+});
+
+it("counts the standby node's runs while the main node hands over for a release", async () => {
+  const at = (minutes: number): Date =>
+    new Date(startedAt.getTime() + minutes * 60_000);
+  const stamp = (minutes: number): string =>
+    at(minutes).toISOString().replace("Z", "");
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    // Release of 2027-01-01: last run of the main node, then the standby's on time.
+    await pg.query(
+      "INSERT INTO cron_task_executions VALUES ('main', 'a', 'pulse', $1, $1), ('handover', 'b', 'standby', $2, $3)",
+      [stamp(0), stamp(5), stamp(4.5)],
+    );
+    await checkScheduledTaskSilence(logger, at(5.5));
+    expect(errors).not.toHaveBeenCalled();
+    expect(signals).toEqual([]);
+
+    // Nobody came back after the hand-over.
+    await checkScheduledTaskSilence(logger, at(10));
+    expect(errors).toHaveBeenCalledTimes(1);
+  } finally {
+    errors.mockRestore();
+    await pg.exec(
+      "DELETE FROM cron_task_executions; DELETE FROM error_log_alert_state",
     );
   }
 });

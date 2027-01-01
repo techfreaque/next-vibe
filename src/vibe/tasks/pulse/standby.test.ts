@@ -14,7 +14,7 @@ import { STANDBY_TRIGGER } from "../cron/history/constants";
 import { CronTaskPriority, CronTaskStatus, TaskCategory } from "../enum";
 import { UnifiedTaskRunnerRepository } from "../unified-runner/repository";
 import type { TaskRunner } from "../unified-runner/types";
-import { standbyOverdueMs } from "./task-runner";
+import { standbyOverdueMs } from "./timing";
 
 /**
  * Two processes share one PostgreSQL database, as the main and the standby

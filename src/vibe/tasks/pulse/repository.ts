@@ -82,6 +82,7 @@ import { RunningTaskRegistry } from "../watchdog/registry";
 import type { NewPulseExecution, PulseExecution, PulseHealth } from "./db";
 import { pulseExecutions, pulseHealth } from "./db";
 import type { PulseStatusResponseOutput } from "./status/definition";
+import { leftByBothNodesMs, mainPulseIntervalMs } from "./timing";
 
 /**
  * Implementation of Pulse Health Repository
@@ -299,17 +300,31 @@ export class PulseHealthRepository {
         );
       }
       const seenTaskIds = new Set<string>();
+      const wasDueAt = (task: CronTaskRow, at: Date): boolean =>
+        isCronTaskDue(
+          logger,
+          task.schedule,
+          at,
+          task.lastExecutedAt,
+          // A run-once task waits for the next scheduled time after creation.
+          task.runOnce ? task.createdAt : null,
+        );
       const isDue = (task: CronTaskRow): boolean =>
         options.force === true ||
-        (!(standby && task.createdAt > dueAt) &&
-          isCronTaskDue(
-            logger,
-            task.schedule,
-            dueAt,
-            task.lastExecutedAt,
-            // A run-once task waits for the next scheduled time after creation.
-            task.runOnce ? task.createdAt : null,
-          ));
+        (!(standby && task.createdAt > dueAt) && wasDueAt(task, dueAt));
+      // During a release the two nodes run different builds, and the newer one
+      // stores tasks whose route the older one does not have. Such a task stays
+      // due for the other node. One that both nodes left has no route at all.
+      const leftByBothAt = new Date(
+        now.getTime() - leftByBothNodesMs(mainPulseIntervalMs()),
+      );
+      const belongsToOtherBuild = (task: CronTaskRow): boolean =>
+        realtimeEnv.HA_NODE !== undefined &&
+        !options.force &&
+        getFullPath(task.routeId) === null &&
+        (standby ||
+          task.createdAt > leftByBothAt ||
+          !wasDueAt(task, leftByBothAt));
 
       const adminUser = adminAuthResult?.success ? adminAuthResult.data : null;
       const runResults = {
@@ -577,6 +592,16 @@ export class PulseHealthRepository {
 
           if (!isDue(dbTask)) {
             tasksSkipped.push(dbTask.id);
+            continue;
+          }
+
+          if (belongsToOtherBuild(dbTask)) {
+            tasksSkipped.push(dbTask.id);
+            logger.info("Pulse: this build has no such route, task left due", {
+              taskId: dbTask.id,
+              routeId: dbTask.routeId,
+              role,
+            });
             continue;
           }
 

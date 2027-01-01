@@ -13,33 +13,17 @@ import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { formatDuration, formatTask } from "../../logger/formatters";
 import type { EndpointLogger } from "../../logger/types";
 import { CronTaskPriority, TaskCategory } from "../enum";
-import { tasksEnv } from "../env";
 import type { TasksTranslationKey } from "../i18n";
 import type { TaskRunner } from "../unified-runner/types";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
 import { RunningTaskRegistry } from "../watchdog/registry";
 import type { DevPulseInput, DevPulseSummary } from "./dev-dispatch";
-
-/**
- * Second within the minute at which pulses fire. Host CPU steal on our VMs
- * comes in bursts in the first seconds of every minute (measured 2026-12-18
- * per second on both nodes: 12-47% steal at :00-:07, 1-8% in between), and
- * the steal-driven event-loop lag rows cluster there (PFr4sU7LMmsyfvlB at
- * 15:00:03, mHYMrlsI6zWIBITU at 15:00:02). A pulse that drifted onto the
- * minute mark ran every due task inside that burst. Cron schedules have
- * minute resolution, so firing mid-minute changes no due time.
- */
-export const PULSE_SECOND_OFFSET_MS = 30_000;
-
-const MINUTE_MS = 60_000;
-
-/**
- * How long a task must be overdue before the standby node runs it: the main
- * node's whole pulse interval, plus the time its pulse needs to claim.
- */
-export function standbyOverdueMs(mainPulseIntervalMs: number): number {
-  return mainPulseIntervalMs + PULSE_SECOND_OFFSET_MS;
-}
+import {
+  mainPulseIntervalMs,
+  MINUTE_MS,
+  PULSE_SECOND_OFFSET_MS,
+  standbyOverdueMs,
+} from "./timing";
 
 /**
  * Wait from `nowMs` to the next pulse: at least `intervalMs - 1 minute` away,
@@ -123,7 +107,7 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
 
   async run(props): Promise<void> {
     const { signal, standby, logger, systemLocale, dispatchDevPulse } = props;
-    const mainInterval = (tasksEnv.PULSE_INTERVAL_MINUTES ?? 1) * MINUTE_MS;
+    const mainInterval = mainPulseIntervalMs();
     const PULSE_INTERVAL = standby ? MINUTE_MS : mainInterval;
     const overdueMs = standby ? standbyOverdueMs(mainInterval) : undefined;
     logger.info(

@@ -1017,6 +1017,70 @@ test("a task whose claim fails stays due and does not stop the others", async ()
   }
 });
 
+test("a task of a newer build waits for the node that has its route", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const { realtimeEnv } = await import("../../realtime/server/env");
+  const { leftByBothNodesMs, mainPulseIntervalMs, MINUTE_MS } = await import(
+    "./timing"
+  );
+  const id = "pulse-route-of-newer-build";
+  const nodeBefore = realtimeEnv.HA_NODE;
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const row = async () => {
+    const [task] = await db.select().from(cronTasks).where(eq(cronTasks.id, id));
+    return task;
+  };
+  const pulse = async (overdueMs?: number) => {
+    const result = await PulseHealthRepository.executePulse(
+      { taskNames: [id], overdueMs, systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+    return result.success ? result.data.summary : null;
+  };
+  await db.insert(cronTasks).values({
+    id,
+    shortId: id,
+    routeId: id,
+    displayName: id,
+    category: TaskCategory.MONITORING,
+    priority: CronTaskPriority.LOW,
+    schedule: "* * * * *",
+    outputMode: TaskOutputMode.STORE_ONLY,
+  });
+  try {
+    realtimeEnv.HA_NODE = "s1";
+    // Just stored by the other node, for either role of this one.
+    expect(await pulse()).toMatchObject({ tasksSkipped: [id], tasksDue: [] });
+    const longAgo = new Date(
+      Date.now() - leftByBothNodesMs(mainPulseIntervalMs()) - 2 * MINUTE_MS,
+    );
+    await db
+      .update(cronTasks)
+      .set({ createdAt: longAgo })
+      .where(eq(cronTasks.id, id));
+    expect(await pulse(0)).toMatchObject({ tasksSkipped: [id], tasksDue: [] });
+    expect(await row()).toMatchObject({
+      lastExecutedAt: null,
+      lastExecutionStatus: null,
+      errorCount: 0,
+    });
+    expect(errors).not.toHaveBeenCalled();
+
+    // Both nodes had their turn: the route exists nowhere.
+    expect(await pulse()).toMatchObject({ tasksFailed: [id] });
+    expect(await row()).toMatchObject({
+      lastExecutionStatus: CronTaskStatus.FAILED,
+    });
+    expect(errors.mock.calls[0]?.[0]).toContain("unknown routeId");
+  } finally {
+    realtimeEnv.HA_NODE = nodeBefore;
+    errors.mockRestore();
+    await db.delete(cronTaskExecutions).where(eq(cronTaskExecutions.taskId, id));
+    await db.delete(cronTasks).where(eq(cronTasks.id, id));
+  }
+});
+
 test("a memory run with nothing new is recorded without asking a model", async () => {
   const routeId = CORTEX_DREAM_RUN_ALIAS;
   const { PulseHealthRepository } = await import("./repository");

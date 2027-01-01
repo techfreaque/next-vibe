@@ -40,7 +40,12 @@ import type {
   AlertCasesRequestOutput,
   AlertCasesResponseOutput,
 } from "./definition";
-import { AlertCaseEvent, AlertCaseState, type AlertKindValue } from "./enum";
+import {
+  AlertCaseEvent,
+  AlertCaseState,
+  AlertKindDB,
+  type AlertKindValue,
+} from "./enum";
 import type { AlertCasesT } from "./i18n";
 import { alertComposer } from "./kinds";
 import { renderAlertMail } from "./mail";
@@ -69,6 +74,12 @@ export type AlertRaised = "mailed" | "waiting" | "shown" | "known";
 
 /** News older than this is no mail any more. */
 const UNSENT_DAYS = 7;
+
+/**
+ * During a release the newer node opens cases of kinds the older one cannot
+ * write about. Those stay with the newer node.
+ */
+const inThisBuild = inArray(alertCases.kind, AlertKindDB);
 
 /** What a person decided holds this long for the same cause. */
 const DECIDED_MS = 24 * 60 * MINUTE_MS;
@@ -297,7 +308,7 @@ export class AlertCasesRepository {
       const open = await db
         .select()
         .from(alertCases)
-        .where(isNull(alertCases.solvedAt));
+        .where(and(isNull(alertCases.solvedAt), inThisBuild));
       let closed = 0;
       for (const { id, kind, facts, seenAt } of open) {
         const composer = await alertComposer(kind);
@@ -311,8 +322,10 @@ export class AlertCasesRepository {
       const waiting = await db
         .selectDistinct({ caseId: alertCaseEvents.caseId })
         .from(alertCaseEvents)
+        .innerJoin(alertCases, eq(alertCases.id, alertCaseEvents.caseId))
         .where(
           and(
+            inThisBuild,
             isNull(alertCaseEvents.mailedAt),
             gte(
               alertCaseEvents.at,
@@ -476,6 +489,7 @@ export class AlertCasesRepository {
         .from(alertCases)
         .where(
           and(
+            inThisBuild,
             data.id ? eq(alertCases.id, data.id) : undefined,
             data.kind ? eq(alertCases.kind, data.kind) : undefined,
             data.state ? eq(alertCases.state, data.state) : undefined,
