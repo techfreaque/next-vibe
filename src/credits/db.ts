@@ -248,6 +248,12 @@ export interface UsageAttribution {
 export interface UsageCacheTokens {
   cachedInputTokens: number;
   cacheWriteTokens: number;
+  /**
+   * All billed input, its cached part included, and the output. An incognito
+   * answer stores no message: this is the only record of its length.
+   */
+  inputTokens?: number;
+  outputTokens?: number;
 }
 
 interface UsageChargeMetadata

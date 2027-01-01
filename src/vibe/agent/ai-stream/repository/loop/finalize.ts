@@ -452,12 +452,16 @@ export async function complete(
     type: "model",
     model,
     assistantMessageId,
-    tokenUsage: wireCharge?.tokenUsage ?? {
-      cachedInputTokens:
-        servedSplit?.remainder.tokenCachedInput ?? finalCachedInputTokens,
-      cacheWriteTokens:
-        servedSplit?.remainder.tokenCacheWrite ?? finalCacheWriteTokens,
-    },
+    tokenUsage:
+      wireCharge?.tokenUsage ??
+      (servedSplit
+        ? TokenAccumulator.billableTokens(servedSplit.remainder)
+        : {
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            cachedInputTokens: finalCachedInputTokens,
+            cacheWriteTokens: finalCacheWriteTokens,
+          }),
     upstreamCost: withTurnTiming(upstreamCost, state, turnMeter),
     apiProvider: modelConfig.apiProvider,
     turnBudget: {

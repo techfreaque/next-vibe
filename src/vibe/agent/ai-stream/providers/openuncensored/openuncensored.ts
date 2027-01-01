@@ -564,6 +564,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     let estimated = false;
     let cachedInputTokens = 0;
     let cacheWriteTokens = 0;
+    let inputTokens = 0;
+    let outputTokens = 0;
     const providerRequests: UsageProviderRequest[] = [];
     const billedRequestIds: string[] = [];
     // USD the user pays for: a cut attempt without a usage frame bills the
@@ -614,6 +616,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       upstreamProvider = charge.host ?? upstreamProvider;
       cachedInputTokens += charge.cachedInputTokens;
       cacheWriteTokens += charge.cacheWriteTokens;
+      inputTokens += charge.billedTokens?.inputTokens ?? 0;
+      outputTokens += charge.billedTokens?.outputTokens ?? 0;
     }
     const credits = toLedgerCredits(
       Math.max(0, upstreamCostToCredits(billedUsd) - overShownPrice),
@@ -635,7 +639,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         requestType: operation,
         providerRequests,
       },
-      tokenUsage: { cachedInputTokens, cacheWriteTokens },
+      tokenUsage: {
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+        cacheWriteTokens,
+      },
       // Zero-cost requests stay in providerRequests for reconciliation. The
       // ledger's job IDs identify the attempts that contributed to its debit.
       providerJob: mergeProviderJobIds(billedRequestIds),

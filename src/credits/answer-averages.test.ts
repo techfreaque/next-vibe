@@ -1,6 +1,12 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
+import {
+  chatModelOptionsPool,
+  getListedChatRoute,
+} from "next-vibe/agent/ai-stream/models";
+import { envAvailability } from "next-vibe/agent/availability/env-availability";
+import { listedTokenPrices } from "next-vibe/agent/models/pricing/token-prices";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
@@ -17,6 +23,7 @@ import {
   ENOUGH_ANSWERS,
   ENOUGH_PEOPLE,
   measureAnswerAverages,
+  measureTokenPrices,
   MIN_ANSWERS,
   MIN_PEOPLE,
   MIN_USUAL_ANSWERS,
@@ -96,6 +103,49 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pg.close();
+});
+
+describe("token prices on the ledger", () => {
+  it("takes the usual host and leaves out what we pay ourselves", async () => {
+    const route = chatModelOptionsPool.find(
+      (option) =>
+        option.id === getListedChatRoute(option.id, envAvailability)?.id &&
+        typeof option.creditCost !== "number",
+    );
+    const id = route?.id ?? "";
+    const listed = listedTokenPrices(
+      getListedChatRoute(id, envAvailability) ?? {},
+    );
+    const charge = async (
+      count: number,
+      factor: number,
+      meta: Record<string, CreditMeta>,
+    ): Promise<void> => {
+      for (let i = 0; i < count; i++) {
+        const inputTokens = 3000 + ((i * 7919) % 20_000);
+        const outputTokens = 100 + ((i * 1299) % 3000);
+        await add({
+          model: id,
+          person: (i % 9) + 1,
+          credits:
+            (factor *
+              (inputTokens * listed.read + outputTokens * listed.write)) /
+            1e6,
+          meta: { turnTiming: 1, inputTokens, outputTokens, ...meta },
+        });
+      }
+    };
+    await charge(40, 0.5, { apiProvider: "nano-gpt", upstreamProvider: "a" });
+    await charge(25, 3, { apiProvider: "nano-gpt", upstreamProvider: "b" });
+    await charge(30, 9, {
+      apiProvider: "nano-gpt",
+      upstreamProvider: "a",
+      shownPriceCarriedUsd: 1,
+    });
+    const paid = (await measureTokenPrices(NOW))[id];
+    expect((paid?.read ?? 0) / listed.read).toBeCloseTo(0.5, 1);
+    expect((paid?.write ?? 0) / listed.write).toBeCloseTo(0.5, 1);
+  });
 });
 
 describe("what an answer really costs", () => {

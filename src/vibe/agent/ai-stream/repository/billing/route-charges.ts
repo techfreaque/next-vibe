@@ -122,10 +122,7 @@ export function splitServedRoutes(
         apiProvider: routeSwitch.modelConfig.apiProvider,
         credits: charge.credits,
         upstreamCost: charge.upstreamCost,
-        tokenUsage: {
-          cachedInputTokens: tokens.cachedInputTokens,
-          cacheWriteTokens: tokens.cacheWriteTokens,
-        },
+        tokenUsage: tokens,
         providerJob: mergeProviderJobIds(
           ctx.providerJobIds.slice(jobStart, routeSwitch.providerJobCount),
         ),

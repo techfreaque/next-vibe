@@ -34,7 +34,6 @@ import {
   isApiProviderAvailable,
   listedTokenRateToCredits,
   modelProviders,
-  type PricedRoute,
   type UncensoredModelMethod,
 } from "next-vibe/agent/models/models";
 import {
@@ -53,6 +52,7 @@ import {
 import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
+import { tokenPrices } from "../pricing/token-prices";
 import { canonicalComparisonPathForSlugs } from "./compare-canonical";
 import { holdsSearchPlace } from "./comparison-search";
 import { EDITORIAL_LEGACY_COMPARISON_PAIRS } from "./editorial-comparison-pairs";
@@ -158,6 +158,14 @@ function availableOptionsFor(
         option.apiProvider === ApiProvider.UNBOTTLED) &&
       isApiProviderAvailable(option.apiProvider, availability),
   );
+}
+
+/** The route that answers here and whose price the facts show. */
+export function answeringRoute(
+  id: ChatModelId,
+  availability: AgentEnvAvailability,
+): ChatModelOption | undefined {
+  return availableOptionsFor(id, withoutRouteHolds(availability))[0];
 }
 
 const aliasIds: ReadonlySet<string> = new Set<string>(
@@ -280,21 +288,6 @@ export function resolveSuccessor(
   return null;
 }
 
-/** USD per 1M tokens (provider list price) → credits per 1M, markup included. */
-function perMillionCredits(usdPerMillion: number, route: PricedRoute): number;
-function perMillionCredits(
-  usdPerMillion: number | undefined,
-  route: PricedRoute,
-): number | null;
-function perMillionCredits(
-  usdPerMillion: number | undefined,
-  route: PricedRoute,
-): number | null {
-  return usdPerMillion === undefined
-    ? null
-    : listedTokenRateToCredits(usdPerMillion, route);
-}
-
 function buildModelFacts(
   id: ChatModelId,
   availability: AgentEnvAvailability,
@@ -309,31 +302,23 @@ function buildModelFacts(
   }
 
   const creditsPerMessage = roundAnswerPrice(answerPrice(serving));
-  const tokenPrice =
+  const prices =
     "inputTokenCost" in serving &&
     typeof serving.inputTokenCost === "number" &&
     typeof serving.outputTokenCost === "number"
-      ? {
-          inputCredits: perMillionCredits(serving.inputTokenCost, serving),
-          outputCredits: perMillionCredits(serving.outputTokenCost, serving),
-          cacheReadCredits: perMillionCredits(
-            serving.cacheReadTokenCost,
-            serving,
-          ),
-          cacheWriteCredits: perMillionCredits(
-            serving.cacheWriteTokenCost,
-            serving,
-          ),
-          cacheWrite1hCredits: perMillionCredits(
-            serving.cacheWrite1hTokenCost,
-            serving,
-          ),
-          imageOutputCredits: perMillionCredits(
-            serving.imageOutputTokenCost,
-            serving,
-          ),
-        }
+      ? tokenPrices(serving)
       : null;
+  const tokenPrice = prices && {
+    inputCredits: prices.read,
+    outputCredits: prices.write,
+    cacheReadCredits: prices.again ?? null,
+    cacheWriteCredits: prices.store ?? null,
+    cacheWrite1hCredits: prices.storeHour ?? null,
+    imageOutputCredits:
+      serving.imageOutputTokenCost === undefined
+        ? null
+        : listedTokenRateToCredits(serving.imageOutputTokenCost, serving),
+  };
 
   const providers: string[] = [];
   for (const option of options) {

@@ -16,6 +16,7 @@ import {
   estimateTurnCredits,
   getModelPrice,
 } from "../models";
+import type { PaidTokenPrices } from "./token-prices";
 
 /** Any answer, a short question, one in a long chat, one with tool steps. */
 export const ANSWER_KINDS = ["usual", "short", "long", "tools"] as const;
@@ -30,6 +31,8 @@ export interface MeasuredAnswers {
   models: Readonly<Record<string, MeasuredAnswer>>;
   /** Measured / estimated price of the measured models, the middle one. */
   scale: Readonly<Partial<Record<AnswerKind, number>>>;
+  /** Only models whose listed token price is not what people pay. */
+  tokenPrices?: Readonly<Record<string, PaidTokenPrices>>;
 }
 
 interface AnswerTokens {

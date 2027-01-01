@@ -768,7 +768,12 @@ export class RouteFailoverAttempts {
         requestType: operation,
         providerRequests: [receipt],
       },
-      tokenUsage: { cachedInputTokens, cacheWriteTokens: 0 },
+      tokenUsage: {
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+        cacheWriteTokens: 0,
+      },
       tokens: { inputTokens, outputTokens },
       providerJob: mergeProviderJobIds([attempt.requestId ?? undefined]),
       requestCount: 1,

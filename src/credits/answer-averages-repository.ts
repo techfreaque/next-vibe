@@ -35,7 +35,11 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { chatModelOptionsPool } from "next-vibe/agent/ai-stream/models";
+import {
+  chatModelOptionsPool,
+  getListedChatRoute,
+} from "next-vibe/agent/ai-stream/models";
+import { envAvailability } from "next-vibe/agent/availability/env-availability";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import {
   ANSWER_KINDS,
@@ -47,6 +51,10 @@ import {
   setMeasuredAnswers,
   SHORT_PROMPT_TOKENS,
 } from "next-vibe/agent/models/pricing/answer-price";
+import {
+  listedTokenPrices,
+  type PaidTokenPrices,
+} from "next-vibe/agent/models/pricing/token-prices";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
@@ -61,6 +69,7 @@ import type { AnswerAverages } from "./answer-averages";
 import { createAnswerAverageReader } from "./answer-averages-reader";
 import { creditTransactions, creditWallets } from "./db";
 import { CreditTransactionType } from "./enum";
+import { paidTokenPrices } from "./paid-rates";
 import { CreditUsageChannel } from "./usage-channel";
 
 const DAY_MS = 86_400_000;
@@ -95,6 +104,9 @@ function atTodaysMarkup(
     ? sql`1`
     : sql`case ${sql.join(cases, sql` `)} else ${factor(steps[0]?.[key] ?? today)}::double precision end`;
 }
+
+/** A charge at the price of paid credits and today's markup. */
+const CREDITS_TODAY = sql<number>`(coalesce((${metadata}->>'cost')::numeric, -${amount}) * case when ${metadata}->>'apiProvider' = ${ApiProvider.OPENROUTER} then ${atTodaysMarkup("openrouterMarkup", OPENROUTER_MARKUP_PERCENTAGE)} else ${atTodaysMarkup("standardMarkup", STANDARD_MARKUP_PERCENTAGE)} end)::double precision`;
 
 /** Read once per query: asked per charge it took 14 s instead of 2. */
 const ADMIN_WALLETS: SQL = sql`(select ${creditWallets.id} from ${creditWallets} inner join ${userRoles} on ${userRoles.userId} = ${creditWallets.userId} where ${userRoles.role} = ${UserPermissionRole.ADMIN})`;
@@ -263,10 +275,7 @@ export async function measureUsualAnswers(
         modelId,
         walletId: creditTransactions.walletId,
         createdAt,
-        credits:
-          sql<number>`(coalesce((${metadata}->>'cost')::numeric, -${amount}) * case when ${metadata}->>'apiProvider' = ${ApiProvider.OPENROUTER} then ${atTodaysMarkup("openrouterMarkup", OPENROUTER_MARKUP_PERCENTAGE)} else ${atTodaysMarkup("standardMarkup", STANDARD_MARKUP_PERCENTAGE)} end)::double precision`.as(
-            "credits",
-          ),
+        credits: CREDITS_TODAY.as("credits"),
         step: sql<number>`(${timing}->'attempts'->-1->>'step')::int`.as("step"),
         promptTokens:
           sql<number>`(${timing}->'promptEstimate'->>'tokens')::double precision`.as(
@@ -357,6 +366,93 @@ export async function measureUsualAnswers(
   return { models, scale: scaleOf(models) };
 }
 
+/** The newest answers of a host: its prices change more often than ours. */
+const PRICED_ANSWERS = 200;
+
+/**
+ * What people pay per token, for the models whose listed price does not say
+ * it. Each model on the host that answers most, at today's markup.
+ */
+export async function measureTokenPrices(
+  now = new Date(),
+): Promise<Record<string, PaidTokenPrices>> {
+  const host = sql<string>`concat(${metadata}->>'apiProvider', '/', ${metadata}->>'upstreamProvider')`;
+  const tokens = (
+    key:
+      | "inputTokens"
+      | "outputTokens"
+      | "cachedInputTokens"
+      | "cacheWriteTokens",
+  ): SQL<number> =>
+    sql<number>`coalesce((${metadata}->>${sql.raw(`'${key}'`)})::double precision, 0)`;
+  const answers = db.$with("answers").as(
+    db
+      .select({
+        modelId,
+        host: host.as("host"),
+        input: tokens("inputTokens").as("input"),
+        again: tokens("cachedInputTokens").as("again"),
+        store: tokens("cacheWriteTokens").as("store"),
+        write: tokens("outputTokens").as("write"),
+        credits: CREDITS_TODAY.as("credits"),
+        newer:
+          sql<number>`row_number() over (partition by ${modelId}, ${host} order by ${createdAt} desc)`.as(
+            "newer",
+          ),
+        answers:
+          sql<number>`(count(*) over (partition by ${modelId}, ${host}))::int`.as(
+            "answers",
+          ),
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          gte(createdAt, new Date(now.getTime() - RECENT_DAYS * DAY_MS)),
+          lt(amount, 0),
+          isNotNull(modelId),
+          sql`${metadata} ? 'turnTiming'`,
+          sql`${metadata} ? 'outputTokens'`,
+          // Part of these is ours to pay: the charge is not the host's price.
+          sql`not ${metadata} ?| array['cutOffCarriedUsd', 'shownPriceCarriedUsd']`,
+          notInArray(creditTransactions.walletId, ADMIN_WALLETS),
+        ),
+      ),
+  );
+  const rows = await db
+    .with(answers)
+    .select()
+    .from(answers)
+    .where(lte(answers.newer, PRICED_ANSWERS));
+  const byModel = Map.groupBy(rows, (row) => row.modelId);
+  const prices: Record<string, PaidTokenPrices> = {};
+  for (const [id, charges] of byModel) {
+    const route =
+      id === null ? undefined : getListedChatRoute(id, envAvailability);
+    if (!route || typeof route.creditCost === "number") {
+      continue;
+    }
+    const most = Math.max(...charges.map((row) => row.answers));
+    const usualHost = charges.find((row) => row.answers === most)?.host;
+    const paid = paidTokenPrices(
+      charges
+        .filter((row) => row.host === usualHost)
+        .map(({ input, again, store, write, credits }) => ({
+          read: Math.max(0, input - again - store),
+          again,
+          store,
+          write,
+          credits,
+        })),
+      listedTokenPrices(route),
+    );
+    if (paid) {
+      prices[route.id] = paid;
+    }
+  }
+  return prices;
+}
+
 /**
  * Credits one answer costs on average, by model id, at most a day old. Null
  * when it can't be read: then a page names no number of answers at all. The
@@ -366,7 +462,10 @@ export const readAnswerAverages = createAnswerAverageReader(async () => {
   const [averages] = await Promise.all([
     measureAnswerAverages(),
     // Set as soon as it is known, also when the other read is slow or fails.
-    measureUsualAnswers().then(setMeasuredAnswers),
+    Promise.all([measureUsualAnswers(), measureTokenPrices()]).then(
+      ([answers, tokenPrices]) =>
+        setMeasuredAnswers({ ...answers, tokenPrices }),
+    ),
   ]);
   return averages;
 });

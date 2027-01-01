@@ -3,6 +3,7 @@ import {
   listedTokenRateToCredits,
   type PricedRoute,
 } from "next-vibe/agent/models/models";
+import { paidPrices } from "next-vibe/agent/models/pricing/token-prices";
 import {
   type TieredTokenRates,
   type TokenRates,
@@ -42,6 +43,7 @@ function creditRates(model: TokenRates, route: PricedRoute): CreditRates {
 
 export function chatTokenPricing(
   model: TieredTokenRates & {
+    id?: string;
     apiProvider: ApiProvider;
     providerModel?: string;
   },
@@ -51,8 +53,15 @@ export function chatTokenPricing(
     apiProvider: model.apiProvider,
     providerModel: model.providerModel,
   };
+  const paid = paidPrices(model.id);
   return {
     ...creditRates(model, route),
+    ...(paid && {
+      input_credits_per_million_tokens: paid.read,
+      output_credits_per_million_tokens: paid.write,
+      cache_read_credits_per_million_tokens: paid.again ?? null,
+      cache_write_credits_per_million_tokens: paid.store ?? null,
+    }),
     ...(tiers.length
       ? {
           tiers: tiers.map((tier) => ({
