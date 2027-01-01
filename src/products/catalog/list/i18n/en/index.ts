@@ -122,6 +122,7 @@ export const translations = {
       previous: "Previous",
       next: "Next",
       status: "Status",
+      import: "Import",
       addProduct: "Add product",
       active: "Active",
       inactive: "Inactive",

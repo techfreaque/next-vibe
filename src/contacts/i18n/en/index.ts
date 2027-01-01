@@ -486,6 +486,7 @@ export const translations = {
     newQuote: "New quote",
     newOrder: "New order",
     newBill: "New supplier bill",
+    import: "Import",
     newContact: "New contact",
     addPerson: "Add person or address",
     addAddress: "Add invoice address",

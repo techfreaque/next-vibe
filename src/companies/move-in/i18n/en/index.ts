@@ -10,7 +10,7 @@ export const translations = {
   check: "Check file",
   apply: "Save now",
   saved: "{{count}} saved",
-  found: "{{count}} rows can be saved",
+  found: "Ready to save: {{count}}",
   summary: "Already there: {{exists}}. With mistakes: {{errors}}.",
   ignored: "Not taken over: {{columns}}",
   history: "Earlier imports",

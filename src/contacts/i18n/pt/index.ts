@@ -500,6 +500,7 @@ export const translations: typeof enTranslations = {
     newQuote: "Novo orçamento",
     newOrder: "Novo pedido",
     newBill: "Nova conta a pagar",
+    import: "Importar",
     newContact: "Novo contato",
     addPerson: "Adicionar pessoa ou endereço",
     addAddress: "Adicionar endereço de cobrança",

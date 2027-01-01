@@ -482,6 +482,7 @@ export const translations: typeof enTranslations = {
     newQuote: "नया कोटेशन",
     newOrder: "नया ऑर्डर",
     newBill: "नया वेंडर बिल",
+    import: "आयात करें",
     newContact: "नया संपर्क",
     addPerson: "व्यक्ति या पता जोड़ें",
     addAddress: "बिलिंग पता जोड़ें",

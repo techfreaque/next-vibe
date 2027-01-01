@@ -497,6 +497,7 @@ export const translations: typeof enTranslations = {
     newQuote: "Penawaran baru",
     newOrder: "Pesanan baru",
     newBill: "Tagihan pemasok baru",
+    import: "Impor",
     newContact: "Kontak baru",
     addPerson: "Tambah orang atau alamat",
     addAddress: "Tambah alamat penagihan",

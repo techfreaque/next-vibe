@@ -496,6 +496,7 @@ export const translations: typeof enTranslations = {
     newQuote: "Nowa oferta",
     newOrder: "Nowe zamówienie",
     newBill: "Nowa faktura zakupowa",
+    import: "Importuj",
     newContact: "Nowy kontrahent",
     addPerson: "Dodaj osobę lub adres",
     addAddress: "Dodaj adres do faktury",

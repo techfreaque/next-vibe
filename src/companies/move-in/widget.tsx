@@ -7,6 +7,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import {
   useWidgetForm,
+  useWidgetIsSubmitting,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetOnSubmit,
@@ -17,7 +18,7 @@ import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/wi
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useState } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { FileDropArea } from "@/finance/file-drop-area";
@@ -35,6 +36,7 @@ export function MoveInWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const onSubmit = useWidgetOnSubmit();
+  const submitting = useWidgetIsSubmitting();
   const data = useWidgetValue<typeof definition.POST>();
   const toolCompanyId = useToolCompanyId();
   const { push } = useWidgetNavigation();
@@ -59,10 +61,16 @@ export function MoveInWidget({
     });
   };
 
+  // The form is read after this handler returns, so the flag is taken back
+  // only once the request is over.
+  useEffect(() => {
+    if (!submitting) {
+      form.setValue("apply", false);
+    }
+  }, [submitting, form]);
   const apply = (): void => {
     form.setValue("apply", true);
     onSubmit?.();
-    form.setValue("apply", false);
   };
   const history = (): void => {
     void import("./definition").then((def) =>
@@ -97,7 +105,12 @@ export function MoveInWidget({
             >
               <Div className="mt-2 flex flex-wrap gap-2">
                 {report.ready > 0 ? (
-                  <Button type="button" size="sm" onClick={apply}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={submitting}
+                    onClick={apply}
+                  >
                     {t("apply")} ({report.ready})
                   </Button>
                 ) : null}

@@ -494,6 +494,7 @@ export const translations: typeof enTranslations = {
     newQuote: "Nová cenová ponuka",
     newOrder: "Nová objednávka",
     newBill: "Nová prijatá faktúra",
+    import: "Importovať",
     newContact: "Nový kontakt",
     addPerson: "Pridať osobu alebo adresu",
     addAddress: "Pridať fakturačnú adresu",

@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
       previous: "Predchádzajúca",
       next: "Nasledujúca",
       status: "Stav",
+      import: "Importovať",
       addProduct: "Pridať produkt",
       active: "Aktívny",
       inactive: "Neaktívny",

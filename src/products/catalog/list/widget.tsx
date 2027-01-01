@@ -42,6 +42,7 @@ import { type JSX, type ReactNode, useState } from "react";
 import { useWatch } from "react-hook-form";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+import { MoveInKind } from "@/companies/move-in/enum";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import { ProductType } from "../../enum";
@@ -205,6 +206,25 @@ export function CatalogCollectionControls({
             >
               {t("group.title")}
             </Button>
+            {activeCompanyId && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  void import("@/companies/move-in/definition").then(
+                    ({ default: moveIn }) =>
+                      push(moveIn.POST, {
+                        data: {
+                          companyId: activeCompanyId,
+                          kind: MoveInKind.PRODUCTS,
+                        },
+                      }),
+                  );
+                }}
+              >
+                {listT("get.widget.import")}
+              </Button>
+            )}
             {activeCompanyId && (
               <Button
                 type="button"

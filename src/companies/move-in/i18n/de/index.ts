@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   check: "Datei prüfen",
   apply: "Jetzt speichern",
   saved: "{{count}} gespeichert",
-  found: "{{count}} Zeilen können gespeichert werden",
+  found: "Bereit zum Speichern: {{count}}",
   summary: "Schon vorhanden: {{exists}}. Mit Fehlern: {{errors}}.",
   ignored: "Nicht übernommen: {{columns}}",
   history: "Frühere Importe",

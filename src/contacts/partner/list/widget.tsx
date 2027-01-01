@@ -6,6 +6,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { Upload } from "next-vibe/ui/components/icons/Upload";
 import { Users } from "next-vibe/ui/components/icons/Users";
 import { Input } from "next-vibe/ui/components/input";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
@@ -34,6 +35,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { type JSX, type ReactNode, useEffect } from "react";
 
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
+import { MoveInKind } from "@/companies/move-in/enum";
 
 import {
   PartnerRoleFilter,
@@ -55,8 +57,35 @@ export function PartnerCollectionControls({
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const user = useWidgetUser();
+  const { push } = useWidgetNavigation();
+  const ownCompanyId = data?.selectedCompanyId;
   return (
     <CollectionSlots
+      toolbarLeading={
+        data?.canCreate && ownCompanyId ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={t("widget.import")}
+            title={t("widget.import")}
+            onClick={() => {
+              void import("@/companies/move-in/definition").then(
+                ({ default: moveIn }) =>
+                  push(moveIn.POST, {
+                    data: {
+                      companyId: ownCompanyId,
+                      kind: MoveInKind.CUSTOMERS,
+                    },
+                  }),
+              );
+            }}
+          >
+            <Upload className="size-4" aria-hidden="true" />
+            <Span className="hidden @md:inline">{t("widget.import")}</Span>
+          </Button>
+        ) : undefined
+      }
       titleForRequest={(request) => {
         const role = roleOf(request);
         return role === PartnerRoleFilter.ALL ? undefined : t(role);
