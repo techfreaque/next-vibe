@@ -5,13 +5,14 @@
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import { Methods, WidgetType } from "next-vibe/core/definition/enums";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { X_CONNECT_ALIAS } from "../constants";
-import { xChangeRoles, xErrorTypes } from "../fields";
+import { xErrorTypes, xRoles } from "../fields";
 import { scopedTranslation } from "../i18n";
 
 const XConnectWidgetLazy = lazyWidget(() =>
@@ -30,7 +31,7 @@ const { POST } = createEndpoint({
   category: "publishing",
   subCategory: "xAccount",
   tags: ["tags.x" as const],
-  allowedRoles: xChangeRoles,
+  allowedRoles: [...xRoles, UserRole.AI_TOOL_OFF],
   ui: { kind: "action", scope: "platform" },
   fields: customWidgetObject({
     render: XConnectWidgetLazy,

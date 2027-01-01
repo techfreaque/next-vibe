@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { Platform } from "next-vibe/platforms/platforms";
 import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -366,6 +367,9 @@ const { GET } = createEndpoint({
   },
 });
 
+/** A reward is money: only a person sets it, never an AI, not even after a yes. */
+const notForAi = [Platform.AI] as const;
+
 const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
@@ -422,6 +426,7 @@ const { PATCH } = createEndpoint({
       }),
       feedbackImpact: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
+        hiddenForPlatforms: notForAi,
         fieldType: FieldDataType.SELECT,
         label: "feedback.impactLabel",
         options: TicketImpactOptions,
@@ -429,6 +434,7 @@ const { PATCH } = createEndpoint({
       }),
       feedbackTaskIds: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
+        hiddenForPlatforms: notForAi,
         fieldType: FieldDataType.TEXT_ARRAY,
         label: "feedback.tasksLabel",
         description: "feedback.tasksHelp",
@@ -443,6 +449,7 @@ const { PATCH } = createEndpoint({
       }),
       feedbackTopUpPromised: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
+        hiddenForPlatforms: notForAi,
         fieldType: FieldDataType.BOOLEAN,
         label: "feedback.topUpLabel",
         description: "feedback.topUpHelp",
@@ -450,6 +457,7 @@ const { PATCH } = createEndpoint({
       }),
       feedbackLegacyGrantId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
+        hiddenForPlatforms: notForAi,
         fieldType: FieldDataType.TEXT,
         label: "feedback.legacyGrantLabel",
         description: "feedback.legacyGrantHelp",
