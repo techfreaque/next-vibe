@@ -1,4 +1,4 @@
-import { companyOwnerApps } from "next-vibe/help-tool/apps/site-apps.server";
+import { companyOwnerApps } from "@/companies/owner-apps.server";
 import { describe, expect, it } from "vitest";
 
 import {
