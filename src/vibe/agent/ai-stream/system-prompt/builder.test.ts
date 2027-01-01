@@ -586,7 +586,9 @@ describe("system prompt tool availability", () => {
         media?.split("\n").filter((line) => line.startsWith(`- \`${alias}\``)),
       ).toHaveLength(1);
     }
-    expect(media).toContain("Share the tool's `markdownLink` verbatim");
+    expect(media).toContain(
+      "Show a file with the name or link its tool result returned, unchanged.",
+    );
     const output = systemPrompt.split("# Formatting Instructions")[1];
     expect(output).toContain(
       "Keep the original file ID, thread or storage namespace",

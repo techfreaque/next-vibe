@@ -731,7 +731,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     return `## Media tools (their fields are in the tool catalog, details in \`tool-help\`)
 ${allLines.join("\n")}
 
-Use configured models and voices unless the user requests an override supported by the tool. For media inputs, use a name from the list "Files in this chat" at the end of the conversation, \`latest\` for the newest file of that type, a Cortex link, or a direct HTTP(S) file URL the user wrote. Share the tool's \`markdownLink\` verbatim, or the full returned URL including \`/files/\`.`;
+Use configured models and voices unless the user requests an override supported by the tool. For media inputs, use a name from the list "Files in this chat" at the end of the conversation, \`latest\` for the newest file of that type, a Cortex link, or a direct HTTP(S) file URL the user wrote. Show a file with the name or link its tool result returned, unchanged.`;
   },
 };
 
@@ -742,7 +742,7 @@ export const formattingFragment: SystemPromptFragment = {
   build: async (params) => {
     const { headless, callMode } = params;
     const fileLinks =
-      "Copy the complete file URL from an upload or a successful tool result. Keep the original file ID, thread or storage namespace, and any query parameters. If a tool failed, is still running, or returned no file, say so and leave out the link.";
+      "Copy the file name or complete file URL from an upload or a successful tool result. Keep the original file ID, thread or storage namespace, and any query parameters. Writing a link makes no file: for a new or changed file, run the tool that makes it in this answer, then copy the link this run returned. Every new file gets a new random ID, so an earlier link never leads to the new version and no link can be worked out from it. If a tool failed, is still running, or returned no file, say so and leave out the link.";
 
     if (headless) {
       return `## Output Format
