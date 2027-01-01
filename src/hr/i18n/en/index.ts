@@ -43,6 +43,13 @@ export const translations = {
       mine: "My requests",
       toApprove: "To approve",
     },
+    teamDay: {
+      there: "There",
+      away: "Away",
+      requested: "Asked for leave",
+      holiday: "Public holiday",
+      free: "Not scheduled",
+    },
   },
   defaultTypes: {
     paidLeave: "Paid leave",
@@ -77,8 +84,14 @@ export const translations = {
       label: "Status",
       description: "Show active, archived or all records.",
     },
-    page: { label: "Page", description: "Page number, starting at 1." },
-    pageSize: { label: "Per page", description: "Rows per page (max 200)." },
+    page: {
+      label: "Page",
+      description: "Page number, starting at 1.",
+    },
+    pageSize: {
+      label: "Per page",
+      description: "Rows per page (max 200).",
+    },
     name: {
       label: "Name",
       description: "Full name as it appears on contracts and payslips.",
@@ -128,10 +141,18 @@ export const translations = {
       description: "Contracted working hours per week.",
       placeholder: "40",
     },
-    startDate: { label: "Start date" },
-    endDate: { label: "End date" },
-    employeeStartDate: { description: "First working day." },
-    employeeEndDate: { description: "Last working day, if known." },
+    startDate: {
+      label: "Start date",
+    },
+    endDate: {
+      label: "End date",
+    },
+    employeeStartDate: {
+      description: "First working day.",
+    },
+    employeeEndDate: {
+      description: "Last working day, if known.",
+    },
     archiveEndDate: {
       description: "Last working day. Empty means today.",
     },
@@ -162,8 +183,12 @@ export const translations = {
       description: "Visible to owners, admins and accountants only.",
       placeholder: "Contract details, agreements",
     },
-    isActive: { label: "Active" },
-    code: { label: "Code" },
+    isActive: {
+      label: "Active",
+    },
+    code: {
+      label: "Code",
+    },
     departmentName: {
       description: "Name of the department, e.g. Warehouse.",
       placeholder: "Warehouse",
@@ -210,9 +235,9 @@ export const translations = {
         "The manager approves each request. Off: submitted requests are approved at once.",
     },
     requiresAllocation: {
-      label: "Needs allocation",
+      label: "Needs an allowance",
       description:
-        "Employees can only take what was allocated for the year. Off: no limit, e.g. sick leave.",
+        "People can only take their allowance for the year. Off: no limit, e.g. sick leave.",
     },
     sortOrder: {
       label: "Sort order",
@@ -234,7 +259,7 @@ export const translations = {
     },
     year: {
       label: "Year",
-      description: "Calendar year the allocation is valid for.",
+      description: "The calendar year the allowance is for.",
     },
     yearFilter: {
       description: "Only this calendar year.",
@@ -242,10 +267,12 @@ export const translations = {
     balanceYear: {
       description: "Calendar year. Empty means this year.",
     },
-    amount: { label: "Amount" },
+    amount: {
+      label: "Amount",
+    },
     allocationAmount: {
       description:
-        "Days or hours, in the type's unit. A negative amount corrects an earlier allocation.",
+        "Days or hours, in the unit of the type. A minus corrects an earlier entry.",
     },
     note: {
       label: "Note",
@@ -255,8 +282,12 @@ export const translations = {
     requestEmployee: {
       description: "Who takes the time off. Without admin rights: yourself.",
     },
-    requestStart: { description: "First day off." },
-    requestEnd: { description: "Last day off. Leave blank for one day." },
+    requestStart: {
+      description: "First day off.",
+    },
+    requestEnd: {
+      description: "Last day off. Leave blank for one day.",
+    },
     hours: {
       label: "Hours",
       description: "Hours off, for types counted in hours.",
@@ -311,21 +342,22 @@ export const translations = {
     employee: "Employee",
     department: "Department",
     type: "Time off type",
-    allocation: "Allocation",
+    allocation: "Allowance",
     request: "Time off request",
     path: "Department",
     depth: "Level",
     employeeCount: "Headcount",
     dimensionId: "Accounting dimension",
     directReports: "Direct reports",
-    daysTakenThisYear: "Days off taken this year",
-    allocated: "Allocated",
-    taken: "Taken",
+    daysTakenThisYear: "Approved days this year",
+    allocated: "Allowance",
+    taken: "Approved",
     pending: "Waiting",
     remaining: "Left",
     canSubmit: "Can submit",
     canDecide: "Can decide",
     canCancel: "Can cancel",
+    why: "Why",
   },
   errors: {
     workCalendarOverlap:
@@ -391,7 +423,7 @@ export const translations = {
     crossYear:
       "Split this leave at the year end: one request until 31 December {{year}}, one from 1 January. Each year's balance pays its own days.",
     unitInUse:
-      "This type already has allocations or requests. Its unit can't change: create a new type instead.",
+      "This type already has allowances or requests, so its unit can't change. Create a new type instead.",
     typeInactive: "This time off type is archived.",
     hoursRequired: "Enter the hours: this type is counted in hours.",
     noWorkingDays: "The employee has no scheduled workdays in these dates.",
@@ -453,7 +485,7 @@ export const translations = {
     },
     widget: {
       consequence:
-        "The employee leaves the active directory and can't request time off. Past requests and allocations stay.",
+        "The person leaves the list of employees and can't ask for time off any more. Past requests and allowances stay.",
     },
   },
   departmentCreate: {
@@ -525,20 +557,20 @@ export const translations = {
     },
   },
   allocationCreate: {
-    title: "Allocate time off",
-    titleShort: "Allocate",
-    description: "Grant an employee days or hours of a type for one year.",
+    title: "Enter leave allowance",
+    titleShort: "Enter allowance",
+    description: "How many days or hours the person can take in a year.",
     success: {
-      title: "Time off allocated",
-      description: "The balance includes it now.",
+      title: "Allowance entered",
+      description: "The days can be used now.",
     },
   },
   allocationList: {
-    title: "Allocations",
-    titleShort: "Allocations",
-    description: "How much time off each employee got, per type and year.",
+    title: "Leave allowances",
+    titleShort: "Allowances",
+    description: "The days or hours each person gets, per kind and year.",
     success: {
-      title: "Allocations loaded",
+      title: "Allowances loaded",
       description: "The list is up to date.",
     },
   },
@@ -580,10 +612,11 @@ export const translations = {
     description: "Grant the time off.",
     success: {
       title: "Request approved",
-      description: "The days count as taken.",
+      description: "The days come off the allowance.",
     },
     widget: {
-      consequence: "The days count as taken and leave the balance.",
+      consequence:
+        "The time off is fixed then, and the days come off the allowance.",
     },
   },
   requestRefuse: {
@@ -613,26 +646,30 @@ export const translations = {
   },
   balance: {
     search: "Find an employee by name",
-    grants: "View grants",
-    approvedRequests: "View approved time off",
-    calculation: "Remaining = granted − approved − pending.",
-    title: "Time off balances",
-    titleShort: "Balances",
-    description:
-      "Per employee and type: allocated, taken, waiting and left for the year.",
+    grants: "Show allowance",
+    title: "Leave left",
+    titleShort: "Leave left",
+    description: "How much leave each person has left, and why.",
     success: {
-      title: "Balances loaded",
+      title: "Loaded",
       description: "The balances are up to date.",
     },
+    why: {
+      allowance: "{{amount}} allowance",
+      approved: "{{amount}} approved ({{dates}})",
+      waiting: "{{amount}} waiting for approval ({{dates}})",
+      more: "{{count}} more",
+      noAllowance: "No allowance entered for {{year}} yet.",
+      nothing: "Nothing entered.",
+    },
+    left: "{{type}}: {{remaining}} left",
+    sentence: "{{type}}: {{remaining}} left now ({{why}}).",
+    after: "After this: {{amount}}.",
+    requests: "Show time off",
   },
   workflow: {
-    notAway: "Not away: {{present}} of {{total}}",
-    cover: "Who is away?",
-    coverDate: "Date to check",
-    upcoming: "Upcoming confirmed absences",
+    upcoming: "Coming up",
     nextWeek: "Next week",
-    weekLink: "Who is away next week?",
-    weekRange: "{{start}} to {{end}}. Confirmed absences.",
     recordTimeOff: "Record time off",
     recordNow: "Record time off now or send it for approval if needed.",
     recorded: "Time off recorded",
@@ -640,10 +677,9 @@ export const translations = {
     submitted: "Sent for approval",
     submittedMessage:
       "These dates will be confirmed once the request is approved.",
-    allowanceAdded:
-      "You added {{amount}} to the {{year}} allowance for this absence.",
-    grantAndRecord: "Add {{amount}} and record time off",
-    grantDays: "Add leave days",
+    allowanceAdded: "The {{year}} allowance went up by {{amount}}.",
+    grantAndRecord: "Raise allowance by {{amount}} and record time off",
+    grantDays: "Enter allowance",
     noAllowance: "No days are available for this type in {{year}}.",
     employeeReady:
       "{{name}} is in your employee list. You can now record their days off.",
@@ -669,7 +705,7 @@ export const translations = {
     newEmployee: "New employee",
     newDepartment: "New department",
     newType: "New type",
-    newAllocation: "Allocate",
+    newAllocation: "Enter allowance",
     newRequest: "Request time off",
     openEmployee: "Open employee",
     allDepartments: "All departments",
@@ -692,12 +728,7 @@ export const translations = {
     headcount: "{{count}} people",
     period: "Period",
     holidaysHint:
-      "Day-based leave follows the employee’s work schedule. Add public holidays they have off as scheduled days off.",
-    balanceLeft:
-      "{{type}}: {{remaining}} left, {{pending}} waiting for approval.",
-    balanceUnlimited: "{{type}}: no limit.",
-    balanceLine: "{{remaining}} left · {{taken}} taken · {{pending}} waiting",
-    balanceSubtitle: "Balances for {{year}}",
+      "Only days the person works are counted. Public holidays cost no leave.",
     noCompany: "You are not a member of a company yet.",
     emptyEmployees: "No employees yet",
     emptyEmployeesHint:
@@ -705,11 +736,46 @@ export const translations = {
     emptyDepartments: "No departments yet",
     emptyDepartmentsHint: "Add departments to group employees and costs.",
     emptyTypes: "No time off types",
-    emptyAllocations: "No allocations yet",
+    emptyAllocations: "No allowances yet",
     emptyAllocationsHint:
       "Set how much time off an employee can take in a year.",
     emptyRequests: "No time off requests",
     nothingToApprove: "Nothing waiting for your approval",
-    emptyBalances: "No balances to show",
+    emptyBalances: "No employees yet",
+  },
+  holidays: {
+    counted: "This costs {{amount}}.",
+    free: "Public holidays cost nothing: {{days}}.",
+    regionUnknown:
+      "Holidays of your state only count once the company address names it.",
+    national:
+      "Only nationwide holidays are known. Enter regional ones as days off in the work schedule.",
+    missing:
+      "There is no holiday calendar for this country. Enter holidays as days off in the work schedule.",
+  },
+  team: {
+    title: "Who is there?",
+    description: "Pick a day and see who is there and who is away.",
+    success: {
+      title: "Loaded",
+      description: "The week is up to date.",
+    },
+    summary: "{{day}}: {{there}} of {{total}} are there, {{away}} away",
+    holiday: "{{day}} is a public holiday",
+    nobodyWorks: "Nobody is scheduled on {{day}}",
+    day: {
+      label: "Day",
+      description: "The day to check. Without one: today.",
+    },
+    week: "The whole week",
+    previousWeek: "Previous week",
+    nextWeek: "Next week",
+    today: "Today",
+    away: "Away ({{count}})",
+    there: "There ({{count}})",
+    off: "Not working that day ({{count}})",
+    awayUntil: "{{type}} until {{date}}",
+    askedUntil: "Asked for {{type}} until {{date}}",
+    allThere: "{{day}}: everyone is there ({{total}})",
   },
 };

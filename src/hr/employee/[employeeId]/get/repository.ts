@@ -27,7 +27,9 @@ import {
   hrServerError,
   isHrAdmin,
   loadEmployee,
+  loadWorkplace,
 } from "../../../shared/access";
+import { explainBalance } from "../../../shared/balance-text";
 import {
   computeBalances,
   ensureDefaultTimeOffTypes,
@@ -152,9 +154,18 @@ export class EmployeeGetRepository {
             )
           : null,
         balances: balances.map((balance) => ({
-          ...balance,
+          employeeId: balance.employeeId,
           employeeName: employee.name,
+          typeId: balance.typeId,
+          typeName: balance.typeName,
+          unit: balance.unit,
+          allocated: balance.allocated,
+          taken: balance.taken,
+          pending: balance.pending,
+          remaining: balance.remaining,
+          why: explainBalance(balance, year, locale),
         })),
+        workplace: await loadWorkplace(db, employee),
       });
     } catch (error) {
       logger.error("Failed to read employee", parseError(error));

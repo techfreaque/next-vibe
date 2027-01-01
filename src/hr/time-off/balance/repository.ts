@@ -33,6 +33,7 @@ import {
   loadEmployee,
   resolveHrCompany,
 } from "../../shared/access";
+import { explainBalance } from "../../shared/balance-text";
 import {
   computeBalances,
   ensureDefaultTimeOffTypes,
@@ -204,6 +205,7 @@ export class TimeOffBalanceRepository {
           taken: balance.taken,
           pending: balance.pending,
           remaining: balance.remaining,
+          why: explainBalance(balance, year, locale),
         })),
       });
     } catch (error) {

@@ -30,11 +30,12 @@ import {
   hrServerError,
   isHrAdmin,
   loadEmployee,
+  loadWorkplace,
   lockEmployee,
 } from "../../../shared/access";
 import { isoDay } from "../../../shared/definition-shared";
 import { roundAmount } from "../../../shared/time-off";
-import { countWorkingDays } from "../../../shared/work-calendar";
+import { countLeaveDays } from "../../../shared/work-calendar";
 import {
   checkRequestFits,
   loadRequestSummary,
@@ -107,7 +108,12 @@ export class TimeOffRequestCreateRepository {
           }
           amount = roundAmount(data.hours);
         } else {
-          amount = countWorkingDays(startDate, endDate, scheduledEmployee);
+          amount = countLeaveDays(
+            startDate,
+            endDate,
+            scheduledEmployee,
+            await loadWorkplace(tx, scheduledEmployee),
+          ).days;
           if (amount === 0) {
             return hrInvalid(t("errors.noWorkingDays"));
           }

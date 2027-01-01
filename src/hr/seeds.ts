@@ -25,7 +25,7 @@ import {
 import { demoEmployeeId } from "./demo-employees";
 import { EmploymentType, TimeOffRequestStatus } from "./enum";
 import { ensureDefaultTimeOffTypes } from "./shared/time-off";
-import { countWorkingDays } from "./shared/work-calendar";
+import { countLeaveDays } from "./shared/work-calendar";
 
 const DEPARTMENTS = [
   {
@@ -338,7 +338,12 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         typeId: request.typeId,
         startDate: request.start,
         endDate: request.end,
-        amount: countWorkingDays(request.start, request.end).toFixed(2),
+        amount: countLeaveDays(
+          request.start,
+          request.end,
+          { workWeek: null, extraWorkDays: [], daysOff: [] },
+          { country: "DE", region: null },
+        ).days.toFixed(2),
         status: request.status,
         reason: request.reason,
         approverUserId: decided ? company.adminId : null,

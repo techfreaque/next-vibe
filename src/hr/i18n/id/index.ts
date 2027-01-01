@@ -45,6 +45,13 @@ export const translations: typeof enTranslations = {
       mine: "Pengajuan saya",
       toApprove: "Perlu disetujui",
     },
+    teamDay: {
+      there: "Masuk",
+      away: "Cuti",
+      requested: "Mengajukan cuti",
+      holiday: "Libur nasional",
+      free: "Tidak dijadwalkan",
+    },
   },
   defaultTypes: {
     paidLeave: "Cuti tahunan",
@@ -79,7 +86,10 @@ export const translations: typeof enTranslations = {
       label: "Status",
       description: "Tampilkan data aktif, diarsipkan, atau semua.",
     },
-    page: { label: "Halaman", description: "Nomor halaman, mulai dari 1." },
+    page: {
+      label: "Halaman",
+      description: "Nomor halaman, mulai dari 1.",
+    },
     pageSize: {
       label: "Per halaman",
       description: "Baris per halaman (maks. 200).",
@@ -134,9 +144,15 @@ export const translations: typeof enTranslations = {
       description: "Jam kerja per minggu sesuai kontrak.",
       placeholder: "40",
     },
-    startDate: { label: "Tanggal mulai" },
-    endDate: { label: "Tanggal selesai" },
-    employeeStartDate: { description: "Hari kerja pertama." },
+    startDate: {
+      label: "Tanggal mulai",
+    },
+    endDate: {
+      label: "Tanggal selesai",
+    },
+    employeeStartDate: {
+      description: "Hari kerja pertama.",
+    },
     employeeEndDate: {
       description: "Hari kerja terakhir, jika sudah diketahui.",
     },
@@ -170,8 +186,12 @@ export const translations: typeof enTranslations = {
       description: "Hanya terlihat oleh pemilik, admin, dan akuntan.",
       placeholder: "Detail kontrak, kesepakatan",
     },
-    isActive: { label: "Aktif" },
-    code: { label: "Kode" },
+    isActive: {
+      label: "Aktif",
+    },
+    code: {
+      label: "Kode",
+    },
     departmentName: {
       description: "Nama departemen, misalnya Gudang.",
       placeholder: "Gudang",
@@ -220,7 +240,7 @@ export const translations: typeof enTranslations = {
     requiresAllocation: {
       label: "Perlu jatah",
       description:
-        "Karyawan hanya bisa mengambil jatah yang diberikan untuk tahun itu. Nonaktif: tanpa batas, misalnya cuti sakit.",
+        "Setiap orang hanya bisa memakai jatah tahun itu. Nonaktif: tanpa batas, misalnya cuti sakit.",
     },
     sortOrder: {
       label: "Urutan",
@@ -242,7 +262,7 @@ export const translations: typeof enTranslations = {
     },
     year: {
       label: "Tahun",
-      description: "Tahun kalender berlakunya jatah.",
+      description: "Tahun kalender untuk jatah ini.",
     },
     yearFilter: {
       description: "Hanya tahun kalender ini.",
@@ -250,10 +270,12 @@ export const translations: typeof enTranslations = {
     balanceYear: {
       description: "Tahun kalender. Kosong berarti tahun ini.",
     },
-    amount: { label: "Jumlah" },
+    amount: {
+      label: "Jumlah",
+    },
     allocationAmount: {
       description:
-        "Hari atau jam, sesuai satuan jenisnya. Jumlah negatif mengoreksi jatah sebelumnya.",
+        "Jumlah hari atau jam. Angka minus mengoreksi entri sebelumnya.",
     },
     note: {
       label: "Catatan",
@@ -263,7 +285,9 @@ export const translations: typeof enTranslations = {
     requestEmployee: {
       description: "Siapa yang cuti. Tanpa hak admin: Anda sendiri.",
     },
-    requestStart: { description: "Hari pertama cuti." },
+    requestStart: {
+      description: "Hari pertama cuti.",
+    },
     requestEnd: {
       description: "Hari terakhir cuti. Kosongkan jika cuti hanya satu hari.",
     },
@@ -329,14 +353,15 @@ export const translations: typeof enTranslations = {
     employeeCount: "Jumlah karyawan",
     dimensionId: "Dimensi akuntansi",
     directReports: "Bawahan langsung",
-    daysTakenThisYear: "Hari cuti terpakai tahun ini",
+    daysTakenThisYear: "Hari yang disetujui tahun ini",
     allocated: "Jatah",
-    taken: "Terpakai",
+    taken: "Disetujui",
     pending: "Menunggu",
     remaining: "Sisa",
     canSubmit: "Bisa mengajukan",
     canDecide: "Bisa memutuskan",
     canCancel: "Bisa membatalkan",
+    why: "Asal angkanya",
   },
   errors: {
     workCalendarOverlap:
@@ -402,7 +427,7 @@ export const translations: typeof enTranslations = {
     crossYear:
       "Pisahkan cuti ini di akhir tahun: satu pengajuan sampai 31 Desember {{year}}, satu lagi mulai 1 Januari. Setiap tahun memotong saldonya sendiri.",
     unitInUse:
-      "Jenis ini sudah punya alokasi atau pengajuan. Satuannya tidak bisa diubah: buat jenis baru.",
+      "Jenis ini sudah punya jatah atau pengajuan, jadi satuannya tidak bisa diubah. Buat jenis baru.",
     typeInactive: "Jenis cuti ini sudah diarsipkan.",
     hoursRequired: "Isi jumlah jam: jenis ini dihitung per jam.",
     noWorkingDays:
@@ -467,7 +492,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Karyawan keluar dari daftar aktif dan tidak bisa mengajukan cuti. Pengajuan dan jatah lama tetap ada.",
+        "Orang ini keluar dari daftar karyawan dan tidak bisa mengajukan cuti lagi. Pengajuan dan jatah lama tetap ada.",
     },
   },
   departmentCreate: {
@@ -541,21 +566,20 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationCreate: {
-    title: "Beri jatah cuti",
-    titleShort: "Beri jatah",
-    description:
-      "Beri karyawan jatah hari atau jam untuk satu jenis selama satu tahun.",
+    title: "Isi jatah cuti",
+    titleShort: "Isi jatah",
+    description: "Berapa hari atau jam yang bisa diambil dalam setahun.",
     success: {
-      title: "Jatah cuti diberikan",
-      description: "Sisa cuti sudah memperhitungkannya.",
+      title: "Jatah tersimpan",
+      description: "Harinya sudah bisa dipakai.",
     },
   },
   allocationList: {
     title: "Jatah cuti",
     titleShort: "Jatah",
-    description: "Berapa jatah cuti tiap karyawan, per jenis dan tahun.",
+    description: "Jatah hari atau jam tiap orang, per jenis dan tahun.",
     success: {
-      title: "Jatah cuti dimuat",
+      title: "Jatah dimuat",
       description: "Daftar sudah terbaru.",
     },
   },
@@ -598,11 +622,10 @@ export const translations: typeof enTranslations = {
     description: "Berikan cutinya.",
     success: {
       title: "Pengajuan disetujui",
-      description: "Hari-harinya dihitung terpakai.",
+      description: "Harinya dipotong dari jatah.",
     },
     widget: {
-      consequence:
-        "Hari-harinya dihitung terpakai dan dipotong dari sisa cuti.",
+      consequence: "Cuti menjadi pasti dan harinya dipotong dari jatah.",
     },
   },
   requestRefuse: {
@@ -633,27 +656,30 @@ export const translations: typeof enTranslations = {
   },
   balance: {
     search: "Cari nama karyawan",
-    grants: "Lihat jatah yang diberikan",
-    approvedRequests: "Lihat cuti yang disetujui",
-    calculation:
-      "Sisa = jatah yang diberikan − cuti disetujui − cuti menunggu persetujuan.",
+    grants: "Lihat jatah",
     title: "Sisa cuti",
     titleShort: "Sisa cuti",
-    description:
-      "Per karyawan dan jenis: jatah, terpakai, menunggu, dan sisa untuk tahun ini.",
+    description: "Sisa cuti setiap orang dan asal angkanya.",
     success: {
-      title: "Sisa cuti dimuat",
+      title: "Dimuat",
       description: "Sisa cuti sudah terbaru.",
     },
+    why: {
+      allowance: "jatah {{amount}}",
+      approved: "disetujui {{amount}} ({{dates}})",
+      waiting: "menunggu persetujuan {{amount}} ({{dates}})",
+      more: "{{count}} lagi",
+      noAllowance: "Jatah {{year}} belum diisi.",
+      nothing: "Belum ada catatan.",
+    },
+    left: "{{type}}: sisa {{remaining}}",
+    sentence: "{{type}}: sekarang sisa {{remaining}} ({{why}}).",
+    after: "Setelah ini: {{amount}}.",
+    requests: "Lihat cuti",
   },
   workflow: {
-    notAway: "Tidak absen: {{present}} dari {{total}}",
-    cover: "Siapa yang tidak masuk?",
-    coverDate: "Tanggal ketidakhadiran",
-    upcoming: "Izin mendatang yang disetujui",
+    upcoming: "Cuti mendatang",
     nextWeek: "Minggu depan",
-    weekLink: "Siapa yang libur minggu depan?",
-    weekRange: "{{start}} sampai {{end}}. Izin yang sudah disetujui.",
     recordTimeOff: "Catat hari libur",
     recordNow:
       "Hari libur dicatat langsung atau diajukan untuk persetujuan bila perlu.",
@@ -662,10 +688,9 @@ export const translations: typeof enTranslations = {
     submitted: "Diajukan untuk persetujuan",
     submittedMessage:
       "Tanggalnya akan dikonfirmasi setelah pengajuan disetujui.",
-    allowanceAdded:
-      "Kamu menambahkan {{amount}} ke jatah {{year}} untuk ketidakhadiran ini.",
-    grantAndRecord: "Tambahkan {{amount}} dan catat ketidakhadiran",
-    grantDays: "Berikan jatah cuti",
+    allowanceAdded: "Jatah {{year}} bertambah {{amount}}.",
+    grantAndRecord: "Tambah jatah {{amount}} dan catat cuti",
+    grantDays: "Isi jatah",
     noAllowance: "Tidak ada jatah untuk jenis izin ini pada {{year}}.",
     employeeReady:
       "{{name}} sudah ada di daftar karyawan. Sekarang Anda bisa mencatat hari liburnya.",
@@ -691,7 +716,7 @@ export const translations: typeof enTranslations = {
     newEmployee: "Karyawan baru",
     newDepartment: "Departemen baru",
     newType: "Jenis baru",
-    newAllocation: "Beri jatah",
+    newAllocation: "Isi jatah",
     newRequest: "Ajukan cuti",
     openEmployee: "Buka karyawan",
     allDepartments: "Semua departemen",
@@ -714,13 +739,7 @@ export const translations: typeof enTranslations = {
     headcount: "{{count}} orang",
     period: "Periode",
     holidaysHint:
-      "Cuti dalam satuan hari mengikuti jadwal kerja karyawan. Tambahkan hari libur nasional yang diambil sebagai hari libur terjadwal.",
-    balanceLeft:
-      "{{type}}: sisa {{remaining}}, {{pending}} menunggu persetujuan.",
-    balanceUnlimited: "{{type}}: tanpa batas.",
-    balanceLine:
-      "Sisa {{remaining}} · {{taken}} terpakai · {{pending}} menunggu",
-    balanceSubtitle: "Sisa cuti {{year}}",
+      "Hanya hari kerja yang dihitung. Libur nasional tidak mengurangi cuti.",
     noCompany: "Anda belum menjadi anggota perusahaan mana pun.",
     emptyEmployees: "Belum ada karyawan",
     emptyEmployeesHint:
@@ -733,6 +752,41 @@ export const translations: typeof enTranslations = {
     emptyAllocationsHint: "Tentukan jatah cuti karyawan untuk satu tahun.",
     emptyRequests: "Belum ada pengajuan cuti",
     nothingToApprove: "Tidak ada yang menunggu persetujuan Anda",
-    emptyBalances: "Belum ada sisa cuti untuk ditampilkan",
+    emptyBalances: "Belum ada karyawan",
+  },
+  holidays: {
+    counted: "Ini memakai {{amount}}.",
+    free: "Libur nasional tidak dihitung: {{days}}.",
+    regionUnknown:
+      "Libur daerah baru dihitung jika daerahnya tercantum di alamat perusahaan.",
+    national:
+      "Hanya libur nasional yang tersedia. Masukkan libur daerah sebagai hari libur di jadwal kerja.",
+    missing:
+      "Belum ada kalender libur untuk negara ini. Masukkan sebagai hari libur di jadwal kerja.",
+  },
+  team: {
+    title: "Siapa yang masuk?",
+    description: "Pilih hari dan lihat siapa yang masuk dan siapa yang cuti.",
+    success: {
+      title: "Dimuat",
+      description: "Minggu ini sudah terbaru.",
+    },
+    summary: "{{day}}: {{there}} dari {{total}} masuk, {{away}} cuti",
+    holiday: "{{day}} adalah libur nasional",
+    nobodyWorks: "{{day}}: tidak ada yang dijadwalkan",
+    day: {
+      label: "Hari",
+      description: "Hari yang ingin dicek. Kosong: hari ini.",
+    },
+    week: "Seminggu penuh",
+    previousWeek: "Minggu sebelumnya",
+    nextWeek: "Minggu berikutnya",
+    today: "Hari ini",
+    away: "Cuti ({{count}})",
+    there: "Masuk ({{count}})",
+    off: "Tidak bekerja hari itu ({{count}})",
+    awayUntil: "{{type}} sampai {{date}}",
+    askedUntil: "Mengajukan {{type}} sampai {{date}}",
+    allThere: "{{day}}: semua masuk ({{total}})",
   },
 };

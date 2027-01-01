@@ -25,6 +25,7 @@ import {
 } from "../../../shared/definition-shared";
 import { timeOffMutationOptions } from "../../shared/refresh";
 import { allocationResponse } from "../shared/fields";
+import { HR_ALLOCATE_ALIAS } from "./constants";
 
 const AllocationCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AllocationCreateWidget })),
@@ -34,7 +35,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["hr", "time-off", "allocation", "create"],
-  aliases: ["hr-time-off-allocate"],
+  aliases: [HR_ALLOCATE_ALIAS],
   title: "allocationCreate.title" as const,
   titleShort: "allocationCreate.titleShort" as const,
   description: "allocationCreate.description" as const,
@@ -53,6 +54,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.employeeId.label" as const,
+        theme: { style: "asterisk" } as const,
         description: "fields.employeeId.description" as const,
         columns: 6,
         schema: z.uuid(),
@@ -64,6 +66,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.typeId.label" as const,
+        theme: { style: "asterisk" } as const,
         description: "fields.typeId.description" as const,
         columns: 6,
         schema: z.uuid(),
@@ -76,6 +79,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.NUMBER,
         presentation: "year",
         label: "fields.year.label" as const,
+        theme: { style: "asterisk" } as const,
         description: "fields.year.description" as const,
         columns: 4,
         schema: z.coerce.number().int().min(2000).max(2100),
@@ -84,6 +88,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "fields.amount.label" as const,
+        theme: { style: "asterisk" } as const,
         description: "fields.allocationAmount.description" as const,
         columns: 4,
         schema: z.coerce.number().min(-366).max(2000),

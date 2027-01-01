@@ -1,40 +1,29 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
-import { Label } from "next-vibe/ui/components/label";
-import { P } from "next-vibe/ui/components/typography";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
-  useWidgetOnSubmit,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { type JSX, type ReactNode, useId } from "react";
+import type { JSX, ReactNode } from "react";
 
-import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
-
-import {
-  TimeOffRequestScope,
-  TimeOffRequestScopeDB,
-  TimeOffRequestStatus,
-} from "../../../enum";
+import { TimeOffRequestScope, TimeOffRequestScopeDB } from "../../../enum";
 import { HrFilterChips, HrListShell } from "../../../shared/list-shell";
 import {
   formatTimeOffPeriod,
   TimeOffColumns,
   TimeOffStatusPill,
   useAmountLabel,
+  useOpenTeam,
 } from "../../../shared/widget-parts";
 import { nextWeekBounds } from "../../../shared/work-calendar";
+import type definition from "./definition";
 import type { TimeOffRequestListResponseOutput } from "./definition";
-import definition from "./definition";
 
 type TimeOffRequest = TimeOffRequestListResponseOutput["requests"][number];
 type Action = "submit" | "approve" | "refuse" | "cancel";
@@ -51,86 +40,28 @@ export function TimeOffListControls({
   const form = useWidgetForm<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
-  const submit = useWidgetOnSubmit();
   const data = useWidgetValue<typeof definition.GET>();
-  const departmentId = form?.watch("departmentId");
-  const selectedDepartment = data?.requests.find(
-    (row) => row.departmentId === departmentId,
-  )?.departmentName;
-  const companyId = data?.selectedCompanyId;
-  const nextWeek = form?.watch("nextWeek");
-  const date = formatAccountingDateInput(form?.watch("onDate"));
-  const dateId = useId();
-  const week = nextWeekBounds();
+  const openTeam = useOpenTeam();
   return (
     <TimeOffColumns
-      calendarRange={nextWeek ? week : undefined}
-      rowDetail={({ startDate, endDate, departmentName }) =>
+      calendarRange={form?.watch("nextWeek") ? nextWeekBounds() : undefined}
+      rowDetail={({ startDate, endDate }) =>
         typeof startDate === "string" && typeof endDate === "string"
-          ? [
-              date && typeof departmentName === "string" ? departmentName : "",
-              formatTimeOffPeriod(startDate, endDate, locale),
-            ]
-              .filter(Boolean)
-              .join(" · ")
+          ? formatTimeOffPeriod(startDate, endDate, locale)
           : undefined
       }
       header={
-        <Div className="flex flex-col gap-2 px-1 py-2 @xl:flex-row @xl:items-end">
-          <Div className="w-full @xl:w-64">
-            <Label htmlFor={dateId}>{t("workflow.coverDate")}</Label>
-            <DatePicker
-              id={dateId}
-              locale={locale}
-              placeholder=""
-              value={date ? new Date(`${date}T00:00:00`) : undefined}
-              onChange={(picked) => {
-                const day = formatAccountingDateInput(picked);
-                if (day === date) {
-                  return;
-                }
-                if (day && !date) {
-                  form.setValue("scope", TimeOffRequestScope.ALL);
-                  form.setValue("status", TimeOffRequestStatus.APPROVED);
-                  form.setValue("nextWeek", undefined);
-                  form.setValue("fromDate", undefined);
-                }
-                form.setValue("onDate", day ? new Date(day) : undefined);
-                submit?.();
-              }}
-            />
-          </Div>
-          {date && companyId && (
-            <Div className="w-full @xl:w-64">
-              <EntityPickerFieldWidget
-                fieldName="departmentId"
-                field={definition.GET.fields.children.departmentId}
-                listData={{ companyId }}
-                selectedLabel={selectedDepartment ?? undefined}
-                showPrefilled
-                onValueChange={() => submit?.()}
-              />
-            </Div>
-          )}
-          {date && departmentId && data?.department && (
-            <P className="px-2 py-2 text-sm">
-              {t("workflow.notAway", {
-                present: data.department.notAway.length,
-                total: data.department.total,
-              })}
-              {data.department.notAway.length > 0
-                ? ` (${data.department.notAway.join(", ")})`
-                : ""}
-            </P>
-          )}
-          {nextWeek && (
-            <P className="px-2 py-2 text-sm text-muted-foreground">
-              {t("workflow.weekRange", {
-                start: formatDocDate(week.start, locale),
-                end: formatDocDate(week.end, locale),
-              })}
-            </P>
-          )}
+        <Div className="px-1 py-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              openTeam({ companyId: data?.selectedCompanyId ?? undefined })
+            }
+          >
+            {t("team.title")}
+          </Button>
         </Div>
       }
     >

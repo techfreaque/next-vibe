@@ -157,6 +157,15 @@ const { GET } = createEndpoint({
         label: "fields.country.label" as const,
         schema: z.string().nullable(),
       }),
+      workplace: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.country.label" as const,
+        hidden: true,
+        schema: z.object({
+          country: z.string().nullable(),
+          region: z.string().nullable(),
+        }),
+      }),
       workWeek: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.workWeek.label" as const,
@@ -283,6 +292,7 @@ const { GET } = createEndpoint({
         startDate: "2026-01-05",
         endDate: null,
         country: "DE",
+        workplace: { country: "DE", region: "Bayern" },
         workWeek: null,
         extraWorkDays: [],
         daysOff: [],
@@ -308,6 +318,7 @@ const { GET } = createEndpoint({
             taken: 5,
             pending: 0,
             remaining: 20,
+            why: "25 days allowance, 5 days approved (3 – 7 Aug)",
           },
         ],
       },

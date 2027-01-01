@@ -100,6 +100,26 @@ export const {
   TO_APPROVE: "enums.requestScope.toApprove",
 });
 
+/** What a day of the team view says about one person. */
+export const {
+  enum: TeamDayState,
+  options: TeamDayStateOptions,
+  Value: TeamDayStateValue,
+} = createEnumOptions(scopedTranslation, {
+  THERE: "enums.teamDay.there",
+  AWAY: "enums.teamDay.away",
+  REQUESTED: "enums.teamDay.requested",
+  HOLIDAY: "enums.teamDay.holiday",
+  FREE: "enums.teamDay.free",
+});
+export const TeamDayStateDB = [
+  TeamDayState.THERE,
+  TeamDayState.AWAY,
+  TeamDayState.REQUESTED,
+  TeamDayState.HOLIDAY,
+  TeamDayState.FREE,
+] as const;
+
 export const HrStatusFilterDB = [
   HrStatusFilter.ACTIVE,
   HrStatusFilter.ARCHIVED,

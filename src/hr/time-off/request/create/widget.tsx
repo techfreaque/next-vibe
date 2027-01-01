@@ -31,9 +31,14 @@ import { useToolCompanyId } from "@/companies/_shared/workspace-company-context"
 import employeeDefinition from "../../../employee/[employeeId]/get/definition";
 import { TimeOffRequestStatus, TimeOffUnit } from "../../../enum";
 import { HrActionPage } from "../../../shared/action-page";
-import { useAmountLabel, useTimeOffResult } from "../../../shared/widget-parts";
-import { countWorkingDays } from "../../../shared/work-calendar";
+import {
+  useAmountLabel,
+  useOpenTeam,
+  useTimeOffResult,
+} from "../../../shared/widget-parts";
+import { countLeaveDays } from "../../../shared/work-calendar";
 import balanceDefinition from "../../balance/definition";
+import { LeaveDayCount } from "./day-count";
 import type definition from "./definition";
 
 export function TimeOffRequestCreateWidget({
@@ -53,6 +58,7 @@ export function TimeOffRequestCreateWidget({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const amount = useAmountLabel();
+  const openTeam = useOpenTeam();
   const result = useTimeOffResult(undefined);
   const c = field.children;
   const employeeId = form?.watch("employeeId") ?? "";
@@ -93,14 +99,11 @@ export function TimeOffRequestCreateWidget({
     (row) => row.employeeId === employeeId && row.typeId === typeId,
   );
   const invalidOrder = Boolean(startDate && endDate && startDate > endDate);
-  const days =
-    balance?.unit === TimeOffUnit.DAYS &&
-    employee &&
-    startDate &&
-    endDate &&
-    !invalidOrder
-      ? countWorkingDays(startDate, endDate, employee)
+  const counted =
+    employee && startDate && endDate && !invalidOrder
+      ? countLeaveDays(startDate, endDate, employee, employee.workplace)
       : undefined;
+  const days = balance?.unit === TimeOffUnit.DAYS ? counted?.days : undefined;
   const requested = balance?.unit === TimeOffUnit.HOURS ? hours : days;
   const shortage =
     balance &&
@@ -189,13 +192,8 @@ export function TimeOffRequestCreateWidget({
     );
   };
 
-  const openNextWeek = (): void => {
-    void import("../list/definition").then(({ default: list }) =>
-      navigation.push(list.GET, {
-        data: { companyId: saved?.companyId, nextWeek: true },
-      }),
-    );
-  };
+  const openTeamThen = (): void =>
+    openTeam({ companyId: saved?.companyId, day: saved?.startDate });
 
   return (
     <HrActionPage
@@ -260,7 +258,7 @@ export function TimeOffRequestCreateWidget({
           ? isDraft
             ? { label: t("widget.submit"), onClick: submitRequest }
             : approved
-              ? { label: t("workflow.weekLink"), onClick: openNextWeek }
+              ? { label: t("team.title"), onClick: openTeamThen }
               : {
                   label: t("requestList.titleShort"),
                   onClick: () => result.open(saved),
@@ -297,6 +295,13 @@ export function TimeOffRequestCreateWidget({
         <DateFieldWidget fieldName="startDate" field={c.startDate} />
         <DateFieldWidget fieldName="endDate" field={c.endDate} />
       </Div>
+      {employee && counted ? (
+        <LeaveDayCount
+          counted={counted}
+          showDays={balance?.unit !== TimeOffUnit.HOURS}
+          workplace={employee.workplace}
+        />
+      ) : null}
       <Div className="flex flex-col gap-2">
         <EntityPickerFieldWidget
           fieldName="typeId"
@@ -325,11 +330,23 @@ export function TimeOffRequestCreateWidget({
                 ? t("workflow.noAllowance", {
                     year: String(balanceData?.yearApplied ?? year),
                   })
-                : t("widget.balanceLeft", {
-                    type: balance.typeName,
-                    remaining: amount(balance.remaining, balance.unit),
-                    pending: amount(balance.pending, balance.unit),
-                  })}
+                : [
+                    t("balance.sentence", {
+                      type: balance.typeName,
+                      remaining: amount(balance.remaining, balance.unit),
+                      why: balance.why,
+                    }),
+                    requested
+                      ? t("balance.after", {
+                          amount: amount(
+                            balance.remaining - requested,
+                            balance.unit,
+                          ),
+                        })
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
           </P>
         ) : null}
         {shortage && employee?.canWrite && (
@@ -358,9 +375,6 @@ export function TimeOffRequestCreateWidget({
           field={withValue(c.reason, undefined, null)}
         />
         <BooleanFieldWidget fieldName="recordNow" field={c.recordNow} />
-        <P className="text-sm text-muted-foreground @lg:col-span-2">
-          {t("widget.holidaysHint")}
-        </P>
       </AdminFormMore>
     </HrActionPage>
   );

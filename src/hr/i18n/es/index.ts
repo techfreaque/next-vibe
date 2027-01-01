@@ -45,6 +45,13 @@ export const translations: typeof enTranslations = {
       mine: "Mis solicitudes",
       toApprove: "Por aprobar",
     },
+    teamDay: {
+      there: "Está",
+      away: "Ausente",
+      requested: "Ausencia solicitada",
+      holiday: "Festivo",
+      free: "Libre",
+    },
   },
   defaultTypes: {
     paidLeave: "Vacaciones",
@@ -80,7 +87,10 @@ export const translations: typeof enTranslations = {
       label: "Estado",
       description: "Mostrar registros activos, archivados o todos.",
     },
-    page: { label: "Página", description: "Número de página, desde 1." },
+    page: {
+      label: "Página",
+      description: "Número de página, desde 1.",
+    },
     pageSize: {
       label: "Por página",
       description: "Filas por página (máximo 200).",
@@ -136,10 +146,18 @@ export const translations: typeof enTranslations = {
       description: "Jornada semanal pactada en el contrato.",
       placeholder: "40",
     },
-    startDate: { label: "Fecha de inicio" },
-    endDate: { label: "Fecha de fin" },
-    employeeStartDate: { description: "Primer día de trabajo." },
-    employeeEndDate: { description: "Último día de trabajo, si se conoce." },
+    startDate: {
+      label: "Fecha de inicio",
+    },
+    endDate: {
+      label: "Fecha de fin",
+    },
+    employeeStartDate: {
+      description: "Primer día de trabajo.",
+    },
+    employeeEndDate: {
+      description: "Último día de trabajo, si se conoce.",
+    },
     archiveEndDate: {
       description:
         "Último día de trabajo. Si lo dejas en blanco, se usará la fecha de hoy.",
@@ -171,8 +189,12 @@ export const translations: typeof enTranslations = {
       description: "Solo las ven propietarios, administradores y contables.",
       placeholder: "Detalles del contrato, acuerdos",
     },
-    isActive: { label: "Activo" },
-    code: { label: "Código" },
+    isActive: {
+      label: "Activo",
+    },
+    code: {
+      label: "Código",
+    },
     departmentName: {
       description: "Nombre del departamento, por ejemplo Almacén.",
       placeholder: "Almacén",
@@ -221,9 +243,9 @@ export const translations: typeof enTranslations = {
         "El responsable aprueba cada solicitud. Si desactivas esta opción, se aprueban al enviarlas.",
     },
     requiresAllocation: {
-      label: "Limitar al saldo anual",
+      label: "Limitar a los días asignados",
       description:
-        "El personal solo podrá usar los días u horas asignados para el año. Si desactivas esta opción, no se aplica ningún límite, como en una baja por enfermedad.",
+        "Cada persona solo puede usar los días asignados para el año. Desactivado: sin límite, por ejemplo en una baja por enfermedad.",
     },
     sortOrder: {
       label: "Orden",
@@ -245,7 +267,7 @@ export const translations: typeof enTranslations = {
     },
     year: {
       label: "Año",
-      description: "Año natural para el que vale la asignación.",
+      description: "El año natural al que corresponden los días.",
     },
     yearFilter: {
       description: "Solo este año natural.",
@@ -253,10 +275,12 @@ export const translations: typeof enTranslations = {
     balanceYear: {
       description: "Año natural. Vacío: el año en curso.",
     },
-    amount: { label: "Cantidad" },
+    amount: {
+      label: "Cantidad",
+    },
     allocationAmount: {
       description:
-        "Introduce días u horas según el tipo de ausencia. Usa una cantidad negativa para corregir una asignación anterior.",
+        "Número de días u horas. Un valor negativo corrige un registro anterior.",
     },
     note: {
       label: "Nota",
@@ -267,7 +291,9 @@ export const translations: typeof enTranslations = {
       description:
         "Quién se ausenta. Si no tienes permisos de administración, solo puedes elegirte a ti.",
     },
-    requestStart: { description: "Primer día de ausencia." },
+    requestStart: {
+      description: "Primer día de ausencia.",
+    },
     requestEnd: {
       description: "Último día libre. Déjalo en blanco si solo pides un día.",
     },
@@ -326,21 +352,22 @@ export const translations: typeof enTranslations = {
     employee: "Empleado",
     department: "Departamento",
     type: "Tipo de ausencia",
-    allocation: "Asignación",
+    allocation: "Días asignados",
     request: "Solicitud de ausencia",
     path: "Departamento",
     depth: "Nivel",
     employeeCount: "Plantilla",
     dimensionId: "Centro de coste",
     directReports: "Colaboradores directos",
-    daysTakenThisYear: "Días de ausencia este año",
+    daysTakenThisYear: "Días aprobados este año",
     allocated: "Asignados",
-    taken: "Disfrutados",
+    taken: "Aprobados",
     pending: "Pendientes",
-    remaining: "Disponibles",
+    remaining: "Quedan",
     canSubmit: "Puede enviar",
     canDecide: "Puede decidir",
     canCancel: "Puede cancelar",
+    why: "De dónde sale",
   },
   errors: {
     workCalendarOverlap:
@@ -406,7 +433,7 @@ export const translations: typeof enTranslations = {
     crossYear:
       "Divide el permiso en dos solicitudes: una hasta el 31 de diciembre de {{year}} y otra a partir del 1 de enero. Cada día se descuenta del saldo del año al que corresponde.",
     unitInUse:
-      "Este tipo ya tiene asignaciones o solicitudes. Para usar otra unidad, crea un tipo nuevo.",
+      "Este tipo ya tiene días asignados o solicitudes, así que su unidad no puede cambiar. Crea un tipo nuevo.",
     typeInactive: "Este tipo de ausencia está archivado.",
     hoursRequired: "Indica las horas. Este tipo de ausencia se mide en horas.",
     noWorkingDays:
@@ -474,7 +501,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "El empleado sale del directorio activo y no puede solicitar ausencias. Las solicitudes y asignaciones anteriores se conservan.",
+        "La persona sale de la lista de empleados y ya no puede pedir ausencias. Las solicitudes y los días anteriores se conservan.",
     },
   },
   departmentCreate: {
@@ -549,22 +576,20 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationCreate: {
-    title: "Asignar días u horas",
-    titleShort: "Asignar",
-    description:
-      "Asigna a un empleado días u horas de un tipo de ausencia para un año.",
+    title: "Asignar días",
+    titleShort: "Asignar días",
+    description: "Cuántos días u horas puede usar la persona en un año.",
     success: {
-      title: "Asignación registrada",
-      description: "Ya puedes consultar el saldo actualizado.",
+      title: "Días asignados",
+      description: "Los días ya se pueden usar.",
     },
   },
   allocationList: {
-    title: "Asignaciones",
-    titleShort: "Asignaciones",
-    description:
-      "Días u horas asignados a cada empleado por tipo de ausencia y año.",
+    title: "Días asignados",
+    titleShort: "Días asignados",
+    description: "Los días u horas de cada persona, por tipo y año.",
     success: {
-      title: "Asignaciones cargadas",
+      title: "Días cargados",
       description: "La lista está al día.",
     },
   },
@@ -608,11 +633,11 @@ export const translations: typeof enTranslations = {
     description: "Aprueba la ausencia.",
     success: {
       title: "Solicitud aprobada",
-      description: "Los días u horas de la solicitud cuentan como disfrutados.",
+      description: "Los días se descuentan de los asignados.",
     },
     widget: {
       consequence:
-        "Los días u horas aprobados cuentan como disfrutados y se descuentan del saldo.",
+        "La ausencia queda confirmada y los días se descuentan de los asignados.",
     },
   },
   requestRefuse: {
@@ -643,26 +668,30 @@ export const translations: typeof enTranslations = {
   },
   balance: {
     search: "Busca a una persona por su nombre",
-    grants: "Ver asignaciones",
-    approvedRequests: "Ver ausencias aprobadas",
-    calculation: "Saldo = tiempo asignado − aprobado − pendiente.",
-    title: "Saldos de vacaciones y permisos",
-    titleShort: "Saldos",
-    description:
-      "Consulta los días u horas asignados, disfrutados, pendientes y disponibles por empleado, tipo de ausencia y año.",
+    grants: "Ver días asignados",
+    title: "Días que quedan",
+    titleShort: "Días que quedan",
+    description: "Cuántos días le quedan a cada persona y de dónde salen.",
     success: {
-      title: "Saldos cargados",
+      title: "Cargado",
       description: "Los saldos están al día.",
     },
+    why: {
+      allowance: "{{amount}} asignados",
+      approved: "{{amount}} aprobados ({{dates}})",
+      waiting: "{{amount}} pendientes ({{dates}})",
+      more: "{{count}} más",
+      noAllowance: "Aún no hay días asignados para {{year}}.",
+      nothing: "Nada registrado.",
+    },
+    left: "{{type}}: quedan {{remaining}}",
+    sentence: "{{type}}: ahora quedan {{remaining}} ({{why}}).",
+    after: "Después: {{amount}}.",
+    requests: "Ver ausencias",
   },
   workflow: {
-    notAway: "No están ausentes: {{present}} de {{total}}",
-    cover: "¿Quién está ausente?",
-    coverDate: "Fecha de ausencia",
-    upcoming: "Próximas ausencias aprobadas",
+    upcoming: "Próximas ausencias",
     nextWeek: "Próxima semana",
-    weekLink: "¿Quién estará ausente la próxima semana?",
-    weekRange: "Del {{start}} al {{end}}. Ausencias aprobadas.",
     recordTimeOff: "Registrar días libres",
     recordNow: "Los días se registran o se envían a aprobación si hace falta.",
     recorded: "Días libres registrados",
@@ -671,10 +700,9 @@ export const translations: typeof enTranslations = {
     submitted: "Enviado para aprobación",
     submittedMessage:
       "Las fechas se confirmarán cuando se apruebe la solicitud.",
-    allowanceAdded:
-      "Para esta ausencia has asignado {{amount}} al saldo de {{year}}.",
-    grantAndRecord: "Añadir {{amount}} y registrar la ausencia",
-    grantDays: "Asignar días de vacaciones",
+    allowanceAdded: "Se han añadido {{amount}} a los días de {{year}}.",
+    grantAndRecord: "Asignar {{amount}} más y registrar la ausencia",
+    grantDays: "Asignar días",
     noAllowance: "No hay días disponibles de este tipo para {{year}}.",
     employeeReady:
       "{{name}} ya está en tu lista de personal. Ahora puedes registrar sus días de ausencia.",
@@ -700,7 +728,7 @@ export const translations: typeof enTranslations = {
     newEmployee: "Nuevo empleado",
     newDepartment: "Nuevo departamento",
     newType: "Nuevo tipo",
-    newAllocation: "Asignar",
+    newAllocation: "Asignar días",
     newRequest: "Solicitar ausencia",
     openEmployee: "Abrir ficha",
     allDepartments: "Todos los departamentos",
@@ -723,13 +751,7 @@ export const translations: typeof enTranslations = {
     headcount: "{{count}} personas",
     period: "Periodo",
     holidaysHint:
-      "Las ausencias en días se calculan según el horario de trabajo. Añade los festivos en los que la persona no trabaja a sus días libres programados.",
-    balanceLeft:
-      "{{type}}: {{remaining}} disponibles, {{pending}} pendientes de aprobación.",
-    balanceUnlimited: "{{type}}: sin límite.",
-    balanceLine:
-      "{{remaining}} disponibles · {{taken}} disfrutados · {{pending}} pendientes",
-    balanceSubtitle: "Saldos de {{year}}",
+      "Solo cuentan los días que la persona trabaja. Los festivos no gastan vacaciones.",
     noCompany: "Todavía no es miembro de ninguna empresa.",
     emptyEmployees: "Aún no hay empleados",
     emptyEmployeesHint:
@@ -738,11 +760,46 @@ export const translations: typeof enTranslations = {
     emptyDepartmentsHint:
       "Crea departamentos para agrupar al personal y sus costes.",
     emptyTypes: "No hay tipos de ausencia",
-    emptyAllocations: "Aún no hay asignaciones",
+    emptyAllocations: "Aún no hay días asignados",
     emptyAllocationsHint:
       "Asigna los días u horas de vacaciones y permisos que puede usar cada persona durante el año.",
     emptyRequests: "No hay solicitudes de ausencia",
     nothingToApprove: "No tienes solicitudes pendientes de aprobar",
-    emptyBalances: "No hay saldos que mostrar",
+    emptyBalances: "Aún no hay empleados",
+  },
+  holidays: {
+    counted: "Se descuentan {{amount}}.",
+    free: "Los festivos no cuentan: {{days}}.",
+    regionUnknown:
+      "Los festivos de tu región solo cuentan si aparece en la dirección de la empresa.",
+    national:
+      "Solo conocemos los festivos nacionales. Añade los autonómicos y locales como días libres en el horario.",
+    missing:
+      "No hay calendario de festivos para este país. Añádelos como días libres en el horario.",
+  },
+  team: {
+    title: "¿Quién está?",
+    description: "Elige un día y mira quién está y quién falta.",
+    success: {
+      title: "Cargado",
+      description: "La semana está al día.",
+    },
+    summary: "{{day}}: están {{there}} de {{total}}, faltan {{away}}",
+    holiday: "{{day}} es festivo",
+    nobodyWorks: "{{day}}: nadie tiene turno",
+    day: {
+      label: "Día",
+      description: "El día que quieres consultar. Vacío: hoy.",
+    },
+    week: "Toda la semana",
+    previousWeek: "Semana anterior",
+    nextWeek: "Semana siguiente",
+    today: "Hoy",
+    away: "Faltan ({{count}})",
+    there: "Están ({{count}})",
+    off: "No trabajan ese día ({{count}})",
+    awayUntil: "{{type}} hasta el {{date}}",
+    askedUntil: "Ha pedido {{type}} hasta el {{date}}",
+    allThere: "{{day}}: están todos ({{total}})",
   },
 };

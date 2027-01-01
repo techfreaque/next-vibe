@@ -45,6 +45,13 @@ export const translations: typeof enTranslations = {
       mine: "Moje žiadosti",
       toApprove: "Na schválenie",
     },
+    teamDay: {
+      there: "V práci",
+      away: "Chýba",
+      requested: "Žiada o voľno",
+      holiday: "Sviatok",
+      free: "Voľno",
+    },
   },
   defaultTypes: {
     paidLeave: "Dovolenka",
@@ -79,7 +86,10 @@ export const translations: typeof enTranslations = {
       label: "Stav",
       description: "Zobraziť aktívne, archivované alebo všetky záznamy.",
     },
-    page: { label: "Strana", description: "Číslo strany, od 1." },
+    page: {
+      label: "Strana",
+      description: "Číslo strany, od 1.",
+    },
     pageSize: {
       label: "Na stranu",
       description: "Riadkov na stranu (najviac 200).",
@@ -134,10 +144,18 @@ export const translations: typeof enTranslations = {
       description: "Týždenný pracovný čas podľa zmluvy.",
       placeholder: "40",
     },
-    startDate: { label: "Začiatok" },
-    endDate: { label: "Koniec" },
-    employeeStartDate: { description: "Prvý pracovný deň." },
-    employeeEndDate: { description: "Posledný pracovný deň, ak je známy." },
+    startDate: {
+      label: "Začiatok",
+    },
+    endDate: {
+      label: "Koniec",
+    },
+    employeeStartDate: {
+      description: "Prvý pracovný deň.",
+    },
+    employeeEndDate: {
+      description: "Posledný pracovný deň, ak je známy.",
+    },
     archiveEndDate: {
       description: "Posledný pracovný deň. Prázdne znamená dnes.",
     },
@@ -168,8 +186,12 @@ export const translations: typeof enTranslations = {
       description: "Vidia ich len majitelia, administrátori a účtovníci.",
       placeholder: "Podrobnosti zmluvy, dohody",
     },
-    isActive: { label: "Aktívny" },
-    code: { label: "Kód" },
+    isActive: {
+      label: "Aktívny",
+    },
+    code: {
+      label: "Kód",
+    },
     departmentName: {
       description: "Názov oddelenia, napr. Sklad.",
       placeholder: "Sklad",
@@ -218,7 +240,7 @@ export const translations: typeof enTranslations = {
     requiresAllocation: {
       label: "Vyžaduje nárok",
       description:
-        "Zamestnanec si môže vybrať len to, na čo má na daný rok nárok. Vypnuté: bez limitu, napr. PN.",
+        "Každý môže čerpať len svoj nárok na daný rok. Vypnuté: bez limitu, napr. PN.",
     },
     sortOrder: {
       label: "Poradie",
@@ -248,10 +270,11 @@ export const translations: typeof enTranslations = {
     balanceYear: {
       description: "Kalendárny rok. Prázdne znamená aktuálny rok.",
     },
-    amount: { label: "Rozsah" },
+    amount: {
+      label: "Rozsah",
+    },
     allocationAmount: {
-      description:
-        "Dni alebo hodiny v jednotke druhu. Záporná hodnota opraví skorší nárok.",
+      description: "Počet dní alebo hodín. Mínusom opravíte skorší záznam.",
     },
     note: {
       label: "Poznámka",
@@ -261,7 +284,9 @@ export const translations: typeof enTranslations = {
     requestEmployee: {
       description: "Kto čerpá voľno. Bez administrátorských práv: vy.",
     },
-    requestStart: { description: "Prvý deň voľna." },
+    requestStart: {
+      description: "Prvý deň voľna.",
+    },
     requestEnd: {
       description:
         "Posledný deň voľna. Pri jednodňovom voľne pole nechajte prázdne.",
@@ -328,14 +353,15 @@ export const translations: typeof enTranslations = {
     employeeCount: "Počet zamestnancov",
     dimensionId: "Nákladové stredisko",
     directReports: "Priami podriadení",
-    daysTakenThisYear: "Čerpané dni tento rok",
+    daysTakenThisYear: "Schválené dni tento rok",
     allocated: "Nárok",
-    taken: "Čerpané",
-    pending: "Čaká",
+    taken: "Schválené",
+    pending: "Čaká na schválenie",
     remaining: "Zostáva",
     canSubmit: "Môže podať",
     canDecide: "Môže rozhodnúť",
     canCancel: "Môže zrušiť",
+    why: "Prečo toľko",
   },
   errors: {
     workCalendarOverlap:
@@ -401,7 +427,7 @@ export const translations: typeof enTranslations = {
     crossYear:
       "Rozdeľte túto dovolenku na konci roka: jedna žiadosť do 31. decembra {{year}}, druhá od 1. januára. Každý rok čerpá dni zo svojho nároku.",
     unitInUse:
-      "Tento typ už má pridelené nároky alebo žiadosti. Jednotku nemožno zmeniť: vytvorte nový typ.",
+      "Tento druh už má nároky alebo žiadosti, preto sa jednotka nedá zmeniť. Vytvorte nový druh.",
     typeInactive: "Tento druh neprítomnosti je archivovaný.",
     hoursRequired: "Zadajte hodiny: tento druh sa počíta v hodinách.",
     noWorkingDays: "V tomto období osoba nemá naplánované pracovné dni.",
@@ -465,7 +491,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Zamestnanec zmizne zo zoznamu aktívnych a nemôže žiadať o voľno. Staršie žiadosti a nároky zostanú.",
+        "Osoba zmizne zo zoznamu zamestnancov a už nemôže žiadať o voľno. Staršie žiadosti a nároky zostanú.",
     },
   },
   departmentCreate: {
@@ -537,19 +563,18 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationCreate: {
-    title: "Prideliť nárok",
-    titleShort: "Prideliť",
-    description:
-      "Prideľte zamestnancovi dni alebo hodiny daného druhu na jeden rok.",
+    title: "Zadať nárok na voľno",
+    titleShort: "Zadať nárok",
+    description: "Koľko dní alebo hodín môže osoba v roku vyčerpať.",
     success: {
-      title: "Nárok pridelený",
-      description: "Zostatok ho už zahŕňa.",
+      title: "Nárok zadaný",
+      description: "Dni sa už dajú čerpať.",
     },
   },
   allocationList: {
-    title: "Nároky na dovolenku",
+    title: "Nároky na voľno",
     titleShort: "Nároky",
-    description: "Koľko voľna dostal každý zamestnanec, podľa druhu a roka.",
+    description: "Koľko dní alebo hodín kto dostane, podľa druhu a roka.",
     success: {
       title: "Nároky načítané",
       description: "Zoznam je aktuálny.",
@@ -593,10 +618,10 @@ export const translations: typeof enTranslations = {
     description: "Udeliť voľno.",
     success: {
       title: "Žiadosť schválená",
-      description: "Dni sa počítajú ako čerpané.",
+      description: "Dni sa odpočítali z nároku.",
     },
     widget: {
-      consequence: "Dni sa počítajú ako čerpané a odpočítajú sa zo zostatku.",
+      consequence: "Voľno bude potvrdené a dni sa odpočítajú z nároku.",
     },
   },
   requestRefuse: {
@@ -625,37 +650,39 @@ export const translations: typeof enTranslations = {
   },
   balance: {
     search: "Vyhľadaj podľa mena",
-    grants: "Zobraziť pridelenú dovolenku",
-    approvedRequests: "Zobraziť schválené voľno",
-    calculation:
-      "Zostatok = pridelený čas − schválené voľno − čakajúce žiadosti.",
-    title: "Zostatky voľna",
-    titleShort: "Zostatky",
-    description:
-      "Za každého zamestnanca a druh: nárok, čerpané, čakajúce a zostatok na rok.",
+    grants: "Zobraziť nárok",
+    title: "Zostatok dovolenky",
+    titleShort: "Zostatok dovolenky",
+    description: "Koľko dovolenky komu zostáva a prečo.",
     success: {
-      title: "Zostatky načítané",
+      title: "Načítané",
       description: "Zostatky sú aktuálne.",
     },
+    why: {
+      allowance: "nárok {{amount}}",
+      approved: "schválené {{amount}} ({{dates}})",
+      waiting: "na schválenie čaká {{amount}} ({{dates}})",
+      more: "ďalšie: {{count}}",
+      noAllowance: "Na rok {{year}} ešte nie je zadaný nárok.",
+      nothing: "Nič nie je zadané.",
+    },
+    left: "{{type}}: zostáva {{remaining}}",
+    sentence: "{{type}}: teraz zostáva {{remaining}} ({{why}}).",
+    after: "Potom: {{amount}}.",
+    requests: "Zobraziť neprítomnosti",
   },
   workflow: {
-    notAway: "Bez neprítomnosti: {{present}} z {{total}}",
-    cover: "Kto je mimo práce?",
-    coverDate: "Dátum neprítomnosti",
-    upcoming: "Nadchádzajúce schválené neprítomnosti",
+    upcoming: "Najbližšie neprítomnosti",
     nextWeek: "Budúci týždeň",
-    weekLink: "Kto bude budúci týždeň chýbať?",
-    weekRange: "Od {{start}} do {{end}}. Schválené neprítomnosti.",
     recordTimeOff: "Zapísať voľné dni",
     recordNow: "Dni sa zapíšu alebo odošlú na schválenie, ak je potrebné.",
     recorded: "Voľné dni zapísané",
     recordedMessage: "Termín je schválený. Nemusíš urobiť nič ďalšie.",
     submitted: "Odoslané na schválenie",
     submittedMessage: "Termín bude potvrdený po schválení žiadosti.",
-    allowanceAdded:
-      "Na túto neprítomnosť si pridelil {{amount}} na rok {{year}}.",
-    grantAndRecord: "Pridaj {{amount}} a zapíš neprítomnosť",
-    grantDays: "Prideliť dni dovolenky",
+    allowanceAdded: "Nárok na rok {{year}} sa zvýšil o {{amount}}.",
+    grantAndRecord: "Zvýšiť nárok o {{amount}} a zapísať voľno",
+    grantDays: "Zadať nárok",
     noAllowance: "Na rok {{year}} nie sú dostupné žiadne dni tohto typu.",
     employeeReady:
       "{{name}} je v zozname zamestnancov. Teraz môžeš zapísať voľné dni tejto osoby.",
@@ -681,7 +708,7 @@ export const translations: typeof enTranslations = {
     newEmployee: "Nový zamestnanec",
     newDepartment: "Nové oddelenie",
     newType: "Nový druh",
-    newAllocation: "Prideliť",
+    newAllocation: "Zadať nárok",
     newRequest: "Požiadať o voľno",
     openEmployee: "Otvoriť zamestnanca",
     allDepartments: "Všetky oddelenia",
@@ -704,12 +731,7 @@ export const translations: typeof enTranslations = {
     headcount: "Počet ľudí: {{count}}",
     period: "Obdobie",
     holidaysHint:
-      "Voľno v dňoch sa počíta podľa pracovného rozvrhu. Sviatky, počas ktorých osoba nepracuje, zadajte ako plánované dni voľna.",
-    balanceLeft:
-      "{{type}}: zostáva {{remaining}}, {{pending}} čaká na schválenie.",
-    balanceUnlimited: "{{type}}: bez limitu.",
-    balanceLine: "Zostáva {{remaining}} · čerpané {{taken}} · čaká {{pending}}",
-    balanceSubtitle: "Zostatky na rok {{year}}",
+      "Počítajú sa len pracovné dni osoby. Sviatky dovolenku neuberajú.",
     noCompany: "Zatiaľ nie ste členom žiadnej firmy.",
     emptyEmployees: "Zatiaľ žiadni zamestnanci",
     emptyEmployeesHint:
@@ -723,6 +745,41 @@ export const translations: typeof enTranslations = {
       "Určte, koľko voľna môže osoba vyčerpať v danom roku.",
     emptyRequests: "Žiadne žiadosti o voľno",
     nothingToApprove: "Nič nečaká na vaše schválenie",
-    emptyBalances: "Žiadne zostatky na zobrazenie",
+    emptyBalances: "Zatiaľ žiadni zamestnanci",
+  },
+  holidays: {
+    counted: "Odpočíta sa {{amount}}.",
+    free: "Sviatky sa nepočítajú: {{days}}.",
+    regionUnknown:
+      "Sviatky vášho regiónu sa počítajú, až keď je uvedený v adrese firmy.",
+    national:
+      "Poznáme len celoštátne sviatky. Regionálne zadajte ako voľné dni v pracovnom rozvrhu.",
+    missing:
+      "Pre túto krajinu nemáme kalendár sviatkov. Zadajte ich ako voľné dni v pracovnom rozvrhu.",
+  },
+  team: {
+    title: "Kto je v práci?",
+    description: "Vyberte deň a uvidíte, kto je v práci a kto chýba.",
+    success: {
+      title: "Načítané",
+      description: "Týždeň je aktuálny.",
+    },
+    summary: "{{day}}: v práci {{there}} z {{total}}, chýba {{away}}",
+    holiday: "{{day}} je sviatok",
+    nobodyWorks: "{{day}}: nikto nemá naplánovanú prácu",
+    day: {
+      label: "Deň",
+      description: "Deň, ktorý chcete skontrolovať. Prázdne: dnes.",
+    },
+    week: "Celý týždeň",
+    previousWeek: "Predchádzajúci týždeň",
+    nextWeek: "Ďalší týždeň",
+    today: "Dnes",
+    away: "Chýbajú ({{count}})",
+    there: "V práci ({{count}})",
+    off: "V ten deň nepracujú ({{count}})",
+    awayUntil: "{{type}} do {{date}}",
+    askedUntil: "Žiadosť: {{type}} do {{date}}",
+    allThere: "{{day}}: všetci sú v práci ({{total}})",
   },
 };

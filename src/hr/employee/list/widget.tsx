@@ -18,13 +18,14 @@ import { useCompanyAccess } from "@/companies/[companyId]/members/list/hooks";
 
 import { HrStatusFilter, HrStatusFilterDB } from "../../enum";
 import { HrFilterChips, HrListShell } from "../../shared/list-shell";
+import { useOpenTeam } from "../../shared/widget-parts";
 import type definition from "./definition";
 import type { EmployeeListResponseOutput } from "./definition";
 
 type Employee = EmployeeListResponseOutput["employees"][number];
 
-function NextWeekButton(): JSX.Element {
-  const navigation = useWidgetNavigation();
+function TeamButton(): JSX.Element {
+  const openTeam = useOpenTeam();
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   return (
@@ -32,19 +33,11 @@ function NextWeekButton(): JSX.Element {
       type="button"
       size="sm"
       variant="outline"
-      onClick={() => {
-        void import("../../time-off/request/list/definition").then(
-          ({ default: list }) =>
-            navigation.push(list.GET, {
-              data: {
-                companyId: data?.selectedCompanyId ?? undefined,
-                nextWeek: true,
-              },
-            }),
-        );
-      }}
+      onClick={() =>
+        openTeam({ companyId: data?.selectedCompanyId ?? undefined })
+      }
     >
-      {t("workflow.weekLink")}
+      {t("team.title")}
     </Button>
   );
 }
@@ -73,7 +66,7 @@ export function EmployeeListControls({
     <CollectionSlots
       toolbarLeading={
         <>
-          <NextWeekButton />
+          <TeamButton />
           <CompanyAccessButton />
         </>
       }
@@ -166,7 +159,7 @@ export function EmployeeListWidget(): JSX.Element {
         <>
           {!onPick && (
             <>
-              <NextWeekButton />
+              <TeamButton />
               <CompanyAccessButton />
             </>
           )}

@@ -11,6 +11,7 @@ import type { db } from "next-vibe/database";
 
 import {
   hrTimeOffAllocations,
+  type HrTimeOffRequest,
   hrTimeOffRequests,
   type HrTimeOffType,
   hrTimeOffTypes,
@@ -110,6 +111,12 @@ export interface TimeOffBalance {
   pending: number;
   /** null = no allocation needed (unlimited). */
   remaining: number | null;
+  /** The approved and waiting leave the numbers come from, oldest first. */
+  absences: {
+    startDate: string;
+    endDate: string;
+    status: HrTimeOffRequest["status"];
+  }[];
 }
 
 function sumFor(
@@ -173,7 +180,9 @@ export async function computeBalances(
       employeeId: hrTimeOffRequests.employeeId,
       typeId: hrTimeOffRequests.typeId,
       status: hrTimeOffRequests.status,
-      total: sql<string>`coalesce(sum(${hrTimeOffRequests.amount}), 0)`,
+      startDate: hrTimeOffRequests.startDate,
+      endDate: hrTimeOffRequests.endDate,
+      total: hrTimeOffRequests.amount,
     })
     .from(hrTimeOffRequests)
     .where(
@@ -187,11 +196,7 @@ export async function computeBalances(
         requestStartsInYear(year),
       ),
     )
-    .groupBy(
-      hrTimeOffRequests.employeeId,
-      hrTimeOffRequests.typeId,
-      hrTimeOffRequests.status,
-    );
+    .orderBy(asc(hrTimeOffRequests.startDate));
 
   const balances: TimeOffBalance[] = [];
   for (const employeeId of employeeIds) {
@@ -223,6 +228,15 @@ export async function computeBalances(
         remaining: type.requiresAllocation
           ? roundAmount(allocated - taken - pending)
           : null,
+        absences: usage
+          .filter(
+            (row) => row.employeeId === employeeId && row.typeId === type.id,
+          )
+          .map(({ startDate, endDate, status }) => ({
+            startDate,
+            endDate,
+            status,
+          })),
       });
     }
   }

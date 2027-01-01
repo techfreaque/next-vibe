@@ -9,7 +9,6 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -17,31 +16,30 @@ import { ControlPanelPager } from "next-vibe/unified-ui/templates/control-panel"
 import { ControlPanelSearch } from "next-vibe/unified-ui/templates/control-panel/search";
 import type { JSX } from "react";
 
+import { useOpenTeam } from "../../shared/widget-parts";
 import type definition from "./definition";
-import { leaveBalancePage } from "./figures";
-import {
-  BALANCES_PAGE_SIZE,
-  FIRST_BALANCE_YEAR,
-  LAST_BALANCE_YEAR,
-} from "./layout";
+import { leaveBalanceLineCount, leaveBalancePage } from "./figures";
+import { BALANCES_PAGE_SIZE } from "./layout";
 
-const yearOptions = [
-  ...Array(LAST_BALANCE_YEAR - FIRST_BALANCE_YEAR + 1).keys(),
-].map((index) => {
-  const value = String(LAST_BALANCE_YEAR - index);
-  return { value, label: value };
-});
+/** Next year down to three years back, and the year on screen. */
+function yearOptions(year: number): { value: string; label: string }[] {
+  const now = new Date().getFullYear();
+  const years = new Set([now + 1, now, now - 1, now - 2, now - 3, year]);
+  return [...years]
+    .toSorted((left, right) => right - left)
+    .map((value) => ({ value: String(value), label: String(value) }));
+}
 
 export function TimeOffBalanceWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
-  const navigation = useWidgetNavigation();
+  const openTeam = useOpenTeam();
   const t = useWidgetTranslation<typeof definition.GET>();
   const year = form.watch("year") ?? data?.yearApplied;
   const companyId = data?.selectedCompanyId;
-  const total = data?.balances.length ?? 0;
+  const total = leaveBalanceLineCount(data?.balances ?? []);
   const page = leaveBalancePage(total, form.watch("page") ?? 1);
   return (
     <SenseDashboardWidget
@@ -68,7 +66,7 @@ export function TimeOffBalanceWidget(): JSX.Element {
               <Choice
                 label={t("fields.year.label")}
                 value={String(year)}
-                options={yearOptions}
+                options={yearOptions(year)}
                 onSelect={(value) => {
                   form.setValue("page", 1, { shouldDirty: true });
                   form.setValue("year", Number(value), { shouldDirty: true });
@@ -80,14 +78,9 @@ export function TimeOffBalanceWidget(): JSX.Element {
             <Button
               type="button"
               variant="outline"
-              onClick={() => {
-                void import("../request/list/definition").then(
-                  ({ default: requests }) =>
-                    navigation.push(requests.GET, { data: { companyId } }),
-                );
-              }}
+              onClick={() => openTeam({ companyId })}
             >
-              {t("workflow.cover")}
+              {t("team.title")}
             </Button>
           )}
         </Div>

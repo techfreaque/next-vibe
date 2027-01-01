@@ -25,6 +25,7 @@ import employeeGet from "../employee/[employeeId]/get/definition";
 import employeeCreate from "../employee/create/definition";
 import {
   HrStatusFilter,
+  TeamDayState,
   TimeOffRequestScope,
   TimeOffRequestStatus,
   WorkWeekday,
@@ -41,15 +42,16 @@ import requestRefuse from "../time-off/request/[requestId]/refuse/definition";
 import requestSubmit from "../time-off/request/[requestId]/submit/definition";
 import requestCreate from "../time-off/request/create/definition";
 import requestList from "../time-off/request/list/definition";
+import teamWeek from "../time-off/team/definition";
 import typeList from "../time-off/type/list/definition";
 import { createHrCompany, deleteHrCompany } from "./fixture";
 
 const TIMEOUT = 90_000;
 
-/** First Monday of the current year and the Friday after it. */
+/** First Monday after the January holidays and the Friday after it. */
 function firstWeek(): { monday: string; friday: string; year: number } {
   const year = new Date().getUTCFullYear();
-  const day = new Date(Date.UTC(year, 0, 1));
+  const day = new Date(Date.UTC(year, 0, 7));
   while (day.getUTCDay() !== 1) {
     day.setUTCDate(day.getUTCDate() + 1);
   }
@@ -360,7 +362,7 @@ describe("time off workflow", () => {
       ).toContainEqual(
         expect.objectContaining({
           tool: HR_TIME_OFF_ALIAS,
-          data: { companyId, employeeId, typeId: paid.id, year: String(year), status: TimeOffRequestStatus.APPROVED },
+          data: { companyId, employeeId, typeId: paid.id, year: String(year) },
         }),
       );
 
@@ -400,34 +402,48 @@ describe("time off workflow", () => {
       });
       expect(wrongType.success && wrongType.data.total).toBe(0);
 
-      const roster = async (onDate: string, team: string) =>
+      // The team view says who is there: Tom is away, his manager is not.
+      const team = async (day: string, teamId: string, viewer = owner) =>
         await sendTestRequest({
           toolExecutionContext: undefined,
-          endpoint: requestList.GET,
-          data: {
-            companyId,
-            onDate: new Date(onDate),
-            departmentId: team,
-            scope: TimeOffRequestScope.ALL,
-            status: TimeOffRequestStatus.APPROVED,
-            page: 1,
-            pageSize: 1,
-          },
-          user: owner,
+          endpoint: teamWeek.GET,
+          data: { companyId, day: new Date(day), departmentId: teamId },
+          user: viewer,
         });
-      for (const date of [monday, friday]) {
-        const cover = await roster(date, departmentId);
-        expect(cover.success && cover.data.total).toBe(1);
-        expect(cover.success && cover.data.requests).toMatchObject([
-          { id: requestId, employeeName: "Tom Driver", departmentName: "Logistics" },
-        ]);
+      const onDay = (
+        answer: Awaited<ReturnType<typeof team>>,
+        day: string,
+        id: string,
+      ) =>
+        answer.success
+          ? answer.data.people
+              .find((person) => person.employeeId === id)
+              ?.days.find((entry) => entry.date === day)
+          : undefined;
+      for (const day of [monday, friday]) {
+        const week = await team(day, departmentId);
+        expect(onDay(week, day, employeeId)).toMatchObject({
+          state: TeamDayState.AWAY,
+          until: friday,
+        });
+        expect(onDay(week, day, boss.data.employee.id)?.state).toBe(
+          TeamDayState.THERE,
+        );
       }
-      const wrongTeam = await roster(monday, crypto.randomUUID());
-      expect(wrongTeam.success && wrongTeam.data.total).toBe(0);
       const saturday = new Date(friday);
       saturday.setUTCDate(saturday.getUTCDate() + 1);
-      const afterLeave = await roster(saturday.toISOString().slice(0, 10), departmentId);
-      expect(afterLeave.success && afterLeave.data.total).toBe(0);
+      const weekend = saturday.toISOString().slice(0, 10);
+      expect(
+        onDay(await team(weekend, departmentId), weekend, employeeId)?.state,
+      ).toBe(TeamDayState.FREE);
+      const otherTeam = await team(monday, crypto.randomUUID());
+      expect(otherTeam.success && otherTeam.data.people).toEqual([]);
+      // An employee sees only themselves, not who else is on leave.
+      const ownView = await team(monday, departmentId, worker);
+      expect(
+        ownView.success &&
+          ownView.data.people.map((person) => person.employeeId),
+      ).toEqual([employeeId]);
 
       // 8. A second request is refused, a third cancelled: both free the days.
       const second = await sendTestRequest({

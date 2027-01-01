@@ -1,5 +1,6 @@
 /**
- * Time off balance row, shared by the balance report and the employee record.
+ * Time off balance row, shared by the balance report and the employee record:
+ * what is left and, in words, why.
  */
 
 import { LayoutType, WidgetType } from "next-vibe/core/definition/enums";
@@ -69,6 +70,11 @@ export const balanceRowsField = responseArrayField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.remaining" as const,
         schema: z.number().nullable(),
+      }),
+      why: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.why" as const,
+        schema: z.string(),
       }),
     },
   }),

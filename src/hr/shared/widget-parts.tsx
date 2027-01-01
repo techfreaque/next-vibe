@@ -28,6 +28,7 @@ import {
 } from "../enum";
 import { scopedTranslation } from "../i18n";
 import requestList from "../time-off/request/list/definition";
+import { formatAmount } from "./format";
 
 /** Back to the previous page, when there is one. */
 export function HrBackButton(): JSX.Element | null {
@@ -78,25 +79,22 @@ export function TimeOffStatusPill({
 /** "5 days" / "7.5 hours" in the viewer's language. */
 export function useAmountLabel(): (amount: number, unit: string) => string {
   const locale = useWidgetLocale();
-  const counts = useMemo(() => {
-    const intlLocale = stableIntlLocale(locale);
-    return {
-      days: new Intl.NumberFormat(intlLocale, {
-        style: "unit",
-        unit: "day",
-        unitDisplay: "long",
-        maximumFractionDigits: 2,
+  return (amount, unit) => formatAmount(amount, unit, locale);
+}
+
+/** Opens "Who is there?" on a day, today without one. */
+export function useOpenTeam(): (data: {
+  companyId: string | undefined;
+  day?: string;
+}) => void {
+  const navigation = useWidgetNavigation();
+  return ({ companyId, day }) => {
+    void import("../time-off/team/definition").then(({ default: team }) =>
+      navigation.push(team.GET, {
+        data: { companyId, day: day ? new Date(day) : undefined },
       }),
-      hours: new Intl.NumberFormat(intlLocale, {
-        style: "unit",
-        unit: "hour",
-        unitDisplay: "long",
-        maximumFractionDigits: 2,
-      }),
-    };
-  }, [locale]);
-  return (amount, unit) =>
-    (unit === TimeOffUnit.HOURS ? counts.hours : counts.days).format(amount);
+    );
+  };
 }
 
 export function TimeOffColumns({
@@ -110,7 +108,7 @@ export function TimeOffColumns({
   rowDetail?: CollectionSlotsProps["rowDetail"];
   calendarRange?: CollectionSlotsProps["calendarRange"];
 }): JSX.Element {
-  const formatAmount = useAmountLabel();
+  const amount = useAmountLabel();
   const locale = useWidgetLocale();
   const formatYear = useMemo(
     () =>
@@ -138,9 +136,7 @@ export function TimeOffColumns({
           (row.unit === TimeOffUnit.DAYS || row.unit === TimeOffUnit.HOURS)
         ) {
           return (
-            <Span className="tabular-nums">
-              {formatAmount(value, row.unit)}
-            </Span>
+            <Span className="tabular-nums">{amount(value, row.unit)}</Span>
           );
         }
         return undefined;

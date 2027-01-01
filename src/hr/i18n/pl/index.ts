@@ -45,6 +45,13 @@ export const translations: typeof enTranslations = {
       mine: "Moje wnioski",
       toApprove: "Do akceptacji",
     },
+    teamDay: {
+      there: "Obecny",
+      away: "Nieobecny",
+      requested: "Złożony wniosek",
+      holiday: "Święto",
+      free: "Wolne",
+    },
   },
   defaultTypes: {
     paidLeave: "Urlop wypoczynkowy",
@@ -79,7 +86,10 @@ export const translations: typeof enTranslations = {
       label: "Status",
       description: "Pokaż aktywne, zarchiwizowane albo wszystkie wpisy.",
     },
-    page: { label: "Strona", description: "Numer strony, od 1." },
+    page: {
+      label: "Strona",
+      description: "Numer strony, od 1.",
+    },
     pageSize: {
       label: "Na stronę",
       description: "Wierszy na stronę (maks. 200).",
@@ -133,10 +143,18 @@ export const translations: typeof enTranslations = {
       description: "Tygodniowy wymiar czasu pracy z umowy.",
       placeholder: "40",
     },
-    startDate: { label: "Data rozpoczęcia" },
-    endDate: { label: "Data zakończenia" },
-    employeeStartDate: { description: "Pierwszy dzień pracy." },
-    employeeEndDate: { description: "Ostatni dzień pracy, jeśli jest znany." },
+    startDate: {
+      label: "Data rozpoczęcia",
+    },
+    endDate: {
+      label: "Data zakończenia",
+    },
+    employeeStartDate: {
+      description: "Pierwszy dzień pracy.",
+    },
+    employeeEndDate: {
+      description: "Ostatni dzień pracy, jeśli jest znany.",
+    },
     archiveEndDate: {
       description: "Ostatni dzień pracy. Puste oznacza dzisiaj.",
     },
@@ -167,8 +185,12 @@ export const translations: typeof enTranslations = {
       description: "Widzą je tylko właściciele, administratorzy i księgowość.",
       placeholder: "Szczegóły umowy, ustalenia",
     },
-    isActive: { label: "Aktywny" },
-    code: { label: "Kod" },
+    isActive: {
+      label: "Aktywny",
+    },
+    code: {
+      label: "Kod",
+    },
     departmentName: {
       description: "Nazwa działu, np. Magazyn.",
       placeholder: "Magazyn",
@@ -216,9 +238,9 @@ export const translations: typeof enTranslations = {
         "Przełożony akceptuje każdy wniosek. Wyłączone: złożone wnioski są od razu zaakceptowane.",
     },
     requiresAllocation: {
-      label: "Wymaga przydziału",
+      label: "Wymaga wymiaru",
       description:
-        "Pracownik wykorzysta tylko tyle, ile przydzielono na dany rok. Wyłączone: bez limitu, np. L4.",
+        "Można wykorzystać tylko wymiar na dany rok. Wyłączone: bez limitu, np. L4.",
     },
     sortOrder: {
       label: "Kolejność",
@@ -240,7 +262,7 @@ export const translations: typeof enTranslations = {
     },
     year: {
       label: "Rok",
-      description: "Rok kalendarzowy, na który obowiązuje przydział.",
+      description: "Rok kalendarzowy, którego dotyczy wymiar.",
     },
     yearFilter: {
       description: "Tylko ten rok kalendarzowy.",
@@ -248,10 +270,11 @@ export const translations: typeof enTranslations = {
     balanceYear: {
       description: "Rok kalendarzowy. Puste oznacza bieżący rok.",
     },
-    amount: { label: "Wymiar" },
+    amount: {
+      label: "Wymiar",
+    },
     allocationAmount: {
-      description:
-        "Dni lub godziny, w jednostce rodzaju. Wartość ujemna koryguje wcześniejszy przydział.",
+      description: "Liczba dni lub godzin. Minus koryguje wcześniejszy wpis.",
     },
     note: {
       label: "Notatka",
@@ -261,7 +284,9 @@ export const translations: typeof enTranslations = {
     requestEmployee: {
       description: "Kto bierze wolne. Bez uprawnień administratora: ty.",
     },
-    requestStart: { description: "Pierwszy dzień wolny." },
+    requestStart: {
+      description: "Pierwszy dzień wolny.",
+    },
     requestEnd: {
       description:
         "Ostatni dzień wolny. Przy jednodniowej nieobecności zostaw pole puste.",
@@ -321,21 +346,22 @@ export const translations: typeof enTranslations = {
     employee: "Pracownik",
     department: "Dział",
     type: "Rodzaj nieobecności",
-    allocation: "Przydział",
+    allocation: "Wymiar",
     request: "Wniosek o nieobecność",
     path: "Dział",
     depth: "Poziom",
     employeeCount: "Liczba pracowników",
     dimensionId: "Miejsce powstawania kosztów",
     directReports: "Bezpośredni podwładni",
-    daysTakenThisYear: "Wykorzystane dni w tym roku",
-    allocated: "Przydzielono",
-    taken: "Wykorzystano",
-    pending: "Oczekuje",
-    remaining: "Pozostało",
+    daysTakenThisYear: "Zaakceptowane dni w tym roku",
+    allocated: "Wymiar",
+    taken: "Zaakceptowane",
+    pending: "Czeka na akceptację",
+    remaining: "Zostało",
     canSubmit: "Może złożyć",
     canDecide: "Może zdecydować",
     canCancel: "Może anulować",
+    why: "Skąd ta liczba",
   },
   errors: {
     workCalendarOverlap:
@@ -401,7 +427,7 @@ export const translations: typeof enTranslations = {
     crossYear:
       "Podziel ten urlop na koniec roku: jeden wniosek do 31 grudnia {{year}}, drugi od 1 stycznia. Każdy rok rozlicza swoje dni z własnej puli.",
     unitInUse:
-      "Ten typ ma już przydziały lub wnioski. Jednostki nie da się zmienić: utwórz nowy typ.",
+      "Ten rodzaj ma już wymiary lub wnioski, więc jednostki nie da się zmienić. Utwórz nowy rodzaj.",
     typeInactive: "Ten rodzaj nieobecności jest w archiwum.",
     hoursRequired: "Podaj godziny: ten rodzaj liczy się w godzinach.",
     noWorkingDays: "Ta osoba nie ma zaplanowanych dni pracy w podanym okresie.",
@@ -464,7 +490,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Pracownik znika z listy aktywnych i nie może składać wniosków urlopowych. Dawne wnioski i przydziały zostają.",
+        "Osoba znika z listy pracowników i nie może już składać wniosków. Dawne wnioski i wymiary zostają.",
     },
   },
   departmentCreate: {
@@ -536,20 +562,21 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationCreate: {
-    title: "Przydziel urlop",
-    titleShort: "Przydziel",
-    description: "Przyznaj pracownikowi dni lub godziny danego rodzaju na rok.",
+    title: "Wpisz wymiar urlopu",
+    titleShort: "Wpisz wymiar",
+    description: "Ile dni lub godzin osoba może wykorzystać w roku.",
     success: {
-      title: "Urlop przydzielony",
-      description: "Saldo już go uwzględnia.",
+      title: "Wymiar wpisany",
+      description: "Dni można już wykorzystać.",
     },
   },
   allocationList: {
-    title: "Wymiar urlopu",
-    titleShort: "Przydziały",
-    description: "Ile wolnego dostał każdy pracownik, według rodzaju i roku.",
+    title: "Wymiary urlopu",
+    titleShort: "Wymiary",
+    description:
+      "Ile dni lub godzin przysługuje każdej osobie, według rodzaju i roku.",
     success: {
-      title: "Przydziały wczytane",
+      title: "Wczytano wymiary",
       description: "Lista jest aktualna.",
     },
   },
@@ -591,10 +618,10 @@ export const translations: typeof enTranslations = {
     description: "Udziel wolnego.",
     success: {
       title: "Wniosek zaakceptowany",
-      description: "Dni są wykorzystane.",
+      description: "Dni odjęto od wymiaru.",
     },
     widget: {
-      consequence: "Dni są wykorzystane i schodzą z salda.",
+      consequence: "Nieobecność będzie potwierdzona, a dni odjęte od wymiaru.",
     },
   },
   requestRefuse: {
@@ -623,27 +650,30 @@ export const translations: typeof enTranslations = {
   },
   balance: {
     search: "Wyszukaj pracownika po nazwisku",
-    grants: "Zobacz przyznany urlop",
-    approvedRequests: "Zobacz zatwierdzone nieobecności",
-    calculation:
-      "Pozostało = przyznany czas − zatwierdzone nieobecności − wnioski w kolejce.",
-    title: "Salda urlopowe",
-    titleShort: "Salda",
-    description:
-      "Dla każdego pracownika i rodzaju: przydzielone, wykorzystane, oczekujące i pozostałe w danym roku.",
+    grants: "Zobacz wymiar",
+    title: "Pozostały urlop",
+    titleShort: "Pozostały urlop",
+    description: "Ile urlopu zostało każdej osobie i skąd ta liczba.",
     success: {
-      title: "Salda wczytane",
+      title: "Wczytano",
       description: "Salda są aktualne.",
     },
+    why: {
+      allowance: "wymiar: {{amount}}",
+      approved: "zaakceptowane: {{amount}} ({{dates}})",
+      waiting: "czeka na akceptację: {{amount}} ({{dates}})",
+      more: "jeszcze {{count}}",
+      noAllowance: "Nie wpisano jeszcze wymiaru na {{year}}.",
+      nothing: "Brak wpisów.",
+    },
+    left: "{{type}}: zostało {{remaining}}",
+    sentence: "{{type}}: teraz zostało {{remaining}} ({{why}}).",
+    after: "Po tej nieobecności: {{amount}}.",
+    requests: "Zobacz nieobecności",
   },
   workflow: {
-    notAway: "Bez nieobecności: {{present}} z {{total}}",
-    cover: "Kogo nie ma w pracy?",
-    coverDate: "Data nieobecności",
-    upcoming: "Nadchodzące zatwierdzone nieobecności",
+    upcoming: "Najbliższe nieobecności",
     nextWeek: "Przyszły tydzień",
-    weekLink: "Kogo nie będzie w przyszłym tygodniu?",
-    weekRange: "Od {{start}} do {{end}}. Zatwierdzone nieobecności.",
     recordTimeOff: "Wpisz dni wolne",
     recordNow:
       "Dni zostaną wpisane lub trafią do zatwierdzenia, jeśli jest wymagane.",
@@ -651,9 +681,9 @@ export const translations: typeof enTranslations = {
     recordedMessage: "Daty są zatwierdzone. Nie musisz nic więcej robić.",
     submitted: "Wysłano do zatwierdzenia",
     submittedMessage: "Daty zostaną potwierdzone po zatwierdzeniu wniosku.",
-    allowanceAdded: "Do puli na {{year}} dodano {{amount}} na tę nieobecność.",
-    grantAndRecord: "Przydziel {{amount}} i zapisz nieobecność",
-    grantDays: "Przyznaj dni urlopu",
+    allowanceAdded: "Wymiar na {{year}} wzrósł o {{amount}}.",
+    grantAndRecord: "Zwiększ wymiar o {{amount}} i zapisz nieobecność",
+    grantDays: "Wpisz wymiar",
     noAllowance:
       "W roku {{year}} nie ma dostępnych dni dla tego rodzaju nieobecności.",
     employeeReady:
@@ -680,7 +710,7 @@ export const translations: typeof enTranslations = {
     newEmployee: "Nowy pracownik",
     newDepartment: "Nowy dział",
     newType: "Nowy rodzaj",
-    newAllocation: "Przydziel",
+    newAllocation: "Wpisz wymiar",
     newRequest: "Wniosek o wolne",
     openEmployee: "Otwórz pracownika",
     allDepartments: "Wszystkie działy",
@@ -703,13 +733,7 @@ export const translations: typeof enTranslations = {
     headcount: "Osoby: {{count}}",
     period: "Okres",
     holidaysHint:
-      "Nieobecności rozliczane w dniach wynikają z harmonogramu pracy. Święta, w które pracownik nie pracuje, wpisz jako zaplanowane dni wolne.",
-    balanceLeft:
-      "{{type}}: zostało {{remaining}}, {{pending}} czeka na akceptację.",
-    balanceUnlimited: "{{type}}: bez limitu.",
-    balanceLine:
-      "Zostało {{remaining}} · wykorzystano {{taken}} · oczekuje {{pending}}",
-    balanceSubtitle: "Salda na {{year}}",
+      "Liczą się tylko dni pracy danej osoby. Święta nie zmniejszają urlopu.",
     noCompany: "Nie należysz jeszcze do żadnej firmy.",
     emptyEmployees: "Brak pracowników",
     emptyEmployeesHint:
@@ -717,11 +741,46 @@ export const translations: typeof enTranslations = {
     emptyDepartments: "Brak działów",
     emptyDepartmentsHint: "Dodaj działy, aby grupować pracowników i koszty.",
     emptyTypes: "Brak rodzajów nieobecności",
-    emptyAllocations: "Brak przydziałów",
+    emptyAllocations: "Brak wpisanych wymiarów",
     emptyAllocationsHint:
       "Ustal, ile dni lub godzin wolnego przysługuje tej osobie w danym roku.",
     emptyRequests: "Brak wniosków o wolne",
     nothingToApprove: "Nic nie czeka na twoją akceptację",
-    emptyBalances: "Brak sald do pokazania",
+    emptyBalances: "Brak pracowników",
+  },
+  holidays: {
+    counted: "Liczba dni do odjęcia: {{amount}}.",
+    free: "Święta się nie liczą: {{days}}.",
+    regionUnknown:
+      "Święta regionalne liczą się dopiero, gdy region jest w adresie firmy.",
+    national:
+      "Znamy tylko święta ogólnokrajowe. Regionalne wpisz w harmonogramie jako dni wolne.",
+    missing:
+      "Dla tego kraju nie ma kalendarza świąt. Wpisz święta w harmonogramie jako dni wolne.",
+  },
+  team: {
+    title: "Kto jest w pracy?",
+    description: "Wybierz dzień i zobacz, kto jest, a kogo nie ma.",
+    success: {
+      title: "Wczytano",
+      description: "Tydzień jest aktualny.",
+    },
+    summary: "{{day}}: obecni {{there}} z {{total}}, nieobecni {{away}}",
+    holiday: "{{day}} to święto",
+    nobodyWorks: "{{day}}: nikt nie ma zaplanowanej pracy",
+    day: {
+      label: "Dzień",
+      description: "Dzień do sprawdzenia. Puste: dzisiaj.",
+    },
+    week: "Cały tydzień",
+    previousWeek: "Poprzedni tydzień",
+    nextWeek: "Następny tydzień",
+    today: "Dzisiaj",
+    away: "Nieobecni ({{count}})",
+    there: "Obecni ({{count}})",
+    off: "Nie pracują tego dnia ({{count}})",
+    awayUntil: "{{type}} do {{date}}",
+    askedUntil: "Wniosek: {{type}} do {{date}}",
+    allThere: "{{day}}: wszyscy obecni ({{total}})",
   },
 };

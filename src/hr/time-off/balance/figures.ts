@@ -1,12 +1,13 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { numberColumn, textColumn } from "next-vibe/dataflow/dashboard/figures";
+import { textColumn } from "next-vibe/dataflow/dashboard/figures";
 import type {
   SenseLink,
   SenseResult,
 } from "next-vibe/dataflow/views/contracts/schema";
 
-import { TimeOffRequestStatus } from "../../enum";
-import { scopedTranslation } from "../../i18n";
+import { type HrT, scopedTranslation } from "../../i18n";
+import { formatAmount } from "../../shared/format";
+import { HR_ALLOCATE_ALIAS } from "../allocation/create/constants";
 import { HR_ALLOCATIONS_ALIAS } from "../allocation/list/constants";
 import { HR_TIME_OFF_ALIAS } from "../request/list/constants";
 import type { TimeOffBalanceResponseOutput } from "./definition";
@@ -16,81 +17,103 @@ export function leaveBalancePage(total: number, page: number): number {
   return Math.min(page, Math.max(1, Math.ceil(total / BALANCES_PAGE_SIZE)));
 }
 
+type Balance = TimeOffBalanceResponseOutput["balances"][number];
+
+/** One line per person: a second limited type only once somebody uses it. */
+function balanceLines(balances: readonly Balance[]): Balance[] {
+  const seen = new Set<string>();
+  return balances.filter((balance) => {
+    if (balance.remaining === null) {
+      return false;
+    }
+    const first = !seen.has(balance.employeeId);
+    seen.add(balance.employeeId);
+    return first || balance.allocated + balance.taken + balance.pending !== 0;
+  });
+}
+
+/** The one step that fits the line; the rest is on the page of the person. */
+function nextStep(
+  balance: Balance,
+  companyId: string,
+  year: number,
+  t: HrT,
+): SenseLink {
+  const { employeeId, typeId } = balance;
+  if (balance.taken + balance.pending > 0) {
+    return {
+      tool: HR_TIME_OFF_ALIAS,
+      label: t("balance.requests"),
+      data: { companyId, employeeId, typeId, year: String(year) },
+    };
+  }
+  return balance.allocated === 0
+    ? {
+        tool: HR_ALLOCATE_ALIAS,
+        label: t("allocationCreate.titleShort"),
+        data: { employeeId, typeId, year },
+      }
+    : {
+        tool: HR_ALLOCATIONS_ALIAS,
+        label: t("balance.grants"),
+        data: { companyId, employeeId, typeId, year },
+      };
+}
+
+export function leaveBalanceLineCount(balances: readonly Balance[]): number {
+  return balanceLines(balances).length;
+}
+
 export function leaveBalanceFigure(
   { balances, yearApplied, selectedCompanyId }: TimeOffBalanceResponseOutput,
   page: number,
   locale: CountryLanguage,
 ): Extract<SenseResult, { kind: "records" }> {
   const { t } = scopedTranslation.scopedT(locale);
-  const start =
-    (leaveBalancePage(balances.length, page) - 1) * BALANCES_PAGE_SIZE;
-  const rows = balances
+  const lines = balanceLines(balances);
+  const severalTypes = new Set(lines.map((line) => line.typeId)).size > 1;
+  const start = (leaveBalancePage(lines.length, page) - 1) * BALANCES_PAGE_SIZE;
+  /** Sick leave and other kinds without a limit, where there is any. */
+  const unlimitedOf = (employeeId: string): string =>
+    balances
+      .filter(
+        (balance) =>
+          balance.employeeId === employeeId &&
+          balance.remaining === null &&
+          balance.taken + balance.pending > 0,
+      )
+      .map((balance) => `${balance.typeName}: ${balance.why}`)
+      .join(" · ");
+  const rows = lines
     .slice(start, start + BALANCES_PAGE_SIZE)
-    .map((balance) => {
-      const actions: SenseLink[] = [];
-      if (selectedCompanyId) {
-        const data = {
-          companyId: selectedCompanyId,
-          employeeId: balance.employeeId,
-          typeId: balance.typeId,
-          year: yearApplied,
-        };
-        if (balance.remaining !== null) {
-          actions.push({
-            tool: HR_ALLOCATIONS_ALIAS,
-            label: t("balance.grants"),
-            data,
-          });
-        }
-        if (balance.taken > 0) {
-          actions.push({
-            tool: HR_TIME_OFF_ALIAS,
-            label: t("balance.approvedRequests"),
-            data: {
-              ...data,
-              year: String(yearApplied),
-              status: TimeOffRequestStatus.APPROVED,
-            },
-          });
-        }
-      }
-      return {
-        key: `${balance.employeeId}-${balance.typeId}`,
-        cells: {
-          employee: balance.employeeName,
-          type: [
-            balance.typeName,
-            t(balance.unit),
-            ...(balance.remaining === null ? [t("widget.unlimited")] : []),
-          ].join(" · "),
-          allocated: balance.remaining === null ? null : balance.allocated,
-          taken: balance.taken,
-          pending: balance.pending,
-          remaining: balance.remaining,
-        },
-        actions: actions.length > 0 ? actions : undefined,
-        link: {
-          tool: "hr-employee",
-          urlPathParams: { employeeId: balance.employeeId },
-        },
-      };
-    });
+    .map((balance) => ({
+      key: `${balance.employeeId}-${balance.typeId}`,
+      cells: {
+        employee: balance.employeeName,
+        ...(severalTypes ? { type: balance.typeName } : {}),
+        remaining: formatAmount(balance.remaining ?? 0, balance.unit, locale),
+        why: [balance.why, unlimitedOf(balance.employeeId)]
+          .filter(Boolean)
+          .join(" · "),
+      },
+      actions: selectedCompanyId
+        ? [nextStep(balance, selectedCompanyId, yearApplied, t)]
+        : undefined,
+      link: {
+        tool: "hr-employee",
+        urlPathParams: { employeeId: balance.employeeId },
+      },
+    }));
   return {
     kind: "records",
-    note: [
-      t("widget.balanceSubtitle", { year: String(yearApplied) }),
-      t("balance.calculation"),
-    ].join(" · "),
     columns: [
       textColumn("employee", t("fields.employeeId.label")),
-      textColumn("type", t("fields.typeId.label")),
-      numberColumn("allocated", t("response.allocated")),
-      numberColumn("taken", t("enums.timeOffStatus.approved")),
-      numberColumn("pending", t("response.pending")),
-      numberColumn("remaining", t("response.remaining")),
+      ...(severalTypes ? [textColumn("type", t("fields.typeId.label"))] : []),
+      textColumn("remaining", t("response.remaining")),
+      textColumn("why", t("response.why")),
     ],
     rows,
-    filteredTotal: balances.length,
+    filteredTotal: lines.length,
     nextCursor: null,
   };
 }

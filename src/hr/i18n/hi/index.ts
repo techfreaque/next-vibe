@@ -45,6 +45,13 @@ export const translations: typeof enTranslations = {
       mine: "मेरी रिक्वेस्ट",
       toApprove: "अप्रूव करनी हैं",
     },
+    teamDay: {
+      there: "मौजूद",
+      away: "छुट्टी पर",
+      requested: "छुट्टी माँगी है",
+      holiday: "सार्वजनिक छुट्टी",
+      free: "काम का दिन नहीं",
+    },
   },
   defaultTypes: {
     paidLeave: "पेड लीव",
@@ -79,7 +86,10 @@ export const translations: typeof enTranslations = {
       label: "स्टेटस",
       description: "सक्रिय, आर्काइव या सभी रिकॉर्ड दिखाएँ।",
     },
-    page: { label: "पेज", description: "पेज नंबर, 1 से शुरू।" },
+    page: {
+      label: "पेज",
+      description: "पेज नंबर, 1 से शुरू।",
+    },
     pageSize: {
       label: "प्रति पेज",
       description: "हर पेज पर पंक्तियाँ (अधिकतम 200)।",
@@ -132,10 +142,18 @@ export const translations: typeof enTranslations = {
       description: "कॉन्ट्रैक्ट के हिसाब से हर हफ़्ते काम के घंटे।",
       placeholder: "40",
     },
-    startDate: { label: "शुरू होने की तारीख" },
-    endDate: { label: "आखिरी तारीख" },
-    employeeStartDate: { description: "काम का पहला दिन।" },
-    employeeEndDate: { description: "काम का आखिरी दिन, अगर पता हो।" },
+    startDate: {
+      label: "शुरू होने की तारीख",
+    },
+    endDate: {
+      label: "आखिरी तारीख",
+    },
+    employeeStartDate: {
+      description: "काम का पहला दिन।",
+    },
+    employeeEndDate: {
+      description: "काम का आखिरी दिन, अगर पता हो।",
+    },
     archiveEndDate: {
       description: "काम का आखिरी दिन। खाली छोड़ें तो आज की तारीख।",
     },
@@ -164,8 +182,12 @@ export const translations: typeof enTranslations = {
       description: "सिर्फ़ ओनर, एडमिन और अकाउंटेंट देख सकते हैं।",
       placeholder: "कॉन्ट्रैक्ट की डिटेल, तय बातें",
     },
-    isActive: { label: "सक्रिय" },
-    code: { label: "कोड" },
+    isActive: {
+      label: "सक्रिय",
+    },
+    code: {
+      label: "कोड",
+    },
     departmentName: {
       description: "डिपार्टमेंट का नाम, जैसे वेयरहाउस।",
       placeholder: "वेयरहाउस",
@@ -212,9 +234,9 @@ export const translations: typeof enTranslations = {
         "हर रिक्वेस्ट मैनेजर अप्रूव करता है। बंद हो तो सबमिट होते ही रिक्वेस्ट अप्रूव हो जाती है।",
     },
     requiresAllocation: {
-      label: "अलॉटमेंट ज़रूरी",
+      label: "कोटा ज़रूरी",
       description:
-        "कर्मचारी सिर्फ़ उतनी छुट्टी ले सकता है जितनी साल के लिए मिली है। बंद हो तो कोई लिमिट नहीं, जैसे सिक लीव।",
+        "हर कोई सिर्फ़ साल के कोटे जितनी छुट्टी ले सकता है। बंद: कोई लिमिट नहीं, जैसे सिक लीव।",
     },
     sortOrder: {
       label: "क्रम",
@@ -236,7 +258,7 @@ export const translations: typeof enTranslations = {
     },
     year: {
       label: "साल",
-      description: "वह कैलेंडर साल जिसके लिए यह अलॉटमेंट है।",
+      description: "वह कैलेंडर वर्ष जिसका यह कोटा है।",
     },
     yearFilter: {
       description: "सिर्फ़ यह कैलेंडर साल।",
@@ -244,10 +266,11 @@ export const translations: typeof enTranslations = {
     balanceYear: {
       description: "कैलेंडर साल। खाली छोड़ें तो इस साल का।",
     },
-    amount: { label: "मात्रा" },
+    amount: {
+      label: "मात्रा",
+    },
     allocationAmount: {
-      description:
-        "प्रकार की यूनिट में दिन या घंटे। माइनस वाली मात्रा पिछले अलॉटमेंट को ठीक करती है।",
+      description: "दिन या घंटे। माइनस से पहले की एंट्री ठीक होती है।",
     },
     note: {
       label: "नोट",
@@ -257,7 +280,9 @@ export const translations: typeof enTranslations = {
     requestEmployee: {
       description: "छुट्टी कौन ले रहा है। एडमिन अधिकार न हों तो आप खुद।",
     },
-    requestStart: { description: "छुट्टी का पहला दिन।" },
+    requestStart: {
+      description: "छुट्टी का पहला दिन।",
+    },
     requestEnd: {
       description: "छुट्टी का आख़िरी दिन। एक दिन की छुट्टी के लिए इसे खाली छोड़ें।",
     },
@@ -315,21 +340,22 @@ export const translations: typeof enTranslations = {
     employee: "कर्मचारी",
     department: "डिपार्टमेंट",
     type: "छुट्टी का प्रकार",
-    allocation: "अलॉटमेंट",
+    allocation: "कोटा",
     request: "छुट्टी की रिक्वेस्ट",
     path: "डिपार्टमेंट",
     depth: "लेवल",
     employeeCount: "कर्मचारियों की संख्या",
     dimensionId: "अकाउंटिंग डायमेंशन",
     directReports: "डायरेक्ट रिपोर्ट",
-    daysTakenThisYear: "इस साल ली गई छुट्टियाँ",
-    allocated: "मिली",
-    taken: "ली गई",
-    pending: "बाकी अप्रूवल",
+    daysTakenThisYear: "इस साल मंज़ूर दिन",
+    allocated: "कोटा",
+    taken: "मंज़ूर",
+    pending: "मंज़ूरी बाकी",
     remaining: "बची",
     canSubmit: "सबमिट कर सकते हैं",
     canDecide: "फ़ैसला कर सकते हैं",
     canCancel: "कैंसल कर सकते हैं",
+    why: "यह कैसे बना",
   },
   errors: {
     workCalendarOverlap:
@@ -393,7 +419,7 @@ export const translations: typeof enTranslations = {
     crossYear:
       "इस छुट्टी को साल के अंत पर दो हिस्सों में बाँटें: एक अनुरोध 31 दिसंबर {{year}} तक, दूसरा 1 जनवरी से। हर साल के दिन उसी साल के बैलेंस से कटते हैं।",
     unitInUse:
-      "इस प्रकार में पहले से आवंटन या अनुरोध हैं। इसकी इकाई नहीं बदल सकती: इसके बजाय नया प्रकार बनाएँ।",
+      "इस प्रकार में पहले से कोटा या रिक्वेस्ट हैं, इसलिए इकाई नहीं बदलेगी। नया प्रकार बनाएँ।",
     typeInactive: "यह छुट्टी का प्रकार आर्काइव हो चुका है।",
     hoursRequired: "घंटे डालें: यह प्रकार घंटों में गिना जाता है।",
     noWorkingDays: "इन तारीख़ों में कर्मचारी के काम का कोई दिन तय नहीं है।",
@@ -455,7 +481,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "कर्मचारी सक्रिय लिस्ट से हट जाता है और छुट्टी नहीं माँग सकता। पुरानी रिक्वेस्ट और अलॉटमेंट बने रहते हैं।",
+        "व्यक्ति कर्मचारी सूची से हट जाता है और छुट्टी नहीं माँग सकता। पुरानी रिक्वेस्ट और कोटा बने रहते हैं।",
     },
   },
   departmentCreate: {
@@ -526,20 +552,20 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationCreate: {
-    title: "छुट्टी अलॉट करें",
-    titleShort: "अलॉट करें",
-    description: "किसी कर्मचारी को एक साल के लिए किसी प्रकार के दिन या घंटे दें।",
+    title: "छुट्टी का कोटा दर्ज करें",
+    titleShort: "कोटा दर्ज करें",
+    description: "साल में कितने दिन या घंटे की छुट्टी ली जा सकती है।",
     success: {
-      title: "छुट्टी अलॉट हुई",
-      description: "बैलेंस में अब यह जुड़ गई है।",
+      title: "कोटा दर्ज हुआ",
+      description: "अब ये दिन लिए जा सकते हैं।",
     },
   },
   allocationList: {
-    title: "अलॉटमेंट",
-    titleShort: "अलॉटमेंट",
-    description: "हर कर्मचारी को कितनी छुट्टी मिली, प्रकार और साल के हिसाब से।",
+    title: "छुट्टी का कोटा",
+    titleShort: "कोटा",
+    description: "हर व्यक्ति के दिन या घंटे, प्रकार और साल के हिसाब से।",
     success: {
-      title: "अलॉटमेंट लोड हुए",
+      title: "कोटा लोड हुआ",
       description: "लिस्ट अपडेटेड है।",
     },
   },
@@ -581,10 +607,10 @@ export const translations: typeof enTranslations = {
     description: "छुट्टी मंज़ूर करें।",
     success: {
       title: "रिक्वेस्ट अप्रूव हुई",
-      description: "ये दिन ली गई छुट्टी में गिने जाते हैं।",
+      description: "ये दिन कोटे से कट गए।",
     },
     widget: {
-      consequence: "ये दिन ली गई छुट्टी में गिने जाते हैं और बैलेंस से कट जाते हैं।",
+      consequence: "छुट्टी पक्की हो जाएगी और दिन कोटे से कटेंगे।",
     },
   },
   requestRefuse: {
@@ -613,35 +639,39 @@ export const translations: typeof enTranslations = {
   },
   balance: {
     search: "कर्मचारी का नाम खोजें",
-    grants: "आवंटन देखें",
-    approvedRequests: "मंज़ूर छुट्टियाँ देखें",
-    calculation: "शेष छुट्टी = आवंटित छुट्टी − मंज़ूर छुट्टी − लंबित छुट्टी।",
-    title: "छुट्टी का बैलेंस",
-    titleShort: "बैलेंस",
-    description:
-      "हर कर्मचारी और प्रकार के लिए: साल में मिली, ली गई, अप्रूवल बाकी और बची छुट्टी।",
+    grants: "कोटा देखें",
+    title: "बची छुट्टी",
+    titleShort: "बची छुट्टी",
+    description: "किसके पास कितनी छुट्टी बची है और क्यों।",
     success: {
-      title: "बैलेंस लोड हुआ",
+      title: "लोड हुआ",
       description: "बैलेंस अपडेटेड है।",
     },
+    why: {
+      allowance: "कोटा {{amount}}",
+      approved: "मंज़ूर {{amount}} ({{dates}})",
+      waiting: "मंज़ूरी बाकी {{amount}} ({{dates}})",
+      more: "{{count}} और",
+      noAllowance: "{{year}} का कोटा अभी दर्ज नहीं है।",
+      nothing: "कुछ दर्ज नहीं।",
+    },
+    left: "{{type}}: {{remaining}} बची",
+    sentence: "{{type}}: अभी {{remaining}} बची ({{why}})।",
+    after: "इसके बाद: {{amount}}।",
+    requests: "छुट्टियाँ देखें",
   },
   workflow: {
-    notAway: "छुट्टी पर नहीं: {{total}} में से {{present}}",
-    cover: "कौन छुट्टी पर है?",
-    coverDate: "छुट्टी की तारीख़",
-    upcoming: "आने वाली मंज़ूर छुट्टियाँ",
+    upcoming: "आने वाली छुट्टियाँ",
     nextWeek: "अगला हफ़्ता",
-    weekLink: "अगले हफ़्ते कौन छुट्टी पर है?",
-    weekRange: "{{start}} से {{end}} तक। मंज़ूर छुट्टियाँ।",
     recordTimeOff: "छुट्टी दर्ज करें",
     recordNow: "छुट्टी सीधे दर्ज होगी या ज़रूरत पड़ने पर मंज़ूरी के लिए भेजी जाएगी।",
     recorded: "छुट्टी दर्ज हो गई",
     recordedMessage: "छुट्टी की तारीखें मंज़ूर हैं। अब आपको कुछ और करने की ज़रूरत नहीं है।",
     submitted: "मंज़ूरी के लिए भेजा गया",
     submittedMessage: "अनुरोध मंज़ूर होने पर छुट्टी की तारीखें पक्की होंगी।",
-    allowanceAdded: "इस छुट्टी के लिए आपने {{year}} के खाते में {{amount}} जोड़े।",
-    grantAndRecord: "{{amount}} जोड़ें और छुट्टी दर्ज करें",
-    grantDays: "छुट्टी के दिन दें",
+    allowanceAdded: "{{year}} का कोटा {{amount}} बढ़ा।",
+    grantAndRecord: "कोटा {{amount}} बढ़ाएँ और छुट्टी दर्ज करें",
+    grantDays: "कोटा दर्ज करें",
     noAllowance: "{{year}} में इस तरह की छुट्टी के लिए कोई दिन उपलब्ध नहीं है।",
     employeeReady:
       "{{name}} अब कर्मचारियों की सूची में है। अब आप उनकी छुट्टी दर्ज कर सकते हैं।",
@@ -667,7 +697,7 @@ export const translations: typeof enTranslations = {
     newEmployee: "नया कर्मचारी",
     newDepartment: "नया डिपार्टमेंट",
     newType: "नया प्रकार",
-    newAllocation: "अलॉट करें",
+    newAllocation: "कोटा दर्ज करें",
     newRequest: "छुट्टी माँगें",
     openEmployee: "कर्मचारी खोलें",
     allDepartments: "सभी डिपार्टमेंट",
@@ -690,21 +720,52 @@ export const translations: typeof enTranslations = {
     headcount: "{{count}} लोग",
     period: "अवधि",
     holidaysHint:
-      "दिनों में ली जाने वाली छुट्टी कर्मचारी के काम के शेड्यूल पर आधारित है। सार्वजनिक छुट्टियाँ तय छुट्टी के दिनों में जोड़ें।",
-    balanceLeft: "{{type}}: {{remaining}} बची, {{pending}} अप्रूवल बाकी।",
-    balanceUnlimited: "{{type}}: कोई लिमिट नहीं।",
-    balanceLine: "{{remaining}} बची · {{taken}} ली गई · {{pending}} अप्रूवल बाकी",
-    balanceSubtitle: "{{year}} का बैलेंस",
+      "सिर्फ़ काम के दिन गिने जाते हैं। सार्वजनिक छुट्टी से आपकी छुट्टी नहीं कटती।",
     noCompany: "आप अभी किसी कंपनी के मेंबर नहीं हैं।",
     emptyEmployees: "अभी कोई कर्मचारी नहीं",
     emptyEmployeesHint: "आपके लिए काम करने वाले लोगों को जोड़ें, लॉगिन के साथ या बिना।",
     emptyDepartments: "अभी कोई डिपार्टमेंट नहीं",
     emptyDepartmentsHint: "कर्मचारियों और खर्चों को ग्रुप करने के लिए डिपार्टमेंट जोड़ें।",
     emptyTypes: "छुट्टी का कोई प्रकार नहीं",
-    emptyAllocations: "अभी कोई अलॉटमेंट नहीं",
+    emptyAllocations: "अभी कोई कोटा नहीं",
     emptyAllocationsHint: "तय करें कि कर्मचारी साल भर में कितनी छुट्टी ले सकता है।",
     emptyRequests: "छुट्टी की कोई रिक्वेस्ट नहीं",
     nothingToApprove: "आपके अप्रूवल के लिए कुछ बाकी नहीं",
-    emptyBalances: "दिखाने के लिए कोई बैलेंस नहीं",
+    emptyBalances: "अभी कोई कर्मचारी नहीं",
+  },
+  holidays: {
+    counted: "इसमें {{amount}} कटेंगे।",
+    free: "सार्वजनिक छुट्टियाँ नहीं गिनी जातीं: {{days}}।",
+    regionUnknown:
+      "आपके राज्य की छुट्टियाँ तभी गिनी जाएँगी जब कंपनी के पते में राज्य लिखा हो।",
+    national:
+      "सिर्फ़ पूरे देश की छुट्टियाँ मालूम हैं। क्षेत्रीय छुट्टियाँ काम के शेड्यूल में खाली दिन के रूप में जोड़ें।",
+    missing:
+      "इस देश का छुट्टी कैलेंडर नहीं है। सार्वजनिक छुट्टियाँ काम के शेड्यूल में खाली दिन के रूप में जोड़ें।",
+  },
+  team: {
+    title: "कौन मौजूद है?",
+    description: "कोई दिन चुनें और देखें कौन मौजूद है और कौन छुट्टी पर।",
+    success: {
+      title: "लोड हुआ",
+      description: "हफ़्ता अपडेट है।",
+    },
+    summary: "{{day}}: {{total}} में से {{there}} मौजूद, {{away}} छुट्टी पर",
+    holiday: "{{day}} को सार्वजनिक छुट्टी है",
+    nobodyWorks: "{{day}}: किसी की ड्यूटी नहीं है",
+    day: {
+      label: "दिन",
+      description: "जिस दिन की जानकारी चाहिए। खाली: आज।",
+    },
+    week: "पूरा हफ़्ता",
+    previousWeek: "पिछला हफ़्ता",
+    nextWeek: "अगला हफ़्ता",
+    today: "आज",
+    away: "छुट्टी पर ({{count}})",
+    there: "मौजूद ({{count}})",
+    off: "उस दिन काम नहीं ({{count}})",
+    awayUntil: "{{type}}, {{date}} तक",
+    askedUntil: "माँगी है: {{type}}, {{date}} तक",
+    allThere: "{{day}}: सभी मौजूद ({{total}})",
   },
 };

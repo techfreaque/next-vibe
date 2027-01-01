@@ -38,6 +38,7 @@ import {
   hrTimeOffTypes,
 } from "../db";
 import { scopedTranslation } from "../i18n";
+import { type Workplace, workplaceOf } from "./country-rules";
 
 export type HrReader = Pick<typeof db, "select">;
 
@@ -279,6 +280,19 @@ export async function loadTimeOffRequest(
     .where(eq(hrTimeOffRequests.id, requestId))
     .limit(1);
   return authorizeRow(row, userId, null, logger, locale, reader);
+}
+
+/** Where an employee works: it decides which public holidays count. */
+export async function loadWorkplace(
+  reader: HrReader,
+  employee: Pick<HrEmployee, "companyId" | "country">,
+): Promise<Workplace> {
+  const [company] = await reader
+    .select({ country: companies.country, region: companies.region })
+    .from(companies)
+    .where(eq(companies.id, employee.companyId))
+    .limit(1);
+  return workplaceOf(employee.country, company);
 }
 
 /** Employees of the company linked to this login (0 or 1 by the unique key). */

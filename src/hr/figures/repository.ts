@@ -38,6 +38,7 @@ import {
 import { isoDay } from "../shared/definition-shared";
 import { HR_TIME_OFF_ALIAS } from "../time-off/request/list/constants";
 import { TimeOffRequestListRepository } from "../time-off/request/list/repository";
+import { HR_TIME_OFF_TEAM_ALIAS } from "../time-off/team/constants";
 import type {
   HrFiguresRequestOutput,
   HrFiguresResponseOutput,
@@ -130,9 +131,9 @@ export class HrFiguresRepository {
         return toApprove;
       }
       const absentLink: SenseLink = {
-        tool: HR_TIME_OFF_ALIAS,
-        label: t("tags.timeOff"),
-        data: { companyId, ...absentFilter, onDate: isoDay(today) },
+        tool: HR_TIME_OFF_TEAM_ALIAS,
+        label: t("team.title"),
+        data: { companyId, day: isoDay(today) },
       };
       const note = seesEveryone ? undefined : t("figures.ownTeamOnly");
       // Two half days of one person are one absent person.
@@ -165,8 +166,8 @@ export class HrFiguresRepository {
                     until: row.endDate,
                   },
                   link: {
-                    ...absentLink,
-                    data: { ...absentLink.data, employeeId: row.employeeId },
+                    tool: "hr-employee",
+                    urlPathParams: { employeeId: row.employeeId },
                   },
                 })),
                 filteredTotal: people.length,

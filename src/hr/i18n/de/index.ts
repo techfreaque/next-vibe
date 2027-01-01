@@ -45,6 +45,13 @@ export const translations: typeof enTranslations = {
       mine: "Meine",
       toApprove: "Offen",
     },
+    teamDay: {
+      there: "Da",
+      away: "Fehlt",
+      requested: "Urlaub beantragt",
+      holiday: "Feiertag",
+      free: "Frei",
+    },
   },
   defaultTypes: {
     paidLeave: "Urlaub",
@@ -79,7 +86,10 @@ export const translations: typeof enTranslations = {
       label: "Status",
       description: "Zeig aktive, archivierte oder alle Einträge.",
     },
-    page: { label: "Seite", description: "Seitenzahl, beginnend bei 1." },
+    page: {
+      label: "Seite",
+      description: "Seitenzahl, beginnend bei 1.",
+    },
     pageSize: {
       label: "Pro Seite",
       description: "Zeilen pro Seite (höchstens 200).",
@@ -133,10 +143,18 @@ export const translations: typeof enTranslations = {
       description: "Vertraglich vereinbarte Arbeitszeit pro Woche.",
       placeholder: "40",
     },
-    startDate: { label: "Beginn" },
-    endDate: { label: "Ende" },
-    employeeStartDate: { description: "Erster Arbeitstag." },
-    employeeEndDate: { description: "Letzter Arbeitstag, falls bekannt." },
+    startDate: {
+      label: "Beginn",
+    },
+    endDate: {
+      label: "Ende",
+    },
+    employeeStartDate: {
+      description: "Erster Arbeitstag.",
+    },
+    employeeEndDate: {
+      description: "Letzter Arbeitstag, falls bekannt.",
+    },
     archiveEndDate: {
       description: "Letzter Arbeitstag. Leer bedeutet heute.",
     },
@@ -168,8 +186,12 @@ export const translations: typeof enTranslations = {
         "Sichtbar für die Firmenleitung, die Personalverwaltung und die Buchhaltung.",
       placeholder: "Vertragsdetails, Vereinbarungen",
     },
-    isActive: { label: "Aktiv" },
-    code: { label: "Kürzel" },
+    isActive: {
+      label: "Aktiv",
+    },
+    code: {
+      label: "Kürzel",
+    },
     departmentName: {
       description: "Name der Abteilung, z. B. Lager.",
       placeholder: "Lager",
@@ -217,9 +239,9 @@ export const translations: typeof enTranslations = {
         "Die oder der Vorgesetzte genehmigt jeden Antrag. Aus: Eingereichte Anträge gelten sofort als genehmigt.",
     },
     requiresAllocation: {
-      label: "Braucht zugeteilte Tage",
+      label: "Braucht einen Anspruch",
       description:
-        "Mitarbeiter nehmen nur, was ihnen für das Jahr zusteht. Aus: kein Limit, z. B. bei Krankheit.",
+        "Jede Person kann nur ihren Anspruch für das Jahr nehmen. Aus: kein Limit, z. B. bei Krankheit.",
     },
     sortOrder: {
       label: "Reihenfolge",
@@ -241,7 +263,7 @@ export const translations: typeof enTranslations = {
     },
     year: {
       label: "Jahr",
-      description: "Das Jahr, in dem die Person die freien Tage nehmen kann.",
+      description: "Das Kalenderjahr, für das der Anspruch gilt.",
     },
     yearFilter: {
       description: "Nur dieses Kalenderjahr.",
@@ -249,10 +271,12 @@ export const translations: typeof enTranslations = {
     balanceYear: {
       description: "Kalenderjahr. Leer bedeutet das laufende Jahr.",
     },
-    amount: { label: "Umfang" },
+    amount: {
+      label: "Umfang",
+    },
     allocationAmount: {
       description:
-        "Gib die Zahl der Tage oder Stunden ein. Mit einem Minus korrigierst du eine frühere Zuteilung.",
+        "Zahl der Tage oder Stunden. Mit einem Minus korrigierst du einen früheren Eintrag.",
     },
     note: {
       label: "Notiz",
@@ -262,7 +286,9 @@ export const translations: typeof enTranslations = {
     requestEmployee: {
       description: "Wähl die Person, die frei hat.",
     },
-    requestStart: { description: "Erster freier Tag." },
+    requestStart: {
+      description: "Erster freier Tag.",
+    },
     requestEnd: {
       description:
         "Letzter freier Tag. Bei einem einzelnen freien Tag leer lassen.",
@@ -321,21 +347,22 @@ export const translations: typeof enTranslations = {
     employee: "Mitarbeiter",
     department: "Abteilung",
     type: "Grund der Abwesenheit",
-    allocation: "Urlaubsanspruch",
+    allocation: "Anspruch",
     request: "Abwesenheitsantrag",
     path: "Abteilung",
     depth: "Ebene",
     employeeCount: "Mitarbeiterzahl",
     dimensionId: "Kostenstelle",
     directReports: "Direkt unterstellt",
-    daysTakenThisYear: "Genommene Tage dieses Jahr",
+    daysTakenThisYear: "Genehmigte Tage dieses Jahr",
     allocated: "Anspruch",
-    taken: "Genommen",
+    taken: "Genehmigt",
     pending: "Beantragt",
     remaining: "Übrig",
     canSubmit: "Darf einreichen",
     canDecide: "Darf entscheiden",
     canCancel: "Darf stornieren",
+    why: "So kommt das zustande",
   },
   errors: {
     workCalendarOverlap:
@@ -403,7 +430,7 @@ export const translations: typeof enTranslations = {
     crossYear:
       "Teil den Urlaub am Jahresende: ein Antrag bis 31. Dezember {{year}}, einer ab 1. Januar. Die Urlaubstage werden für jedes Jahr getrennt gezählt.",
     unitInUse:
-      "Dieser Abwesenheitsgrund hat schon Kontingente oder Anträge. Die Einheit bleibt fest: leg dafür eine neue Art an.",
+      "Für diese Art gibt es schon Ansprüche oder Anträge, deshalb bleibt die Einheit fest. Leg stattdessen eine neue Art an.",
     typeInactive: "Dieser Abwesenheitsgrund ist archiviert.",
     hoursRequired: "Gib die Stunden an: Diese Art zählt in Stunden.",
     noWorkingDays:
@@ -471,7 +498,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Der Mitarbeiter verschwindet aus dem aktiven Verzeichnis und kann keine Abwesenheiten mehr beantragen. Frühere Anträge und Ansprüche bleiben erhalten.",
+        "Die Person verschwindet aus der Mitarbeiterliste und kann keine freien Tage mehr beantragen. Frühere Anträge und Ansprüche bleiben erhalten.",
     },
   },
   departmentCreate: {
@@ -545,20 +572,20 @@ export const translations: typeof enTranslations = {
     },
   },
   allocationCreate: {
-    title: "Urlaubstage zuteilen",
-    titleShort: "Urlaubstage zuteilen",
+    title: "Urlaubsanspruch eintragen",
+    titleShort: "Anspruch eintragen",
     description:
-      "Leg fest, wie viele Tage oder Stunden die Person in diesem Jahr frei nehmen kann.",
+      "Wie viele Tage oder Stunden die Person in einem Jahr frei nehmen kann.",
     success: {
-      title: "Freie Zeit zugeteilt",
-      description: "Die Person kann die zugeteilte Zeit jetzt beantragen.",
+      title: "Anspruch eingetragen",
+      description: "Die Tage können jetzt genommen werden.",
     },
   },
   allocationList: {
     title: "Urlaubsansprüche",
     titleShort: "Ansprüche",
     description:
-      "Wie viel freie Zeit jeder Mitarbeiter bekommt, nach Art und Jahr.",
+      "Wie viele Tage oder Stunden jede Person bekommt, nach Art und Jahr.",
     success: {
       title: "Ansprüche geladen",
       description: "Die Liste ist aktuell.",
@@ -603,10 +630,11 @@ export const translations: typeof enTranslations = {
     description: "Die Abwesenheit gewähren.",
     success: {
       title: "Antrag genehmigt",
-      description: "Die Tage gelten als genommen.",
+      description: "Die Tage gehen vom Anspruch ab.",
     },
     widget: {
-      consequence: "Die Abwesenheit steht fest. Die Tage zählen als genommen.",
+      consequence:
+        "Die Abwesenheit steht dann fest. Die Tage gehen vom Anspruch ab.",
     },
   },
   requestRefuse: {
@@ -637,26 +665,31 @@ export const translations: typeof enTranslations = {
   },
   balance: {
     search: "Such nach einem Namen",
-    grants: "Zuteilungen ansehen",
-    approvedRequests: "Genehmigte Abwesenheiten ansehen",
-    calculation: "Übrig = zugeteilt − genehmigt − beantragt.",
-    title: "Übrige Urlaubstage",
-    titleShort: "Übrige Urlaubstage",
+    grants: "Anspruch ansehen",
+    title: "Resturlaub",
+    titleShort: "Resturlaub",
     description:
-      "Sieh pro Person und Abwesenheitsart, wie viel zugeteilt, genehmigt, beantragt und noch übrig ist.",
+      "Wie viel Urlaub jede Person noch hat und wie das zustande kommt.",
     success: {
-      title: "Urlaubskonten geladen",
+      title: "Geladen",
       description: "Die Übersicht ist aktuell.",
     },
+    why: {
+      allowance: "{{amount}} Anspruch",
+      approved: "{{amount}} genehmigt ({{dates}})",
+      waiting: "{{amount}} beantragt ({{dates}})",
+      more: "{{count}} weitere",
+      noAllowance: "Für {{year}} ist noch kein Anspruch eingetragen.",
+      nothing: "Nichts eingetragen.",
+    },
+    left: "{{type}}: {{remaining}} übrig",
+    sentence: "{{type}}: jetzt {{remaining}} übrig ({{why}}).",
+    after: "Danach: {{amount}}.",
+    requests: "Abwesenheiten ansehen",
   },
   workflow: {
-    notAway: "Nicht abwesend: {{present}} von {{total}}",
-    cover: "Wer ist abwesend?",
-    coverDate: "Datum der Abwesenheit",
-    upcoming: "Nächste bestätigte Abwesenheiten",
+    upcoming: "Nächste Abwesenheiten",
     nextWeek: "Nächste Woche",
-    weekLink: "Wer fehlt nächste Woche?",
-    weekRange: "{{start}} bis {{end}}. Genehmigte Abwesenheiten.",
     recordTimeOff: "Freie Tage eintragen",
     recordNow:
       "Die Tage werden entweder direkt eingetragen oder zur Genehmigung weitergegeben.",
@@ -666,9 +699,9 @@ export const translations: typeof enTranslations = {
     submitted: "Zur Genehmigung eingereicht",
     submittedMessage:
       "Die Abwesenheit steht fest, sobald der Antrag genehmigt ist.",
-    allowanceAdded: "Du hast dafür {{amount}} für {{year}} zugeteilt.",
-    grantAndRecord: "{{amount}} zuteilen und freie Tage eintragen",
-    grantDays: "Urlaubstage zuteilen",
+    allowanceAdded: "Der Anspruch für {{year}} ist um {{amount}} gestiegen.",
+    grantAndRecord: "Anspruch um {{amount}} erhöhen und freie Tage eintragen",
+    grantDays: "Anspruch eintragen",
     noAllowance: "Für diese Art sind {{year}} keine freien Tage verfügbar.",
     employeeReady:
       "{{name}} steht in deiner Mitarbeiterliste. Du kannst jetzt freie Tage für die Person eintragen.",
@@ -694,7 +727,7 @@ export const translations: typeof enTranslations = {
     newEmployee: "Mitarbeiter anlegen",
     newDepartment: "Neue Abteilung",
     newType: "Neue Art",
-    newAllocation: "Zuteilen",
+    newAllocation: "Anspruch eintragen",
     newRequest: "Freie Tage eintragen",
     openEmployee: "Mitarbeiter öffnen",
     allDepartments: "Alle Abteilungen",
@@ -717,13 +750,7 @@ export const translations: typeof enTranslations = {
     headcount: "{{count}} Personen",
     period: "Zeitraum",
     holidaysHint:
-      "Bei Urlaub in Tagen gilt der Arbeitsplan der Person. Trag arbeitsfreie Feiertage als geplante freie Tage ein.",
-    balanceLeft:
-      "{{type}}: {{remaining}} übrig, {{pending}} warten auf Genehmigung.",
-    balanceUnlimited: "{{type}}: kein Limit.",
-    balanceLine:
-      "{{remaining}} übrig · {{taken}} genommen · {{pending}} beantragt",
-    balanceSubtitle: "Übrige Urlaubstage {{year}}",
+      "Es zählen nur die Arbeitstage der Person. Feiertage kosten keinen Urlaub.",
     noCompany: "Du bist noch kein Mitglied einer Firma.",
     emptyEmployees: "Noch keine Mitarbeiter",
     emptyEmployeesHint:
@@ -737,6 +764,41 @@ export const translations: typeof enTranslations = {
       "Leg fest, wie viel freie Zeit eine Person im Jahr nehmen kann.",
     emptyRequests: "Keine Abwesenheitsanträge",
     nothingToApprove: "Nichts wartet auf deine Genehmigung",
-    emptyBalances: "Keine Urlaubskonten vorhanden",
+    emptyBalances: "Noch keine Mitarbeiter",
+  },
+  holidays: {
+    counted: "Das kostet {{amount}}.",
+    free: "Feiertage kosten nichts: {{days}}.",
+    regionUnknown:
+      "Feiertage deines Bundeslands zählen erst, wenn es in der Firmenadresse steht.",
+    national:
+      "Bekannt sind nur landesweite Feiertage. Trag regionale als freie Tage im Arbeitsplan ein.",
+    missing:
+      "Für dieses Land gibt es keinen Feiertagskalender. Trag Feiertage als freie Tage im Arbeitsplan ein.",
+  },
+  team: {
+    title: "Wer ist da?",
+    description: "Wähl einen Tag und sieh, wer da ist und wer fehlt.",
+    success: {
+      title: "Geladen",
+      description: "Die Woche ist aktuell.",
+    },
+    summary: "{{day}}: {{there}} von {{total}} sind da, {{away}} fehlen",
+    holiday: "{{day}} ist ein Feiertag",
+    nobodyWorks: "{{day}}: Niemand ist eingeplant",
+    day: {
+      label: "Tag",
+      description: "Der Tag, den du wissen willst. Ohne Angabe: heute.",
+    },
+    week: "Die ganze Woche",
+    previousWeek: "Vorige Woche",
+    nextWeek: "Nächste Woche",
+    today: "Heute",
+    away: "Es fehlen ({{count}})",
+    there: "Da sind ({{count}})",
+    off: "Arbeiten an dem Tag nicht ({{count}})",
+    awayUntil: "{{type}} bis {{date}}",
+    askedUntil: "{{type}} bis {{date}} beantragt",
+    allThere: "{{day}}: Alle sind da ({{total}})",
   },
 };
