@@ -9,7 +9,8 @@
  *   other packs, and a wallet never goes below zero.
  * - Credits already spent cannot be taken back: the shortfall is recorded as
  *   `unrecoveredCredits` on the REFUND credit transaction. A full refund
- *   whose shortfall reconciles to pack usage logs that usage as absorbed.
+ *   whose shortfall reconciles to pack usage logs that usage as absorbed, also
+ *   when usage emptied and so deleted the pack.
  * - Cumulative + idempotent: the target is `granted × reversedFraction`; what
  *   was already revoked for the same payment is subtracted, so webhook retries,
  *   partial refunds and the admin path never double-revoke.
@@ -23,6 +24,7 @@ import {
   eq,
   gte,
   inArray,
+  isNull,
   lte,
   or,
   type SQL,
@@ -43,7 +45,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CreditRevokeReason } from "@/credits/admin-revoke/enum";
 import { ADMIN_REVOKE_LEDGER_REASON } from "@/credits/admin-revoke/repository";
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
-import { CreditPackType, CreditTransactionType } from "@/credits/enum";
+import {
+  CreditFundingType,
+  CreditPackType,
+  CreditTransactionType,
+} from "@/credits/enum";
 import { revokeFromPacksInTx, roundCredits } from "@/credits/pack-revocation";
 import { readPaymentGrant } from "@/credits/payment-grant";
 import { ReferralRepository } from "@/referral/repository";
@@ -247,6 +253,20 @@ export class PaymentClawbackRepository {
               reversal.kind === "refund" &&
               fraction === 1 &&
               target.transactionId !== null &&
+              target.packIds.length === 0 &&
+              (await PaymentClawbackRepository.deletedPacksUsedUp(
+                tx,
+                wallet.id,
+                target.grantedCredits,
+              ))
+            ) {
+              spentCredits = toRecover;
+            }
+            if (
+              toRecover > 0 &&
+              reversal.kind === "refund" &&
+              fraction === 1 &&
+              target.transactionId !== null &&
               target.packIds.length > 0
             ) {
               const [grant] = await tx
@@ -341,10 +361,12 @@ export class PaymentClawbackRepository {
             packTakeCount: credit.packTakeCount,
             recoveryRule: "original-payment-packs-only",
             recoveryEvidence:
-              credit.spentCredits !== null
-                ? "recorded-pack-usage"
-                : target.packIds.length === 0
-                  ? "no-matching-live-pack"
+              target.packIds.length === 0
+                ? credit.spentCredits !== null
+                  ? "deleted-packs-used-up"
+                  : "no-matching-live-pack"
+                : credit.spentCredits !== null
+                  ? "recorded-pack-usage"
                   : "insufficient-pack-balance",
             paymentTransactionMatched: target.transactionId !== null,
             protective: Boolean(target.protective),
@@ -571,6 +593,50 @@ export class PaymentClawbackRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * Whether every paid pack that is gone was used up or expired. Usage deletes
+   * an empty pack, which clears `packId` on its ledger rows, so the grants of
+   * deleted packs and what was paid from them must add up to zero.
+   */
+  private static async deletedPacksUsedUp(
+    reader: Reader,
+    walletId: string,
+    grantedCredits: number,
+  ): Promise<boolean> {
+    const isGrant = inArray(creditTransactions.type, [
+      CreditTransactionType.PURCHASE,
+      CreditTransactionType.SUBSCRIPTION,
+    ]);
+    const [ledger] = await reader
+      .select({
+        granted: sql<string>`coalesce(sum(${creditTransactions.amount}) filter (where ${isGrant}), 0)`,
+        rest: sql<string>`coalesce(sum(${creditTransactions.amount}), 0)`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.walletId, walletId),
+          isNull(creditTransactions.packId),
+          or(
+            isGrant,
+            eq(creditTransactions.type, CreditTransactionType.EXPIRY),
+            and(
+              eq(creditTransactions.type, CreditTransactionType.USAGE),
+              inArray(creditTransactions.fundingType, [
+                CreditFundingType.PURCHASED,
+                CreditFundingType.SUBSCRIPTION,
+              ]),
+            ),
+          ),
+        ),
+      );
+    return (
+      ledger !== undefined &&
+      Number(ledger.granted) >= grantedCredits &&
+      Number(ledger.rest) === 0
+    );
   }
 
   /** Ledger rows that took a payment's credits or gave them back. */

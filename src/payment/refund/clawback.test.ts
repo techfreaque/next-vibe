@@ -28,7 +28,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { ADMIN_REVOKE_LEDGER_REASON } from "@/credits/admin-revoke/repository";
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
-import { CreditTransactionType } from "@/credits/enum";
+import { CreditFundingType, CreditTransactionType } from "@/credits/enum";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import {
@@ -288,6 +288,106 @@ describe("PaymentClawbackRepository", () => {
         ([message]) => message === "Full payment refund absorbed credits already spent",
       ),
     ).toHaveLength(1);
+  });
+
+  it("explains a refund whose pack usage emptied and deleted, and nothing less", async () => {
+    const user = await createTestUser(`clawback-used-up-${stamp}@example.com`);
+    expect(user.success).toBe(true);
+    if (!user.success) {
+      return;
+    }
+    const userId = user.data.user.id;
+    try {
+      const sessionId = `cs_test_clawback_used_up_${stamp}`;
+      const paymentIntentId = `pi_test_clawback_used_up_${stamp}`;
+      await db.insert(paymentTransactions).values({
+        userId,
+        providerSessionId: sessionId,
+        providerPaymentIntentId: paymentIntentId,
+        amount: "5.00",
+        currency: "USD",
+        status: PaymentStatus.SUCCEEDED,
+      });
+      const granted = await CreditRepository.addUserCredits(
+        userId,
+        500,
+        "permanent",
+        logger,
+        creditsT,
+        undefined,
+        sessionId,
+      );
+      expect(granted.success).toBe(true);
+      const [pack] = await db
+        .select({ id: creditPacks.id, walletId: creditPacks.walletId })
+        .from(creditPacks)
+        .where(sql`${creditPacks.metadata}->>'sessionId' = ${sessionId}`);
+      // What the debit path does when it takes a pack's last credits.
+      await db.insert(creditTransactions).values({
+        walletId: pack.walletId,
+        packId: pack.id,
+        amount: -499,
+        balanceAfter: 1,
+        type: CreditTransactionType.USAGE,
+        fundingType: CreditFundingType.PURCHASED,
+      });
+      await db.delete(creditPacks).where(eq(creditPacks.id, pack.id));
+
+      // Each refund is undone again, so the next one starts from the same books.
+      const refund = async (): Promise<{
+        info: ReturnType<typeof mock>;
+        error: ReturnType<typeof mock>;
+      }> => {
+        const info = mock();
+        const error = mock();
+        const result = await PaymentClawbackRepository.reverseCharge(
+          refundOf(paymentIntentId, 1),
+          { ...logger, info, error },
+        );
+        expect(result.success && result.data).toMatchObject({
+          recoveredCredits: 0,
+          unrecoveredCredits: 500,
+        });
+        await db
+          .delete(creditTransactions)
+          .where(
+            and(
+              eq(creditTransactions.walletId, pack.walletId),
+              eq(creditTransactions.type, CreditTransactionType.REFUND),
+            ),
+          );
+        return { info, error };
+      };
+
+      const oneMissing = await refund();
+      expect(oneMissing.error).toHaveBeenCalledWith(
+        "Payment reversal left credits unrecovered and needs manual review",
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({
+            recoveryEvidence: "no-matching-live-pack",
+          }),
+        }),
+      );
+
+      await db.insert(creditTransactions).values({
+        walletId: pack.walletId,
+        amount: -1,
+        balanceAfter: 0,
+        type: CreditTransactionType.EXPIRY,
+      });
+      const explained = await refund();
+      expect(explained.error).not.toHaveBeenCalled();
+      expect(explained.info).toHaveBeenCalledWith(
+        "Full payment refund absorbed credits already spent",
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({
+            recoveryEvidence: "deleted-packs-used-up",
+          }),
+        }),
+      );
+    } finally {
+      await deleteTestUser(userId);
+    }
   });
 
   it("reports a committed shortfall before a referral failure can hide it on replay", async () => {
