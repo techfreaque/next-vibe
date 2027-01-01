@@ -44,6 +44,7 @@ import {
 } from "../../../media/image-generation/provider-error";
 import { mediaResponseReceipt } from "../../../media/shared/media-tool-timing";
 import { closedBodyEnd } from "../../provider-costs/body-end";
+import { isModerationError } from "../../repository/attachments/vision-refusal";
 import {
   formatProviderFailureDetail,
   readProviderFailureDetail,
@@ -64,7 +65,7 @@ const BOUNDED_NAME = /^[a-z0-9_./:@ -]{1,160}$/i;
 
 /** Attempts kept in memory for the turn's lookups (older ones are persisted). */
 const MAX_TRACKED_ATTEMPTS = 64;
-const MAX_MEDIA_REJECTION_BYTES = 16 * 1024;
+const MAX_REJECTION_BYTES = 16 * 1024;
 const TRACKED_ATTEMPT_HEADER = "x-unbottled-openrouter-attempt-id";
 
 export function readGenerationId(
@@ -153,12 +154,27 @@ function readEndpointUsage(usage: JsonRecord): EndpointUsage | undefined {
   return { input, output, cached, usd };
 }
 
-function mediaRejectionReason(error: JsonRecord): string {
+/** What a refused request's error envelope says, its upstream part included. */
+function rejectionText(error: JsonRecord): string {
   const metadata = error["metadata"];
   const raw = isJsonRecord(metadata) ? metadata["raw"] : undefined;
-  const message = [error["message"], raw]
+  return [error["message"], raw]
     .map((part) => (typeof part === "string" ? part : JSON.stringify(part)))
     .join(" ");
+}
+
+/**
+ * A chat request can also fail on its parameters, so only the wording of a
+ * moderation block counts here, not the wider picture patterns below.
+ */
+function chatRejectionReason(error: JsonRecord): string {
+  return isModerationError(rejectionText(error))
+    ? ImageProviderFailureKind.CONTENT_POLICY
+    : "unclassified rejection";
+}
+
+function mediaRejectionReason(error: JsonRecord): string {
+  const message = rejectionText(error);
   const dimensions =
     /requires input_references of at least (\d{1,5})x(\d{1,5}) pixels; input_references\[\d+\] is (\d{1,5})x(\d{1,5})/i.exec(
       message,
@@ -535,7 +551,14 @@ export class OpenRouterGenerationAttempts {
           .filter(Boolean)
           .join(" | ");
       }
-      this.finish(attempt, response.ok ? "body" : "http-error");
+      if (
+        response.body &&
+        (response.status === 400 || response.status === 422)
+      ) {
+        this.finishRejected(attempt, response, chatRejectionReason);
+      } else {
+        this.finish(attempt, response.ok ? "body" : "http-error");
+      }
       return response;
     }
     attempt.isEventStream =
@@ -551,6 +574,76 @@ export class OpenRouterGenerationAttempts {
         headers,
       },
     );
+  }
+
+  /**
+   * Closes a refused request from a copy of its error body, so that an explicit
+   * content refusal is stored as one and route health does not count it.
+   */
+  private finishRejected(
+    attempt: TrackedAttempt,
+    response: Response,
+    classify: (error: JsonRecord) => string,
+  ): void {
+    const copy = response.clone();
+    const { edgeRequestId } = mediaResponseReceipt(response.headers);
+    this.readInBackground(async (): Promise<void> => {
+      let reason = "unreadable error response";
+      try {
+        const result = await readBoundedRequestBody(
+          copy.body,
+          MAX_REJECTION_BYTES,
+        );
+        if (result.tooLarge) {
+          reason = "error response exceeded the evidence size limit";
+          return;
+        }
+        const payload = parseJsonValue(new TextDecoder().decode(result.bytes));
+        const error = isJsonRecord(payload) ? payload["error"] : undefined;
+        if (isJsonRecord(error)) {
+          const metadata = error["metadata"];
+          const providerName = isJsonRecord(metadata)
+            ? boundedName(metadata["provider_name"])
+            : null;
+          attempt.upstreamProvider = providerName ?? attempt.upstreamProvider;
+          const status = error["code"];
+          const message = error["message"];
+          const errorStatus =
+            typeof status === "number" &&
+            status >= 400 &&
+            status <= 599 &&
+            Number.isInteger(status)
+              ? status
+              : response.status;
+          reason =
+            typeof message === "string" &&
+            isOpenRouterMetaPolicyRefusal(
+              response.status,
+              errorStatus,
+              providerName,
+              message,
+            )
+              ? ImageProviderFailureKind.CONTENT_POLICY
+              : classify(error);
+          // Keep transport failures in route health when the body and HTTP status disagree.
+          if (
+            reason === ImageProviderFailureKind.CONTENT_POLICY &&
+            (response.status === 400 || response.status === 422) &&
+            (errorStatus === 400 || errorStatus === 422)
+          ) {
+            attempt.finishReason = "content_filter";
+          }
+        }
+      } catch {
+        // A failed evidence read must still close the HTTP attempt.
+      } finally {
+        if (!attempt.generationId) {
+          const edge = edgeRequestId ? ` (edge ${edgeRequestId})` : "";
+          attempt.receiptUnavailableReason = `HTTP ${response.status} without a generation receipt: ${reason}${edge}`;
+        }
+        this.finish(attempt, "http-error");
+      }
+    });
   }
 
   /**
@@ -574,68 +667,7 @@ export class OpenRouterGenerationAttempts {
           response.status === 400 ||
           response.status === 422)
       ) {
-        const copy = response.clone();
-        const { edgeRequestId } = mediaResponseReceipt(response.headers);
-        this.readInBackground(async (): Promise<void> => {
-          let reason = "unreadable error response";
-          try {
-            const result = await readBoundedRequestBody(
-              copy.body,
-              MAX_MEDIA_REJECTION_BYTES,
-            );
-            if (result.tooLarge) {
-              reason = "error response exceeded the evidence size limit";
-              return;
-            }
-            const payload = parseJsonValue(
-              new TextDecoder().decode(result.bytes),
-            );
-            const error = isJsonRecord(payload) ? payload["error"] : undefined;
-            if (isJsonRecord(error)) {
-              const metadata = error["metadata"];
-              const providerName = isJsonRecord(metadata)
-                ? boundedName(metadata["provider_name"])
-                : null;
-              attempt.upstreamProvider =
-                providerName ?? attempt.upstreamProvider;
-              const status = error["code"];
-              const message = error["message"];
-              const errorStatus =
-                typeof status === "number" &&
-                status >= 400 &&
-                status <= 599 &&
-                Number.isInteger(status)
-                  ? status
-                  : response.status;
-              reason =
-                typeof message === "string" &&
-                isOpenRouterMetaPolicyRefusal(
-                  response.status,
-                  errorStatus,
-                  providerName,
-                  message,
-                )
-                  ? ImageProviderFailureKind.CONTENT_POLICY
-                  : mediaRejectionReason(error);
-              // Keep transport failures in route health when the body and HTTP status disagree.
-              if (
-                reason === ImageProviderFailureKind.CONTENT_POLICY &&
-                (response.status === 400 || response.status === 422) &&
-                (errorStatus === 400 || errorStatus === 422)
-              ) {
-                attempt.finishReason = "content_filter";
-              }
-            }
-          } catch {
-            // A failed evidence read must still close the HTTP attempt.
-          } finally {
-            if (!attempt.generationId) {
-              const edge = edgeRequestId ? ` (edge ${edgeRequestId})` : "";
-              attempt.receiptUnavailableReason = `HTTP ${response.status} without a generation receipt: ${reason}${edge}`;
-            }
-            this.finish(attempt, "http-error");
-          }
-        });
+        this.finishRejected(attempt, response, mediaRejectionReason);
       } else {
         this.finish(attempt, response.ok ? "body" : "http-error");
       }

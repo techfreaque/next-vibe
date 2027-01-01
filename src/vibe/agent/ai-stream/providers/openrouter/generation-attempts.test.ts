@@ -1023,6 +1023,55 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
   );
 
   it.each([
+    {
+      raw: '{"error":{"code":"data_inspection_failed","message":"Input video data may contain inappropriate content."}}',
+      status: 400,
+      finishReason: "content_filter",
+    },
+    {
+      raw: '{"error":{"message":"parameter top_k is not allowed for this model"}}',
+      status: 400,
+      finishReason: null,
+    },
+    {
+      raw: '{"error":{"code":"data_inspection_failed"}}',
+      status: 503,
+      finishReason: null,
+    },
+  ])(
+    "stores a refused chat request as a refusal only when moderation refused it ($status, $finishReason)",
+    async ({ raw, status, finishReason }) => {
+      const rec = recorder();
+      const attempts = new OpenRouterGenerationAttempts({
+        recorder: rec.recorder,
+        modelId: "qwen-3.8-flash",
+      });
+      const envelope = {
+        error: {
+          code: status,
+          message: "Provider returned error",
+          metadata: { provider_name: "Alibaba", raw },
+        },
+      };
+      const fetchImpl = attempts.scope(
+        replay([() => Response.json(envelope, { status })]),
+      );
+      const response = await fetchImpl(
+        "https://openrouter.ai/api/v1/chat/completions",
+        post({ model: "qwen/qwen3.8-flash" }),
+      );
+      expect(await response.json()).toEqual(envelope);
+      await attempts.flush();
+      expect(rec.ended).toHaveLength(1);
+      expect(rec.ended[0]).toMatchObject({
+        httpStatus: status,
+        endedBy: "http-error",
+        finishReason,
+      });
+    },
+  );
+
+  it.each([
     { status: 400, code: 400, finishReason: "content_filter" },
     { status: 400, code: 503, finishReason: null },
     { status: 503, code: 400, finishReason: null },
