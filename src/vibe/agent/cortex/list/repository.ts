@@ -11,14 +11,14 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { reportFailure } from "next-vibe/logger/security-event";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
+
 /**
  * Cortex List Repository
  * Lists directory contents from both document workspace and virtual mounts
  */
-import { reportFailure } from "../../../logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
-
 import { isRule, loadPinnedRules } from "../_shared/pinned-rules";
 import { cortexCoverage } from "../_shared/read-ledger";
 import { CORTEX_ROOTS } from "../_shared/roots";
