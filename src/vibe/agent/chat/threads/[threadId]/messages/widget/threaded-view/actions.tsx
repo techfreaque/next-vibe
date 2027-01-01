@@ -455,7 +455,6 @@ export function ThreadedMessageActions({
         <SharePictureAction
           messageId={message.id}
           threadId={message.threadId}
-          rootFolderId={rootFolderId}
           locale={locale}
         >
           {({ label, open }) => (

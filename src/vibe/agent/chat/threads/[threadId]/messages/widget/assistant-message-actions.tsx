@@ -355,7 +355,6 @@ export function AssistantMessageActions({
         <SharePictureAction
           messageId={messageId}
           threadId={threadId}
-          rootFolderId={rootFolderId}
           locale={locale}
         >
           {({ label, open }) => (
@@ -480,7 +479,8 @@ export function StatsBar({
             <Span className="text-muted-foreground/70 cursor-pointer hover:text-muted-foreground transition-colors">
               {(hasCost || channelLabel !== null) && "• "}
               {/* Narrow screens: compact count (14K) so the row fits. */}
-              <Span className="sm:hidden">
+              {/* Server and browser ICU spell it differently (en-GB 14k/14K). */}
+              <Span className="sm:hidden" suppressHydrationWarning>
                 {new Intl.NumberFormat(numberLocale, {
                   notation: "compact",
                 }).format(totalTokens)}

@@ -1,49 +1,47 @@
 /**
- * What a picture of an answer holds: the question it answers, the answer
- * without its reasoning, and the images on both sides.
+ * What a picture of a chat can hold: the finished messages of one branch, each
+ * without names and files nobody chose to show.
  */
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
+import { buildMessagePath } from "../../thread-builder";
+import { isToolRunning } from "../details-display";
 import {
-  getToolImageUrls,
-  isImageInText,
-  stripThinking,
-} from "../details-display";
+  groupMessagesBySequence,
+  type MessageGroup,
+} from "../message-grouping";
+import { CODE_COLUMNS, NUMBERED_COLUMNS } from "./layout";
 
 type FileAttachment = NonNullable<
   NonNullable<ChatMessage["metadata"]>["attachments"]
 >[number];
 
-export interface PictureContent {
-  question: ChatMessage | null;
-  /** Images the person sent with the question: shown only when they choose to. */
-  questionImages: FileAttachment[];
-  /** The text, then one message for each image. */
-  answer: [ChatMessage, ...ChatMessage[]];
+/** A message as the person sees it: a whole answer with its steps is one. */
+export interface PictureMessage {
+  /** The last row of the answer: older rows of it can still be loaded. */
+  id: string;
+  /** All rows of the chat it stands for. */
+  rowIds: string[];
+  isQuestion: boolean;
+  group: MessageGroup;
+  /** Images the person sent: shown only when they choose to. */
+  images: FileAttachment[];
   /** A line that was wrapped has no number of its own: then none is shown. */
   hasWrappedCode: boolean;
 }
 
-const QUESTION_MAX_LENGTH = 160;
-const QUESTION_MAX_LINES = 4;
-
-/** A long question ends visibly, never inside a letter with its marks. */
-export function shortenQuestion(question: string): string {
-  const lines = question
-    .split("\n")
-    .map((line) => line.trimEnd())
-    .filter((line) => line.trim());
-  const text = lines.slice(0, QUESTION_MAX_LINES).join("\n").trim();
-  const letters = Array.from(
-    new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text),
-    ({ segment }) => segment,
-  );
-  if (letters.length <= QUESTION_MAX_LENGTH) {
-    return lines.length > QUESTION_MAX_LINES ? `${text} […]` : text;
-  }
-  const start = letters.slice(0, QUESTION_MAX_LENGTH).join("");
-  const wordEnd = start.search(/\s\S*$/);
-  return `${(wordEnd > start.length / 2 ? start.slice(0, wordEnd) : start).trimEnd()} […]`;
+/**
+ * The branch a picture shows: the one in the chat. Flat and Threaded show all
+ * branches, so there it is the one of the message the person starts from.
+ */
+export function pictureBranch(
+  messages: ChatMessage[],
+  shownPath: ChatMessage[],
+  startId: string | undefined,
+): ChatMessage[] {
+  return startId === undefined || shownPath.some(({ id }) => id === startId)
+    ? shownPath
+    : buildMessagePath(messages, {}, startId).path;
 }
 
 /**
@@ -56,10 +54,6 @@ function breakAddresses(text: string): string {
   );
 }
 
-/** Characters of code that fit next to each other in the picture. */
-const CODE_COLUMNS = 36;
-/** The same beside line numbers. */
-const NUMBERED_COLUMNS = 30;
 const CODE_BLOCK = /(^ *(?:```|~~~)[^]*?(?:^ *(?:```|~~~) *$|(?![^])))/m;
 
 /** Goes on in a new line, further in than the next level of the code. */
@@ -82,7 +76,17 @@ function wrapCodeLine(line: string): string {
   return [...lines, rest].join("\n");
 }
 
-/** Line breaks a narrow picture needs and the wide chat does not. */
+function hasLongCode(text: string): boolean {
+  return text
+    .split(CODE_BLOCK)
+    .some(
+      (part, index) =>
+        index % 2 === 1 &&
+        part.split("\n").some((line) => line.length > NUMBERED_COLUMNS),
+    );
+}
+
+/** Line breaks a picture needs, because nobody can scroll sideways in it. */
 function layOutText(text: string, wrapsCode: boolean): string {
   return text
     .split(CODE_BLOCK)
@@ -99,23 +103,14 @@ function layOutText(text: string, wrapsCode: boolean): string {
     .join("");
 }
 
-/** The images among the files, without the names the person gave them. */
-function questionImages(message: ChatMessage): FileAttachment[] {
-  return (message.metadata?.attachments ?? []).flatMap((file) =>
-    file.mimeType.startsWith("image/") && !file.unavailable
-      ? [{ ...file, filename: "" }]
-      : [],
-  );
-}
-
-/** A message of the chat with nothing in it but what the picture shows. */
-function plainMessage(
-  message: ChatMessage,
-  content: string,
-  metadata: ChatMessage["metadata"] = {},
+/** The row with only what a picture may show: no names and no receipt. */
+function plainRow(
+  row: ChatMessage,
+  content: string | null,
+  metadata: ChatMessage["metadata"],
 ): ChatMessage {
   return {
-    ...message,
+    ...row,
     content,
     metadata,
     authorId: null,
@@ -124,76 +119,169 @@ function plainMessage(
   };
 }
 
-function answerImages(message: ChatMessage): string[] {
-  const media = message.metadata?.generatedMedia;
-  const toolCall = message.metadata?.toolCall;
-  return [
-    ...(media?.type === "image" && media.url ? [media.url] : []),
-    ...(toolCall ? getToolImageUrls(toolCall) : []),
-  ];
+function plainQuestion(row: ChatMessage): ChatMessage {
+  return plainRow(
+    row,
+    row.content ||
+      (row.metadata?.variants?.find(({ modality }) => modality === "text")
+        ?.content ??
+        ""),
+    {},
+  );
 }
 
-/** Follows the branch upwards from the answer to the question before it. */
-export function pictureContent(
-  messages: readonly ChatMessage[],
-  answerId: string,
-): PictureContent | null {
-  const byId = new Map(messages.map((message) => [message.id, message]));
-  const last = byId.get(answerId);
-  if (!last) {
-    return null;
-  }
-  const parts: ChatMessage[] = [];
-  let current: ChatMessage | undefined = last;
-  while (current && current.role !== ChatMessageRole.USER) {
-    const isSameAnswer =
-      current === last ||
-      (last.sequenceId !== null && current.sequenceId === last.sequenceId);
-    if (isSameAnswer && !current.metadata?.isCompacting) {
-      parts.unshift(current);
-    }
-    byId.delete(current.id);
-    current = current.parentId ? byId.get(current.parentId) : undefined;
-  }
-  const answer = parts
-    .filter(({ role }) => role === ChatMessageRole.ASSISTANT)
-    .map(({ content }) => stripThinking(content ?? ""))
-    .filter(Boolean)
-    .join("\n\n");
-  const question = shortenQuestion(
-    current?.content ||
-      current?.metadata?.variants?.find(({ modality }) => modality === "text")
-        ?.content ||
-      "",
+function plainAnswer(row: ChatMessage, wrapsCode: boolean): ChatMessage {
+  const { toolCall, generatedMedia, attachments } = row.metadata ?? {};
+  return plainRow(row, layOutText(row.content ?? "", wrapsCode), {
+    ...(toolCall && { toolCall }),
+    ...(generatedMedia && { generatedMedia }),
+    ...(attachments && { attachments }),
+  });
+}
+
+function isUnfinished({ metadata }: ChatMessage): boolean {
+  return !!(
+    metadata?.isStreaming ||
+    metadata?.isQueued ||
+    metadata?.isOptimistic ||
+    metadata?.isTranscribing ||
+    metadata?.toolCall?.waitingForConfirmation ||
+    metadata?.toolCall?.isInputStreaming
   );
-  const hasWrappedCode = answer
-    .split(CODE_BLOCK)
-    .some(
-      (part, index) =>
-        index % 2 === 1 &&
-        part.split("\n").some((line) => line.length > NUMBERED_COLUMNS),
+}
+
+function hasSomethingToShow({ content, metadata, role }: ChatMessage): boolean {
+  return !!(
+    role === ChatMessageRole.ERROR ||
+    content?.trim() ||
+    metadata?.toolCall ||
+    metadata?.generatedMedia ||
+    metadata?.attachments?.length ||
+    metadata?.variants?.length
+  );
+}
+
+/**
+ * The finished messages of a branch, in the order of the chat. While the thread
+ * works, the answer at its end is not finished, even between two steps.
+ */
+export function pictureMessages(
+  branch: ChatMessage[],
+  isRunning: boolean,
+): PictureMessage[] {
+  const groups = groupMessagesBySequence(branch);
+  return groups.flatMap((group, index) => {
+    const rows = [group.primary, ...group.continuations];
+    const isQuestion = group.primary.role === ChatMessageRole.USER;
+    const shown = rows.filter(
+      (row) =>
+        !row.metadata?.isCompacting &&
+        !row.metadata?.compactingFailed &&
+        hasSomethingToShow(row),
     );
-  const written = { ...last, role: ChatMessageRole.ASSISTANT };
-  const images = [...new Set(parts.flatMap(answerImages))].filter(
-    (url) => !isImageInText(url, answer),
-  );
-  return {
-    question: current && question ? plainMessage(current, question) : null,
-    questionImages: current ? questionImages(current) : [],
-    answer: [
-      plainMessage(written, layOutText(answer, hasWrappedCode)),
-      ...images.map((url) => ({
-        ...plainMessage(written, "", {
-          generatedMedia: {
-            type: "image" as const,
-            url,
-            prompt: "",
-            modelId: "",
-          },
-        }),
-        id: `${last.id}:${url}`,
-      })),
-    ],
-    hasWrappedCode,
-  };
+    const [first, ...rest] = shown;
+    if (
+      !first ||
+      rows.some(isUnfinished) ||
+      (isRunning &&
+        (rows.some(
+          ({ metadata }) =>
+            metadata?.toolCall && isToolRunning(metadata.toolCall),
+        ) ||
+          (!isQuestion && index === groups.length - 1)))
+    ) {
+      return [];
+    }
+    const hasWrappedCode =
+      !isQuestion && rows.some(({ content }) => hasLongCode(content ?? ""));
+    return [
+      {
+        id: rows.at(-1)?.id ?? first.id,
+        rowIds: rows.map(({ id }) => id),
+        isQuestion,
+        hasWrappedCode,
+        images: isQuestion
+          ? (first.metadata?.attachments ?? []).flatMap((file) =>
+              file.mimeType.startsWith("image/") && !file.unavailable
+                ? // Without the name the person gave it.
+                  [{ ...file, filename: "" }]
+                : [],
+            )
+          : [],
+        group: isQuestion
+          ? { ...group, primary: plainQuestion(first), continuations: [] }
+          : {
+              ...group,
+              primary: plainAnswer(first, hasWrappedCode),
+              continuations: rest.map((row) =>
+                plainAnswer(row, hasWrappedCode),
+              ),
+            },
+      },
+    ];
+  });
+}
+
+/** How a message begins, for a screen reader: without the reasoning. */
+export function openingWords({ group }: PictureMessage): string {
+  for (const { content } of [group.primary, ...group.continuations]) {
+    const text = (content ?? "")
+      .replaceAll(/<think>[^]*?(?:<\/think>|(?![^]))/gi, "")
+      .trim();
+    if (text) {
+      return text.slice(0, 80);
+    }
+  }
+  return "";
+}
+
+/** An answer with the question before it. */
+export function answerWithQuestion(
+  messages: readonly PictureMessage[],
+  rowId: string,
+): string[] {
+  const index = messages.findIndex(({ rowIds }) => rowIds.includes(rowId));
+  if (index === -1) {
+    return [];
+  }
+  const question = messages
+    .slice(0, index)
+    .findLast(({ isQuestion }) => isQuestion);
+  return [...(question ? [question.id] : []), messages[index].id];
+}
+
+/** The messages of which a part is among these rows of the chat. */
+export function messagesWithRows(
+  messages: readonly PictureMessage[],
+  rowIds: ReadonlySet<string>,
+): string[] {
+  return messages
+    .filter((message) => message.rowIds.some((id) => rowIds.has(id)))
+    .map(({ id }) => id);
+}
+
+export type PictureLine =
+  | { kind: "message"; message: PictureMessage; withLogo: boolean }
+  /** Stands where messages between two chosen ones were left out. */
+  | { kind: "gap"; id: string };
+
+/** What the picture shows, from top to bottom. */
+export function pictureLines(
+  messages: readonly PictureMessage[],
+  chosen: ReadonlySet<string>,
+): PictureLine[] {
+  const lines: PictureLine[] = [];
+  let leftOut = false;
+  for (const message of messages) {
+    if (!chosen.has(message.id)) {
+      leftOut = lines.length > 0;
+      continue;
+    }
+    if (leftOut) {
+      lines.push({ kind: "gap", id: message.id });
+    }
+    leftOut = false;
+    lines.push({ kind: "message", message, withLogo: lines.length === 0 });
+  }
+  return lines;
 }

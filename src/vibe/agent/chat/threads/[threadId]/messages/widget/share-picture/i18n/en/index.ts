@@ -1,8 +1,25 @@
 export const translations = {
   title: "Share as picture",
-  privacy: "Made on your device, nothing is uploaded.",
+  hint: "Tap a message to leave it out or take it back. The picture is made on your device, nothing is uploaded.",
   preview: "Preview of the picture",
-  choosePart: "Scroll in the picture to choose what it shows.",
+  above: "More above",
+  below: "More below",
+  loading: "Loading…",
+  you: "You",
+  onlyAttachment: "Attachment",
+  quick: {
+    answer: "This answer",
+    screen: "What I see",
+    all: "All loaded ({{count}})",
+  },
+  none: "Choose at least one message.",
+  making: "Making the picture…",
+  one: "Ready. Everything you chose is in the picture.",
+  several:
+    "Too long for one picture, so you get {{count}}. They are cut between messages, never inside one. Copying only works with one picture.",
+  small:
+    "One message is longer than a picture can be. It is all there, but the text is smaller.",
+  long: "Ready. Chat apps shrink a picture this long. Send it as a file and it stays sharp.",
   dark: "Dark picture",
   attachments: "Show what you attached",
   referral: "Show your referral link",

@@ -2,9 +2,26 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Bagikan sebagai gambar",
-  privacy: "Dibuat hanya di perangkat Anda, tidak ada yang diunggah.",
+  hint: "Ketuk pesan untuk membuangnya atau memasukkannya lagi. Gambar dibuat di perangkatmu, tidak ada yang diunggah.",
   preview: "Pratinjau gambar",
-  choosePart: "Gulir di dalam gambar untuk memilih bagiannya.",
+  above: "Lebih banyak di atas",
+  below: "Lebih banyak di bawah",
+  loading: "Memuat…",
+  you: "Kamu",
+  onlyAttachment: "Lampiran",
+  quick: {
+    answer: "Jawaban ini",
+    screen: "Yang saya lihat",
+    all: "Semua yang dimuat ({{count}})",
+  },
+  none: "Pilih setidaknya satu pesan.",
+  making: "Membuat gambar…",
+  one: "Siap. Semua yang kamu pilih ada di gambar.",
+  several:
+    "Terlalu panjang untuk satu gambar, jadi dibagi menjadi {{count}}. Potongannya di antara pesan, tidak pernah di tengah. Hanya satu gambar yang bisa disalin.",
+  small:
+    "Satu pesan lebih panjang dari batas gambar. Isinya lengkap, tetapi tulisannya lebih kecil.",
+  long: "Siap. Aplikasi chat memperkecil gambar sepanjang ini. Kirim sebagai file agar tetap tajam.",
   dark: "Gambar gelap",
   attachments: "Tampilkan gambar yang Anda lampirkan",
   referral: "Tampilkan tautan referral Anda",

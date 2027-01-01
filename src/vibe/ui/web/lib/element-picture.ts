@@ -1,7 +1,7 @@
 /**
- * Draws a laid out element into a PNG on this device. Nothing leaves the
- * browser: the element is copied with its computed styles, fonts and images
- * into an SVG, and the browser paints that SVG on a canvas.
+ * Draws laid out elements into a PNG on this device. Nothing leaves the
+ * browser: each element is copied with its computed styles, fonts and images
+ * into an SVG, and the browser paints these SVGs below each other on a canvas.
  */
 
 const XHTML = "http://www.w3.org/1999/xhtml";
@@ -41,6 +41,7 @@ interface Copy {
 }
 
 const dataUrls = new Map<string, Promise<string | null>>();
+const fontRuleTexts = new Map<string, string>();
 
 /** A file as a data: URL, or null when it cannot be read from this page. */
 function toDataUrl(url: string): Promise<string | null> {
@@ -131,9 +132,11 @@ function declarations(style: CSSStyleDeclaration, copy: Copy): string {
       value = `${(Number.parseFloat(value) + 0.02).toFixed(3)}px`;
     }
     const isDefault =
-      value === copy.initial.get(name) &&
-      // Enlarged, even a default length needs a rule.
-      (copy.unit === 1 || !/[1-9][\d.]*px/.test(value));
+      (value === copy.initial.get(name) &&
+        // Enlarged, even a default length needs a rule.
+        (copy.unit === 1 || !/[1-9][\d.]*px/.test(value))) ||
+      // Repeating the text colour would also paint the numbers of a list.
+      (name === "-webkit-text-fill-color" && value === style.color);
     if (!isDefault && !value.includes("url(")) {
       text += `${name}:${name === "content" ? value : inUnits(value, copy.unit)};`;
     }
@@ -185,6 +188,15 @@ function htmlClasses(source: Element, copy: Copy): string {
         ),
       );
     }
+  }
+  if (style.display === "list-item") {
+    const { color, fontWeight } = copy.view.getComputedStyle(
+      source,
+      "::marker",
+    );
+    names.push(
+      classFor(`&::marker{color:${color};font-weight:${fontWeight};}`, copy),
+    );
   }
   return names.join(" ");
 }
@@ -294,7 +306,7 @@ function fontFaces(rules: CSSRuleList, view: PageWindow): CSSFontFaceRule[] {
 }
 
 /** The page's own font files that the copied text needs, with their bytes. */
-async function fontRules(copy: Copy, text: string): Promise<string> {
+async function fontRules(copy: Copy, text: string): Promise<string[]> {
   const used = [...copy.classes.keys()].join("");
   const codePoints = new Set(
     Array.from(text, (character) => character.codePointAt(0) ?? 0),
@@ -309,7 +321,7 @@ async function fontRules(copy: Copy, text: string): Promise<string> {
     }
   });
   const rules = await Promise.all(
-    faces.map(async ({ style, parentStyleSheet }) => {
+    faces.map(async ({ style, parentStyleSheet }): Promise<string> => {
       const family = style.getPropertyValue("font-family");
       const range = style.getPropertyValue("unicode-range");
       const source = style.getPropertyValue("src");
@@ -340,18 +352,50 @@ async function fontRules(copy: Copy, text: string): Promise<string> {
         .filter(({ value }) => value)
         .map(({ name, value }) => `${name}:${value};`)
         .join("");
-      return `@font-face{font-family:${family};${optional}src:url(${data});}`;
+      // One string for all copies: with a hundred messages the same font would
+      // otherwise be in memory a hundred times.
+      const key = `${family}${optional}${file}`;
+      const rule =
+        fontRuleTexts.get(key) ??
+        `@font-face{font-family:${family};${optional}src:url(${data});}`;
+      fontRuleTexts.set(key, rule);
+      return rule;
     }),
   );
-  return rules.join("");
+  return rules.filter(Boolean);
 }
 
-async function toSvg(
+/** One element as it stood on the page, ready to be painted. */
+export interface ElementCopy {
+  /** Size in CSS pixels. */
+  width: number;
+  height: number;
+  /** The SVG around the place of the font rules. */
+  svg: [start: string, end: string];
+  fonts: string[];
+}
+
+const FONTS_PLACE = "/*fonts*/";
+
+/**
+ * WebKit puts positioned elements in the wrong place when it scales an SVG, so
+ * there the lengths themselves are enlarged. Elsewhere the text is laid out in
+ * the size of the page: every line breaks where it does on screen.
+ */
+function lengthUnit(scale: number): number {
+  return "webkitConvertPointFromNodeToPage" in window ? scale : 1;
+}
+
+/** Copies an element for a picture with `scale` device pixels per CSS pixel. */
+export async function copyForPicture(
   element: Element,
-  view: PageWindow,
   scale: number,
-  unit: number,
-): Promise<string> {
+): Promise<ElementCopy | null> {
+  const view = element.ownerDocument.defaultView;
+  if (!view) {
+    return null;
+  }
+  const unit = lengthUnit(scale);
   const clip = element.getBoundingClientRect();
   const copy: Copy = {
     view,
@@ -383,59 +427,149 @@ async function toSvg(
   page.setAttribute("height", String(height));
   const style = svg.createElementNS(XHTML, "style");
   style.textContent =
-    fonts +
+    FONTS_PLACE +
     Array.from(copy.classes, ([rule, name]) =>
       rule.replace("&", `.${name}`),
     ).join("");
   page.append(style, svg.importNode(root, true));
   documentElement.append(page);
-  return new XMLSerializer().serializeToString(svg).toWellFormed();
+  const text = new XMLSerializer().serializeToString(svg).toWellFormed();
+  const place = text.indexOf(FONTS_PLACE);
+  return {
+    width: clip.width,
+    height: clip.height,
+    svg: [text.slice(0, place), text.slice(place + FONTS_PLACE.length)],
+    fonts,
+  };
+}
+
+async function loadCopy({
+  svg,
+  fonts,
+}: ElementCopy): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg[0] + fonts.join("") + svg[1])}`;
+  await image.decode();
+  return image;
+}
+
+/** What every current browser draws and encodes, in pixels. */
+const MAX_SIDE = 32_767;
+/** iPhones before iOS 18 refuse more. */
+const SAFE_AREA = 16_777_216;
+const LARGE_AREA = MAX_SIDE * 1200;
+let largestArea: number | undefined;
+
+/** Most pixels one picture may have in this browser. */
+export function largestPictureArea(): number {
+  if (largestArea === undefined) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = MAX_SIDE;
+    let drawn = false;
+    try {
+      const context = canvas.getContext("2d");
+      context?.fillRect(0, MAX_SIDE - 1, 1, 1);
+      drawn = context?.getImageData(0, MAX_SIDE - 1, 1, 1).data[3] === 255;
+    } catch {
+      // Firefox throws where the others stay blank.
+    }
+    // Gives the memory back at once; Safari otherwise keeps it for a while.
+    canvas.width = 0;
+    canvas.height = 0;
+    largestArea = drawn ? LARGE_AREA : SAFE_AREA;
+  }
+  return largestArea;
+}
+
+/** Tallest picture, in CSS pixels, at this width and scale. */
+export function tallestPicture(width: number, scale: number): number {
+  return Math.floor(
+    Math.min(MAX_SIDE, largestPictureArea() / (width * scale)) / scale,
+  );
 }
 
 /**
- * A browser calls the SVG loaded before every font and image in it is ready:
+ * A browser calls an SVG loaded before every font and image in it is ready:
  * Chromium starts to read a second font only while it paints, WebKit any.
  */
 const PAINTS = 4;
 const PAINT_PAUSE_MS = 120;
+/** Copies painted together: enough to share the pauses, few enough for a phone. */
+const PAINTED_AT_ONCE = 12;
 
 /**
- * The element as a PNG with `scale` device pixels per CSS pixel. Resolves null
- * when the browser cannot draw it.
+ * The copies below each other as one PNG with `scale` device pixels per CSS
+ * pixel. Resolves null when the browser cannot draw it or `isStale` says that
+ * nobody waits for it any more.
  */
-export async function elementToPng(
-  element: Element,
-  scale: number,
+export async function drawCopies(
+  copies: readonly ElementCopy[],
+  {
+    scale,
+    padding,
+    background,
+    isStale,
+  }: {
+    scale: number;
+    /** CSS pixels above the first and below the last copy. */
+    padding: number;
+    background: string;
+    isStale: () => boolean;
+  },
 ): Promise<Blob | null> {
-  const view = element.ownerDocument.defaultView;
-  if (!view) {
-    return null;
-  }
-  // WebKit puts positioned elements in the wrong place when it scales an SVG,
-  // so there the lengths themselves are enlarged. Elsewhere the text is laid
-  // out in the size of the page: every line breaks where it does on screen.
-  const unit = "webkitConvertPointFromNodeToPage" in window ? scale : 1;
-  const { width, height } = element.getBoundingClientRect();
-  const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await toSvg(element, view, scale, unit))}`;
-  await image.decode();
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
+  canvas.width = Math.round(
+    Math.max(...copies.map(({ width }) => width)) * scale,
+  );
+  canvas.height = Math.round(
+    (copies.reduce((sum, { height }) => sum + height, 0) + padding * 2) * scale,
+  );
   const context = canvas.getContext("2d");
   if (!context) {
     return null;
   }
-  for (let paint = 1; paint <= PAINTS; paint++) {
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    if (paint < PAINTS) {
-      await new Promise((resolve) => {
-        setTimeout(resolve, PAINT_PAUSE_MS);
-      });
+  context.fillStyle = background;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  let top = padding;
+  const places = copies.map((copy) => {
+    // On whole pixels, or every message would be a little blurred.
+    const y = Math.round(top * scale);
+    top += copy.height;
+    return {
+      copy,
+      y,
+      width: Math.round(copy.width * scale),
+      height: Math.round(copy.height * scale),
+    };
+  });
+  for (let start = 0; start < places.length; start += PAINTED_AT_ONCE) {
+    const loaded = await Promise.all(
+      places.slice(start, start + PAINTED_AT_ONCE).map(async (place) => ({
+        ...place,
+        image: await loadCopy(place.copy),
+      })),
+    );
+    for (let paint = 1; paint <= PAINTS; paint++) {
+      if (isStale()) {
+        return null;
+      }
+      for (const { image, y, width, height } of loaded) {
+        context.fillRect(0, y, width, height);
+        context.drawImage(image, 0, y, width, height);
+      }
+      if (paint < PAINTS) {
+        await new Promise((resolve) => {
+          setTimeout(resolve, PAINT_PAUSE_MS);
+        });
+      }
     }
   }
   return new Promise((resolve) => {
-    canvas.toBlob(resolve, "image/png");
+    canvas.toBlob((png) => {
+      canvas.width = 0;
+      canvas.height = 0;
+      resolve(png);
+    }, "image/png");
   });
 }

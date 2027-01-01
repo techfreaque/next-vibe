@@ -2,9 +2,26 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Udostępnij jako obraz",
-  privacy: "Powstaje tylko na Twoim urządzeniu, nic nie wysyłamy.",
+  hint: "Dotknij wiadomości, żeby ją pominąć albo przywrócić. Obraz powstaje na Twoim urządzeniu, nic nie jest wysyłane.",
   preview: "Podgląd obrazu",
-  choosePart: "Przewiń w obrazie, aby wybrać fragment.",
+  above: "Więcej powyżej",
+  below: "Więcej poniżej",
+  loading: "Wczytuję…",
+  you: "Ty",
+  onlyAttachment: "Załącznik",
+  quick: {
+    answer: "Ta odpowiedź",
+    screen: "To, co widzę",
+    all: "Wszystkie wczytane ({{count}})",
+  },
+  none: "Wybierz przynajmniej jedną wiadomość.",
+  making: "Tworzę obraz…",
+  one: "Gotowe. Wszystko, co wybrane, jest na obrazie.",
+  several:
+    "Za długie na jeden obraz, więc obrazów będzie {{count}}. Podział wypada między wiadomościami, nigdy w środku. Kopiować można tylko jeden obraz.",
+  small:
+    "Jedna wiadomość jest dłuższa, niż może być obraz. Jest cała, ale mniejszym drukiem.",
+  long: "Gotowe. Komunikatory zmniejszają tak długie obrazy. Wyślij go jako plik, a pozostanie ostry.",
   dark: "Ciemny obraz",
   attachments: "Pokaż załączone zdjęcie",
   referral: "Pokaż Twój link polecający",

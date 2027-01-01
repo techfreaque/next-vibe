@@ -46,6 +46,7 @@ import {
 } from "./gone-thread";
 import { LinearMessageView } from "./linear-view/view";
 import { ChatMessages } from "./messages";
+import { SharePicture } from "./share-picture/action";
 
 /**
  * Messages Widget Container
@@ -292,6 +293,21 @@ function ReadOnlyMessages(): React.JSX.Element {
             </Div>
           </Div>
         </Div>
+        {activeThreadId && (
+          <SharePicture
+            threadId={activeThreadId}
+            rootFolderId={DefaultFolderId.PRIVATE}
+            locale={locale}
+            messages={messages}
+            path={path}
+            isRunning={false}
+            collapseState={null}
+            loadOlder={null}
+            loadNewer={null}
+            isLoadingOlder={false}
+            isLoadingNewer={false}
+          />
+        )}
       </MarkdownFileLinkProvider>
     </ServerRenderBudget>
   );

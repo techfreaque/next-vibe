@@ -2,9 +2,26 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Condividi come immagine",
-  privacy: "Creata solo sul tuo dispositivo, nulla viene caricato.",
+  hint: "Tocca un messaggio per toglierlo o rimetterlo. L’immagine nasce sul tuo dispositivo, non viene caricato nulla.",
   preview: "Anteprima dell’immagine",
-  choosePart: "Scorri nell’immagine per scegliere la parte.",
+  above: "Altri sopra",
+  below: "Altri sotto",
+  loading: "Caricamento…",
+  you: "Tu",
+  onlyAttachment: "Allegato",
+  quick: {
+    answer: "Questa risposta",
+    screen: "Quello che vedo",
+    all: "Tutti i caricati ({{count}})",
+  },
+  none: "Scegli almeno un messaggio.",
+  making: "Creo l’immagine…",
+  one: "Pronta. Nell’immagine c’è tutto quello che hai scelto.",
+  several:
+    "Troppo lunga per una sola immagine: saranno {{count}}. Il taglio cade tra un messaggio e l’altro, mai a metà. Si può copiare solo un’immagine.",
+  small:
+    "Un messaggio è più lungo di quanto possa esserlo un’immagine. C’è tutto, ma il testo è più piccolo.",
+  long: "Pronta. Le app di chat rimpiccioliscono immagini così lunghe. Inviala come file e resta nitida.",
   dark: "Immagine scura",
   attachments: "Mostra l’immagine allegata",
   referral: "Mostra il tuo link di invito",

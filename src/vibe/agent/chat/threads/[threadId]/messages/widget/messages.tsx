@@ -60,7 +60,12 @@ import {
 import type { FavoriteConfig } from "../../../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../../../skills/favorites/repository-client";
 import type { ChatMessage } from "../../../../db";
-import { ChatMessageRole, NEW_MESSAGE_ID, ViewMode } from "../../../../enum";
+import {
+  ChatMessageRole,
+  NEW_MESSAGE_ID,
+  ThreadStreamingState,
+  ViewMode,
+} from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import {
   type ChatNavigationState,
@@ -96,6 +101,7 @@ import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
 import { LoadingIndicator } from "./loading-indicator";
 import { normalizeMessage } from "./normalize-message";
+import { SharePicture } from "./share-picture/action";
 import { findOpenApprovalId, getStreamProgressTarget } from "./stream-progress";
 import { buildThreadSegments } from "./threaded-view/thread-tree";
 import { ThreadedSegment } from "./threaded-view/view";
@@ -1065,6 +1071,21 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       ? (realPath.find((message) => message.metadata?.hasOlderHistory)?.id ??
         null)
       : messagesData.nextBefore;
+  const showOlderMessages = (): void => {
+    if (!oldestLoadedId) {
+      return;
+    }
+    if (!leafMessageId) {
+      const currentLeaf = realPath.at(-1);
+      if (currentLeaf) {
+        setLeafMessageId(currentLeaf.id, "preserve");
+      }
+    }
+    loadOlderHistory(oldestLoadedId);
+  };
+  const newerAnchorId = realPath.find(
+    ({ metadata }) => metadata?.hasNewerHistory,
+  )?.metadata?.newerAnchorId;
   // On md+ a right-aligned user message sits on the same line as the logo.
   // Any other first message (e.g. an AI message opening a public thread) is
   // left-aligned and would hide behind the logo, so it starts below it.
@@ -1143,15 +1164,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                         variant="ghost"
                         size="sm"
                         className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                        onClick={(): void => {
-                          if (!leafMessageId) {
-                            const currentLeaf = realPath.at(-1);
-                            if (currentLeaf) {
-                              setLeafMessageId(currentLeaf.id, "preserve");
-                            }
-                          }
-                          loadOlderHistory(oldestLoadedId);
-                        }}
+                        onClick={showOlderMessages}
                       >
                         {ts("showOlderMessages")}
                       </Button>
@@ -1380,6 +1393,31 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                 </Div>
               </Div>
             </Div>
+
+            {activeThreadId && hasAnyMessages && (
+              <DetailsDisplayContext.Provider value={detailsDisplay}>
+                <SharePicture
+                  threadId={activeThreadId}
+                  rootFolderId={currentRootFolderId}
+                  locale={locale}
+                  messages={realMessages}
+                  path={realPath}
+                  isRunning={
+                    messagesData?.streamingState !== undefined &&
+                    messagesData.streamingState !== ThreadStreamingState.IDLE
+                  }
+                  collapseState={linearCollapseState}
+                  loadOlder={oldestLoadedId ? showOlderMessages : null}
+                  loadNewer={
+                    newerAnchorId
+                      ? (): void => loadNewerHistory(newerAnchorId)
+                      : null
+                  }
+                  isLoadingOlder={isLoadingOlderHistory}
+                  isLoadingNewer={isLoadingNewerHistory}
+                />
+              </DetailsDisplayContext.Provider>
+            )}
 
             {/* Scroll-to-bottom button: absolute overlay, outside the scroll container */}
             {showScrollButton && !platform.isReactNative && (

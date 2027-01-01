@@ -3,8 +3,8 @@
  *
  * - ThreadExportWidget: the endpoint's own renderer (download buttons on web,
  *   the Markdown transcript on CLI/MCP).
- * - ThreadExportMenuItems: "Export" + "Send to support" entries for a thread
- *   context menu (sidebar rows, thread lists).
+ * - ThreadExportMenuItems: "Share as picture" (the open thread), "Export" and
+ *   "Send to support" for a thread context menu (sidebar rows, thread lists).
  * - SendThreadToSupportDialog: the contact form with the thread attached.
  */
 
@@ -36,6 +36,7 @@ import {
 } from "next-vibe/ui/components/dropdown-menu";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
+import { ImageUp } from "next-vibe/ui/components/icons/ImageUp";
 import { LifeBuoy } from "next-vibe/ui/components/icons/LifeBuoy";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -58,6 +59,8 @@ import type { ContactRequest } from "@/contact/definition";
 import type { ContactFormWidget } from "@/contact/widget";
 import { useUser } from "@/user/private/me/hooks";
 
+import { useChatNavigationStore } from "../../../hooks/use-chat-navigation-store";
+import { SharePictureAction } from "../messages/widget/share-picture/action";
 import type definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -219,6 +222,9 @@ export function ThreadExportMenuItems({
 }: ThreadExportMenuItemsProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
 
+  // The picture starts with what is on screen.
+  const isOpen = useChatNavigationStore((s) => s.activeThreadId === threadId);
+
   const handleExport = (format: ExportFormat): void => {
     onClose();
     void downloadThreadExport({
@@ -233,6 +239,26 @@ export function ThreadExportMenuItems({
 
   return (
     <>
+      {isOpen && (
+        <SharePictureAction
+          threadId={threadId}
+          messageId={null}
+          locale={locale}
+        >
+          {({ label, open }) => (
+            <DropdownMenuItem
+              onSelect={() => {
+                onClose();
+                open();
+              }}
+              className="cursor-pointer"
+            >
+              <ImageUp className="h-4 w-4 mr-2" />
+              {label}
+            </DropdownMenuItem>
+          )}
+        </SharePictureAction>
+      )}
       <DropdownMenuSub>
         <DropdownMenuSubTrigger className="cursor-pointer">
           <Download className="h-4 w-4 mr-2" />

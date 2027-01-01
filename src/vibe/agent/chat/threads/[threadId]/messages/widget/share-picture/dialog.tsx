@@ -1,7 +1,6 @@
 "use client";
 
-import type { DefaultFolderId } from "next-vibe/core/execution-context";
-import { DefaultFolderId as Folder } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import {
@@ -17,68 +16,60 @@ import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Share2 } from "next-vibe/ui/components/icons/Share2";
 import { Label } from "next-vibe/ui/components/label";
-import { PictureFrame } from "next-vibe/ui/components/picture-frame";
+import {
+  PictureChoice,
+  PictureMaker,
+  PicturePart,
+  type PicturePartSource,
+  PicturePreview,
+  type PicturePreviewRef,
+  type PictureResult,
+} from "next-vibe/ui/components/picture-frame";
 import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
 import { useThemeToggle } from "next-vibe/ui/components/use-theme-toggle";
 import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { copyPngToClipboard } from "next-vibe/ui/lib/clipboard";
 import { downloadBinaryFile } from "next-vibe/ui/lib/download";
-import { canShareFile, shareFile } from "next-vibe/ui/lib/share-file";
+import { canShareFiles, shareFiles } from "next-vibe/ui/lib/share-file";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useEffect, useMemo, useState } from "react";
+import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 
 import { getChatModelById } from "../../../../../../ai-stream/models";
 import { loadReferralCodes } from "../../../../../../skills/[id]/share-skill";
-import type { ChatMessage } from "../../../../../db";
-import { ChatLogo } from "../chat-logo";
-import { GroupedAssistantMessage } from "../grouped-assistant-message";
-import { MessageAuthorInfo } from "../message-author";
-import { StaticUserMessageBubble } from "../user-message-bubble";
+import { useInputHeight } from "../input-height";
+import type { SharedChat } from "./action";
 import { pictureAddress, websiteHost } from "./address";
-import { pictureContent } from "./content";
+import {
+  answerWithQuestion,
+  messagesWithRows,
+  openingWords,
+  pictureBranch,
+  pictureLines,
+  type PictureMessage,
+  pictureMessages,
+} from "./content";
 import { scopedTranslation } from "./i18n";
+import { PICTURE_PADDING, PICTURE_RATIO, PICTURE_WIDTH } from "./layout";
+import { PART_CLASS, PictureMessageView } from "./message";
+import { rowsOnScreen } from "./on-screen";
 
-/** A phone, and at most 4:5: the tallest format every feed shows whole. */
-const WIDTH = 390;
-const MAX_HEIGHT = 487;
-const PIXEL_RATIO = 3;
-/** What the dialog needs beside the preview, so that all of it fits. */
-const ROOM_BESIDE_PREVIEW = { width: 68, height: 380 };
-const MIN_ZOOM = 0.6;
-
-/**
- * The answer is the chat's own. Different is only what a picture needs: nobody
- * can press a button or scroll sideways in it. Bullets are text of their own:
- * WebKit keeps the distance of a real one when everything else is enlarged.
- */
-const ANSWER_CLASS = cn(
-  "wrap-anywhere [&_table]:wrap-break-word",
-  "[&_button:not(:has(img))]:hidden! [&_div:has(+pre)>button]:invisible! [&_div:has(+pre)>button]:flex! [&_img[hidden]]:hidden!",
-  // The edge of the picture would cut the shadow off.
-  "[&_div:has(>pre)]:shadow-none!",
-  // A whole image says more than a wide one that is cut.
-  "[&_img]:mx-auto! [&_img]:max-h-[240px]! [&_img]:w-auto!",
-  "[&_ul]:list-none! [&_ul>li]:relative [&_ul>li:not(.list-none)]:before:absolute [&_ul>li:not(.list-none)]:before:-left-[1em] [&_ul>li:not(.list-none)]:before:text-primary [&_ul>li:not(.list-none)]:before:content-['•']",
-  "data-compact:[&_td]:px-1.5! data-compact:[&_td]:py-2! data-compact:[&_th]:px-1.5! data-compact:[&_th]:py-2! data-compact:[&_th]:tracking-normal! data-compact:[&_th]:text-[0.7rem]! data-compact:[&_table]:text-[0.8rem]!",
-  "data-wide:[&_table]:wrap-anywhere data-wide:[&_pre]:whitespace-pre-wrap! data-wide:[&_pre_code]:whitespace-pre-wrap! data-wide:[&_pre_span]:wrap-anywhere",
-);
-/** The file's name and size stay in the chat, and the answer keeps its room. */
-const QUESTION_CLASS =
-  "[&_a:has(>img)+div]:hidden! [&_a>img]:mx-auto! [&_a>img]:max-h-36! [&_a>img]:w-auto!";
-
-export interface SharePictureDialogProps {
-  messages: readonly ChatMessage[];
-  messageId: string;
-  threadId: string;
-  rootFolderId: DefaultFolderId | null;
-  locale: CountryLanguage;
-  onClose: () => void;
-}
+/** Messages beside the chosen ones when the dialog opens, on each side. */
+const SHOWN_AROUND = 6;
+/** Messages "more" brings in, and the most the preview holds at once. */
+const SHOWN_MORE = 20;
+const MAX_SHOWN = 60;
+/** Chat apps make a picture smaller when one side is longer than this. */
+const CHAT_APP_MAX_SIDE = 4096;
+/** From here on the controls stand beside the preview. */
+const WIDE_SCREEN = 768;
+const DIALOG_WIDTH = 900;
+/** Borders, padding, the controls and a scroll bar beside the preview. */
+const BESIDE_PREVIEW = { wide: 376, narrow: 34 };
 
 /** The person's own referral code, when they have one that works. */
 function useReferralCode(
@@ -127,154 +118,207 @@ function Option({
   );
 }
 
+/** Stands where messages between two chosen ones are left out. */
+const GAP = "…";
+
+function MoreButton({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}): JSX.Element {
+  return (
+    <Div className="flex justify-center py-2">
+      <Button variant="ghost" size="sm" disabled={disabled} onClick={onClick}>
+        {label}
+      </Button>
+    </Div>
+  );
+}
+
 export function SharePictureDialog({
-  messages,
   messageId,
   threadId,
   rootFolderId,
   locale,
+  messages: loaded,
+  path,
+  isRunning,
+  collapseState,
+  loadOlder,
+  loadNewer,
+  isLoadingOlder,
+  isLoadingNewer,
   onClose,
-}: SharePictureDialogProps): JSX.Element {
+}: SharedChat & {
+  messageId: string | null;
+  onClose: () => void;
+}): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
-  const user = useWidgetUser();
   const { theme } = useThemeToggle();
   const screen = useWindowSize();
-  // The picture keeps what was there when it was opened.
-  const [content] = useState(() => pictureContent(messages, messageId));
+  const inputHeight = useInputHeight();
+  const preview = useRef<PicturePreviewRef>(null);
+
+  // What was on screen when the dialog opened: it covers the chat, which can
+  // move on below it.
+  const [screenRows] = useState(() => rowsOnScreen(inputHeight));
+  const startRow = messageId ?? screenRows.at(-1);
+  const messages = useMemo(
+    () => pictureMessages(pictureBranch(loaded, path, startRow), isRunning),
+    [loaded, path, startRow, isRunning],
+  );
+  const choices = useMemo(
+    () => ({
+      answer: messageId ? answerWithQuestion(messages, messageId) : [],
+      screen: messagesWithRows(messages, new Set(screenRows)),
+      all: messages.map(({ id }) => id),
+    }),
+    [messages, messageId, screenRows],
+  );
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => {
+    const start = messageId ? choices.answer : choices.screen;
+    // An answer that is still written has nothing finished to start with.
+    return new Set(start.length > 0 ? start : choices.all.slice(-1));
+  });
+
+  // The preview holds a part of the chat, counted from the first message chosen
+  // at the start: older ones can still come in above it.
+  const [anchorId] = useState(
+    () => messages.find(({ id }) => chosen.has(id))?.id ?? null,
+  );
+  const anchor = Math.max(
+    0,
+    messages.findIndex(({ id }) => id === anchorId),
+  );
+  const [shown, setShown] = useState(() => ({
+    from: -SHOWN_AROUND,
+    to: Math.min(chosen.size + SHOWN_AROUND, MAX_SHOWN - SHOWN_AROUND),
+  }));
+  const from = Math.max(0, anchor + shown.from);
+  const to = Math.min(messages.length, anchor + shown.to);
+  const shownMessages = messages.slice(from, to);
+  const showMore = (direction: "above" | "below"): void => {
+    const edge =
+      direction === "above" ? shownMessages[0] : shownMessages.at(-1);
+    if (edge) {
+      preview.current?.hold(edge.id);
+    }
+    if (direction === "above") {
+      const next = from - anchor - SHOWN_MORE;
+      setShown({ from: next, to: Math.min(to - anchor, next + MAX_SHOWN) });
+      if (from < SHOWN_MORE) {
+        loadOlder?.();
+      }
+    } else {
+      const next = to - anchor + SHOWN_MORE;
+      setShown({ from: Math.max(from - anchor, next - MAX_SHOWN), to: next });
+      if (messages.length - to < SHOWN_MORE) {
+        loadNewer?.();
+      }
+    }
+  };
+
   const [dark, setDark] = useState(theme === "dark");
-  const [withAttachments, setWithAttachments] = useState(false);
+  const [withImages, setWithImages] = useState(false);
   const [withAddress, setWithAddress] = useState(false);
-  const [isCut, setIsCut] = useState(false);
-  const [png, setPng] = useState<Blob | null>(null);
+  const [result, setResult] = useState<PictureResult | null>(null);
   const [failure, setFailure] = useState<
     "make" | "copy" | "share" | undefined
   >();
   const [attempt, setAttempt] = useState(0);
   const [copied, setCopied] = useState(false);
-  const referralCode = useReferralCode(rootFolderId !== Folder.PUBLIC, locale);
-
+  const isPublic = rootFolderId === DefaultFolderId.PUBLIC;
+  const referralCode = useReferralCode(!isPublic, locale);
   const address = pictureAddress({
     locale,
     threadId,
     rootFolderId,
     referralCode,
   });
-  const fileName = `${websiteHost(locale)}.png`;
-  const file = useMemo(
-    () => (png ? new File([png], fileName, { type: "image/png" }) : null),
-    [png, fileName],
+
+  const lines = useMemo(
+    () => pictureLines(messages, chosen),
+    [messages, chosen],
+  );
+  const firstChosenId =
+    lines[0]?.kind === "message" ? lines[0].message.id : null;
+  const gapsBefore = new Set(
+    lines.flatMap((line) => (line.kind === "gap" ? [line.id] : [])),
+  );
+  const view = (message: PictureMessage, withLogo: boolean): JSX.Element => (
+    <PictureMessageView
+      message={message}
+      withLogo={withLogo}
+      withImages={withImages}
+      collapseState={collapseState}
+      locale={locale}
+      rootFolderId={rootFolderId}
+    />
+  );
+  const gap = (
+    <PicturePart className="px-5 py-1 text-center text-muted-foreground">
+      {GAP}
+    </PicturePart>
+  );
+  const addressLine = withAddress && address && (
+    <PicturePart
+      className={cn(PART_CLASS, "text-xs text-muted-foreground wrap-anywhere")}
+    >
+      {address}
+    </PicturePart>
+  );
+  const parts: PicturePartSource[] = lines.map((line) => {
+    if (line.kind === "gap") {
+      return { key: `gap:${line.id}`, content: gap };
+    }
+    const { message, withLogo } = line;
+    return {
+      key: [
+        message.id,
+        message.rowIds.length,
+        withLogo,
+        withImages && message.images.length,
+      ].join(":"),
+      content: view(message, withLogo),
+    };
+  });
+  if (addressLine && parts.length > 0) {
+    parts.push({ key: `address:${address}`, content: addressLine });
+  }
+
+  const host = websiteHost(locale);
+  const files = useMemo(
+    () =>
+      (result?.files ?? []).map(
+        (png, index, { length }) =>
+          new File([png], `${host}${length > 1 ? `-${index + 1}` : ""}.png`, {
+            type: "image/png",
+          }),
+      ),
+    [result, host],
   );
   // Known before the first picture, so that the buttons never jump.
   const [canShare] = useState(() =>
-    canShareFile(new File(["x"], fileName, { type: "image/png" })),
+    canShareFiles([new File(["x"], `${host}.png`, { type: "image/png" })]),
   );
-  const zoom = Math.max(
-    MIN_ZOOM,
-    Math.min(
-      1,
-      (screen.width - ROOM_BESIDE_PREVIEW.width) / WIDTH,
-      (screen.height - ROOM_BESIDE_PREVIEW.height) / MAX_HEIGHT,
-    ),
-  );
-
-  const folderId = rootFolderId ?? Folder.PRIVATE;
-  // As in the chat: the logo opens it, and the question stands beside it or,
-  // when it is longer, below.
-  const header = useMemo(() => {
-    const answer = content?.answer[0];
-    return (
-      <Div className="flex shrink-0 flex-col gap-5">
-        <Div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-5">
-          <ChatLogo locale={locale} />
-          {content?.question && (
-            <Div className={cn("ml-auto min-w-0", QUESTION_CLASS)}>
-              <StaticUserMessageBubble
-                message={
-                  withAttachments
-                    ? {
-                        ...content.question,
-                        metadata: { attachments: content.questionImages },
-                      }
-                    : content.question
-                }
-                locale={locale}
-                logger={logger}
-                user={user}
-                rootFolderId={folderId}
-                hideActions
-              />
-            </Div>
-          )}
-        </Div>
-        {answer && (
-          <MessageAuthorInfo
-            authorName={answer.model && getChatModelById(answer.model).name}
-            authorId={null}
-            currentUserId={undefined}
-            isAI
-            model={answer.model}
-            timestamp={null}
-            locale={locale}
-            rootFolderId={folderId}
-            compact
-            className="mb-2"
-          />
-        )}
-      </Div>
-    );
-  }, [content, withAttachments, locale, logger, user, folderId]);
-  const answer = useMemo(() => {
-    if (!content) {
-      return null;
-    }
-    const [primary, ...continuations] = content.answer;
-    return (
-      <GroupedAssistantMessage
-        group={{ primary, continuations, sequenceId: null }}
-        locale={locale}
-        logger={logger}
-        user={user}
-        rootFolderId={folderId}
-        showAuthor={false}
-        hideActions
-        readOnly
-        onAnswerAsModel={null}
-        platformOverride={null}
-        collapseState={null}
-        sendMessage={null}
-        ttsAutoplay={false}
-        voiceId={undefined}
-        onVote={null}
-        userVote={null}
-        voteScore={0}
-      />
-    );
-  }, [content, locale, logger, user, folderId]);
-  const addressLine = useMemo(
-    () =>
-      withAddress && address ? (
-        <Div className="shrink-0 pt-2 pl-2 text-xs text-muted-foreground wrap-anywhere">
-          {address}
-        </Div>
-      ) : null,
-    [address, withAddress],
-  );
+  const isReady = files.length > 0;
 
   const save = async (): Promise<void> => {
-    if (png) {
+    for (const file of files) {
       downloadBinaryFile(
-        fileName,
-        new Uint8Array(await png.arrayBuffer()),
+        file.name,
+        new Uint8Array(await file.arrayBuffer()),
         "image/png",
       );
     }
   };
   const copy = async (): Promise<void> => {
-    if (!png) {
-      return;
-    }
-    const done = await copyPngToClipboard(png, logger);
+    const done = await copyPngToClipboard(files[0], logger);
     setFailure(done ? undefined : "copy");
     setCopied(done);
     if (done) {
@@ -282,136 +326,235 @@ export function SharePictureDialog({
     }
   };
   const share = async (): Promise<void> => {
-    if (file) {
-      setFailure((await shareFile(file, logger)) ? undefined : "share");
-    }
+    setFailure((await shareFiles(files, logger)) ? undefined : "share");
   };
+
+  const isWide = screen.width >= WIDE_SCREEN;
+  const zoom = Math.min(
+    1,
+    ((isWide ? Math.min(screen.width - 32, DIALOG_WIDTH) : screen.width) -
+      (isWide ? BESIDE_PREVIEW.wide : BESIDE_PREVIEW.narrow)) /
+      PICTURE_WIDTH,
+  );
+  const quickChoices = [
+    { ids: choices.answer, label: t("quick.answer") },
+    { ids: choices.screen, label: t("quick.screen") },
+    {
+      ids: choices.all,
+      label: t("quick.all", { count: String(choices.all.length) }),
+    },
+  ].filter(({ ids }) => ids.length > 0);
+  const status =
+    parts.length === 0
+      ? t("none")
+      : !result
+        ? t("making")
+        : files.length > 1
+          ? t("several", { count: String(files.length) })
+          : result.hasSmallText
+            ? t("small")
+            : result.longestSide > CHAT_APP_MAX_SIDE
+              ? t("long")
+              : t("one");
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[100dvh] w-[calc(100%-2rem)] max-w-[442px] gap-3 overflow-y-auto rounded-lg p-4 sm:p-6">
+      <DialogContent
+        startOnDialog
+        className="flex h-[100dvh] max-w-none flex-col gap-3 p-4 md:h-[min(92dvh,880px)] md:w-[calc(100%-2rem)] md:max-w-[900px] md:p-6"
+      >
         <DialogHeader className="text-left">
           <DialogTitle className="pr-6">{t("title")}</DialogTitle>
-          <DialogDescription>{t("privacy")}</DialogDescription>
+          <DialogDescription>{t("hint")}</DialogDescription>
         </DialogHeader>
-        <Div className="mx-auto overflow-hidden rounded-md border">
-          <PictureFrame
-            key={attempt}
+        <Div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row md:gap-6">
+          <PicturePreview
+            ref={preview}
             title={t("preview")}
             theme={dark ? "dark" : "light"}
-            width={WIDTH}
-            maxHeight={MAX_HEIGHT}
-            pixelRatio={PIXEL_RATIO}
+            width={PICTURE_WIDTH}
             zoom={zoom}
-            header={header}
-            footer={addressLine}
-            className="p-4"
-            cutClassName="ml-2"
-            contentClassName={cn(
-              ANSWER_CLASS,
-              content?.hasWrappedCode && "[&_.linenumber]:hidden!",
-            )}
-            onPicture={(next) => {
-              setPng(next);
-              if (next) {
-                setFailure(undefined);
-              }
-            }}
-            onError={(error) => {
-              logger.error("Making a picture of an answer failed", error, {
-                component: "SharePictureDialog",
-                messageId,
-              });
-              setFailure("make");
-            }}
-            onCutChange={setIsCut}
+            startAt={anchorId}
+            className="min-h-0 flex-1 rounded-md border"
           >
-            {answer}
-          </PictureFrame>
-        </Div>
-        {isCut && (
-          <Span className="text-center text-xs text-muted-foreground">
-            {t("choosePart")}
-          </Span>
-        )}
-        <Div className="flex flex-col">
-          <Option
-            id="share-picture-dark"
-            label={t("dark")}
-            checked={dark}
-            onChange={setDark}
-          />
-          {!!content?.questionImages.length && (
-            <Option
-              id="share-picture-attachments"
-              label={t("attachments")}
-              checked={withAttachments}
-              onChange={setWithAttachments}
-            />
-          )}
-          {address && (
-            <Option
-              id="share-picture-address"
-              label={t(rootFolderId === Folder.PUBLIC ? "thread" : "referral")}
-              checked={withAddress}
-              onChange={setWithAddress}
-            />
-          )}
-        </Div>
-        {failure && (
-          <Div
-            role="alert"
-            className="flex items-center justify-between gap-3 text-sm text-destructive"
-          >
-            <Span>{t(`failed.${failure}`)}</Span>
-            {failure === "make" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setFailure(undefined);
-                  setAttempt((count) => count + 1);
-                }}
-              >
-                {t("retry")}
-              </Button>
+            {(from > 0 || loadOlder || isLoadingOlder) && (
+              <MoreButton
+                label={t(isLoadingOlder ? "loading" : "above")}
+                disabled={isLoadingOlder}
+                onClick={() => showMore("above")}
+              />
             )}
+            {shownMessages.map((message) => {
+              const isChosen = chosen.has(message.id);
+              const { model } = message.group.primary;
+              const author = message.isQuestion
+                ? t("you")
+                : model
+                  ? getChatModelById(model).name
+                  : "";
+              return (
+                <Div key={message.id}>
+                  {gapsBefore.has(message.id) && gap}
+                  <PictureChoice
+                    id={message.id}
+                    isChosen={isChosen}
+                    label={`${author}: ${openingWords(message)}`}
+                    onToggle={() => {
+                      preview.current?.hold(message.id);
+                      const next = new Set(chosen);
+                      if (!next.delete(message.id)) {
+                        next.add(message.id);
+                      }
+                      setChosen(next);
+                    }}
+                  >
+                    {view(message, message.id === firstChosenId)}
+                  </PictureChoice>
+                </Div>
+              );
+            })}
+            {(to < messages.length || loadNewer || isLoadingNewer) && (
+              <MoreButton
+                label={t(isLoadingNewer ? "loading" : "below")}
+                disabled={isLoadingNewer}
+                onClick={() => showMore("below")}
+              />
+            )}
+            {to === messages.length && addressLine}
+          </PicturePreview>
+          <Div className="flex shrink-0 flex-col gap-3 md:w-[280px]">
+            <Div className="flex flex-wrap gap-2">
+              {quickChoices.map(({ ids, label }) => {
+                const isActive =
+                  ids.length === chosen.size &&
+                  ids.every((id) => chosen.has(id));
+                return (
+                  <Button
+                    key={label}
+                    size="sm"
+                    variant={isActive ? "secondary" : "outline"}
+                    aria-pressed={isActive}
+                    onClick={() => setChosen(new Set(ids))}
+                  >
+                    {label}
+                  </Button>
+                );
+              })}
+            </Div>
+            <Div className="flex flex-col">
+              <Option
+                id="share-picture-dark"
+                label={t("dark")}
+                checked={dark}
+                onChange={setDark}
+              />
+              {messages.some(
+                ({ id, images }) => images.length > 0 && chosen.has(id),
+              ) && (
+                <Option
+                  id="share-picture-attachments"
+                  label={t("attachments")}
+                  checked={withImages}
+                  onChange={setWithImages}
+                />
+              )}
+              {address && (
+                <Option
+                  id="share-picture-address"
+                  label={t(isPublic ? "thread" : "referral")}
+                  checked={withAddress}
+                  onChange={setWithAddress}
+                />
+              )}
+            </Div>
+            <Div className="flex flex-col gap-3 md:mt-auto">
+              {failure ? (
+                <Div
+                  role="alert"
+                  className="flex items-center justify-between gap-3 text-sm text-destructive"
+                >
+                  <Span>{t(`failed.${failure}`)}</Span>
+                  {failure === "make" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setFailure(undefined);
+                        setAttempt((count) => count + 1);
+                      }}
+                    >
+                      {t("retry")}
+                    </Button>
+                  )}
+                </Div>
+              ) : (
+                <Div
+                  aria-live="polite"
+                  className="text-sm text-muted-foreground"
+                >
+                  {status}
+                </Div>
+              )}
+              <Div className="flex min-w-0 flex-wrap gap-2">
+                {canShare && (
+                  <Button
+                    className="min-w-0 flex-auto gap-1.5 px-2"
+                    disabled={!isReady}
+                    onClick={share}
+                  >
+                    <Share2 className="h-4 w-4" />
+                    {t("share")}
+                  </Button>
+                )}
+                <Button
+                  variant={canShare ? "outline" : "default"}
+                  className="min-w-0 flex-auto gap-1.5 px-2"
+                  disabled={!isReady}
+                  onClick={save}
+                >
+                  <Download className="h-4 w-4" />
+                  {t("save")}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="min-w-0 flex-auto gap-1.5 px-2"
+                  // The clipboard takes one picture.
+                  disabled={files.length !== 1}
+                  onClick={copy}
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4 text-success" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  {copied ? t("copied") : t("copy")}
+                </Button>
+              </Div>
+            </Div>
           </Div>
-        )}
-        <Div className="flex min-w-0 flex-wrap gap-2">
-          {canShare && (
-            <Button
-              className="min-w-0 flex-auto gap-1.5 px-2"
-              disabled={!png}
-              onClick={share}
-            >
-              <Share2 className="h-4 w-4" />
-              {t("share")}
-            </Button>
-          )}
-          <Button
-            variant={canShare ? "outline" : "default"}
-            className="min-w-0 flex-auto gap-1.5 px-2"
-            disabled={!png}
-            onClick={save}
-          >
-            <Download className="h-4 w-4" />
-            {t("save")}
-          </Button>
-          <Button
-            variant="outline"
-            className="min-w-0 flex-auto gap-1.5 px-2"
-            disabled={!png}
-            onClick={copy}
-          >
-            {copied ? (
-              <Check className="h-4 w-4 text-success" />
-            ) : (
-              <Copy className="h-4 w-4" />
-            )}
-            {copied ? t("copied") : t("copy")}
-          </Button>
         </Div>
+        <PictureMaker
+          key={attempt}
+          parts={parts}
+          theme={dark ? "dark" : "light"}
+          width={PICTURE_WIDTH}
+          pixelRatio={PICTURE_RATIO}
+          padding={PICTURE_PADDING}
+          onPictures={(next) => {
+            setResult(next);
+            if (next) {
+              setFailure(undefined);
+            }
+          }}
+          onError={(error) => {
+            logger.error("Making a picture of a chat failed", error, {
+              component: "SharePictureDialog",
+              threadId,
+              messageCount: parts.length,
+            });
+            setFailure("make");
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

@@ -997,7 +997,6 @@ export const FlatMessage = memo(function FlatMessage({
               <SharePictureAction
                 messageId={message.id}
                 threadId={message.threadId}
-                rootFolderId={rootFolderId}
                 locale={locale}
               >
                 {({ label, open }) => (
