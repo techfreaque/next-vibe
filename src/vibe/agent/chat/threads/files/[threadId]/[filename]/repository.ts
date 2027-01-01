@@ -39,6 +39,8 @@ import { readEdgeRequestId } from "next-vibe/realtime/core/proxy-timing";
 import { recordRequestReceipt } from "next-vibe/realtime/server/request-receipts";
 import { ZodError } from "zod";
 
+import { cortexDownloadUrl } from "../../../../../cortex/_shared/document-download";
+import { linkedFilePath } from "../../../../../cortex/_shared/file-links";
 import { agentEnv } from "../../../../../env";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../../../skills/constants";
 import { chatFolders, chatThreads } from "../../../../db";
@@ -1404,6 +1406,33 @@ export class ChatFileRepository {
   }
 
   /**
+   * The download of the caller's own Cortex file whose id a link names as if it
+   * were a chat file. Models build such a link from the `cortex:<id>` a read
+   * returns (prod DijfGa0IbWgI1xun 2027-01-01: one sketch, clicked again and
+   * again). The extension has to be the file's own.
+   */
+  private static async ownCortexDownload(
+    filename: string,
+    userId: string,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<string | null> {
+    const [id, ...rest] = filename.split(".");
+    const extension = rest.join(".").toLowerCase();
+    try {
+      const filePath = await linkedFilePath(userId, `cortex:${id}`);
+      return extension &&
+        filePath.startsWith("/") &&
+        filePath.toLowerCase().endsWith(`.${extension}`)
+        ? cortexDownloadUrl("", locale, filePath)
+        : null;
+    } catch (error) {
+      logger.error("Own Cortex file lookup failed", parseError(error));
+      return null;
+    }
+  }
+
+  /**
    * The stored file for a caller whose access is settled: resolve its
    * metadata (unless the access check already read it) and name the bytes to
    * serve. `authorizedThread` lets thread-scoped fallbacks (inline images,
@@ -1740,6 +1769,29 @@ export class ChatFileRepository {
         );
       }
       if (lookup.source === null) {
+        if (
+          lookup.denialCode === "attachment-thread-has-no-matching-file" &&
+          user &&
+          !user.isPublic
+        ) {
+          const location = await ChatFileRepository.ownCortexDownload(
+            urlPathParams.filename,
+            user.id,
+            locale,
+            logger,
+          );
+          if (location) {
+            return createStreamingResponse(
+              new Response(null, {
+                status: 302,
+                headers: {
+                  Location: location,
+                  "Cache-Control": "private, no-store",
+                },
+              }),
+            );
+          }
+        }
         recordMediaRefusal(lookup.denialCode);
         if (isExpiredAttachmentLinkNavigation(lookup.denialCode, request)) {
           logger.info(OperationalOutcome.EXPIRED_ATTACHMENT_LINK_OPENED, {

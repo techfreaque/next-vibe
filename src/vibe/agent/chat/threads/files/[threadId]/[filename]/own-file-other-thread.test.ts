@@ -13,10 +13,15 @@ import {
   mock,
   spyOn,
 } from "bun:test";
+import { eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { cortexDownloadUrl } from "../../../../../cortex/_shared/document-download";
+import { cortexNodes } from "../../../../../cortex/db";
+import { CortexNodeType } from "../../../../../cortex/enum";
 import { agentEnv } from "../../../../../env";
 import { getStorageAdapter } from "../../../../storage";
 import {
@@ -200,6 +205,40 @@ describe("own file named under another thread id", () => {
       expect(response.response.status).toBe(200);
       expect(await response.response.bytes()).toEqual(new Uint8Array(TINY_PNG));
     }
+  });
+
+  it("sends the owner of a Cortex file to its download when a link names its id as a chat file", async () => {
+    const id = crypto.randomUUID();
+    const path = `/documents/board/${id.slice(0, 8)}.ino`;
+    await db.insert(cortexNodes).values({
+      id,
+      userId: owner.user.id,
+      path,
+      nodeType: CortexNodeType.FILE,
+      content: "void setup() {}",
+      size: 15,
+    });
+    const open = (account: E2EAccount, filename: string): ReturnType<typeof ChatFileRepository.getFileResponse> => {
+      const ref = { threadId: otherThreadId, filename };
+      return ChatFileRepository.getFileResponse(
+        ref,
+        account.user,
+        logger,
+        scopedTranslation.scopedT(defaultLocale).t,
+        defaultLocale,
+        new Request(new URL(buildStorageFilePath(ref.threadId, filename), "http://localhost:3000")),
+      );
+    };
+    const response = await open(owner, `${id}.ino`);
+    expect("isStreamingResponse" in response).toBe(true);
+    if ("isStreamingResponse" in response) {
+      expect(response.response.status).toBe(302);
+      expect(response.response.headers.get("Location")).toBe(cortexDownloadUrl("", defaultLocale, path));
+    }
+    // Another extension, and another person's thread, stay refused.
+    expect("isStreamingResponse" in (await open(owner, `${id}.png`))).toBe(false);
+    expect("isStreamingResponse" in (await open(stranger, `${id}.ino`))).toBe(false);
+    await db.delete(cortexNodes).where(eq(cortexNodes.id, id));
   });
 
   it("answers an AI tool that invents a file id with the caller's own paths", async () => {
