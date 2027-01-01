@@ -30,7 +30,6 @@ import {
   isNotNull,
   lt,
   lte,
-  notExists,
   notInArray,
   or,
   type SQL,
@@ -97,6 +96,9 @@ function atTodaysMarkup(
     : sql`case ${sql.join(cases, sql` `)} else ${factor(steps[0]?.[key] ?? today)}::double precision end`;
 }
 
+/** Read once per query: asked per charge it took 14 s instead of 2. */
+const ADMIN_WALLETS: SQL = sql`(select ${creditWallets.id} from ${creditWallets} inner join ${userRoles} on ${userRoles.userId} = ${creditWallets.userId} where ${userRoles.role} = ${UserPermissionRole.ADMIN})`;
+
 export async function measureAnswerAverages(
   now = new Date(),
 ): Promise<AnswerAverages> {
@@ -139,17 +141,7 @@ export async function measureAnswerAverages(
           sql`${metadata}->>'messageId' is not null`,
           or(isAnswer, sql`${metadata}->>'requestType' = 'compacting'`),
           gt(sql`coalesce((${metadata}->>'packCreditsUsed')::numeric, 0)`, 0),
-          notExists(
-            db
-              .select({ one: sql`1` })
-              .from(userRoles)
-              .where(
-                and(
-                  eq(userRoles.userId, creditWallets.userId),
-                  eq(userRoles.role, UserPermissionRole.ADMIN),
-                ),
-              ),
-          ),
+          notInArray(creditTransactions.walletId, ADMIN_WALLETS),
         ),
       ),
   );
@@ -301,14 +293,7 @@ export async function measureUsualAnswers(
             CreditUsageChannel.WEB,
             CreditUsageChannel.INCOGNITO,
           ]),
-          notInArray(
-            creditTransactions.walletId,
-            db
-              .select({ id: creditWallets.id })
-              .from(creditWallets)
-              .innerJoin(userRoles, eq(userRoles.userId, creditWallets.userId))
-              .where(eq(userRoles.role, UserPermissionRole.ADMIN)),
-          ),
+          notInArray(creditTransactions.walletId, ADMIN_WALLETS),
         ),
       ),
   );
@@ -378,10 +363,10 @@ export async function measureUsualAnswers(
  * same measurement sets the price of one answer (answer-price.ts).
  */
 export const readAnswerAverages = createAnswerAverageReader(async () => {
-  const [averages, usual] = await Promise.all([
+  const [averages] = await Promise.all([
     measureAnswerAverages(),
-    measureUsualAnswers(),
+    // Set as soon as it is known, also when the other read is slow or fails.
+    measureUsualAnswers().then(setMeasuredAnswers),
   ]);
-  setMeasuredAnswers(usual);
   return averages;
 });

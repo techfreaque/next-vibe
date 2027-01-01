@@ -181,10 +181,10 @@ export async function tanstackLoader({
     token !== undefined ||
     jar.get(LEAD_ID_COOKIE_NAME) !== undefined;
   if (visitor && !plainDocument) {
-    // Before the availability snapshot, which hands the prices to the browser.
+    // No page waits for it: until it is measured, prices are estimates.
     const { readAnswerAverages } =
       await import("@/credits/answer-averages-repository");
-    await readAnswerAverages(createEndpointLogger(false, locale));
+    void readAnswerAverages(createEndpointLogger(false, locale));
   }
   const availability = await getEnvAvailability();
   const disabledModules =
