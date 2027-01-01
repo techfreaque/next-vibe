@@ -267,6 +267,7 @@ export function CashBookRecordWidget({
   return (
     <AdminForm
       title={t(opening ? "actions.open" : "record")}
+      overrideTitle={opening}
       description={
         receipt ? undefined : t(opening ? "openHelp" : "recordDescription")
       }

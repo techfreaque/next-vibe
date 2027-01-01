@@ -38,6 +38,7 @@ import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX, ReactNode } from "react";
 
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
+import { groupedIban } from "@/payment/bill/payment-batch/grouped-iban";
 import paymentSettings from "@/payment/company-settings/definition";
 
 import { useCompanyInvoiceAction } from "../../_shared/company-invoice-action";
@@ -400,7 +401,10 @@ export function CompanyGetWidget(_props: {
                     {
                       key: "bankAccount",
                       label: t("get.widget.bankAccount"),
-                      value: [ownAccount.bankAccountHolder, ownAccount.bankIban]
+                      value: [
+                        ownAccount.bankAccountHolder,
+                        ownAccount.bankIban && groupedIban(ownAccount.bankIban),
+                      ]
                         .filter(Boolean)
                         .join(" · "),
                       missing: t("get.widget.bankAccountMissing"),

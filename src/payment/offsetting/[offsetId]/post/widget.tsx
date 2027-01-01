@@ -84,6 +84,7 @@ export function MutualOffsetPostWidget({
   return (
     <AdminForm
       title={t(chooses ? "post.title" : submitText)}
+      overrideTitle={!chooses}
       description={t("post.description")}
       backButton={backButton}
       primaryAction={
