@@ -474,7 +474,8 @@ export const translations: typeof enTranslations = {
     noRecipient: "कोई प्राप्तकर्ता नहीं। एक दें या THEA_MAIL_REPORT_TO सेट करें।",
     smtpFailed: "मेल सर्वर ने मैसेज रिजेक्ट किया: {{error}}",
     imapFailed: "मेलबॉक्स तक नहीं पहुँच सके: {{error}}",
-    messageNotFound: "इनबॉक्स में उस UID का कोई मैसेज नहीं",
+    messageNotFound:
+      "इस फ़ोल्डर में उस UID का कोई मैसेज नहीं है। हर फ़ोल्डर अपने मैसेज अलग गिनता है: UID और फ़ोल्डर system-mail-inbox से लें।",
     attachmentNotFound: "इस संदेश में उस पार्ट ID का कोई अटैचमेंट नहीं मिला",
     attachmentNotPdf: "चुना गया अटैचमेंट एक मान्य PDF फ़ाइल नहीं है।",
     attachmentTooLarge: "चुना गया अटैचमेंट 2 MB से बड़ा है।",

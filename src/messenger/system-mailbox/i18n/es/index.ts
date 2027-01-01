@@ -504,7 +504,8 @@ export const translations: typeof enTranslations = {
       "Falta destinatario. Indica uno o configura THEA_MAIL_REPORT_TO.",
     smtpFailed: "El servidor de correo rechazó el mensaje: {{error}}",
     imapFailed: "No se pudo acceder al buzón: {{error}}",
-    messageNotFound: "No hay ningún mensaje con ese UID en la bandeja",
+    messageNotFound:
+      "No hay ningún mensaje con ese UID en esta carpeta. Cada carpeta numera sus propios mensajes: tome el UID y la carpeta de system-mail-inbox.",
     attachmentNotFound:
       "No hay ningún adjunto con ese ID de parte en este mensaje",
     attachmentNotPdf: "El adjunto seleccionado no es un archivo PDF válido.",

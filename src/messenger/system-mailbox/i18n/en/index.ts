@@ -487,7 +487,8 @@ export const translations = {
     noRecipient: "No recipient. Pass one or set THEA_MAIL_REPORT_TO.",
     smtpFailed: "The mail server rejected the message: {{error}}",
     imapFailed: "Could not reach the mailbox: {{error}}",
-    messageNotFound: "No message with that UID in the inbox",
+    messageNotFound:
+      "No message with that UID in this folder. Each folder numbers its own messages: take UID and folder from system-mail-inbox.",
     attachmentNotFound: "No attachment with that part ID in this message",
     attachmentNotPdf: "The selected attachment is not a valid PDF file.",
     attachmentTooLarge: "The selected attachment is larger than 2 MB.",

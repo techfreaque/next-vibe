@@ -501,7 +501,8 @@ export const translations: typeof enTranslations = {
       "Chýba príjemca. Zadajte adresu alebo nastavte THEA_MAIL_REPORT_TO.",
     smtpFailed: "Poštový server odmietol správu: {{error}}",
     imapFailed: "Nepodarilo sa pripojiť k schránke: {{error}}",
-    messageNotFound: "V doručenej pošte sa nenašla správa s týmto UID",
+    messageNotFound:
+      "V tomto priečinku nie je správa s týmto UID. Každý priečinok čísluje svoje správy sám: UID a priečinok nájdete v system-mail-inbox.",
     attachmentNotFound: "V tejto správe sa nenašla príloha s týmto ID časti",
     attachmentNotPdf: "Vybraná príloha nie je platný súbor PDF.",
     attachmentTooLarge: "Vybraná príloha je väčšia ako 2 MB.",

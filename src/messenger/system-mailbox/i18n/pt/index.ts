@@ -504,7 +504,8 @@ export const translations: typeof enTranslations = {
     noRecipient: "Informe um destinatário ou defina THEA_MAIL_REPORT_TO.",
     smtpFailed: "O servidor de e-mail recusou a mensagem ({{error}})",
     imapFailed: "Não foi possível acessar a caixa de e-mail ({{error}})",
-    messageNotFound: "Nenhuma mensagem com esse UID na caixa de entrada",
+    messageNotFound:
+      "Não há mensagem com esse UID nesta pasta. Cada pasta numera as próprias mensagens: pegue o UID e a pasta em system-mail-inbox.",
     attachmentNotFound:
       "Nenhum anexo com esse ID de parte foi encontrado nesta mensagem",
     attachmentNotPdf: "O anexo selecionado não é um arquivo PDF válido.",

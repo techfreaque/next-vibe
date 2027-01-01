@@ -499,7 +499,8 @@ export const translations: typeof enTranslations = {
       "Belum ada penerima. Masukkan satu alamat atau tetapkan THEA_MAIL_REPORT_TO.",
     smtpFailed: "Server email menolak pesan: {{error}}",
     imapFailed: "Gagal menjangkau kotak surat: {{error}}",
-    messageNotFound: "Tidak ada pesan dengan UID tersebut di kotak masuk.",
+    messageNotFound:
+      "Tidak ada pesan dengan UID tersebut di folder ini. Setiap folder menomori pesannya sendiri: ambil UID dan folder dari system-mail-inbox.",
     attachmentNotFound:
       "Tidak ada lampiran dengan ID bagian tersebut pada pesan ini.",
     attachmentNotPdf: "Lampiran yang dipilih bukan file PDF yang valid.",

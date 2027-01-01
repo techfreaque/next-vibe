@@ -503,7 +503,8 @@ export const translations: typeof enTranslations = {
       "Aucun destinataire. Indiquez-en un ou définissez THEA_MAIL_REPORT_TO.",
     smtpFailed: "Le serveur de messagerie a rejeté le message : {{error}}",
     imapFailed: "Impossible de joindre la boîte mail : {{error}}",
-    messageNotFound: "Aucun message avec cet UID dans la boîte de réception",
+    messageNotFound:
+      "Aucun message avec cet UID dans ce dossier. Chaque dossier numérote ses propres messages : reprenez l’UID et le dossier de system-mail-inbox.",
     attachmentNotFound:
       "Aucune pièce jointe avec cet ID de partie dans ce message",
     attachmentNotPdf:

@@ -494,7 +494,8 @@ export const translations: typeof enTranslations = {
     noRecipient: "Brak odbiorcy. Podaj go albo ustaw THEA_MAIL_REPORT_TO.",
     smtpFailed: "Serwer pocztowy odrzucił wiadomość: {{error}}",
     imapFailed: "Nie można połączyć się ze skrzynką: {{error}}",
-    messageNotFound: "Brak wiadomości o tym UID w skrzynce odbiorczej",
+    messageNotFound:
+      "W tym folderze nie ma wiadomości o tym UID. Każdy folder numeruje wiadomości osobno: weź UID i folder z system-mail-inbox.",
     attachmentNotFound: "Brak załącznika o tym ID części w tej wiadomości",
     attachmentNotPdf: "Wybrany załącznik nie jest prawidłowym plikiem PDF.",
     attachmentTooLarge: "Wybrany załącznik jest większy niż 2 MB.",

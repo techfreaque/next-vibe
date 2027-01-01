@@ -500,7 +500,8 @@ export const translations: typeof enTranslations = {
       "Kein Empfänger. Einen angeben oder THEA_MAIL_REPORT_TO setzen.",
     smtpFailed: "Der Mailserver hat die Nachricht abgelehnt: {{error}}",
     imapFailed: "Postfach nicht erreichbar: {{error}}",
-    messageNotFound: "Keine Nachricht mit dieser UID im Posteingang",
+    messageNotFound:
+      "In diesem Ordner gibt es keine Nachricht mit dieser UID. Jeder Ordner zählt seine Nachrichten selbst: UID und Ordner stehen in system-mail-inbox.",
     attachmentNotFound: "Kein Anhang mit dieser Teil-ID in dieser Nachricht",
     attachmentNotPdf: "Der ausgewählte Anhang ist keine gültige PDF-Datei.",
     attachmentTooLarge: "Der ausgewählte Anhang ist größer als 2 MB.",
