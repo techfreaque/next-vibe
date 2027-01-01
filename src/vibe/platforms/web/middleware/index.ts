@@ -1916,12 +1916,12 @@ export async function middleware(
       if (
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
-        !request.headers.has("cookie") &&
+        applicationCookiesAbsent &&
         fetchSite === null &&
         isThirdPartyHttpToolCaller(caller)
       ) {
-        // curl, python-requests and similar HTTP tools with no cookie, no
-        // Authorization, no API key and no page build header, for any
+        // curl, python-requests and similar HTTP tools with no cookie of
+        // ours (one of another site says nothing about us), no Authorization, no API key and no page build header, for any
         // method, without Sec-Fetch-Site. A browser sends Sec-Fetch-Site with
         // every Sec-Fetch-Mode, so a lone mode header is the tool's own (prod
         // _tYrq77lkma1gUnS 2026-12-18: `codex_cli_rs` POSTing api-keys with

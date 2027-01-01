@@ -2652,6 +2652,19 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
   withOrigin.headers.set("origin", "https://example.com");
   expect((await middleware(withOrigin, options)).status).toBe(401);
 
+  // Prod 2026-12-31 _tYrq77lkma1gUnS: an HTTP tool that sent a cookie which is
+  // none of ours.
+  const foreignCookie = apiRequestFromAddress("credits", "198.51.100.236");
+  foreignCookie.headers.set("cookie", "other_site=1");
+  foreignCookie.headers.set("user-agent", "curl/8.11.1");
+  expect((await middleware(foreignCookie, options)).status).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST,
+    expect.objectContaining({
+      httpCaller: expect.objectContaining({ ip: "198.51.100.236" }),
+    }),
+  );
+
   const browser = apiRequestFromAddress("credits/history", "198.51.100.232");
   browser.headers.delete("cookie");
   browser.headers.set("user-agent", "curl/8.11.1");

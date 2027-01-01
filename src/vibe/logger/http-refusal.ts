@@ -727,6 +727,33 @@ export function publicApiDocsUrl(): string {
 }
 
 /**
+ * How a caller wrote its Authorization header, never what it holds. Only
+ * "Bearer <token>" reaches a route, so the other forms end in a refusal.
+ */
+function authorizationForm(headers: Headers): string | null {
+  const value = headers.get("authorization")?.trim();
+  if (value === undefined) {
+    return null;
+  }
+  if (value === "") {
+    return "empty";
+  }
+  const [scheme, ...rest] = value.split(/\s+/);
+  const named = ["bearer", "basic", "digest", "token"].find(
+    (known) => known === scheme.toLowerCase(),
+  );
+  if (named === undefined) {
+    return rest.length === 0 ? "no-scheme" : "other-scheme";
+  }
+  if (rest.length === 0) {
+    return `${named}-without-token`;
+  }
+  return named === "bearer" && scheme !== "Bearer"
+    ? "bearer-other-case"
+    : named;
+}
+
+/**
  * Classification signals of one refused request, for the error row's
  * `recent_evidence` ring (OCCURRENCE_EVIDENCE_LOG_KEY in db-persist): the
  * signals a script-or-client judgement needs across many occurrences, not
@@ -756,6 +783,7 @@ export function refusalOccurrenceEvidence(
     leadCookie: caller.leadCookiePresent,
     sessionCookie: caller.sessionCookiePresent,
     authorization: caller.authorizationPresent,
+    authorizationForm: headers ? authorizationForm(headers) : null,
     guestLeadOnlyBearer: context?.guestLeadOnlyBearer === true,
     nativeClient: context?.nativeClient === true,
     httpTool: context?.httpToolUserAgent === true,

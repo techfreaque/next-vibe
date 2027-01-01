@@ -764,6 +764,7 @@ it("records one refusal's signals with a hashed address only", () => {
     leadCookie: false,
     sessionCookie: false,
     authorization: false,
+    authorizationForm: null,
     guestLeadOnlyBearer: false,
     nativeClient: false,
     httpTool: false,
@@ -781,6 +782,29 @@ it("records one refusal's signals with a hashed address only", () => {
       .slice(0, 16),
   });
   expect(JSON.stringify(evidence)).not.toContain("203.0.113.71");
+});
+
+it("names the form of a refused Authorization header, never its value", () => {
+  for (const [value, form] of [
+    ["Bearer", "bearer-without-token"],
+    ["bearer secret-fixture", "bearer-other-case"],
+    ["Bearer secret-fixture", "bearer"],
+    ["Basic secret-fixture", "basic"],
+    ["secret-fixture", "no-scheme"],
+    ["Fixture secret-fixture", "other-scheme"],
+  ]) {
+    const headers = new Headers({ authorization: value });
+    const evidence = refusalOccurrenceEvidence(
+      describeHttpCaller(
+        new NextRequest(`${coreEnv.NEXT_PUBLIC_APP_URL}/api/en-US/credits`, {
+          headers,
+        }),
+      ),
+      headers,
+    );
+    expect(evidence.authorizationForm).toBe(form);
+    expect(JSON.stringify(evidence)).not.toContain("secret-fixture");
+  }
 });
 
 it("retains document and renewal cookie states for ordinary same-origin API refusals", () => {

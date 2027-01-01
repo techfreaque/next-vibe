@@ -179,6 +179,12 @@ export async function listMessages(
         ),
         fetchSite:
           httpCallerForLogger(logger)?.requestContext?.fetchSite ?? null,
+        // An address opened in a tab is a document, a call by a page or an
+        // extension is not (prod K4LG7XX232rUITQz 2026-12-31: site "none").
+        fetchMode:
+          httpCallerForLogger(logger)?.requestContext?.fetchMode ?? null,
+        fetchDestination:
+          httpCallerForLogger(logger)?.requestContext?.fetchDestination ?? null,
         ...deletionEvidence,
       };
       const failure = withRouteFailureSource(

@@ -259,6 +259,8 @@ it("answers a tombstoned thread as gone and counts the owner's stale private rea
             hasHttpRequest: true,
             userAgentFamily: "none",
             fetchSite: null,
+            fetchMode: null,
+            fetchDestination: null,
             threadDeletion: "deleted-on-this-instance",
             deletionAgeMs: expect.any(Number),
           },
