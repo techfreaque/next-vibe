@@ -88,8 +88,8 @@ import {
   pickExistingBooking,
   readExistingBookingLink,
 } from "../../shared/existing-booking-match";
+import { owedBill } from "../../shared/overdue";
 import { getBillReverseChargeSupplier } from "../../shared/reverse-charge";
-import { UNPAID_BILL } from "../../shared/unpaid";
 import type { BillGetResponseOutput, BillGetUrlPathParams } from "./definition";
 import { ExistingBookingState } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -518,9 +518,11 @@ export class BillGetRepository {
                 and(
                   eq(paymentBills.companyId, bill.companyId),
                   eq(paymentBills.currency, bill.currency),
-                  inArray(paymentBills.status, UNPAID_BILL),
-                  // Bills from mail or bank often carry only the name.
-                  eq(paymentBills.supplierName, bill.supplierName),
+                  owedBill(),
+                  // Without a contact the name is all there is.
+                  tierVendorId
+                    ? eq(paymentBills.vendorId, tierVendorId)
+                    : eq(paymentBills.supplierName, bill.supplierName),
                 ),
               )
           )[0]

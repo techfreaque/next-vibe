@@ -72,8 +72,12 @@ import {
   readBillWriteOffUnits,
 } from "../shared/credit-cost";
 import { readBillDuplicates } from "../shared/duplicates";
-import { overdueBill, payableBill } from "../shared/overdue";
-import { UNPAID_BILL } from "../shared/unpaid";
+import {
+  overdueBill,
+  owedBill,
+  payableBill,
+  UNPAID_BILL,
+} from "../shared/overdue";
 import {
   billCollectionColumns,
   billCollectionRow,
@@ -315,9 +319,7 @@ export class BillListRepository {
         inArray(paymentBills.companyId, companyIds),
         status,
         data.billIds ? inArray(paymentBills.id, data.billIds) : undefined,
-        data.unpaid
-          ? and(inArray(paymentBills.status, UNPAID_BILL), sql`not ${receipt}`)
-          : undefined,
+        data.unpaid ? owedBill() : undefined,
         data.needsReview
           ? and(
               inArray(paymentBills.status, [

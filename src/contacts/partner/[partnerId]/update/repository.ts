@@ -17,6 +17,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { moveBillsToAccount } from "@/payment/bill/shared/supplier";
 
 import { type ContactPartner, contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
@@ -105,6 +106,9 @@ export class PartnerUpdateRepository {
             message: t("errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
+        }
+        if (row.iban && row.iban !== partner.iban) {
+          await moveBillsToAccount(tx, row, { iban: row.iban, bic: row.bic });
         }
         const invoiceAddress = await saveInvoiceAddress(tx, row, data);
         logger.info("Contact partner updated", { partnerId: row.id });

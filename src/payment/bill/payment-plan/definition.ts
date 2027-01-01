@@ -372,6 +372,11 @@ const { GET } = createEndpoint({
       savable: ["status", "overdue", "blocked"],
       presets: [
         {
+          id: "planned",
+          title: "enums.planStatus.planned",
+          request: { status: PlanStatus.PLANNED },
+        },
+        {
           id: "overdue",
           title: "fields.isOverdue",
           request: { overdue: true },

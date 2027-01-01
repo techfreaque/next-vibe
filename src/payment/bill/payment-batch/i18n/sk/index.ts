@@ -509,7 +509,7 @@ export const translations: typeof enTranslations = {
   },
   fileAgain: {
     title: "Tento súbor už bol vytvorený",
-    body: "Ak ho banka už má, nenahrávajte ho znova. Zaplatila by dvakrát.",
+    body: "Ak banka už má tento súbor, nenahrávajte ho znova. Zaplatila by dvakrát.",
   },
   inRun: {
     open: "Táto faktúra je v dávke {{batchNumber}}. Ak ju chcete zaplatiť inak, najprv ju z dávky vyberte.",

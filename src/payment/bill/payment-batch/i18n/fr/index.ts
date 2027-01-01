@@ -524,7 +524,7 @@ export const translations: typeof enTranslations = {
   },
   fileAgain: {
     title: "Ce fichier a déjà été créé",
-    body: "Si la banque l'a déjà, ne le déposez pas une deuxième fois. Elle paierait deux fois.",
+    body: "Si la banque a déjà le fichier, ne le déposez pas une deuxième fois. Elle paierait deux fois.",
   },
   inRun: {
     open: "Cette facture est dans le lot {{batchNumber}}. Pour la payer autrement, retirez-la d'abord de ce lot.",

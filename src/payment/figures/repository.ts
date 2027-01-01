@@ -52,7 +52,7 @@ import {
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { documentRowTone } from "@/finance/document-status";
 
-import { UNPAID_BILL } from "../bill/shared/unpaid";
+import { owedBill } from "../bill/shared/overdue";
 import { paymentBills, paymentEstimates, paymentInvoices } from "../db";
 import { BillStatus, EstimateStatus, InvoiceStatus } from "../enum";
 import { scopedTranslation as paymentTranslation } from "../i18n";
@@ -311,7 +311,7 @@ async function readUnpaidBills({
     .where(
       and(
         eq(paymentBills.companyId, companyId),
-        inArray(paymentBills.status, UNPAID_BILL),
+        owedBill(),
         sql`${openAmount} > 0`,
       ),
     )

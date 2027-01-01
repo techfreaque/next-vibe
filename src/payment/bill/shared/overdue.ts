@@ -6,6 +6,21 @@ import { supplierPaymentReceipt } from "@/finance/supplier-evidence/awaiting-ban
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
+/** A bill in one of these states still has to be paid. */
+export const UNPAID_BILL = [
+  BillStatus.RECEIVED,
+  BillStatus.APPROVED,
+  BillStatus.DISPUTED,
+];
+
+/** What the company owes: an unpaid bill no receipt calls paid. */
+export function owedBill(): SQL | undefined {
+  return and(
+    inArray(paymentBills.status, UNPAID_BILL),
+    sql`not ${supplierPaymentReceipt()}`,
+  );
+}
+
 /** Still to be paid: received or approved, and no receipt says it is paid. */
 export function payableBill(): SQL | undefined {
   return and(

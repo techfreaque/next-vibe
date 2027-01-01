@@ -41,6 +41,7 @@ import {
 import { paymentBillLines, paymentBills } from "../../db";
 import { hasExactIncomingBill } from "../shared/duplicates";
 import { billLineRefsInCompany } from "../shared/line-refs";
+import { findSupplierByName } from "../shared/supplier";
 import { calculateBillLine, summarizeBillLines } from "./amounts";
 import { billDateToday, billDueDateFromTerms } from "./dates";
 import type {
@@ -199,7 +200,13 @@ export class BillCreateRepository {
             });
           }
         }
-        const vendorId = data.vendorId ?? order?.vendorId;
+        // A typed name that is exactly one contact is that supplier.
+        const vendorId =
+          data.vendorId ??
+          order?.vendorId ??
+          (data.supplierName
+            ? await findSupplierByName(tx, data.companyId, data.supplierName)
+            : null);
         if (vendorId) {
           await markPartnerAsSupplier(tx, data.companyId, vendorId);
         }

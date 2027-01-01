@@ -18,6 +18,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 
 import { resolveCompanyDebtorBank } from "../payment-batch/model";
+import { bankPayDay } from "../payment-batch/problems";
 import type { PaymentPlanRequest, PaymentPlanResponse } from "./definition";
 import { PlanStatus, type PlanStatusValue } from "./enum";
 import { paymentPlanFigures } from "./figures";
@@ -190,20 +191,18 @@ export class PaymentPlanRepository {
       }
 
       for (const row of shown) {
-        if (row.status === PlanStatus.PLANNED) {
-          // A day that is over lands on today: the bill can still go out then.
-          const date = row.plannedDate < today ? today : row.plannedDate;
-          const key = `${date}|${row.currency}`;
-          const day = days.get(key) ?? {
-            date,
-            currency: row.currency,
-            cents: 0,
-            bills: 0,
-          };
-          day.cents += row.plannedCents;
-          day.bills += 1;
-          days.set(key, day);
-        }
+        // A day that is over lands on today: the bill can still go out then.
+        const date = bankPayDay(row.plannedDate, today);
+        const key = `${date}|${row.currency}`;
+        const day = days.get(key) ?? {
+          date,
+          currency: row.currency,
+          cents: 0,
+          bills: 0,
+        };
+        day.cents += row.plannedCents;
+        day.bills += 1;
+        days.set(key, day);
       }
 
       const withStatus = (status: PlanStatusValue): number =>

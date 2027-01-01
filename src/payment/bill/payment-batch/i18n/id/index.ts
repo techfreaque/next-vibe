@@ -514,7 +514,7 @@ export const translations: typeof enTranslations = {
   },
   fileAgain: {
     title: "File ini sudah pernah dibuat",
-    body: "Jika bank sudah menerimanya, jangan unggah lagi. Bank akan membayar dua kali.",
+    body: "Jika bank sudah menerima file ini, jangan unggah lagi. Bank akan membayar dua kali.",
   },
   inRun: {
     open: "Tagihan ini ada di batch {{batchNumber}}. Untuk membayarnya dengan cara lain, keluarkan dulu dari batch itu.",

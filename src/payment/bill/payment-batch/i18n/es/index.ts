@@ -519,7 +519,7 @@ export const translations: typeof enTranslations = {
   },
   fileAgain: {
     title: "Este archivo ya se creó antes",
-    body: "Si el banco ya lo tiene, no lo subas otra vez. Pagaría dos veces.",
+    body: "Si el banco ya tiene el archivo, no lo subas otra vez. Pagaría dos veces.",
   },
   inRun: {
     open: "Esta factura está en la remesa {{batchNumber}}. Para pagarla de otra forma, sácala primero de la remesa.",

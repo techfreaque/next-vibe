@@ -4,7 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
-import { payableBill } from "@/payment/bill/shared/overdue";
+import { owedBill } from "@/payment/bill/shared/overdue";
 import { paymentBills } from "@/payment/db";
 
 /** What the company still has to pay each supplier, per currency. */
@@ -35,7 +35,7 @@ export async function readPartnerBillBalances(
       and(
         inArray(paymentBills.companyId, companyIds),
         inArray(paymentBills.vendorId, vendorIds),
-        payableBill(),
+        owedBill(),
         sql`${open} > 0`,
       ),
     )

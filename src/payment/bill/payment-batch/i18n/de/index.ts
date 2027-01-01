@@ -527,7 +527,7 @@ export const translations: typeof enTranslations = {
   },
   fileAgain: {
     title: "Diese Datei gab es schon einmal",
-    body: "Hat die Bank sie schon, lade sie nicht noch einmal hoch. Sonst zahlt sie doppelt.",
+    body: "Hat die Bank die Datei schon, lade sie nicht noch einmal hoch. Sonst zahlt sie doppelt.",
   },
   inRun: {
     open: "Diese Rechnung ist im Zahlungslauf {{batchNumber}}. Willst du sie anders bezahlen, nimm sie dort zuerst heraus.",

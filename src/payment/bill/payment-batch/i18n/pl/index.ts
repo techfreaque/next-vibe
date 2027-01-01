@@ -512,7 +512,7 @@ export const translations: typeof enTranslations = {
   },
   fileAgain: {
     title: "Ten plik był już utworzony",
-    body: "Jeśli bank już go ma, nie wgrywaj go ponownie. Zapłaciłby dwa razy.",
+    body: "Jeśli bank już ma ten plik, nie wgrywaj go ponownie. Zapłaciłby dwa razy.",
   },
   inRun: {
     open: "Ta faktura jest w paczce {{batchNumber}}. Żeby zapłacić inaczej, najpierw usuń ją z tej paczki.",

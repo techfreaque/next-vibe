@@ -392,6 +392,7 @@ export async function seedDemoDocuments(
         await tx.insert(paymentBills).values({
           id: billId,
           companyId,
+          vendorId: vendor.id,
           supplierName: vendor.name,
           supplierVatNumber: vendor.vatNumber,
           billNumber,

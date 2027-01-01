@@ -507,7 +507,7 @@ export const translations = {
   },
   fileAgain: {
     title: "This file was made before",
-    body: "If the bank already has it, do not upload it again. It would pay twice.",
+    body: "If the bank already has the file, do not upload it again. It would pay twice.",
   },
   inRun: {
     open: "This bill is in payment run {{batchNumber}}. To pay it another way, take it out of that run first.",

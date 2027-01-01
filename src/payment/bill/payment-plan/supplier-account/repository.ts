@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -22,7 +22,6 @@ import { contactPartners } from "@/contacts/db";
 import { companyPaymentSettings, paymentBills } from "@/payment/db";
 
 import { checkPayments } from "../../payment-batch/check-payments";
-import { extractBillBankDetails } from "../../payment-batch/model";
 import { paymentProblemText } from "../../payment-batch/problems";
 import {
   isValidBic,
@@ -30,6 +29,7 @@ import {
   normalizeBic,
   normalizeIban,
 } from "../../payment-batch/sepa-pain001";
+import { moveBillsToAccount, supplierOfBill } from "../../shared/supplier";
 import { scopedTranslation } from "../i18n";
 import { loadPaymentPlan, todayIso } from "../shared/load-plan";
 import type {
@@ -179,30 +179,26 @@ export class SupplierAccountRepository {
               userId,
             );
           }
-          if (bill.vendorId) {
+          const supplierId = await supplierOfBill(tx, bill);
+          if (supplierId) {
             await tx
               .update(contactPartners)
               .set({ iban, bic, updatedAt: new Date() })
               .where(
                 and(
-                  eq(contactPartners.id, bill.vendorId),
+                  eq(contactPartners.id, supplierId),
                   eq(contactPartners.companyId, companyId),
                 ),
               );
-          }
-          // The account on the bill wins over the contact's, so it moves too.
-          if (!bill.vendorId || extractBillBankDetails(bill.metadata).iban) {
-            await tx
-              .update(paymentBills)
-              .set({
-                metadata: sql`coalesce(${paymentBills.metadata}, '{}'::jsonb) || ${JSON.stringify({ creditorIban: iban, creditorBic: bic ?? "" })}::jsonb`,
-                updatedAt: new Date(),
-              })
-              .where(eq(paymentBills.id, bill.id));
+            await moveBillsToAccount(
+              tx,
+              { id: supplierId, companyId },
+              { iban, bic },
+            );
           }
           logger.info("Supplier bank account saved", {
             billId: bill.id,
-            vendorId: bill.vendorId,
+            vendorId: supplierId,
             confirmedShared: Boolean(shared),
           });
           return success({ supplierName: bill.supplierName, savedIban: iban });

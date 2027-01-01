@@ -17,6 +17,7 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus } from "@/payment/enum";
 import {
@@ -291,6 +292,7 @@ beforeAll(async () => {
 
 beforeAll(async () => {
   // Bill open balances also subtract bank-split allocations and supplier credit notes.
+  await pg.exec(CONTACT_PARTNERS_TEST_DDL);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await pg.exec(
     "CREATE TABLE IF NOT EXISTS supplier_evidence_records (id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_id uuid, kind text NOT NULL)",
@@ -1739,6 +1741,70 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     if (!exportCancelled.success) {
       expect(exportCancelled.errorType).toBe(ErrorResponseTypes.CONFLICT);
     }
+  });
+
+  it("saves a supplier's account once for all of its bills", async () => {
+    const { SupplierAccountRepository } =
+      await import("../payment-plan/supplier-account/repository");
+    const { extractBillBankDetails } = await import("./model");
+    const { readPartnerBillBalances } =
+      await import("@/contacts/partner/shared/bill-balances");
+    const bill = (
+      billNumber: string,
+      supplierName: string,
+      metadata?: Record<string, string>,
+    ): Promise<string> =>
+      insertBill({
+        supplierName,
+        billNumber,
+        status: BillStatus.APPROVED,
+        total: 60,
+        metadata,
+      });
+    const first = await bill("ONCE-1", "Once Paper GmbH");
+    await bill("ONCE-2", " once  paper GmbH", {
+      supplierIban: CREDITOR_IBAN_AT,
+    });
+    const save = (
+      billId: string,
+      iban: string,
+    ): ReturnType<typeof SupplierAccountRepository.save> =>
+      SupplierAccountRepository.save(
+        { billId, iban },
+        makerAccountantId,
+        logger,
+        defaultLocale,
+      );
+    const account = "AT022050302101023600";
+    expect(await save(first, account)).toMatchObject({ success: true });
+    const { rows } = await pg.query<{
+      vendor_id: string;
+      iban: string;
+      metadata: Record<string, string>;
+    }>(
+      `SELECT b.vendor_id, c.iban, b.metadata FROM payment_bills b
+         JOIN contact_partners c ON c.id = b.vendor_id
+        WHERE b.bill_number LIKE 'ONCE-%' ORDER BY b.bill_number`,
+    );
+    expect(rows).toHaveLength(2);
+    const [one, two] = rows;
+    expect(one?.vendor_id).toBe(two?.vendor_id ?? "");
+    expect(one?.iban).toBe(account);
+    // The account printed on a bill would win, so it moves along.
+    expect(extractBillBankDetails(two?.metadata ?? null).iban).toBe(account);
+    // And the contact owes what its bills say.
+    const owed = await readPartnerBillBalances(
+      [companyId],
+      [one?.vendor_id ?? ""],
+    );
+    expect([...owed.values()].flat()).toMatchObject([
+      { currency: "EUR", amount: 120 },
+    ]);
+    // Our own account is an input mistake, not the question about sharing.
+    expect(await save(first, DEBTOR_IBAN_DE)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
   });
 
   it("changes, sends, updates and pays a draft, and never lets money go to the wrong account", async () => {

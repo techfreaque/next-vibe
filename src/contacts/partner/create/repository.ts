@@ -17,6 +17,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { linkSupplierBills } from "@/payment/bill/shared/supplier";
 
 import { contactPartners } from "../../db";
 import { PartnerAddressType, PartnerKind } from "../../enum";
@@ -99,6 +100,9 @@ export class PartnerCreateRepository {
           .returning();
         if (created) {
           await saveInvoiceAddress(tx, created, data);
+          if (created.isVendor) {
+            await linkSupplierBills(tx, created);
+          }
         }
         return created;
       });

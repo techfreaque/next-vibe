@@ -81,6 +81,9 @@ it("keeps amounts separated by currency and excludes bills already paid or still
         ('${companyId}', 'EUR', '${BillStatus.PAID}', 11.19, now(), 'R-1', now()),
         ('${companyId}', 'EUR', '${BillStatus.PAID}', 7, '2001-01-01', 'R-0', '2001-01-01');
     `);
+    await pg.exec(
+      "ALTER TABLE payment_bills ADD COLUMN IF NOT EXISTS metadata jsonb; CREATE TABLE supplier_evidence_records (id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_id uuid, kind text NOT NULL)",
+    );
     await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
     const { PaymentFiguresRepository } = await import("./repository");
     const logger = createEndpointLogger(false, defaultLocale);
