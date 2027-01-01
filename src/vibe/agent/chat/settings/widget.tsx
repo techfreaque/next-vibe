@@ -584,9 +584,6 @@ function FavSlotCollapsed({
                       perAnswer
                       className="text-xs text-muted-foreground"
                       locale={locale}
-                      // Rendered inside the slot <Button>: the popover trigger
-                      // would be a nested <button> (hydration error).
-                      interactive={false}
                     />
                   </>
                 )

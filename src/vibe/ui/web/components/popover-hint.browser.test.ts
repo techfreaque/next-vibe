@@ -176,8 +176,11 @@ describe("info popover with mouse and keyboard", () => {
     const page = await openPage(DESKTOP, false);
     const trigger = page.getByRole("button", { name: "368K Tokens" });
     await trigger.focus();
-    await page.keyboard.press("Enter");
+    // Focus alone shows it, Enter steps into it.
     const dialog = page.getByRole("dialog", { name: "368K Tokens" });
+    await dialog.waitFor();
+    await trigger.and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Enter");
     await dialog.and(page.locator(":focus-within")).waitFor();
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });

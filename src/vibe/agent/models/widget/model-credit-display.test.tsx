@@ -46,7 +46,6 @@ test("credit badges use the decimal separator of the site locale", () => {
         modelId={model.id}
         modelOption={model}
         locale={locale}
-        interactive={false}
         showMoney={false}
       />,
     );
@@ -72,7 +71,6 @@ test("token-priced chat badges identify the message price as an estimate", () =>
       modelId={model.id}
       modelOption={model}
       locale="en-US"
-      interactive={false}
       showMoney={false}
     />,
   );
@@ -97,7 +95,6 @@ test("token-priced chat badges identify the message price as an estimate", () =>
         modelId={model.id}
         modelOption={model}
         locale="en-US"
-        interactive={false}
         showMoney={false}
       />
     </ChatPriceContext.Provider>,
@@ -123,12 +120,11 @@ test("chat picker shows the price per answer under the shared basis", () => {
         locale="en-US"
         perAnswer
         variant="text"
-        interactive={false}
       />
     </>,
   );
   expect(html.match(/usually costs/g)).toHaveLength(1);
-  expect(html).toMatch(/>~[\d.]+ credits? per answer<\/span>$/);
+  expect(html).toMatch(/>~[\d.]+ credits? per answer<\/span>/);
 });
 
 test("the price beside a model name has two digits and the right plural", () => {
@@ -163,7 +159,6 @@ test("Whisper Large V3 shows its listed rate as an estimate on both the direct a
         modelId={model.id}
         modelOption={model}
         locale="en-US"
-        interactive={false}
       />,
     );
     // Billed at the provider's reported charge, so the listed rate is "~"
@@ -175,7 +170,6 @@ test("Whisper Large V3 shows its listed rate as an estimate on both the direct a
     <ModelCreditDisplay
       modelId={SttModelId.OPENAI_WHISPER}
       locale="en-US"
-      interactive={false}
     />,
   );
   expect(fixed).toContain("credits/min");
@@ -196,7 +190,6 @@ test("the owner sees their subscription instead of a credit price on subscriptio
         modelId={model.id}
         modelOption={model}
         locale="en-US"
-        interactive={false}
         viewerIsOwner
       />,
     );
@@ -208,7 +201,6 @@ test("the owner sees their subscription instead of a credit price on subscriptio
         modelId={model.id}
         modelOption={model}
         locale="en-US"
-        interactive={false}
       />,
     );
     expect(other).not.toContain("Your subscription");
@@ -225,7 +217,6 @@ test("the owner sees their subscription instead of a credit price on subscriptio
       modelId={paid.id}
       modelOption={paid}
       locale="en-US"
-      interactive={false}
       viewerIsOwner
     />,
   );
@@ -248,7 +239,6 @@ test("the open chat's route sets the price, also for a listed cheaper route", ()
       modelId={option.id}
       modelOption={option}
       locale="en-US"
-      interactive={false}
       showMoney={false}
     />
   );
@@ -275,7 +265,6 @@ test("a listed price is one this instance can charge", async () => {
         <ModelCreditDisplay
           modelId={id}
           locale="en-US"
-          interactive={false}
           showMoney={false}
         />
       </AgentAvailabilityProvider>,

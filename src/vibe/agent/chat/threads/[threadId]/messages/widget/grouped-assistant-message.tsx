@@ -1207,6 +1207,7 @@ const MessageActionsWrapper = memo(function MessageActionsWrapper({
       cacheWriteTokens={cacheWriteTokens}
       timeToFirstToken={timeToFirstToken}
       streamingTime={streamingTime}
+      modelId={allMessages.findLast((message) => message.model)?.model}
       creditCost={creditCost}
       includesEarlierTurns={allMessages.some(
         (message) => message.metadata?.turnMeter?.includesEarlierTurns,

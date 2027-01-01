@@ -129,7 +129,6 @@ function PlainPrice({
         <ModelCreditDisplay
           modelId={entry.modelId}
           variant="text"
-          interactive={false}
           locale={locale}
           numberOnly
           moneyClassName="text-[15px] text-muted-foreground"
@@ -223,7 +222,6 @@ function EntryRow({
         <ModelCreditDisplay
           modelId={entry.modelId}
           variant="text"
-          interactive={false}
           locale={locale}
           className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground min-[480px]:text-right"
         />

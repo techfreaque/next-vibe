@@ -7,6 +7,7 @@
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
 import { formatChatPriceLabel } from "next-vibe/agent/models/pricing/price-label";
 import { TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
+import { ModelPriceHint } from "next-vibe/agent/models/widget/model-credit-display";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
 import type { SkillLandingPageT } from "next-vibe/agent/skills/[id]/landing/i18n";
 import type { SkillMessagePrice } from "next-vibe/agent/skills/[id]/landing/message-price";
@@ -149,7 +150,13 @@ export function PriceText({
       className={cn("inline-flex flex-wrap items-baseline gap-x-2", className)}
     >
       <Span className="font-semibold text-foreground">
-        {priceLabel(price, view.t, view.locale, short)}
+        <ModelPriceHint
+          modelId={price.modelId}
+          viewerIsOwner={price.ownerSubscription !== undefined}
+          locale={view.locale}
+        >
+          {priceLabel(price, view.t, view.locale, short)}
+        </ModelPriceHint>
       </Span>
       {price.ownerSubscription && (
         <Span className="whitespace-nowrap text-muted-foreground">

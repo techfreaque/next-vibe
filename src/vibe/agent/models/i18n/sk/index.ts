@@ -236,7 +236,6 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Cena sa mení",
-      approxPerMsg: "Približne {{cost}} kreditov za správu",
       chatReplyEstimate: "Asi {{cost}} kreditov · tento chat",
       perAnswer: {
         one: "asi {{count}} kredit za odpoveď",
@@ -247,97 +246,20 @@ export const translations: typeof enTranslations = {
       exactPerMsg: "Kredity za požiadavku: {{cost}}",
       perImg: "Kredity za obrázok: {{cost}}",
       perClip: "Kredity za klip: {{cost}}",
-      ratePerChar: "Kredity za znak: {{rate}}",
-      ratePerSec: "Kredity za sekundu: {{rate}}",
-      approxChars: "Znaky: ≈ {{count}}",
-      seconds: "{{count}} s",
-      lessThanMin: "< 0,1",
     },
     tokenBased: {
       comparison:
         "Toľko zvyčajne stojí odpoveď. Dlhé čety, súbory a hľadanie na webe stoja viac.",
       comparisonInChat:
         "Odhad kreditov za ďalšiu odpoveď v tomto chate. Dlhšie správy a používanie nástrojov môžu zvýšiť cenu.",
-      listedRates:
-        "Cenník za {{tokens}} tokenov: {{input}} kreditov za vstup a {{output}} za textový výstup.",
-      chatBasis:
-        "Odpoveď tu zvyčajne spotrebuje asi {{input}} vstupných a {{output}} výstupných tokenov vrátane použitia nástrojov. Zľava za vyrovnávaciu pamäť je už započítaná.",
-      header: "Odhad ceny za správu",
-      costRangeLabel: "Bežný rozsah v kreditoch:",
-      costRangeValue: "{{min}} až {{max}}",
-      examplesLabel: "Príklady:",
-      examples: {
-        short: "Krátky rozhovor",
-        medium: "Stredne dlhý rozhovor",
-        long: "Dlhý rozhovor",
-      },
-      triggersCompacting: "⚡ Spustí automatické zhrnutie",
-      tokensCount: "Počet tokenov: {{count}}",
-      explanation:
-        "Každá požiadavka spotrebuje tokeny na kontext konverzácie, výsledky nástrojov a odpoveď modelu vrátane uvažovania, ktoré vykáže poskytovateľ. Jedna správa môže spustiť viac požiadaviek. Viac kontextu alebo častejšie používanie nástrojov môže zvýšiť celkovú cenu.",
-      compactingLabel: "✨ Automatické zhrnutie:",
-      compactingExplanation:
-        " Po dosiahnutí limitu tokenov ({{threshold}}) sa staršie správy automaticky zhrnú. Kontext sa zachová a náklady klesnú.",
-    },
-    fixed: {
-      title: "Cena modelu {{model}}",
-      freeDescription: "Tento model nečerpá kredity.",
-      fixedDescription:
-        "Každá požiadavka na tento model stojí rovnako, krátka aj dlhá.",
-      costPerMessage: "Cena za požiadavku:",
-      freeExplanation: "Model je bezplatný a nemá limit používania.",
-      freeHighlight: "Hodí sa na testovanie a skúšanie.",
-      simpleLabel: "Pevná cena:",
-      simpleExplanation:
-        " Bežná odpoveď je jedna požiadavka. Keď model použije nástroj, napríklad na vytvorenie obrázka, každý krok pridá ďalšiu.",
     },
     media: {
       sttVariablePrice:
         "Ak poskytovateľ uvedie účtovanú sumu, kredity sa vypočítajú z tejto sumy.",
       sttVariablePriceMeta:
         "Prepisujte zvuk pomocou modelu {{model}}. Cena v kreditoch sa môže líšiť podľa prepisu a sumy, ktorú poskytovateľ uvedie.",
-      perImage: "za obrázok",
-      perClip: "za klip",
-      perSecond: "za sekundu",
-      perClipDuration: "za klip ({{duration}} s)",
-      costPerImage: "Cena za obrázok:",
-      costPerClip: "Cena za klip:",
-      costPerSecond: "Cena za sekundu:",
-      imageDescription:
-        "Cena za vytvorený obrázok je pevná pri každom rozlíšení.",
-      clipDescription: "Cena za vytvorený zvukový klip je pevná.",
-      videoDescription:
-        "Účtujeme za každú sekundu vytvoreného videa. Predvolená dĺžka: {{duration}} s.",
-      ttsDescription: "Účtujeme za každý znak prevedený na reč.",
-      ttsPricing: "Sadzba:",
-      ttsScenarios: {
-        short: "Krátka veta",
-        medium: "Bežná správa",
-        long: "Dlhý článok",
-      },
-      ttsExample:
-        "Správa so 100 slovami (asi 600 znakov). Cena v kreditoch: ≈ {{count}}.",
-      sttDescription: "Účtujeme za každú sekundu prepísaného zvuku.",
-      sttPricing: "Sadzba:",
-      sttScenarios: {
-        short: "Krátka hlasová poznámka",
-        medium: "Hlasová správa",
-        long: "Celá minúta",
-      },
-      sttExample: "Minútová nahrávka. Cena v kreditoch: ≈ {{count}}.",
-      costPerChar: "Cena za znak:",
-      costPerClipMusic: "Cena za klip:",
-      videoBreakdown:
-        "Kredity: {{costPerSecond}} za sekundu × {{duration}} s = {{total}}",
-      imageHeader: "Cena za vytvorenie obrázka",
-      videoHeader: "Cena za vytvorenie videa",
-      musicHeader: "Cena za vytvorenie hudby",
-      ttsHeader: "Cena za prevod textu na reč",
-      sttHeader: "Cena za prepis reči na text",
     },
     creditValue: "1 kredit = {{value}}",
-    freePlanAnswers:
-      "Bezplatný plán ({{credits}} kreditov mesačne): asi {{count}} odpovedí podľa priemeru používateľov.",
   },
   modelUtilities: {
     adultExplicit: "Explicitný obsah pre dospelých",

@@ -68,6 +68,7 @@ import { scopedTranslation } from "../i18n";
 import { modelProviders } from "../models";
 import type { MediaRefusalQuote } from "../pricing/media-refusal";
 import { MediaRefusalWarning } from "./media-refusal-warning";
+import { ModelPriceHint } from "./model-credit-display";
 import { ContentTierHelp, ModelRowContent } from "./model-row";
 import { CONTENT_GROUP_ORDER } from "./model-sort";
 import { VoiceSampleButton } from "./voice-sample-button";
@@ -75,6 +76,8 @@ import { VoiceSampleButton } from "./voice-sample-button";
 export { CONTENT_GROUP_ORDER } from "./model-sort";
 
 /** One selectable model. Serializable: pages build it on the server. */
+const SEPARATOR = " · ";
+
 export interface ModelPickerItem {
   id: string;
   name: string;
@@ -661,7 +664,10 @@ export function ModelPicker({
                   subtitle={
                     <>
                       <Span className="font-medium text-foreground/80 sm:hidden">
-                        {`${selected.priceLabel} · `}
+                        <ModelPriceHint modelId={selected.id} locale={locale}>
+                          {selected.priceLabel}
+                        </ModelPriceHint>
+                        {SEPARATOR}
                       </Span>
                       {subtitle(selected, null)}
                     </>
@@ -669,7 +675,9 @@ export function ModelPicker({
                   trailing={
                     <>
                       <Span className="hidden text-xs font-medium tabular-nums text-foreground sm:inline">
-                        {selected.priceLabel}
+                        <ModelPriceHint modelId={selected.id} locale={locale}>
+                          {selected.priceLabel}
+                        </ModelPriceHint>
                       </Span>
                       <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
                     </>
@@ -916,7 +924,12 @@ export function ModelPicker({
                                   <>
                                     {subtitle(item, detail(item))}
                                     <Span className="block tabular-nums sm:hidden">
-                                      {item.priceLabel}
+                                      <ModelPriceHint
+                                        modelId={item.id}
+                                        locale={locale}
+                                      >
+                                        {item.priceLabel}
+                                      </ModelPriceHint>
                                     </Span>
                                     <MediaRefusalWarning
                                       quote={item.refusalQuote}
@@ -927,7 +940,12 @@ export function ModelPicker({
                                 trailing={
                                   <>
                                     <Span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">
-                                      {item.priceLabel}
+                                      <ModelPriceHint
+                                        modelId={item.id}
+                                        locale={locale}
+                                      >
+                                        {item.priceLabel}
+                                      </ModelPriceHint>
                                     </Span>
                                     <Check
                                       className={cn(

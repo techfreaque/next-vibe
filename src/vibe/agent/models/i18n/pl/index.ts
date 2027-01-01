@@ -236,7 +236,6 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Cena zmienna",
-      approxPerMsg: "Ok. {{cost}} kred. za wiadomość",
       chatReplyEstimate: "Ok. {{cost}} kred. · ten czat",
       perAnswer: {
         one: "ok. {{count}} kredyt za odpowiedź",
@@ -247,97 +246,20 @@ export const translations: typeof enTranslations = {
       exactPerMsg: "{{cost}} kredytów/zapytanie",
       perImg: "{{cost}} kredytów/obraz",
       perClip: "{{cost}} kredytów/klip",
-      ratePerChar: "{{rate}} kredytów/znak",
-      ratePerSec: "{{rate}} kredytów/s",
-      approxChars: "~{{count}} znaków",
-      seconds: "{{count}}s",
-      lessThanMin: "<0,1",
     },
     tokenBased: {
       comparison:
         "Tyle zwykle kosztuje odpowiedź. Długie czaty, pliki i szukanie w sieci kosztują więcej.",
       comparisonInChat:
         "Szacunkowy koszt kolejnej odpowiedzi w tym czacie, w kredytach. Dłuższe wiadomości i użycie narzędzi mogą zwiększyć koszt.",
-      listedRates:
-        "Stawki za {{tokens}} tokenów: {{input}} kred. za wejście i {{output}} kred. za tekst odpowiedzi.",
-      chatBasis:
-        "Odpowiedź zużywa tu zwykle około {{input}} tokenów wejściowych i {{output}} wyjściowych, razem z użyciem narzędzi. Zniżka za pamięć podręczną jest już wliczona.",
-      header: "Szacowany koszt za wiadomość",
-      costRangeLabel: "Typowy zakres:",
-      costRangeValue: "{{min}} - {{max}} kredytów",
-      examplesLabel: "Przykłady:",
-      examples: {
-        short: "Krótka rozmowa",
-        medium: "Średnia rozmowa",
-        long: "Długa rozmowa",
-      },
-      triggersCompacting: "⚡ Aktywuje kompresję",
-      tokensCount: "{{count}} tokenów",
-      explanation:
-        "Każde żądanie zużywa tokeny na kontekst rozmowy, wyniki narzędzi i odpowiedź modelu, w tym rozumowanie wykazane przez dostawcę. Jedna tura może obejmować kilka żądań. Więcej kontekstu lub częstsze użycie narzędzi może podnieść łączny koszt.",
-      compactingLabel: "✨ Auto-kompresja:",
-      compactingExplanation:
-        " Przy {{threshold}} tokenów starsze wiadomości są automatycznie streszczane, aby zmniejszyć koszty przy zachowaniu kontekstu.",
-    },
-    fixed: {
-      title: "Cennik dla {{model}}",
-      freeDescription: "Ten model jest całkowicie darmowy, bez kosztów.",
-      fixedDescription:
-        "Każde zapytanie do tego modelu kosztuje tyle samo, krótkie czy długie.",
-      costPerMessage: "Koszt zapytania:",
-      freeExplanation: "To darmowy model bez ograniczeń użytkowania.",
-      freeHighlight: "Idealny do testowania i eksperymentowania.",
-      simpleLabel: "Stała cena:",
-      simpleExplanation:
-        " Zwykła odpowiedź to jedno zapytanie. Gdy model używa narzędzia, na przykład tworzy obraz, każdy krok to kolejne zapytanie.",
     },
     media: {
       sttVariablePrice:
         "Gdy dostawca poda naliczoną kwotę, na jej podstawie obliczamy liczbę kredytów.",
       sttVariablePriceMeta:
         "Zamień nagrania na tekst za pomocą modelu {{model}}. Koszt w kredytach zależy od transkrypcji i kwoty naliczonej przez dostawcę, jeśli ją poda.",
-      perImage: "za obraz",
-      perClip: "za klip",
-      perSecond: "za sekundę",
-      perClipDuration: "za klip ({{duration}}s)",
-      costPerImage: "Koszt za obraz:",
-      costPerClip: "Koszt za klip:",
-      costPerSecond: "Koszt za sekundę:",
-      imageDescription:
-        "Stały koszt za wygenerowany obraz, niezależnie od rozdzielczości.",
-      clipDescription: "Stały koszt za wygenerowany klip audio.",
-      videoDescription:
-        "Naliczanie za sekundę wygenerowanego wideo (domyślnie {{duration}}s).",
-      ttsDescription: "Naliczanie za każdy znak przekształcany w mowę.",
-      ttsPricing: "Stawka:",
-      ttsScenarios: {
-        short: "Krótkie zdanie",
-        medium: "Typowa wiadomość",
-        long: "Długi artykuł",
-      },
-      ttsExample:
-        "Wiadomość 100 słów (~600 znaków) kosztuje ~{{count}} kredytów",
-      sttDescription: "Naliczanie za sekundę transkrybowanego audio.",
-      sttPricing: "Stawka:",
-      sttScenarios: {
-        short: "Krótka notatka głosowa",
-        medium: "Wiadomość głosowa",
-        long: "Pełna minuta",
-      },
-      sttExample: "Nagranie 1-minutowe kosztuje ~{{count}} kredytów",
-      costPerChar: "Koszt za znak:",
-      costPerClipMusic: "Koszt za klip:",
-      videoBreakdown:
-        "{{costPerSecond}} kredytów/s × {{duration}}s = {{total}} kredytów",
-      imageHeader: "Koszt generowania obrazu",
-      videoHeader: "Koszt generowania wideo",
-      musicHeader: "Koszt generowania muzyki",
-      ttsHeader: "Koszt zamiany tekstu na mowę",
-      sttHeader: "Koszt zamiany mowy na tekst",
     },
     creditValue: "1 kredyt = {{value}}",
-    freePlanAnswers:
-      "Darmowy plan ({{credits}} kredytów miesięcznie): około {{count}} odpowiedzi według średniej użytkowników.",
   },
   modelUtilities: {
     adultExplicit: "Treści dla dorosłych/Jednoznaczne",

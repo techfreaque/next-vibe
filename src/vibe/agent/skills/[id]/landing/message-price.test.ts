@@ -27,6 +27,7 @@ describe("skill message price", () => {
 
     const credits = calculateCreditCost(model, 0, 0);
     expect(getSkillMessagePrice(model, "en-US")).toEqual({
+      modelId: model.id,
       credits,
       creditLabel: formatAnswerCredits(credits, "en-US"),
       basis: null,
@@ -121,6 +122,7 @@ describe("owner subscription price", () => {
     const subscription = ownerSubscriptionName(route);
     expect(subscription).toBe("Claude");
     expect(getSkillMessagePrice(route, "en-US", subscription)).toEqual({
+      modelId: route.id,
       credits: 0,
       creditLabel: "",
       basis: null,

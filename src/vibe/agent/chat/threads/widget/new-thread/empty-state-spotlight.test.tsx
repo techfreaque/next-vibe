@@ -154,7 +154,7 @@ describe("new-chat spotlight", () => {
     expect(markup).toContain('aria-label="All modes"');
     expect(markup).toContain('aria-current="true"');
     expect(markup.match(/What an answer usually costs/g)).toHaveLength(1);
-    expect(markup).toMatch(/<span[^>]*>·\u00a0<span[^>]*><span>~[\d.]+ credits? per answer/);
+    expect(markup).toMatch(/<span[^>]*>·\u00a0(<span[^>]*>)+~[\d.]+ credits? per answer/);
     expect(markup).not.toMatch(/>[<\d.,]*\d<\/span>/);
     expect(markup).toContain("aria-describedby=");
     expect(markup).not.toContain("Politics? Switch to");

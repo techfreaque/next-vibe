@@ -47,6 +47,7 @@ import {
 import { useTTSAudio } from "../../../../../media/text-to-speech/hooks";
 import type { TtsModelId } from "../../../../../media/text-to-speech/models";
 import { useReadAloudEstimate } from "../../../../../media/text-to-speech/voices/hooks";
+import { ModelPriceHint } from "../../../../../models/widget/model-credit-display";
 import { MessageReportAction } from "../../report/message-report-action";
 import { messagesUseResourceChannel } from "../constants";
 import type messagesDefinition from "../definition";
@@ -77,6 +78,8 @@ interface AssistantMessageActionsProps {
   cacheWriteTokens: number | null;
   timeToFirstToken: number | null;
   streamingTime: number | null;
+  /** Model of the answer. */
+  modelId?: string | null;
   creditCost: number | null;
   includesEarlierTurns?: boolean;
   /** The owner's metered receipt; null for everyone else. */
@@ -124,6 +127,7 @@ export function AssistantMessageActions({
   cacheWriteTokens,
   timeToFirstToken,
   streamingTime,
+  modelId,
   creditCost,
   includesEarlierTurns,
   ownerUsage,
@@ -368,6 +372,7 @@ export function AssistantMessageActions({
         (completionTokens !== null && completionTokens !== undefined)) && (
         <StatsBar
           locale={locale}
+          modelId={modelId}
           creditCost={creditCost ?? null}
           crowded={
             rootFolderId !== null && messagesUseResourceChannel(rootFolderId)
@@ -391,6 +396,7 @@ export function AssistantMessageActions({
 
 export function StatsBar({
   locale,
+  modelId,
   creditCost,
   crowded,
   includesEarlierTurns,
@@ -406,6 +412,8 @@ export function StatsBar({
   t,
 }: {
   locale: CountryLanguage;
+  /** Model of the answer: its price box explains the cost. */
+  modelId?: string | null;
   creditCost: number | null;
   /** Public and shared rows carry one more button (Report). */
   crowded: boolean;
@@ -436,6 +444,13 @@ export function StatsBar({
 
   const hasTimingData = timeToFirstToken !== null || streamingTime !== null;
   const hasCost = ownerUsage !== null || creditCost !== null;
+  const costText =
+    creditCost !== null &&
+    `${formatCreditPrice(creditCost, locale)} ${t(
+      includesEarlierTurns
+        ? "widget.common.assistantMessageActions.creditsAcrossTurns"
+        : "widget.common.assistantMessageActions.credits",
+    )}`;
   const totalTokens = (promptTokens ?? 0) + (completionTokens ?? 0);
 
   return (
@@ -443,10 +458,13 @@ export function StatsBar({
       {ownerUsage !== null && <OwnerUsageStat summary={ownerUsage} />}
       {creditCost !== null && (
         <Span>
-          {formatCreditPrice(creditCost, locale)}{" "}
-          {includesEarlierTurns
-            ? t("widget.common.assistantMessageActions.creditsAcrossTurns")
-            : t("widget.common.assistantMessageActions.credits")}
+          {modelId ? (
+            <ModelPriceHint modelId={modelId} locale={locale}>
+              {costText}
+            </ModelPriceHint>
+          ) : (
+            costText
+          )}
         </Span>
       )}
       {channelLabel !== null && (

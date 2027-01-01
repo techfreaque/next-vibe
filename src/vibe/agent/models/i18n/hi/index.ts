@@ -226,7 +226,6 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "कीमत बदल सकती है",
-      approxPerMsg: "लगभग {{cost}} क्रेडिट प्रति मैसेज",
       chatReplyEstimate: "लगभग {{cost}} क्रेडिट · यह चैट",
       perAnswer: {
         one: "लगभग {{count}} क्रेडिट प्रति जवाब",
@@ -237,94 +236,20 @@ export const translations: typeof enTranslations = {
       exactPerMsg: "{{cost}} क्रेडिट/रिक्वेस्ट",
       perImg: "{{cost}} क्रेडिट/इमेज",
       perClip: "{{cost}} क्रेडिट/क्लिप",
-      ratePerChar: "{{rate}} क्रेडिट/अक्षर",
-      ratePerSec: "{{rate}} क्रेडिट/सेकंड",
-      approxChars: "~{{count}} अक्षर",
-      seconds: "{{count}} सेकंड",
-      lessThanMin: "<0.1",
     },
     tokenBased: {
       comparison:
         "एक जवाब पर आम तौर पर इतना खर्च होता है। लंबी चैट, फ़ाइल और वेब सर्च में ज़्यादा लगता है।",
       comparisonInChat:
         "इस चैट के अगले जवाब के लिए अनुमानित क्रेडिट। लंबे संदेश और टूल का इस्तेमाल खर्च बढ़ा सकते हैं।",
-      listedRates:
-        "हर {{tokens}} टोकन की दर: इनपुट के लिए {{input}} क्रेडिट, टेक्स्ट आउटपुट के लिए {{output}}।",
-      chatBasis:
-        "यहाँ एक जवाब में आम तौर पर लगभग {{input}} इनपुट और {{output}} आउटपुट टोकन लगते हैं, टूल का इस्तेमाल भी इसमें शामिल है। कैश की छूट पहले ही घटा दी गई है।",
-      header: "प्रति मैसेज अनुमानित खर्च",
-      costRangeLabel: "आम तौर पर:",
-      costRangeValue: "{{min}} - {{max}} क्रेडिट",
-      examplesLabel: "उदाहरण:",
-      examples: {
-        short: "छोटी बातचीत",
-        medium: "मध्यम बातचीत",
-        long: "लंबी बातचीत",
-      },
-      triggersCompacting: "⚡ कॉम्पैक्टिंग चालू होती है",
-      tokensCount: "{{count}} टोकन",
-      explanation:
-        "हर अनुरोध में बातचीत के संदर्भ, टूल के नतीजों और मॉडल के जवाब के लिए टोकन लगते हैं। इनमें सेवा प्रदाता की ओर से दर्ज किए गए तर्क के टोकन भी शामिल हैं। एक मैसेज पर कई अनुरोध हो सकते हैं। ज़्यादा संदर्भ या टूल के इस्तेमाल से कुल लागत बढ़ सकती है।",
-      compactingLabel: "✨ ऑटो-कॉम्पैक्टिंग:",
-      compactingExplanation:
-        " {{threshold}} टोकन पर पुराने मैसेज अपने आप समरी में बदल जाते हैं। संदर्भ बना रहता है, खर्च घटता है।",
-    },
-    fixed: {
-      title: "{{model}} की कीमत",
-      freeDescription: "यह मॉडल पूरी तरह फ़्री है। कोई क्रेडिट नहीं लगता।",
-      fixedDescription: "इस मॉडल की हर रिक्वेस्ट का खर्च बराबर है, छोटी हो या लंबी।",
-      costPerMessage: "प्रति रिक्वेस्ट खर्च:",
-      freeExplanation: "यह फ़्री मॉडल है। इस्तेमाल की कोई सीमा नहीं।",
-      freeHighlight: "टेस्टिंग और प्रयोग के लिए एकदम सही।",
-      simpleLabel: "तय कीमत:",
-      simpleExplanation:
-        " सीधे जवाब में एक रिक्वेस्ट लगती है। मॉडल कोई टूल इस्तेमाल करे, जैसे तस्वीर बनाने के लिए, तो हर स्टेप पर एक रिक्वेस्ट और लगती है।",
     },
     media: {
       sttVariablePrice:
         "प्रदाता जब शुल्क बताता है, तो उसी के आधार पर क्रेडिट काटे जाते हैं।",
       sttVariablePriceMeta:
         "{{model}} से ऑडियो को लिखित टेक्स्ट में बदलें। हर ट्रांसक्रिप्शन की कीमत बदल सकती है। प्रदाता के बताए शुल्क के आधार पर क्रेडिट काटे जाते हैं।",
-      perImage: "प्रति इमेज",
-      perClip: "प्रति क्लिप",
-      perSecond: "प्रति सेकंड",
-      perClipDuration: "प्रति क्लिप ({{duration}} सेकंड)",
-      costPerImage: "प्रति इमेज खर्च:",
-      costPerClip: "प्रति क्लिप खर्च:",
-      costPerSecond: "प्रति सेकंड खर्च:",
-      imageDescription: "हर बनाई गई इमेज का खर्च तय है, रेज़ोल्यूशन चाहे जो हो।",
-      clipDescription: "हर बनाई गई ऑडियो क्लिप का खर्च तय है।",
-      videoDescription:
-        "बनाए गए वीडियो के हर सेकंड के हिसाब से चार्ज ({{duration}} सेकंड डिफ़ॉल्ट)।",
-      ttsDescription: "स्पीच में बदले गए हर अक्षर के हिसाब से चार्ज।",
-      ttsPricing: "दर:",
-      ttsScenarios: {
-        short: "छोटा वाक्य",
-        medium: "आम मैसेज",
-        long: "लंबा लेख",
-      },
-      ttsExample: "100 शब्दों का मैसेज (~600 अक्षर) लगभग {{count}} क्रेडिट का पड़ता है",
-      sttDescription: "ट्रांसक्राइब किए गए ऑडियो के हर सेकंड के हिसाब से चार्ज।",
-      sttPricing: "दर:",
-      sttScenarios: {
-        short: "छोटा वॉइस नोट",
-        medium: "वॉइस मैसेज",
-        long: "पूरा एक मिनट",
-      },
-      sttExample: "1 मिनट की रिकॉर्डिंग लगभग {{count}} क्रेडिट की पड़ती है",
-      costPerChar: "प्रति अक्षर खर्च:",
-      costPerClipMusic: "प्रति क्लिप खर्च:",
-      videoBreakdown:
-        "{{costPerSecond}} क्रेडिट/सेकंड × {{duration}} सेकंड = {{total}} क्रेडिट",
-      imageHeader: "इमेज जनरेशन का खर्च",
-      videoHeader: "वीडियो जनरेशन का खर्च",
-      musicHeader: "म्यूज़िक जनरेशन का खर्च",
-      ttsHeader: "टेक्स्ट-टू-स्पीच का खर्च",
-      sttHeader: "स्पीच-टू-टेक्स्ट का खर्च",
     },
     creditValue: "1 क्रेडिट = {{value}}",
-    freePlanAnswers:
-      "मुफ़्त प्लान (हर महीने {{credits}} क्रेडिट): सदस्यों के औसत के हिसाब से करीब {{count}} जवाब।",
   },
   modelUtilities: {
     adultExplicit: "एडल्ट/एक्सप्लिसिट कंटेंट",

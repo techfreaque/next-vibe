@@ -15,6 +15,7 @@ import {
   modelHref,
   type UncensoredKind,
 } from "next-vibe/agent/models/public-catalog/model-format";
+import { ModelPriceHint } from "next-vibe/agent/models/widget/model-credit-display";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -377,12 +378,14 @@ export function TanstackPage({
                           {model.messagePrice}
                         </Span>
                         <Span className="block text-xs text-muted-foreground">
-                          {t("price", {
-                            credits: formatAnswerCredits(
-                              model.creditsPerMessage,
-                              locale,
-                            ),
-                          })}
+                          <ModelPriceHint modelId={model.id} locale={locale}>
+                            {t("price", {
+                              credits: formatAnswerCredits(
+                                model.creditsPerMessage,
+                                locale,
+                              ),
+                            })}
+                          </ModelPriceHint>
                         </Span>
                       </TableCell>
                       <TableCell className="align-top text-sm text-muted-foreground">

@@ -20,6 +20,7 @@ import {
   priceFootnote,
 } from "next-vibe/agent/models/public-catalog/model-format";
 import { ModelPicker } from "next-vibe/agent/models/public-catalog/model-picker";
+import { ModelPriceHint } from "next-vibe/agent/models/widget/model-credit-display";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -343,7 +344,16 @@ export function ComparePageClient({
                     cell === undefined ? null : (
                       <Div key={side} className="min-w-0">
                         <Span className="block font-semibold text-foreground [overflow-wrap:anywhere]">
-                          {cell.value}
+                          {cell.key === "price" ? (
+                            <ModelPriceHint
+                              modelId={(side === 0 ? left : right).id}
+                              locale={locale}
+                            >
+                              {cell.value}
+                            </ModelPriceHint>
+                          ) : (
+                            cell.value
+                          )}
                         </Span>
                         {cell.hint !== null && cell.key !== "tier" && (
                           <Span className="mt-0.5 block text-xs text-muted-foreground sm:text-sm">

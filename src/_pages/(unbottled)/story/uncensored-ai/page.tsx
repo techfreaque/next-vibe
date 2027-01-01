@@ -22,6 +22,7 @@ import {
   uncensoredKind,
 } from "next-vibe/agent/models/public-catalog/model-format";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import { ModelPriceHint } from "next-vibe/agent/models/widget/model-credit-display";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -420,9 +421,14 @@ export function TanstackPage({
                 })}
               </P>
               <P className="text-sm text-muted-foreground">
-                {t("price", {
-                  credits: formatAnswerCredits(model.creditsPerMessage, locale),
-                })}
+                <ModelPriceHint modelId={model.id} locale={locale}>
+                  {t("price", {
+                    credits: formatAnswerCredits(
+                      model.creditsPerMessage,
+                      locale,
+                    ),
+                  })}
+                </ModelPriceHint>
               </P>
               <Cta
                 href={chatHref(locale, model)}

@@ -5,6 +5,7 @@ import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label"
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 export interface SkillMessagePrice {
+  modelId: string;
   credits: number;
   creditLabel: string;
   /** Null for a fixed price. */
@@ -28,15 +29,22 @@ export function getSkillMessagePrice(
   ownerSubscription: string | null = null,
 ): SkillMessagePrice {
   if (ownerSubscription !== null) {
-    return { credits: 0, creditLabel: "", basis: null, ownerSubscription };
+    return {
+      modelId: model.id,
+      credits: 0,
+      creditLabel: "",
+      basis: null,
+      ownerSubscription,
+    };
   }
   const credits = answerPrice(model);
   const creditLabel = formatAnswerCredits(credits, locale);
   if (typeof model.creditCost === "number") {
-    return { credits, creditLabel, basis: null };
+    return { modelId: model.id, credits, creditLabel, basis: null };
   }
 
   return {
+    modelId: model.id,
     credits,
     creditLabel,
     basis: { includesImage: getEstimatedImageOutputTokens(model) > 0 },

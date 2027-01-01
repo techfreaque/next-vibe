@@ -70,6 +70,14 @@ export function formatPriceEstimate(
   return formatCreditEstimate(credits, locale);
 }
 
+/** A price that is charged exactly, as a bare number. */
+export function formatExactPrice(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  return formatCreditPrice(credits, locale);
+}
+
 /** A price and the balance it was checked against, for one sentence. */
 export function formatPriceAndBalance(
   cost: number,

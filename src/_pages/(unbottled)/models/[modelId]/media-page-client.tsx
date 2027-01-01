@@ -23,6 +23,7 @@ import {
   type MediaModelFacts,
 } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { MediaRefusalWarning } from "next-vibe/agent/models/widget/media-refusal-warning";
+import { ModelPriceHint } from "next-vibe/agent/models/widget/model-credit-display";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/labels/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -205,7 +206,13 @@ export function MediaModelPageClient({
               </Span>
               <Div className="min-w-0">
                 <Span className="block font-semibold text-foreground [overflow-wrap:anywhere]">
-                  {row.value}
+                  {row.key === "price" ? (
+                    <ModelPriceHint modelId={facts.modelId} locale={locale}>
+                      {row.value}
+                    </ModelPriceHint>
+                  ) : (
+                    row.value
+                  )}
                 </Span>
                 {row.hint !== null && (
                   <Span className="mt-0.5 block text-sm text-muted-foreground">

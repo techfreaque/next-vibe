@@ -228,7 +228,6 @@ export const translations = {
     },
     badge: {
       variablePrice: "Price varies",
-      approxPerMsg: "Est. {{cost}} credits/msg",
       chatReplyEstimate: "~{{cost}} credits · this chat",
       perAnswer: {
         one: "~{{count}} credit per answer",
@@ -239,96 +238,20 @@ export const translations = {
       exactPerMsg: "{{cost}} credits/request",
       perImg: "{{cost}} credits/img",
       perClip: "{{cost}} credits/clip",
-      ratePerChar: "{{rate}} credits/char",
-      ratePerSec: "{{rate}} credits/s",
-      approxChars: "~{{count}} chars",
-      seconds: "{{count}}s",
-      lessThanMin: "<0.1",
     },
     tokenBased: {
       comparison:
         "What an answer usually costs. Long chats, files and web search cost more.",
       comparisonInChat:
         "Estimated credits for your next reply in this chat. Longer messages and tool use can raise the total.",
-      listedRates:
-        "Listed credits per {{tokens}} tokens: {{input}} for input, {{output}} for text output.",
-      chatBasis:
-        "A reply here usually takes about {{input}} input and {{output}} output tokens, tool steps included. Cache discounts are already counted.",
-      header: "Estimated cost per message",
-      costRangeLabel: "Typical range:",
-      costRangeValue: "{{min}} - {{max}} credits",
-      examplesLabel: "Examples:",
-      examples: {
-        short: "Short conversation",
-        medium: "Medium conversation",
-        long: "Long conversation",
-      },
-      triggersCompacting: "⚡ Triggers compacting",
-      tokensCount: "{{count}} tokens",
-      explanation:
-        "Each request uses tokens for conversation context, tool results, and the model’s response, including any reasoning the provider reports. A single turn can make several requests. More context or tool use can raise the total.",
-      compactingLabel: "✨ Auto-compacting:",
-      compactingExplanation:
-        " At {{threshold}} tokens, older messages are automatically summarized to reduce costs while preserving context.",
-    },
-    fixed: {
-      title: "Pricing for {{model}}",
-      freeDescription: "This model is completely free with no credit cost.",
-      fixedDescription:
-        "Every request to this model costs the same, short or long.",
-      costPerMessage: "Cost per request:",
-      freeExplanation: "This is a free model with no usage limits.",
-      freeHighlight: "Perfect for testing and experimentation.",
-      simpleLabel: "Fixed price:",
-      simpleExplanation:
-        " A plain answer is one request. When the model uses a tool, for example to make a picture, it needs one more request for each step.",
     },
     media: {
       sttVariablePrice:
         "Credits are based on the provider’s reported charge when available.",
       sttVariablePriceMeta:
         "Transcribe audio with {{model}}. Credit charges can vary by transcription and reflect the provider’s reported cost when available.",
-      perImage: "per image",
-      perClip: "per clip",
-      perSecond: "per second",
-      perClipDuration: "per clip ({{duration}}s)",
-      costPerImage: "Cost per image:",
-      costPerClip: "Cost per clip:",
-      costPerSecond: "Cost per second:",
-      imageDescription:
-        "Fixed cost per generated image, regardless of resolution.",
-      clipDescription: "Fixed cost per generated audio clip.",
-      videoDescription:
-        "Charged per second of generated video ({{duration}}s default).",
-      ttsDescription: "Charged per character converted to speech.",
-      ttsPricing: "Rate:",
-      ttsScenarios: {
-        short: "Short sentence",
-        medium: "Typical message",
-        long: "Long article",
-      },
-      ttsExample: "A 100-word message (~600 chars) costs ~{{count}} credits",
-      sttDescription: "Charged per second of audio transcribed.",
-      sttPricing: "Rate:",
-      sttScenarios: {
-        short: "Quick voice note",
-        medium: "Voice message",
-        long: "Full minute",
-      },
-      sttExample: "A 1-minute recording costs ~{{count}} credits",
-      costPerChar: "Cost per character:",
-      costPerClipMusic: "Cost per clip:",
-      videoBreakdown:
-        "{{costPerSecond}} credits/s × {{duration}}s = {{total}} credits",
-      imageHeader: "Image Generation Cost",
-      videoHeader: "Video Generation Cost",
-      musicHeader: "Music Generation Cost",
-      ttsHeader: "Text-to-Speech Cost",
-      sttHeader: "Speech-to-Text Cost",
     },
     creditValue: "1 credit = {{value}}",
-    freePlanAnswers:
-      "Free plan ({{credits}} credits a month): about {{count}} answers at the members’ average.",
   },
   modelUtilities: {
     adultExplicit: "Adult/Explicit Content",

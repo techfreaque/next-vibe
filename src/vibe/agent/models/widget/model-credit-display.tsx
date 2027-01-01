@@ -16,7 +16,6 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { useCreditSalesOn } from "next-vibe/core/installation-modules/client-modules";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Badge } from "next-vibe/ui/components/badge";
-import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import {
   Popover,
@@ -24,16 +23,11 @@ import {
   PopoverTrigger,
 } from "next-vibe/ui/components/popover";
 import { Span } from "next-vibe/ui/components/span";
-import { Strong } from "next-vibe/ui/components/strong";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { createContext, type JSX, useContext } from "react";
+import { createContext, type JSX, type ReactNode, useContext } from "react";
 
-import { averageUses } from "@/credits/answer-averages";
-import { AnswerAveragesContext } from "@/credits/answer-averages-context";
 import { usePriceLocale } from "@/products/account-currency";
-import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 import {
-  formatCreditEstimate,
   formatCreditPrice,
   formatCreditsAsMoney,
   formatCreditUnitPrice,
@@ -62,16 +56,10 @@ import {
   type AnyModelId,
   type AnyModelOption,
   calculateSttCreditCost,
-  calculateTtsCreditCost,
   getModelPrice,
   getModelPriceBasis,
   isOwnerViewer,
-  listedTokenRateToCredits,
   ownerSubscriptionName,
-  PRICE_REFERENCE_STT_SECONDS,
-  PRICE_REFERENCE_TTS_CHARS,
-  routeRetailCredits,
-  sttCreditsPerMinute,
 } from "../models";
 import {
   type ChatPriceBasis,
@@ -83,8 +71,10 @@ import {
   formatAnswerPriceLabel,
   formatChatPriceLabel,
 } from "../pricing/price-label";
-import { activeTokenRates } from "../pricing/token-tariffs";
 import { MediaRefusalWarning } from "./media-refusal-warning";
+import { scopedTranslation as detailsTranslation } from "./price-details/i18n";
+import { PriceDetails } from "./price-details/price-details";
+import { priceFigures } from "./price-details/price-figures";
 
 /**
  * Props for ModelCreditDisplay component
@@ -104,12 +94,6 @@ export interface ModelCreditDisplayProps {
 
   /** Additional CSS classes */
   className?: string;
-
-  /**
-   * false = plain text, no breakdown popover. Use inside other buttons/rows
-   * (a popover trigger can't nest inside a button). Defaults to true.
-   */
-  interactive?: boolean;
 
   /** User's locale for currency formatting */
   locale: CountryLanguage;
@@ -220,7 +204,6 @@ export function ModelCreditDisplay({
   badgeVariant = "secondary",
   className,
   locale,
-  interactive = true,
   showMoney = true,
   moneyClassName,
   viewerIsOwner = false,
@@ -231,454 +214,89 @@ export function ModelCreditDisplay({
   const currentChatPrice = useContext(ChatPriceContext);
   const chatPrice =
     perAnswer && !currentChatPrice?.turns.length ? undefined : currentChatPrice;
-  const average = useContext(AnswerAveragesContext)?.[modelId];
   const priceLocale = usePriceLocale(locale);
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
   const shown = (value: number): string => formatCreditPrice(value, locale);
-  const chatRoute = useContext(ChatPriceRoute);
-  const availability = useKnownProviderAvailability();
-  const model =
-    chatRoute?.(modelId) ??
-    modelOption ??
-    (availability ? getListedChatRoute(modelId, availability) : undefined) ??
-    findModel(modelId);
-
-  // Credit value in the visitor's checkout currency (credit pack price)
+  const model = usePricedModel(modelId, modelOption);
   const sellsCredits = useCreditSalesOn();
-  const creditValueNote = sellsCredits ? (
-    <Span className="text-xs text-muted-foreground block">
-      {t("creditDisplay.creditValue", { value: formatCreditUnitPrice(locale) })}
-    </Span>
-  ) : null;
-
-  // ─── Billing shape narrowing & cost text ────────────────────────────────────
+  const subscription =
+    viewerIsOwner && model ? ownerSubscriptionName(model) : null;
+  const inChat = chatPrice?.turns.length ? chatPrice : undefined;
 
   let costText: string;
-  let popoverContent: JSX.Element;
   /** Credits charged per unit shown in costText - drives the money hint */
   let costCredits = 0;
   /** The primary price is for a chat answer. */
   let perMessage = false;
-  const subscription =
-    viewerIsOwner && model ? ownerSubscriptionName(model) : null;
 
   if (subscription !== null) {
     costText = t("creditDisplay.subscription.badge");
-    popoverContent = (
-      <Div className="space-y-2">
-        <Span className="font-semibold text-sm block">
-          {t("creditDisplay.subscription.header", { subscription })}
-        </Span>
-        <Span className="text-xs text-muted-foreground block leading-relaxed">
-          {t("creditDisplay.subscription.explanation")}
-        </Span>
-      </Div>
-    );
   } else if (!model) {
-    // Unknown model - show free
-    costText = t("selector.free");
-    popoverContent = (
-      <Div className="space-y-2">
-        <Span className="text-xs text-muted-foreground block">
-          {t("selector.free")}
-        </Span>
-      </Div>
-    );
+    costText = detailsTranslation.scopedT(locale).t("unknown");
   } else if (model.creditCostPerImage) {
-    // Image generation (fixed cost per image)
-    const cost = getModelPrice(model);
-    costText = t("creditDisplay.badge.perImg", { cost: shown(cost) });
-    costCredits = cost;
-
-    popoverContent = (
-      <Div className="space-y-4">
-        <Div className="space-y-1.5">
-          <Span className="font-semibold text-sm block">{model.name}</Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.imageHeader")}
-          </Span>
-        </Div>
-        <Div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-          <Span className="text-xs font-medium text-muted-foreground">
-            {t("creditDisplay.media.costPerImage")}
-          </Span>
-          <Span className="text-sm font-bold">{costText}</Span>
-        </Div>
-        <Div className="space-y-2">
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.imageDescription")}
-          </Span>
-        </Div>
-        {creditValueNote && (
-          <Div className="pt-3 border-t">{creditValueNote}</Div>
-        )}
-      </Div>
-    );
+    costCredits = getModelPrice(model);
+    costText = t("creditDisplay.badge.perImg", { cost: shown(costCredits) });
   } else if (model.creditCostPerClip !== undefined) {
-    // Music/audio generation (fixed cost per clip)
-    const cost = getModelPrice(model);
-    costText = t("creditDisplay.badge.perClip", { cost: shown(cost) });
-    costCredits = cost;
-
-    popoverContent = (
-      <Div className="space-y-4">
-        <Div className="space-y-1.5">
-          <Span className="font-semibold text-sm block">{model.name}</Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.musicHeader")}
-          </Span>
-        </Div>
-        <Div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-          <Span className="text-xs font-medium text-muted-foreground">
-            {t("creditDisplay.media.costPerClipMusic")}
-          </Span>
-          <Span className="text-sm font-bold">{costText}</Span>
-        </Div>
-        <Div className="space-y-2">
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.clipDescription")}
-          </Span>
-        </Div>
-        {creditValueNote && (
-          <Div className="pt-3 border-t">{creditValueNote}</Div>
-        )}
-      </Div>
-    );
+    costCredits = getModelPrice(model);
+    costText = t("creditDisplay.badge.perClip", { cost: shown(costCredits) });
   } else if (
     model.creditCostPerSecond !== undefined &&
     model.defaultDurationSeconds !== undefined
   ) {
-    // Video generation (cost per second × default duration)
-    const duration = model.defaultDurationSeconds;
-    const totalCost = getModelPrice(model);
-    const costPerSecond = routeRetailCredits(model, model.creditCostPerSecond);
+    costCredits = getModelPrice(model);
     // Name the clip length: a 4 s and a 10 s default clip are not comparable
     // as bare "per clip" prices.
     costText = t("kind.price.perVideoSeconds", {
-      cost: shown(totalCost),
-      seconds: formatNumber(duration),
+      cost: shown(costCredits),
+      seconds: formatNumber(model.defaultDurationSeconds),
     });
-    costCredits = totalCost;
-
-    popoverContent = (
-      <Div className="space-y-4">
-        <Div className="space-y-1.5">
-          <Span className="font-semibold text-sm block">{model.name}</Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.videoHeader")}
-          </Span>
-        </Div>
-        <Div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-          <Span className="text-xs font-medium text-muted-foreground">
-            {t("creditDisplay.media.costPerClip")}
-          </Span>
-          <Span className="text-sm font-bold">{costText}</Span>
-        </Div>
-        <Div className="space-y-2">
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.videoBreakdown", {
-              costPerSecond: shown(costPerSecond),
-              duration: formatNumber(duration),
-              total: shown(totalCost),
-            })}
-          </Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.videoDescription", {
-              duration: formatNumber(duration),
-            })}
-          </Span>
-        </Div>
-        {creditValueNote && (
-          <Div className="pt-3 border-t">{creditValueNote}</Div>
-        )}
-      </Div>
-    );
   } else if (model.creditCostPerCharacter !== undefined) {
-    // TTS (cost per character) - badge shows average cost like LLMs
-    const avgCost = getModelPrice(model); // average for ~600 chars
-    const ttsRoute = {
-      apiProvider: model.apiProvider,
-      creditCostPerCharacter: model.creditCostPerCharacter,
-    };
-    const ttsScenarios = [
-      { name: "creditDisplay.media.ttsScenarios.short" as const, chars: 200 },
-      {
-        name: "creditDisplay.media.ttsScenarios.medium" as const,
-        chars: PRICE_REFERENCE_TTS_CHARS,
-      },
-      { name: "creditDisplay.media.ttsScenarios.long" as const, chars: 2000 },
-    ];
-    // Voices compare per 1,000 characters (the rate every TTS vendor
-    // publishes); a "per message" figure hid which reference length it meant.
+    // Voices compare per 1,000 characters, the rate every TTS vendor publishes.
     const basis = getModelPriceBasis(model);
-    const per1k = basis.unit === "characters" ? basis.per1kCharacters : avgCost;
-    costText = t("kind.price.per1kChars", { cost: shown(per1k) });
-    costCredits = per1k;
-
-    popoverContent = (
-      <Div className="space-y-4">
-        <Div className="space-y-1.5">
-          <Span className="font-semibold text-sm block">{model.name}</Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.ttsHeader")}
-          </Span>
-        </Div>
-        <Div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-          <Span className="text-xs font-medium text-muted-foreground">
-            {t("creditDisplay.media.ttsPricing")}
-          </Span>
-          <Span className="text-sm font-bold">
-            {t("creditDisplay.badge.ratePerChar", {
-              rate: shown(
-                routeRetailCredits(ttsRoute, model.creditCostPerCharacter),
-              ),
-            })}
-          </Span>
-        </Div>
-        <Div className="space-y-2.5">
-          <Span className="text-xs font-medium text-muted-foreground block">
-            {t("creditDisplay.tokenBased.examplesLabel")}
-          </Span>
-          <Div className="space-y-2">
-            {ttsScenarios.map((scenario, idx) => {
-              const cost = calculateTtsCreditCost(ttsRoute, scenario.chars);
-              return (
-                <Div
-                  key={idx}
-                  className="flex items-start justify-between text-xs p-2 rounded-md hover:bg-muted/30 transition-colors"
-                >
-                  <Div className="flex-1 space-y-0.5">
-                    <Span className="font-medium">{t(scenario.name)}</Span>
-                    <Span className="text-muted-foreground block text-xs leading-tight">
-                      {t("creditDisplay.badge.approxChars", {
-                        count: formatNumber(scenario.chars),
-                      })}
-                    </Span>
-                  </Div>
-                  <Span className="font-mono font-semibold text-sm">
-                    {cost === 0
-                      ? t("creditDisplay.badge.lessThanMin")
-                      : shown(cost)}
-                  </Span>
-                </Div>
-              );
-            })}
-          </Div>
-        </Div>
-        <Div className="pt-3 border-t space-y-2">
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.ttsDescription")}
-          </Span>
-          {creditValueNote}
-        </Div>
-      </Div>
-    );
-  } else if (
-    model.creditCostPerSecond !== undefined &&
-    model.defaultDurationSeconds === undefined
-  ) {
-    // STT (cost per second - no defaultDurationSeconds). A variable-price
-    // route bills the provider's reported charge, but it still lists a rate:
-    // show that rate as an estimate instead of hiding the price.
-    const variablePrice = hasVariableSttPrice(model.id, model.apiProvider);
-    const sttRoute = {
-      apiProvider: model.apiProvider,
-      creditCostPerSecond: model.creditCostPerSecond,
-      minimumCreditsPerRequest:
-        "minimumCreditsPerRequest" in model
-          ? model.minimumCreditsPerRequest
-          : undefined,
-    };
-    const avgCost = getModelPrice(model); // average for ~30s
-    const sttScenarios = [
-      { name: "creditDisplay.media.sttScenarios.short" as const, seconds: 15 },
-      {
-        name: "creditDisplay.media.sttScenarios.medium" as const,
-        seconds: PRICE_REFERENCE_STT_SECONDS,
-      },
-      { name: "creditDisplay.media.sttScenarios.long" as const, seconds: 60 },
-    ];
+    costCredits =
+      basis.unit === "characters"
+        ? basis.per1kCharacters
+        : getModelPrice(model);
+    costText = t("kind.price.per1kChars", { cost: shown(costCredits) });
+  } else if (model.creditCostPerSecond !== undefined) {
     // Transcription compares per minute of audio, not per guessed message.
-    // The billing formula (per-request floor, rounding) is the single source.
-    const perMinute = calculateSttCreditCost(sttRoute, 60);
-    costText = t(
-      variablePrice ? "kind.price.approxPerMinute" : "kind.price.perMinute",
+    const perMinute = calculateSttCreditCost(
       {
-        cost: shown(perMinute > 0 ? perMinute : avgCost),
+        apiProvider: model.apiProvider,
+        creditCostPerSecond: model.creditCostPerSecond,
+        minimumCreditsPerRequest:
+          "minimumCreditsPerRequest" in model
+            ? model.minimumCreditsPerRequest
+            : undefined,
       },
+      60,
     );
-    costCredits = perMinute > 0 ? perMinute : avgCost;
-
-    popoverContent = (
-      <Div className="space-y-4">
-        <Div className="space-y-1.5">
-          <Span className="font-semibold text-sm block">{model.name}</Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.sttHeader")}
-          </Span>
-        </Div>
-        <Div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-          <Span className="text-xs font-medium text-muted-foreground">
-            {t("creditDisplay.media.sttPricing")}
-          </Span>
-          <Span className="text-sm font-bold">
-            {t("creditDisplay.badge.ratePerSec", {
-              rate: shown(sttCreditsPerMinute(sttRoute) / 60),
-            })}
-          </Span>
-        </Div>
-        <Div className="space-y-2.5">
-          <Span className="text-xs font-medium text-muted-foreground block">
-            {t("creditDisplay.tokenBased.examplesLabel")}
-          </Span>
-          <Div className="space-y-2">
-            {sttScenarios.map((scenario, idx) => {
-              const cost = calculateSttCreditCost(sttRoute, scenario.seconds);
-              return (
-                <Div
-                  key={idx}
-                  className="flex items-start justify-between text-xs p-2 rounded-md hover:bg-muted/30 transition-colors"
-                >
-                  <Div className="flex-1 space-y-0.5">
-                    <Span className="font-medium">{t(scenario.name)}</Span>
-                    <Span className="text-muted-foreground block text-xs leading-tight">
-                      {t("creditDisplay.badge.seconds", {
-                        count: formatNumber(scenario.seconds),
-                      })}
-                    </Span>
-                  </Div>
-                  <Span className="font-mono font-semibold text-sm">
-                    {cost === 0
-                      ? t("creditDisplay.badge.lessThanMin")
-                      : shown(cost)}
-                  </Span>
-                </Div>
-              );
-            })}
-          </Div>
-        </Div>
-        <Div className="pt-3 border-t space-y-2">
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.media.sttDescription")}
-          </Span>
-          {variablePrice && (
-            <Span className="text-xs text-muted-foreground block leading-relaxed">
-              {t("creditDisplay.media.sttVariablePrice")}
-            </Span>
-          )}
-          {creditValueNote}
-        </Div>
-      </Div>
+    costCredits = perMinute > 0 ? perMinute : getModelPrice(model);
+    costText = t(
+      hasVariableSttPrice(model.id, model.apiProvider)
+        ? "kind.price.approxPerMinute"
+        : "kind.price.perMinute",
+      { cost: shown(costCredits) },
     );
   } else if (typeof model.creditCost === "function") {
-    const { credits, inputTokens, outputTokens } = estimateChatCredits(
+    costCredits = estimateChatCredits(
       model,
-      chatPrice ?? { turns: [], promptTokens: undefined },
-    );
-    costCredits = credits;
-    const rates = activeTokenRates(model, inputTokens);
-    const rate = (usd: number): string =>
-      formatCreditEstimate(listedTokenRateToCredits(usd, model), locale);
+      inChat ?? { turns: [], promptTokens: undefined },
+    ).credits;
     costText = formatChatPriceLabel(
       costCredits,
-      chatPrice?.turns.length ? "chat" : "short",
+      inChat ? "chat" : "short",
       locale,
     );
     perMessage = true;
-
-    popoverContent = (
-      <Div className="space-y-2">
-        <Span className="font-semibold text-sm block">{model.name}</Span>
-        <Span className="text-xs text-muted-foreground block">
-          {chatPrice?.turns.length
-            ? t("creditDisplay.tokenBased.chatBasis", {
-                input: formatNumber(inputTokens),
-                output: formatNumber(outputTokens),
-              })
-            : t("creditDisplay.tokenBased.comparison")}
-        </Span>
-        {rates.inputTokenCost !== undefined &&
-          rates.outputTokenCost !== undefined && (
-            <Span className="text-xs text-muted-foreground block">
-              {t("creditDisplay.tokenBased.listedRates", {
-                tokens: formatNumber(1_000_000),
-                input: rate(rates.inputTokenCost),
-                output: rate(rates.outputTokenCost),
-              })}
-            </Span>
-          )}
-        <Span className="text-xs text-muted-foreground block">
-          {t("creditDisplay.tokenBased.explanation")}
-        </Span>
-        {creditValueNote}
-      </Div>
-    );
   } else {
-    // Fixed-cost or free chat model
-    const creditCostRaw = getModelPrice(model);
-    const isTrulyFree = creditCostRaw === 0;
-
-    if (isTrulyFree) {
-      costText = t("selector.free");
-    } else {
-      costText = formatChatPriceLabel(creditCostRaw, "fixed", locale);
-      costCredits = creditCostRaw;
-      perMessage = true;
-    }
-
-    const modelName = model.name;
-
-    popoverContent = (
-      <Div className="space-y-4">
-        {/* Header */}
-        <Div className="space-y-1.5">
-          <Span className="font-semibold text-sm block">
-            {t("creditDisplay.fixed.title", { model: modelName })}
-          </Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {isTrulyFree
-              ? t("creditDisplay.fixed.freeDescription")
-              : t("creditDisplay.fixed.fixedDescription")}
-          </Span>
-        </Div>
-
-        {/* Cost highlight */}
-        {!isTrulyFree && (
-          <Div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-            <Span className="text-xs font-medium text-muted-foreground">
-              {t("creditDisplay.fixed.costPerMessage")}
-            </Span>
-            <Span className="text-sm font-bold">{costText}</Span>
-          </Div>
-        )}
-
-        {/* Explanation */}
-        <Div className="space-y-2">
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {isTrulyFree ? (
-              <>
-                {t("creditDisplay.fixed.freeExplanation")}{" "}
-                <Strong>{t("creditDisplay.fixed.freeHighlight")}</Strong>
-              </>
-            ) : (
-              <>
-                <Strong>{t("creditDisplay.fixed.simpleLabel")}</Strong>
-                {t("creditDisplay.fixed.simpleExplanation")}
-              </>
-            )}
-          </Span>
-        </Div>
-
-        {/* Footer */}
-        {creditValueNote && (
-          <Div className="pt-3 border-t">{creditValueNote}</Div>
-        )}
-      </Div>
-    );
+    costCredits = getModelPrice(model);
+    perMessage = costCredits > 0;
+    costText = perMessage
+      ? formatChatPriceLabel(costCredits, "fixed", locale)
+      : t("selector.free");
   }
-
-  // ─── Render ─────────────────────────────────────────────────────────────────
 
   if (numberOnly && subscription === null && costCredits > 0) {
     costText = perMessage
@@ -700,69 +318,133 @@ export function ModelCreditDisplay({
       {moneyText}
     </Span>
   ) : null;
-  const freeAnswers =
-    sellsCredits && perMessage && average !== undefined
-      ? averageUses(FREE_CREDIT_SIGNED_IN_TOTAL, average)
-      : 0;
-
-  const baseContent =
-    variant === "badge" ? (
-      <Badge variant={badgeVariant} className={className}>
-        {costText}
-        {moneySuffix}
-      </Badge>
-    ) : (
-      <Span className={className}>
-        {costText}
-        {moneySuffix}
-      </Span>
-    );
-
-  if (!interactive) {
-    return baseContent;
-  }
 
   return (
-    <Div
-      className="inline-flex items-center"
-      onClick={(e) => e.stopPropagation()}
+    <ModelPriceHint
+      modelId={modelId}
+      modelOption={modelOption}
+      viewerIsOwner={viewerIsOwner}
+      locale={locale}
+      nextInChat={inChat && perMessage ? costCredits : undefined}
     >
-      <Popover hint openDelay={500} closeDelay={150}>
+      {variant === "badge" ? (
+        <Badge variant={badgeVariant} className={className}>
+          {costText}
+          {moneySuffix}
+        </Badge>
+      ) : (
+        <Span className={className}>
+          {costText}
+          {moneySuffix}
+        </Span>
+      )}
+    </ModelPriceHint>
+  );
+}
+
+/** The model a price belongs to, on the route that price is for. */
+function usePricedModel(
+  modelId: string,
+  modelOption: AnyModelOptionWithVision | undefined,
+): AnyModelOption | AnyModelOptionWithVision | undefined {
+  const chatRoute = useContext(ChatPriceRoute);
+  const availability = useKnownProviderAvailability();
+  return (
+    chatRoute?.(modelId) ??
+    modelOption ??
+    (availability ? getListedChatRoute(modelId, availability) : undefined) ??
+    findModel(modelId)
+  );
+}
+
+/**
+ * The price box of a model around any text that names one of its prices. Also
+ * works inside a card, a button or a link: opening it chooses nothing.
+ */
+export function ModelPriceHint({
+  modelId,
+  modelOption,
+  viewerIsOwner = false,
+  locale,
+  nextInChat,
+  children,
+}: Pick<
+  ModelCreditDisplayProps,
+  "modelId" | "modelOption" | "viewerIsOwner" | "locale"
+> & {
+  /** Expected price of the next message of the open chat. */
+  nextInChat?: number;
+  children: ReactNode;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const model = usePricedModel(modelId, modelOption);
+  const sellsCredits = useCreditSalesOn();
+  const subscription =
+    viewerIsOwner && model ? ownerSubscriptionName(model) : null;
+  const figures = model ? priceFigures(model, nextInChat) : null;
+  return (
+    <Span
+      role="none"
+      onClick={(event) => {
+        // The box may sit in a button or a link, and its own clicks bubble
+        // through the portal as well.
+        event.preventDefault?.();
+        event.stopPropagation?.();
+      }}
+    >
+      <Popover hint openDelay={250} closeDelay={150}>
         <PopoverTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-auto min-h-0 p-0 hover:bg-transparent cursor-help leading-none"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {baseContent}
-          </Button>
+          <Span className="relative inline-block max-w-full cursor-help rounded-sm outline-none before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] focus-visible:ring-2 focus-visible:ring-ring">
+            {children}
+          </Span>
         </PopoverTrigger>
         <PopoverContent
-          className="w-80 overflow-y-auto max-h-[var(--radix-popper-available-height)]"
+          className="max-h-[var(--radix-popper-available-height)] w-80 overflow-y-auto"
           align="start"
-          side="bottom"
+          side="top"
           sideOffset={8}
           avoidCollisions
-          collisionPadding={{ top: 8, right: 8, bottom: 8, left: 8 }}
+          collisionPadding={8}
         >
-          {popoverContent}
+          {subscription === null ? (
+            <PriceDetails
+              name={model?.name}
+              figures={figures}
+              state={figures ? "priced" : model ? "free" : "unknown"}
+              varies={
+                model !== undefined &&
+                hasVariableSttPrice(model.id, model.apiProvider)
+              }
+              locale={locale}
+              footer={
+                figures &&
+                sellsCredits && (
+                  <Span className="block">
+                    {t("creditDisplay.creditValue", {
+                      value: formatCreditUnitPrice(locale),
+                    })}
+                  </Span>
+                )
+              }
+            />
+          ) : (
+            <Div className="space-y-2 text-left whitespace-normal">
+              <Span className="block text-sm font-semibold">
+                {t("creditDisplay.subscription.header", { subscription })}
+              </Span>
+              <Span className="block text-xs leading-relaxed text-muted-foreground">
+                {t("creditDisplay.subscription.explanation")}
+              </Span>
+            </Div>
+          )}
           <MediaRefusalWarning
             quote={model ? mediaRefusalQuote(model) : undefined}
             locale={locale}
             className="mt-2"
           />
-          {freeAnswers > 0 && (
-            <Span className="mt-1 block text-xs text-muted-foreground">
-              {t("creditDisplay.freePlanAnswers", {
-                count: formatNumber(freeAnswers),
-                credits: formatNumber(FREE_CREDIT_SIGNED_IN_TOTAL),
-              })}
-            </Span>
-          )}
         </PopoverContent>
       </Popover>
-    </Div>
+    </Span>
   );
 }
 
@@ -788,12 +470,7 @@ export function AnswerEstimate({
       <Span className="inline-block max-w-full">
         {ESTIMATE_SEPARATOR}
         <Span id={id}>
-          <ViewerModelCreditDisplay
-            {...props}
-            variant="text"
-            perAnswer
-            interactive={false}
-          />
+          <ViewerModelCreditDisplay {...props} variant="text" perAnswer />
         </Span>
       </Span>
     </>

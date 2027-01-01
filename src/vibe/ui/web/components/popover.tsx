@@ -77,6 +77,13 @@ interface PopoverHintContextValue {
   /** Hover must not move the keyboard focus, a tap or key press may. */
   openedByHoverRef: React.RefObject<boolean>;
   onHover: (event: React.PointerEvent, hovering: boolean) => void;
+  /** Keyboard focus shows the box like a mouse does. */
+  onKeyboardFocus: (focused: boolean) => void;
+  /** Hands the focus back after closing, without opening the box again. */
+  returnFocus: () => void;
+  contentRef: React.RefObject<HTMLDivElement | null>;
+  /** Enter on a box that hover or focus opened steps into it. */
+  enter: () => void;
   dismiss: () => void;
 }
 
@@ -136,6 +143,22 @@ function HintPopover({
     [cancelTimer, openDelay, closeDelay],
   );
 
+  const returningFocusRef = React.useRef(false);
+  const contentRef = React.useRef<HTMLDivElement | null>(null);
+  const onKeyboardFocus = React.useCallback(
+    (focused: boolean): void => {
+      if (returningFocusRef.current) {
+        return;
+      }
+      cancelTimer();
+      if (focused) {
+        openedByHoverRef.current = true;
+      }
+      setOpen(focused);
+    },
+    [cancelTimer],
+  );
+
   const hint = React.useMemo(
     (): PopoverHintContextValue => ({
       open,
@@ -143,9 +166,21 @@ function HintPopover({
       triggerRef,
       openedByHoverRef,
       onHover,
+      onKeyboardFocus,
+      returnFocus: () => {
+        returningFocusRef.current = true;
+        triggerRef.current?.focus({ preventScroll: true });
+        returningFocusRef.current = false;
+      },
+      contentRef,
+      enter: () => {
+        cancelTimer();
+        openedByHoverRef.current = false;
+        contentRef.current?.focus({ preventScroll: true });
+      },
       dismiss: () => handleOpenChange(false),
     }),
-    [open, triggerId, onHover, handleOpenChange],
+    [open, triggerId, onHover, onKeyboardFocus, handleOpenChange, cancelTimer],
   );
 
   return (
@@ -191,7 +226,7 @@ export function PopoverTrigger({
 }: PopoverTriggerProps): React.JSX.Element {
   const hint = React.useContext(PopoverHintContext);
   if (hint) {
-    const { triggerRef, triggerId, onHover } = hint;
+    const { triggerRef, triggerId, onHover, onKeyboardFocus } = hint;
     return (
       <PopoverPrimitive.Trigger
         asChild={asChild}
@@ -206,6 +241,17 @@ export function PopoverTrigger({
         onPointerLeave={(event) => {
           onHover(event, false);
         }}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) {
+            onKeyboardFocus(true);
+          }
+        }}
+        onBlur={() => {
+          // A box opened by tap took the focus itself and closes on its own.
+          if (hint.openedByHoverRef.current) {
+            onKeyboardFocus(false);
+          }
+        }}
         onMouseDown={(event) => {
           // Keep the composer focused, or the phone keyboard closes.
           if (isTextEntryFocused()) {
@@ -213,6 +259,15 @@ export function PopoverTrigger({
           }
         }}
         onKeyDown={(event) => {
+          if (
+            hint.open &&
+            hint.openedByHoverRef.current &&
+            (event.key === "Enter" || event.key === " ")
+          ) {
+            event.preventDefault();
+            hint.enter();
+            return;
+          }
           // Inline text triggers have no native key activation.
           if (
             event.currentTarget.tagName !== "BUTTON" &&
@@ -269,9 +324,7 @@ function HintPopoverContent({
 }: React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> & {
   hint: PopoverHintContextValue;
 }): React.JSX.Element {
-  const contentRef = React.useRef<HTMLDivElement | null>(null);
-  const tookFocusRef = React.useRef(false);
-  const { triggerRef } = hint;
+  const { triggerRef, contentRef } = hint;
   useTouchDismiss({
     open: hint.open,
     triggerRef,
@@ -291,17 +344,18 @@ function HintPopoverContent({
         hint.onHover(event, false);
       }}
       onOpenAutoFocus={(event) => {
-        tookFocusRef.current =
-          !hint.openedByHoverRef.current && !isTextEntryFocused();
-        if (!tookFocusRef.current) {
+        if (hint.openedByHoverRef.current || isTextEntryFocused()) {
           event.preventDefault();
         }
       }}
       onCloseAutoFocus={(event) => {
         event.preventDefault();
         // Only hand back focus the box took, and never scroll to do it.
-        if (tookFocusRef.current && document.activeElement === document.body) {
-          triggerRef.current?.focus({ preventScroll: true });
+        if (
+          !hint.openedByHoverRef.current &&
+          document.activeElement === document.body
+        ) {
+          hint.returnFocus();
         }
       }}
     >

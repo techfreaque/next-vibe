@@ -14,6 +14,7 @@ import {
   priceFootnote,
 } from "next-vibe/agent/models/public-catalog/model-format";
 import { ModelPicker } from "next-vibe/agent/models/public-catalog/model-picker";
+import { ModelPriceHint } from "next-vibe/agent/models/widget/model-credit-display";
 import { Div } from "next-vibe/ui/components/div";
 import { History } from "next-vibe/ui/components/icons/History";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
@@ -173,7 +174,13 @@ function ChatModelPage({
               </Span>
               <Div className="min-w-0">
                 <Span className="block font-semibold text-foreground [overflow-wrap:anywhere]">
-                  {row.value}
+                  {row.key === "price" ? (
+                    <ModelPriceHint modelId={facts.id} locale={locale}>
+                      {row.value}
+                    </ModelPriceHint>
+                  ) : (
+                    row.value
+                  )}
                 </Span>
                 {row.hint !== null && (
                   <Span className="mt-0.5 block text-sm text-muted-foreground">

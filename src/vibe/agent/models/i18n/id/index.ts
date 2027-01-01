@@ -236,7 +236,6 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Harga bervariasi",
-      approxPerMsg: "Sekitar {{cost}} kredit/pesan",
       chatReplyEstimate: "~{{cost}} kredit · chat ini",
       perAnswer: {
         one: "~{{count}} kredit per jawaban",
@@ -247,96 +246,20 @@ export const translations: typeof enTranslations = {
       exactPerMsg: "{{cost}} kredit/permintaan",
       perImg: "{{cost}} kredit/gambar",
       perClip: "{{cost}} kredit/klip",
-      ratePerChar: "{{rate}} kredit/karakter",
-      ratePerSec: "{{rate}} kredit/dtk",
-      approxChars: "~{{count}} karakter",
-      seconds: "{{count}} dtk",
-      lessThanMin: "<0.1",
     },
     tokenBased: {
       comparison:
         "Biaya jawaban pada umumnya. Chat panjang, file, dan pencarian web lebih mahal.",
       comparisonInChat:
         "Perkiraan kredit untuk jawaban berikutnya di chat ini. Pesan yang lebih panjang dan penggunaan alat dapat menambah biaya.",
-      listedRates:
-        "Tarif per {{tokens}} token: {{input}} kredit untuk input dan {{output}} untuk output teks.",
-      chatBasis:
-        "Satu jawaban di sini biasanya memakai sekitar {{input}} token input dan {{output}} token output, termasuk penggunaan alat. Diskon cache sudah dihitung.",
-      header: "Perkiraan biaya per pesan",
-      costRangeLabel: "Kisaran umum:",
-      costRangeValue: "{{min}} - {{max}} kredit",
-      examplesLabel: "Contoh:",
-      examples: {
-        short: "Percakapan singkat",
-        medium: "Percakapan sedang",
-        long: "Percakapan panjang",
-      },
-      triggersCompacting: "⚡ Memicu peringkasan",
-      tokensCount: "{{count}} token",
-      explanation:
-        "Setiap permintaan memakai token untuk konteks percakapan, hasil alat, dan respons model, termasuk penalaran yang dilaporkan penyedia. Satu giliran dapat memicu beberapa permintaan. Konteks yang lebih panjang atau penggunaan alat yang lebih banyak dapat menaikkan total biaya.",
-      compactingLabel: "✨ Peringkasan otomatis:",
-      compactingExplanation:
-        " Pada {{threshold}} token, pesan lama otomatis diringkas agar biaya tetap hemat tanpa kehilangan konteks.",
-    },
-    fixed: {
-      title: "Harga untuk {{model}}",
-      freeDescription: "Model ini sepenuhnya gratis tanpa memotong kredit.",
-      fixedDescription:
-        "Setiap permintaan ke model ini biayanya sama, singkat atau panjang.",
-      costPerMessage: "Biaya per permintaan:",
-      freeExplanation: "Ini adalah model gratis tanpa batas pemakaian.",
-      freeHighlight: "Cocok untuk uji coba dan eksperimen.",
-      simpleLabel: "Harga tetap:",
-      simpleExplanation:
-        " Jawaban biasa adalah satu permintaan. Kalau model memakai alat, misalnya untuk membuat gambar, setiap langkah menambah satu permintaan.",
     },
     media: {
       sttVariablePrice:
         "Jika penyedia melaporkan tagihan, jumlah kredit dihitung dari tagihan tersebut.",
       sttVariablePriceMeta:
         "Ubah audio menjadi teks dengan {{model}}. Jumlah kredit bisa berbeda untuk setiap transkripsi dan mengikuti tagihan yang dilaporkan penyedia.",
-      perImage: "per gambar",
-      perClip: "per klip",
-      perSecond: "per detik",
-      perClipDuration: "per klip ({{duration}} dtk)",
-      costPerImage: "Biaya per gambar:",
-      costPerClip: "Biaya per klip:",
-      costPerSecond: "Biaya per detik:",
-      imageDescription:
-        "Biaya tetap untuk setiap gambar yang dibuat, berapa pun resolusinya.",
-      clipDescription: "Biaya tetap untuk setiap klip audio yang dibuat.",
-      videoDescription:
-        "Ditagih per detik video yang dihasilkan (bawaan {{duration}} dtk).",
-      ttsDescription: "Ditagih per karakter yang diubah menjadi suara.",
-      ttsPricing: "Tarif:",
-      ttsScenarios: {
-        short: "Kalimat singkat",
-        medium: "Pesan biasa",
-        long: "Artikel panjang",
-      },
-      ttsExample: "Pesan 100 kata (~600 karakter) sekitar ~{{count}} kredit",
-      sttDescription: "Ditagih per detik audio yang ditranskripsi.",
-      sttPricing: "Tarif:",
-      sttScenarios: {
-        short: "Catatan suara singkat",
-        medium: "Pesan suara",
-        long: "Satu menit penuh",
-      },
-      sttExample: "Rekaman 1 menit sekitar ~{{count}} kredit",
-      costPerChar: "Biaya per karakter:",
-      costPerClipMusic: "Biaya per klip:",
-      videoBreakdown:
-        "{{costPerSecond}} kredit/dtk × {{duration}} dtk = {{total}} kredit",
-      imageHeader: "Biaya pembuatan gambar",
-      videoHeader: "Biaya pembuatan video",
-      musicHeader: "Biaya pembuatan musik",
-      ttsHeader: "Biaya teks ke suara",
-      sttHeader: "Biaya suara ke teks",
     },
     creditValue: "1 kredit = {{value}}",
-    freePlanAnswers:
-      "Paket gratis ({{credits}} kredit per bulan): sekitar {{count}} jawaban berdasarkan rata-rata pengguna.",
   },
   modelUtilities: {
     adultExplicit: "Konten dewasa/eksplisit",

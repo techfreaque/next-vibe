@@ -71,7 +71,6 @@ export function CodingAgentPays({
         user={user}
         variant="text"
         perAnswer
-        interactive={false}
       />
     );
   }

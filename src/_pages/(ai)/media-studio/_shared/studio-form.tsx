@@ -34,6 +34,7 @@ import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/mo
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
 import { MediaRefusalWarning } from "next-vibe/agent/models/widget/media-refusal-warning";
+import { ModelPriceHint } from "next-vibe/agent/models/widget/model-credit-display";
 import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { useCreditSalesOn } from "next-vibe/core/installation-modules/client-modules";
@@ -549,30 +550,39 @@ export function StudioForm({
               {t("estimate")}
             </Span>
             <Span className="text-sm font-semibold tabular-nums">
-              {variablePrice
-                ? modelsT("creditDisplay.badge.variablePrice")
-                : displayedCost !== undefined
-                  ? t("credits", {
-                      amount: formatCreditPrice(displayedCost, locale),
-                    })
-                  : kind === "speech" && model
-                    ? t("units.speech", {
+              {model ? (
+                <ModelPriceHint modelId={model.id} locale={locale}>
+                  {variablePrice
+                    ? modelsT("creditDisplay.badge.variablePrice")
+                    : displayedCost !== undefined
+                      ? t("credits", {
+                          amount: formatCreditPrice(displayedCost, locale),
+                        })
+                      : kind === "speech" && model
+                        ? t("units.speech", {
+                            amount: formatCreditPrice(
+                              rate ?? model.rate,
+                              locale,
+                            ),
+                          })
+                        : t("estimatePending")}
+                  {sellsCredits &&
+                    displayedCost !== undefined &&
+                    formatCreditsAsMoney(displayedCost, locale) && (
+                      <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                        {formatCreditsAsMoney(displayedCost, locale)}
+                      </Span>
+                    )}
+                  {kind === "speech" && model && cost !== undefined && (
+                    <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                      {t("units.speech", {
                         amount: formatCreditPrice(rate ?? model.rate, locale),
-                      })
-                    : t("estimatePending")}
-              {sellsCredits &&
-                displayedCost !== undefined &&
-                formatCreditsAsMoney(displayedCost, locale) && (
-                  <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                    {formatCreditsAsMoney(displayedCost, locale)}
-                  </Span>
-                )}
-              {kind === "speech" && model && cost !== undefined && (
-                <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                  {t("units.speech", {
-                    amount: formatCreditPrice(rate ?? model.rate, locale),
-                  })}
-                </Span>
+                      })}
+                    </Span>
+                  )}
+                </ModelPriceHint>
+              ) : (
+                t("estimatePending")
               )}
             </Span>
           </Div>

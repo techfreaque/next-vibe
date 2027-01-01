@@ -26,6 +26,7 @@ import {
 } from "next-vibe/agent/models/public-catalog/model-format";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import { ModelPriceHint } from "next-vibe/agent/models/widget/model-credit-display";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -323,13 +324,15 @@ function UncensoredModelsAnswerSection({
                       {formatContextWindow(row.contextWindow, locale)}
                     </TableCell>
                     <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
-                      {t("uncensoredList.creditsValue", {
-                        credits: formatAnswerCredits(
-                          row.creditsPerMessage,
-                          locale,
-                        ),
-                        money: row.messagePrice,
-                      })}
+                      <ModelPriceHint modelId={row.id} locale={locale}>
+                        {t("uncensoredList.creditsValue", {
+                          credits: formatAnswerCredits(
+                            row.creditsPerMessage,
+                            locale,
+                          ),
+                          money: row.messagePrice,
+                        })}
+                      </ModelPriceHint>
                     </TableCell>
                     <TableCell className="align-top text-sm text-muted-foreground">
                       {row.apiCallable ? (
