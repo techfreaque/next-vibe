@@ -102,7 +102,7 @@ export function refuseOwnAppRoute(
 export async function refusePrivateFileUrl(
   url: string,
   t: FetchUrlContentT,
-  locale: CountryLanguage,
+  locale: CountryLanguage | undefined,
   caller?: FetchCaller,
 ): Promise<ErrorResponseType | null> {
   const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
@@ -144,7 +144,9 @@ export async function refusePrivateFileUrl(
       : undefined;
     return withRouteFailureSource(
       fail({
-        message: withStoredFilesHint(message, ownPaths, locale),
+        message: locale
+          ? withStoredFilesHint(message, ownPaths, locale)
+          : message,
         errorType: ErrorResponseTypes.FORBIDDEN,
       }),
       "handler-result",
