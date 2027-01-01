@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { decodeAttachmentText } from "../../ai-stream/repository/context/attachment-text";
 import { isAllowedFileType, UNKNOWN_FILE_TYPE } from "./file-utils";
 import {
+  DOCUMENT_ACCEPT,
   fileExtensionFromName,
   mimeTypeFromFileName,
   withDeclaredFileType,
@@ -21,6 +22,16 @@ describe("withDeclaredFileType", () => {
     );
     expect(octet?.type).toBe("text/csv");
     expect(octet?.name).toBe("table.csv");
+  });
+
+  it("offers in the picker what the chat reads, and no media a model may refuse", () => {
+    const offered = DOCUMENT_ACCEPT.split(",");
+    for (const ending of [".json", ".ts", ".yaml", ".rc", ".md", ".docx"]) {
+      expect(offered).toContain(ending);
+    }
+    for (const ending of [".zip", ".exe", ".png", ".mp3", ".mp4"]) {
+      expect(offered).not.toContain(ending);
+    }
   });
 
   it("extracts safe lowercase alphanumeric extensions only", () => {

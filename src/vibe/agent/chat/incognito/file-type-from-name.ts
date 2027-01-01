@@ -88,6 +88,18 @@ const MIME_BY_EXTENSION: Readonly<Partial<Record<string, string>>> = {
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
+/**
+ * The documents and code files the chat takes, for a file picker. Without the
+ * endings a picker greys out .json or .ts, which the chat reads.
+ */
+export const DOCUMENT_ACCEPT = [
+  "application/pdf",
+  "text/*",
+  ...Object.entries(MIME_BY_EXTENSION).flatMap(([extension, type]) =>
+    type && /^(?:text|application)\//.test(type) ? [`.${extension}`] : [],
+  ),
+].join(",");
+
 export function fileExtensionFromName(name: string): string | null {
   const dot = name.lastIndexOf(".");
   if (dot < 0 || dot === name.length - 1) {
