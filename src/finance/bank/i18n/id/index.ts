@@ -160,6 +160,7 @@ export const translations: typeof enTranslations = {
     description: "Keterangan",
     journalDate: "Tanggal jurnal",
     confirm: "Konfirmasi pencocokan ini",
+    confirmDescription: "Tidak ada yang disimpan sampai nilainya true.",
     imported: "Diimpor",
     skipped: "Duplikat dilewati",
     matchedAt: "Waktu pencocokan",
@@ -337,7 +338,8 @@ export const translations: typeof enTranslations = {
     journalTaken: "Baris jurnal yang dipilih sudah dicocokkan.",
     journalMatch:
       "Pilih baris jurnal yang sudah dibukukan dan belum dicocokkan, dengan rekening, nominal, dan mata uang yang sama.",
-    confirmation: "Konfirmasikan pencocokan sebelum mengirim.",
+    confirmation:
+      "Belum ada yang disimpan. Kirim panggilan yang sama lagi dengan confirm bernilai true.",
     splitTotalMismatch:
       "Jumlah semua alokasi harus sama persis dengan nominal transaksi bank.",
     discountAccount:

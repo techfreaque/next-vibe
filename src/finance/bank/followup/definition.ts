@@ -113,6 +113,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         label: "fields.confirm",
+        description: "fields.confirmDescription",
         schema: z.boolean().default(false),
       }),
       released: responseField(scopedTranslation, {

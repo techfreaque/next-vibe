@@ -158,6 +158,7 @@ export const translations: typeof enTranslations = {
     description: "Beschreibung",
     journalDate: "Buchungsdatum im Journal",
     confirm: "Abgleich bestätigen",
+    confirmDescription: "Gespeichert wird erst, wenn hier true steht.",
     imported: "Importiert",
     skipped: "Dubletten übersprungen",
     matchedAt: "Abgeglichen am",
@@ -330,7 +331,8 @@ export const translations: typeof enTranslations = {
     journalTaken: "Die gewählte Buchungszeile ist bereits zugeordnet.",
     journalMatch:
       "Wähle eine offene Buchungszeile mit demselben Bankkonto, demselben Betrag und derselben Währung.",
-    confirmation: "Bestätige den Abgleich vor dem Speichern.",
+    confirmation:
+      "Nichts wurde gespeichert. Sende denselben Aufruf noch einmal, mit confirm auf true.",
     splitTotalMismatch:
       "Die Teilbeträge müssen exakt dem Betrag der Bankzeile entsprechen.",
     discountAccount:

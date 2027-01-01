@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     description: "विवरण",
     journalDate: "जर्नल की तारीख़",
     confirm: "इस मिलान की पुष्टि करें",
+    confirmDescription: "जब तक यह true नहीं होता, कुछ भी सेव नहीं होता।",
     imported: "इम्पोर्ट हुआ",
     skipped: "डुप्लिकेट छोड़े गए",
     matchedAt: "मिलान का समय",
@@ -313,7 +314,7 @@ export const translations: typeof enTranslations = {
     journalTaken: "चुनी हुई जर्नल लाइन पहले से मिलाई जा चुकी है।",
     journalMatch:
       "उसी बैंक अकाउंट, रकम और करेंसी की बिना मिलान वाली पोस्ट की गई जर्नल लाइन चुनें।",
-    confirmation: "सबमिट करने से पहले मिलान की पुष्टि करें।",
+    confirmation: "कुछ भी सेव नहीं हुआ। यही कॉल confirm को true रखकर दोबारा भेजें।",
     splitTotalMismatch: "बँटवारे का कुल बैंक लाइन की सटीक रकम के बराबर होना चाहिए।",
     discountAccount:
       "मिली हुई छूट का खाता {{code}} बंद है। इसे खातों की सूची में चालू करें और लाइन का मिलान फिर से करें।",

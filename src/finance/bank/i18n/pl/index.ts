@@ -155,6 +155,7 @@ export const translations: typeof enTranslations = {
     description: "Opis",
     journalDate: "Data zapisu",
     confirm: "Potwierdź dopasowanie",
+    confirmDescription: "Dopóki nie ma tu true, nic się nie zapisuje.",
     imported: "Zaimportowano",
     skipped: "Pominięte duplikaty",
     matchedAt: "Dopasowano",
@@ -327,7 +328,8 @@ export const translations: typeof enTranslations = {
     journalTaken: "Wybrana pozycja księgowa jest już dopasowana.",
     journalMatch:
       "Wybierz niedopasowany zapis na tym samym koncie bankowym, o tej samej kwocie i walucie.",
-    confirmation: "Potwierdź dopasowanie przed zapisaniem.",
+    confirmation:
+      "Nic nie zapisano. Wyślij to samo wywołanie jeszcze raz z confirm ustawionym na true.",
     splitTotalMismatch:
       "Suma pozycji podziału musi dokładnie odpowiadać kwocie wiersza bankowego.",
     discountAccount:

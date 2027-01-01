@@ -158,6 +158,7 @@ export const translations: typeof enTranslations = {
     description: "Descrizione",
     journalDate: "Data della registrazione",
     confirm: "Conferma la riconciliazione",
+    confirmDescription: "Non viene salvato nulla finché il valore non è true.",
     imported: "Importate",
     skipped: "Duplicati ignorati",
     matchedAt: "Riconciliata il",
@@ -331,7 +332,8 @@ export const translations: typeof enTranslations = {
     journalTaken: "La riga contabile selezionata è già riconciliata.",
     journalMatch:
       "Scegli una riga registrata e non riconciliata per lo stesso conto, importo e valuta.",
-    confirmation: "Conferma la riconciliazione prima di salvare.",
+    confirmation:
+      "Non è stato salvato nulla. Ripeti la stessa chiamata con confirm su true.",
     splitTotalMismatch:
       "Le quote suddivise devono sommare esattamente all'importo della riga bancaria.",
     discountAccount:

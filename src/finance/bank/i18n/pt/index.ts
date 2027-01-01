@@ -160,6 +160,7 @@ export const translations: typeof enTranslations = {
     description: "Descrição",
     journalDate: "Data do lançamento contábil",
     confirm: "Confirmar esta conciliação",
+    confirmDescription: "Nada é gravado enquanto o valor não for true.",
     imported: "Importadas",
     skipped: "Duplicatas ignoradas",
     matchedAt: "Conciliada em",
@@ -335,7 +336,8 @@ export const translations: typeof enTranslations = {
     journalTaken: "A linha contábil selecionada já foi conciliada.",
     journalMatch:
       "Escolha uma linha contabilizada que ainda não foi conciliada e tenha a mesma conta bancária, o mesmo valor e a mesma moeda.",
-    confirmation: "Confirme a conciliação antes de enviar.",
+    confirmation:
+      "Nada foi gravado. Repita a mesma chamada com confirm em true.",
     splitTotalMismatch:
       "A soma das parcelas do rateio deve ser igual ao valor exato da transação.",
     discountAccount:

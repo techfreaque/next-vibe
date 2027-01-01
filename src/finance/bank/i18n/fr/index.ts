@@ -158,6 +158,8 @@ export const translations: typeof enTranslations = {
     description: "Description",
     journalDate: "Date de l’écriture",
     confirm: "Confirmer le rapprochement",
+    confirmDescription:
+      "Rien n’est enregistré tant que la valeur n’est pas true.",
     imported: "Importées",
     skipped: "Doublons ignorés",
     matchedAt: "Rapprochée le",
@@ -332,7 +334,8 @@ export const translations: typeof enTranslations = {
     journalTaken: "La ligne comptable sélectionnée est déjà rapprochée.",
     journalMatch:
       "Choisissez une ligne comptabilisée et non rapprochée du même compte, du même montant et de la même devise.",
-    confirmation: "Confirmez le rapprochement avant de l’enregistrer.",
+    confirmation:
+      "Rien n’a été enregistré. Refaites le même appel avec confirm à true.",
     splitTotalMismatch:
       "La somme des lignes ventilées doit égaler exactement le montant de la ligne bancaire.",
     discountAccount:

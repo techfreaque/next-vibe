@@ -154,6 +154,7 @@ export const translations = {
     description: "Description",
     journalDate: "Journal date",
     confirm: "Confirm this match",
+    confirmDescription: "Nothing is saved until this is true.",
     imported: "Imported",
     skipped: "Duplicates skipped",
     matchedAt: "Matched at",
@@ -327,7 +328,8 @@ export const translations = {
     journalTaken: "The selected journal line is already matched.",
     journalMatch:
       "Choose an unmatched posted journal line for the same bank account, amount and currency.",
-    confirmation: "Confirm the match before submitting.",
+    confirmation:
+      "Nothing was saved. Send the same call again with confirm set to true.",
     splitTotalMismatch:
       "Split allocations must add up to the exact bank line amount.",
     discountAccount:

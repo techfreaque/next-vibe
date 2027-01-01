@@ -157,6 +157,7 @@ export const translations: typeof enTranslations = {
     description: "Opis",
     journalDate: "Dátum účtovného zápisu",
     confirm: "Potvrdiť spárovanie",
+    confirmDescription: "Kým tu nie je true, nič sa neuloží.",
     imported: "Importované položky",
     skipped: "Vynechané duplicity",
     matchedAt: "Čas spárovania",
@@ -330,7 +331,8 @@ export const translations: typeof enTranslations = {
     journalTaken: "Vybraný riadok účtovného zápisu už je spárovaný.",
     journalMatch:
       "Vyberte nespárovaný riadok zaúčtovaného zápisu s rovnakým bankovým účtom, sumou a menou.",
-    confirmation: "Pred odoslaním potvrďte spárovanie.",
+    confirmation:
+      "Nič sa neuložilo. Pošlite to isté volanie znova s confirm nastaveným na true.",
     splitTotalMismatch:
       "Súčet rozdelených položiek sa musí presne rovnať sume bankového riadku.",
     discountAccount:
