@@ -37,6 +37,11 @@ export const translations: typeof enTranslations = {
     sha256: "प्राप्त XML का SHA-256 {{sha256}}",
   },
   widget: {
+    suggested: {
+      xrechnung: "यह ग्राहक Leitweg-ID वाली सरकारी संस्था है: XRechnung भेजें।",
+      zugferd: "जर्मन ग्राहक: इनवॉइस PDF भेजें। ई-इनवॉइस उसके अंदर है (ZUGFeRD)।",
+      peppol: "विदेश का या बिना जर्मन पते वाला ग्राहक: नीचे वाली XML फ़ाइल भेजें।",
+    },
     xrechnungMore: "जर्मन सरकारी संस्थाओं की XRechnung के लिए यह भी चाहिए",
     editCustomer: "ग्राहक संपादित करें",
     editCompany: "कंपनी संपादित करें",

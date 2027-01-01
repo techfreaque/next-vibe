@@ -87,6 +87,13 @@ const { GET } = createEndpoint({
         includeInCacheKey: true,
         schema: z.boolean().optional(),
       }),
+      /** How this customer is best served, worked out from who they are. */
+      suggested: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.fileName",
+        hidden: true,
+        schema: z.enum(["xrechnung", "zugferd", "peppol"]),
+      }),
       jurisdiction: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.fileName",
@@ -237,6 +244,7 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         invoiceNumber: "2026000042",
+        suggested: "peppol",
         jurisdiction: "peppol",
         isCreditNote: false,
         fileName: "invoice-2026000042.xml",
@@ -247,6 +255,7 @@ const { GET } = createEndpoint({
       },
       training: {
         invoiceNumber: "2026000042",
+        suggested: "peppol",
         jurisdiction: "peppol",
         isCreditNote: false,
         fileName: "invoice-2026000042.xml",

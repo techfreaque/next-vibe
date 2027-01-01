@@ -35,6 +35,14 @@ export const translations = {
     sha256: "Received XML SHA-256 {{sha256}}",
   },
   widget: {
+    suggested: {
+      xrechnung:
+        "This customer is a public body with a Leitweg-ID: send the XRechnung.",
+      zugferd:
+        "German customer: send the invoice PDF. It carries the e-invoice inside (ZUGFeRD).",
+      peppol:
+        "Customer abroad or without a German address: send the XML file below.",
+    },
     xrechnungMore: "XRechnung for German public bodies also needs",
     editCustomer: "Edit customer",
     editCompany: "Edit company",

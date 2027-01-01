@@ -20,7 +20,10 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { readEInvoice } from "@/finance/e-invoice/from-invoice";
+import {
+  readEInvoice,
+  suggestDelivery,
+} from "@/finance/e-invoice/from-invoice";
 import { runPeppolRoundTrip } from "@/finance/e-invoice/round-trip";
 import { createPeppolSandbox } from "@/finance/e-invoice/sandbox";
 import {
@@ -189,6 +192,11 @@ export class InvoiceEInvoiceRepository {
         }
       }
       return success({
+        suggested: suggestDelivery(
+          seller.country,
+          country,
+          input.buyerReference,
+        ),
         jurisdiction,
         xrechnung: profile.eInvoicing.formats.includes("xrechnung")
           ? {

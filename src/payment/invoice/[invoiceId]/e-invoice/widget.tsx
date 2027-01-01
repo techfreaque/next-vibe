@@ -329,6 +329,9 @@ export function InvoiceEInvoiceWidget({
         }
       />
       <FormAlertWidget field={{}} />
+      <P className="text-sm text-foreground">
+        {t(`widget.suggested.${data.suggested}`)}
+      </P>
       {data.ready ? (
         <ResultBanner variant="success" title={t("widget.ready")} />
       ) : (
