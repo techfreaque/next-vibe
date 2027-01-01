@@ -13,7 +13,12 @@
  */
 
 import { pageLifecycle } from "next-vibe/logger/page-lifecycle";
-import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
+import {
+  addDocumentListener,
+  addWindowListener,
+  getVisibilityState,
+} from "next-vibe/ui/lib/dom";
+import { isOnline } from "next-vibe/ui/lib/media";
 
 import {
   askHubOnPageConnection,
@@ -55,7 +60,7 @@ export function watchUnconfirmedSend({
   onGiveUp = () => undefined,
   onStuck = () => undefined,
   isConfirmed = () => false,
-  isWatched = () => getVisibilityState() !== "hidden",
+  isWatched = () => getVisibilityState() !== "hidden" && isOnline(),
   asleepMs = sleptMs,
   ask = askHubOnPageConnection,
 }: {
@@ -65,7 +70,11 @@ export function watchUnconfirmedSend({
   requestId?: () => string | null;
   /** This copy never reached the server and never will. */
   onRequestLost?: (requestId: string) => void;
-  /** Time in view of the person without any sign of the message. */
+  /**
+   * Time in view of the person and online without any sign of the message. A
+   * phone without a line can send nothing: it gets its chance when the line is
+   * back (prod q1ojyO_MqdNsI6Z1: given back 4.5 s after 82 s offline).
+   */
   giveUpAfterMs?: number;
   /** Called once; the watch is over. */
   onGiveUp?: (evidence: GivenBackEvidence) => void;
@@ -88,7 +97,7 @@ export function watchUnconfirmedSend({
   let begun = false;
   let whole = false;
   let withoutSignMs = 0;
-  let visibleSinceAnswerMs = 0;
+  let watchedSinceAnswerMs = 0;
   let questionsAsked = 0;
   let questionsAnswered = 0;
   let lastAnsweredAt: number | null = null;
@@ -96,31 +105,34 @@ export function watchUnconfirmedSend({
   let watched = isWatched();
   let lastAt = Date.now();
   let timer: ReturnType<typeof setTimeout>;
-  const recordVisibility = (): void => {
+  const recordWatched = (): void => {
     const now = Date.now();
     if (watched) {
-      visibleSinceAnswerMs += Math.max(0, now - lastAt - asleepMs(lastAt, now));
+      watchedSinceAnswerMs += Math.max(0, now - lastAt - asleepMs(lastAt, now));
     }
     lastAt = now;
     watched = isWatched();
   };
   // A probe that finishes after the tab returns may have waited in the background.
-  const stopWatchingVisibility = addDocumentListener(
-    "visibilitychange",
-    recordVisibility,
-  );
+  const stopListening = [
+    addDocumentListener("visibilitychange", recordWatched),
+    addWindowListener("online", recordWatched),
+    addWindowListener("offline", recordWatched),
+  ];
   const end = (): void => {
     ended = true;
     clearTimeout(timer);
-    stopWatchingVisibility();
-  };
-  /** Counts the visible time in which nothing says that the message got through. */
-  const isTimeOver = (noSign: boolean): boolean => {
-    recordVisibility();
-    if (noSign) {
-      withoutSignMs += visibleSinceAnswerMs;
+    for (const stop of stopListening) {
+      stop();
     }
-    visibleSinceAnswerMs = 0;
+  };
+  /** Counts the watched time in which nothing says that the message got through. */
+  const isTimeOver = (noSign: boolean): boolean => {
+    recordWatched();
+    if (noSign) {
+      withoutSignMs += watchedSinceAnswerMs;
+    }
+    watchedSinceAnswerMs = 0;
     // Once a whole copy got through the server has the message: its answer may
     // take as long as it takes, and "not delivered" would be untrue.
     whole ||= isConfirmed();

@@ -17,23 +17,46 @@ async function pass(ms: number): Promise<void> {
 const page = Object.assign(new EventTarget(), {
   visibilityState: "visible",
 });
-const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+/** New for each test: the page lifecycle keeps its clock on the window. */
+let line = new EventTarget();
+const previous = [
+  [globalThis, "document"],
+  [globalThis, "window"],
+  [navigator, "onLine"],
+].map(([owner, name]) => ({
+  owner,
+  name: String(name),
+  value: Object.getOwnPropertyDescriptor(owner, String(name)),
+}));
+
+function setOnline(value: boolean): void {
+  Object.defineProperty(navigator, "onLine", { configurable: true, value });
+  line.dispatchEvent(new Event(value ? "online" : "offline"));
+}
 
 beforeEach(() => {
   page.visibilityState = "visible";
+  line = new EventTarget();
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     value: page,
   });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: line,
+  });
+  setOnline(true);
   jest.useFakeTimers();
   useAIStreamStore.getState().reset();
 });
 afterEach(() => {
   jest.useRealTimers();
-  if (previousDocument) {
-    Object.defineProperty(globalThis, "document", previousDocument);
-  } else {
-    Reflect.deleteProperty(globalThis, "document");
+  for (const { owner, name, value } of previous) {
+    if (value) {
+      Object.defineProperty(owner, name, value);
+    } else {
+      Reflect.deleteProperty(owner, name);
+    }
   }
 });
 
@@ -215,6 +238,34 @@ describe("a message without an answer", () => {
       end();
     }
   });
+
+  it("keeps a message while the phone is offline and sends it when the line is back (prod q1ojyO_MqdNsI6Z1)", async () => {
+    const lost: string[] = [];
+    let gaveUp = 0;
+    let answered = false;
+    const end = watchUnconfirmedSend({
+      giveUpAfterMs: 120_000,
+      requestId: () => `copy-${lost.length}`,
+      onLineDead: () => undefined,
+      onRequestLost: (id) => lost.push(id),
+      onGiveUp: () => gaveUp++,
+      ask: async () => ({ answered, requestArrived: answered ? "no" : null }),
+    });
+    await pass(35_000);
+    setOnline(false);
+    await pass(300_000);
+    setOnline(true);
+    await pass(4_500);
+    expect({ gaveUp, lost }).toEqual({ gaveUp: 0, lost: [] });
+    answered = true;
+    await pass(6_500);
+    expect({ gaveUp, lost: lost[0] }).toEqual({ gaveUp: 0, lost: "copy-0" });
+    // A line that stays silent although the browser is online still ends it.
+    answered = false;
+    await pass(120_000);
+    expect(gaveUp).toBe(1);
+    end();
+  }, 60_000);
 
   it("does not count the time a visible page slept, and says what the hub answered", async () => {
     const given: GivenBackEvidence[] = [];
