@@ -4,7 +4,15 @@
 
 import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  setSystemTime,
+} from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -40,6 +48,8 @@ const bankAccountId = crypto.randomUUID();
 const arAccountId = crypto.randomUUID();
 
 beforeAll(async () => {
+  // The only open period is 2026, and a payment is booked today.
+  setSystemTime(new Date("2026-11-30T12:00:00Z"));
   checkout = { ...(await import("./online-checkout")), ...(await import("./online-settlement")) };
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
@@ -129,6 +139,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  setSystemTime();
   await pg.close();
 });
 
