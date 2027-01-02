@@ -38,11 +38,15 @@ export function PageHead({
   return (
     <Band
       ground="petrol"
-      className="pt-7 pb-9 md:pt-14 md:pb-16 xl:pt-11 2xl:pt-20 2xl:pb-24"
+      className={cn(
+        "pt-7 pb-9 md:pt-14 md:pb-16 xl:pt-11 2xl:pt-20 2xl:pb-24",
+        // What the page shows starts on the first screen.
+        !children && "xl:pb-14 2xl:pb-20",
+      )}
     >
       <Div className="flex flex-col items-center text-center">
         {name && (
-          <Div className="mb-4 flex flex-col items-center gap-3 text-xl font-semibold sm:text-2xl xl:mb-6">
+          <Div className="mb-4 flex items-center gap-4 text-xl font-semibold sm:text-2xl xl:mb-6">
             {name}
           </Div>
         )}

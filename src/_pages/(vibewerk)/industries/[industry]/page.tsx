@@ -96,7 +96,7 @@ export function TanstackPage({
           {field === "trade" ? <Desk locale={locale} apps={apps} /> : null}
         </PageHead>
 
-        <Band>
+        <Band className="md:pt-10 xl:pt-10 2xl:pt-16">
           <StageTabs
             locale={locale}
             apps={apps}
