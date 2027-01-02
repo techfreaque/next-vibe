@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
         "{{count}} file lain yang mungkin dibutuhkan kode Anda tidak dimuat: maksimal {{limit}} per eksekusi. Cantumkan yang diperlukan di files.",
       inputNotAllowed: "{{source}} tidak bisa dibuka di Python.",
       inputTooLarge:
-        "{{source}} tidak dimuat: total semua file input maksimal {{limit}} MB.",
+        "{{source}} tidak dimuat: satu kali jalan menerima input maksimal {{limit}} MB. File yang dicantumkan di files dimuat lebih dulu, jadi jalankan lagi hanya dengan yang diperlukan, dan bagi menjadi beberapa kali jalan jika masih terlalu besar.",
       inputWithoutCortex:
         "{{source}} tidak dimuat: chat ini tidak punya Cortex. Berikan URL file Anda sendiri.",
       saveFailed: "{{path}} tidak disimpan: {{reason}}",

@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
         "Počet ďalších súborov, ktoré môže tvoj kód potrebovať a nenačítali sa: {{count}}. Na jedno spustenie ich môže byť najviac {{limit}}. Potrebné uveď vo files.",
       inputNotAllowed: "{{source}} sa v Pythone nedá otvoriť.",
       inputTooLarge:
-        "{{source}} sa nenačítal: všetky vstupné súbory spolu môžu mať najviac {{limit}} MB.",
+        "{{source}} sa nenačítal: jedno spustenie prijme najviac {{limit}} MB vstupných súborov. Súbory uvedené vo files sa načítajú ako prvé, preto spustite znova len s tým, čo potrebujete, a ak je to stále priveľa, rozdeľte prácu na viac spustení.",
       inputWithoutCortex:
         "{{source}} sa nenačítal: tento chat nemá Cortex. Zadaj namiesto toho vlastnú URL súboru.",
       saveFailed: "{{path}} sa neuložil: {{reason}}",

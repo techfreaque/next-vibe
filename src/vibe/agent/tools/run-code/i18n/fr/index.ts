@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
         "{{count}} autres fichiers dont votre code pourrait avoir besoin n'ont pas été chargés : {{limit}} au maximum par exécution. Indiquez dans files ceux qu'il vous faut.",
       inputNotAllowed: "{{source}} ne peut pas être ouvert en Python.",
       inputTooLarge:
-        "{{source}} n'a pas été chargé : l'ensemble des fichiers d'entrée ne doit pas dépasser {{limit}} Mo.",
+        "{{source}} n'a pas été chargé : une exécution accepte au maximum {{limit}} Mo en entrée. Les fichiers indiqués dans files sont chargés en premier : relancez avec le strict nécessaire, en plusieurs exécutions si cela reste trop volumineux.",
       inputWithoutCortex:
         "{{source}} n'a pas été chargé : ce chat n'a pas de Cortex. Passez plutôt votre propre URL de fichier.",
       saveFailed: "{{path}} n'a pas été enregistré : {{reason}}",

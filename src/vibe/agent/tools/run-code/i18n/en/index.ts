@@ -62,7 +62,7 @@ export const translations = {
         "{{count}} more files your code may need were not loaded: a run takes at most {{limit}}. List the ones you need in files.",
       inputNotAllowed: "{{source}} can't be opened in Python.",
       inputTooLarge:
-        "{{source}} was not loaded: all input files together may be at most {{limit}} MB.",
+        "{{source}} was not loaded: one run takes at most {{limit}} MB of input. Files listed in files load first, so run again with only what this run needs, in several runs if that is still too much.",
       inputWithoutCortex:
         "{{source}} was not loaded: this chat has no Cortex. Pass your own file URL instead.",
       saveFailed: "{{path}} was not saved: {{reason}}",

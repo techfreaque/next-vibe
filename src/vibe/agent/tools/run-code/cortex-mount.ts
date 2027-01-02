@@ -775,12 +775,13 @@ export async function planMounts(params: {
   // file the code opens by name.
   const isFolder = (path: string): boolean =>
     builder.storedPaths.some((stored) => stored.startsWith(`${path}/`));
+  // `files` goes first: a run that was refused for size lists what it needs.
+  const rank = (path: string): number =>
+    isFolder(path) ? 2 : requestedNames.has(path) ? 0 : 1;
   const mountOrder = [
     ...namedInFolder.map((path): [string, boolean] => [path, true]),
-    ...[...named].toSorted(
-      ([left], [right]) => Number(isFolder(left)) - Number(isFolder(right)),
-    ),
-  ];
+    ...named,
+  ].toSorted(([left], [right]) => rank(left) - rank(right));
   const seenNativePaths = new Set<string>();
   for (const [source, explicit] of mountOrder) {
     if (parseStorageFileRef(source)) {

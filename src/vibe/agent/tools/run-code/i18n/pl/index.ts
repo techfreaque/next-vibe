@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
         "Nie wczytano plików, które mogą być potrzebne w kodzie: {{count}}. Limit na jedno uruchomienie to {{limit}}. Podaj potrzebne pliki w files.",
       inputNotAllowed: "Nie da się otworzyć {{source}} w Pythonie.",
       inputTooLarge:
-        "Nie wczytano {{source}}: wszystkie pliki wejściowe razem mogą mieć najwyżej {{limit}} MB.",
+        "Nie wczytano {{source}}: jedno uruchomienie przyjmuje najwyżej {{limit}} MB plików wejściowych. Pliki podane w files wczytują się najpierw, więc uruchom ponownie tylko z tym, czego potrzebujesz, a jeśli to nadal za dużo, podziel pracę na kilka uruchomień.",
       inputWithoutCortex:
         "Nie wczytano {{source}}: ten czat nie ma Cortexu. Podaj zamiast tego własny URL pliku.",
       saveFailed: "Nie zapisano {{path}}: {{reason}}",

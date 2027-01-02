@@ -235,6 +235,53 @@ describe("planMounts native prefix optimization", () => {
     }
   });
 
+  it("loads what `files` lists before the files the code names", async () => {
+    const e2eUser = await createE2EUser(
+      `run-code-mount-${crypto.randomUUID()}@example.com`,
+    );
+    createdUsers.push(e2eUser);
+    const { user } = e2eUser;
+    await db.insert(cortexNodes).values(
+      ["first.bin", "second.bin"].map((name) => ({
+        userId: user.id,
+        path: `/documents/parts/${name}`,
+        nodeType: CortexNodeType.FILE,
+        content: "",
+        frontmatter: {
+          mediaUrl: `/api/en-US/vibe/agent/chat/threads/files/00000000-0000-4000-8000-000000000001/${name}`,
+        },
+        size: RUN_CODE_LIMITS.inputTotalBytes * 0.6,
+      })),
+    );
+    const loadSpy = spyOn(
+      workspaceFiles,
+      "loadWorkspaceFileBytes",
+    ).mockImplementation(async () => ({
+      // The real bytes count against the budget, not the recorded size.
+      bytes: new Uint8Array(RUN_CODE_LIMITS.inputTotalBytes * 0.6),
+      mimeType: "application/octet-stream",
+      stored: true,
+    }));
+    try {
+      const plan = await planMounts({
+        user,
+        locale: defaultLocale,
+        code: 'open("/documents/parts/first.bin")',
+        requested: ["/documents/parts/second.bin"],
+        withoutCortex: false,
+        logger,
+      });
+      expect(plan.files.map((file) => file.path)).toEqual([
+        "/documents/parts/second.bin",
+      ]);
+      expect(plan.refused).toEqual([
+        { source: "/documents/parts/first.bin", reason: "too-large" },
+      ]);
+    } finally {
+      loadSpy.mockRestore();
+    }
+  });
+
   it("loads the small files of a folder before its archives", async () => {
     const account = await createE2EUser(
       `run-code-mount-${crypto.randomUUID()}@example.com`,
