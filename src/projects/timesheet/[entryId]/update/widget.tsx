@@ -26,6 +26,8 @@ import {
   useHoursLabel,
 } from "../../../shared/widget-parts";
 import {
+  useWorkedHours,
+  WorkedHours,
   WorkingTimeNotes,
   WorkTimeFields,
 } from "../../shared/work-time-fields";
@@ -42,6 +44,7 @@ export function TimesheetUpdateWidget({
   const t = useWidgetTranslation<typeof definition.PATCH>();
   const c = field.children;
   const hoursLabel = useHoursLabel();
+  const worked = useWorkedHours();
 
   if (data !== undefined) {
     return (
@@ -85,17 +88,16 @@ export function TimesheetUpdateWidget({
           fieldName="entryDate"
           field={withValue(c.entryDate, undefined, null)}
         />
-        <WorkTimeFields
-          fields={c}
-          hoursLabel={hoursLabel}
-          hoursInput={
-            <NumberFieldWidget
-              fieldName="hours"
-              presentation="quantity"
-              field={withValue(c.hours, undefined, null)}
-            />
-          }
-        />
+        <WorkTimeFields fields={c} />
+        {worked === undefined ? (
+          <NumberFieldWidget
+            fieldName="hours"
+            presentation="quantity"
+            field={withValue(c.hours, undefined, null)}
+          />
+        ) : (
+          <WorkedHours>{hoursLabel(worked)}</WorkedHours>
+        )}
         <EntityPickerFieldWidget
           fieldName="taskId"
           field={withValue(c.taskId, undefined, null)}

@@ -72,6 +72,16 @@ export interface WorkedDay {
   previousShifts: readonly Shift[];
 }
 
+/** The break a day of this length owes under the country's rules. */
+export function owedBreak(
+  worked: number,
+  rules: WorkingTimeRules,
+): WorkingTimeRules["breaks"][number] | undefined {
+  return rules.breaks.findLast((rule) =>
+    rule.atLeast ? worked >= rule.hours * 60 : worked > rule.hours * 60,
+  );
+}
+
 /** What a day with recorded times misses. Days without times are not judged. */
 export function dayFindings(
   { shifts, untimedHours, previousShifts }: WorkedDay,
@@ -97,9 +107,7 @@ export function dayFindings(
     lastEnd = Math.max(lastEnd ?? span[1], span[1]);
   }
   const findings: DayFinding[] = [];
-  const owed = rules.breaks.findLast((rule) =>
-    rule.atLeast ? worked >= rule.hours * 60 : worked > rule.hours * 60,
-  );
+  const owed = owedBreak(worked, rules);
   if (owed && breaks < owed.minutes) {
     findings.push({
       kind: "breakShort",

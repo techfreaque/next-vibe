@@ -14,6 +14,7 @@ import { PAYMENT_TERM } from "../../samples/ledger";
 import { samplePlace } from "../../samples/place";
 import {
   cents,
+  measured,
   onPaper,
   type Position,
   type Priced,
@@ -141,6 +142,7 @@ function linesOf(
     [];
   return priced(company.shop, positions).lines.map((line, index) => ({
     ...onPaper(line),
+    ...measured(company.shop, line.good),
     productId: productOf(line.good),
     id: lineId(id, index),
     createdAt,

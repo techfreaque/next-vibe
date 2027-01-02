@@ -854,8 +854,8 @@ export const translations: typeof enTranslations = {
     finishTask: "पूरा हुआ चिह्नित करें",
     taskFinished: "“{{title}}” पूरा हो गया।",
     taskAdded: "“{{title}}” जोड़ दिया गया। आप अगला काम लिख सकते हैं।",
-    timeSaved:
-      "आपका समय दर्ज हो गया है। आप काम पर लौट सकते हैं या दर्ज किए गए घंटे देख सकते हैं।",
+    timeEntered: "{{person}}: {{project}} के लिए {{hours}} दर्ज।",
+    moreTime: "और: समय, ब्रेक, काम का विवरण, बिलिंग",
     back: "वापस",
     save: "सेव करें",
     edit: "बदलें",
@@ -870,7 +870,6 @@ export const translations: typeof enTranslations = {
     openOfTotal: "{{total}} में से {{open}}",
     hoursInEntries: "{{entries}} एंट्री में {{hours}}",
     totalHoursIn: "{{entries}} एंट्री में {{hours}}",
-    loggedOn: "{{date}} को {{hours}}",
     billedOn: "इनवॉइस {{invoice}} में बिल हुआ",
     costUnknown: "{{hours}} जिनके कर्मचारी का प्रति घंटा खर्च सेट नहीं है",
     movedTo: "टास्क अब {{status}} में है।",

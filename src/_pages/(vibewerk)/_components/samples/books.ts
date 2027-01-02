@@ -25,7 +25,7 @@ interface GoodFacts {
   sku: string;
   cost: number;
   price: number;
-  unit: "piece" | "metre" | "hour" | "day";
+  unit: "piece" | "metre" | "pack" | "hour" | "day";
 }
 
 export const LAMP_BILL_NUMBER = "LL-0318";
@@ -210,7 +210,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
   townHall: {
     goods: {
       wallbox: { sku: "SL-4M", cost: 610, price: 890, unit: "piece" },
-      cable: { sku: "NACL-25", cost: 4.2, price: 7.5, unit: "metre" },
+      cable: { sku: "NACL-25", cost: 4.2, price: 7.5, unit: "pack" },
       socket: { sku: "SST-2", cost: 3.1, price: 6.9, unit: "piece" },
       lamp: { sku: "LED-E27", cost: 38, price: 54, unit: "piece" },
       hour: { sku: "STD-B", cost: 0, price: 52, unit: "hour" },
@@ -298,7 +298,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
   office: {
     goods: {
       wallbox: { sku: "TL-2", cost: 64, price: 89, unit: "piece" },
-      cable: { sku: "A4-80", cost: 3.9, price: 5.2, unit: "metre" },
+      cable: { sku: "A4-80", cost: 3.9, price: 5.2, unit: "pack" },
       socket: { sku: "ORD-8", cost: 1.9, price: 3.2, unit: "piece" },
       lamp: { sku: "TN-BK", cost: 58, price: 76, unit: "piece" },
       hour: { sku: "STD-P", cost: 0, price: 95, unit: "hour" },

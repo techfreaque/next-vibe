@@ -1,3 +1,5 @@
+import { type LineShape, lineShape } from "@/finance/line-shape";
+
 import type { Amount, CompanyBooks, Good } from "./books";
 import type { SamplesT } from "./i18n";
 
@@ -29,6 +31,8 @@ export interface Shop {
   books: CompanyBooks;
   /** The VAT of its country. */
   rate: number;
+  /** Cable is sold by the foot there. */
+  feet: boolean;
 }
 
 export function cents(value: number): number {
@@ -76,6 +80,26 @@ export function priced(
     taxAmount,
     total: cents(subtotal + taxAmount),
   };
+}
+
+const UNIT_CODES = {
+  piece: "H87",
+  metre: "MTR",
+  // Sacks and packs have no code of their own, so the amount stands alone.
+  pack: null,
+  hour: "HUR",
+  day: "DAY",
+} as const;
+
+/** The unit a line of a quote, an order or an invoice counts in. */
+export function measured(
+  { books, feet }: Pick<Shop, "books" | "feet">,
+  good: Good | null,
+): Required<LineShape> {
+  const unit = good && books.goods[good].unit;
+  return lineShape({
+    unit: unit && (unit !== "metre" || !feet) ? UNIT_CODES[unit] : null,
+  });
 }
 
 /** A line as quotes, invoices and bills carry it: its total is with tax. */

@@ -896,8 +896,8 @@ export const translations: typeof enTranslations = {
     taskFinished: "„{{title}}“ ist erledigt.",
     taskAdded:
       "„{{title}}“ angelegt. Du kannst direkt die nächste Aufgabe eingeben.",
-    timeSaved:
-      "Deine Zeit ist gespeichert. Du kannst zur Aufgabe oder zur Liste deiner Zeiten wechseln.",
+    timeEntered: "{{person}}: {{hours}} für {{project}} eingetragen.",
+    moreTime: "Mehr: Uhrzeiten, Pause, Tätigkeit, Abrechnung",
     back: "Zurück",
     save: "Speichern",
     edit: "Bearbeiten",
@@ -912,7 +912,6 @@ export const translations: typeof enTranslations = {
     openOfTotal: "{{open}} von {{total}}",
     hoursInEntries: "{{hours}} in {{entries}} Einträgen",
     totalHoursIn: "{{hours}} in {{entries}} Einträgen",
-    loggedOn: "{{hours}} am {{date}}",
     billedOn: "Abgerechnet mit {{invoice}}",
     costUnknown: "Für {{hours}} fehlen die Kosten pro Stunde",
     movedTo: "Die Aufgabe steht jetzt in {{status}}.",

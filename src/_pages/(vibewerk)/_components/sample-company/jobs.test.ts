@@ -153,7 +153,8 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
         null
       );
     },
-    expected: ({ t }) => `${t("products.cable")} (${t("units.metre")})`,
+    expected: ({ t, books }) =>
+      `${t("products.cable")} (${t(`units.${books.goods.cable.unit}`)})`,
     finish: async (company, { data }) => {
       await ask(company, order.POST, {
         companyId: company.companyId,

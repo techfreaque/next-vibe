@@ -179,6 +179,7 @@ export const translations = {
   units: {
     piece: "piece",
     metre: "metre",
+    pack: "pack",
     hour: "hour",
     day: "day",
     month: "month",
@@ -345,7 +346,7 @@ export const translations = {
         drill: "Brush for the road sweeper",
         charger: "Event hall, per day",
       },
-      units: { metre: "bag" },
+      units: { pack: "bag" },
       places: { store: "Works depot", van: "Gritting truck" },
       documents: { signed: "Signed by the band" },
       news: {
@@ -439,7 +440,6 @@ export const translations = {
         drill: "Survey, per day",
         charger: "Planning day on site",
       },
-      units: { metre: "pack" },
       places: { store: "Supply room", van: "Copy room" },
       news: {
         van: { title: "Copier: cancel by {{date}}" },

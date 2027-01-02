@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
   units: {
     piece: "Stück",
     metre: "Meter",
+    pack: "Paket",
     hour: "Stunde",
     day: "Tag",
     month: "Monat",
@@ -354,7 +355,7 @@ export const translations: typeof enTranslations = {
         drill: "Besen für die Kehrmaschine",
         charger: "Festhalle, Miete pro Tag",
       },
-      units: { metre: "Sack" },
+      units: { pack: "Sack" },
       places: { store: "Bauhof", van: "Streufahrzeug" },
       documents: { signed: "Vom Verein unterschrieben" },
       news: {
@@ -448,7 +449,6 @@ export const translations: typeof enTranslations = {
         drill: "Vermessung, pro Tag",
         charger: "Planungstag vor Ort",
       },
-      units: { metre: "Paket" },
       places: { store: "Materialraum", van: "Kopierraum" },
       news: {
         van: { title: "Kopierer: kündbar bis {{date}}" },

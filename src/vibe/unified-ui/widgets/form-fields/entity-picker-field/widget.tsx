@@ -269,7 +269,12 @@ export function EntityPickerFieldWidget<
     );
     const control = ref ? <FormControl>{button}</FormControl> : button;
     return (
-      <Div className={cn("min-w-0", isFilled && "flex items-center gap-2")}>
+      <Div
+        className={cn(
+          "min-w-0",
+          isFilled && "flex min-h-10 items-center gap-2",
+        )}
+      >
         {isFilled && (
           <Badge
             variant="secondary"

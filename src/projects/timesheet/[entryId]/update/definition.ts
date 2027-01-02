@@ -125,7 +125,9 @@ const { PATCH } = createEndpoint({
         entry: {
           id: PROJECTS_EXAMPLE_IDS.entry,
           employeeId: PROJECTS_EXAMPLE_IDS.employee,
+          employeeName: "Jana Wolf",
           projectId: PROJECTS_EXAMPLE_IDS.project,
+          projectName: "Website relaunch",
           entryDate: "2026-12-07",
           hours: 3,
           startTime: "07:00",

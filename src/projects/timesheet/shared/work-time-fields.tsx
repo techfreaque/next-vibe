@@ -22,18 +22,10 @@ type TimeChildren = Pick<
 >;
 
 /**
- * Begin, end and break of an entry. Once begin and end are set the hours
- * follow from them, so the hours input gives way to the result.
+ * Once begin and end are set the hours follow from them. Undefined until then,
+ * so that somebody can enter the hours themselves.
  */
-export function WorkTimeFields({
-  fields,
-  hoursInput,
-  hoursLabel,
-}: {
-  fields: TimeChildren;
-  hoursInput: ReactNode;
-  hoursLabel: (hours: number) => string;
-}): JSX.Element {
+export function useWorkedHours(): number | undefined {
   const form = useWidgetForm<typeof createDefinition.POST>();
   const [startTime, endTime, breakMinutes] = form.watch([
     "startTime",
@@ -49,37 +41,47 @@ export function WorkTimeFields({
           endTime: end,
           breakMinutes: Number(breakMinutes) || 0,
         })
-      : null;
-  const hours =
-    minutes !== null && minutes > 0 ? hoursFromMinutes(minutes) : null;
+      : 0;
+  const hours = minutes > 0 ? hoursFromMinutes(minutes) : undefined;
 
   useEffect(() => {
-    if (hours !== null) {
+    if (hours !== undefined) {
       form.setValue("hours", hours, { shouldDirty: true });
     }
   }, [form, hours]);
+  return hours;
+}
 
+/** The hours that follow from begin and end, in place of their input. */
+export function WorkedHours({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
   return (
-    <>
-      {/* Two to a row on a phone: a time input needs its clock button. */}
-      <Div className="grid min-w-0 grid-cols-2 gap-3 @lg:col-span-2 @lg:grid-cols-3">
-        <TimeFieldWidget fieldName="startTime" field={fields.startTime} />
-        <TimeFieldWidget fieldName="endTime" field={fields.endTime} />
-        <Div className="col-span-2 @lg:col-span-1">
-          <NumberFieldWidget
-            fieldName="breakMinutes"
-            field={fields.breakMinutes}
-          />
-        </Div>
+    <Span className="self-center text-sm font-medium tabular-nums">
+      {children}
+    </Span>
+  );
+}
+
+/** Begin, end and break. Two to a row on a phone: a time needs its clock button. */
+export function WorkTimeFields({
+  fields,
+}: {
+  fields: TimeChildren;
+}): JSX.Element {
+  return (
+    <Div className="grid min-w-0 grid-cols-2 gap-3 @lg:col-span-2 @lg:grid-cols-3">
+      <TimeFieldWidget fieldName="startTime" field={fields.startTime} />
+      <TimeFieldWidget fieldName="endTime" field={fields.endTime} />
+      <Div className="col-span-2 @lg:col-span-1">
+        <NumberFieldWidget
+          fieldName="breakMinutes"
+          field={fields.breakMinutes}
+        />
       </Div>
-      {hours === null ? (
-        hoursInput
-      ) : (
-        <Span className="self-center text-sm font-medium tabular-nums">
-          {hoursLabel(hours)}
-        </Span>
-      )}
-    </>
+    </Div>
   );
 }
 

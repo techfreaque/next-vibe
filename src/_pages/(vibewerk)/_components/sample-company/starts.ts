@@ -142,6 +142,7 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
   handover: { list: taxAdviser },
   logHours: {
     list: tasks,
+    field: "hours",
     open: ({ push }, company) => {
       const taskId = WALLBOX_TASK_ID;
       if (company.isDone("logHours")) {

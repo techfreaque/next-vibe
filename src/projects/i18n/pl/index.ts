@@ -878,8 +878,8 @@ export const translations: typeof enTranslations = {
     finishTask: "Oznacz jako wykonane",
     taskFinished: "Zadanie „{{title}}” jest gotowe.",
     taskAdded: "Dodano „{{title}}”. Możesz wpisać kolejne zadanie.",
-    timeSaved:
-      "Czas zapisano. Możesz wrócić do zadania lub przejrzeć zapisane godziny.",
+    timeEntered: "{{person}}: {{hours}} dla „{{project}}” zapisane.",
+    moreTime: "Więcej: godziny pracy, przerwa, czynność, rozliczenie",
     back: "Wstecz",
     save: "Zapisz",
     edit: "Edytuj",
@@ -894,7 +894,6 @@ export const translations: typeof enTranslations = {
     openOfTotal: "{{open}} z {{total}}",
     hoursInEntries: "{{hours}} w {{entries}} wpisach",
     totalHoursIn: "{{hours}} w {{entries}} wpisach",
-    loggedOn: "{{hours}} dnia {{date}}",
     billedOn: "Zafakturowano na {{invoice}}",
     costUnknown: "{{hours}} bez kosztu godzinowego pracownika",
     movedTo: "Zadanie jest teraz w kolumnie {{status}}.",

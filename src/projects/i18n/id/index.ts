@@ -884,8 +884,8 @@ export const translations: typeof enTranslations = {
     taskFinished: "Tugas “{{title}}” sudah selesai.",
     taskAdded:
       "“{{title}}” sudah ditambahkan. Kamu bisa memasukkan tugas berikutnya.",
-    timeSaved:
-      "Waktumu sudah tersimpan. Kamu bisa kembali ke tugas atau melihat catatan waktumu.",
+    timeEntered: "{{person}}: {{hours}} untuk {{project}} sudah dicatat.",
+    moreTime: "Lainnya: jam kerja, istirahat, kegiatan, penagihan",
     back: "Kembali",
     save: "Simpan",
     edit: "Edit",
@@ -900,7 +900,6 @@ export const translations: typeof enTranslations = {
     openOfTotal: "{{open}} dari {{total}}",
     hoursInEntries: "{{hours}} dalam {{entries}} catatan",
     totalHoursIn: "{{hours}} dalam {{entries}} catatan",
-    loggedOn: "{{hours}} pada {{date}}",
     billedOn: "Ditagih di faktur {{invoice}}",
     costUnknown: "{{hours}} tanpa biaya per jam pada data karyawan",
     movedTo: "Tugas sekarang ada di {{status}}.",

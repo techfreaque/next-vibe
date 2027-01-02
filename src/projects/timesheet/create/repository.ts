@@ -98,8 +98,11 @@ export class TimesheetCreateRepository {
           return employee;
         }
         // Serialize the daily total per employee.
-        const [costRow] = await tx
-          .select({ hourlyCost: hrEmployees.hourlyCost })
+        const [worker] = await tx
+          .select({
+            name: hrEmployees.name,
+            hourlyCost: hrEmployees.hourlyCost,
+          })
           .from(hrEmployees)
           .where(eq(hrEmployees.id, employee.data))
           .for("update");
@@ -148,7 +151,7 @@ export class TimesheetCreateRepository {
             hourlyRate: optionalNumber(data.hourlyRate) ?? null,
             // Cost of the hour as it was then: a later raise or a new cost
             // rate never rewrites the project's past margin.
-            hourlyCost: costRow?.hourlyCost ?? null,
+            hourlyCost: worker?.hourlyCost ?? null,
             createdByUserId: userId,
           })
           .returning({
@@ -176,7 +179,14 @@ export class TimesheetCreateRepository {
           locale,
         );
         return success({
-          entry: { ...entrySummary(created), workingTimeNotes: notes },
+          entry: {
+            ...entrySummary({
+              ...created,
+              employeeName: worker?.name ?? "",
+              projectName: project.data.name,
+            }),
+            workingTimeNotes: notes,
+          },
         });
       });
     } catch (error) {

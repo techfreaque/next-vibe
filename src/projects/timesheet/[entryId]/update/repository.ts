@@ -98,8 +98,8 @@ export class TimesheetUpdateRepository {
         if (!rate.success) {
           return rate;
         }
-        await tx
-          .select({ id: hrEmployees.id })
+        const [worker] = await tx
+          .select({ name: hrEmployees.name })
           .from(hrEmployees)
           .where(eq(hrEmployees.id, entry.employeeId))
           .for("update");
@@ -174,7 +174,14 @@ export class TimesheetUpdateRepository {
           locale,
         );
         return success({
-          entry: { ...entrySummary(updated), workingTimeNotes: notes },
+          entry: {
+            ...entrySummary({
+              ...updated,
+              employeeName: worker?.name ?? "",
+              projectName: open.data.name,
+            }),
+            workingTimeNotes: notes,
+          },
         });
       });
     } catch (error) {

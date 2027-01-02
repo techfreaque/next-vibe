@@ -30,6 +30,7 @@ import {
 import type { Good } from "../../samples/books";
 import {
   fromCatalogue,
+  measured,
   onPaper,
   type Position,
   priced,
@@ -247,6 +248,8 @@ export const salesAnswers = [
         title: row.id === EXTRA_QUOTE_ID ? company.t("extra") : null,
         notes: null,
         terms: null,
+        projectId: null,
+        projectName: null,
         invoiceId: null,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
@@ -257,6 +260,7 @@ export const salesAnswers = [
         customerLink: null,
         lines: lines.map((line, index) => ({
           ...onPaper(line),
+          ...measured(company.shop, line.good),
           productId: productOf(line.good),
           id: `${row.id.slice(0, -2)}8${String(index)}`,
         })),
@@ -352,12 +356,15 @@ export const salesAnswers = [
         orderDate: order.orderDate,
         commitmentDate: order.commitmentDate,
         customerReference: null,
+        projectId: null,
+        projectName: null,
         paymentTermsDays: 14,
         notes: null,
         canWrite: false,
         canInvoice: order.invoiceStatus === SalesInvoiceStatus.TO_INVOICE,
         lines: lines.map((line) => ({
           ...onPaper(line),
+          ...measured(company.shop, line.good),
           productId: productOf(line.good),
           id: lineId(line.sortOrder),
           discountPercent: 0,

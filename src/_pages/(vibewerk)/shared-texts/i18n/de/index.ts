@@ -1563,8 +1563,6 @@ export const translations = {
         "Geben Sie ein, wie viele Minuten Sie gearbeitet haben, zum Beispiel 45.",
       taskAdded:
         "„{{title}}“ angelegt. Sie können direkt die nächste Aufgabe eingeben.",
-      timeSaved:
-        "Die Zeit ist gespeichert. Sie können zur Aufgabe oder zur Liste der Zeiten wechseln.",
       emptyProjectsHint:
         "Legen Sie ein Projekt für einen Kunden an, um Aufgaben zu planen und Stunden zu erfassen.",
       emptyTasksHint:

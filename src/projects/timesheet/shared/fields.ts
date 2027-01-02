@@ -113,10 +113,20 @@ export const timesheetEntryResponse = objectField(scopedTranslation, {
       label: "fields.employeeId.label" as const,
       schema: z.uuid(),
     }),
+    employeeName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.employeeId.label" as const,
+      schema: z.string(),
+    }),
     projectId: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "fields.projectId.label" as const,
       schema: z.uuid(),
+    }),
+    projectName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.projectId.label" as const,
+      schema: z.string(),
     }),
     entryDate: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
@@ -159,7 +169,9 @@ export const timesheetEntryResponse = objectField(scopedTranslation, {
 export function entrySummary(row: {
   id: string;
   employeeId: string;
+  employeeName: string;
   projectId: string;
+  projectName: string;
   entryDate: string;
   hours: string;
   startTime: string | null;
@@ -169,7 +181,9 @@ export function entrySummary(row: {
 }): {
   id: string;
   employeeId: string;
+  employeeName: string;
   projectId: string;
+  projectName: string;
   entryDate: string;
   hours: number;
   startTime: string | null;

@@ -872,8 +872,8 @@ export const translations: typeof enTranslations = {
     finishTask: "Označiť ako hotovú",
     taskFinished: "Úloha „{{title}}“ je hotová.",
     taskAdded: "Úloha „{{title}}“ bola pridaná. Môžeš zadať ďalšiu.",
-    timeSaved:
-      "Čas je uložený. Môžeš sa vrátiť k úlohe alebo si pozrieť zaznamenané hodiny.",
+    timeEntered: "{{person}}: {{hours}} pre {{project}} zapísané.",
+    moreTime: "Viac: časy, prestávka, činnosť, fakturácia",
     back: "Späť",
     save: "Uložiť",
     edit: "Upraviť",
@@ -888,7 +888,6 @@ export const translations: typeof enTranslations = {
     openOfTotal: "{{open}} z {{total}}",
     hoursInEntries: "{{hours}} v {{entries}} záznamoch",
     totalHoursIn: "{{hours}} v {{entries}} záznamoch",
-    loggedOn: "{{hours}} dňa {{date}}",
     billedOn: "Vyfakturované na {{invoice}}",
     costUnknown: "{{hours}} bez hodinových nákladov zamestnanca",
     movedTo: "Úloha je teraz v stĺpci {{status}}.",

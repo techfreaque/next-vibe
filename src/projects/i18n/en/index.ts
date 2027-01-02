@@ -865,8 +865,8 @@ export const translations = {
     finishTask: "Mark as done",
     taskFinished: "“{{title}}” is done.",
     taskAdded: "“{{title}}” added. You can enter the next task.",
-    timeSaved:
-      "Your time is saved. You can return to the task or view your time entries.",
+    timeEntered: "{{person}}: {{hours}} entered for {{project}}.",
+    moreTime: "More: times, break, activity, billing",
     back: "Back",
     save: "Save",
     edit: "Edit",
@@ -881,7 +881,6 @@ export const translations = {
     openOfTotal: "{{open}} of {{total}}",
     hoursInEntries: "{{hours}} in {{entries}} entries",
     totalHoursIn: "{{hours}} in {{entries}} entries",
-    loggedOn: "{{hours}} on {{date}}",
     billedOn: "Invoiced on {{invoice}}",
     costUnknown: "{{hours}} without an hourly cost on the employee",
     movedTo: "The task is now in {{status}}.",

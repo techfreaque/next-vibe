@@ -178,7 +178,12 @@ export function business(
   const companyName = t("names.company");
   const books = BOOKS[field];
   const calendar = sampleCalendar(today);
-  const shop = { t, books, rate: place.rate };
+  const shop = {
+    t,
+    books,
+    rate: place.rate,
+    feet: place.country === "US",
+  };
   return {
     t,
     locale,
@@ -1261,11 +1266,13 @@ function products({
 
 /** Stock has no unit of its own, and 140 of a cable says nothing. */
 function stockName(
-  t: SamplesT,
+  { t, books }: Pick<Business, "t" | "books">,
   key: "cable" | "socket" | "lamp" | "wallbox",
 ): string {
   const name = t(`products.${key}`);
-  return key === "cable" ? `${name} (${t("units.metre")})` : name;
+  return key === "cable"
+    ? `${name} (${t(`units.${books.goods.cable.unit}`)})`
+    : name;
 }
 
 /** So much of a good, in the amounts this company has of it. */
@@ -1316,7 +1323,7 @@ function inventory({
       updatedAt: noon(day(-1)),
       id: id(1520 + index),
       productId: GOODS[key],
-      productName: stockName(t, key),
+      productName: stockName({ t, books }, key),
       sku,
       quantityOnHand: onHand,
       quantityReserved: reserved,
@@ -1579,7 +1586,7 @@ function replenishment({
         warehouseId: WAREHOUSES[key === "cable" ? "van" : "store"],
         warehouseName: t(key === "cable" ? "places.van" : "places.store"),
         productId: GOODS[key],
-        productName: stockName(t, key),
+        productName: stockName({ t, books }, key),
         sku: books.goods[key].sku,
         onHand,
         reserved,

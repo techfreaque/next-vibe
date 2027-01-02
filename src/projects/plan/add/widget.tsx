@@ -28,8 +28,8 @@ import { type JSX, useMemo } from "react";
 import { formatWeekday } from "@/hr/shared/format";
 
 import projectDefinition from "../../project/[projectId]/get/definition";
+import { useCompanyEmployees } from "../../shared/employees";
 import { ProjectsBackButton } from "../../shared/widget-parts";
-import { useCompanyEmployees } from "../shared/employees";
 import { PlanJobs, PlanSkipped } from "../shared/jobs";
 import type definition from "./definition";
 
