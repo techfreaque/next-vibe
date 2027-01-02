@@ -39,7 +39,7 @@ it("sandboxes stored documents whatever route serves them", async () => {
     const headers = await headersOf(type);
     expect(headers?.get("Content-Security-Policy")).toBe("sandbox");
     expect(headers?.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(headers?.get("Cache-Control")).toBe("private");
+    expect(headers?.get("Cache-Control")).toBe("private, no-transform");
   }
 });
 

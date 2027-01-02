@@ -243,6 +243,12 @@ export async function serveStoredFile(
   }
   headers.set("Content-Type", pcmPreview ? "audio/wav" : contentType);
   headers.set("Accept-Ranges", "bytes");
+  // Ranges and validators count stored bytes, so nothing may compress them.
+  const cacheControl = headers.get("Cache-Control");
+  headers.set(
+    "Cache-Control",
+    cacheControl ? `${cacheControl}, no-transform` : "no-transform",
+  );
 
   const head = request?.method === "HEAD";
   const stat = await storage.getFileStat(threadId, filename);
