@@ -494,6 +494,7 @@ export const translations: typeof enTranslations = {
     canPayAgain: "Kann erneut bezahlt werden",
     canKeep: "Kündigung lässt sich zurücknehmen",
     upiAvailable: "UPI verfügbar",
+    refundedPaymentIds: "Erstattete Zahlungen",
     checkoutProviders: "Verfügbare Zahlungsarten",
     nowPaymentsAcceptsCards: "Krypto-Checkout nimmt Karten",
     cardPaymentsBlocked: "Kartenzahlungen gesperrt",

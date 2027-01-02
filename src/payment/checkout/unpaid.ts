@@ -168,6 +168,26 @@ function checkoutNotice(
   };
 }
 
+/**
+ * Card payments of this buyer that were refunded. A provider return address
+ * that names one is stale: nothing about it is still to be confirmed.
+ */
+export async function findRefundedPaymentIds(
+  userId: string,
+): Promise<string[]> {
+  const rows = await db
+    .select({ paymentId: paymentTransactions.providerPaymentIntentId })
+    .from(paymentTransactions)
+    .where(
+      and(
+        eq(paymentTransactions.userId, userId),
+        eq(paymentTransactions.provider, PaymentProvider.WHOP),
+        eq(paymentTransactions.status, PaymentStatus.REFUNDED),
+      ),
+    );
+  return rows.flatMap((row) => (row.paymentId ? [row.paymentId] : []));
+}
+
 export async function findUnpaidCheckout(
   userId: string,
   now: Date = new Date(),

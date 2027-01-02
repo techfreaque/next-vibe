@@ -486,6 +486,7 @@ export const translations = {
     canPayAgain: "Can Pay Again",
     canKeep: "Can Be Kept",
     upiAvailable: "UPI Available",
+    refundedPaymentIds: "Refunded payments",
     checkoutProviders: "Available Payment Methods",
     nowPaymentsAcceptsCards: "Crypto Checkout Takes Cards",
     cardPaymentsBlocked: "Card Payments Blocked",

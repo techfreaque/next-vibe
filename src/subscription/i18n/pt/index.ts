@@ -493,6 +493,7 @@ export const translations: typeof enTranslations = {
     canPayAgain: "Pode pagar de novo",
     canKeep: "Pode ser mantido",
     upiAvailable: "UPI disponível",
+    refundedPaymentIds: "Pagamentos reembolsados",
     checkoutProviders: "Formas de pagamento disponíveis",
     nowPaymentsAcceptsCards: "O checkout em cripto aceita cartão",
     cardPaymentsBlocked: "Pagamentos com cartão bloqueados",

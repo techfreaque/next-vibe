@@ -490,6 +490,7 @@ export const translations: typeof enTranslations = {
     canPayAgain: "Dá sa zaplatiť znova",
     canKeep: "Zrušenie sa dá vziať späť",
     upiAvailable: "UPI k dispozícii",
+    refundedPaymentIds: "Vrátené platby",
     checkoutProviders: "Dostupné spôsoby platby",
     nowPaymentsAcceptsCards: "Krypto platba prijíma karty",
     cardPaymentsBlocked: "Platby kartou zablokované",

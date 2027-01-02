@@ -49,6 +49,7 @@ import {
 import { scopedTranslation as checkoutScopedTranslation } from "../payment/checkout/i18n";
 import { SubscriptionCheckoutRepository } from "../payment/checkout/repository";
 import {
+  findRefundedPaymentIds,
   findUnpaidCheckout,
   type UnpaidCheckout,
 } from "../payment/checkout/unpaid";
@@ -504,13 +505,19 @@ export class SubscriptionRepository {
       return result;
     }
     const acceptsCardsViaNowPayments = nowPaymentsAcceptsCards();
-    const [allProviders, cryptoMinUsd, unpaidCheckout, cardPaymentsBlocked] =
-      await Promise.all([
-        getCheckoutProviders(logger),
-        getCryptoMinimumUsd(logger),
-        SubscriptionRepository.readUnpaidCheckout(userId, logger),
-        SubscriptionRepository.readCardPaymentsBlocked(userId, locale, logger),
-      ]);
+    const [
+      allProviders,
+      cryptoMinUsd,
+      unpaidCheckout,
+      cardPaymentsBlocked,
+      refundedPaymentIds,
+    ] = await Promise.all([
+      getCheckoutProviders(logger),
+      getCryptoMinimumUsd(logger),
+      SubscriptionRepository.readUnpaidCheckout(userId, logger),
+      SubscriptionRepository.readCardPaymentsBlocked(userId, locale, logger),
+      SubscriptionRepository.readRefundedPaymentIds(userId, logger),
+    ]);
     const checkoutProviders = filterProvidersForCardBlock(
       allProviders,
       cardPaymentsBlocked === true,
@@ -532,6 +539,7 @@ export class SubscriptionRepository {
       nowPaymentsAcceptsCards: acceptsCardsViaNowPayments,
       cryptoMinUsd,
       unpaidCheckout,
+      refundedPaymentIds,
       ...(cardPaymentsBlocked !== undefined ? { cardPaymentsBlocked } : {}),
     });
   }
@@ -557,6 +565,25 @@ export class SubscriptionRepository {
       return isCardPaymentsBlockedError(denied);
     } catch (error) {
       logger.error("Failed to read card payment block state", {
+        error: parseError(error),
+        userId,
+      });
+      return undefined;
+    }
+  }
+
+  /** A failed read keeps the return page as the address describes it. */
+  private static async readRefundedPaymentIds(
+    userId: string | undefined,
+    logger: EndpointLogger,
+  ): Promise<string[] | undefined> {
+    if (!userId) {
+      return undefined;
+    }
+    try {
+      return await findRefundedPaymentIds(userId);
+    } catch (error) {
+      logger.error("Failed to read refunded payments", {
         error: parseError(error),
         userId,
       });

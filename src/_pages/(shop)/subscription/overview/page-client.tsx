@@ -31,6 +31,7 @@ import { CheckoutRetry } from "@/subscription/checkout-retry";
 import { CheckoutReturnSuccess } from "@/subscription/checkout-return-success";
 import { PlanOffer } from "@/subscription/create/plans-page/plan-offer";
 import type { SubscriptionGetResponseOutput } from "@/subscription/definition";
+import { useSubscription } from "@/subscription/hooks";
 
 import { SubscriptionFrame } from "../_components/frame";
 import { scopedTranslation } from "../i18n";
@@ -212,7 +213,15 @@ export function OverviewPageClient({
   const logger = useLogger();
   const router = useRouter();
   const { t } = scopedTranslation.scopedT(locale);
-  const paymentReturn = usePaymentReturn();
+  const addressReturn = usePaymentReturn();
+  // A reopened return address whose payment was refunded since is no return:
+  // its subscription never becomes active, so confirming would not end.
+  const refunded = useSubscription(logger, user).read?.data?.refundedPaymentIds;
+  const paymentReturn: PaymentReturn =
+    addressReturn.providerPaymentId !== null &&
+    refunded?.includes(addressReturn.providerPaymentId)
+      ? { ...addressReturn, paymentStatus: null }
+      : addressReturn;
   const partialReturn =
     paymentReturn.paymentStatus === "partial" ||
     underpayments.some(({ returnedCheckout }) => returnedCheckout);

@@ -490,6 +490,7 @@ export const translations: typeof enTranslations = {
     canPayAgain: "Bisa Dibayar Lagi",
     canKeep: "Bisa Dilanjutkan",
     upiAvailable: "UPI Tersedia",
+    refundedPaymentIds: "Pembayaran yang dikembalikan",
     checkoutProviders: "Metode pembayaran yang tersedia",
     nowPaymentsAcceptsCards: "Pembayaran kripto menerima kartu",
     cardPaymentsBlocked: "Pembayaran kartu diblokir",

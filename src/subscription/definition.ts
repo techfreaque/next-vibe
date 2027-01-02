@@ -232,6 +232,13 @@ const { GET } = createEndpoint({
           })
           .optional(),
       }),
+      // Refunded card payments: a return address naming one shows the
+      // account, not a payment still being confirmed.
+      refundedPaymentIds: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.refundedPaymentIds",
+        schema: z.array(z.string()).optional(),
+      }),
       provider: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.provider",

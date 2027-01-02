@@ -465,6 +465,7 @@ export const translations: typeof enTranslations = {
     canPayAgain: "दोबारा पेमेंट हो सकता है",
     canKeep: "जारी रखा जा सकता है",
     upiAvailable: "UPI उपलब्ध",
+    refundedPaymentIds: "लौटाए गए भुगतान",
     checkoutProviders: "उपलब्ध पेमेंट तरीके",
     nowPaymentsAcceptsCards: "क्रिप्टो चेकआउट में कार्ड चलता है",
     cardPaymentsBlocked: "कार्ड पेमेंट बंद है",
