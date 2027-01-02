@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Un soir chez Électricité Carvelle, {{people}} personnes. Données d’exemple.",
+          "Un soir chez Électricité Carvelle, {{people}} personnes. Données d’exemple.",
         notes: {
           reminder: {
             text: "Le cabinet du Dr Loiseau n’a toujours pas payé.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Un soir chez Électricité Carvelle, {{people}} personnes. Données d’exemple.",
+          "Un soir chez Électricité Carvelle, {{people}} personnes. Données d’exemple.",
         notes: {
           signOff: {
             text: "L’Hôtel Coronelle a réceptionné l’éclairage du couloir.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Un soir à la mairie de Valombre, {{people}} personnes. Données d’exemple.",
+          "Un soir à la mairie de Valombre, {{people}} personnes. Données d’exemple.",
         notes: {
           quoteToInvoice: {
             text: "L’harmonie a fait sa fête. Rien n’a été facturé.",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Un soir chez Fauconnet Études, {{people}} personnes. Données d’exemple.",
+          "Un soir chez Fauconnet Études, {{people}} personnes. Données d’exemple.",
         notes: {
           reminder: {
             text: "Le cabinet du Dr Seyrac n’a toujours pas payé.",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Un soir chez Louvel Cybersécurité, {{people}} personnes. Données d’exemple.",
+          "Un soir chez Louvel Cybersécurité, {{people}} personnes. Données d’exemple.",
         notes: {
           quoteToInvoice: {
             text: "Le test chez Fauquerel est fini. Pas de facture.",
@@ -555,8 +555,8 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "par mois.\nPour toute l’équipe.",
-    text: "En plus, {{setup}} une seule fois pour la mise en route. L’IA se paie à l’usage : une équipe de {{people}} personnes peut dépenser de {{low}} à {{high}} par mois, jamais plus que votre budget. Prix hors TVA. Résiliable à tout moment, avec effet à la fin du mois.",
-    ai: "En plus, l’IA à l’usage, jamais au-delà de votre budget. Une équipe de {{people}} personnes peut dépenser de {{low}} à {{high}} par mois.",
+    text: "En plus, {{setup}} une seule fois pour la mise en route. L’IA se paie à l’usage : une équipe de {{people}} personnes peut dépenser de {{low}} à {{high}} par mois, jamais plus que votre budget. Prix hors TVA. Résiliable à tout moment, avec effet à la fin du mois.",
+    ai: "En plus, l’IA à l’usage, jamais au-delà de votre budget. Une équipe de {{people}} personnes peut dépenser de {{low}} à {{high}} par mois.",
     term: "Résiliable à tout moment, pour la fin du mois",
     exit: {
       server: {
@@ -636,7 +636,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "Combien coûte l’IA ?",
-        text: "Disons que {{people}} personnes lui posent chacune {{questions}} questions par jour, {{days}} jours ouvrés par mois. Avec {{small}}, cela fait environ {{low}} par mois. Avec {{large}}, environ {{high}}. Les deux hors TVA, et jamais plus que le budget que vous fixez.",
+        text: "Disons que {{people}} personnes lui posent chacune {{questions}} questions par jour, {{days}} jours ouvrés par mois. Avec {{small}}, cela fait environ {{low}} par mois. Avec {{large}}, environ {{high}}. Les deux hors TVA, et jamais plus que le budget que vous fixez.",
       },
       pay: {
         title: "Comment je paie ?",

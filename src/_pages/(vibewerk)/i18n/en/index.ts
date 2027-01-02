@@ -551,8 +551,8 @@ export const translations = {
   },
   cost: {
     amount: "a month.\nFor all of you.",
-    text: "Plus {{setup}}, once, to set it up. You pay for the AI as you use it: a team of {{people}} might spend {{low}} to {{high}} a month, never more than your budget. Prices exclude VAT. Cancel any time, and it ends with the month.",
-    ai: "Plus the AI as you use it, never more than your budget. A team of {{people}} might spend {{low}} to {{high}} a month.",
+    text: "Plus {{setup}}, once, to set it up. You pay for the AI as you use it: a team of {{people}} might spend {{low}} to {{high}} a month, never more than your budget. Prices exclude VAT. Cancel any time, and it ends with the month.",
+    ai: "Plus the AI as you use it, never more than your budget. A team of {{people}} might spend {{low}} to {{high}} a month.",
     term: "Cancel any time, to the end of the month",
     exit: {
       server: {
@@ -631,7 +631,7 @@ export const translations = {
     details: {
       usage: {
         title: "What does the AI cost?",
-        text: "Say {{people}} people each ask it {{questions}} questions a day, {{days}} working days a month. With {{small}}, that’s about {{low}} a month. With {{large}}, about {{high}}. Both excluding VAT, and never more than the budget you set.",
+        text: "Say {{people}} people each ask it {{questions}} questions a day, {{days}} working days a month. With {{small}}, that’s about {{low}} a month. With {{large}}, about {{high}}. Both excluding VAT, and never more than the budget you set.",
       },
       pay: {
         title: "How do I pay?",

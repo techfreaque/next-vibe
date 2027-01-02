@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Una tarde en Electricidad Robledal, {{people}} personas. Datos de ejemplo.",
+          "Una tarde en Electricidad Robledal, {{people}} personas. Datos de ejemplo.",
         notes: {
           reminder: {
             text: "La consulta Valcárcel sigue sin pagar.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Una tarde en Electricidad Robledal, {{people}} personas. Datos de ejemplo.",
+          "Una tarde en Electricidad Robledal, {{people}} personas. Datos de ejemplo.",
         notes: {
           signOff: {
             text: "El hotel ha dado el visto bueno al pasillo.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Una tarde en el Ayuntamiento de Villaserena, {{people}} personas. Datos de ejemplo.",
+          "Una tarde en el Ayuntamiento de Villaserena, {{people}} personas. Datos de ejemplo.",
         notes: {
           quoteToInvoice: {
             text: "La banda ya hizo su fiesta. Nadie la ha facturado.",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Una tarde en Estudio Cernícalo, {{people}} personas. Datos de ejemplo.",
+          "Una tarde en Estudio Cernícalo, {{people}} personas. Datos de ejemplo.",
         notes: {
           reminder: {
             text: "La clínica Sietecolinas sigue sin pagar.",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Una tarde en Lobato Ciberseguridad, {{people}} personas. Datos de ejemplo.",
+          "Una tarde en Lobato Ciberseguridad, {{people}} personas. Datos de ejemplo.",
         notes: {
           quoteToInvoice: {
             text: "La auditoría de Halconera está lista. Sin facturar.",
@@ -558,8 +558,8 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "al mes.\nPara todo el equipo.",
-    text: "Más {{setup}}, una sola vez, por la puesta en marcha. La IA se paga según el uso: un equipo de {{people}} personas puede gastar de {{low}} a {{high}} al mes, nunca más que su límite. Precios sin IVA. Se cancela cuando quiera y termina con el mes.",
-    ai: "Más la IA según el uso, nunca más que su límite. Un equipo de {{people}} personas puede gastar de {{low}} a {{high}} al mes.",
+    text: "Más {{setup}}, una sola vez, por la puesta en marcha. La IA se paga según el uso: un equipo de {{people}} personas puede gastar de {{low}} a {{high}} al mes, nunca más que su límite. Precios sin IVA. Se cancela cuando quiera y termina con el mes.",
+    ai: "Más la IA según el uso, nunca más que su límite. Un equipo de {{people}} personas puede gastar de {{low}} a {{high}} al mes.",
     term: "Cancele cuando quiera, a fin de mes",
     exit: {
       server: {
@@ -638,7 +638,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "¿Cuánto cuesta la IA?",
-        text: "Pongamos que {{people}} personas le hacen {{questions}} preguntas al día cada una, {{days}} días laborables al mes. Con {{small}} salen unos {{low}} al mes. Con {{large}}, unos {{high}}. Ambos sin IVA, y nunca más que el límite que usted fije.",
+        text: "Pongamos que {{people}} personas le hacen {{questions}} preguntas al día cada una, {{days}} días laborables al mes. Con {{small}} salen unos {{low}} al mes. Con {{large}}, unos {{high}}. Ambos sin IVA, y nunca más que el límite que usted fije.",
       },
       pay: {
         title: "¿Cómo se paga?",

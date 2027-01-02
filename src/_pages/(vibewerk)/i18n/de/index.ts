@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Ein Abend bei Elektro Weidner, {{people}} Leute. Beispiel mit Musterdaten.",
+          "Ein Abend bei Elektro Weidner, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           reminder: {
             text: "Praxis Dr. Vogel hat nicht bezahlt.",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Ein Abend bei Elektro Weidner, {{people}} Leute. Beispiel mit Musterdaten.",
+          "Ein Abend bei Elektro Weidner, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           signOff: {
             text: "Hotel Krone hat das Flurlicht abgenommen.",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Ein Abend in der Gemeinde Ahornried, {{people}} Leute. Beispiel mit Musterdaten.",
+          "Ein Abend in der Gemeinde Ahornried, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           quoteToInvoice: {
             text: "Der Musikverein hat gefeiert. Die Rechnung fehlt noch.",
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Ein Abend im Planungsbüro Falkenberg, {{people}} Leute. Beispiel mit Musterdaten.",
+          "Ein Abend im Planungsbüro Falkenberg, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           reminder: {
             text: "Zahnarztpraxis Dr. Seitz hat nicht bezahlt.",
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Ein Abend bei Wolf IT-Sicherheit, {{people}} Leute. Beispiel mit Musterdaten.",
+          "Ein Abend bei Wolf IT-Sicherheit, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           quoteToInvoice: {
             text: "Der Test bei Spedition Falk ist fertig. Die Rechnung fehlt.",
@@ -554,8 +554,8 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "im Monat.\nFür alle zusammen.",
-    text: "Dazu einmalig {{setup}} für die Einrichtung. Die KI zahlen Sie nach Verbrauch: {{people}} Leute brauchen zum Beispiel {{low}} bis {{high}} im Monat, nie mehr als Ihr Budget. Preise netto. Kündigen können Sie jeden Monat, zum Monatsende.",
-    ai: "Dazu die KI nach Verbrauch, nie mehr als Ihr Budget. {{people}} Leute brauchen zum Beispiel {{low}} bis {{high}} im Monat.",
+    text: "Dazu einmalig {{setup}} für die Einrichtung. Die KI zahlen Sie nach Verbrauch: {{people}} Leute brauchen zum Beispiel {{low}} bis {{high}} im Monat, nie mehr als Ihr Budget. Preise netto. Kündigen können Sie jeden Monat, zum Monatsende.",
+    ai: "Dazu die KI nach Verbrauch, nie mehr als Ihr Budget. {{people}} Leute brauchen zum Beispiel {{low}} bis {{high}} im Monat.",
     term: "Monatlich kündbar",
     exit: {
       server: {
@@ -633,7 +633,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "Was kostet die KI?",
-        text: "Ein Beispiel: {{people}} Leute stellen ihr an {{days}} Arbeitstagen je {{questions}} Fragen. Das kostet mit {{small}} rund {{low}} im Monat, mit {{large}} rund {{high}}, netto. Mehr als das Budget, das Sie festlegen, wird es nie.",
+        text: "Ein Beispiel: {{people}} Leute stellen ihr an {{days}} Arbeitstagen je {{questions}} Fragen. Das kostet mit {{small}} rund {{low}} im Monat, mit {{large}} rund {{high}}, netto. Mehr als das Budget, das Sie festlegen, wird es nie.",
       },
       pay: {
         title: "Wie bezahle ich?",

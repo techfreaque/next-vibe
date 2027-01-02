@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Una sera da Elettrica Valdroni, {{people}} persone. Dati di esempio.",
+          "Una sera da Elettrica Valdroni, {{people}} persone. Dati di esempio.",
         notes: {
           reminder: {
             text: "Lo studio Fringuelli non ha ancora pagato.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Una sera da Elettrica Valdroni, {{people}} persone. Dati di esempio.",
+          "Una sera da Elettrica Valdroni, {{people}} persone. Dati di esempio.",
         notes: {
           signOff: {
             text: "Hotel Coronetta ha collaudato le luci del corridoio.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Una sera al Comune di Borgo Valmirto, {{people}} persone. Dati di esempio.",
+          "Una sera al Comune di Borgo Valmirto, {{people}} persone. Dati di esempio.",
         notes: {
           quoteToInvoice: {
             text: "La banda ha fatto festa. Nessuno l’ha fatturata.",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Una sera allo Studio Falchetti Progetti, {{people}} persone. Dati di esempio.",
+          "Una sera allo Studio Falchetti Progetti, {{people}} persone. Dati di esempio.",
         notes: {
           reminder: {
             text: "Lo studio Seitani non ha ancora pagato.",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Una sera da Lupini Sicurezza Informatica, {{people}} persone. Dati di esempio.",
+          "Una sera da Lupini Sicurezza Informatica, {{people}} persone. Dati di esempio.",
         notes: {
           quoteToInvoice: {
             text: "Il test da Falcarotta è finito. Manca la fattura.",
@@ -554,8 +554,8 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "al mese.\nPer tutti insieme.",
-    text: "In più, {{setup}} una volta sola per l’avvio. L’IA si paga a consumo: {{people}} persone possono spendere da {{low}} a {{high}} al mese, mai oltre il tetto che fissa Lei. Prezzi IVA esclusa. Disdetta quando vuole, con effetto a fine mese.",
-    ai: "In più l’IA a consumo, mai oltre il Suo tetto. {{people}} persone possono spendere da {{low}} a {{high}} al mese.",
+    text: "In più, {{setup}} una volta sola per l’avvio. L’IA si paga a consumo: {{people}} persone possono spendere da {{low}} a {{high}} al mese, mai oltre il tetto che fissa Lei. Prezzi IVA esclusa. Disdetta quando vuole, con effetto a fine mese.",
+    ai: "In più l’IA a consumo, mai oltre il Suo tetto. {{people}} persone possono spendere da {{low}} a {{high}} al mese.",
     term: "Disdetta quando vuole, a fine mese",
     exit: {
       server: {
@@ -634,7 +634,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "Quanto costa l’IA?",
-        text: "Mettiamo che {{people}} persone le facciano ognuna {{questions}} domande al giorno, {{days}} giorni lavorativi al mese. Con {{small}} sono circa {{low}} al mese. Con {{large}}, circa {{high}}. Entrambi IVA esclusa, e mai più del tetto che fissa Lei.",
+        text: "Mettiamo che {{people}} persone le facciano ognuna {{questions}} domande al giorno, {{days}} giorni lavorativi al mese. Con {{small}} sono circa {{low}} al mese. Con {{large}}, circa {{high}}. Entrambi IVA esclusa, e mai più del tetto che fissa Lei.",
       },
       pay: {
         title: "Come si paga?",

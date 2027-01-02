@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Wieczór w firmie Elektro Wrzosek, {{people}} osób. Dane przykładowe.",
+          "Wieczór w firmie Elektro Wrzosek, {{people}} osób. Dane przykładowe.",
         notes: {
           reminder: {
             text: "Gabinet dr Sikorki dalej nie zapłacił.",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Wieczór w firmie Elektro Wrzosek, {{people}} osób. Dane przykładowe.",
+          "Wieczór w firmie Elektro Wrzosek, {{people}} osób. Dane przykładowe.",
         notes: {
           signOff: {
             text: "Hotel Złota Szyszka odebrał światło na korytarzu.",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Wieczór w urzędzie gminy Jesionowy Jar, {{people}} osób. Dane przykładowe.",
+          "Wieczór w urzędzie gminy Jesionowy Jar, {{people}} osób. Dane przykładowe.",
         notes: {
           quoteToInvoice: {
             text: "Orkiestra miała zabawę. Faktury jeszcze nie ma.",
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Wieczór w Pracowni Projektowej Sokolnik, {{people}} osób. Dane przykładowe.",
+          "Wieczór w Pracowni Projektowej Sokolnik, {{people}} osób. Dane przykładowe.",
         notes: {
           reminder: {
             text: "Gabinet dr Siewnik dalej nie zapłacił.",
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Wieczór w firmie Wilczek Bezpieczeństwo IT, {{people}} osób. Dane przykładowe.",
+          "Wieczór w firmie Wilczek Bezpieczeństwo IT, {{people}} osób. Dane przykładowe.",
         notes: {
           quoteToInvoice: {
             text: "Test w firmie Sokolec skończony. Faktury brak.",
@@ -634,7 +634,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "Ile kosztuje AI?",
-        text: "Przykład: {{people}} osób, każda zadaje jej {{questions}} pytań dziennie, {{days}} dni roboczych w miesiącu. Z modelem {{small}} to około {{low}} miesięcznie, z {{large}} około {{high}}. Kwoty netto i nigdy więcej niż ustalony limit.",
+        text: "Przykład: {{people}} osób, każda zadaje jej {{questions}} pytań dziennie, {{days}} dni roboczych w miesiącu. Z modelem {{small}} to około {{low}} miesięcznie, z {{large}} około {{high}}. Kwoty netto i nigdy więcej niż ustalony limit.",
       },
       pay: {
         title: "Jak się płaci?",

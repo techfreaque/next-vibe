@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Um fim de tarde na Elétrica Tamarindo, {{people}} pessoas. Dados de exemplo.",
+          "Um fim de tarde na Elétrica Tamarindo, {{people}} pessoas. Dados de exemplo.",
         notes: {
           reminder: {
             text: "O consultório da Dra. Siqueira não pagou.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Um fim de tarde na Elétrica Tamarindo, {{people}} pessoas. Dados de exemplo.",
+          "Um fim de tarde na Elétrica Tamarindo, {{people}} pessoas. Dados de exemplo.",
         notes: {
           signOff: {
             text: "O hotel aprovou as luzes do corredor.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Um fim de tarde na Prefeitura de Vale das Paineiras, {{people}} pessoas. Dados de exemplo.",
+          "Um fim de tarde na Prefeitura de Vale das Paineiras, {{people}} pessoas. Dados de exemplo.",
         notes: {
           quoteToInvoice: {
             text: "A banda já fez a festa. Ninguém cobrou.",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Um fim de tarde na Gavião Pardo Projetos, {{people}} pessoas. Dados de exemplo.",
+          "Um fim de tarde na Gavião Pardo Projetos, {{people}} pessoas. Dados de exemplo.",
         notes: {
           reminder: {
             text: "A clínica Sete Ipês Claros não pagou.",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Um fim de tarde na Guará Manso Segurança Digital, {{people}} pessoas. Dados de exemplo.",
+          "Um fim de tarde na Guará Manso Segurança Digital, {{people}} pessoas. Dados de exemplo.",
         notes: {
           quoteToInvoice: {
             text: "O teste na Falcoeira acabou. Ninguém cobrou.",
@@ -553,8 +553,8 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "por mês.\nPara a equipe toda.",
-    text: "Mais {{setup}}, uma vez só, pela implantação. A IA você paga conforme usa: uma equipe de {{people}} pessoas pode gastar de {{low}} a {{high}} por mês, nunca acima do seu limite. Preços sem impostos. Cancele quando quiser, e acaba no fim do mês.",
-    ai: "Mais a IA conforme o uso, nunca acima do seu limite. Uma equipe de {{people}} pessoas pode gastar de {{low}} a {{high}} por mês.",
+    text: "Mais {{setup}}, uma vez só, pela implantação. A IA você paga conforme usa: uma equipe de {{people}} pessoas pode gastar de {{low}} a {{high}} por mês, nunca acima do seu limite. Preços sem impostos. Cancele quando quiser, e acaba no fim do mês.",
+    ai: "Mais a IA conforme o uso, nunca acima do seu limite. Uma equipe de {{people}} pessoas pode gastar de {{low}} a {{high}} por mês.",
     term: "Cancele quando quiser, no fim do mês",
     exit: {
       server: {
@@ -633,7 +633,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "Quanto custa a IA?",
-        text: "Digamos que {{people}} pessoas façam {{questions}} perguntas por dia cada uma, {{days}} dias úteis por mês. Com o {{small}}, sai por volta de {{low}} por mês. Com o {{large}}, por volta de {{high}}. Os dois sem impostos, e nunca acima do limite que você definir.",
+        text: "Digamos que {{people}} pessoas façam {{questions}} perguntas por dia cada uma, {{days}} dias úteis por mês. Com o {{small}}, sai por volta de {{low}} por mês. Com o {{large}}, por volta de {{high}}. Os dois sem impostos, e nunca acima do limite que você definir.",
       },
       pay: {
         title: "Como pago?",

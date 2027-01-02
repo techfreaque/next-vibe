@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Suatu sore di Wijaya Listrik Terang, tim {{people}} orang. Semua datanya contoh.",
+          "Suatu sore di Wijaya Listrik Terang, tim {{people}} orang. Semua datanya contoh.",
         notes: {
           reminder: {
             text: "Praktik dr. Hartono belum juga bayar.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Suatu sore di Wijaya Listrik Terang, tim {{people}} orang. Semua datanya contoh.",
+          "Suatu sore di Wijaya Listrik Terang, tim {{people}} orang. Semua datanya contoh.",
         notes: {
           signOff: {
             text: "Hotel Mahkota sudah setuju lampu lorongnya.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Suatu sore di Kantor Desa Karya Sembada, {{people}} orang. Semua datanya contoh.",
+          "Suatu sore di Kantor Desa Karya Sembada, {{people}} orang. Semua datanya contoh.",
         notes: {
           quoteToInvoice: {
             text: "Sanggar musik sudah pentas. Belum ditagih.",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Suatu sore di Studio Rancang Pranata, tim {{people}} orang. Semua datanya contoh.",
+          "Suatu sore di Studio Rancang Pranata, tim {{people}} orang. Semua datanya contoh.",
         notes: {
           reminder: {
             text: "Praktik drg. Setiadi belum juga bayar.",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Suatu sore di Benteng Siber Nusa, tim {{people}} orang. Semua datanya contoh.",
+          "Suatu sore di Benteng Siber Nusa, tim {{people}} orang. Semua datanya contoh.",
         notes: {
           quoteToInvoice: {
             text: "Uji di Elang Falaya sudah beres. Belum ditagih.",
@@ -553,8 +553,8 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "per bulan.\nUntuk semua orang.",
-    text: "Ditambah {{setup}}, sekali saja, untuk pemasangan. AI dibayar sesuai pemakaian: tim {{people}} orang kira-kira {{low}} sampai {{high}} per bulan, tidak pernah melebihi anggaran Anda. Harga belum termasuk PPN. Bisa berhenti kapan saja, berlaku di akhir bulan.",
-    ai: "Ditambah AI sesuai pemakaian, tidak pernah melebihi anggaran Anda. Tim {{people}} orang kira-kira {{low}} sampai {{high}} per bulan.",
+    text: "Ditambah {{setup}}, sekali saja, untuk pemasangan. AI dibayar sesuai pemakaian: tim {{people}} orang kira-kira {{low}} sampai {{high}} per bulan, tidak pernah melebihi anggaran Anda. Harga belum termasuk PPN. Bisa berhenti kapan saja, berlaku di akhir bulan.",
+    ai: "Ditambah AI sesuai pemakaian, tidak pernah melebihi anggaran Anda. Tim {{people}} orang kira-kira {{low}} sampai {{high}} per bulan.",
     term: "Bisa berhenti kapan saja, per akhir bulan",
     exit: {
       server: {
@@ -633,7 +633,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "Berapa biaya AI-nya?",
-        text: "Misalkan {{people}} orang masing-masing bertanya {{questions}} kali sehari, {{days}} hari kerja sebulan. Dengan {{small}}, sekitar {{low}} per bulan. Dengan {{large}}, sekitar {{high}}. Keduanya belum termasuk PPN, dan tidak pernah melebihi anggaran yang Anda tetapkan.",
+        text: "Misalkan {{people}} orang masing-masing bertanya {{questions}} kali sehari, {{days}} hari kerja sebulan. Dengan {{small}}, sekitar {{low}} per bulan. Dengan {{large}}, sekitar {{high}}. Keduanya belum termasuk PPN, dan tidak pernah melebihi anggaran yang Anda tetapkan.",
       },
       pay: {
         title: "Bagaimana membayarnya?",

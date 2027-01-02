@@ -26,6 +26,7 @@ const APP_JOBS: Partial<Record<AppKey, SampleJob>> = {
   projects: "logHours",
   purchasing: "delivery",
   sales: "quoteToInvoice",
+  tax: "vatReturn",
 };
 
 /** Jobs that lie on no desk, only on the page of their app. */
@@ -40,6 +41,7 @@ const ONLY_THERE = [
   "nextCall",
   "payBill",
   "price",
+  "vatReturn",
 ] as const satisfies readonly SampleJob[];
 
 /** The note on the page of an app. A job from a desk keeps its words. */
@@ -48,8 +50,12 @@ export function readAppNote(
   app: AppKey,
 ): DeskNote | undefined {
   const own = APP_JOBS[app];
-  // The file for the accountant is a German one.
-  if (own === "handover" && countryFacts(locale).duties.books !== "DE_HGB") {
+  const { books, vat } = countryFacts(locale).duties;
+  // The files for the accountant and for the tax office are German ones.
+  if (
+    (own === "handover" && books !== "DE_HGB") ||
+    (own === "vatReturn" && vat !== "DE_USTVA")
+  ) {
     return undefined;
   }
   const { t } = appsTranslation.scopedT(locale);

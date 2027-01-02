@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Večer vo firme Elektro Vŕbik, {{people}} ľudí. Ukážkové údaje.",
+          "Večer vo firme Elektro Vŕbik, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           reminder: {
             text: "Ambulancia MUDr. Sýkorkovej stále nezaplatila.",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Večer vo firme Elektro Vŕbik, {{people}} ľudí. Ukážkové údaje.",
+          "Večer vo firme Elektro Vŕbik, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           signOff: {
             text: "Hotel Medený Džbán prevzal svetlá na chodbe.",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Večer na obecnom úrade Jaseňový Dol, {{people}} ľudí. Ukážkové údaje.",
+          "Večer na obecnom úrade Jaseňový Dol, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           quoteToInvoice: {
             text: "Dychovka mala zábavu. Faktúru ešte nikto nevystavil.",
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Večer v Projektovej kancelárii Sokolík, {{people}} ľudí. Ukážkové údaje.",
+          "Večer v Projektovej kancelárii Sokolík, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           reminder: {
             text: "Ambulancia MUDr. Sejáka stále nezaplatila.",
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Večer vo firme Vĺčok IT bezpečnosť, {{people}} ľudí. Ukážkové údaje.",
+          "Večer vo firme Vĺčok IT bezpečnosť, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           quoteToInvoice: {
             text: "Test v Doprave Sokolec je hotový. Faktúra chýba.",
@@ -632,7 +632,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "Koľko stojí AI?",
-        text: "Príklad: {{people}} ľudí, každý sa jej spýta {{questions}} otázok denne, {{days}} pracovných dní v mesiaci. S modelom {{small}} je to asi {{low}} mesačne, s modelom {{large}} asi {{high}}. Obe sumy sú bez DPH a nikdy nie viac než váš limit.",
+        text: "Príklad: {{people}} ľudí, každý sa jej spýta {{questions}} otázok denne, {{days}} pracovných dní v mesiaci. S modelom {{small}} je to asi {{low}} mesačne, s modelom {{large}} asi {{high}}. Obe sumy sú bez DPH a nikdy nie viac než váš limit.",
       },
       pay: {
         title: "Ako sa platí?",
