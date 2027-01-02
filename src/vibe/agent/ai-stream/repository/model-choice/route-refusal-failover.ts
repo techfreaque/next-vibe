@@ -431,6 +431,15 @@ export function logRouteRefusalOutcome(
     providerModel: refused.providerModel,
     recovered: outcome.recovered,
     ending: outcome.ending,
+    // The row's sample is the latest event only; this names each one.
+    occurrenceEvidence: {
+      model: refused.id,
+      apiProvider: refused.apiProvider,
+      providerModel: refused.providerModel,
+      ending: outcome.ending,
+      recovered: outcome.recovered,
+      source: context.source,
+    },
     providerStepEvidence: {
       model: refused.id,
       threadId: context.threadId,

@@ -1255,23 +1255,23 @@ describe("safety filter on an uncensored route", () => {
     return { error, info, served };
   }
 
-  it("logs the DealignAI Qwen4 route's filter as an ERROR with no other route", async () => {
-    const dealign = chatModelOptionsPool.find(
-      (option) => option.id === ChatModelId.QWEN4_DEALIGNAI,
+  it("logs a single-host uncensored route's filter as an ERROR with no other route", async () => {
+    const singleHost = chatModelOptionsPool.find(
+      (option) => option.id === ChatModelId.GEMMA_4_31B_SDFT_HERETIC_RP,
     );
-    if (!dealign) {
-      expect.unreachable("DealignAI Qwen4 route is required");
+    if (!singleHost) {
+      expect.unreachable("the single-host Gemma SDFT route is required");
     }
-    expect(dealign.apiProvider).toBe(ApiProvider.NANO_GPT);
-    expect(isLoggedUncensoredRouteFilter(dealign)).toBe(true);
-    const { error, served } = await refuse(dealign);
+    expect(singleHost.apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(isLoggedUncensoredRouteFilter(singleHost)).toBe(true);
+    const { error, served } = await refuse(singleHost);
     expect(served).toEqual([]);
     expect(error).toHaveBeenCalledWith(
       "[Route failover] Provider filtered an uncensored route",
       expect.objectContaining({
         kind: "content-policy",
         apiProvider: ApiProvider.NANO_GPT,
-        providerModel: "dealignai/qwen4-35b-a3b-abliterated",
+        providerModel: "Gemma-4-31B-SDFT-Heretic-RP",
         recovered: false,
         ending: "no-other-route",
       }),
@@ -1284,11 +1284,11 @@ describe("safety filter on an uncensored route", () => {
     // already logged "Provider overloaded on route ... recovered: false"
     // (UZctLj2k3qGcI-em) next to the receipt "[NanoGPT] API Error ...
     // recovered: true" (wewZA15oJ9m8jY0n): one request, two contradicting rows.
-    const dealign = chatModelOptionsPool.find(
-      (option) => option.id === ChatModelId.QWEN4_DEALIGNAI,
+    const singleHost = chatModelOptionsPool.find(
+      (option) => option.id === ChatModelId.GEMMA_4_31B_SDFT_HERETIC_RP,
     );
-    if (!dealign) {
-      expect.unreachable("DealignAI Qwen4 route is required");
+    if (!singleHost) {
+      expect.unreachable("the single-host Gemma SDFT route is required");
     }
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -1317,8 +1317,8 @@ describe("safety filter on an uncensored route", () => {
     });
     const served: ApiProvider[] = [];
     const model = withRouteRefusalFailover(
-      createNanoGPT(logger, answers).chat(dealign.providerModel),
-      dealign,
+      createNanoGPT(logger, answers).chat(singleHost.providerModel),
+      singleHost,
       {
         user,
         logger,
