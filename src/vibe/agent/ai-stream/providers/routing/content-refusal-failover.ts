@@ -653,6 +653,9 @@ export interface RouteRefusalOutcome {
   };
 }
 
+/** The AI SDK's default maxRetries (2) gives each request three attempts. */
+export const SDK_ATTEMPTS_PER_REQUEST = 3;
+
 /** The route a refused request continues on, resolved on first refusal. */
 export interface ContentRefusalFailoverTarget {
   readonly model: LanguageModelV4;
@@ -874,6 +877,8 @@ export function withContentRefusalFailover(
     kind: RouteRefusalKind,
     options: LanguageModelV4CallOptions,
     error: Error,
+    /** With no next route now, the SDK asks this host once more. */
+    hostTriedAgain?: boolean,
   ) => Promise<ContentRefusalFailoverTarget | undefined>,
   onOutcome?: (outcome: RouteRefusalOutcome) => void,
   /** Which errors are route refusals (provider error codes by default). */
@@ -902,6 +907,8 @@ export function withContentRefusalFailover(
   let serving: LanguageModelV4 = primary;
   let servingOutputLimit: number | undefined;
   let failedOver = false;
+  // Failed tries of the request in flight: the SDK asks again one after another.
+  let failedTries = 0;
 
   const servingOptions = (
     options: LanguageModelV4CallOptions,
@@ -932,6 +939,7 @@ export function withContentRefusalFailover(
         ? classifyValue(first.value)
         : null;
     if (first.ok && refusedValue === null) {
+      failedTries = 0;
       return first.value;
     }
     // A refused answer stands as the answer when no next route takes it.
@@ -949,12 +957,22 @@ export function withContentRefusalFailover(
       return Promise.reject(outcome.error);
     }
     failedOver = true;
-    const next = await resolveNext(kind, options, outcome.error);
-    const sdkRetries =
+    const retryable =
       outcome.refused === undefined &&
-      !options.abortSignal?.aborted &&
       APICallError.isInstance(outcome.error) &&
       outcome.error.isRetryable;
+    failedTries = retryable ? failedTries + 1 : 0;
+    const hostTriedAgain = retryable && failedTries < SDK_ATTEMPTS_PER_REQUEST;
+    if (!hostTriedAgain) {
+      failedTries = 0;
+    }
+    const next = await resolveNext(
+      kind,
+      options,
+      outcome.error,
+      hostTriedAgain,
+    );
+    const sdkRetries = retryable && !options.abortSignal?.aborted;
     if (!next || options.abortSignal?.aborted) {
       // The next try of this host is watched like the first one.
       failedOver = !sdkRetries;

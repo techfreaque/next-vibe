@@ -53,6 +53,7 @@ import {
   parseModelFamilyRestriction,
   PROVIDER_POLICY_UNAVAILABLE_CODE,
   REPEATED_EMPTY_RESPONSE_HEADER,
+  SDK_ATTEMPTS_PER_REQUEST,
 } from "../routing/content-refusal-failover";
 import { endedRouteCode } from "../routing/ended-route-code";
 import {
@@ -310,9 +311,6 @@ function nanoGptRetriesStatus(
   return !Number.isFinite(delayMs) || delayMs < 60_000;
 }
 
-/** The AI SDK's default maxRetries (2) gives each request three attempts; no
- *  NanoGPT caller overrides it. */
-const SDK_ATTEMPTS_PER_REQUEST = 3;
 /**
  * The SDK waits at most 60 s before a retry (Retry-After under 60 s, else
  * 2 s / 4 s backoff). A held failure whose retry has not started by then

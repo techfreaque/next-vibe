@@ -423,7 +423,7 @@ describe("content-policy failover", () => {
     const model = withContentRefusalFailover(primary, resolve);
     await model.doStream(options);
 
-    expect(resolve).toHaveBeenCalledWith("provider-unreachable", options, rejection);
+    expect(resolve).toHaveBeenCalledWith("provider-unreachable", options, rejection, false);
     expect(primary.calls).toBe(1);
     expect(alternate.calls).toBe(1);
     expect(classifyRouteRefusal(apiError(400, body))).toBeNull();
@@ -458,7 +458,7 @@ describe("content-policy failover", () => {
 
     await model.doStream(options);
 
-    expect(resolve).toHaveBeenCalledWith("model-unavailable", options, expect.any(APICallError));
+    expect(resolve).toHaveBeenCalledWith("model-unavailable", options, expect.any(APICallError), false);
     expect(primary.calls).toBe(1);
     expect(alternate.calls).toBe(1);
     expect(classifyRouteRefusal(apiError(403, body))).toBeNull();
@@ -481,7 +481,7 @@ describe("content-policy failover", () => {
 
       await withContentRefusalFailover(primary, resolve).doStream(options);
 
-      expect(resolve).toHaveBeenCalledWith("model-unavailable", options, expect.any(APICallError));
+      expect(resolve).toHaveBeenCalledWith("model-unavailable", options, expect.any(APICallError), false);
       expect(primary.calls).toBe(1);
       expect(alternate.calls).toBe(1);
     }
@@ -501,7 +501,7 @@ describe("content-policy failover", () => {
 
     await withContentRefusalFailover(primary, resolve).doStream(options);
 
-    expect(resolve).toHaveBeenCalledWith("insufficient-balance", options, expect.any(APICallError));
+    expect(resolve).toHaveBeenCalledWith("insufficient-balance", options, expect.any(APICallError), expect.any(Boolean));
     expect(primary.calls).toBe(1);
     expect(alternate.calls).toBe(1);
   });

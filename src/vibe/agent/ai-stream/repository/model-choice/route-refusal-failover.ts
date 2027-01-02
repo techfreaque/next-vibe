@@ -143,6 +143,7 @@ export async function nextRouteAfter(
     tried = [],
     dearHost,
     logger,
+    hostTriedAgain = false,
   }: {
     /** Hosts that failed this request before `failed`. */
     tried?: readonly ChatModelOption[];
@@ -150,6 +151,8 @@ export async function nextRouteAfter(
     dearHost?: DearHostRule;
     /** Names a host below our margin, taken or not. */
     logger?: EndpointLogger;
+    /** The refused host gets another try, so "not taken" is not decided yet. */
+    hostTriedAgain?: boolean;
   } = {},
 ): Promise<ChatModelOption | undefined> {
   const modalities: readonly Modality[] =
@@ -185,6 +188,9 @@ export async function nextRouteAfter(
   const taken =
     dearHost === "last" ||
     (dearHost === "within-daily-loss" && (await dearHostLossLeft()));
+  if (!taken && hostTriedAgain) {
+    return undefined;
+  }
   logger?.warn(
     taken
       ? "[Route failover] Next host asked below our margin at the price shown"
@@ -272,6 +278,7 @@ export async function resolveRouteRefusalFailover(
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
   error: Error,
   options?: LanguageModelV4CallOptions,
+  hostTriedAgain?: boolean,
 ): Promise<
   (ContentRefusalFailoverTarget & { route: ChatModelOption }) | undefined
 > {
@@ -307,7 +314,12 @@ export async function resolveRouteRefusalFailover(
     [...requiredInputs],
     shown,
     inputTokens,
-    { tried, dearHost: dearHostRule(refused, kind, error, tried), logger },
+    {
+      tried,
+      dearHost: dearHostRule(refused, kind, error, tried),
+      logger,
+      hostTriedAgain,
+    },
   );
   if (!next) {
     logger.info("[AI Stream] Route refusal: no other route", {
@@ -814,7 +826,7 @@ export function withRouteRefusalFailover(
   let promptOwedNoAnswer = false;
   return withContentRefusalFailover(
     routeModel,
-    async (kind, options, error) => {
+    async (kind, options, error, hostTriedAgain) => {
       if (APICallError.isInstance(error) && !isProviderFailureLogged(error)) {
         const code = endedRouteCode(error.statusCode, error.responseBody);
         if (code) {
@@ -843,6 +855,7 @@ export function withRouteRefusalFailover(
         },
         error,
         options,
+        hostTriedAgain,
       );
       // The outcome names the route it asked, also one that never served.
       nextRoute = target?.route ?? nextRoute;

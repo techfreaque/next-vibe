@@ -72,7 +72,10 @@ import {
   isJsonRecord,
   parseJsonValue,
 } from "../openrouter/routing";
-import { servingProviderModel } from "../routing/content-refusal-failover";
+import {
+  SDK_ATTEMPTS_PER_REQUEST,
+  servingProviderModel,
+} from "../routing/content-refusal-failover";
 import {
   RouteFailoverAttempts,
   type RouteFailoverCharge,
@@ -1749,8 +1752,6 @@ const KEYCHECK_THROTTLE_MESSAGE = /unrecogni[sz]ed api keys/i;
 const KEYCHECK_THROTTLE_CODE = "key_lookup_throttled";
 export const OU_KEYCHECK_THROTTLE_ATTEMPTS = 3;
 const OU_INSUFFICIENT_QUOTA_CODE = "insufficient_quota";
-/** Attempts the AI SDK makes per request (default maxRetries 2). */
-const OU_SDK_ATTEMPTS = 3;
 /**
  * The SDK waits at most 60 s before a retry (Retry-After under 60 s, else
  * 2 s / 4 s backoff). A held failure whose retry has not started by then
@@ -2398,7 +2399,7 @@ export function createOpenUncensored(
         const failoverDue =
           failover !== undefined &&
           kind === "sdk-request" &&
-          retryableFailures === OU_SDK_ATTEMPTS &&
+          retryableFailures === SDK_ATTEMPTS_PER_REQUEST &&
           !requestAborted;
         if (!failoverDue) {
           if (!sdkRetryable || requestAborted) {
@@ -2406,7 +2407,7 @@ export function createOpenUncensored(
               failedAttempt,
               requestAborted ? "request-aborted" : "not-retried",
             );
-          } else if (heldFailures.length + 1 >= OU_SDK_ATTEMPTS) {
+          } else if (heldFailures.length + 1 >= SDK_ATTEMPTS_PER_REQUEST) {
             logFailedRequest(failedAttempt, "retries-exhausted");
           } else {
             holdFailure(failedAttempt, init?.signal);

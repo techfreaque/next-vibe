@@ -310,7 +310,34 @@ describe("a host that fails before the first word", () => {
     );
     expect(result.failed).toBe(true);
     expect(new Set(asked)).toEqual(new Set([OPENROUTER]));
-    expect(result.warnings).toContain(
+    // Said once, when the host has no try left.
+    expect(
+      result.warnings.filter((warning) =>
+        warning.startsWith("[Route failover] Next host not asked"),
+      ),
+    ).toEqual([
+      "[Route failover] Next host not asked: below our margin at the price shown",
+    ]);
+  }, 15_000);
+
+  // Prod 2027-01-02 xAwoPSVx1gneaRf9: one bare 502, the retry answered.
+  it("says nothing about a dear host when the first one answers its retry", async () => {
+    let failures = 1;
+    const result = await turn(
+      {
+        [NANO_GPT]: () =>
+          failures-- > 0
+            ? new Response(null, { status: 502 })
+            : answer("retried")(),
+      },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        firstHost: NANO_GPT,
+      },
+    );
+    expect(result.text).toBe("retried");
+    expect(asked).toEqual([NANO_GPT, NANO_GPT]);
+    expect(result.warnings).not.toContain(
       "[Route failover] Next host not asked: below our margin at the price shown",
     );
   }, 15_000);
