@@ -1,7 +1,7 @@
 /**
  * The one notice about an update: this page can no longer do its work. Shown
- * for an answer it cannot read (call-api.ts), for a request the server cannot
- * read (use-ai-stream.ts) and for a file that is gone and
+ * for an answer it cannot read (call-api.ts), for a request a server of another
+ * build refuses (use-ai-stream.ts) and for a file that is gone and
  * that the one recovery reload did not bring back (chunk-reload.ts). A page
  * that is merely older switches quietly instead (stale-build.ts).
  */
@@ -28,7 +28,7 @@ export function registerUpdateNotice(draw: () => void): () => void {
 /** Once per page: it stays until the user closes it. */
 export function showUpdateNotice(
   logger: EndpointLogger,
-  reason: "unreadable-answer" | "unreadable-request" | "file-gone",
+  reason: "unreadable-answer" | "refused-request" | "file-gone",
 ): void {
   if (shown || show === null) {
     return;

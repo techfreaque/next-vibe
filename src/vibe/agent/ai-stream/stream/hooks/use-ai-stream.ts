@@ -1410,15 +1410,17 @@ export function useAIStream(): UseAIStreamReturn {
             attempt.requestId,
             attempt.transportFailureReportedId,
           );
-        // The page fills in a decision by itself: what the schema of another
-        // build refuses there is the page's format, not the person's input.
-        const isDecisionUnread =
-          isContinuation &&
+        // An older page can ask for what this build dropped, such as a retired
+        // model (prod MMxlu_PTIAPWsrB2): the notice offers the reload.
+        const isRefusedAcrossBuilds =
           errorType.errorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey &&
           isServedByOtherBuild();
-        if (isDecisionUnread) {
-          showUpdateNotice(logger, "unreadable-request");
+        if (isRefusedAcrossBuilds) {
+          showUpdateNotice(logger, "refused-request");
         }
+        // The page fills in a decision by itself: its refusal there is the
+        // page's format, not the person's input.
+        const isDecisionUnread = isContinuation && isRefusedAcrossBuilds;
         const userFailMessage = isDecisionUnread
           ? t("post.toolConfirmation.errors.olderPage")
           : giveUp.signal.aborted
