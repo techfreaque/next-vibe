@@ -49,6 +49,7 @@ import {
   type ResponseType,
   success,
 } from "../../core/route/response.schema";
+import { getUploadTooLargeMessage } from "../../core/route/upload-too-large-message";
 import type { WidgetData } from "../../core/utils/json";
 import {
   isBrowserNetworkLossMessage,
@@ -134,7 +135,11 @@ import {
   readLeadFailureTimingHeader,
   readProxyTimingHeader,
 } from "../../realtime/core/proxy-timing";
-import { containsFile, objectToFormData } from "./api-utils-shared";
+import {
+  containsFile,
+  objectToFormData,
+  oversizedFileBytes,
+} from "./api-utils-shared";
 import { browserRoutesOf } from "./browser-routes";
 import {
   callApiReportsFailure,
@@ -3535,6 +3540,20 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   let recordDeadline: AbortSignal | undefined;
   let readingJsonResponse: Response | undefined;
   let receivedJsonText: string | undefined;
+  // The server can only cut such a body off. Say so before anything is sent.
+  const oversizedBytes =
+    endpoint.method === Methods.GET ? null : oversizedFileBytes(requestData);
+  if (oversizedBytes !== null) {
+    diag.alreadyLogged = true;
+    logger.info("callApi: upload over the request limit, not sent", {
+      endpoint: endpoint.path.join("/"),
+      uploadBytes: oversizedBytes,
+    });
+    return fail({
+      message: getUploadTooLargeMessage(oversizedBytes, locale),
+      errorType: ErrorResponseTypes.INVALID_PAYLOAD_ERROR,
+    });
+  }
   const postBody = buildBody(endpoint, requestData);
   diag.requestBody =
     endpoint.method === Methods.GET ? null : describeRequestBody(postBody);

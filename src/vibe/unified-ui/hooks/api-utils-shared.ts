@@ -1,3 +1,4 @@
+import { getOversizedUploadBytes } from "../../core/route/body-limit";
 import { MULTIPART_FILE_TYPES_FIELD } from "../../core/route/multipart";
 import type { WidgetData } from "../../core/utils/json";
 
@@ -65,6 +66,11 @@ function stripFiles(obj: FormValue): WidgetData {
     return result;
   }
   return obj;
+}
+
+/** Total of the request's file bytes when no server would take it, else null. */
+export function oversizedFileBytes(obj: FormValue): number | null {
+  return getOversizedUploadBytes(extractFiles(obj).map(([, file]) => file));
 }
 
 export function objectToFormData(obj: Record<string, FormValue>): FormData {

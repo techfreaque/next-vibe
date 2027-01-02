@@ -16,6 +16,7 @@ import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MEGABYTES,
 } from "next-vibe/core/route/body-limit";
+import { getUploadTooLargeMessage } from "next-vibe/core/route/upload-too-large-message";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
@@ -263,26 +264,6 @@ export function fitIncognitoMessageHistoryToBodyLimit(
     trimmedInlineAttachments,
     trimmedBytes,
   };
-}
-
-export function getUploadTooLargeMessage(
-  uploadBytes: number,
-  locale: CountryLanguage,
-): string {
-  const { t } = sharedScopedTranslation.scopedT(locale);
-  const formatMegabytes = new Intl.NumberFormat(toIntlLocale(locale), {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  // Round the refused total up so a file just above the cap cannot appear
-  // to have the same size as the cap.
-  const bytesPerMegabyte = 1024 * 1024;
-  const roundedUploadMegabytes =
-    Math.ceil((uploadBytes * 10) / bytesPerMegabyte) / 10;
-  return t("errors.uploadTooLargeDetail", {
-    size: formatMegabytes.format(roundedUploadMegabytes),
-    limit: formatMegabytes.format(MAX_UPLOAD_BYTES / bytesPerMegabyte),
-  });
 }
 
 /** Why a composer selection was refused, and the limit it broke. */

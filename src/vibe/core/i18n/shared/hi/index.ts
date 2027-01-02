@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
     csrfFailedDetail: "CSRF सुरक्षा ने रिक्वेस्ट रोक दी: {{reason}}",
     csrfReasonUnknown: "CSRF टोकन वैलिडेशन विफल रहा",
     uploadTooLargeDetail:
-      "अपलोड बहुत बड़ा है: {{size}} MB। एक मैसेज में फ़ोटो और डॉक्यूमेंट {{limit}} MB तक जा सकते हैं। कोई फ़ाइल हटाएँ या छोटी करें और दोबारा भेजें।",
+      "अपलोड बहुत बड़ा है: {{size}} MB। एक बार में {{limit}} MB तक अपलोड हो सकता है। कोई फ़ाइल हटाएँ या छोटी करें और दोबारा कोशिश करें।",
     mediaUploadTooLargeDetail:
       "यह फ़ाइल {{size}} MB की है। हर वीडियो या ऑडियो फ़ाइल {{limit}} MB तक हो सकती है।",
     mediaUploadCountLimitDetail:

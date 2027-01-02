@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     csrfFailedDetail: "Requête bloquée par la protection CSRF : {{reason}}",
     csrfReasonUnknown: "La validation du jeton CSRF a échoué",
     uploadTooLargeDetail:
-      "Envoi trop lourd : {{size}} Mo. Un message accepte jusqu'à {{limit}} Mo de photos et de documents. Retirez ou réduisez un fichier, puis renvoyez.",
+      "Envoi trop lourd : {{size}} Mo. Chaque envoi accepte jusqu'à {{limit}} Mo. Retirez ou réduisez un fichier, puis réessayez.",
     mediaUploadTooLargeDetail:
       "Ce fichier pèse {{size}} Mo. Chaque vidéo ou audio peut peser jusqu'à {{limit}} Mo.",
     mediaUploadCountLimitDetail:

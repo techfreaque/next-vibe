@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     csrfFailedDetail: "Ochrana CSRF zablokovala požiadavku: {{reason}}",
     csrfReasonUnknown: "Overenie tokenu CSRF zlyhalo",
     uploadTooLargeDetail:
-      "Súbory majú spolu {{size}} MB. Na jednu správu môžeš poslať fotky a dokumenty do {{limit}} MB. Odstráň alebo zmenši prílohu a odošli správu znova.",
+      "Súbory majú spolu {{size}} MB. Naraz môžeš nahrať najviac {{limit}} MB. Odstráň alebo zmenši súbor a skús to znova.",
     mediaUploadTooLargeDetail:
       "Tento súbor má {{size}} MB. Každé video alebo audio môže mať najviac {{limit}} MB.",
     mediaUploadCountLimitDetail:
