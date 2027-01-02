@@ -31,6 +31,7 @@ import {
 import { isSignedOutOfAccountOf } from "next-vibe/identity/lead/sign-out";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
 import {
   markHttpRefusalReported,
   withRouteFailureSource,
@@ -1016,7 +1017,15 @@ export class ChatFileRepository {
                         : namespaceReferences === null
                           ? "failed"
                           : "completed",
-                    ...(request ? {} : { inProcessCaller: boundedCaller }),
+                    // Without the family a request with no fetch metadata
+                    // cannot be told from a script (prod huZS_ggDR3kLCqKv).
+                    ...(request
+                      ? {
+                          userAgentFamily: userAgentFamily(
+                            request.headers.get("user-agent"),
+                          ),
+                        }
+                      : { inProcessCaller: boundedCaller }),
                     fileExtension: knownFileExtension(data.filename),
                   },
                 },
