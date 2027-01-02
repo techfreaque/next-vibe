@@ -9,6 +9,10 @@ import { CONTAINER } from "./frame";
 const DISPLAY =
   "[font-family:'Bricolage_Grotesque_Variable',var(--font-sans)] font-bold whitespace-pre-line text-balance [overflow-wrap:anywhere]";
 
+/** The size of every button that leads somewhere. */
+export const BUTTON =
+  "h-auto min-h-14 w-full px-7 text-lg font-semibold sm:w-auto";
+
 const SIZES = {
   desk: "text-[2.75rem] leading-[0.98] tracking-[-0.04em] sm:text-7xl lg:text-[5.5rem] xl:text-[6.5rem] 2xl:text-[7.5rem]",
   hero: "text-[2.6rem] leading-[1.02] tracking-[-0.035em] sm:text-6xl xl:text-[4.5rem] 2xl:text-[5.5rem]",

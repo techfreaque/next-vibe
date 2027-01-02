@@ -154,10 +154,21 @@ export function hasAppFacts(key: string): key is AppKey {
 /** What an owner has on the desk, and the apps that do it. */
 export const JOBS = {
   money: ["businessDocuments", "bills", "bank", "accounting", "tax"],
-  customers: ["crm", "sales", "contacts"],
+  customers: ["sales", "contacts", "crm"],
   stock: ["purchasing", "inventory", "products", "contracts"],
   people: ["hr", "payroll", "expenses"],
-  projects: ["projects", "documents", "messenger", "aiChat"],
+  projects: ["projects", "messenger", "aiChat", "documents"],
 } as const satisfies Record<string, readonly AppKey[]>;
 
 export type Job = keyof typeof JOBS;
+
+/**
+ * The wall of the home page: what an owner needs first comes first. In five
+ * columns, and in two on a phone, no neighbours have nearly the same colour.
+ */
+export const WALL = [
+  ...["businessDocuments", "projects", "inventory", "bank", "purchasing"],
+  ...["accounting", "hr", "bills", "sales", "contacts"],
+  ...["payroll", "expenses", "documents", "contracts", "products"],
+  ...["tax", "crm", "messenger", "aiChat"],
+] as const;

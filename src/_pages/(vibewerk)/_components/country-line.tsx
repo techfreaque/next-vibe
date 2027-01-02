@@ -5,6 +5,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
@@ -18,13 +19,18 @@ export function CountryLine({
   locale,
   ownRules,
   countries,
+  className,
+  named = false,
 }: {
   locale: CountryLanguage;
   /** The country of the page has tax rules of its own. */
   ownRules: boolean;
   /** Every country that has. */
   countries: readonly string[];
-}): JSX.Element {
+  className?: string;
+  /** A headline above already names the country. */
+  named?: boolean;
+}): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const { country: chosen, locale: chosenIn } = useTranslation();
   const shown = getCountryFromLocale(locale);
@@ -47,8 +53,16 @@ export function CountryLine({
           shown: name(shown),
         });
   };
+  if (named && ownRules && country === shown) {
+    return null;
+  }
   return (
-    <P className="mb-6 max-w-[46rem] text-lg leading-relaxed text-pretty text-muted-foreground">
+    <P
+      className={cn(
+        "mb-6 max-w-[46rem] text-lg leading-relaxed text-pretty",
+        className,
+      )}
+    >
       {line()}
     </P>
   );

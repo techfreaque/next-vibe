@@ -1,0 +1,123 @@
+"use client";
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { AppTile } from "next-vibe/help-tool/apps/tile";
+import { Div } from "next-vibe/ui/components/div";
+import { Span } from "next-vibe/ui/components/span";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "next-vibe/ui/components/tabs";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
+import type { JSX } from "react";
+
+import { type Screen, SCREENS } from "./app-facts";
+import { AppScreen } from "./app-screen";
+import type { Field } from "./fields";
+import type { SiteApp } from "./site-app";
+
+/** Enough to see how a list works, and the one it is about among others. */
+const ROWS = 3;
+
+const TRIGGER =
+  "group flex h-auto min-w-0 rounded-2xl border-2 border-transparent bg-transparent text-foreground whitespace-normal focus-visible:ring-offset-0 data-[state=active]:border-primary data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-none";
+
+const NAME =
+  "font-bold [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]";
+
+/**
+ * One large screen of the product, and the steps that change it. Steps with a
+ * text stand as cards above it, steps without one as a row of apps.
+ */
+export function StageTabs({
+  locale,
+  apps,
+  label,
+  steps,
+  field,
+}: {
+  locale: CountryLanguage;
+  apps: readonly SiteApp[];
+  /** Names the row of steps for a screen reader. */
+  label: string;
+  steps: ReadonlyArray<{ title: string; text?: string; screen: Screen }>;
+  field?: Field;
+}): JSX.Element {
+  const told = steps.some(({ text }) => text !== undefined);
+  return (
+    <Tabs defaultValue={steps[0]?.title}>
+      <TabsList
+        aria-label={label}
+        className={cn(
+          "grid h-auto w-full rounded-none border-0 bg-transparent p-0",
+          told
+            ? "gap-1 md:grid-cols-3 md:items-stretch md:gap-4"
+            : "mx-auto max-w-[64rem] grid-cols-4 gap-2 sm:gap-4",
+        )}
+      >
+        {steps.map(({ title, text, screen }, index) => {
+          const app = apps.find(({ key }) => key === SCREENS[screen]);
+          return told ? (
+            <TabsTrigger
+              key={title}
+              value={title}
+              className={cn(
+                TRIGGER,
+                "flex-col items-start justify-start px-4 py-3 text-left md:p-6",
+              )}
+            >
+              <Span
+                className={cn(NAME, "text-xl leading-tight xl:text-[1.7rem]")}
+              >
+                {index + 1}. {title}
+              </Span>
+              <Span className="mt-2 hidden text-base leading-relaxed font-normal text-pretty group-data-[state=active]:block md:block xl:text-lg">
+                {text}
+              </Span>
+            </TabsTrigger>
+          ) : (
+            <TabsTrigger
+              key={title}
+              value={title}
+              className={cn(
+                TRIGGER,
+                "flex-col items-center gap-2 px-1 py-3 sm:flex-row sm:justify-center sm:gap-4 sm:py-4",
+              )}
+            >
+              {app && <AppTile app={app} />}
+              <Span
+                className={cn(
+                  NAME,
+                  "text-sm whitespace-nowrap sm:text-xl xl:text-2xl",
+                )}
+              >
+                <Span className="max-sm:hidden">{index + 1}. </Span>
+                {title}
+              </Span>
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+      {steps.map(({ title, screen }) => (
+        <TabsContent
+          key={title}
+          value={title}
+          // Beside the large type of the page a table needs larger letters.
+          className="mt-4 xl:mt-8 xl:[zoom:1.1] 2xl:[zoom:1.25]"
+        >
+          <Div>
+            <AppScreen
+              locale={locale}
+              screen={screen}
+              apps={apps}
+              field={field}
+              rows={ROWS}
+            />
+          </Div>
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}

@@ -12,7 +12,11 @@ import { EnquiryDraftProvider } from "../_components/enquiry-draft";
 import { EnquirySection } from "../_components/enquiry-section";
 import { Facts } from "../_components/facts";
 import { SiteFrame } from "../_components/frame";
-import { Band, Headline, Lead } from "../_components/section";
+import { PageHead } from "../_components/page-head";
+import { Band } from "../_components/section";
+import { ServerDrawing } from "../_components/server-drawing";
+import type { SiteApp } from "../_components/site-app";
+import { readSiteApps } from "../_components/site-apps.server";
 import { scopedTranslation } from "../i18n";
 import { TECHNOLOGY_PATH } from "../offer";
 import { site } from "../site";
@@ -40,13 +44,14 @@ interface Props {
 
 interface TechnologyPageData {
   locale: CountryLanguage;
+  apps: SiteApp[];
 }
 
 export async function tanstackLoader({
   params,
 }: Props): Promise<TechnologyPageData> {
   const { locale } = await params;
-  return { locale };
+  return { locale, apps: await readSiteApps(locale) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -62,7 +67,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export function TanstackPage({ locale }: TechnologyPageData): JSX.Element {
+export function TanstackPage({
+  locale,
+  apps,
+}: TechnologyPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <SiteFrame
@@ -71,23 +79,24 @@ export function TanstackPage({ locale }: TechnologyPageData): JSX.Element {
       crumbs={[{ name: t("footer.technology"), path: `/${TECHNOLOGY_PATH}` }]}
     >
       <EnquiryDraftProvider>
-        <Band className="md:pt-16 xl:pt-20">
-          <Headline size="page" first>
-            {t("technology.title")}
-          </Headline>
-          <Lead className="mt-6 mb-10 xl:mb-16">
-            {t("technology.text", site)}
-          </Lead>
+        <PageHead
+          locale={locale}
+          title={t("technology.title")}
+          text={t("technology.text", site)}
+        >
+          <ServerDrawing locale={locale} apps={apps} />
+        </PageHead>
+        <Band ground="muted">
           <Facts
             items={ITEMS.map((item) => ({
               title: t(`technology.items.${item}.title`),
               text: t(`technology.items.${item}.text`, site),
             }))}
           />
-          <Div className="border-t border-border pt-6">
+          <Div className="mt-8 text-center xl:mt-12">
             <ExternalLink
               href={SOURCE_URL}
-              className="inline-flex min-h-11 items-center text-lg font-semibold text-primary underline underline-offset-4"
+              className="inline-flex min-h-12 items-center text-lg font-semibold text-primary underline underline-offset-4 xl:text-xl"
             >
               {t("technology.source")}
             </ExternalLink>

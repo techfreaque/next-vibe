@@ -8,20 +8,18 @@ import type { JSX } from "react";
 
 import { AppWall } from "./_components/app-wall";
 import { Cost } from "./_components/cost";
-import { Duties } from "./_components/duties";
+import { CountryDuties } from "./_components/duties";
 import { EnquiryDraftProvider } from "./_components/enquiry-draft";
 import { EnquirySection } from "./_components/enquiry-section";
 import { SiteFrame, YOURS_ID } from "./_components/frame";
 import { Hero } from "./_components/hero";
-import { IndustryCards } from "./_components/industry-cards";
+import { OneJob } from "./_components/one-job";
 import { ProductData } from "./_components/product-data";
 import { Band, Headline, Lead } from "./_components/section";
-import { mixApps, type SiteApp } from "./_components/site-app";
+import { type SiteApp, wallApps } from "./_components/site-app";
 import { readSiteApps } from "./_components/site-apps.server";
-import { Trust } from "./_components/trust";
-import { Wishes } from "./_components/wish";
+import { YourNote } from "./_components/your-note";
 import { scopedTranslation } from "./i18n";
-import { scopedTranslation as industriesTranslation } from "./industries/i18n";
 import { APPS_PATH } from "./offer";
 import { site } from "./site";
 
@@ -61,7 +59,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: industriesT } = industriesTranslation.scopedT(locale);
   return (
     <SiteFrame locale={locale} contact>
       <ProductData
@@ -72,7 +69,7 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
         <Hero locale={locale} apps={apps} />
         <Band>
           <Div className="mb-10 flex flex-col items-center text-center xl:mb-20">
-            <Headline size="page">
+            <Headline size="page" className="max-sm:text-4xl">
               {t("wall.title", { count: apps.length })}
             </Headline>
             <Lead className="mt-4 max-w-none xl:mt-6 xl:text-2xl">
@@ -81,7 +78,7 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
           </Div>
           <AppWall
             locale={locale}
-            apps={mixApps(apps)}
+            apps={wallApps(apps)}
             yoursHref={`#${YOURS_ID}`}
             short
           />
@@ -93,22 +90,15 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
           </Link>
         </Band>
         <Band id={YOURS_ID} ground="yours">
-          <Wishes locale={locale} />
+          <YourNote locale={locale} />
         </Band>
         <Band>
-          <Headline size="section" className="mb-8 xl:mb-14">
-            {industriesT("title")}
-          </Headline>
-          <IndustryCards locale={locale} />
+          <OneJob locale={locale} apps={apps} />
         </Band>
         <Band ground="muted">
-          <Trust locale={locale} />
-          <Headline size="small" className="mt-10 mb-4 xl:mt-24 xl:mb-8">
-            {t("duties.title")}
-          </Headline>
-          <Duties locale={locale} folded />
+          <CountryDuties locale={locale} />
         </Band>
-        <Band ground="petrol">
+        <Band>
           <Cost locale={locale} />
         </Band>
         <EnquirySection locale={locale} />

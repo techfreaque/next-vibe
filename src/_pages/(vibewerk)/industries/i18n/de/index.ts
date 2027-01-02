@@ -2,15 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 /** Four fields: why they come, one day, one app the AI built for them. */
 export const translations: typeof enTranslations = {
-  title: "Wo hakt es bei Ihnen?",
-  metaTitle: "{{name}} für Ihre Branche",
-  metaDescription:
-    "Handwerk, Rathaus, Büro und IT-Sicherheit: welche Apps den Tag leichter machen, und was die KI noch dazubaut.",
   pageTitle: "{{name}} für {{field}}",
   apps: "Diese Apps passen dazu",
   know: "Gut zu wissen",
-  notYet: "Geht noch nicht:",
-  built: "Ein Satz, eine Rückfrage, Ihre App",
   duties: "Steuerbüro und Umzug",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
   /** Takes the place of a fact below where a country has its own rules. */
@@ -56,7 +50,6 @@ export const translations: typeof enTranslations = {
     trade: {
       name: "Handwerk",
       hook: "Der Zettel lag im Transporter.",
-      help: "Ihre Leute tragen ihre Stunden auf dem Handy ein. Im Büro tippt niemand mehr Zettel ab.",
       text: "Angebot, Auftrag, Stunden, Material, Rechnung: ein Vorgang, vom Büro bis auf die Baustelle.",
       things: {
         first: {
@@ -86,17 +79,14 @@ export const translations: typeof enTranslations = {
           text: "Ausschreibungsdateien und die Kataloge vom Großhandel liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Stunden tragen Ihre Leute als Summe pro Tag ein, ohne Beginn, Ende und Pausen. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
         },
       },
+      /** Each part in brackets becomes a field of the app, in this order. */
       sentence:
-        "Meine Leute sollen abends eintragen, wo sie waren, wie lange und was sie verbaut haben.",
-      quote:
-        "„Meine Leute sollen abends eintragen, wo sie waren und wie lange.“",
+        "Meine Leute sollen abends eintragen, [wo sie waren], [wie lange] und [was sie verbaut haben].",
       question: "Sollen sie auch melden, was noch fehlt?",
-      reply: "Ja, dann kann ich es gleich bestellen.",
     },
     townHall: {
       name: "Rathaus",
       hook: "Wer hat eigentlich den Schlüssel?",
-      help: "Schlüssel, Verträge und Aufgaben stehen an einer Stelle, mit Namen und Frist.",
       text: "Beschlüsse, Verträge, Schlüssel: Im Rathaus weiß das immer genau einer. Und der hat gerade Urlaub.",
       things: {
         first: {
@@ -126,11 +116,10 @@ export const translations: typeof enTranslations = {
           text: "Eine Verbindung zu Ihrem Haushalts- und Kassenverfahren gibt es nicht, ein Modul für Vergaben auch nicht.",
         },
       },
+      /** Each part in brackets becomes a field of the app, in this order. */
       sentence:
-        "Ich will wissen, wer welchen Schlüssel hat und wann er zurückkommt.",
-      quote: "„Ich will wissen, wer welchen Schlüssel hat.“",
+        "Ich will wissen, [welcher Schlüssel] weg ist, [wer ihn hat] und [wann er zurückkommt].",
       question: "Soll ich auch das Pfand festhalten?",
-      reply: "Ja, mit Betrag.",
       tasks: {
         first: {
           title: "Heizung im Kindergarten entlüften",
@@ -149,7 +138,6 @@ export const translations: typeof enTranslations = {
     office: {
       name: "Büro",
       hook: "Steht im Vertrag. Nur in welchem?",
-      help: "Jeder Vertrag steht in einer Liste, mit Partner und Frist. Sie fragen, die KI sieht nach.",
       text: "Für Kanzleien, Planungsbüros und alle, bei denen die Regale nicht mehr reichen.",
       things: {
         first: {
@@ -179,11 +167,10 @@ export const translations: typeof enTranslations = {
           text: "Gesetzliche Gebühren für Anwälte oder Architekten rechnet das Programm nicht aus, und ein Gerichtspostfach ist nicht angebunden.",
         },
       },
+      /** Each part in brackets becomes a field of the app, in this order. */
       sentence:
-        "Bei jedem neuen Mandat brauche ich Mandant, Gegenseite und Rechtsgebiet.",
-      quote: "„Bei jedem Mandat brauche ich Gegenseite und Verjährung.“",
+        "Bei jedem neuen Mandat brauche ich [den Mandanten], [die Gegenseite] und [das Rechtsgebiet].",
       question: "Soll ich auch festhalten, wann der Anspruch verjährt?",
-      reply: "Ja, unbedingt.",
       contracts: {
         copier: {
           title: "Kopierer",
@@ -200,7 +187,6 @@ export const translations: typeof enTranslations = {
     security: {
       name: "IT-Sicherheit",
       hook: "Der Prüfbericht liegt in der Schublade.",
-      help: "Aus jedem Befund wird eine Aufgabe mit Frist und Namen.",
       text: "Hier wird aus jedem Befund eine Aufgabe, mit Frist und Namen. So bleibt keiner bis zur nächsten Prüfung liegen.",
       things: {
         first: {
@@ -230,11 +216,10 @@ export const translations: typeof enTranslations = {
           text: "Ergebnisse aus Prüfprogrammen liest das System nicht von selbst ein. Schreiben Sie uns, aus welchem, dann bauen wir den Import.",
         },
       },
+      /** Each part in brackets becomes a field of the app, in this order. */
       sentence:
-        "Zu jeder Schwachstelle: welches System, wie schwer und was genau.",
-      quote: "„Zu jeder Schwachstelle: welches System, wie schwer, bis wann.“",
+        "Zu jeder Schwachstelle will ich wissen: [welches System], [wie schwer] und [was genau].",
       question: "Soll ich zu jeder auch eine Frist eintragen?",
-      reply: "Ja, sonst bleibt sie liegen.",
       tasks: {
         first: {
           title: "Offenen Port am Mailserver schließen",

@@ -9,12 +9,12 @@ import {
   DialogContent,
   DialogTitle,
 } from "next-vibe/ui/components/dialog";
-import { Div } from "next-vibe/ui/components/div";
 import { X } from "next-vibe/ui/components/icons/X";
 import { MotionDiv } from "next-vibe/ui/components/motion";
 import { Span } from "next-vibe/ui/components/span";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useReducedMotion } from "next-vibe/ui/hooks/use-reduced-motion";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import { getScreenHeight, getScreenWidth } from "next-vibe/ui/lib/screen";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
@@ -22,12 +22,9 @@ import type { JSX } from "react";
 import { useCallback, useEffect, useState } from "react";
 
 import { scopedTranslation } from "../i18n";
-import type { Screen } from "./app-facts";
-import { AppScreenBody } from "./app-screen";
 import { Window } from "./app-window";
 import { THEME } from "./frame";
-import { COMPANY_JOBS, type SampleJob } from "./sample-company/jobs";
-import { SampleStage } from "./sample-company/stage";
+import { SampleStage, type SampleStart } from "./sample-company/stage";
 import type { SiteApp } from "./site-app";
 
 /** The middle of a note on the screen, and how wide it is. */
@@ -37,13 +34,17 @@ export interface Place {
   width: number;
 }
 
-/** Shown until the company can really do the job. */
-const STILLS: Partial<Record<SampleJob, Screen>> = {
-  reminder: "reminder",
-  payment: "bank",
-  cable: "replenishment",
-  leave: "timeOff",
-};
+/** Where a note or a button is on the screen right now. */
+export function placeOf(id: string): Place | undefined {
+  const box = getElementById(id)?.getBoundingClientRect();
+  return (
+    box && {
+      x: box.left + box.width / 2,
+      y: box.top + box.height / 2,
+      width: box.width,
+    }
+  );
+}
 
 /** A letter needs less room than a table. */
 const SIZES = {
@@ -64,6 +65,8 @@ const FLOATS_FROM = 768;
 /** Time to read what the app says before the window goes. */
 const READ_MS = 1600;
 const FLIGHT_S = 0.42;
+/** Words and app never show at the same time: one goes before the other comes. */
+const SWAP_S = 0.14;
 
 /**
  * A note grown to the window of its app. It starts where the note lies, and
@@ -72,19 +75,22 @@ const FLIGHT_S = 0.42;
 export function DeskWindow({
   locale,
   app,
-  job,
+  start,
   from,
   face,
+  landingId,
   onDone,
   onClose,
 }: {
   locale: CountryLanguage;
   app: SiteApp;
-  job: SampleJob;
+  start: SampleStart;
   from: Place;
   /** What stands on the note. */
   face: string;
-  onDone: () => void;
+  /** Where the window goes when the job is done. */
+  landingId?: string;
+  onDone?: () => void;
   onClose: (finished: boolean) => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -92,7 +98,14 @@ export function DeskWindow({
   const still = useReducedMotion();
   const [finished, setFinished] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const leave = useCallback((): void => setLeaving(true), []);
+  const [landing, setLanding] = useState<Place>();
+  /** What came of the note is on the desk before the window is gone. */
+  const leave = useCallback((): void => {
+    setLeaving(true);
+    if (finished) {
+      onDone?.();
+    }
+  }, [finished, onDone]);
 
   useEffect(() => {
     if (!finished) {
@@ -105,37 +118,41 @@ export function DeskWindow({
     if (!leaving) {
       return undefined;
     }
-    const timer = setTimeout(
-      () => {
-        if (finished) {
-          onDone();
-        }
-        onClose(finished);
-      },
-      still ? 0 : FLIGHT_S * 1000,
+    // Its icon is drawn now, while the window still covers it.
+    const look = setTimeout(
+      () => setLanding(landingId ? placeOf(landingId) : undefined),
+      0,
     );
-    return (): void => clearTimeout(timer);
-  }, [leaving, finished, still, onDone, onClose]);
+    const timer = setTimeout(
+      () => onClose(finished),
+      still ? 0 : (SWAP_S + FLIGHT_S) * 1000,
+    );
+    return (): void => {
+      clearTimeout(look);
+      clearTimeout(timer);
+    };
+  }, [leaving, finished, still, landingId, onClose]);
 
-  const size = job === "reminder" ? SIZES.letter : SIZES.table;
+  const size =
+    "job" in start && start.job === "reminder" ? SIZES.letter : SIZES.table;
   const screenWidth = getScreenWidth(logger);
   const width =
     screenWidth < FLOATS_FROM
       ? screenWidth
       : Math.min(size.width, screenWidth - 64);
-  const note = {
-    x: from.x - screenWidth / 2,
-    y: from.y - getScreenHeight(logger) / 2,
-    scale: from.width / width,
-  };
+  const at = (place: Place): { x: number; y: number; scale: number } => ({
+    x: place.x - screenWidth / 2,
+    y: place.y - getScreenHeight(logger) / 2,
+    scale: place.width / width,
+  });
+  const note = at(from);
   const open = { x: 0, y: 0, scale: 1, opacity: 1 };
-  const away = finished ? { ...note, scale: note.scale / 3 } : note;
+  const away = finished && landing ? at(landing) : note;
   const flight = {
     duration: still ? 0 : FLIGHT_S,
+    delay: leaving && !still ? SWAP_S : 0,
     ease: [0.3, 0, 0.1, 1] as [number, number, number, number],
   };
-  const real = COMPANY_JOBS.trade.includes(job);
-  const picture = STILLS[job];
   return (
     <Dialog open onOpenChange={leave}>
       <DialogContent
@@ -176,38 +193,45 @@ export function DeskWindow({
             className="flex h-full flex-col border-0 max-md:rounded-none"
           >
             <DialogTitle className="sr-only">{face}</DialogTitle>
-            {real || !picture ? (
-              <SampleStage
-                locale={locale}
-                start={{ job }}
-                onDone={() => setFinished(true)}
-                className="flex-1"
-              />
-            ) : (
-              <Div className="min-h-0 flex-1 overflow-y-auto">
-                <AppScreenBody locale={locale} screen={picture} />
-              </Div>
-            )}
+            <SampleStage
+              locale={locale}
+              start={start}
+              // A job that came from a note takes the note with it.
+              onDone={onDone && ((): void => setFinished(true))}
+              className="flex-1"
+            />
           </Window>
-          {/* The note itself, over the window while it grows or shrinks. */}
+          {/* The paper of the note. It covers the app until it has its full size. */}
           <MotionDiv
             initial={{ opacity: still ? 0 : 1 }}
             animate={{ opacity: leaving && !still ? 1 : 0 }}
-            transition={{ duration: still ? 0 : FLIGHT_S * 0.6 }}
+            transition={{
+              duration: still ? 0 : SWAP_S,
+              delay: leaving || still ? 0 : FLIGHT_S,
+            }}
             className={cn(
               "pointer-events-none absolute inset-0 grid place-items-center overflow-hidden md:rounded-xl",
               finished ? appTileTone(app.key) : "bg-[var(--site-paper)]",
             )}
           >
             {finished ? (
-              <Icon icon={app.icon} className="size-1/3" />
+              <Icon icon={app.icon} className="size-1/2" />
             ) : (
-              <Span
-                aria-hidden={true}
-                className="p-[8%] text-[2.6rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-[#191b1c] md:text-[5.5rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
+              <MotionDiv
+                initial={{ opacity: 1 }}
+                animate={{ opacity: leaving ? 1 : 0 }}
+                transition={{
+                  duration: still ? 0 : SWAP_S,
+                  delay: leaving && !still ? FLIGHT_S : 0,
+                }}
               >
-                {face}
-              </Span>
+                <Span
+                  aria-hidden={true}
+                  className="block p-[8%] text-[2.6rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-[#191b1c] md:text-[5.5rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
+                >
+                  {face}
+                </Span>
+              </MotionDiv>
             )}
           </MotionDiv>
         </MotionDiv>

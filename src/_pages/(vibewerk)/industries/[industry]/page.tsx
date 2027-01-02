@@ -7,19 +7,20 @@ import { Div } from "next-vibe/ui/components/div";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
-import { AppLinks } from "../../_components/app-links";
+import { AppRow } from "../../_components/app-wall";
+import { Desk } from "../../_components/desk";
 import { Duties } from "../../_components/duties";
 import { EnquiryDraftProvider } from "../../_components/enquiry-draft";
 import { EnquirySection } from "../../_components/enquiry-section";
 import { Facts } from "../../_components/facts";
 import { type Field, FIELD_FACTS, fieldOfSlug } from "../../_components/fields";
-import { SiteFrame } from "../../_components/frame";
+import { SiteFrame, YOURS_ID } from "../../_components/frame";
 import { PageHead } from "../../_components/page-head";
 import { Band, Headline } from "../../_components/section";
-import { SentenceToApp } from "../../_components/sentence-to-app";
 import { pickApps, type SiteApp } from "../../_components/site-app";
 import { readSiteApps } from "../../_components/site-apps.server";
-import { Things } from "../../_components/things";
+import { StageTabs } from "../../_components/stage-tabs";
+import { YourNote } from "../../_components/your-note";
 import { scopedTranslation } from "../../i18n";
 import { INDUSTRIES_PATH } from "../../offer";
 import { site } from "../../site";
@@ -28,6 +29,9 @@ import { knowTexts } from "../know";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;
+
+/** One row on a wide screen. */
+const APPS_SHOWN = 5;
 
 interface Props {
   params: Promise<{ locale: CountryLanguage; industry: string }>;
@@ -70,7 +74,6 @@ export function TanstackPage({
   field,
   apps,
 }: IndustryPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const name = industriesT(`items.${field}.name`);
   const facts = FIELD_FACTS[field];
@@ -78,10 +81,7 @@ export function TanstackPage({
     <SiteFrame
       locale={locale}
       contact
-      crumbs={[
-        { name: t("nav.industries"), path: `/${INDUSTRIES_PATH}` },
-        { name, path: `/${INDUSTRIES_PATH}/${facts.slug}` },
-      ]}
+      crumbs={[{ name, path: `/${INDUSTRIES_PATH}/${facts.slug}` }]}
     >
       <EnquiryDraftProvider
         key={field}
@@ -92,14 +92,17 @@ export function TanstackPage({
           name={name}
           title={industriesT(`items.${field}.hook`)}
           text={industriesT(`items.${field}.text`)}
-        />
+        >
+          {field === "trade" ? <Desk locale={locale} apps={apps} /> : null}
+        </PageHead>
 
         <Band>
-          <Things
+          <StageTabs
             locale={locale}
             apps={apps}
+            label={name}
             field={field}
-            things={objectEntries(facts.screens).map(([thing, screen]) => ({
+            steps={objectEntries(facts.screens).map(([thing, screen]) => ({
               title: industriesT(`items.${field}.things.${thing}.title`),
               text: industriesT(`items.${field}.things.${thing}.text`),
               screen,
@@ -107,34 +110,38 @@ export function TanstackPage({
           />
         </Band>
 
-        <Band ground="petrol">
-          <Headline size="section" className="mb-10 xl:mb-14">
-            {industriesT("built")}
-          </Headline>
-          <SentenceToApp locale={locale} field={field} />
+        <Band id={YOURS_ID} ground="yours">
+          <YourNote locale={locale} fields={[field]} />
         </Band>
 
-        <Band>
-          <Headline size="section" className="mb-10">
+        <Band ground="muted">
+          <Headline size="section" className="mb-7 text-center xl:mb-12">
             {industriesT("know")}
           </Headline>
           <Facts items={knowTexts(locale, field)} />
           {facts.duties.length > 0 && (
-            <Div className="mt-14 xl:mt-20">
-              <Headline size="small" className="mb-7">
-                {industriesT("duties")}
-              </Headline>
-              <Duties locale={locale} duties={facts.duties} folded />
+            <Div
+              className={
+                facts.duties.length > 1 ? "mt-10 xl:mt-20" : "mt-3 md:mt-6"
+              }
+            >
+              {facts.duties.length > 1 && (
+                <Headline size="item" className="mb-7 text-center">
+                  {industriesT("duties")}
+                </Headline>
+              )}
+              <Duties locale={locale} duties={facts.duties} centred />
             </Div>
           )}
         </Band>
 
-        <Band ground="muted" className="py-9 md:py-12 xl:py-16">
-          <Headline size="small">{industriesT("apps")}</Headline>
-          <AppLinks
+        <Band>
+          <Headline size="section" className="mb-8 text-center xl:mb-14">
+            {industriesT("apps")}
+          </Headline>
+          <AppRow
             locale={locale}
-            apps={pickApps(apps, facts.apps)}
-            className="mt-4"
+            apps={pickApps(apps, facts.apps).slice(0, APPS_SHOWN)}
           />
         </Band>
 

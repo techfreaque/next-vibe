@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Br } from "next-vibe/ui/components/br";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { FormElement } from "next-vibe/ui/components/form-element";
@@ -23,6 +24,8 @@ import { ContactSubject } from "@/contact/enum";
 import { scopedTranslation } from "../i18n";
 import { site } from "../site";
 import { useEnquiryDraft, useTyped } from "./enquiry-draft";
+import { OperatorMail } from "./operator";
+import { BUTTON } from "./section";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
 
@@ -33,6 +36,12 @@ const FIELDS = ["name", "email", "message"] as const;
 
 /** Below this the endpoint takes a message for a slip. */
 const ENOUGH_WORDS = 10;
+
+/** Lines on paper instead of boxes. */
+const LINE =
+  "mt-1 rounded-none border-0 border-b-2 border-[#191b1c] bg-transparent px-0 text-[#191b1c] shadow-none focus-visible:border-b-4 focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent";
+const LABEL = "text-base font-medium text-[#191b1c]";
+const WRONG = "font-semibold text-[#a11212]";
 
 const neverChanges = (): (() => void) => () => undefined;
 
@@ -55,8 +64,7 @@ export function EnquiryForm({
   );
   const [name, setName] = useTyped("name");
   const [email, setEmail] = useTyped("email");
-  const { message, write, delivered } = useEnquiryDraft();
-  const arrived = delivered && message.trim() !== "";
+  const { message, write } = useEnquiryDraft();
   const [checked, setChecked] = useState(false);
   // Sent before the page is ready, the enquiry would leave this form.
   const ready = useSyncExternalStore(
@@ -102,103 +110,101 @@ export function EnquiryForm({
 
   if (create?.response?.success) {
     return (
-      <Div aria-live="polite" className="border-t border-border py-6">
-        <P className="text-xl font-semibold tracking-tight">
+      <Div aria-live="polite" className="border-t-2 border-[#191b1c] py-6">
+        <P className="text-3xl font-bold tracking-tight">
           {t("contact.sent.title")}
         </P>
-        <P className="mt-2 text-base text-muted-foreground">
-          {t("contact.sent.text")}
-        </P>
+        <P className="mt-2 text-xl">{t("contact.sent.text")}</P>
       </Div>
     );
   }
 
   const problem = (field: "name" | "email" | "message"): JSX.Element | null =>
     checked && invalid.has(field) ? (
-      <P role="alert" className="mt-1.5 text-sm text-destructive">
+      <P role="alert" className={`${WRONG} mt-1.5 text-base`}>
         {t(`contact.problems.${field}`)}
       </P>
     ) : null;
 
-  const mark = (field: "name" | "email" | "message"): string =>
-    cn(checked && invalid.has(field) && "border-destructive");
+  const line = (field: "name" | "email" | "message"): string =>
+    cn(LINE, checked && invalid.has(field) && "border-[#a11212]");
 
   return (
-    <FormElement onSubmit={send} noValidate className="flex flex-col gap-5">
-      <Div aria-live="polite" className="empty:hidden">
-        {arrived && (
-          <P className="rounded-xl bg-[var(--site-yours)] px-4 py-3 text-lg font-semibold text-[#191b1c]">
-            {t("contact.arrived")}
-          </P>
-        )}
-      </Div>
-      <Div className="grid gap-5 sm:grid-cols-2">
-        <Div>
-          <Label htmlFor="enquiry-name">{t("contact.fields.name")}</Label>
-          <Input
-            id="enquiry-name"
-            value={name}
-            onChangeText={setName}
-            autoComplete="name"
-            className={cn("mt-1.5 h-12 text-base", mark("name"))}
-          />
-          {problem("name")}
-        </Div>
-        <Div>
-          <Label htmlFor="enquiry-email">{t("contact.fields.email")}</Label>
-          <Input
-            id="enquiry-email"
-            type="email"
-            value={email}
-            onChangeText={setEmail}
-            autoComplete="email"
-            className={cn("mt-1.5 h-12 text-base", mark("email"))}
-          />
-          {problem("email")}
-        </Div>
-      </Div>
+    <FormElement onSubmit={send} noValidate className="flex flex-col gap-6">
       <Div>
-        <Label htmlFor={ENQUIRY_MESSAGE_ID}>
+        <Label htmlFor={ENQUIRY_MESSAGE_ID} className={LABEL}>
           {t("contact.fields.message")}
         </Label>
         <Textarea
           id={ENQUIRY_MESSAGE_ID}
           value={message}
           onChangeText={write}
-          rows={3}
+          rows={2}
           className={cn(
-            "mt-1.5 text-base",
-            arrived && "border-2 border-[var(--site-yours)]",
-            mark("message"),
+            line("message"),
+            "min-h-20 [field-sizing:content] text-2xl leading-snug font-bold sm:text-3xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]",
           )}
         />
         {problem("message")}
-        <P className="mt-1.5 text-sm text-muted-foreground">
-          {t("contact.hint")}
-        </P>
+      </Div>
+      <Div className="grid gap-6 sm:grid-cols-2 sm:gap-10">
+        <Div>
+          <Label htmlFor="enquiry-name" className={LABEL}>
+            {t("contact.fields.name")}
+          </Label>
+          <Input
+            id="enquiry-name"
+            value={name}
+            onChangeText={setName}
+            autoComplete="name"
+            className={cn(line("name"), "h-12 text-xl")}
+          />
+          {problem("name")}
+        </Div>
+        <Div>
+          <Label htmlFor="enquiry-email" className={LABEL}>
+            {t("contact.fields.email")}
+          </Label>
+          <Input
+            id="enquiry-email"
+            type="email"
+            value={email}
+            onChangeText={setEmail}
+            autoComplete="email"
+            className={cn(line("email"), "h-12 text-xl")}
+          />
+          {problem("email")}
+        </Div>
       </Div>
       {failed && (
-        <P role="alert" className="text-base text-destructive">
+        <P role="alert" className={`${WRONG} text-base`}>
           {t("contact.failed")}
         </P>
       )}
-      <Button
-        type="submit"
-        size="lg"
-        disabled={!ready || create?.isSubmitting}
-        className="h-auto min-h-12 w-full px-6 text-base sm:w-auto sm:self-start"
-      >
-        {t("contact.send")}
-      </Button>
-      <P className="text-sm text-muted-foreground">
-        {t("contact.reads")}{" "}
-        <Link
-          href={`/${locale}/privacy`}
-          className="underline underline-offset-4"
+      <Div className="flex flex-col gap-x-8 gap-y-4 sm:flex-row sm:items-center">
+        <Button
+          type="submit"
+          disabled={!ready || create?.isSubmitting}
+          className={cn(
+            BUTTON,
+            "shrink-0 bg-[#191b1c] text-white hover:bg-[#191b1c]/90",
+          )}
         >
-          {t("footer.privacy")}
-        </Link>
-      </P>
+          {t("contact.send")}
+        </Button>
+        <P className="text-base leading-snug">
+          {t("contact.reads")}{" "}
+          <Link
+            href={`/${locale}/privacy`}
+            className="underline underline-offset-4"
+          >
+            {t("footer.privacy")}
+          </Link>
+          <Br />
+          {t("contact.direct")}{" "}
+          <OperatorMail className="min-h-0 text-current" />
+        </P>
+      </Div>
     </FormElement>
   );
 }

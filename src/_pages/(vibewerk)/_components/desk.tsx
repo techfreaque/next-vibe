@@ -13,15 +13,15 @@ import { P } from "next-vibe/ui/components/typography";
 import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { APPS_PATH } from "../offer";
-import { DeskWindow, type Place } from "./desk-window";
+import { DeskWindow, type Place, placeOf } from "./desk-window";
 import { YOURS_ID } from "./frame";
 import { JOB_APPS, type SampleJob } from "./sample-company/jobs";
 import { preloadSampleStage, resetSampleCompany } from "./sample-company/stage";
-import type { SiteApp } from "./site-app";
+import { pickApps, type SiteApp } from "./site-app";
 
 /** What lies on the desk, the easiest first. */
 const NOTES = [
@@ -54,6 +54,10 @@ const YOURS_NOTE_ID = "note-yours";
 const FOCUS_AFTER_MS = 60;
 
 const noteId = (note: Note): string => `note-${note}`;
+/** The icon that stays where a note lay. */
+const doneId = (note: Note): string => `done-${note}`;
+/** The last finished note has its moment before the empty desk. */
+const LAST_MS = 1800;
 
 /**
  * The evening of a small business: every note opens the real app, its own
@@ -71,20 +75,13 @@ export function Desk({
   const [done, setDone] = useState<readonly Note[]>([]);
   const [open, setOpen] = useState<{ note: Note; from: Place }>();
   const left = NOTES.length - done.length;
-  const clear = left === 0;
+  const [clear, setClear] = useState(false);
   const openApp = open && apps.find(({ key }) => key === JOB_APPS[open.note]);
 
   const pick = (note: Note): void => {
-    const box = getElementById(noteId(note))?.getBoundingClientRect();
-    if (box) {
-      setOpen({
-        note,
-        from: {
-          x: box.left + box.width / 2,
-          y: box.top + box.height / 2,
-          width: box.width,
-        },
-      });
+    const from = placeOf(noteId(note));
+    if (from) {
+      setOpen({ note, from });
     }
   };
   /** The key that opened the note goes on with the next one. */
@@ -101,41 +98,77 @@ export function Desk({
       FOCUS_AFTER_MS,
     );
   };
+  useEffect(() => {
+    if (left > 0) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setClear(true), LAST_MS);
+    return (): void => clearTimeout(timer);
+  }, [left]);
   const startAgain = (): void => {
     resetSampleCompany("trade");
     setDone([]);
+    setClear(false);
   };
 
   return (
     <>
       <Div className="mx-auto grid max-w-[88rem] gap-2 sm:grid-cols-2 sm:gap-6 lg:grid-cols-5 lg:gap-5 2xl:gap-7">
-        {NOTES.map((note, index) => {
-          const app = apps.find(({ key }) => key === JOB_APPS[note]);
-          if (!app) {
-            return null;
-          }
-          const lie = LIE[index] ?? LIE[0];
-          return (
-            <Div key={note} id={noteId(note)} className="grid min-w-0">
-              {done.includes(note) ? (
-                <Done app={app}>{t(`desk.notes.${note}.done`)}</Done>
-              ) : (
-                <Link
-                  href={`/${locale}/${APPS_PATH}/${app.slug}`}
-                  onNavigate={() => pick(note)}
-                  className={cn(
-                    PAPER,
-                    "bg-[var(--site-paper)]",
-                    lie,
-                    open?.note === note && "invisible",
-                  )}
-                >
-                  <NoteFace app={app}>{t(`desk.notes.${note}.text`)}</NoteFace>
-                </Link>
+        {clear && (
+          <Div className="flex flex-col justify-center py-4 text-center text-white sm:col-span-2 lg:col-span-4 lg:text-left">
+            <P
+              className={cn(
+                WORDS,
+                "text-5xl leading-none sm:text-6xl xl:text-8xl",
               )}
+            >
+              {t("desk.clear")}
+            </P>
+            <P className="mt-3 text-xl text-white/90 xl:mt-5 xl:text-3xl">
+              {t("desk.evening")}
+            </P>
+            <Div className="mt-5 flex flex-wrap justify-center gap-3 lg:justify-start xl:mt-8">
+              {pickApps(
+                apps,
+                NOTES.map((note) => JOB_APPS[note]),
+              ).map((app) => (
+                <AppTile key={app.key} app={app} />
+              ))}
             </Div>
-          );
-        })}
+          </Div>
+        )}
+        {!clear &&
+          NOTES.map((note, index) => {
+            const app = apps.find(({ key }) => key === JOB_APPS[note]);
+            if (!app) {
+              return null;
+            }
+            const lie = LIE[index] ?? LIE[0];
+            return (
+              <Div key={note} id={noteId(note)} className="grid min-w-0">
+                {done.includes(note) ? (
+                  <Done id={doneId(note)} app={app}>
+                    {t(`desk.notes.${note}.done`)}
+                  </Done>
+                ) : (
+                  <Link
+                    href={`/${locale}/${APPS_PATH}/${app.slug}`}
+                    onNavigate={() => pick(note)}
+                    className={cn(
+                      PAPER,
+                      "bg-[var(--site-paper)]",
+                      lie,
+                      open?.note === note && "invisible",
+                    )}
+                  >
+                    <NoteFace app={app}>
+                      {t(`desk.notes.${note}.text`)}
+                    </NoteFace>
+                  </Link>
+                )}
+              </Div>
+            );
+          })}
         <Div
           id={YOURS_NOTE_ID}
           className="grid min-w-0 sm:col-span-2 lg:col-span-1"
@@ -152,8 +185,15 @@ export function Desk({
                 )}
               >
                 {t("desk.yours")}
+                <Span className="mt-1 block font-sans text-base font-medium tracking-normal sm:hidden">
+                  {t("desk.write")}
+                </Span>
               </Span>
-              <ArrowRight className="size-6 shrink-0 sm:self-end" />
+              <Span className="hidden w-full items-center justify-between gap-2 text-base font-semibold whitespace-nowrap sm:flex">
+                <Span>{t("desk.write")}</Span>
+                <ArrowRight className="size-6 shrink-0" />
+              </Span>
+              <ArrowRight className="size-6 shrink-0 sm:hidden" />
             </Div>
           </Link>
         </Div>
@@ -163,17 +203,20 @@ export function Desk({
         aria-live="polite"
         className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center text-base text-white/85 lg:mt-10 lg:text-lg"
       >
-        <P
-          className={cn(
-            clear
-              ? cn(WORDS, "text-3xl text-white")
-              : "font-semibold text-white",
-          )}
-        >
-          {clear
-            ? t("desk.clear")
-            : t(left === 1 ? "desk.lastOne" : "desk.left", { count: left })}
-        </P>
+        {!clear && (
+          <P
+            className={cn(
+              "text-white",
+              done.length > 0
+                ? cn(WORDS, "text-2xl lg:text-3xl")
+                : "font-semibold",
+            )}
+          >
+            {left === 0
+              ? t("desk.clear")
+              : t(left === 1 ? "desk.lastOne" : "desk.left", { count: left })}
+          </P>
+        )}
         {done.length > 0 ? (
           <Button
             variant="ghost"
@@ -193,8 +236,9 @@ export function Desk({
           key={open.note}
           locale={locale}
           app={openApp}
-          job={open.note}
+          start={{ job: open.note }}
           from={open.from}
+          landingId={doneId(open.note)}
           face={t(`desk.notes.${open.note}.text`)}
           onDone={() =>
             setDone((before) =>
@@ -252,16 +296,22 @@ function NoteFace({
 
 /** The place of a finished note: no paper, only what came of it. */
 function Done({
+  id,
   app,
   children,
 }: {
+  id: string;
   app: SiteApp;
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Div className="flex items-center gap-4 p-3 text-white sm:flex-col sm:justify-center sm:p-5 sm:text-center">
-      <AppTile app={app} size="large" />
-      <Span className="text-lg leading-snug font-semibold text-balance">
+    <Div className="flex min-h-24 items-center gap-4 p-3 text-white sm:flex-col sm:justify-center sm:gap-5 sm:p-2 sm:text-center">
+      <Div id={id} className="shrink-0">
+        <AppTile app={app} size="large" />
+      </Div>
+      <Span
+        className={cn(WORDS, "text-xl leading-tight lg:text-2xl 2xl:text-3xl")}
+      >
         {children}
       </Span>
     </Div>

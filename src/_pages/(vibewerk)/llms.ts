@@ -71,7 +71,7 @@ export async function buildVibewerkLlms(
     `# ${site.name}`,
     `> ${t("meta.description", { count: apps.length })}`,
     t("hero.text", { count: apps.length }),
-    `${t("hero.price")}. ${t("hero.terms")} ${site.mail}`,
+    `${t("hero.price")}. ${t("cost.term")}. ${site.mail}`,
     `## ${t("nav.prices")}`,
     [...offers, `- ${t("cost.term")}. ${t("cost.usage")}`].join("\n"),
     `## ${t("nav.apps")}`,

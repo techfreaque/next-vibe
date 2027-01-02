@@ -30,9 +30,11 @@ export const translations: typeof enTranslations = {
     left: "Noch {{count}} Zettel.",
     lastOne: "Noch ein Zettel.",
     clear: "Der Tisch ist leer.",
+    evening: "Schönen Feierabend.",
     again: "Zettel wieder hinlegen",
     back: "Zettel zurücklegen",
     yours: "Und was liegt bei Ihnen?",
+    write: "Schreiben Sie es auf.",
     notes: {
       reminder: {
         text: "Praxis Dr. Vogel hat nicht bezahlt.",
@@ -72,31 +74,6 @@ export const translations: typeof enTranslations = {
     },
     all: "Alle {{count}} Apps ansehen",
   },
-  trust: {
-    title: "Alles bleibt\nin Ihrer Hand.",
-    promises: {
-      data: {
-        title: "Ihre Daten gehören Ihnen.",
-        text: "Jeder Betrieb hat seinen eigenen Server mit eigener Datenbank. Wir stellen ihn in Deutschland bereit, oder Sie nehmen Ihren.",
-      },
-      ask: {
-        title: "Das letzte Wort haben Sie.",
-        text: "Sie legen fest, wofür die KI Ihr Ja braucht. Was ein Mitarbeiter nicht sehen darf, zeigt ihm auch die KI nicht.",
-      },
-      leave: {
-        title: "Sie können jeden Monat wechseln.",
-        text: "Sie kündigen zum Ende des Monats und bekommen auf Wunsch alles mit: die Datenbank und alle Dateien. Wir bewahren sie danach noch 90 Tage auf.",
-      },
-    },
-    who: {
-      title: "Wer dahintersteht",
-      text: "{{name}} ist ein kleiner Softwarebetrieb in {{place}}, {{country}}. Ihre Anfrage lesen der Inhaber und unsere KI-Assistentin Thea. Die Antwort kommt per E-Mail.",
-      without:
-        "Und wenn es uns einmal nicht mehr gibt? Dann läuft Ihr Programm weiter. Der Quellcode ist offen, Ihr Betrieb hat seinen eigenen Server, und die Daten gehören Ihnen. Jeder IT-Betrieb kann übernehmen.",
-      imprint: "Zum Impressum",
-      technology: "Technik im Detail",
-    },
-  },
   sample: {
     note: "Beispiel mit Musterdaten",
     scheduleQuestion: "Was erledigst du jeden Tag, ohne dass jemand fragt?",
@@ -110,8 +87,6 @@ export const translations: typeof enTranslations = {
       "Drei Rechnungen sind offen. Überfällig ist nur eine: {{invoice}}, {{customer}}, {{amount}}.",
   },
   yours: {
-    say: "Sie sagen",
-    asksBack: "Die KI fragt nach",
     get: "Die KI baut",
   },
   talk: {
@@ -217,6 +192,21 @@ export const translations: typeof enTranslations = {
     title: "Für Ihre IT.",
     text: "Was läuft wo, was verlässt das Haus, und wie kommen Sie wieder heraus.",
     source: "Den Quellcode auf GitHub lesen",
+    drawing: {
+      server: "Ihr Server",
+      stays: {
+        database: "Die Datenbank mit allen Buchungen und Kunden",
+        files: "Alle Dateien und Belege",
+        access: "Zugänge, Rechte und Freigaben",
+      },
+      asks: "Nur wenn Sie die KI nutzen",
+      provider: "Anbieter der KI",
+      gets: "Er bekommt für eine Antwort:",
+      leaves: {
+        question: "Ihre Frage",
+        read: "Was die KI dafür in Ihren Apps liest",
+      },
+    },
     items: {
       server: {
         title: "Server",
@@ -253,7 +243,9 @@ export const translations: typeof enTranslations = {
     },
   },
   duties: {
-    title: "E-Rechnung, Steuer\nund Umzug.",
+    title: "{{country}}: was geht, und was noch nicht.",
+    general: "Steuer, E-Rechnung\nund Umzug.",
+    states: { full: "Geht", partly: "Zum Teil" },
     /** Under the title: which country the answers are for. */
     country: {
       own: "So ist der Stand für: {{country}}.",
@@ -268,112 +260,92 @@ export const translations: typeof enTranslations = {
       eInvoice: {
         DE: {
           title: "E-Rechnung",
-          state: "Ja",
           text: "Ihre Rechnungen gehen als ZUGFeRD-PDF raus oder als XRechnung. Rechnungen Ihrer Lieferanten lesen Sie in beiden Formaten ein, auch aus dem Anhang einer E-Mail. Den Versand über Peppol gibt es noch nicht.",
         },
         AT: {
           title: "E-Rechnung",
-          state: "Ja",
           text: "Ihre Rechnungen gehen als PDF raus, in dem die Rechnungsdaten schon stecken (ZUGFeRD), oder als Peppol-Datei. Auch E-Rechnungen Ihrer Lieferanten lesen Sie ein, sogar aus dem Anhang einer E-Mail. Weitergeben müssen Sie die Dateien selbst: Den Versand über Peppol gibt es noch nicht.",
         },
         SK: {
           title: "eFaktúra",
-          state: "Zum Teil",
           text: "Ab dem {{from}} müssen sich Mehrwertsteuerzahler in der Slowakei E-Rechnungen schicken. {{name}} schreibt die Datei dafür und liest die ein, die Sie bekommen. Zustellen kann es sie nicht: Dafür brauchen Sie noch einen zertifizierten Zustelldienst.",
         },
         XX: {
           title: "E-Rechnung",
-          state: "Zum Teil",
           text: "Ihre Rechnungen gehen als PDF raus, in dem die Rechnungsdaten schon stecken (Factur-X), oder als Peppol-Datei. An staatliche Plattformen wie KSeF in Polen oder SdI in Italien meldet {{name}} nichts. Verlangt Ihr Land das, schreiben Sie es in die Anfrage.",
         },
       },
       books: {
         DE_HGB: {
           title: "DATEV",
-          state: "Ja",
           text: "Die Konten nach SKR03 oder SKR04 sind da. Ihr Steuerbüro bekommt Buchungen, Kunden, Lieferanten und Belege als Dateien im DATEV-Format. Die Abschlussbuchungen importieren Sie danach wieder. Prüfen Sie die erste Übergabe zusammen mit Ihrem Steuerbüro.",
         },
         AT_UGB: {
           title: "Buchhaltung",
-          state: "Zum Teil",
           text: "Ein österreichischer Kontenplan ist da, Bilanz und GuV folgen der Gliederung des UGB. Ihre Steuerberatung bekommt die Buchungen als CSV-Datei. Einen Export im BMD-Format gibt es nicht. Gehen Sie den ersten Jahresabschluss gemeinsam durch.",
         },
         SK_MUJ: {
           title: "Buchhaltung",
-          state: "Ja",
           text: "Der slowakische Kontenplan ist da, mit Jahresabschluss und den Aufstellungen für kleine Betriebe. Eingangsrechnungen kommen aus einem POHODA-Export. Gehen Sie den ersten Abschluss zusammen mit Ihrer Buchhalterin oder Ihrem Buchhalter durch.",
         },
         IFRS: {
           title: "Buchhaltung",
-          state: "Zum Teil",
           text: "Sie beginnen mit einem allgemeinen Kontenplan und passen ihn an Ihr Land an. Bilanz und GuV entstehen daraus, Ihre Steuerberatung bekommt sie als CSV-Datei. Den amtlichen Kontenplan Ihres Landes gibt es noch nicht.",
         },
       },
       vat: {
         DE_USTVA: {
           title: "ELSTER",
-          state: "Ja",
           text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. Dazu bekommen Sie eine Datei, die Sie in Mein ELSTER hochladen. Abschicken müssen Sie dort selbst. Für die Jahreserklärung bekommen Sie die Zahlen zum Eintragen.",
         },
         AT_UVA: {
           title: "UVA",
-          state: "Zum Teil",
           text: "{{name}} rechnet die Zahlen für das Formular U30 aus, mit ihren Kennzahlen. In FinanzOnline tragen Sie sie selbst ein: Eine Datei zum Hochladen gibt es noch nicht.",
         },
         SK_DPH: {
           title: "Mehrwertsteuer (DPH)",
-          state: "Ja",
           text: "{{name}} rechnet die Zeilen der Mehrwertsteuererklärung aus, und Sie übertragen sie ins Formular. Die Kontrollmeldung bekommen Sie als Datei, geprüft gegen das amtliche Schema. Hochladen müssen Sie sie beim Finanzamt selbst.",
         },
         GENERIC: {
           title: "Umsatzsteuer",
-          state: "Zum Teil",
           text: "Die Steuersätze Ihres Landes tragen Sie ein. {{name}} rechnet zusammen, was Sie eingenommen und was Sie bezahlt haben, für jeden Satz und jeden Zeitraum. Ins Formular Ihres Finanzamts übertragen Sie die Zahlen selbst. Eine Sales Tax nach Bundesstaat und Stadt wie in den USA rechnet es nicht aus.",
         },
       },
       audit: {
         GDPDU: {
           title: "GoBD",
-          state: "Zum Teil",
           text: "Rechnungen werden fortlaufend nummeriert. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für die Betriebsprüfung exportieren Sie ein ganzes Jahr als Dateien, dazu gibt es einen Entwurf der Verfahrensdokumentation. Ein Prüfzertifikat haben wir nicht.",
         },
         NONE: {
           title: "Betriebsprüfung",
-          state: "Zum Teil",
           text: "Rechnungen werden fortlaufend nummeriert. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für eine Prüfung geben Sie die Buchungen als CSV-Datei und die Belege als PDF weiter. Einen Export im Format Ihres Finanzamts gibt es noch nicht, ein Prüfzertifikat auch nicht.",
         },
       },
       people: {
         RATES: {
           title: "Löhne und Reisen",
-          state: "Zum Teil",
           text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen das Ergebnis ein. Für Dienstreisen kennt {{name}} das Tagegeld und das Kilometergeld Ihres Landes. Lassen Sie die Sätze einmal von Ihrer Steuerberatung prüfen.",
         },
         NO_RATES: {
           title: "Löhne und Reisen",
-          state: "Zum Teil",
           text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen das Ergebnis ein. Bei Dienstreisen tragen Sie die tatsächlichen Kosten ein: Die Tagegelder Ihres Landes gibt es noch nicht.",
         },
       },
       move: {
         DE: {
           title: "Umzug Ihrer Daten",
-          state: "Ja",
           text: "Kunden, Lieferanten und Artikel kommen aus lexoffice, sevdesk oder einer Excel-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
         },
         AT: {
           title: "Umzug Ihrer Daten",
-          state: "Ja",
           text: "Kunden, Lieferanten und Artikel kommen aus sevdesk oder einer Excel-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
         },
         SK: {
           title: "Umzug Ihrer Daten",
-          state: "Ja",
           text: "Kunden, Lieferanten und Artikel kommen aus einer Excel-Liste, Eingangsrechnungen aus POHODA. Sie sehen jede Zeile, bevor etwas gespeichert wird. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
         },
         XX: {
           title: "Umzug Ihrer Daten",
-          state: "Ja",
           text: "Kunden, Lieferanten und Artikel kommen aus einer Excel- oder CSV-Liste, egal aus welchem Programm. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
         },
       },
@@ -386,44 +358,73 @@ export const translations: typeof enTranslations = {
     },
   },
   wish: {
-    title: "Fehlt etwas?\nSagen Sie es in einem Satz.",
-    label: "Beispiele aus vier Berufen",
-    builds: "Das baut die KI daraus",
-    own: "Eigenen Wunsch beschreiben",
-    how: "Die KI baut die App, und Sie probieren sie aus. Die Zeit dafür geht von den {{hours}} Stunden ab, die in der Einrichtung enthalten sind. Jede weitere kostet {{price}} und fällt nur an, wenn Sie sie beauftragen.",
+    title: "Ein Satz.\nEine App mehr.",
+    text: "Schreiben Sie auf, was fehlt. Die KI baut die App, und Sie probieren sie aus.",
+    asks: "Die KI fragt nach",
+    yes: "Ja",
+    no: "Nein",
+    added: "Das Feld ist dabei.",
+    left: "Gut, dann ohne.",
+    sample: "Vorbereitetes Beispiel",
+    own: "Eigenen Satz schreiben",
+    how: "{{hours}} Stunden dafür sind in der Einrichtung enthalten. Jede weitere kostet {{price}} und fällt nur an, wenn Sie sie beauftragen.",
+  },
+  job: {
+    title: "Einmal eintippen genügt.",
+    text: "Autohaus Lindner sagt zum Angebot Ja. Daraus wird der Auftrag, und nach der Lieferung die Rechnung. Kommt das Geld, ordnen Sie es der Rechnung zu.",
+    label: "Ein Auftrag vom Angebot bis zum Geld",
+    steps: {
+      quote: "Angebot",
+      order: "Auftrag",
+      invoice: "Rechnung",
+      bank: "Geld",
+    },
+    open: "Die Rechnung selbst schreiben",
   },
   cost: {
-    title: "Ein Preis.\nEgal, wie viele Sie\u00a0sind.",
-    monthly: "im Monat, netto, auf unserem Server",
+    amount: "im Monat.\nFür alle zusammen.",
+    text: "Dazu einmalig {{setup}} für die Einrichtung. Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget. Preise netto. Kündigen können Sie jeden Monat, zum Monatsende.",
     term: "Monatlich kündbar",
-    setup: "einmalig, netto, für den Start. Dafür bekommen Sie:",
-    includes: {
-      install: "Ihr eigenes System, fertig eingerichtet",
-      access: "Zugänge und Rechte für Ihre Leute",
-      hours:
-        "{{hours}} Stunden für Ihre Wünsche, etwa den Umzug Ihrer Daten oder die erste eigene App",
+    exit: {
+      server: {
+        title: "Ihr eigener Server",
+        text: "Ihr Betrieb hat seinen eigenen Server mit eigener Datenbank. Die Daten gehören Ihnen.",
+      },
+      word: {
+        title: "Sie haben das letzte Wort",
+        text: "Sie legen fest, wofür die KI Ihr Ja braucht. Was ein Mitarbeiter nicht sehen darf, zeigt ihm auch die KI nicht.",
+      },
+      source: {
+        title: "Der Quellcode ist offen",
+        text: "Gibt es uns einmal nicht mehr, läuft Ihr Programm weiter. Jeder IT-Betrieb kann es übernehmen.",
+      },
     },
-    firstYear: "Im ersten Jahr zusammen {{total}}, ohne KI.",
-    yourServer: "Auf Ihrem eigenen Server sind es {{price}} im Monat.",
+    includes: {
+      install: {
+        title: "Ihr eigenes System",
+        text: "Fertig eingerichtet, auf unserem Server oder auf Ihrem.",
+      },
+      access: {
+        title: "Zugänge für Ihre Leute",
+        text: "Jeder bekommt seinen Zugang und sieht, was er sehen darf.",
+      },
+      hours: {
+        title: "{{hours}} Stunden für Ihre Wünsche",
+        text: "Etwa für den Umzug Ihrer Daten oder die erste eigene App. Jede weitere Stunde kostet {{price}} netto, wenn Sie sie beauftragen.",
+      },
+    },
     usage: "Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget.",
     all: "Alle Preise",
-    perHead: {
-      title: "Pro Kopf im Monat",
-      people: "{{people}} Leute",
-      note: "Der Betrieb zahlt immer {{price}}. Dazu kommt, was die KI verbraucht.",
-    },
   },
   prices: {
     metaTitle: "Preise von {{name}}",
-    title: "{{price}} im Monat.\nFür alle zusammen.",
     text: "Drei Leute oder dreißig, eine App oder alle {{count}}: Der Preis bleibt gleich.",
     start: "{{price}} zum Start.\nDafür bekommen Sie:",
+    terms: "Netto, auf unserem Server. Kündbar jeden Monat, zum Monatsende.",
     perMonthNet: "im Monat, netto",
     cloud: {
       name: "Auf unserem Server",
       text: "Ein eigener Server nur für Ihren Betrieb. Wir richten ihn persönlich ein. Betrieb, Updates und Wartung sind im Preis enthalten.",
-      cta: "Angebot anfragen",
-      enquiry: "Wir möchten {{name}} auf Ihrem Server nutzen.",
     },
     server: {
       name: "Auf Ihrem Server",
@@ -436,7 +437,6 @@ export const translations: typeof enTranslations = {
       cta: "Mehr zur Technik",
     },
     setup: "Einrichtung, einmalig",
-    firstYear: "Erstes Jahr, ohne KI",
     safety: {
       title: "Was ist, wenn …",
       items: {
@@ -460,10 +460,6 @@ export const translations: typeof enTranslations = {
     },
     detailsTitle: "Noch Fragen zum Preis?",
     details: {
-      hour: {
-        title: "Und wenn die {{hours}} Stunden nicht reichen?",
-        text: "Jede weitere kostet {{price}} netto. Nur, wenn Sie sie beauftragen.",
-      },
       usage: {
         title: "Was kostet die KI?",
         text: "Sie zahlen, was Sie verbrauchen, höchstens bis zu dem Budget, das Sie festlegen.",
@@ -479,21 +475,13 @@ export const translations: typeof enTranslations = {
     },
   },
   contact: {
-    title: "Erzählen Sie uns\nvon Ihrem Betrieb.",
-    text: "Name und E-Mail-Adresse genügen. So geht es danach weiter:",
-    steps: {
-      first: "Wir lesen Ihre Anfrage.",
-      second: "Sie bekommen per E-Mail unsere Fragen oder gleich ein Angebot.",
-      third:
-        "Nach Ihrem Ja richten wir alles ein und lassen die KI Ihre erste App bauen.",
-    },
+    title: "Was liegt bei Ihnen noch?",
+    text: "Ein Satz genügt. Wir antworten per E-Mail, mit Fragen oder gleich mit einem Angebot.",
     direct: "Lieber direkt per E-Mail:",
-    arrived: "Ihr Satz ist da. Jetzt fehlen nur noch Name und E-Mail-Adresse.",
-    hint: "Hilft uns beim Angebot: wie viele Leute damit arbeiten und was Ihnen heute die meiste Zeit nimmt.",
-    reads: "Auch unsere KI-Assistentin Thea liest Ihre Anfrage.",
+    reads: "Ihre Anfrage lesen der Inhaber und unsere KI-Assistentin Thea.",
     plain: "Ich interessiere mich für {{name}}. Bitte melden Sie sich.",
     fields: {
-      message: "Was soll das Programm für Sie erledigen? (freiwillig)",
+      message: "Ihr Satz (freiwillig)",
       name: "Ihr Name",
       email: "Ihre E-Mail-Adresse",
     },

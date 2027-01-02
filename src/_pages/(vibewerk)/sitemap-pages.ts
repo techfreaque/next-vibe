@@ -19,7 +19,6 @@ export const sitemapPages: SitemapPages = async () => {
     "",
     `/${APPS_PATH}`,
     ...apps.map(({ slug }) => `/${APPS_PATH}/${slug}`),
-    `/${INDUSTRIES_PATH}`,
     ...FIELDS.map((field) => `/${INDUSTRIES_PATH}/${FIELD_FACTS[field].slug}`),
     `/${PRICES_PATH}`,
     `/${TECHNOLOGY_PATH}`,

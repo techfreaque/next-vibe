@@ -6,6 +6,8 @@ export const translations = {
   metaDescription:
     "{{count}} apps for invoices, accounting, purchasing, stock, projects and staff. All included, for as many people as you like.",
   pageTitle: "{{app}}: {{question}}",
+  /** Part of the projects app, but people look for it by this name. */
+  hours: { name: "Hours", question: "Who was where, and for how long?" },
   all: "All apps",
   worksWith: "Works with",
   duties: "Good to know",

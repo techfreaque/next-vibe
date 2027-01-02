@@ -1,14 +1,8 @@
 /** Four fields: why they come, one day, one app the AI built for them. */
 export const translations = {
-  title: "Where does it get stuck?",
-  metaTitle: "{{name}} for your line of work",
-  metaDescription:
-    "Trades, town hall, office and IT security: which apps make the day easier, and what the AI adds to them.",
   pageTitle: "{{name}} for {{field}}",
   apps: "The apps that go with it",
   know: "Good to know",
-  notYet: "Not possible yet:",
-  built: "One sentence, one question, your app",
   duties: "Accountant and moving your data",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
   /** Takes the place of a fact below where a country has its own rules. */
@@ -54,7 +48,6 @@ export const translations = {
     trade: {
       name: "Trades",
       hook: "The note was in the van.",
-      help: "Your people enter their hours on the phone. Nobody in the office types up notes any more.",
       text: "Quote, order, hours, material, invoice: one job, from the office to the site.",
       things: {
         first: {
@@ -84,16 +77,14 @@ export const translations = {
           text: "It does not read tender files or the price catalogues of wholesalers. There is no site measurement and no weekly planning board either. Your people enter their hours as a total per day, without start, end and breaks. If you need one of them, say so in your enquiry.",
         },
       },
+      /** Each part in brackets becomes a field of the app, in this order. */
       sentence:
-        "In the evening my people should enter where they were, for how long and what they fitted.",
-      quote: "“My people should enter where they were and for how long.”",
+        "In the evening my people should enter [where they were], [for how long] and [what they installed].",
       question: "Should they also report what is still missing?",
-      reply: "Yes, then I can order it right away.",
     },
     townHall: {
       name: "Town hall",
       hook: "So who actually has the key?",
-      help: "Keys, contracts and tasks are in one place, each with a name and a date.",
       text: "Decisions, contracts, keys: in a town hall exactly one person knows. And they are on holiday.",
       things: {
         first: {
@@ -123,10 +114,10 @@ export const translations = {
           text: "There is no link to municipal budget and treasury software, and no module for public tenders.",
         },
       },
-      sentence: "I want to know who has which key and when it comes back.",
-      quote: "“I want to know who has which key.”",
+      /** Each part in brackets becomes a field of the app, in this order. */
+      sentence:
+        "I want to know [which key] is out, [who has it] and [when it comes back].",
       question: "Should I record the deposit too?",
-      reply: "Yes, with the amount.",
       tasks: {
         first: {
           title: "Bleed the heating in the kindergarten",
@@ -145,7 +136,6 @@ export const translations = {
     office: {
       name: "Office",
       hook: "It's in the contract. Which one, though?",
-      help: "Every contract is in one list, with its partner and deadline. You ask, the AI looks it up.",
       text: "For law firms, planners and everyone with more files than shelves.",
       things: {
         first: {
@@ -175,11 +165,10 @@ export const translations = {
           text: "It does not work out fees set by law for lawyers or architects, and no court mailbox is connected.",
         },
       },
+      /** Each part in brackets becomes a field of the app, in this order. */
       sentence:
-        "For every new matter I need the client, the other side and the area of law.",
-      quote: "“For every case I need the other side and the limitation date.”",
+        "For every new case I need [the client], [the other side] and [the area of law].",
       question: "Should I also record when the claim expires?",
-      reply: "Yes, always.",
       contracts: {
         copier: {
           title: "Copier",
@@ -196,7 +185,6 @@ export const translations = {
     security: {
       name: "IT security",
       hook: "The audit report is in a drawer.",
-      help: "Every finding becomes a task with a date and a name.",
       text: "Here every finding becomes a task with a deadline and a name. None of them waits for the next audit.",
       things: {
         first: {
@@ -226,11 +214,10 @@ export const translations = {
           text: "It does not read results from scanners by itself. Tell us which one you use, and we build the import.",
         },
       },
+      /** Each part in brackets becomes a field of the app, in this order. */
       sentence:
-        "For every vulnerability: which system, how severe and what exactly.",
-      quote: "“For every weakness: which system, how bad, by when.”",
+        "For every weakness I want to know [which system], [how bad] and [what exactly].",
       question: "Should I add a deadline to each one?",
-      reply: "Yes, or nobody gets to it.",
       tasks: {
         first: {
           title: "Close the open port on the mail server",

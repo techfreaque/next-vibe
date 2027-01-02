@@ -17,12 +17,14 @@ import { SHOW_WHEN_SIGNED_IN } from "@/user/signed-in-classes";
 import { LocalePicker } from "@/vibe/ui/locale-picker";
 
 import { scopedTranslation } from "../i18n";
+import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import {
   APPS_PATH,
   INDUSTRIES_PATH,
   PRICES_PATH,
   TECHNOLOGY_PATH,
 } from "../offer";
+import { FIELD_FACTS, FIELDS } from "./fields";
 import { Wordmark } from "./mark";
 
 const ACCOUNT_LINK =
@@ -32,7 +34,6 @@ export const CONTAINER = "mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12";
 
 const MENU = [
   ["apps", APPS_PATH],
-  ["industries", INDUSTRIES_PATH],
   ["prices", PRICES_PATH],
 ] as const;
 
@@ -72,6 +73,7 @@ export function SiteFrame({
   children: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: industriesT } = industriesTranslation.scopedT(locale);
   const start = contact ? "" : `/${locale}`;
   return (
     <Div
@@ -125,7 +127,7 @@ export function SiteFrame({
       </Div>
       <Nav
         aria-label={t("nav.label")}
-        className="flex justify-between border-b border-border px-5 md:hidden"
+        className="flex justify-center gap-10 border-b border-border px-5 md:hidden"
       >
         <MenuLinks locale={locale} className="text-sm" />
       </Nav>
@@ -153,6 +155,13 @@ export function SiteFrame({
                 key={item}
                 href={`/${locale}/${path}`}
                 label={t(`nav.${item}`)}
+              />
+            ))}
+            {FIELDS.map((field) => (
+              <FooterLink
+                key={field}
+                href={`/${locale}/${INDUSTRIES_PATH}/${FIELD_FACTS[field].slug}`}
+                label={industriesT(`items.${field}.name`)}
               />
             ))}
             <FooterLink

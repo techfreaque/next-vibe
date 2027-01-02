@@ -2,16 +2,14 @@ import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
-import { Div } from "next-vibe/ui/components/div";
-import { Link } from "next-vibe/ui/components/link";
-import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
+import { AppRow } from "../_components/app-wall";
 import { EnquiryDraftProvider } from "../_components/enquiry-draft";
 import { EnquirySection } from "../_components/enquiry-section";
 import { SiteFrame } from "../_components/frame";
-import { Band, Headline, Lead } from "../_components/section";
+import { PageHead } from "../_components/page-head";
+import { Band, Headline } from "../_components/section";
 import { groupApps, type SiteApp } from "../_components/site-app";
 import { readSiteApps } from "../_components/site-apps.server";
 import { scopedTranslation } from "../i18n";
@@ -51,31 +49,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-function AppLinks({ locale, apps }: AppsPageData): JSX.Element {
-  const { t: appsT } = appsTranslation.scopedT(locale);
-  return (
-    <>
-      {apps.map((app) => (
-        <Link
-          key={app.key}
-          href={`/${locale}/${APPS_PATH}/${app.slug}`}
-          className="-mx-3 flex items-start gap-4 rounded-2xl p-3 hover:bg-muted"
-        >
-          <AppTile app={app} size="large" />
-          <Span className="flex min-w-0 flex-col gap-1 pt-1">
-            <Span className="text-xl leading-tight font-semibold">
-              {app.name}
-            </Span>
-            <Span className="text-base leading-snug text-muted-foreground">
-              {appsT(`items.${app.key}.question`)}
-            </Span>
-          </Span>
-        </Link>
-      ))}
-    </>
-  );
-}
-
 export function TanstackPage({ locale, apps }: AppsPageData): JSX.Element {
   const { t: appsT } = appsTranslation.scopedT(locale);
   const { t } = scopedTranslation.scopedT(locale);
@@ -86,26 +59,39 @@ export function TanstackPage({ locale, apps }: AppsPageData): JSX.Element {
       crumbs={[{ name: t("nav.apps"), path: `/${APPS_PATH}` }]}
     >
       <EnquiryDraftProvider>
-        <Band className="md:pt-16 xl:pt-20">
-          <Headline size="page" first>
-            {appsT("title", { count: apps.length })}
-          </Headline>
-          <Lead className="mt-6">{appsT("text")}</Lead>
-          <Div className="mt-12 flex flex-col gap-12 xl:mt-16 xl:gap-16">
-            {groupApps(apps).map((group) => (
-              <Div
-                key={group.job}
-                className="grid gap-x-12 gap-y-5 border-t-2 border-foreground pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"
-              >
-                <Headline size="small">{t(`jobs.names.${group.job}`)}</Headline>
-                <Div className="grid gap-x-8 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
-                  <AppLinks locale={locale} apps={group.apps} />
-                </Div>
-              </Div>
-            ))}
-          </Div>
-        </Band>
-        <EnquirySection locale={locale} missing />
+        <PageHead
+          locale={locale}
+          title={appsT("title", { count: apps.length })}
+          size="page"
+          text={appsT("text")}
+        />
+        {groupApps(apps).map((group, index) => (
+          <Band
+            key={group.job}
+            ground={index % 2 === 1 ? "muted" : "plain"}
+            className="xl:py-20"
+          >
+            <Headline size="section" className="mb-7 text-center xl:mb-12">
+              {t(`jobs.names.${group.job}`)}
+            </Headline>
+            <AppRow
+              locale={locale}
+              apps={group.apps}
+              more={
+                group.job === "people"
+                  ? {
+                      href: `/${locale}/${APPS_PATH}/projects`,
+                      of: "projects",
+                      icon: "clock",
+                      name: appsT("hours.name"),
+                      question: appsT("hours.question"),
+                    }
+                  : undefined
+              }
+            />
+          </Band>
+        ))}
+        <EnquirySection locale={locale} />
       </EnquiryDraftProvider>
     </SiteFrame>
   );

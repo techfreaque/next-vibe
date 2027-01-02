@@ -27,6 +27,17 @@ import { type SampleCalendar, sampleCalendar } from "./samples/calendar";
 import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 import { samplePlace } from "./samples/place";
 
+/** How many fields of a form the AI has built so far. The last one it asks for. */
+export type ShownFields = 0 | 1 | 2 | 3 | 4;
+
+const HIDES: Record<ShownFields, string> = {
+  0: "[&_.sample-fields>*]:hidden",
+  1: "[&_.sample-fields>*:nth-child(n+2)]:hidden",
+  2: "[&_.sample-fields>*:nth-child(n+3)]:hidden",
+  3: "[&_.sample-fields>*:nth-child(n+4)]:hidden",
+  4: "",
+};
+
 interface Entry {
   title: string;
   facts: readonly string[];
@@ -41,6 +52,7 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
   draft,
   empty,
   describe,
+  shown,
 }: {
   locale: CountryLanguage;
   endpoint: TEndpoint;
@@ -51,13 +63,16 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
   draft: EndpointFormValues<TEndpoint>;
   empty: EndpointFormValues<TEndpoint>;
   describe: (values: EndpointFormValues<TEndpoint>) => Entry;
+  shown: ShownFields;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useLogger();
   const [added, setAdded] = useState<EndpointFormValues<TEndpoint>[]>([]);
   const form = useForm<EndpointFormValues<TEndpoint>>({
     resolver: createFormResolver(endpoint, locale),
-    values: added.length === 0 ? draft : empty,
+    // A field the visitor does not want keeps its first value, or it would
+    // refuse the form without being seen.
+    values: added.length === 0 || shown < 4 ? draft : empty,
   });
   const refused = Object.keys(form.formState.errors).length > 0;
   return (
@@ -82,14 +97,14 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
               <ListItem
                 key={added.length - position}
                 title={title}
-                subtitle={facts.join(" · ")}
+                subtitle={(shown < 4 ? facts.slice(0, -1) : facts).join(" · ")}
                 wrapSubtitle
               />
             );
           })}
         </Div>
       </Div>
-      <Div className="p-5 sm:p-6">
+      <Div className={cn("p-5 sm:p-6", HIDES[shown])}>
         <H3 className="mb-4 text-lg font-semibold tracking-tight">
           {endpoint.scopedTranslation.scopedT(locale).t(endpoint.title)}
         </H3>
@@ -145,9 +160,11 @@ function useVisitorCalendar(): SampleCalendar | undefined {
 export function SampleTool({
   locale,
   field,
+  shown,
 }: {
   locale: CountryLanguage;
   field: Field;
+  shown: ShownFields;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: samplesT } = samplesTranslation.scopedT(locale);
@@ -171,6 +188,7 @@ export function SampleTool({
       return (
         <Tool
           locale={locale}
+          shown={shown}
           endpoint={sampleTools.keys}
           listTitle={t("tools.keys.list")}
           draft={{
@@ -208,6 +226,7 @@ export function SampleTool({
       return (
         <Tool
           locale={locale}
+          shown={shown}
           endpoint={sampleTools.siteReport}
           listTitle={t("tools.siteReport.list")}
           draft={{
@@ -245,6 +264,7 @@ export function SampleTool({
       return (
         <Tool
           locale={locale}
+          shown={shown}
           endpoint={sampleTools.matter}
           listTitle={t("tools.matter.list")}
           draft={{
@@ -282,6 +302,7 @@ export function SampleTool({
       return (
         <Tool
           locale={locale}
+          shown={shown}
           endpoint={sampleTools.weakness}
           listTitle={t("tools.weakness.list")}
           draft={{

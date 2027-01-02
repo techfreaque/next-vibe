@@ -28,9 +28,11 @@ export const translations = {
     left: "{{count}} notes left.",
     lastOne: "One note left.",
     clear: "The desk is clear.",
+    evening: "Have a good evening.",
     again: "Put the notes back",
     back: "Put the note back",
     yours: "And what is on yours?",
+    write: "Write it down.",
     notes: {
       reminder: {
         text: "Dr Marsh's practice hasn't paid.",
@@ -70,31 +72,6 @@ export const translations = {
     },
     all: "See all {{count}} apps",
   },
-  trust: {
-    title: "Everything stays\nin your hands.",
-    promises: {
-      data: {
-        title: "Your data belongs to you.",
-        text: "Every business has its own server with its own database. We provide it in Germany, or you use yours.",
-      },
-      ask: {
-        title: "You have the last word.",
-        text: "You decide what the AI needs your yes for. What an employee may not see, the AI does not show them either.",
-      },
-      leave: {
-        title: "You can switch any month.",
-        text: "You cancel to the end of the month. Ask, and you take everything with you: the database and all files. We keep them for another 90 days.",
-      },
-    },
-    who: {
-      title: "Who is behind it",
-      text: "{{name}} is a small software business in {{place}}, {{country}}. The owner and our AI assistant Thea read your enquiry. The answer comes by e-mail.",
-      without:
-        "And if we are gone one day? Your program keeps running. The source code is open, your business has its own server, and the data belongs to you. Any IT company can take over.",
-      imprint: "Legal notice",
-      technology: "The technical details",
-    },
-  },
   sample: {
     note: "Example with sample data",
     scheduleQuestion: "What do you do every day without being asked?",
@@ -108,8 +85,6 @@ export const translations = {
       "Three invoices are open. Only one is overdue: {{invoice}}, {{customer}}, {{amount}}.",
   },
   yours: {
-    say: "You say",
-    asksBack: "The AI asks back",
     get: "The AI builds",
   },
   talk: {
@@ -217,6 +192,21 @@ export const translations = {
     title: "For your IT.",
     text: "What runs where, what leaves the building, and how you get out again.",
     source: "Read the source code on GitHub",
+    drawing: {
+      server: "Your server",
+      stays: {
+        database: "The database with all bookings and customers",
+        files: "All files and receipts",
+        access: "Logins, rights and approvals",
+      },
+      asks: "Only when you use the AI",
+      provider: "AI provider",
+      gets: "For an answer it gets:",
+      leaves: {
+        question: "Your question",
+        read: "What the AI reads in your apps for it",
+      },
+    },
     items: {
       server: {
         title: "Server",
@@ -253,7 +243,9 @@ export const translations = {
     },
   },
   duties: {
-    title: "E-invoices, tax\nand moving in.",
+    title: "{{country}}: what works, and what does not yet.",
+    general: "Tax, e-invoices\nand moving in.",
+    states: { full: "Works", partly: "Partly" },
     /** Under the title: which country the answers are for. */
     country: {
       own: "This is how it stands for: {{country}}.",
@@ -268,112 +260,92 @@ export const translations = {
       eInvoice: {
         DE: {
           title: "E-invoicing",
-          state: "Yes",
           text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You read in your suppliers' invoices in both formats, also from an e-mail attachment. Sending through Peppol is not there yet.",
         },
         AT: {
           title: "E-invoicing",
-          state: "Yes",
           text: "Your invoices go out as a PDF that carries the invoice data inside (ZUGFeRD), or as a Peppol file. You read in your suppliers' e-invoices too, also from an e-mail attachment. You pass the files on yourself: sending through Peppol is not there yet.",
         },
         SK: {
           title: "eFaktúra",
-          state: "In part",
           text: "VAT payers in Slovakia have to send each other e-invoices from {{from}}. {{name}} writes the file for it and reads in the ones you receive. It does not deliver them: for that you still need a certified delivery service.",
         },
         XX: {
           title: "E-invoicing",
-          state: "In part",
           text: "Your invoices go out as a PDF that carries the invoice data inside (Factur-X), or as a Peppol file. {{name}} reports nothing to a government platform such as KSeF in Poland or SdI in Italy. If your country demands that, tell us in your enquiry.",
         },
       },
       books: {
         DE_HGB: {
           title: "DATEV",
-          state: "Yes",
           text: "The SKR03 and SKR04 charts of accounts are in. Your accountant gets entries, customers, suppliers and documents as files in DATEV format. You import their closing entries afterwards. Check the first handover with your accountant.",
         },
         AT_UGB: {
           title: "Bookkeeping",
-          state: "In part",
           text: "An Austrian chart of accounts is in, and balance sheet and profit and loss follow the layout of the UGB. Your accountant gets the ledger as a CSV file. There is no export in BMD format. Go through the first annual accounts together.",
         },
         SK_MUJ: {
           title: "Bookkeeping",
-          state: "Yes",
           text: "The Slovak chart of accounts is in, with the closing of the year and the statements for small businesses. Received invoices come in from a POHODA export. Go through the first annual accounts with your accountant.",
         },
         IFRS: {
           title: "Bookkeeping",
-          state: "In part",
           text: "You start with a general chart of accounts and change it to suit your country. Balance sheet and profit and loss come from it, your accountant gets them as CSV files. An official chart for your country is not in yet.",
         },
       },
       vat: {
         DE_USTVA: {
           title: "ELSTER",
-          state: "Yes",
           text: "{{name}} works out the German VAT return with its box numbers. You get a file to upload in Mein ELSTER, and you send it from there yourself. For the yearly return you get the figures to enter.",
         },
         AT_UVA: {
           title: "VAT return (UVA)",
-          state: "In part",
           text: "{{name}} works out the figures for form U30 with their box numbers. You type them into FinanzOnline yourself: there is no file to upload yet.",
         },
         SK_DPH: {
           title: "VAT return (DPH)",
-          state: "Yes",
           text: "{{name}} works out the lines of the VAT return, and you copy them into the form. The control statement is a file checked against the official schema. You upload it to the tax office yourself.",
         },
         GENERIC: {
           title: "VAT return",
-          state: "In part",
           text: "You enter the tax rates of your country. {{name}} adds up what you charged and what you paid, for each rate and any period. You carry the figures into the form of your tax office yourself. Sales tax by state and city, as in the USA, is not worked out.",
         },
       },
       audit: {
         GDPDU: {
           title: "GoBD",
-          state: "In part",
           text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. For a tax audit you hand over a whole year as files, with a draft of the procedure documentation. We have no audit certificate.",
         },
         NONE: {
           title: "Tax audit",
-          state: "In part",
           text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. For an audit you hand over the ledger as a CSV file and the documents as PDFs. An export in the format of your tax office is not there yet, and we have no audit certificate.",
         },
       },
       people: {
         RATES: {
           title: "Wages and travel",
-          state: "In part",
           text: "Your payroll office works out the wages, you import the result. For business trips {{name}} knows the daily allowance and the rate per kilometre of your country. Have your accountant check the rates once.",
         },
         NO_RATES: {
           title: "Wages and travel",
-          state: "In part",
           text: "Your payroll office works out the wages, you import the result. For business trips you enter the actual costs: the daily allowances of your country are not in yet.",
         },
       },
       move: {
         DE: {
           title: "Moving your data",
-          state: "Yes",
           text: "Customers, suppliers and products come in from lexoffice, sevdesk or an Excel list. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
         },
         AT: {
           title: "Moving your data",
-          state: "Yes",
           text: "Customers, suppliers and products come in from sevdesk or an Excel list. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
         },
         SK: {
           title: "Moving your data",
-          state: "Yes",
           text: "Customers, suppliers and products come in from an Excel list, received invoices from POHODA. You see every row before anything is saved. Account balances and bank statements come in as files too.",
         },
         XX: {
           title: "Moving your data",
-          state: "Yes",
           text: "Customers, suppliers and products come in from an Excel or CSV list, whatever program it is from. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
         },
       },
@@ -386,44 +358,73 @@ export const translations = {
     },
   },
   wish: {
-    title: "Something missing?\nJust say it.",
-    label: "Examples from four fields",
-    builds: "The AI turns it into",
-    own: "Describe your own",
-    how: "The AI builds the app, and you try it out. The time for it comes off the {{hours}} hours included in the setup. Each further hour is {{price}}, and only if you order it.",
+    title: "One sentence.\nOne more app.",
+    text: "Write down what is missing. The AI builds the app, and you try it out.",
+    asks: "The AI asks back",
+    yes: "Yes",
+    no: "No",
+    added: "The field is in.",
+    left: "All right, without it.",
+    sample: "Prepared example",
+    own: "Write your own sentence",
+    how: "The setup includes {{hours}} hours for this. Each further hour is {{price}}, and only if you order it.",
+  },
+  job: {
+    title: "Typing it once is enough.",
+    text: "Lindley Motors says yes to the quote. It becomes the order, and after delivery the invoice. When the money arrives, you match it to the invoice.",
+    label: "One job from the quote to the money",
+    steps: {
+      quote: "Quote",
+      order: "Order",
+      invoice: "Invoice",
+      bank: "Money",
+    },
+    open: "Write the invoice yourself",
   },
   cost: {
-    title: "One price.\nHowever many you are.",
-    monthly: "a month, net, on our server",
+    amount: "a month.\nFor everyone together.",
+    text: "Plus {{setup}} once for the setup. You pay for the AI by use, never more than your budget. Prices are net. You can cancel any month, to the end of the month.",
     term: "Cancel any month",
-    setup: "once, net, to get started. For that you get:",
-    includes: {
-      install: "Your own system, set up and ready",
-      access: "Sign-ins and permissions for your people",
-      hours:
-        "{{hours}} hours for your wishes, such as moving your data or the first app of your own",
+    exit: {
+      server: {
+        title: "Your own server",
+        text: "Your business has its own server with its own database. The data belongs to you.",
+      },
+      word: {
+        title: "You have the last word",
+        text: "You decide what the AI needs your yes for. What an employee may not see, the AI does not show them either.",
+      },
+      source: {
+        title: "The source code is open",
+        text: "If we are gone one day, your program keeps running. Any IT company can take it over.",
+      },
     },
-    firstYear: "{{total}} in total for the first year, without AI.",
-    yourServer: "On a server of your own it is {{price}} a month.",
+    includes: {
+      install: {
+        title: "Your own system",
+        text: "Set up and ready, on our server or on yours.",
+      },
+      access: {
+        title: "Access for your people",
+        text: "Everyone gets a login and sees what they may see.",
+      },
+      hours: {
+        title: "{{hours}} hours for your wishes",
+        text: "For moving your data, for example, or the first app of your own. Each further hour is {{price}} net, if you order it.",
+      },
+    },
     usage: "You pay for the AI by what you use, up to the budget you set.",
     all: "All prices",
-    perHead: {
-      title: "Per head, per month",
-      people: "{{people}} people",
-      note: "The business always pays {{price}}. AI usage comes on top.",
-    },
   },
   prices: {
     metaTitle: "{{name}} prices",
-    title: "{{price}} a month.\nFor all of you.",
     text: "Three people or thirty, one app or all {{count}}: the price stays the same.",
     start: "{{price}} to start.\nFor that you get:",
+    terms: "Net, on our server. Cancel any month, to the end of the month.",
     perMonthNet: "a month, net",
     cloud: {
       name: "On our server",
       text: "A server of its own, just for your business. We set it up personally. Running it, updates and maintenance are included.",
-      cta: "Get a quote",
-      enquiry: "We want to run {{name}} on your server.",
     },
     server: {
       name: "On your server",
@@ -436,7 +437,6 @@ export const translations = {
       cta: "More about the technology",
     },
     setup: "Setup, once",
-    firstYear: "First year, without AI",
     safety: {
       title: "What if …",
       items: {
@@ -460,10 +460,6 @@ export const translations = {
     },
     detailsTitle: "Questions about the price?",
     details: {
-      hour: {
-        title: "What if the {{hours}} hours are not enough?",
-        text: "Each further one costs {{price}} net. Only if you order it.",
-      },
       usage: {
         title: "What does the AI cost?",
         text: "You pay for what you use, up to the budget you set.",
@@ -479,21 +475,13 @@ export const translations = {
     },
   },
   contact: {
-    title: "Tell us about\nyour business.",
-    text: "Your name and e-mail address are enough. This is what happens next:",
-    steps: {
-      first: "We read your enquiry.",
-      second: "You get our questions by e-mail, or a quote right away.",
-      third:
-        "Once you say yes, we set everything up and have the AI build your first app.",
-    },
-    direct: "Prefer e-mail?",
-    arrived: "Your sentence is here. Just add your name and e-mail address.",
-    hint: "Helps us with the quote: how many people will use it, and what takes most of your time today.",
-    reads: "Our AI assistant Thea reads your enquiry too.",
+    title: "What is still on your desk?",
+    text: "One sentence is enough. We reply by e-mail, with questions or straight away with a quote.",
+    direct: "Rather by e-mail:",
+    reads: "The owner and our AI assistant Thea read your enquiry.",
     plain: "I'm interested in {{name}}. Please get in touch.",
     fields: {
-      message: "What should the program do for you? (optional)",
+      message: "Your sentence (optional)",
       name: "Your name",
       email: "Your e-mail address",
     },

@@ -1,7 +1,7 @@
 import { objectEntries } from "next-vibe/core/utils/object";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
-import { type AppKey, type Job, JOBS } from "./app-facts";
+import { type AppKey, type Job, JOBS, WALL } from "./app-facts";
 
 /** An app of /tools, as the public pages need it. */
 export interface SiteApp {
@@ -32,14 +32,7 @@ export function groupApps(
   }));
 }
 
-/** One app of every job in turn, so that the first ones show the whole range. */
-export function mixApps(apps: readonly SiteApp[]): SiteApp[] {
-  const groups = groupApps(apps).map((group) => group.apps);
-  const longest = groups.reduce(
-    (most, { length }) => Math.max(most, length),
-    0,
-  );
-  return [...Array(longest).keys()].flatMap((turn) =>
-    groups.flatMap((group) => group[turn] ?? []),
-  );
+/** The apps as the wall of the home page shows them. */
+export function wallApps(apps: readonly SiteApp[]): SiteApp[] {
+  return pickApps(apps, WALL);
 }

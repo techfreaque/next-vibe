@@ -3,13 +3,12 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import { AppTile } from "next-vibe/help-tool/apps/tile";
-import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
 import { APP_FACTS } from "../../_components/app-facts";
-import { AppLinks } from "../../_components/app-links";
+import { AppRow } from "../../_components/app-wall";
 import { Duties } from "../../_components/duties";
 import type { Duty } from "../../_components/duty-list";
 import { EnquiryDraftProvider } from "../../_components/enquiry-draft";
@@ -19,7 +18,7 @@ import { PageHead } from "../../_components/page-head";
 import { Band, Headline } from "../../_components/section";
 import type { SiteApp } from "../../_components/site-app";
 import { readSiteApps } from "../../_components/site-apps.server";
-import { Things } from "../../_components/things";
+import { StageTabs } from "../../_components/stage-tabs";
 import { scopedTranslation } from "../../i18n";
 import { APPS_PATH } from "../../offer";
 import { appTexts } from "../app-texts";
@@ -98,29 +97,37 @@ export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
         />
 
         <Band>
-          <Things locale={locale} apps={apps} things={things} />
-          {duties.length > 0 && (
-            <Div className="mt-16 xl:mt-28">
-              <Headline size="small" className="mb-7">
-                {appsT("duties")}
-              </Headline>
-              <Duties locale={locale} duties={duties} />
-            </Div>
-          )}
+          <StageTabs
+            locale={locale}
+            apps={apps}
+            label={app.name}
+            steps={things}
+          />
         </Band>
 
-        <Band ground="muted" className="py-9 md:py-12 xl:py-16">
-          <Headline size="small">{appsT("worksWith")}</Headline>
-          <AppLinks locale={locale} apps={related} className="mt-4" />
+        {duties.length > 0 && (
+          <Band ground="muted">
+            <Headline size="section" className="mb-7 text-center xl:mb-10">
+              {appsT("duties")}
+            </Headline>
+            <Duties locale={locale} duties={duties} centred />
+          </Band>
+        )}
+
+        <Band>
+          <Headline size="section" className="mb-8 text-center xl:mb-14">
+            {appsT("worksWith")}
+          </Headline>
+          <AppRow locale={locale} apps={related} />
           <Link
             href={`/${locale}/${APPS_PATH}`}
-            className="mt-4 inline-flex min-h-11 items-center text-lg font-medium text-primary underline underline-offset-4"
+            className="mt-7 flex min-h-12 items-center justify-center text-lg font-semibold text-primary underline underline-offset-4 xl:mt-12 xl:text-xl"
           >
             {appsT("all")}
           </Link>
         </Band>
 
-        <EnquirySection locale={locale} missing />
+        <EnquirySection locale={locale} />
       </EnquiryDraftProvider>
     </SiteFrame>
   );

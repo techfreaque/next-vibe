@@ -6,18 +6,20 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
+import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX, ReactNode } from "react";
 
 import { scopedTranslation as appsTranslation } from "../apps/i18n";
 import { scopedTranslation } from "../i18n";
 import { APPS_PATH } from "../offer";
+import type { AppKey } from "./app-facts";
 import type { SiteApp } from "./site-app";
 
 /** A phone shows these many, then the way to the rest. */
-const ON_PHONE = "max-sm:[&>*:nth-child(n+8):not(:last-child)]:hidden";
+const ON_PHONE = "max-sm:[&>*:nth-child(n+6):not(:last-child)]:hidden";
 
 const TILE =
-  "grid aspect-[5/4] place-items-center rounded-2xl transition-transform duration-200 group-hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:rounded-3xl";
+  "grid aspect-[3/2] sm:aspect-[5/4] place-items-center rounded-2xl transition-transform duration-200 group-hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:rounded-3xl";
 const GLYPH = "size-14 sm:size-16 xl:size-20 2xl:size-24";
 
 const YOURS = "bg-[var(--site-yours)] text-[#191b1c]";
@@ -62,6 +64,54 @@ export function AppWall({
         name={t("wall.yours.name")}
         question={t("wall.yours.question")}
       />
+    </Div>
+  );
+}
+
+/** The apps of one job, and what else belongs there, as a centred row. */
+export function AppRow({
+  locale,
+  apps,
+  more,
+}: {
+  locale: CountryLanguage;
+  apps: readonly SiteApp[];
+  /** A part of an app people look for by its own name. */
+  more?: {
+    href: string;
+    of: AppKey;
+    icon: IconKey;
+    name: string;
+    question: string;
+  };
+}): JSX.Element {
+  const { t: appsT } = appsTranslation.scopedT(locale);
+  const place =
+    "w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-1rem)] xl:w-[calc(20%-1.6rem)]";
+  return (
+    <Div className="flex flex-wrap justify-center gap-x-4 gap-y-7 sm:gap-x-6 sm:gap-y-10 xl:gap-x-8">
+      {apps.map((app) => (
+        <Div key={app.key} className={place}>
+          <WallTile
+            href={`/${locale}/${APPS_PATH}/${app.slug}`}
+            tone={appTileTone(app.key)}
+            glyph={<Icon icon={app.icon} className={GLYPH} />}
+            name={app.name}
+            question={appsT(`items.${app.key}.question`)}
+          />
+        </Div>
+      ))}
+      {more && (
+        <Div className={place}>
+          <WallTile
+            href={more.href}
+            tone={appTileTone(more.of)}
+            glyph={<Icon icon={more.icon} className={GLYPH} />}
+            name={more.name}
+            question={more.question}
+          />
+        </Div>
+      )}
     </Div>
   );
 }
