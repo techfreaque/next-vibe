@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     account: "Su cuenta",
   },
   hero: {
-    title: "Vuelva a casa\ncon la mesa despejada.",
+    title: "A casa con la\nmesa despejada.",
     text: "Vibewerk es un solo programa para toda la empresa: facturas, horas, almacén, personal. Venga, coja una nota.",
     action: "Pedir presupuesto",
     price: "Un precio para todo el equipo, no por persona",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     },
   },
   wall: {
-    title: "{{count}} apps listas para usar.\nLa siguiente es la suya.",
+    title: "{{count}} apps listas.\nLa próxima es suya.",
     text: "Todas entran en el precio. Desactive las que no necesite.",
     yours: { name: "Su app", question: "¿Qué le falta?" },
   },
@@ -275,7 +275,7 @@ export const translations: typeof enTranslations = {
       until: "antes del {{date}}",
       entries: {
         first: { room: "Cocina", what: "Tapa del interruptor" },
-        second: { room: "Sótano", what: "Rótulos en el cuadro eléctrico" },
+        second: { room: "Sótano", what: "Rótulos del cuadro" },
       },
       title: "Apuntar un remate",
       room: "Estancia",

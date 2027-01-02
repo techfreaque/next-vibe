@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "कोटेशन",
   tags: {
     payment: "पेमेंट",
-    estimate: "एस्टिमेट",
+    estimate: "कोटेशन",
     ar: "प्राप्य खाते",
   },
   post: {

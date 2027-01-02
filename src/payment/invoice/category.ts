@@ -58,7 +58,7 @@ export const category: CategoryDefinition = {
       "Emita facturas, registre las de proveedores y siga los presupuestos.",
     "sk-SK":
       "Vystavujte faktúry, evidujte prijaté faktúry a sledujte cenové ponuky.",
-    "hi-IN": "कस्टमर इनवॉइस जारी करें, सप्लायर बिल दर्ज करें और एस्टिमेट ट्रैक करें।",
+    "hi-IN": "कस्टमर इनवॉइस जारी करें, सप्लायर बिल दर्ज करें और कोटेशन ट्रैक करें।",
     "pt-BR":
       "Emita faturas para clientes, registre contas de fornecedores e acompanhe orçamentos.",
     "id-ID":

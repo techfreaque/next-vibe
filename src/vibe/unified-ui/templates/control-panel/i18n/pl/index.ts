@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
   empty: "-",
   untitled: "Bez nazwy",
   open: "Otwórz {{name}}",
-  backTo: "Wróć do {{name}}",
+  backTo: "Wróć: {{name}}",
   status: "Status",
   activity: "Historia",
   smartButtons: "Powiązane rekordy",

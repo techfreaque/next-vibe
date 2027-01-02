@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     account: "Konto",
   },
   hero: {
-    title: "Do domu\nz czystym biurkiem.",
+    title: "Czyste biurko\ni do domu.",
     text: "Vibewerk to jeden program dla całej firmy: faktury, godziny, magazyn, ludzie. Śmiało, proszę wziąć kartkę z biurka.",
     action: "Zapytaj o ofertę",
     price: "Jedna cena za cały zespół, nie od osoby",
@@ -152,7 +152,7 @@ export const translations: typeof enTranslations = {
     },
   },
   wall: {
-    title: "Gotowe aplikacje: {{count}}.\nNastępna jest Państwa.",
+    title: "Gotowe aplikacje: {{count}}.\nNastępna: Państwa.",
     text: "Wszystkie są w cenie. Niepotrzebne można po prostu wyłączyć.",
     yours: { name: "Państwa aplikacja", question: "Czego jeszcze brakuje?" },
   },

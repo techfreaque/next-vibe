@@ -1,21 +1,21 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "एस्टिमेट",
+  category: "कोटेशन",
   tags: { payment: "payment", estimate: "मूल्य प्रस्ताव" },
   post: {
-    title: "एस्टिमेट की कॉपी बनाएँ",
-    titleShort: "एस्टिमेट की कॉपी बनाएँ",
-    description: "इस एस्टिमेट को नए ड्राफ़्ट में क्लोन करें",
+    title: "कोटेशन की कॉपी बनाएँ",
+    titleShort: "कोटेशन की कॉपी बनाएँ",
+    description: "इस कोटेशन को नए ड्राफ़्ट में क्लोन करें",
     form: {
-      title: "एस्टिमेट की कॉपी बनाएँ",
-      description: "इस एस्टिमेट को नए ड्राफ़्ट में क्लोन करें",
+      title: "कोटेशन की कॉपी बनाएँ",
+      description: "इस कोटेशन को नए ड्राफ़्ट में क्लोन करें",
     },
     response: {
       success: "सफल",
       message: "स्टेटस मैसेज",
-      newEstimateId: "नया एस्टिमेट",
-      estimateNumber: "नया एस्टिमेट नंबर",
+      newEstimateId: "नया कोटेशन",
+      estimateNumber: "नया कोटेशन नंबर",
     },
     errors: {
       unauthorized: {
@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
         description: "नेटवर्क एरर आया",
       },
       forbidden: { title: "अनुमति नहीं", description: "एक्सेस नहीं मिला" },
-      notFound: { title: "नहीं मिला", description: "एस्टिमेट नहीं मिला" },
+      notFound: { title: "नहीं मिला", description: "कोटेशन नहीं मिला" },
       conflict: {
         title: "टकराव",
         description: "मौजूदा स्टेटस में ये कार्रवाई नहीं हो सकती",
@@ -47,22 +47,22 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "एस्टिमेट की कॉपी बन गई",
-      description: "एक नया ड्राफ़्ट एस्टिमेट बन गया है",
+      title: "कोटेशन की कॉपी बन गई",
+      description: "एक नया ड्राफ़्ट कोटेशन बन गया है",
     },
   },
   estimateId: {
-    label: "एस्टिमेट ID",
-    description: "जिस एस्टिमेट की कॉपी बनानी है",
+    label: "कोटेशन ID",
+    description: "जिस कोटेशन की कॉपी बनानी है",
   },
   widget: {
     cancel: "रद्द करें",
-    loading: "एस्टिमेट लोड हो रहा है",
+    loading: "कोटेशन लोड हो रहा है",
     total: "कुल",
     created: "उन्हीं लाइनों के साथ ड्राफ़्ट {{number}} बन गया।",
     back: "वापस",
-    submit: "एस्टिमेट की कॉपी बनाएँ",
+    submit: "कोटेशन की कॉपी बनाएँ",
     viewDuplicate: "कॉपी खोलें",
-    duplicateNote: "उन्हीं लाइनों और ब्योरे के साथ एक नया ड्राफ़्ट एस्टिमेट बनेगा।",
+    duplicateNote: "उन्हीं लाइनों और ब्योरे के साथ एक नया ड्राफ़्ट कोटेशन बनेगा।",
   },
 };

@@ -1,25 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "एस्टिमेट",
+  category: "कोटेशन",
   tags: {
     payment: "पेमेंट",
-    estimate: "एस्टिमेट",
+    estimate: "कोटेशन",
     list: "सूची",
   },
   get: {
     title: "कोटेशन",
     titleShort: "कोटेशन",
     description:
-      "रेफ़रेंस, ग्राहक, ईमेल, शीर्षक या एस्टिमेट ID से एस्टिमेट खोजें, और कंपनी या स्थिति से फ़िल्टर करें।",
+      "रेफ़रेंस, ग्राहक, ईमेल, शीर्षक या कोटेशन ID से कोटेशन खोजें, और कंपनी या स्थिति से फ़िल्टर करें।",
     form: {
-      title: "एस्टिमेट फ़िल्टर",
-      description: "एस्टिमेट फ़िल्टर और पेज करें",
+      title: "कोटेशन फ़िल्टर",
+      description: "कोटेशन फ़िल्टर और पेज करें",
     },
     response: {
       totalCount: "कुल गिनती",
-      id: "एस्टिमेट ID",
-      estimateNumber: "एस्टिमेट नंबर",
+      id: "कोटेशन ID",
+      estimateNumber: "कोटेशन नंबर",
       status: "स्थिति",
       customerId: "ग्राहक ID",
       customerName: "ग्राहक का नाम",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "सफल",
-      description: "एस्टिमेट मिल गए",
+      description: "कोटेशन मिल गए",
     },
   },
   enums: {
@@ -110,14 +110,14 @@ export const translations: typeof enTranslations = {
     pageCount: "कुल पेज",
     back: "वापस",
     title: "कोटेशन",
-    newEstimate: "नया एस्टिमेट",
-    loading: "एस्टिमेट लोड हो रहे हैं...",
-    noEstimates: "अभी कोई एस्टिमेट नहीं।",
-    noEstimatesHint: "शुरू करने के लिए अपना पहला एस्टिमेट बनाएँ।",
+    newEstimate: "नया कोटेशन",
+    loading: "कोटेशन लोड हो रहे हैं...",
+    noEstimates: "अभी कोई कोटेशन नहीं।",
+    noEstimatesHint: "शुरू करने के लिए अपना पहला कोटेशन बनाएँ।",
     empty: {
       title: "अभी कोई कोटेशन नहीं।",
-      hint: "शुरू करने के लिए अपना पहला एस्टिमेट बनाएँ।",
-      cta: "नया एस्टिमेट",
+      hint: "शुरू करने के लिए अपना पहला कोटेशन बनाएँ।",
+      cta: "नया कोटेशन",
     },
     valid: "मान्य",
     lines: "लाइनें",

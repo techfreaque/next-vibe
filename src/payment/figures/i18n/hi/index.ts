@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     title: "बिलिंग के आँकड़े",
     titleShort: "आँकड़े",
     description:
-      "खुले और बकाया इनवॉइस, अनचुकाए बिल, ड्राफ़्ट और भेजे गए एस्टिमेट, डैशबोर्ड के लिए आँकड़ों में।",
+      "खुले और बकाया इनवॉइस, अनचुकाए बिल, ड्राफ़्ट और भेजे गए कोटेशन, डैशबोर्ड के लिए आँकड़ों में।",
     fields: {
       recurringSearch: "आवर्ती इनवॉइस खोजें",
       companyId: {
@@ -45,13 +45,13 @@ export const translations: typeof enTranslations = {
         note: "अभी जारी नहीं हुआ",
       },
       sentQuotes: {
-        label: "भेजे गए एस्टिमेट",
+        label: "भेजे गए कोटेशन",
       },
       recentInvoices: {
         label: "हाल के इनवॉइस",
       },
       recentQuotes: {
-        label: "हाल के एस्टिमेट",
+        label: "हाल के कोटेशन",
       },
       billsReceived: {
         label: "मिले हुए बिल",
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     links: {
       recurring: "आवर्ती इनवॉइस",
       invoices: "सभी इनवॉइस",
-      quotes: "एस्टिमेट",
+      quotes: "कोटेशन",
       bills: "सप्लायर बिल",
     },
     errors: {

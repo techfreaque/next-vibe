@@ -262,10 +262,10 @@ export const translations: typeof enTranslations = {
       widget: {
         companyName: "Entreprise",
         stockedProducts: "Produits en stock",
-        companyInventory: "Inventaire de l’entreprise",
+        companyInventory: "Stock de l’entreprise",
         missingValuation: "Coût manquant",
         details: "Détails de l’entrepôt",
-        related: "Inventaire",
+        related: "Stock",
         backToList: "Retour aux entrepôts",
         back: "Retour",
         edit: "Modifier l'entrepôt",

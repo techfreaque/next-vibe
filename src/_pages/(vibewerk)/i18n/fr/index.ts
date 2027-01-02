@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     },
   },
   wall: {
-    title: "{{count}} applis déjà prêtes.\nLa prochaine, c’est la vôtre.",
+    title: "{{count}} applis déjà prêtes.\nEt bientôt la vôtre.",
     text: "Toutes sont comprises dans le prix. Désactivez celles qui ne vous servent pas.",
     yours: { name: "Votre appli", question: "Qu’est-ce qui vous manque ?" },
   },

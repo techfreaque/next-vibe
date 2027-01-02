@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     account: "Akun Anda",
   },
   hero: {
-    title: "Pulang kerja,\nmeja sudah bersih.",
+    title: "Pulang kerja,\nmeja bersih.",
     text: "Vibewerk itu satu program untuk seluruh usaha: faktur, jam kerja, stok, karyawan. Silakan, ambil satu catatan.",
     action: "Minta penawaran",
     price: "Satu harga untuk satu tim, bukan per orang",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     },
   },
   wall: {
-    title: "{{count}} aplikasi siap pakai.\nBerikutnya punya Anda.",
+    title: "{{count}} aplikasi siap.\nLalu giliran Anda.",
     text: "Semua sudah termasuk harga. Yang tidak perlu, matikan saja.",
     yours: { name: "Aplikasi Anda", question: "Apa yang masih kurang?" },
   },

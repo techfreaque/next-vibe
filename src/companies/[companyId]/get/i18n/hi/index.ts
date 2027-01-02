@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
           label: "इनवॉइस",
         },
         estimates: {
-          label: "एस्टिमेट",
+          label: "कोटेशन",
         },
         bills: {
           label: "आपूर्तिकर्ताओं के बिल",

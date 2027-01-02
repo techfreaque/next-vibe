@@ -674,7 +674,7 @@ export const translations: typeof enTranslations = {
       name: "Ci dica il Suo nome.",
       email: "Inserisca un indirizzo e-mail valido, così possiamo rispondere.",
     },
-    send: "Invia richiesta",
+    send: "Invii la richiesta",
     failed:
       "La richiesta non è arrivata. Riprovi, oppure scriva all’indirizzo nelle note legali.",
     sent: {

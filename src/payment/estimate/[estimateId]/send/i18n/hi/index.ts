@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "एस्टिमेट",
+  category: "कोटेशन",
   tags: { payment: "payment", estimate: "मूल्य प्रस्ताव" },
   post: {
     title: "प्रस्ताव भेजें या उसका भेजा जाना दर्ज करें",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         description: "नेटवर्क एरर हुई",
       },
       forbidden: { title: "मना है", description: "एक्सेस नहीं मिला" },
-      notFound: { title: "नहीं मिला", description: "एस्टिमेट नहीं मिला" },
+      notFound: { title: "नहीं मिला", description: "कोटेशन नहीं मिला" },
       conflict: {
         title: "टकराव",
         description: "मौजूदा स्थिति में यह कार्रवाई नहीं हो सकती",
@@ -47,8 +47,8 @@ export const translations: typeof enTranslations = {
     },
   },
   estimateId: {
-    label: "एस्टिमेट ID",
-    description: "जिस एस्टिमेट पर कार्रवाई करनी है",
+    label: "कोटेशन ID",
+    description: "जिस कोटेशन पर कार्रवाई करनी है",
   },
   widget: {
     markOnly: "भेजा हुआ चिह्नित करें, बिना ईमेल",

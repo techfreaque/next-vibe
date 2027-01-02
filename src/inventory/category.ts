@@ -19,7 +19,7 @@ export const category: CategoryDefinition = {
     "en-GLOBAL": "Inventory",
     "de-DE": "Lager",
     "pl-PL": "Magazyn",
-    "fr-FR": "Inventaire",
+    "fr-FR": "Stock",
     "it-IT": "Inventario",
     "es-ES": "Inventario",
     "sk-SK": "Zásoby",

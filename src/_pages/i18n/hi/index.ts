@@ -504,7 +504,7 @@ export const translations: typeof enTranslations = {
     purchasing: "खरीदारी",
     purchasingVendors: "खरीदारी: वेंडर",
     purchasingOrders: "खरीदारी: ऑर्डर",
-    estimates: "एस्टिमेट",
+    estimates: "कोटेशन",
   },
   ui: {
     iconPicker: {

@@ -10,15 +10,15 @@ export const translations: typeof enTranslations = {
     unitHelp:
       "मात्रा की इकाई UN/ECE कोड में: H87 नग, HUR घंटा, DAY दिन, MTR मीटर, MTK वर्ग मीटर, MTQ घन मीटर, KGM किग्रा, TNE टन, LTR लीटर, KMT किमी, SET सेट, LS एकमुश्त, C62 इकाई।",
   },
-  category: "एस्टिमेट",
-  tags: { payment: "पेमेंट", estimate: "एस्टिमेट", lines: "लाइनें" },
+  category: "कोटेशन",
+  tags: { payment: "पेमेंट", estimate: "कोटेशन", lines: "लाइनें" },
   post: {
-    title: "एस्टिमेट लाइन जोड़ें",
+    title: "कोटेशन लाइन जोड़ें",
     titleShort: "लाइन जोड़ें",
-    description: "एस्टिमेट में एक लाइन आइटम जोड़ें",
+    description: "कोटेशन में एक लाइन आइटम जोड़ें",
     form: {
-      title: "एस्टिमेट लाइन जोड़ें",
-      description: "इस एस्टिमेट में कोई प्रोडक्ट या सेवा जोड़ें",
+      title: "कोटेशन लाइन जोड़ें",
+      description: "इस कोटेशन में कोई प्रोडक्ट या सेवा जोड़ें",
     },
     response: {
       success: "सफल",
@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
         title: "लाइन आइटम",
         subtitle: "जोड़ी गई लाइन का ब्योरा",
         id: "लाइन ID",
-        estimateId: "एस्टिमेट ID",
+        estimateId: "कोटेशन ID",
         lineDescription: "विवरण",
         productId: "प्रोडक्ट ID",
         quantity: "मात्रा",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
         description: "नेटवर्क एरर हुई",
       },
       forbidden: { title: "मना है", description: "एक्सेस नहीं मिला" },
-      notFound: { title: "नहीं मिला", description: "एस्टिमेट नहीं मिला" },
+      notFound: { title: "नहीं मिला", description: "कोटेशन नहीं मिला" },
       conflict: {
         title: "टकराव",
         description: "लाइनें केवल मूल्य प्रस्ताव के मसौदे में जोड़ सकते हैं।",
@@ -72,13 +72,13 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "लाइन जुड़ी",
-      description: "लाइन आइटम एस्टिमेट में जुड़ गया",
+      description: "लाइन आइटम कोटेशन में जुड़ गया",
     },
   },
   estimateId: {
-    label: "एस्टिमेट ID",
-    description: "जिस एस्टिमेट में लाइन जोड़नी है",
-    placeholder: "एस्टिमेट UUID",
+    label: "कोटेशन ID",
+    description: "जिस कोटेशन में लाइन जोड़नी है",
+    placeholder: "कोटेशन UUID",
   },
   description: {
     label: "विवरण",
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     taxLabel: "टैक्स",
     linePreview: "लाइन कुल",
     addAnotherLine: "एक और लाइन जोड़ें",
-    viewEstimate: "एस्टिमेट पर वापस",
+    viewEstimate: "कोटेशन पर वापस",
     submit: "लाइन जोड़ें",
   },
 };

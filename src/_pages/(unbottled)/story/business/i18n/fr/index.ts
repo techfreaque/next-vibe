@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
       "Résiliez avant le 15 janvier si vous ne voulez pas le reconduire.",
     ticketTitle: "Comment ajouter un deuxième entrepôt ?",
     ticketReply:
-      "Ouvrez Inventaire, puis Paramètres et Entrepôts, et ajoutez-y le nouveau.",
+      "Ouvrez Stock, puis Paramètres et Entrepôts, et ajoutez-y le nouveau.",
     chatQuestion: "Quelles factures clients sont encore impayées ?",
   },
 };
