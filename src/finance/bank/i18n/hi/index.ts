@@ -398,7 +398,7 @@ export const translations: typeof enTranslations = {
     documentCandidates: "खुले इनवॉइस और बिल",
     types: {
       journal_line: "पहले से दर्ज एंट्री",
-      invoice: "ग्राहक का चालान",
+      invoice: "ग्राहक का बिल",
       bill: "आपूर्तिकर्ता का बिल",
       account: "खाता",
     },
