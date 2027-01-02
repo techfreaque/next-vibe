@@ -2012,10 +2012,38 @@ describe("isInjectedSnippetHelperException", () => {
 });
 
 describe("isUndecodablePickedMedia", () => {
+  it("takes the browser's codec verdict when it cancelled the download (prod IFGRtzNu7LN9zfCN)", () => {
+    const cancelled = {
+      tag: "video",
+      resourceScheme: "https:",
+      resourceOrigin: "same-origin",
+      responseSource: null,
+      decodedBodySize: 0,
+      mediaErrorCode: 4,
+      formatFallback: true,
+      pickedFileSize: 30_088_402,
+      mediaErrorMessage:
+        "PipelineStatus::DEMUXER_ERROR_NO_SUPPORTED_STREAMS: FFmpegDemuxer: no supported streams",
+    };
+    expect(isUndecodablePickedMedia(cancelled)).toBe(true);
+    // An error page or junk bytes, and a file nobody picked, stay warnings.
+    expect(
+      isUndecodablePickedMedia({
+        ...cancelled,
+        mediaErrorMessage:
+          "PipelineStatus::DEMUXER_ERROR_COULD_NOT_OPEN: FFmpegDemuxer: open context failed",
+      }),
+    ).toBe(false);
+    expect(
+      isUndecodablePickedMedia({ ...cancelled, pickedFileSize: null }),
+    ).toBe(false);
+  });
+
   const local = {
     tag: "video",
     resourceScheme: "blob:",
     mediaErrorCode: 4,
+    mediaErrorMessage: null,
     formatFallback: true,
     resourceOrigin: null,
     responseSource: null,

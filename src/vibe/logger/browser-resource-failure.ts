@@ -737,6 +737,7 @@ export function handleResourceLoadError(
         responseSource: details.responseSource,
         decodedBodySize: details.decodedBodySize,
         mediaErrorCode: media.error?.code ?? null,
+        mediaErrorMessage: media.error?.message ?? null,
         formatFallback: media.dataset["formatFallback"] === "true",
         pickedFileSize: Number(media.dataset["pickedFileSize"]) || null,
       })

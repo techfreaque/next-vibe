@@ -395,6 +395,11 @@ export function isGatewayOutsideOurEdges(details: {
 
 /** HTMLMediaElement MEDIA_ERR_SRC_NOT_SUPPORTED. */
 const MEDIA_SRC_NOT_SUPPORTED = 4;
+/**
+ * Chromium's text for a container it read whose codecs it lacks. Other bytes,
+ * an error page or a missing file get another text.
+ */
+const MEDIA_CODEC_UNSUPPORTED = "DEMUXER_ERROR_NO_SUPPORTED_STREAMS";
 /** HTMLMediaElement NETWORK_NO_SOURCE. */
 const MEDIA_NETWORK_NO_SOURCE = 3;
 
@@ -402,8 +407,10 @@ const MEDIA_NETWORK_NO_SOURCE = 3;
  * A file the person picked that this browser cannot decode (e.g.
  * QuickTime/HEVC in Chrome, prod 8M0Ot9FqoVLfyKXl), on one of our media
  * elements that swaps to the file row on that error. Before the upload it is a
- * local blob:. After it, only a delivery of every stored byte proves that the
- * file itself is the reason (prod 9Xh3bExgBYb5IuyN: a 2,254-byte test upload).
+ * local blob:. After it, the file itself is proven to be the reason by a
+ * delivery of every stored byte (prod 9Xh3bExgBYb5IuyN: a 2,254-byte test
+ * upload) or by the browser having read its container: Chromium then cancels
+ * the download and reports zero bytes (prod IFGRtzNu7LN9zfCN).
  * Every other network-sourced media failure keeps the warning.
  */
 export function isUndecodablePickedMedia(details: {
@@ -413,6 +420,7 @@ export function isUndecodablePickedMedia(details: {
   responseSource: string | null;
   decodedBodySize: number | null;
   mediaErrorCode: number | null;
+  mediaErrorMessage: string | null;
   formatFallback: boolean;
   /** Stored size of the person's upload, null for any other file. */
   pickedFileSize: number | null;
@@ -423,10 +431,11 @@ export function isUndecodablePickedMedia(details: {
     details.mediaErrorCode === MEDIA_SRC_NOT_SUPPORTED &&
     (details.resourceScheme === "blob:" ||
       (details.resourceOrigin === "same-origin" &&
-        details.responseSource === "edge" &&
         details.pickedFileSize !== null &&
         details.pickedFileSize > 0 &&
-        details.decodedBodySize === details.pickedFileSize))
+        (details.mediaErrorMessage?.includes(MEDIA_CODEC_UNSUPPORTED) ||
+          (details.responseSource === "edge" &&
+            details.decodedBodySize === details.pickedFileSize))))
   );
 }
 
