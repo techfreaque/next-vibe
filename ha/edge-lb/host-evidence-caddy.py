@@ -368,6 +368,9 @@ def incomplete_response_details(event, error_lower):
         req_class = "rsc-prefetch"
     elif hdrs.get("rsc") == ["1"]:
         req_class = "rsc-navigation"
+    elif path == "/ws/events" and "streamId=line-check" in raw_uri:
+        # The page's question whether the hub answers (line-check.ts).
+        req_class = "line-check"
     elif path.startswith("/ws"):
         req_class = "websocket"
     elif path.startswith("/_next/"):

@@ -1689,7 +1689,14 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                 else:
                     details["downstreamWriterClosed"] = True
             elif response_read_canceled(logger, details, error, request_id):
-                if details.get("edgeHop") == "public-edge":
+                # A line check writes nothing and the public edge keeps no
+                # receipt of it (websocket-access.caddy). Caddy says this only
+                # after the answer's headers went out: the hub had answered,
+                # and the asker left before the body.
+                if (
+                    details.get("edgeHop") == "public-edge"
+                    or details.get("requestClass") == "line-check"
+                ):
                     level = "info"
                 else:
                     details["incomingRequestCanceled"] = True

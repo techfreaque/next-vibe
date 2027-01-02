@@ -231,7 +231,7 @@ class JournalEvidence(unittest.TestCase):
         for private in ("203.0.113.7", "example.com", "example.net", "192.0.2.53"):
             self.assertNotIn(private, serialized)
 
-    def test_docker_dns_mx_timeout_for_a_dead_domain_is_not_reported(self):
+    def test_docker_dns_timeout_for_a_dead_domain_is_not_reported(self):
         def dns_line(ts, port, name, qtype):
             return {
                 "_SYSTEMD_UNIT": "docker.service",
@@ -268,9 +268,11 @@ class JournalEvidence(unittest.TestCase):
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_journald(db, db, {"HA_APP_CONTAINER": "next-vibe-app"}, {"node": "s1"}, 100, 120)
             reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports ORDER BY id").fetchall()]
-        # Only MX queries are rechecked; the live MX domain and the A query stay.
-        self.assertEqual(checked, [("dead.example.", "MX"), ("alive.example.", "MX")])
-        self.assertEqual(sum(r["metadata"][0]["occurrences"] for r in reports), 2)
+        # Every record type is rechecked; only the live domain stays.
+        self.assertEqual(
+            checked, [("dead.example.", "MX"), ("alive.example.", "MX"), ("dead.example.", "A")]
+        )
+        self.assertEqual(sum(r["metadata"][0]["occurrences"] for r in reports), 1)
 
     def test_failover_app_probe_receipts_keep_the_watchdog_severity(self):
         prefix = "2026-12-21T15:39:04Z [ha-failover s1] "

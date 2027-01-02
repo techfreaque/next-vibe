@@ -1324,6 +1324,24 @@ class Evidence(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM pending_relay_disconnects").fetchone()[0], 0)
 
+    def test_line_check_left_after_its_answer_is_not_reported(self):
+        """Prod 01-02 04:40 rd2t: the public edge logs no line check, so the
+        inner hop's cancel had no receipt and was reported as a warning."""
+        for stream_id, level in (("line-check", "info"), ("abc", "warn")):
+            line = json.dumps({
+                "logger": "http.handlers.reverse_proxy", "level": "warn",
+                "msg": "aborting with incomplete response",
+                "error": "reading: context canceled", "upstream": "127.0.0.1:19381",
+                "request": {
+                    "host": "example.test", "remote_ip": "203.0.113.10",
+                    "proto": "HTTP/2.0", "method": "GET",
+                    "uri": f"/ws/events?lp=1&streamId={stream_id}",
+                    "headers": {"X-HA-Relay": ["1"]},
+                },
+            })
+            receipt = host.runtime_diagnostic_receipt("caddy", line, "example.test")
+            self.assertEqual(receipt[0], level, receipt)
+
     def test_public_write_abandoned_before_an_answer_proves_the_inner_cancel(self):
         """Prod 12-19 00:00:51 S1 rd2t: a web-vitals beacon left after 85 ms. The
         public api_write access log said status 0 with the whole body read; the
