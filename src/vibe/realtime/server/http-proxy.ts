@@ -103,7 +103,11 @@ import { noteEdgeServedRequest } from "./edge-served";
 import { describeLoopbackCallers } from "./loopback-caller";
 import { isNoDeadlineCall } from "./no-deadline-routes";
 import { PROXY_LOADING_HTML } from "./proxy-loading-page";
-import { recordRequestReceipt, type RequestReceipt } from "./request-receipts";
+import {
+  readRequestReceipt,
+  recordRequestReceipt,
+  type RequestReceipt,
+} from "./request-receipts";
 
 // ─── Recent-request tracker (diagnoses Next.js crashes) ─────────────────────────
 
@@ -2100,6 +2104,13 @@ async function forwardHttpRequest(
         ctx.uploadSilenceMs ?? HTTP_IDLE_TIMEOUT_SECONDS * 1000,
       );
       if (body === "silent") {
+        // A browser resends a request whose connection died under the same id:
+        // the handler's receipt says whether that copy was answered.
+        const otherCopy = await readRequestReceipt(
+          requestId,
+          undefined,
+          "handler",
+        );
         logger.warn("[Proxy] Request body stopped arriving, upload closed", {
           requestId,
           path: sanitizeRoutePath(url.pathname),
@@ -2107,6 +2118,7 @@ async function forwardHttpRequest(
           contentLength: req.headers.get("content-length"),
           receivedBytes,
           silentMs: Date.now() - (lastChunkAt ?? bodyStartedAt),
+          otherCopyStatus: otherCopy?.responseStatus ?? null,
         });
         return bodyReadFailed(false, "stream-error", "timeout");
       }

@@ -2206,7 +2206,7 @@ class Evidence(unittest.TestCase):
             "logger": edge.FAILURE_LOGGER,
             "msg": "handled request",
             "status": 503,
-            "edge_phase": "peer-relay",
+            "edge_phase": "peer-first-selection",
             "edge_path": "/en-GB/story",
             "surface": None,
             "upstream": "127.0.0.1",
@@ -2228,6 +2228,10 @@ class Evidence(unittest.TestCase):
                 host.runtime_diagnostic("caddy", json.dumps(event), domain),
                 ("error", "Caddy application capacity returned HTTP 503"),
             )
+        # The relay leg of a replayed GET answered no visitor.
+        relayed = {**residential, "edge_phase": "peer-relay"}
+        self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(relayed), domain))
+        self.assertIsNone(host.runtime_diagnostic_receipt("caddy", json.dumps(relayed), domain))
         # The edge reporter never reported app-counted sheds.
         self.assertFalse(edge.is_hosting_shed(residential))
         self.assertTrue(edge.is_hosting_shed(hosting))

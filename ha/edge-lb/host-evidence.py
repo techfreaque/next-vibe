@@ -1545,6 +1545,10 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
             if reporter.is_app_handled_outcome(event):
                 return None  # Logged and counted by the app and its proxy.
             if reporter.is_app_counted(event):
+                # A relay hop is no answer to a visitor: the edge that took the
+                # request replays it and logs its own 503 if the visitor got one.
+                if event.get("edge_phase") == "peer-relay":
+                    return None
                 surface = "application capacity"
             elif event.get("edge_path") == "/_ha/admit":
                 surface = "admission"

@@ -40,7 +40,10 @@ import {
   summarizeNativeBodyReads,
   summarizeRecentRequests,
 } from "./http-proxy";
-import { readRequestReceipt } from "./request-receipts";
+import {
+  readRequestReceipt,
+  recordRequestReceipt,
+} from "./request-receipts";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -838,6 +841,7 @@ it("closes an upload that stops arriving, but not a slow one", async () => {
   const send = (
     pieces: string[],
     finish: boolean,
+    requestId?: string,
   ): Promise<number | undefined> =>
     new Promise((resolve, reject) => {
       const request = requestHttp(
@@ -848,6 +852,7 @@ it("closes an upload that stops arriving, but not a slow one", async () => {
           headers: {
             "content-type": "application/json",
             "content-length": "20",
+            ...(requestId && { "x-request-id": requestId }),
           },
         },
         (response) => {
@@ -873,9 +878,25 @@ it("closes an upload that stops arriving, but not a slow one", async () => {
       200,
     );
     expect(warn).not.toHaveBeenCalled();
-    expect(await send(["aaaa"], false)).toBe(408);
+    // The browser resent this one elsewhere and got its answer there.
+    const resent = crypto.randomUUID();
+    await recordRequestReceipt(
+      resent,
+      {
+        outcome: "api-handler-returned",
+        responseStatus: 200,
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: 1,
+        at: Date.now(),
+      },
+      undefined,
+      "handler",
+    );
+    expect(await send(["aaaa"], false, resent)).toBe(408);
     expect(bodyUploadCount()).toBe(before);
     expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[1]).toMatchObject({ otherCopyStatus: 200 });
   } finally {
     await proxy.stop(true);
   }
