@@ -994,6 +994,22 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(unreadable)).toEqual(unreadable);
   });
 
+  it("reads a longer video as the longest and a version written with .0", () => {
+    const toolName = "generate_video";
+    expect(
+      normalizeExecuteToolArgs({
+        toolName,
+        input: { prompt: "p", duration: 300, model: "seedance-2-0-mini" },
+      }),
+    ).toEqual({
+      toolName,
+      input: { prompt: "p", duration: 120, model: "seedance-2-mini" },
+    });
+    // An invented id stays, and the refusal names the closest ones.
+    const invented = { toolName, input: { prompt: "p", model: "video-9" } };
+    expect(normalizeExecuteToolArgs(invented)).toEqual(invented);
+  });
+
   it("reads fields of a neighbouring tool that mean one thing or nothing", () => {
     for (const [toolName, input, expected] of [
       ["cortex-delete", { source: "/documents/a.md" }, { path: "/documents/a.md" }],
@@ -2045,6 +2061,19 @@ describe("describeExecuteToolValidationStage", () => {
 });
 
 describe("unwrapSelfToolEnvelope", () => {
+  it("runs a complete edit that names the rename tool (prod 3yQjYq7f)", () => {
+    const fields = ["path", "find", "replace", "replaceAll"];
+    const edit = { path: "/documents/a.md", find: "a", replace: "b" };
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", fields, {
+        ...edit,
+        toolName: "rename-thread",
+      }),
+    ).toEqual(edit);
+    const other = { ...edit, toolName: "cortex-write" };
+    expect(unwrapSelfToolEnvelope("cortex-edit", fields, other)).toEqual(other);
+  });
+
   it("lifts a wrapped lookup without treating its toolName as the dispatcher target", () => {
     const input = { toolName: "web-search" };
     expect(

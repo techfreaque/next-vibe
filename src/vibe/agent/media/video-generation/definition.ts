@@ -25,7 +25,7 @@ import { z } from "zod";
 import { mediaUrlSchema } from "../../chat/storage/storage-url";
 import { unknownModelErrorMap } from "../../models/selection/unavailable-model-message";
 import { VIDEO_ASPECT_RATIO_CHOICES } from "./aspect-ratio";
-import { VIDEO_GEN_ALIAS } from "./constants";
+import { VIDEO_DURATION_MAX_SECONDS, VIDEO_GEN_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import {
   getVideoGenModelById,
@@ -155,7 +155,12 @@ const { POST } = createEndpoint({
         columns: 12,
         options: [],
         // The repository snaps the requested length to one the route supports.
-        schema: z.number().int().min(1).max(120).optional(),
+        schema: z
+          .number()
+          .int()
+          .min(1)
+          .max(VIDEO_DURATION_MAX_SECONDS)
+          .optional(),
       }),
       aspectRatio: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

@@ -88,7 +88,10 @@ import {
 import { VIDEO_AUDIO_EXTRACT_ALIAS } from "next-vibe/agent/media/video-audio-extract/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/media/video-audio-mux/constants";
 import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/media/video-frame/constants";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import {
+  VIDEO_DURATION_MAX_SECONDS,
+  VIDEO_GEN_ALIAS,
+} from "next-vibe/agent/media/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import { VIDEO_TRIM_ALIAS } from "next-vibe/agent/media/video-trim/constants";
 import { VIDEO_UPSCALE_ALIAS } from "next-vibe/agent/media/video-upscale/pricing";
@@ -766,6 +769,21 @@ const MEDIA_MODEL_TOOLS: readonly {
     ids: new Set<string>(Object.values(MusicGenModelId)),
   },
 ];
+
+/** An id without the ".0" of a version: "seedance-2-0-mini" is seedance-2-mini. */
+const versionlessId = (id: string): string =>
+  id.toLowerCase().replace(/(\d)[.-]0(?=$|[.-])/g, "$1");
+
+/** The catalog id a differently written version number means, if only one. */
+function writtenModelId(requested: string, ids: ReadonlySet<string>): string {
+  if (ids.has(requested)) {
+    return requested;
+  }
+  const same = [...ids].filter(
+    (id) => versionlessId(id) === versionlessId(requested),
+  );
+  return same.length === 1 && same[0] !== undefined ? same[0] : requested;
+}
 
 /**
  * Infer the unique local catalog tool when a model omits `toolName`
@@ -1641,7 +1659,12 @@ export function unwrapSelfToolEnvelope(
       rawTarget.endsWith(`__${EXECUTE_TOOL_ALIAS}`));
   const target = viaDispatcher ? undefined : rawTarget;
   if (
-    rawTarget === toolName &&
+    (rawTarget === toolName ||
+      // A thread-naming hint read into another call: the arguments are all
+      // this tool's, none the rename's (glm-5.3 cortex-edit, prod 3yQjYq7f).
+      (rawTarget === THREAD_RENAME_ALIAS &&
+        !schemaFields.includes("title") &&
+        Object.keys(outerFields).length > 1)) &&
     !ownsToolName &&
     !Object.hasOwn(args, "input") &&
     Object.keys(outerFields).every(
@@ -2473,6 +2496,27 @@ export function renameToolFieldAliases(
     // Video and sound effects take seconds, music one of three lengths. A
     // model that sent seconds here means the nearest one (prod yTC83Lgl).
     result = { ...result, duration: musicDurationFor(musicSeconds) };
+  }
+  const mediaTool = MEDIA_MODEL_TOOLS.find(
+    ({ tool }) => toolName === tool || toolName.endsWith(`__${tool}`),
+  );
+  const mediaModel = result["model"];
+  if (mediaTool && typeof mediaModel === "string") {
+    const written = writtenModelId(mediaModel, mediaTool.ids);
+    if (written !== mediaModel) {
+      result = { ...result, model: written };
+    }
+  }
+  const videoSeconds = result["duration"];
+  if (
+    (toolName === VIDEO_GEN_ALIAS ||
+      toolName.endsWith(`__${VIDEO_GEN_ALIAS}`)) &&
+    typeof videoSeconds === "number" &&
+    videoSeconds > VIDEO_DURATION_MAX_SECONDS
+  ) {
+    // The tool gives a model the nearest length its route has, so a longer
+    // wish means the longest one (uncensored-lm, 300: prod pEKhxGjK).
+    result = { ...result, duration: VIDEO_DURATION_MAX_SECONDS };
   }
   const repeatedRename = result["input"];
   if (

@@ -19,6 +19,9 @@ export const VIDEO_GEN_TOOL_NAME = "video_gen" as const;
 
 export { DEFAULT_VIDEO_DURATION_SECONDS } from "./models";
 
+/** The longest clip a call may name; a route gives its nearest length. */
+export const VIDEO_DURATION_MAX_SECONDS = 120;
+
 export const DEFAULT_VIDEO_GEN_MODEL_SELECTION: VideoGenManualModelSelection = {
   selectionType: ModelSelectionType.MANUAL,
   manualModelId: VideoGenModelId.WAN_3_0_UNCENSORED,
