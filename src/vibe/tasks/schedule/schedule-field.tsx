@@ -95,7 +95,7 @@ export function ScheduleField({
   disabled = false,
   inForm = false,
   locale,
-}: ScheduleFieldProps): JSX.Element {
+}: ScheduleFieldProps): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useLogger();
   const { timeZone } = useViewerTimeZone();
@@ -194,20 +194,22 @@ export function ScheduleField({
     </Span>
   ) : null;
 
+  if (shown === "" && cronText === null) {
+    // Still loading: no schedule is claimed.
+    return null;
+  }
   if (cronText === null) {
-    // While the value loads the line stands there, and cannot be changed.
-    const schedule = line === "" ? newSchedule(timeZone, now) : line;
-    const rule = readChoices(schedule, cronTimeZone, timeZone, now);
+    const rule = readChoices(line, cronTimeZone, timeZone, now);
     return rule ? (
       <ScheduleChoices
         rule={rule}
-        isRule={parseRepeatRule(schedule) !== null}
+        isRule={parseRepeatRule(line) !== null}
         now={now}
         nextRun={nextRuns[0] ?? null}
         problem={problem}
         timeZone={timeZone}
         minIntervalMinutes={minIntervalMinutes}
-        disabled={disabled || line === ""}
+        disabled={disabled}
         locale={locale}
         onChange={show}
         onDone={flush}

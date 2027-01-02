@@ -204,9 +204,10 @@ export function describeRule(
         ),
       })
     : to === WHOLE_DAY.to &&
-        (rule.unit === "minutes"
-          ? 1440 % rule.every === 0 && from < rule.every
-          : 24 % rule.every === 0 && from < 60)
+        (from === WHOLE_DAY.from ||
+          (rule.unit === "minutes"
+            ? 1440 % rule.every === 0 && from < rule.every
+            : 24 % rule.every === 0 && from < 60))
       ? ""
       : t("cron.repeat.between", {
           from: clockName(from, locale),

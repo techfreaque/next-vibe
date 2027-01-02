@@ -279,6 +279,13 @@ describe("the sentence", () => {
     expect(say("every 5 weeks on sunday at 02:17", "pl-PL")).toBe("Co 5 tygodni, niedziela, godz. 02:17");
     expect(say("every 15 minutes", "de-DE")).toBe("Alle 15 Minuten");
   });
+  it("names no hours when it runs around the clock", () => {
+    const rule = completeRepeatRule("every 7 minutes", ZONE, NOW);
+    expect(rule && describeRule(rule, "en-US", ZONE, NOW)).toBe(
+      "Every 7 minutes",
+    );
+  });
+
   it("tells a typed cron line in the clock of the reader", () => {
     const told = (cron: string, zone = ZONE): string | null =>
       cronInZone(cron, "UTC", zone, NOW);
