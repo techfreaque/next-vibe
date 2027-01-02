@@ -17,7 +17,7 @@ import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { ThreadStreamingState } from "../../../chat/enum";
-import { useChatStore } from "../../../chat/hooks/store";
+import { onIncognitoThreadDeleted } from "../../../chat/incognito/storage";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
 import cancelDefinition from "../../cancel/definition";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
@@ -90,22 +90,18 @@ export function watchIncognitoDeparture(page: DeparturePage): void {
       );
     }
   });
-  useChatStore.subscribe((state, before) => {
-    if (!current || state.deletedThreadIds === before.deletedThreadIds) {
-      return;
-    }
-    const running = answering(current);
-    for (const threadId of state.deletedThreadIds) {
-      if (!before.deletedThreadIds.has(threadId) && running.has(threadId)) {
-        void executeMutation({
-          endpoint: cancelDefinition.POST,
-          logger: current.logger,
-          user: current.user,
-          locale: current.locale,
-          requestData: { threadId, messageId: unconfirmedMessage(threadId) },
-          pathParams: undefined,
-        });
-      }
+  // Not only a chat this page knows to be answering: after a reload it may
+  // not. A Stop with nothing running changes nothing.
+  onIncognitoThreadDeleted((threadId) => {
+    if (current) {
+      void executeMutation({
+        endpoint: cancelDefinition.POST,
+        logger: current.logger,
+        user: current.user,
+        locale: current.locale,
+        requestData: { threadId, messageId: unconfirmedMessage(threadId) },
+        pathParams: undefined,
+      });
     }
   });
 }

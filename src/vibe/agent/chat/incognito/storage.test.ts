@@ -508,7 +508,12 @@ it("writes only the touched thread and deletes a thread's key with it", async ()
   expect(
     (await storage.getMessagesForThread("t2", logger)).map((row) => row.id),
   ).toEqual(["b2"]);
+  const heard: string[] = [];
+  const stopListening = storage.onIncognitoThreadDeleted((id) => heard.push(id));
   await storage.deleteThread("t2", logger);
+  stopListening();
+  // The page stops a running answer of it (incognito-departure).
+  expect(heard).toEqual(["t2"]);
   // A page that still shows the chat leaves it instead of reading it again.
   const { useChatStore } = await import("../hooks/store");
   expect([...useChatStore.getState().deletedThreadIds]).toEqual(["t2"]);

@@ -1113,6 +1113,18 @@ export async function updateIncognitoFolder(
   return updated;
 }
 
+const deletionListeners = new Set<(threadId: string) => void>();
+
+/** Hears of every incognito chat a person deletes, before it is gone. */
+export function onIncognitoThreadDeleted(
+  listener: (threadId: string) => void,
+): () => void {
+  deletionListeners.add(listener);
+  return (): void => {
+    deletionListeners.delete(listener);
+  };
+}
+
 /**
  * Delete thread from storage. The open page hears of it here, before the chat
  * is gone, whoever deletes it: a page that still showed the chat read it again
@@ -1124,6 +1136,9 @@ export async function deleteThread(
 ): Promise<void> {
   const { useChatStore } = await import("../hooks/store");
   useChatStore.getState().markThreadDeleted(threadId);
+  for (const listener of deletionListeners) {
+    listener(threadId);
+  }
   const threads = await getMap(STORAGE_KEYS.THREADS, threadsMapSchema, logger);
   delete threads[threadId];
   await setItem(STORAGE_KEYS.THREADS, threads, logger);
