@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   title: "Napísať človeku",
   titleShort: "Kontaktujte nás",
   description:
-    "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nášmu tímu podpory. AI vytvorí tiket, len keď o to človek požiada alebo s tým súhlasí, nikdy nie o ňom ani o tom, čo píše, nahráva či vytvára, a nič si nevymýšľa. Najprv si človek prečíta celý text a potvrdí ho.",
+    "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nášmu tímu podpory.",
   category: "Systém",
   summary: "Spracuje kontaktný formulár a zaznamená údaje kontaktu",
   tags: {

@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   title: "Mit einem Menschen sprechen",
   titleShort: "Kontakt",
   description:
-    "Etwas funktioniert nicht oder du möchtest mit einem Menschen sprechen? Schreib unserem Support-Team. Eine KI eröffnet ein Ticket nur, wenn die Person darum bittet oder zustimmt, nie über die Person oder darüber, was sie schreibt, hochlädt oder erstellt, und erfindet nichts. Vorher liest die Person den ganzen Text und bestätigt ihn.",
+    "Etwas funktioniert nicht oder du möchtest mit einem Menschen sprechen? Schreib unserem Support-Team.",
   category: "System",
   summary: "Kontaktformular-Einreichungen mit Lead-Tracking verarbeiten",
   tags: {
