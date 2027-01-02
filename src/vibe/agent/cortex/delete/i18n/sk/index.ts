@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
         description: "Túto položku nemôžeš odstrániť.",
       },
       notFoundAt:
-        "Na {{path}} nič nie je. Vypíšte si priečinok cez cortex-list a použite cestu z výsledku.",
+        "Na tejto ceste nič nie je. Vypíšte si priečinok cez cortex-list a použite cestu z výsledku.",
       notFoundSimilar: "Na ceste {{path}} nič nie je. Podobné cesty: {{paths}}",
       notFound: {
         title: "Nenašlo sa",

@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
         "{{path}} सिर्फ़ पढ़ने के लिए है, इसे डिलीट नहीं किया जा सकता। सिर्फ़ आपकी यादों और दस्तावेज़ों की फ़ाइलें और फ़ोल्डर डिलीट हो सकते हैं।",
       forbidden: { title: "एक्सेस नहीं है", description: "इसे हटाया नहीं जा सकता" },
       notFoundAt:
-        "{{path}} पर कुछ नहीं है। cortex-list से उसका फ़ोल्डर देखें और वहाँ से मिला पथ इस्तेमाल करें।",
+        "उस पथ पर कुछ नहीं है। cortex-list से उसका फ़ोल्डर देखें और वहाँ से मिला पथ इस्तेमाल करें।",
       notFoundSimilar: "{{path}} पर कुछ नहीं है। मिलते-जुलते पाथ: {{paths}}",
       notFound: { title: "नहीं मिला", description: "इस पाथ पर कुछ नहीं है" },
       server: { title: "सर्वर एरर", description: "कुछ टूट गया" },

@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
         description: "Darfst du nicht löschen",
       },
       notFoundAt:
-        "Unter {{path}} liegt nichts. Liste den Ordner mit cortex-list auf und nimm einen Pfad aus dem Ergebnis.",
+        "Unter diesem Pfad liegt nichts. Liste den Ordner mit cortex-list auf und nimm einen Pfad aus dem Ergebnis.",
       notFoundSimilar: "Unter {{path}} liegt nichts. Ähnliche Pfade: {{paths}}",
       notFound: {
         title: "Nicht gefunden",

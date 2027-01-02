@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
         description: "Você não pode excluir este item",
       },
       notFoundAt:
-        "Não há nada em {{path}}. Liste a pasta com cortex-list e use um caminho que ele devolver.",
+        "Não há nada nesse caminho. Liste a pasta com cortex-list e use um caminho que ele devolver.",
       notFoundSimilar: "Não há nada em {{path}}. Caminhos parecidos: {{paths}}",
       notFound: {
         title: "Não encontrado",

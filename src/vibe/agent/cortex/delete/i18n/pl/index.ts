@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
         description: "Nie możesz tego usunąć",
       },
       notFoundAt:
-        "Pod {{path}} nic nie ma. Wyświetl ten folder przez cortex-list i użyj ścieżki z wyniku.",
+        "Pod tą ścieżką nic nie ma. Wyświetl ten folder przez cortex-list i użyj ścieżki z wyniku.",
       notFoundSimilar:
         "Pod {{path}} niczego nie ma. Podobne ścieżki: {{paths}}",
       notFound: { title: "Nie znaleziono", description: "Nic pod tą ścieżką" },

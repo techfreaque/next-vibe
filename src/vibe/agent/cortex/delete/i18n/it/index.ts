@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
         description: "Non riesco a cancellare questo",
       },
       notFoundAt:
-        "In {{path}} non c'è niente. Elenca la cartella con cortex-list e usa un percorso che restituisce.",
+        "In quel percorso non c'è niente. Elenca la cartella con cortex-list e usa un percorso che restituisce.",
       notFoundSimilar: "Non c'è nulla in {{path}}. Percorsi simili: {{paths}}",
       notFound: {
         title: "Non trovato",

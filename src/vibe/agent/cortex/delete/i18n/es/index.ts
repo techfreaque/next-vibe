@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
         description: "No puedo borrar esto.",
       },
       notFoundAt:
-        "No hay nada en {{path}}. Lista su carpeta con cortex-list y usa una ruta que devuelva.",
+        "No hay nada en esa ruta. Lista su carpeta con cortex-list y usa una ruta que devuelva.",
       notFoundSimilar: "No hay nada en {{path}}. Rutas parecidas: {{paths}}",
       notFound: { title: "No encontrado", description: "Nada en este camino" },
       server: { title: "Error del servidor", description: "Algo rompió." },

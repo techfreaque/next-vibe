@@ -290,7 +290,7 @@ export class CortexDeleteRepository {
           });
           return withRouteFailureSource(
             fail({
-              message: t("delete.errors.notFoundAt", { path }),
+              message: t("delete.errors.notFoundAt"),
               errorType: ErrorResponseTypes.NOT_FOUND,
             }),
             "handler-result",
@@ -384,7 +384,7 @@ export class CortexDeleteRepository {
                   path,
                   paths: similarPaths.join(", "),
                 })
-              : t("delete.errors.notFoundAt", { path }),
+              : t("delete.errors.notFoundAt"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",
