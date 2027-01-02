@@ -716,7 +716,6 @@ export const videoGenModelDefinitions: Record<
         supportedAspectRatios: ["16:9", "9:16", "1:1"], // updated: 2026-04-04 from modelslab.com
         minDurationSeconds: 3, // updated: 2026-07-02 from modelslab.com
         maxDurationSeconds: 15, // updated: 2026-07-02 from modelslab.com
-        supportedDurations: ["3", "5", "10", "15"], // updated: 2026-07-02 from modelslab.com
         defaultDurationSeconds: 5,
       },
       {
@@ -727,21 +726,6 @@ export const videoGenModelDefinitions: Record<
         defaultDurationSeconds: 5,
         minDurationSeconds: 3,
         maxDurationSeconds: 15,
-        supportedDurations: [
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8",
-          "9",
-          "10",
-          "11",
-          "12",
-          "13",
-          "14",
-          "15",
-        ],
         supportedResolutions: ["720p"],
         supportedAspectRatios: ["16:9", "9:16", "1:1"],
         supportedSizes: ["1280x720", "720x1280", "720x720"],
@@ -1265,7 +1249,6 @@ export const videoGenModelDefinitions: Record<
         supportedResolutions: ["720p"], // updated: 2026-07-10 from modelslab.com
         minDurationSeconds: 1, // updated: 2026-04-04 from modelslab.com
         maxDurationSeconds: 15, // updated: 2026-04-04 from modelslab.com
-        supportedDurations: ["1", "15"], // updated: 2026-07-10 from modelslab.com
         defaultDurationSeconds: 5,
       },
       {
@@ -1276,23 +1259,6 @@ export const videoGenModelDefinitions: Record<
         defaultDurationSeconds: 5,
         minDurationSeconds: 1,
         maxDurationSeconds: 15,
-        supportedDurations: [
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8",
-          "9",
-          "10",
-          "11",
-          "12",
-          "13",
-          "14",
-          "15",
-        ],
         supportedResolutions: ["480p", "720p"],
         supportedAspectRatios: [
           "16:9",
@@ -1356,9 +1322,8 @@ export const videoGenModelDefinitions: Record<
         requiresFrameImage: true, // ModelsLab image-to-video route
         creditCostPerSecond: 8.4, // updated: 2026-12-01 from modelslab.com (720p tariff; 480p is 6)
         supportedFrameImages: ["first_frame"], // updated: 2026-11-13 from modelslab.com
-        minDurationSeconds: 1, // updated: 2026-04-04 from modelslab.com
+        minDurationSeconds: 4, // the API refuses less (see the price fetcher)
         maxDurationSeconds: 15, // updated: 2026-04-04 from modelslab.com
-        supportedDurations: ["1", "15"], // updated: 2026-07-10 from modelslab.com
         supportedResolutions: ["720p"], // updated: 2027-01-01, the adapter sends it as "HD"
         defaultDurationSeconds: 5,
       },
@@ -1368,9 +1333,8 @@ export const videoGenModelDefinitions: Record<
         providerModel: "grok-i2v",
         creditCostPerSecond: 13.4696, // updated: 2026-12-04 from unbottled.ai
         defaultDurationSeconds: 5,
-        minDurationSeconds: 1,
+        minDurationSeconds: 4, // the API refuses less (see the price fetcher)
         maxDurationSeconds: 15,
-        supportedDurations: ["1", "15"],
         supportedResolutions: ["720p"],
       },
     ],

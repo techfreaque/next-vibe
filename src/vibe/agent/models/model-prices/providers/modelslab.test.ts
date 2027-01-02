@@ -9,9 +9,11 @@ import {
 } from "@/products/constants";
 
 import {
+  resolveVideoClipSeconds,
   videoClipCredits,
   videoGenModelDefinitions,
   VideoGenModelId,
+  videoGenModelOptions,
 } from "../../../media/video-generation/models";
 import { ApiProvider } from "../../models";
 import { ModelslabPriceFetcher } from "./modelslab";
@@ -73,6 +75,16 @@ async function mockModelPage(request: RequestInfo | URL): Promise<Response> {
         model_price: "0.030000",
         model_price_type: "per_generation",
       });
+    case "/models/xai/grok-imagine-image-to-video":
+      return modelPage({
+        model_id: "grok-imagine-video-i2v",
+        model_price: "0.07",
+        model_price_type: "per_second",
+      });
+    case "/models/xai/grok-imagine-image-to-video/llms.txt":
+      return new Response(
+        "- **`duration`** (required): Supported duration is in range of 1 to 15 seconds\n  - Type: number (range: 1-15)\n",
+      );
     default:
       return new Response(null, { status: 404 });
   }
@@ -138,6 +150,20 @@ describe("published ModelsLab video prices", () => {
           tsLiteral: '{"1080p":7, "2K":14, "4K":28}',
         }),
       );
+      // A range stays a range: as the list "1, 15" it turned 5 s into 1 s.
+      const grok = (result.settingsUpdates ?? []).filter(
+        (update) => update.providerModel === "grok-i2v",
+      );
+      expect(grok.map((update) => [update.field, update.tsLiteral])).toEqual([
+        ["minDurationSeconds", "4"],
+        ["maxDurationSeconds", "15"],
+      ]);
+      for (const route of videoGenModelOptions.filter(
+        (option) => option.id === VideoGenModelId.GROK_I2V,
+      )) {
+        expect(resolveVideoClipSeconds(route, 5)).toBe(5);
+        expect(resolveVideoClipSeconds(route, 2)).toBe(4);
+      }
       expect(result.failures).toContainEqual(
         expect.objectContaining({
           modelId: VideoGenModelId.WAN_2_7_T2V,

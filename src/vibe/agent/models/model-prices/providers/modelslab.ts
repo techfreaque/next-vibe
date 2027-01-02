@@ -401,6 +401,8 @@ function implausiblePriceReason(params: {
 interface ParsedSettings {
   /** Duration options in seconds (e.g. [5, 10, 15]) */
   durations?: number[];
+  /** Any whole second between the two is accepted ("Type: number"). */
+  durationRange?: { min: number; max: number };
   /** Resolution options (e.g. ["720p", "1080p"]) */
   resolutions?: string[];
   /** Aspect ratio options (e.g. ["16:9", "9:16"]) */
@@ -408,6 +410,14 @@ interface ParsedSettings {
   /** The API takes an `init_image` parameter (image-to-video / image input) */
   acceptsInitImage?: boolean;
 }
+
+/**
+ * Floors the API enforces above the page's own range. grok-i2v: "The duration
+ * field must be at least 4" (prod 2026-12-29), its llms.txt says 1.
+ */
+const REFUSED_BELOW_SECONDS: Readonly<Partial<Record<string, number>>> = {
+  "grok-i2v": 4,
+};
 
 /**
  * Extract a parameter section from llms.txt text.
@@ -508,8 +518,16 @@ function parseSettingsFromLlmsTxt(text: string): ParsedSettings {
   settings.acceptsInitImage = /^-\s*\*\*`init_image`\*\*/m.test(text);
 
   // === Duration ===
+  // A range is read first: taken as a list it offers only its two ends, so a
+  // 5 s request was sent as 1 s.
   const durSection = extractParamSection(text, "duration");
-  if (durSection) {
+  const range =
+    /duration[^.]*?(?:range(?:\s+of)?\s*:?|from)\s*(\d{1,2})\s*(?:to|-)\s*(\d{1,2})\b/i.exec(
+      durSection ?? text,
+    );
+  if (range) {
+    settings.durationRange = { min: Number(range[1]), max: Number(range[2]) };
+  } else if (durSection) {
     // Check for select options: "5, 10, 15" or "5s, 10s, 15s" or "4s, 8s, 12s"
     const selectNums = [...durSection.matchAll(/\b(\d{1,2})s?\b/g)]
       .map((m) => parseInt(m[1] ?? "0", 10))
@@ -517,19 +535,6 @@ function parseSettingsFromLlmsTxt(text: string): ParsedSettings {
 
     if (selectNums.length > 0) {
       settings.durations = [...new Set(selectNums)].toSorted((a, b) => a - b);
-    }
-  }
-  // Fallback: look for "duration" with range "1-15" or "1 to 15"
-  if (!settings.durations) {
-    const rangePattern =
-      /duration[^.]*?(?:range\s*(?:of\s*)?|from\s+)(\d+)\s*(?:to|-)\s*(\d+)\s*(?:seconds?)?/i;
-    const rangeMatch = rangePattern.exec(text);
-    if (rangeMatch) {
-      const min = parseInt(rangeMatch[1] ?? "0", 10);
-      const max = parseInt(rangeMatch[2] ?? "0", 10);
-      if (min > 0 && max > 0 && max <= 60) {
-        settings.durations = [min, max];
-      }
     }
   }
 
@@ -897,6 +902,24 @@ export class ModelslabPriceFetcher extends PriceFetcher {
             tsLiteral: String(minDur),
             source: llmsUrl,
           });
+        }
+
+        if (config.isVideo && settings.durationRange) {
+          const { min, max } = settings.durationRange;
+          for (const [bound, seconds] of [
+            [
+              "minDurationSeconds",
+              Math.max(min, REFUSED_BELOW_SECONDS[config.providerModel] ?? 0),
+            ],
+            ["maxDurationSeconds", max],
+          ] as const) {
+            settingsUpdates.push({
+              providerModel: config.providerModel,
+              field: bound,
+              tsLiteral: String(seconds),
+              source: llmsUrl,
+            });
+          }
         }
 
         // Resolution settings - video only
