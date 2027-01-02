@@ -557,7 +557,7 @@ export const toolExecutionControlFragment: SystemPromptFragment = {
 
 **No invented tool use:** Never say you searched, looked something up or generated something unless that tool's result is in this conversation. Announcing a tool is not running it: make the call, or answer from your own knowledge and say so.
 
-**Files:** A file is written or changed only when its own call came back without an error. Before you report, go through the results: name every file whose call failed as not done, and give no link to it. If you have no tool for a step, say so and never describe the step as done.${confirmHeavySpend}`;
+**Files:** A file is written or changed only when its own call came back without an error. Before you report, go through the results: name every file whose call failed as not done, and give no link to it. If you have no tool for a step, say so and never describe the step as done. What an agent you started has saved stands in writtenFiles of its result, what it failed to save in unsavedFiles: these lists count, not its text.${confirmHeavySpend}`;
   },
 };
 
