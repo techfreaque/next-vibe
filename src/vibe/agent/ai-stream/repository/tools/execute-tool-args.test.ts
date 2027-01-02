@@ -4042,6 +4042,21 @@ describe("renameToolFieldAliases against the tool's fields", () => {
     ).toHaveProperty("pinned");
   });
 
+  it("drops the skills filter from a favorites search when it means the own list (prod ONVYm0EP)", () => {
+    for (const sourceFilter of ["my", "enums.source.all", ""]) {
+      expect(
+        renameToolFieldAliases("favorites", null, {
+          query: "coder",
+          sourceFilter,
+        }),
+      ).toEqual({ query: "coder" });
+    }
+    // Another source is not what this list holds, so validation names it.
+    expect(
+      renameToolFieldAliases("favorites", null, { sourceFilter: "community" }),
+    ).toHaveProperty("sourceFilter");
+  });
+
   it("drops a caption next to a picture's prompt (prod efLshwn8)", () => {
     expect(
       renameToolFieldAliases("generate_image", null, {

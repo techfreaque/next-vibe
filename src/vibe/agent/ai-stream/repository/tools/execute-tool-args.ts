@@ -116,6 +116,7 @@ import {
   FAVORITE_DELETE_ALIAS,
   FAVORITE_GET_ALIAS,
   FAVORITE_UPDATE_ALIAS,
+  FAVORITES_LIST_ALIAS,
 } from "next-vibe/agent/skills/favorites/constants";
 import {
   FETCH_URL_ALIAS,
@@ -2155,6 +2156,9 @@ function withoutRenameExtras(
   return result;
 }
 
+/** Skill source filter values that mean the caller's own or everything. */
+const OWN_LIST_FILTER = /^(?:enums\.source\.)?(?:my|all)?$/i;
+
 /** Flat model ids a favorite call sends, and the selection field each means. */
 const FAVORITE_MODEL_FIELDS = [
   ["modelId", "modelSelection"],
@@ -2621,6 +2625,14 @@ export function renameToolFieldAliases(
     toolName === FAVORITE_UPDATE_ALIAS
   ) {
     result = withFavoriteFields(result);
+  }
+  if (toolName === FAVORITES_LIST_ALIAS && "sourceFilter" in result) {
+    // The filter of the skills list. Favorites are all the caller's own, so
+    // "my" and "all" ask for nothing else (prod 2027-01-02 ONVYm0EP).
+    const filter = result["sourceFilter"];
+    if (typeof filter === "string" && OWN_LIST_FILTER.test(filter.trim())) {
+      result = without(result, "sourceFilter");
+    }
   }
   if (
     toolName === CORTEX_EDIT_ALIAS &&
