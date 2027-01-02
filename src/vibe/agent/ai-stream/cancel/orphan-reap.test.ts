@@ -41,6 +41,20 @@ async function readState(
   return { state: row?.state ?? null, runId: row?.runId ?? null };
 }
 
+/** Test files share a database: another one's sweep may win the claim and still be ending the turn. */
+async function settledState(threadId: string): ReturnType<typeof readState> {
+  const deadline = Date.now() + 10_000;
+  let current = await readState(threadId);
+  while (
+    current.state !== ThreadStreamingState.IDLE &&
+    Date.now() < deadline
+  ) {
+    await Bun.sleep(50);
+    current = await readState(threadId);
+  }
+  return current;
+}
+
 /** Two looks a beat apart, as the worker takes them. */
 async function sweepTwice(): Promise<void> {
   const seen: SeenLeases = new Map();
@@ -90,7 +104,7 @@ describe("POST /agent/ai-stream/cancel - orphaned stream", () => {
     );
 
     await sweepTwice();
-    const current = await readState(threadId);
+    const current = await settledState(threadId);
     expect(current.state).toBe(ThreadStreamingState.IDLE);
     expect(current.runId).toBeNull();
   }, 20_000);
@@ -147,7 +161,7 @@ describe("POST /agent/ai-stream/cancel - repeat cancel while aborting", () => {
       .set({ streamingHeartbeatAt: new Date(Date.now() - CHAT_RUN_LEASE_MS - 1000) })
       .where(eq(chatThreads.id, threadId));
     await sweepTwice();
-    const current = await readState(threadId);
+    const current = await settledState(threadId);
     expect(current.state).toBe(ThreadStreamingState.IDLE);
     expect(current.runId).toBeNull();
   }, 40_000);

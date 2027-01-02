@@ -544,7 +544,19 @@ describe("stale-run reaper", () => {
         logger,
         seen,
       );
-      return (await threadRow(threadId)).runId;
+      // Test files share a database: another one's sweep may win the claim and
+      // still be ending the turn.
+      const deadline = Date.now() + 10_000;
+      let { runId } = await threadRow(threadId);
+      while (
+        runId !== null &&
+        runId !== runIdOf(threadId) &&
+        Date.now() < deadline
+      ) {
+        await Bun.sleep(50);
+        ({ runId } = await threadRow(threadId));
+      }
+      return runId;
     };
 
     beforeEach(async () => {
