@@ -17,8 +17,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     planClash: {
-      leave: "En congé",
-      leaveAsked: "Congé demandé",
+      off: "Absent",
       holiday: "Jour férié",
       notScheduled: "Non prévu",
       trip: "En déplacement",
@@ -98,7 +97,7 @@ export const translations: typeof enTranslations = {
     add: {
       title: "Planifier une intervention",
       description:
-        "Placez une ou plusieurs personnes sur un projet pour un jour.",
+        "Placez une ou plusieurs personnes sur un projet, pour un ou plusieurs jours.",
       submit: "Planifier",
       success: {
         title: "Intervention planifiée",
@@ -134,8 +133,9 @@ export const translations: typeof enTranslations = {
       },
     },
     fields: {
-      startTime: "Début du travail sur place.",
-      endTime: "Fin du travail. Une fin avant le début tombe le lendemain.",
+      startTime:
+        "Début de l’intervention. Vide : les derniers horaires de ce projet, sinon les horaires habituels de la personne.",
+      endTime: "Fin de l’intervention. Vide : comme pour le début.",
       project: "Le projet concerné.",
       task: "Une tâche de ce projet, si utile.",
       person: "Qui intervient.",
@@ -146,8 +146,13 @@ export const translations: typeof enTranslations = {
           "N’importe quel jour de la semaine. Sans choix : cette semaine.",
       },
       date: {
-        label: "Jour",
-        description: "Le jour de l’intervention.",
+        label: "Du",
+        description: "Le premier jour de l’intervention.",
+      },
+      toDate: {
+        label: "Au",
+        description:
+          "Le dernier jour. Vide : un seul jour. Les jours non travaillés et fériés entre les deux sont laissés de côté.",
       },
       note: {
         label: "Note",
@@ -172,6 +177,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Jours écartés",
       clashCount: "Interventions en conflit",
       people: "Personnes",
       assignments: "Interventions",
@@ -179,6 +185,7 @@ export const translations: typeof enTranslations = {
       copied: "Interventions copiées",
     },
     widget: {
+      nothingPlanned: "Rien n’a été planifié",
       planFor: "Planifier une intervention pour {{name}} le {{day}}",
       jobs: "Interventions : {{count}}",
       clashes: "En conflit : {{count}}",
@@ -195,6 +202,8 @@ export const translations: typeof enTranslations = {
       showWeek: "Voir cette semaine",
     },
     errors: {
+      range: "Le dernier jour précède le premier.",
+      rangeTooLong: "{{days}} jours au maximum en une fois.",
       projectCancelled: "Ce projet est annulé.",
       taskOfProject: "Cette tâche appartient à un autre projet.",
       employee:

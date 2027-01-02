@@ -219,16 +219,14 @@ export const {
   options: PlanClashOptions,
   Value: PlanClashValue,
 } = createEnumOptions(scopedTranslation, {
-  LEAVE: "enums.planClash.leave",
-  LEAVE_ASKED: "enums.planClash.leaveAsked",
+  OFF: "enums.planClash.off",
   HOLIDAY: "enums.planClash.holiday",
   NOT_SCHEDULED: "enums.planClash.notScheduled",
   TRIP: "enums.planClash.trip",
   DOUBLE_BOOKED: "enums.planClash.doubleBooked",
 });
 export const PlanClashDB = [
-  PlanClash.LEAVE,
-  PlanClash.LEAVE_ASKED,
+  PlanClash.OFF,
   PlanClash.HOLIDAY,
   PlanClash.NOT_SCHEDULED,
   PlanClash.TRIP,

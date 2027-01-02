@@ -17,8 +17,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     planClash: {
-      leave: "Im Urlaub",
-      leaveAsked: "Urlaub beantragt",
+      off: "Fehlt",
       holiday: "Feiertag",
       notScheduled: "Nicht eingeteilt",
       trip: "Auf Dienstreise",
@@ -98,7 +97,7 @@ export const translations: typeof enTranslations = {
     add: {
       title: "Einsatz planen",
       description:
-        "Eine oder mehrere Personen für einen Tag auf ein Projekt setzen.",
+        "Eine oder mehrere Personen für einen oder mehrere Tage auf ein Projekt setzen.",
       submit: "Einplanen",
       success: {
         title: "Einsatz geplant",
@@ -135,8 +134,9 @@ export const translations: typeof enTranslations = {
       },
     },
     fields: {
-      startTime: "Beginn der Arbeit vor Ort.",
-      endTime: "Ende der Arbeit. Ein Ende vor dem Beginn liegt am Folgetag.",
+      startTime:
+        "Wann der Einsatz beginnt. Leer: die letzten Zeiten dieses Projekts, sonst die übliche Arbeitszeit der Person.",
+      endTime: "Wann er endet. Leer: wie beim Beginn.",
       project: "Für welches Projekt gearbeitet wird.",
       task: "Eine Aufgabe aus diesem Projekt, falls nötig.",
       person: "Wer den Einsatz übernimmt.",
@@ -146,8 +146,13 @@ export const translations: typeof enTranslations = {
         description: "Ein beliebiger Tag der Woche. Ohne Angabe: diese Woche.",
       },
       date: {
-        label: "Tag",
-        description: "Der Tag des Einsatzes.",
+        label: "Von",
+        description: "Der erste Tag des Einsatzes.",
+      },
+      toDate: {
+        label: "Bis",
+        description:
+          "Der letzte Tag. Leer: nur ein Tag. Freie Tage und Feiertage dazwischen werden ausgelassen.",
       },
       note: {
         label: "Notiz",
@@ -172,6 +177,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Ausgelassen",
       clashCount: "Einsätze mit Konflikt",
       people: "Personen",
       assignments: "Einsätze",
@@ -179,6 +185,7 @@ export const translations: typeof enTranslations = {
       copied: "Kopierte Einsätze",
     },
     widget: {
+      nothingPlanned: "Nichts eingeplant",
       planFor: "Einsatz für {{name}} am {{day}} planen",
       jobs: "Einsätze: {{count}}",
       clashes: "Mit Konflikt: {{count}}",
@@ -195,6 +202,8 @@ export const translations: typeof enTranslations = {
       showWeek: "Diese Woche ansehen",
     },
     errors: {
+      range: "Der letzte Tag liegt vor dem ersten.",
+      rangeTooLong: "Höchstens {{days}} Tage auf einmal.",
       projectCancelled: "Dieses Projekt ist abgebrochen.",
       taskOfProject: "Diese Aufgabe gehört zu einem anderen Projekt.",
       employee:

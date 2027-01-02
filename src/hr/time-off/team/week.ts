@@ -35,14 +35,14 @@ export async function loadTeamWeek({
   locale,
 }: {
   companyId: string;
-  /** Monday to Sunday. */
+  /** Consecutive days in order: a week, or the days of a longer job. */
   week: readonly string[];
   /** Only these employees; undefined: all of the company. */
   visible?: string[];
   departmentId?: string;
   locale: CountryLanguage;
 }): Promise<TimeOffTeamResponseOutput["people"]> {
-  const [monday, sunday] = [week[0] ?? "", week[6] ?? ""];
+  const [monday, sunday] = [week[0] ?? "", week.at(-1) ?? ""];
   const [company] = await db
     .select({ country: companies.country, region: companies.region })
     .from(companies)

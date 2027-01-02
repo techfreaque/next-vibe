@@ -23,14 +23,14 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/time-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo } from "react";
+import { type JSX, useMemo } from "react";
 
 import { formatWeekday } from "@/hr/shared/format";
 
 import projectDefinition from "../../project/[projectId]/get/definition";
 import { ProjectsBackButton } from "../../shared/widget-parts";
 import { useCompanyEmployees } from "../shared/employees";
-import { PlanJobs } from "../shared/jobs";
+import { PlanJobs, PlanSkipped } from "../shared/jobs";
 import type definition from "./definition";
 
 export function PlanAddWidget({
@@ -63,16 +63,6 @@ export function PlanAddWidget({
     .read?.data?.companyId;
   const employees = useCompanyEmployees(companyId);
 
-  // A usual working day, until other times are entered.
-  useEffect(() => {
-    if (!form.getValues("startTime")) {
-      form.setValue("startTime", "08:00");
-    }
-    if (!form.getValues("endTime")) {
-      form.setValue("endTime", "16:00");
-    }
-  }, [form]);
-
   const toggle = (id: string): void => {
     form.setValue(
       "employeeIds",
@@ -99,13 +89,19 @@ export function PlanAddWidget({
       >
         <ResultBanner
           variant="success"
-          title={t("plan.add.success.title")}
+          title={t(
+            data.added.length > 0
+              ? "plan.add.success.title"
+              : "plan.widget.nothingPlanned",
+          )}
           message={
             data.alreadyPlanned > 0
               ? t("plan.widget.alreadyPlanned", {
                   count: String(data.alreadyPlanned),
                 })
-              : t("plan.add.success.description")
+              : data.added.length > 0
+                ? t("plan.add.success.description")
+                : ""
           }
         />
         <PlanJobs
@@ -114,6 +110,7 @@ export function PlanAddWidget({
             `${job.employeeName} · ${formatWeekday(job.date, locale)}`
           }
         />
+        <PlanSkipped skipped={data.skipped} />
       </AdminForm>
     );
   }
@@ -130,12 +127,14 @@ export function PlanAddWidget({
       }
     >
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <Div className="@lg:col-span-2">
-          <DateFieldWidget
-            fieldName="date"
-            field={withValue(c.date, undefined, null)}
-          />
-        </Div>
+        <DateFieldWidget
+          fieldName="date"
+          field={withValue(c.date, undefined, null)}
+        />
+        <DateFieldWidget
+          fieldName="toDate"
+          field={withValue(c.toDate, undefined, null)}
+        />
         <TimeFieldWidget fieldName="startTime" field={c.startTime} />
         <TimeFieldWidget fieldName="endTime" field={c.endTime} />
         <EntityPickerFieldWidget

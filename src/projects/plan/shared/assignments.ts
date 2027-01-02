@@ -1,6 +1,6 @@
 /**
- * Assignments of the weekly plan with what speaks against each: leave, holiday
- * or a trip from HR, and a second job at the same time.
+ * Assignments of the weekly plan with what speaks against each: absence,
+ * holiday or a trip from HR, and a second job at the same time.
  */
 
 import "server-only";
@@ -20,8 +20,9 @@ import { PlanClash, type PlanClashValue } from "../../enum";
 import type { PlanAssignment } from "./fields";
 
 const DAY_CLASH: Partial<Record<string, typeof PlanClashValue>> = {
-  [TeamDayState.AWAY]: PlanClash.LEAVE,
-  [TeamDayState.REQUESTED]: PlanClash.LEAVE_ASKED,
+  // One word for any absence: the plan never hints at its kind.
+  [TeamDayState.AWAY]: PlanClash.OFF,
+  [TeamDayState.REQUESTED]: PlanClash.OFF,
   [TeamDayState.HOLIDAY]: PlanClash.HOLIDAY,
   [TeamDayState.FREE]: PlanClash.NOT_SCHEDULED,
   [TeamDayState.TRIP]: PlanClash.TRIP,

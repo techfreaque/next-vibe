@@ -17,8 +17,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     planClash: {
-      leave: "छुट्टी पर",
-      leaveAsked: "छुट्टी मांगी गई",
+      off: "अनुपस्थित",
       holiday: "सार्वजनिक अवकाश",
       notScheduled: "ड्यूटी नहीं",
       trip: "काम के दौरे पर",
@@ -97,7 +96,7 @@ export const translations: typeof enTranslations = {
     },
     add: {
       title: "काम तय करें",
-      description: "एक या कई लोगों को किसी दिन के लिए प्रोजेक्ट पर लगाएं।",
+      description: "एक या कई लोगों को एक या कई दिनों के लिए किसी प्रोजेक्ट पर लगाएं।",
       submit: "तय करें",
       success: {
         title: "काम तय हो गया",
@@ -131,8 +130,9 @@ export const translations: typeof enTranslations = {
       },
     },
     fields: {
-      startTime: "साइट पर काम कब शुरू होता है।",
-      endTime: "कब खत्म होता है। शुरू से पहले का समय अगले दिन माना जाता है।",
+      startTime:
+        "काम कब शुरू होता है। खाली: इस प्रोजेक्ट का पिछला समय, नहीं तो व्यक्ति का सामान्य समय।",
+      endTime: "काम कब ख़त्म होता है। खाली: शुरुआत की तरह।",
       project: "काम किस प्रोजेक्ट का है।",
       task: "ज़रूरत हो तो उस प्रोजेक्ट का एक टास्क।",
       person: "काम कौन करेगा।",
@@ -142,8 +142,13 @@ export const translations: typeof enTranslations = {
         description: "सप्ताह का कोई भी दिन। खाली हो तो: यह सप्ताह।",
       },
       date: {
-        label: "दिन",
-        description: "काम का दिन।",
+        label: "कब से",
+        description: "काम का पहला दिन।",
+      },
+      toDate: {
+        label: "कब तक",
+        description:
+          "आख़िरी दिन। खाली: सिर्फ़ एक दिन। बीच के ग़ैर-कामकाजी दिन और अवकाश छोड़ दिए जाते हैं।",
       },
       note: {
         label: "नोट",
@@ -167,6 +172,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "छोड़े गए दिन",
       clashCount: "टकराव वाले काम",
       people: "लोग",
       assignments: "काम",
@@ -174,6 +180,7 @@ export const translations: typeof enTranslations = {
       copied: "कॉपी हुए काम",
     },
     widget: {
+      nothingPlanned: "कुछ भी तय नहीं हुआ",
       planFor: "{{day}} को {{name}} के लिए काम तय करें",
       jobs: "काम: {{count}}",
       clashes: "टकराव वाले: {{count}}",
@@ -190,6 +197,8 @@ export const translations: typeof enTranslations = {
       showWeek: "वह सप्ताह देखें",
     },
     errors: {
+      range: "आख़िरी दिन पहले दिन से पहले है।",
+      rangeTooLong: "एक बार में ज़्यादा से ज़्यादा {{days}} दिन।",
       projectCancelled: "यह प्रोजेक्ट रद्द है।",
       taskOfProject: "वह टास्क दूसरे प्रोजेक्ट का है।",
       employee: "वह व्यक्ति इस कंपनी का सक्रिय कर्मचारी नहीं है।",

@@ -15,8 +15,7 @@ export const translations = {
   },
   enums: {
     planClash: {
-      leave: "On leave",
-      leaveAsked: "Leave asked for",
+      off: "Off",
       holiday: "Public holiday",
       notScheduled: "Not scheduled",
       trip: "On a business trip",
@@ -95,7 +94,8 @@ export const translations = {
     },
     add: {
       title: "Plan a job",
-      description: "Put one or several people on a project for a day.",
+      description:
+        "Put one or several people on a project, for one day or several.",
       submit: "Plan it",
       success: {
         title: "Job planned",
@@ -130,8 +130,9 @@ export const translations = {
       },
     },
     fields: {
-      startTime: "When the job starts on site.",
-      endTime: "When it ends. An end before the start is on the next day.",
+      startTime:
+        "When the job starts. Empty: the last times of this project, else the person’s usual hours.",
+      endTime: "When it ends. Empty: as for the start.",
       project: "Which project the work is for.",
       task: "One task of that project, if it helps.",
       person: "Who does the job.",
@@ -141,8 +142,13 @@ export const translations = {
         description: "Any day of the week. Without one: this week.",
       },
       date: {
-        label: "Day",
-        description: "The day of the job.",
+        label: "From",
+        description: "The first day of the job.",
+      },
+      toDate: {
+        label: "Until",
+        description:
+          "The last day. Empty: one day. Days off and holidays in between are left out.",
       },
       note: {
         label: "Note",
@@ -167,6 +173,7 @@ export const translations = {
       },
     },
     response: {
+      skipped: "Left out",
       clashCount: "Jobs with a clash",
       people: "People",
       assignments: "Jobs",
@@ -174,6 +181,7 @@ export const translations = {
       copied: "Copied jobs",
     },
     widget: {
+      nothingPlanned: "Nothing planned",
       planFor: "Plan a job for {{name}} on {{day}}",
       jobs: "Jobs: {{count}}",
       clashes: "With a clash: {{count}}",
@@ -190,6 +198,8 @@ export const translations = {
       showWeek: "Show that week",
     },
     errors: {
+      range: "The last day is before the first.",
+      rangeTooLong: "At most {{days}} days at once.",
       projectCancelled: "This project is cancelled.",
       taskOfProject: "That task belongs to another project.",
       employee: "That person is not an active employee of this company.",

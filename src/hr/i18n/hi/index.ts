@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     },
     teamDay: {
       there: "मौजूद",
-      away: "छुट्टी पर",
+      away: "अनुपस्थित",
       trip: "काम से यात्रा पर",
       requested: "छुट्टी माँगी है",
       holiday: "सार्वजनिक छुट्टी",
@@ -791,7 +791,7 @@ export const translations: typeof enTranslations = {
     previousWeek: "पिछला हफ़्ता",
     nextWeek: "अगला हफ़्ता",
     today: "आज",
-    away: "छुट्टी पर ({{count}})",
+    away: "अनुपस्थित ({{count}})",
     there: "काम पर ({{count}})",
     off: "उस दिन काम नहीं ({{count}})",
     trip: "काम से यात्रा पर ({{count}})",

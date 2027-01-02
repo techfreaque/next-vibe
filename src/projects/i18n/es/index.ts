@@ -17,8 +17,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     planClash: {
-      leave: "De permiso",
-      leaveAsked: "Permiso solicitado",
+      off: "Ausente",
       holiday: "Festivo",
       notScheduled: "Sin turno",
       trip: "De viaje de trabajo",
@@ -97,7 +96,8 @@ export const translations: typeof enTranslations = {
     },
     add: {
       title: "Planificar trabajo",
-      description: "Asigne una o varias personas a un proyecto en un día.",
+      description:
+        "Asigna una o varias personas a un proyecto, para uno o varios días.",
       submit: "Planificar",
       success: {
         title: "Trabajo planificado",
@@ -132,9 +132,9 @@ export const translations: typeof enTranslations = {
       },
     },
     fields: {
-      startTime: "Cuándo empieza el trabajo en la obra.",
-      endTime:
-        "Cuándo termina. Un fin anterior al inicio es del día siguiente.",
+      startTime:
+        "Cuándo empieza el trabajo. Vacío: el último horario de este proyecto o, si no, el habitual de la persona.",
+      endTime: "Cuándo termina. Vacío: igual que el inicio.",
       project: "Para qué proyecto es el trabajo.",
       task: "Una tarea de ese proyecto, si ayuda.",
       person: "Quién hace el trabajo.",
@@ -144,8 +144,13 @@ export const translations: typeof enTranslations = {
         description: "Cualquier día de la semana. Sin elegir: esta semana.",
       },
       date: {
-        label: "Día",
-        description: "El día del trabajo.",
+        label: "Desde",
+        description: "El primer día del trabajo.",
+      },
+      toDate: {
+        label: "Hasta",
+        description:
+          "El último día. Vacío: un solo día. Los días libres y festivos intermedios se omiten.",
       },
       note: {
         label: "Nota",
@@ -170,6 +175,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Omitidos",
       clashCount: "Trabajos con conflicto",
       people: "Personas",
       assignments: "Trabajos",
@@ -177,6 +183,7 @@ export const translations: typeof enTranslations = {
       copied: "Trabajos copiados",
     },
     widget: {
+      nothingPlanned: "No se planificó nada",
       planFor: "Planificar un trabajo para {{name}} el {{day}}",
       jobs: "Trabajos: {{count}}",
       clashes: "Con conflicto: {{count}}",
@@ -193,6 +200,8 @@ export const translations: typeof enTranslations = {
       showWeek: "Ver esa semana",
     },
     errors: {
+      range: "El último día es anterior al primero.",
+      rangeTooLong: "Como máximo {{days}} días de una vez.",
       projectCancelled: "Este proyecto está cancelado.",
       taskOfProject: "Esa tarea es de otro proyecto.",
       employee: "Esa persona no es un empleado activo de esta empresa.",

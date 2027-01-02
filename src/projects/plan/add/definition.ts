@@ -1,7 +1,9 @@
 /**
  * Plan a job
- * POST: put one or several people on a project (and task) on a day, from and
- * to. The answer names what speaks against it; nothing is refused for that.
+ * POST: put one or several people on a project (and task) for a day or from one
+ * day until another. Over several days, each person's days off and public
+ * holidays are left out and named. The answer names what speaks against the
+ * rest; nothing is refused for that.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -18,6 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { PlanClashDB } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   PROJECTS_EXAMPLE_IDS,
@@ -29,6 +32,7 @@ import { projectsCompanyFilterField } from "../../shared/list-fields";
 import {
   PLAN_EXAMPLE_ASSIGNMENT,
   planAssignmentSchema,
+  planClockSchema,
   planEndField,
   planNoteField,
   planProjectSchema,
@@ -76,11 +80,19 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.DATE,
         label: "plan.fields.date.label" as const,
         description: "plan.fields.date.description" as const,
-        columns: 12,
+        columns: 6,
         schema: projectsDateSchema,
       }),
-      startTime: planStartField,
-      endTime: planEndField,
+      toDate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "plan.fields.toDate.label" as const,
+        description: "plan.fields.toDate.description" as const,
+        columns: 6,
+        schema: projectsDateSchema.nullable().optional(),
+      }),
+      startTime: { ...planStartField, schema: planClockSchema.optional() },
+      endTime: { ...planEndField, schema: planClockSchema.optional() },
       projectId: requestField(scopedTranslation, {
         ...planProjectSchema,
         schema: z.uuid(),
@@ -100,6 +112,18 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "plan.response.assignments" as const,
         schema: z.array(planAssignmentSchema),
+      }),
+      skipped: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "plan.response.skipped" as const,
+        schema: z.array(
+          z.object({
+            employeeId: z.uuid(),
+            employeeName: z.string(),
+            date: z.iso.date(),
+            reason: z.enum(PlanClashDB),
+          }),
+        ),
       }),
       alreadyPlanned: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -127,7 +151,11 @@ const { POST } = createEndpoint({
       },
     },
     responses: {
-      default: { added: [PLAN_EXAMPLE_ASSIGNMENT], alreadyPlanned: 0 },
+      default: {
+        added: [PLAN_EXAMPLE_ASSIGNMENT],
+        skipped: [],
+        alreadyPlanned: 0,
+      },
     },
   },
 });

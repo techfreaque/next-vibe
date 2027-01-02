@@ -17,8 +17,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     planClash: {
-      leave: "Sedang cuti",
-      leaveAsked: "Cuti diajukan",
+      off: "Tidak masuk",
       holiday: "Hari libur",
       notScheduled: "Tidak dijadwalkan",
       trip: "Perjalanan dinas",
@@ -98,7 +97,7 @@ export const translations: typeof enTranslations = {
     add: {
       title: "Jadwalkan pekerjaan",
       description:
-        "Tempatkan satu atau beberapa orang di proyek pada satu hari.",
+        "Tempatkan satu atau beberapa orang di proyek, untuk satu hari atau lebih.",
       submit: "Jadwalkan",
       success: {
         title: "Pekerjaan dijadwalkan",
@@ -134,9 +133,9 @@ export const translations: typeof enTranslations = {
       },
     },
     fields: {
-      startTime: "Kapan pekerjaan di lokasi dimulai.",
-      endTime:
-        "Kapan selesai. Jam selesai sebelum jam mulai berarti hari berikutnya.",
+      startTime:
+        "Kapan pekerjaan dimulai. Kosong: jam terakhir proyek ini, atau jam biasa orang tersebut.",
+      endTime: "Kapan selesai. Kosong: sama seperti jam mulai.",
       project: "Untuk proyek mana pekerjaannya.",
       task: "Satu tugas dari proyek itu, bila perlu.",
       person: "Siapa yang mengerjakan.",
@@ -146,8 +145,13 @@ export const translations: typeof enTranslations = {
         description: "Hari apa saja di minggu itu. Tanpa pilihan: minggu ini.",
       },
       date: {
-        label: "Hari",
-        description: "Hari pekerjaan.",
+        label: "Dari",
+        description: "Hari pertama pekerjaan.",
+      },
+      toDate: {
+        label: "Sampai",
+        description:
+          "Hari terakhir. Kosong: satu hari saja. Hari tidak kerja dan hari libur di antaranya dilewati.",
       },
       note: {
         label: "Catatan",
@@ -172,6 +176,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Dilewati",
       clashCount: "Pekerjaan yang bentrok",
       people: "Orang",
       assignments: "Pekerjaan",
@@ -179,6 +184,7 @@ export const translations: typeof enTranslations = {
       copied: "Pekerjaan disalin",
     },
     widget: {
+      nothingPlanned: "Tidak ada yang dijadwalkan",
       planFor: "Jadwalkan pekerjaan untuk {{name}} pada {{day}}",
       jobs: "Pekerjaan: {{count}}",
       clashes: "Bentrok: {{count}}",
@@ -195,6 +201,8 @@ export const translations: typeof enTranslations = {
       showWeek: "Lihat minggu itu",
     },
     errors: {
+      range: "Hari terakhir lebih awal dari hari pertama.",
+      rangeTooLong: "Paling banyak {{days}} hari sekaligus.",
       projectCancelled: "Proyek ini dibatalkan.",
       taskOfProject: "Tugas itu milik proyek lain.",
       employee: "Orang itu bukan karyawan aktif perusahaan ini.",

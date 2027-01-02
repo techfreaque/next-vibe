@@ -17,8 +17,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     planClash: {
-      leave: "In ferie",
-      leaveAsked: "Ferie richieste",
+      off: "Assente",
       holiday: "Festivo",
       notScheduled: "Non in turno",
       trip: "In trasferta",
@@ -97,7 +96,8 @@ export const translations: typeof enTranslations = {
     },
     add: {
       title: "Pianifica intervento",
-      description: "Assegni una o più persone a un progetto per un giorno.",
+      description:
+        "Assegna una o più persone a un progetto, per uno o più giorni.",
       submit: "Pianifica",
       success: {
         title: "Intervento pianificato",
@@ -133,8 +133,9 @@ export const translations: typeof enTranslations = {
       },
     },
     fields: {
-      startTime: "Inizio del lavoro sul posto.",
-      endTime: "Fine del lavoro. Una fine prima dell’inizio è il giorno dopo.",
+      startTime:
+        "Quando inizia il lavoro. Vuoto: gli ultimi orari di questo progetto, altrimenti quelli abituali della persona.",
+      endTime: "Quando finisce. Vuoto: come per l’inizio.",
       project: "Il progetto del lavoro.",
       task: "Un’attività di quel progetto, se serve.",
       person: "Chi esegue l’intervento.",
@@ -145,8 +146,13 @@ export const translations: typeof enTranslations = {
           "Un giorno qualsiasi della settimana. Senza scelta: questa.",
       },
       date: {
-        label: "Giorno",
-        description: "Il giorno dell’intervento.",
+        label: "Dal",
+        description: "Il primo giorno del lavoro.",
+      },
+      toDate: {
+        label: "Al",
+        description:
+          "L’ultimo giorno. Vuoto: un solo giorno. I giorni non lavorativi e festivi in mezzo vengono saltati.",
       },
       note: {
         label: "Nota",
@@ -171,6 +177,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Giorni saltati",
       clashCount: "Interventi con conflitto",
       people: "Persone",
       assignments: "Interventi",
@@ -178,6 +185,7 @@ export const translations: typeof enTranslations = {
       copied: "Interventi copiati",
     },
     widget: {
+      nothingPlanned: "Nulla è stato pianificato",
       planFor: "Pianifica un intervento per {{name}} il {{day}}",
       jobs: "Interventi: {{count}}",
       clashes: "Con conflitto: {{count}}",
@@ -194,6 +202,8 @@ export const translations: typeof enTranslations = {
       showWeek: "Mostra quella settimana",
     },
     errors: {
+      range: "L’ultimo giorno precede il primo.",
+      rangeTooLong: "Al massimo {{days}} giorni alla volta.",
       projectCancelled: "Questo progetto è annullato.",
       taskOfProject: "Quell’attività è di un altro progetto.",
       employee: "Quella persona non è un dipendente attivo di questa azienda.",

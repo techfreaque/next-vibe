@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     },
     teamDay: {
       there: "Masuk",
-      away: "Cuti",
+      away: "Tidak masuk",
       trip: "Perjalanan dinas",
       requested: "Mengajukan cuti",
       holiday: "Libur nasional",
@@ -812,7 +812,7 @@ export const translations: typeof enTranslations = {
     previousWeek: "Minggu sebelumnya",
     nextWeek: "Minggu berikutnya",
     today: "Hari ini",
-    away: "Cuti ({{count}})",
+    away: "Tidak masuk ({{count}})",
     there: "Masuk ({{count}})",
     off: "Tidak bekerja hari itu ({{count}})",
     trip: "Perjalanan dinas ({{count}})",

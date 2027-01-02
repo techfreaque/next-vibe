@@ -17,8 +17,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     planClash: {
-      leave: "Na dovolenke",
-      leaveAsked: "Dovolenka požiadaná",
+      off: "Chýba",
       holiday: "Sviatok",
       notScheduled: "Mimo rozpisu",
       trip: "Na služobnej ceste",
@@ -98,7 +97,7 @@ export const translations: typeof enTranslations = {
     add: {
       title: "Naplánovať prácu",
       description:
-        "Priraďte jedného alebo viacerých ľudí na projekt v daný deň.",
+        "Priraďte jedného alebo viacerých ľudí k projektu, na jeden alebo viac dní.",
       submit: "Naplánovať",
       success: {
         title: "Práca naplánovaná",
@@ -133,8 +132,9 @@ export const translations: typeof enTranslations = {
       },
     },
     fields: {
-      startTime: "Kedy sa práca na mieste začína.",
-      endTime: "Kedy sa končí. Koniec pred začiatkom je na ďalší deň.",
+      startTime:
+        "Kedy práca začína. Prázdne: posledné časy v tomto projekte, inak obvyklý pracovný čas osoby.",
+      endTime: "Kedy končí. Prázdne: ako pri začiatku.",
       project: "Pre ktorý projekt sa pracuje.",
       task: "Úloha z tohto projektu, ak pomôže.",
       person: "Kto prácu vykoná.",
@@ -144,8 +144,13 @@ export const translations: typeof enTranslations = {
         description: "Ľubovoľný deň týždňa. Bez výberu: tento týždeň.",
       },
       date: {
-        label: "Deň",
-        description: "Deň práce.",
+        label: "Od",
+        description: "Prvý deň zákazky.",
+      },
+      toDate: {
+        label: "Do",
+        description:
+          "Posledný deň. Prázdne: len jeden deň. Voľné dni a sviatky medzi tým vynecháme.",
       },
       note: {
         label: "Poznámka",
@@ -169,6 +174,7 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      skipped: "Vynechané",
       clashCount: "Práce s kolíziou",
       people: "Ľudia",
       assignments: "Práce",
@@ -176,6 +182,7 @@ export const translations: typeof enTranslations = {
       copied: "Skopírované práce",
     },
     widget: {
+      nothingPlanned: "Nič sa nenaplánovalo",
       planFor: "Naplánovať prácu: {{name}}, {{day}}",
       jobs: "Práce: {{count}}",
       clashes: "S kolíziou: {{count}}",
@@ -192,6 +199,8 @@ export const translations: typeof enTranslations = {
       showWeek: "Zobraziť ten týždeň",
     },
     errors: {
+      range: "Posledný deň je pred prvým.",
+      rangeTooLong: "Najviac {{days}} dní naraz.",
       projectCancelled: "Tento projekt je zrušený.",
       taskOfProject: "Táto úloha patrí inému projektu.",
       employee: "Táto osoba nie je aktívnym zamestnancom tejto firmy.",

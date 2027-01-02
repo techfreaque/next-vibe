@@ -6,6 +6,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -17,9 +18,9 @@ import {
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { hrEmployees, hrTimeOffRequests, hrTimeOffTypes } from "@/hr/db";
-import { TimeOffRequestStatus } from "@/hr/enum";
+import { TeamDayState, TimeOffRequestStatus } from "@/hr/enum";
 
-import { projects } from "../db";
+import { projectAssignments, projects } from "../db";
 import { PlanClash, ProjectsScope } from "../enum";
 import assignmentDelete from "../plan/[assignmentId]/delete/definition";
 import assignmentUpdate from "../plan/[assignmentId]/update/definition";
@@ -153,7 +154,7 @@ describe("weekly plan", () => {
 
       const onLeave = await add(TUESDAY, projectId, [ben]);
       expect(onLeave.success && onLeave.data.added[0]?.clashes).toEqual([
-        PlanClash.LEAVE,
+        PlanClash.OFF,
       ]);
       const twice = await add(MONDAY, otherProjectId, [anna]);
       expect(twice.success && twice.data.added[0]?.clashes).toEqual([
@@ -167,6 +168,100 @@ describe("weekly plan", () => {
       const mine = await week(TUESDAY, owner, ProjectsScope.MINE);
       expect(mine.success && mine.data.people.map((row) => row.employeeName)).toEqual(
         ["Anna"],
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "plans several days at once, leaves out days off and takes the usual times",
+    async () => {
+      // Friday to Tuesday: a weekend in between, and Ben is off on the second
+      // Tuesday.
+      await db.insert(hrTimeOffRequests).values({
+        companyId,
+        employeeId: ben,
+        typeId: (
+          await db
+            .select({ id: hrTimeOffTypes.id })
+            .from(hrTimeOffTypes)
+            .where(eq(hrTimeOffTypes.companyId, companyId))
+        )[0].id,
+        startDate: "2027-02-09",
+        endDate: "2027-02-09",
+        amount: "1",
+        status: TimeOffRequestStatus.SUBMITTED,
+      });
+      const [project] = await db
+        .insert(projects)
+        .values({ companyId, name: "Cellar" })
+        .returning({ id: projects.id });
+      const range = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: planAdd.POST,
+        data: {
+          date: new Date("2027-02-05"),
+          toDate: new Date("2027-02-09"),
+          projectId: project?.id ?? "",
+          employeeIds: [ben],
+        },
+        user: owner,
+      });
+      // Leave that is only asked for is planned, and reads "Off" like any other.
+      expect(
+        range.success &&
+          range.data.added.map((row) => [row.date, row.startTime, row.clashes]),
+      ).toEqual([
+        ["2027-02-05", "07:00", []],
+        ["2027-02-08", "07:00", []],
+        ["2027-02-09", "07:00", [PlanClash.OFF]],
+      ]);
+      expect(
+        range.success &&
+          range.data.skipped.map((row) => [row.date, row.reason]),
+      ).toEqual([
+        ["2027-02-06", PlanClash.NOT_SCHEDULED],
+        ["2027-02-07", PlanClash.NOT_SCHEDULED],
+      ]);
+      const asked = await week("2027-02-09", owner);
+      expect(
+        asked.success &&
+          asked.data.people
+            .find((row) => row.employeeId === ben)
+            ?.days.find((row) => row.date === "2027-02-09")?.state,
+      ).toBe(TeamDayState.AWAY);
+      // The project's own last times win over the fallback.
+      await db
+        .update(projectAssignments)
+        .set({ startTime: "06:30", endTime: "14:00", updatedAt: new Date() })
+        .where(eq(projectAssignments.projectId, project?.id ?? ""));
+      const next = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: planAdd.POST,
+        data: {
+          date: new Date("2027-02-10"),
+          projectId: project?.id ?? "",
+          employeeIds: [anna],
+        },
+        user: owner,
+      });
+      expect(next.success && next.data.added[0]).toMatchObject({
+        startTime: "06:30",
+        endTime: "14:00",
+      });
+      const backwards = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: planAdd.POST,
+        data: {
+          date: new Date("2027-02-10"),
+          toDate: new Date("2027-02-09"),
+          projectId: project?.id ?? "",
+          employeeIds: [anna],
+        },
+        user: owner,
+      });
+      expect(!backwards.success && backwards.errorType).toBe(
+        ErrorResponseTypes.VALIDATION_ERROR,
       );
     },
     TIMEOUT,

@@ -1,7 +1,7 @@
 /**
  * Weekly plan Repository
- * Every member of the company reads the plan. Who is absent shows without the
- * kind of leave.
+ * Every member of the company reads the plan. Who is absent shows as
+ * "Off", never why.
  */
 
 import "server-only";
@@ -15,6 +15,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { TeamDayState } from "@/hr/enum";
 import { todayIso } from "@/hr/shared/time-off";
 
 import { ProjectsScope } from "../../enum";
@@ -82,7 +83,11 @@ export class WeekPlanRepository {
         people: plan.people.map(({ employeeId, employeeName, days }) => ({
           employeeId,
           employeeName,
-          days: days.map(({ date, state }) => ({ date, state })),
+          days: days.map(({ date, state }) => ({
+            date,
+            // Asked-for leave reads like any other absence here.
+            state: state === TeamDayState.REQUESTED ? TeamDayState.AWAY : state,
+          })),
         })),
         assignments,
       });
