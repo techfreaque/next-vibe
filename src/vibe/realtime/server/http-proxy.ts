@@ -657,8 +657,6 @@ function haEdgePeers(): ReadonlySet<string> {
  * loading page once retries are exhausted.
  */
 /** Next.js server action ids are lowercase hex of 40 or more characters. */
-const SERVER_ACTION_ID = /^[0-9a-f]{40,}$/;
-
 export async function handleHttpProxy(
   req: Request,
   ctx: HttpProxyContext,
@@ -683,13 +681,10 @@ async function answerHttpRequest(
   ctx: HttpProxyContext,
 ): Promise<Response> {
   const serverAction = req.headers.get("next-action");
-  if (serverAction !== null && !SERVER_ACTION_ID.test(serverAction)) {
-    // This app declares no server actions, so no page of ours sends the
-    // header. A scanner sends `Next-Action: x` and the renderer logs a stack
-    // error for it ("The Server Reference ID did not match the expected
-    // format. Received \"x\"", prod 2026-12-15 04:30 S1 and 05:11 S2). Answer
-    // it here, counted, without waking the renderer.
-    ctx.logger.info(OperationalOutcome.MALFORMED_SERVER_ACTION_REFUSED, {
+  if (serverAction !== null) {
+    // This app declares no server actions, so every `next-action` header is a
+    // scanner's, whatever its id looks like (the renderer logs a stack error).
+    ctx.logger.info(OperationalOutcome.SERVER_ACTION_REFUSED, {
       method: req.method,
       path: sanitizeRoutePath(url.pathname),
       actionIdLength: serverAction.length,

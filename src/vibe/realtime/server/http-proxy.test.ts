@@ -1866,7 +1866,7 @@ it("provides the same admin recovery page when proxy admission fails before reac
   expect(await response.text()).toContain('lang="de"');
 });
 
-describe("malformed Next-Action ids", () => {
+describe("Next-Action requests", () => {
   const proxyContext = { nextPort, logger, isShuttingDown: () => false };
 
   it("answers a scanner's `Next-Action: x` with a counted 404 before the renderer", async () => {
@@ -1881,25 +1881,23 @@ describe("malformed Next-Action ids", () => {
     );
     expect(response.status).toBe(404);
     expect(info).toHaveBeenCalledWith(
-      OperationalOutcome.MALFORMED_SERVER_ACTION_REFUSED,
+      OperationalOutcome.SERVER_ACTION_REFUSED,
       expect.objectContaining({ actionIdLength: 1, method: "POST" }),
     );
     info.mockRestore();
   });
 
-  it("lets a well-formed action id through to the renderer", async () => {
+  it("refuses a hex id too: this app has no server action to find", async () => {
+    // Prod 2027-01-02: a scanner sent the 40-digit build id as the action id.
     const response = await handleHttpProxy(
-      new Request("http://localhost/api/en-US/upload", {
+      new Request("http://localhost/en-GLOBAL/threads", {
         method: "POST",
-        headers: {
-          "next-action": "a".repeat(42),
-          "content-type": "application/json",
-        },
-        body: "{}",
+        headers: { "next-action": "a".repeat(40) },
+        body: "[]",
       }),
       { ...proxyContext, nextPort },
     );
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(404);
   });
 });
 
